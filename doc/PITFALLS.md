@@ -27,6 +27,8 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`onChangeSize()` is heavy** — it triggers full layout recalculation (`calculateMinMaxSize()` etc.). For per-frame position updates (e.g. follow-mouse), create a fast path that only recalculates the position, arrow, and hit-box without full relayout. See `Popover.relocateToAnchor()`.
 
+- **A layout container lays each child out once, in its own share.** `ContainerN.onChangeSize()` gives every child the whole container (right for `Layer`): a subclass that places its children itself must not call it first (`Sizer` did; its `ScrollView` clamped its offset to that taller viewport, and the scroll jumped by the footer's height at each relayout). `SizerTest` checks it.
+
 - **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use `Windows.popUpWidgetPush()` for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
 
 ### Widget reuse

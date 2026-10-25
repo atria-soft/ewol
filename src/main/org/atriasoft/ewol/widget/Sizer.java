@@ -98,7 +98,9 @@ public class Sizer extends ContainerN {
 	
 	@Override
 	public void onChangeSize() {
-		super.onChangeSize();
+		// Not super.onChangeSize(): ContainerN's lays every child out in the whole sizer first, a pass thrown away
+		// below that a child may not forget (a scroll view clamps its offset to that taller viewport). The C++ ewol
+		// calls Widget::onChangeSize() here, which only marks the widget to redraw: done at the end.
 		List<Widget> orderedSubWidget = this.subWidget;
 		if (this.propertyMode == DisplayMode.VERTICAL) {
 			orderedSubWidget = this.subWidget.reversed();
