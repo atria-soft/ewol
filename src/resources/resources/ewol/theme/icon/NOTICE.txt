@@ -1,0 +1,7 @@
+The icons arrow-back, arrow-forward, arrow-upward, arrow-drop-up, arrow-drop-down, bookmark,
+computer, desktop, documents, download, drive, eye, eye-off, file-archive, file-audio, file-code,
+file-document, file-image, file-text, file-video, folder-new, folder-open, history, lock, music,
+pictures, search-off, videos and view-sidebar come from Google's Material Icons
+(https://github.com/google/material-design-icons), through ewolmaterialdesign (black shapes, so
+that the Icon widget and IconAtlas recolor them). They are under the Apache License 2.0, whose
+text is in LICENSE-material-design-icons, in this folder.

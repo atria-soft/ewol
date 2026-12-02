@@ -401,6 +401,25 @@ public class CompositingSVG extends Compositing {
 		}
 		clear();
 		LOGGER.trace("render size = {}", size);
+		final BufferedImage tmp = render(data, size);
+		if (tmp == null) {
+			return;
+		}
+		if (this.resource == null) {
+			this.resource = own(new ResourceTexture2());
+		}
+		this.resource.set(tmp);
+		this.svgData = data;
+		this.requestSize = size;
+	}
+
+	/**
+	 * Draw an SVG into an image (batik, through javax.imageio).
+	 * @param data the SVG text
+	 * @param size the size of the image, the SVG's own size when 0
+	 * @return the image, null when the SVG cannot be read
+	 */
+	public static BufferedImage render(final String data, final Vector2i size) {
 		final BufferedImage tmp;
 		// Inject SVG namespace if missing — Batik's SAXSVGDocumentFactory
 		// requires xmlns="http://www.w3.org/2000/svg" on the root <svg> element.
@@ -410,7 +429,7 @@ public class CompositingSVG extends Compositing {
 			final Iterator<ImageReader> readers = ImageIO.getImageReadersBySuffix("svg");
 			if (!readers.hasNext()) {
 				LOGGER.error("No ImageReader found for SVG format. Is imageio-batik on classpath?");
-				return;
+				return null;
 			}
 			final ImageReader reader = readers.next();
 			try (final ImageInputStream iis = ImageIO.createImageInputStream(bais)) {
@@ -425,18 +444,12 @@ public class CompositingSVG extends Compositing {
 			}
 		} catch (final IOException ex) {
 			LOGGER.error("Can not load the Raw SVG", ex);
-			return;
+			return null;
 		}
 		if (tmp == null) {
 			LOGGER.error("Can not load the Raw SVG ... ");
-			return;
 		}
-		if (this.resource == null) {
-			this.resource = own(new ResourceTexture2());
-		}
-		this.resource.set(tmp);
-		this.svgData = data;
-		this.requestSize = size;
+		return tmp;
 	}
 
 	/**
