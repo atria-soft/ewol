@@ -7,7 +7,9 @@ package org.atriasoft.ewol.resource;
 
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
@@ -62,6 +64,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	public Vector2i[] lastGlyphPos = new Vector2i[4];
 	public int[] lastRawHeigh = new int[4];
 	public List<GlyphProperty>[] listElement = new ArrayList[4];
+	/** Per mode, unicode value of a glyph added after the ASCII set to its index in {@link #listElement} (first one wins). */
+	private final List<Map<Integer, Integer>> extraGlyphIndex = List.of(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>());
 	private final FontMode[] modeWraping = new FontMode[4]; // !< This is a wrapping mode to prevent the fact that no
 	private final boolean[] syntheticBold = new boolean[4];
 	private final boolean[] syntheticItalic = new boolean[4];
@@ -190,6 +194,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		for (int iiiFontId = 0; iiiFontId < 4; iiiFontId++) {
 			// set the basic char-set:
 			this.listElement[iiiFontId].clear();
+			this.extraGlyphIndex.get(iiiFontId).clear();
 			if (this.font[iiiFontId] == null) {
 				continue;
 			}
@@ -230,6 +235,19 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 			it.release();
 		}
 		this.ownedFonts.clear();
+	}
+
+	/**
+	 * Append a glyph to the list of a mode and keep the lookup of the non-ASCII glyphs in step.
+	 * @param mode Index of the font mode.
+	 * @param glyph The glyph to append (may be null when the mode has no font).
+	 */
+	private synchronized void appendGlyph(final int mode, final GlyphProperty glyph) {
+		final int index = this.listElement[mode].size();
+		this.listElement[mode].add(glyph);
+		if (glyph != null && index >= FIRST_DYNAMIC_CHAR - 0x1F) {
+			this.extraGlyphIndex.get(mode).putIfAbsent(glyph.getUnicodeValue(), index);
+		}
 	}
 
 	/**
@@ -291,7 +309,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 			for (int iii = 0; iii < 4; iii++) {
 				final GlyphProperty tmpchar = glyphProps[iii];
 				if (tmpchar == null || !tmpchar.exist() || this.font[iii] == null) {
-					this.listElement[iii].add(tmpchar);
+					appendGlyph(iii, tmpchar);
 					continue;
 				}
 				this.font[iii].drawGlyph(this.data, this.size, sharedPos, tmpchar, iii,
@@ -302,7 +320,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 				tmpchar.texturePosSize = new Vector2f(
 						(float) tmpchar.sizeTexture.x() / this.data.getWidth(),
 						(float) tmpchar.sizeTexture.y() / this.data.getHeight());
-				this.listElement[iii].add(tmpchar);
+				appendGlyph(iii, tmpchar);
 			}
 			// Update shared position tracking
 			if (this.lastRawHeigh[0] < maxHeight) {
@@ -312,7 +330,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		} else {
 			// No existing glyph in any mode — just add the properties
 			for (int iii = 0; iii < 4; iii++) {
-				this.listElement[iii].add(glyphProps[iii]);
+				appendGlyph(iii, glyphProps[iii]);
 			}
 		}
 		if (hasChange) {
@@ -393,14 +411,11 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 * @return the index in the table, 0 if the font has no glyph for it, -1 if it is not in the atlas yet
 	 */
 	private int findDynamicIndex(final Character charcode, final FontMode displayMode) {
-		final List<GlyphProperty> list = this.listElement[displayMode.getValue()];
-		for (int iii = FIRST_DYNAMIC_CHAR - 0x1F; iii < list.size(); iii++) {
-			final GlyphProperty element = list.get(iii);
-			if (element != null && charcode == element.getUnicodeValue()) {
-				return element.exist() ? iii : 0;
-			}
+		final Integer found = this.extraGlyphIndex.get(displayMode.getValue()).get((int) charcode);
+		if (found == null) {
+			return -1;
 		}
-		return -1;
+		return this.listElement[displayMode.getValue()].get(found).exist() ? found : 0;
 	}
 	
 	/**
