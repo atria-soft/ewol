@@ -43,8 +43,11 @@ one (a label in a primary button is white, in a disabled one gray).
 ## Which style a widget takes
 
 `setPropertyStyle("Button.primary")` (XML attribute `style`) names it; else the first style named after the
-widget's class or a superclass (`MyButton extends Button` takes `Button`). A style `A.b` takes the keys of
-`A` it does not set, unless it says `"extends"`: `MenuBar.button` extends `Button.flat`.
+widget's class or a superclass, **among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton
+extends Button` takes `Button`, and an application class named `Toast`, `Select` or `Dialog` does not
+silently take ewol's style of that name (it takes the one of its ewol superclass; `setPropertyStyle`
+chooses another). A style `A.b` takes the keys of `A` it does not set, unless it says `"extends"`:
+`MenuBar.button` extends `Button.flat`.
 
 ## An application style ("template")
 

@@ -56,6 +56,8 @@ import org.slf4j.LoggerFactory;
 @JsonDeserialize(using = WidgetDeserializer.class)
 public class Widget extends EwolObject {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Widget.class);
+	/** The package of the widgets a theme names by their class (see {@link #getStyle()}). */
+	private static final String EWOL_PACKAGE = "org.atriasoft.ewol.";
 	/** Keyboard repeat events enabled */
 	private boolean allowRepeatKeyboardEvent = true;
 	private Cursor cursorDisplay = Cursor.arrow;
@@ -535,9 +537,10 @@ public class Widget extends EwolObject {
 	/**
 	 * The style of the current theme this widget takes: the one named by
 	 * {@link #getPropertyStyle()}, else the first of its class and its
-	 * superclasses (by simple name) that the theme defines ("Button" for a
-	 * {@code Button}, "Box" for an application class extending {@code Box} the
-	 * theme does not know), else an empty style.
+	 * superclasses that the theme defines, by simple name and among the classes
+	 * of ewol only ("Button" for a {@code Button}, "Box" for an application
+	 * class extending {@code Box}: an application class named "Toast" does not
+	 * take the style of ewol's toasts), else an empty style.
 	 * @return the style (cached until the theme changes)
 	 */
 	public Style getStyle() {
@@ -556,6 +559,10 @@ public class Widget extends EwolObject {
 		}
 		for (Class<?> klass = getClass(); klass != null && Widget.class.isAssignableFrom(klass); klass = klass
 				.getSuperclass()) {
+			// The theme names the widgets of ewol; an application chooses a style of its own by name.
+			if (!klass.getName().startsWith(EWOL_PACKAGE)) {
+				continue;
+			}
 			final String simpleName = klass.getSimpleName();
 			if (!simpleName.isEmpty() && theme.hasStyle(simpleName)) {
 				return simpleName;
