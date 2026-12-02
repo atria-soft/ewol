@@ -1,6 +1,7 @@
 package test.atriasoft.ewol.theme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,6 +20,7 @@ import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,8 +30,8 @@ import test.atriasoft.ewol.EwolTestContext;
 
 /**
  * The theme seen from the widgets: readable text on the backgrounds the
- * application sets, the compact icon button and the choice of a style by
- * class.
+ * application sets, the compact icon button, the choice of a style by class,
+ * and what a theme switch does to the widgets.
  */
 class ThemeWidgetsTest {
 	/** eMapFactory's toolbar buttons: 0.2 grey, and its selected one. */
@@ -38,6 +40,20 @@ class ThemeWidgetsTest {
 
 	/** An application class named like a widget of ewol: it must not take that widget's style. */
 	private static final class Select extends Box {}
+
+	/** Shows when a widget takes the new theme. */
+	private static final class Probe extends Widget {
+		int themeChanges = 0;
+
+		boolean pollRedraw() {
+			return needRedraw();
+		}
+
+		@Override
+		protected void onThemeChange() {
+			this.themeChanges++;
+		}
+	}
 
 	@BeforeAll
 	static void setUpClass() {
@@ -192,5 +208,19 @@ class ThemeWidgetsTest {
 		// An application chooses a style by its name.
 		mine.setPropertyStyle("Select");
 		assertEquals(ThemeManager.style("Select").color("background", StyleState.NORMAL), mine.getPropertyColor());
+	}
+
+	@Test
+	void aWidgetIsRedrawnOnceAfterASwitch() {
+		final Probe probe = new Probe();
+		// First drawing.
+		assertTrue(probe.pollRedraw());
+		assertFalse(probe.pollRedraw());
+		final int changes = probe.themeChanges;
+		ThemeManager.set(Theme.DARK);
+		assertTrue(probe.pollRedraw());
+		assertEquals(changes + 1, probe.themeChanges);
+		assertFalse(probe.pollRedraw());
+		assertEquals(changes + 1, probe.themeChanges);
 	}
 }
