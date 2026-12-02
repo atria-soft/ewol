@@ -445,6 +445,32 @@
 				"focused": { "selected": "@selectionStrong" },
 			},
 		},
+		// The sidebar of places: a quiet panel, the place shown in the accent
+		"PlacesList": {
+			"extends": "WidgetScrolled",
+			"background": "mix(@surfaceRaised, @text, 0.035)",
+			"border-radius": "@radius-medium",
+			"text": "@text",
+			"title": "@textMuted",
+			"icon": "@textMuted",
+			"hover": "@hover",
+			"selected": "@selection",
+			"selected-text": "@primaryText",
+			"row-height": 30,
+			"row-radius": "@radius",
+		},
+		// The path bar: a field of clickable folders
+		"PathBar": {
+			"background": "@surface",
+			"border-color": "@borderControl",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"text": "@text",
+			"text-muted": "@textMuted",
+			"separator": "mix(@textMuted, @surface, 0.3)",
+			"hover": "@hover",
+			"height": 32,
+		},
 		"SplitPane": {
 			"separator": "@border",
 			"separator-hover": "@borderStrong",
