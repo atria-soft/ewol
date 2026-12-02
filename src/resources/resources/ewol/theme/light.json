@@ -58,6 +58,13 @@
 		"tooltip": "#1F2937",
 		"onTooltip": "#F9FAFB",
 		"folder": "#D9A21B",
+		// The icons of the kinds of file in the file chooser
+		"fileImage": "#16A34A",
+		"fileCode": "#7C3AED",
+		"fileDocument": "#2563EB",
+		"fileArchive": "#C2410C",
+		"fileAudio": "#DB2777",
+		"fileVideo": "#DC2626",
 	},
 	"metrics": {
 		"spacing": 4,
@@ -407,6 +414,36 @@
 		"TreeFileSystem": {
 			"extends": "TreeView",
 			"folder": "@folder",
+		},
+
+		// ---- File chooser ----
+		// The list of a folder: rows drawn by the list, a header to sort, an icon per kind of file
+		"FileList": {
+			"extends": "WidgetScrolled",
+			"background": "@surfaceRaised",
+			"text": "@text",
+			"text-muted": "@textMuted",
+			"header-text": "@textMuted",
+			"header-text-hover": "@text",
+			"header-line": "@border",
+			"hover": "@hover",
+			"selected": "@selection",
+			"row-height": 30,
+			"header-height": 30,
+			"border-radius": "@radius",
+			"empty-icon": "mix(@textMuted, @surfaceRaised, 0.4)",
+			"icon-folder": "@folder",
+			"icon-file": "@textMuted",
+			"icon-text": "@textMuted",
+			"icon-image": "@fileImage",
+			"icon-code": "@fileCode",
+			"icon-document": "@fileDocument",
+			"icon-archive": "@fileArchive",
+			"icon-audio": "@fileAudio",
+			"icon-video": "@fileVideo",
+			"states": {
+				"focused": { "selected": "@selectionStrong" },
+			},
 		},
 		"SplitPane": {
 			"separator": "@border",

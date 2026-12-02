@@ -43,5 +43,12 @@
 		"scrollbarThumbHover": "#6B7480",
 		"tooltip": "#E8EAED",
 		"onTooltip": "#111318",
+		// The icons of the kinds of file, lighter on the dark surfaces
+		"fileImage": "#4ADE80",
+		"fileCode": "#A78BFA",
+		"fileDocument": "#60A5FA",
+		"fileArchive": "#FB923C",
+		"fileAudio": "#F472B6",
+		"fileVideo": "#F87171",
 	},
 }
