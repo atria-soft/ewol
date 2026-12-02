@@ -1,55 +1,54 @@
 package sample.atriasoft.ewol;
 
+import java.nio.file.Path;
+import java.util.List;
+
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Test widget for FileChooser popup.
+ * The file chooser in its modes: open a file, open images with the preview, open several files,
+ * choose a folder, save a file. The path chosen shows under the buttons.
  *
- * IMPORTANT: Do NOT use lambdas for signal callbacks!
- * Lambdas are garbage collected because signals use WeakReferences.
- * Always use connectAuto() with static methods instead.
+ * <p>The callbacks given to the fluent API ({@code onValidate}, {@code onClick}) are held by
+ * the widget they are given to: a lambda is fine there.</p>
  */
 public class TestWidgetFileChooser implements TestWidgetInterface {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestWidgetFileChooser.class);
 
-	private Button openButton;
+	private Label result;
+	private Sizer root;
 
-	/**
-	 * Static callback for button click - opens the FileChooser popup.
-	 * Must be static for connectAuto() to work properly with WeakReferences.
-	 */
-	public static void onOpenButtonClick(final TestWidgetFileChooser self) {
-		LOGGER.info("Opening FileChooser popup...");
-		final FileChooser fileChooser = new FileChooser();
-		fileChooser.setPropertyLabelTitle("Select a file");
-		fileChooser.setPropertyLabelValidate("Open");
+	private void show(final FileChooser chooser) {
+		chooser.onValidateAll(this::chosen).onCancel(() -> this.result.setPropertyValue("Canceled"));
+		chooser.show(this.root.getWindows());
+	}
 
-		// Get the windows and show popup
-		final Windows windows = self.openButton.getWindows();
-		LOGGER.info("Windows: {}", windows);
-		if (windows != null) {
-			windows.popUpWidgetPush(fileChooser);
-			LOGGER.info("FileChooser pushed to popup stack");
-		} else {
-			LOGGER.error("Cannot open FileChooser: windows is null");
-		}
+	private void chosen(final List<Path> paths) {
+		LOGGER.info("Chosen: {}", paths);
+		this.result.setPropertyValue(paths.size() == 1 ? paths.get(0).toString() : paths.size() + " files: " + paths);
 	}
 
 	@Override
 	public Widget getWidget() {
-		// Button to open file chooser popup
-		// Signal (click) is automatically connected by ModelWidget
-		// FileChooser signals are shown in popup, not in central log
-		this.openButton = Button.createLabelButton("Open File Chooser");
-		this.openButton.expand(false, false).fill(false, false);
-		// Use connectAuto with static method - NOT lambdas (they get GC'd)
-		this.openButton.signalClick.connectAuto(this, TestWidgetFileChooser::onOpenButtonClick);
-		return this.openButton;
+		this.result = Label.muted("Nothing chosen yet");
+		final Sizer buttons = Sizer.horizontal(
+				Button.create("Open a file", () -> show(FileChooser.open())),
+				Button.create("Open an image", () -> show(FileChooser.open().title("Choose a Texture")
+						.filter("Images", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif").showPreview(true))),
+				Button.create("Open several files", () -> show(FileChooser.open().title("Open Files").multiSelect(true))),
+				Button.create("Choose a folder", () -> show(FileChooser.openFolder())),
+				Button.primary("Save as…", () -> show(FileChooser.save().title("Save the Map")
+						.filter("Maps", "*.emap").file("untitled.emap")))).gap(8);
+		buttons.expand(false, false).fill(false, false);
+		this.root = Sizer.vertical(buttons, this.result).gap(12);
+		this.root.expand(false, false).fill(false, false);
+		return this.root;
 	}
 
 	@Override
