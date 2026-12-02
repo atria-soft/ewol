@@ -1,0 +1,70 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.atriasoft.etk.Insets;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
+import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.ewol.widget.notification.ToastConfig;
+import org.atriasoft.ewol.widget.notification.ToastType;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * A toast is a card of the configured width, the edge margin away from the window border; the
+ * margin around it (the room of its shadow) does not take the clicks.
+ */
+class ToastTest {
+	private static final Vector2f WINDOW = new Vector2f(800, 600);
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	private static Vector2f frameOrigin(final Toast toast) {
+		final Box box = toast.getRootBox();
+		final Insets margin = toast.getShadowMargin();
+		return box.getOrigin().add(margin.left(), margin.bottom());
+	}
+
+	private static Vector2f frameSize(final Toast toast) {
+		return toast.getRootBox().getSize().less(toast.getShadowMargin().toVector2f());
+	}
+
+	@Test
+	void theCardHasTheConfiguredWidthAtTheEdgeMargin() {
+		final ToastConfig config = new ToastConfig();
+		final DefaultNotificationManager manager = new DefaultNotificationManager(config);
+		manager.onWindowChangeSize(WINDOW);
+		final Toast toast = manager.showToast(ToastType.INFO, "Saved", "The map is saved");
+		final Vector2f frame = frameOrigin(toast);
+		final Vector2f size = frameSize(toast);
+		assertEquals(config.getWidth(), size.x(), 0.01f);
+		assertEquals(WINDOW.x() - config.getEdgeMargin().x(), frame.x() + size.x(), 0.01f);
+		assertEquals(config.getEdgeMargin().y(), frame.y(), 0.01f);
+		manager.dismissAll();
+	}
+
+	@Test
+	void theShadowAroundTheCardLeavesTheClicksToWhatIsUnder() {
+		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
+		manager.onWindowChangeSize(WINDOW);
+		final Toast toast = manager.showToast(ToastType.WARNING, "Low memory", "Close a map");
+		final Vector2f frame = frameOrigin(toast);
+		final Vector2f size = frameSize(toast);
+		assertTrue(toast.getShadowMargin().bottom() > 4, "the toast keeps room for its shadow");
+		assertNotNull(manager.getWidgetAtPos(frame.add(size.multiply(0.5f))));
+		// in the shadow, under the card and beside it
+		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() + 20, frame.y() - 4)));
+		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() - 3, frame.y() + 10)));
+		manager.dismissAll();
+	}
+}

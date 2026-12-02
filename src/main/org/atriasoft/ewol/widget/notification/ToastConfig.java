@@ -14,11 +14,11 @@ public class ToastConfig {
 	private Vector2f edgeMargin = new Vector2f(16.0f, 16.0f);
 	private float stackSpacing = 15.0f;
 	private int maxVisibleToasts = 10;
-	private int titleFontSize = 14;
-	private int descriptionFontSize = 11;
-	private float borderRadius = 8.0f;
-	private float borderWidth = 2.0f;
-	private float padding = 10.0f;
+	private int titleFontSize = 13;
+	private int descriptionFontSize = 12;
+	private float borderRadius = 10.0f;
+	private float borderWidth = 1.0f;
+	private float padding = 12.0f;
 
 	public Gravity getPosition() {
 		return this.position;

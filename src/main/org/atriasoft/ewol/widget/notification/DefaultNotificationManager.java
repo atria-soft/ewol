@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.atriasoft.esignal.Connection;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Gravity;
@@ -33,6 +34,9 @@ public class DefaultNotificationManager extends NotificationManager {
 		final Connection dismissConnection;
 		Vector2f origin = Vector2f.ZERO;
 		Vector2f size = Vector2f.ZERO;
+		// the visible card, without the margin of its shadow: it alone takes the clicks
+		Vector2f frameOrigin = Vector2f.ZERO;
+		Vector2f frameSize = Vector2f.ZERO;
 
 		ToastEntry(final Toast toast, final Connection dismissConnection) {
 			this.toast = toast;
@@ -185,31 +189,22 @@ public class DefaultNotificationManager extends NotificationManager {
 		final Gravity pos = this.config.getPosition();
 		final Vector2f margin = this.config.getEdgeMargin();
 		final float stackOffset = this.config.getStackSpacing();
-		final float toastWidth = this.config.getWidth();
+		// The visible card (the frame) is the configured width, the edge margin away from the window
+		// border; the box of a toast is larger by the margin that keeps room for its shadow.
+		final float frameWidth = this.config.getWidth();
 
-		// Determine starting X based on horizontal gravity
-		float startX;
+		// Determine the X of the frame based on horizontal gravity
+		final float frameX;
 		if (pos.x() == GravityHorizontal.LEFT) {
-			startX = margin.x();
+			frameX = margin.x();
 		} else if (pos.x() == GravityHorizontal.RIGHT) {
-			startX = this.windowSize.x() - toastWidth - margin.x();
+			frameX = this.windowSize.x() - frameWidth - margin.x();
 		} else {
-			startX = (this.windowSize.x() - toastWidth) / 2.0f;
+			frameX = (this.windowSize.x() - frameWidth) / 2.0f;
 		}
 
 		// Stack direction: BOTTOM = stack upward, TOP = stack downward
 		final boolean stackUpward = (pos.y() != GravityVertical.TOP);
-
-		// X offset direction: LEFT = offset toward left (negative), RIGHT = offset toward right (positive)
-		// CENTER = no X offset
-		final float xOffsetDirection;
-		if (pos.x() == GravityHorizontal.LEFT) {
-			xOffsetDirection = -1.0f; // newer toasts shift left (toward exterior)
-		} else if (pos.x() == GravityHorizontal.RIGHT) {
-			xOffsetDirection = 1.0f; // newer toasts shift right (toward exterior)
-		} else {
-			xOffsetDirection = 0.0f; // center: no horizontal offset
-		}
 
 		// Index 0 = oldest = front toast (fully visible at base margin).
 		// Index N = newest = behind, with N * stackOffset further from anchor.
@@ -219,6 +214,7 @@ public class DefaultNotificationManager extends NotificationManager {
 
 		for (int i = 0; i < count; i++) {
 			final ToastEntry entry = snapshot.get(i);
+			final Insets room = entry.toast.getShadowMargin();
 			final Vector2f minSize = entry.toast.getCalculatedMinSize();
 			final float toastHeight = minSize.y();
 
@@ -226,16 +222,17 @@ public class DefaultNotificationManager extends NotificationManager {
 
 			float originY;
 			if (stackUpward) {
-				originY = margin.y() + offsetFromAnchor;
+				originY = margin.y() + offsetFromAnchor - room.bottom();
 			} else {
-				originY = this.windowSize.y() - margin.y() - toastHeight - offsetFromAnchor;
+				originY = this.windowSize.y() - margin.y() - toastHeight - offsetFromAnchor + room.top();
 			}
 
-			// Each stacked toast also shifts in X toward the exterior
-			final float originX = startX + i * stackOffset * xOffsetDirection;
-
-			entry.origin = new Vector2f(originX, originY);
-			entry.size = new Vector2f(toastWidth, toastHeight);
+			// Aligned on the front one: a stacked toast only peeks out past its top (or bottom) edge,
+			// which keeps the deck tidy (shifting it sideways too showed its side and its shadow)
+			entry.origin = new Vector2f(frameX - room.left(), originY);
+			entry.size = new Vector2f(frameWidth + room.left() + room.right(), toastHeight);
+			entry.frameOrigin = entry.origin.add(room.left(), room.bottom());
+			entry.frameSize = Vector2f.max(Vector2f.ZERO, entry.size.less(room.toVector2f()));
 			entry.toast.layoutAt(entry.origin, entry.size);
 		}
 	}
@@ -269,10 +266,12 @@ public class DefaultNotificationManager extends NotificationManager {
 		final int count = Math.min(snapshot.size(), this.config.getMaxVisibleToasts());
 		for (int i = 0; i < count; i++) {
 			final ToastEntry entry = snapshot.get(i);
-			if (pos.x() >= entry.origin.x()
-					&& pos.x() <= entry.origin.x() + entry.size.x()
-					&& pos.y() >= entry.origin.y()
-					&& pos.y() <= entry.origin.y() + entry.size.y()) {
+			// the frame only: the transparent margin around it (its shadow) leaves the clicks to
+			// what is under it
+			if (pos.x() >= entry.frameOrigin.x()
+					&& pos.x() < entry.frameOrigin.x() + entry.frameSize.x()
+					&& pos.y() >= entry.frameOrigin.y()
+					&& pos.y() < entry.frameOrigin.y() + entry.frameSize.y()) {
 				return entry.toast.getRootBox().getWidgetAtPos(pos);
 			}
 		}

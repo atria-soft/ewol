@@ -43,6 +43,25 @@ public enum ToastType {
 		return "Toast." + name().toLowerCase();
 	}
 
+	/**
+	 * @return the name of the icon of this type, in theme/icon/ ("information", "alert", "alert-circle")
+	 */
+	public String iconName() {
+		return switch (this) {
+			case INFO -> "information";
+			case WARNING -> "alert";
+			case ERROR -> "alert-circle";
+		};
+	}
+
+	/**
+	 * @return the color that tells the type (the icon of the toast): the {@code accent-color} of its style,
+	 *         else its border color
+	 */
+	public Color getAccentColor() {
+		return ThemeManager.style(styleName()).color("accent-color", StyleState.NORMAL, getBorderColor());
+	}
+
 	public Color getBackgroundColor() {
 		return ThemeManager.style(styleName()).color("background", StyleState.NORMAL, this.backgroundColor);
 	}

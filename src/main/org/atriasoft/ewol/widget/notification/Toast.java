@@ -7,10 +7,12 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
@@ -21,6 +23,28 @@ import org.atriasoft.ewol.widget.Sizer;
  * Composed of a Box containing a title, description, and close button.
  */
 public class Toast {
+	/** The style of the description (its text color); the toast's style when the theme has none. */
+	private static final String DESCRIPTION_STYLE = "Toast.description";
+	/** The style of the close icon (its text color). */
+	private static final String CLOSE_STYLE = "Toast.close";
+	private static final float TYPE_ICON_SIZE = 20.0f;
+	private static final float CLOSE_ICON_SIZE = 16.0f;
+	private static final float ROW_GAP = 10.0f;
+
+	/** The icon of the type of a toast: it takes the {@code accent-color} of the type's style. */
+	private static final class AccentIcon extends Icon {
+		private final ToastType type;
+
+		AccentIcon(final ToastType type) {
+			this.type = type;
+		}
+
+		@Override
+		protected Color getThemeTextColor(final int state) {
+			return ThemeManager.style(this.type.styleName()).color("accent-color", state);
+		}
+	}
+
 	/** Signal emitted when the toast requests dismissal (close clicked or timeout) */
 	public final SignalEmpty signalDismiss = new SignalEmpty();
 
@@ -46,26 +70,40 @@ public class Toast {
 		this.description = description;
 		this.timeoutSeconds = config.getTimeoutSeconds();
 
-		// Title label (bold, colored)
+		// Title label (bold), in the text color of the toast's style
 		final Label titleLabel = new Label("<b>" + escapeXml(title) + "</b>");
 		titleLabel.setPropertyFontSize(config.getTitleFontSize());
 		titleLabel.setPropertyAutoTranslate(false);
 		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleLabel.setPropertyGravity(Gravity.LEFT);
 
-		// Description label (colored)
+		// Description label, in the text color of the style "Toast.description" (else the toast's)
 		final Label descriptionLabel = new Label(escapeXml(description));
+		descriptionLabel.setPropertyStyle(DESCRIPTION_STYLE);
 		descriptionLabel.setPropertyFontSize(config.getDescriptionFontSize());
 		descriptionLabel.setPropertyAutoTranslate(false);
 		descriptionLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		descriptionLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		descriptionLabel.setPropertyGravity(Gravity.LEFT);
 
-		// Close icon
-		// labels and icon take the text color of the toast's style
+		// The icon of the type, in its accent color (the "accent-color" of the type's style)
+		final Icon typeIcon = new AccentIcon(type);
+		typeIcon.icon(type.iconName());
+		typeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(TYPE_ICON_SIZE, TYPE_ICON_SIZE), Distance.PIXEL));
+		typeIcon.setPropertyExpand(Vector2b.FALSE);
+		typeIcon.setPropertyFill(Vector2b.FALSE);
+		typeIcon.setPropertyGravity(Gravity.TOP);
+
+		// Close icon, in the text color of the style "Toast.close" (else the toast's)
 		final Icon closeIcon = Icon.create("close")
 				.background(Color.NONE);
+		closeIcon.setPropertyStyle(CLOSE_STYLE);
+		closeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
 		closeIcon.setPropertyMinSize(new Dimension2f(
-				new Vector2f(16f, 16f), Distance.PIXEL));
+				new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
+		closeIcon.setPropertyExpand(Vector2b.FALSE);
+		closeIcon.setPropertyGravity(Gravity.TOP);
 		this.closeConnection = closeIcon.signalPressed.connect(this::onCloseClicked);
 
 		// Text column: vertical sizer with title + description
@@ -74,26 +112,41 @@ public class Toast {
 				.add(descriptionLabel);
 		textColumn.setPropertyExpand(Vector2b.TRUE_FALSE);
 		textColumn.setPropertyFill(Vector2b.TRUE_FALSE);
+		textColumn.setPropertyGravity(Gravity.TOP_LEFT);
 
-		// Main horizontal layout: text column + close icon
+		// Main horizontal layout: type icon, text column, close icon
 		final Sizer mainRow = Sizer.horizontal()
+				.add(typeIcon)
 				.add(textColumn)
-				.add(closeIcon);
+				.add(closeIcon)
+				.gap(ROW_GAP);
 		mainRow.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainRow.setPropertyFill(Vector2b.TRUE_FALSE);
+		mainRow.setPropertyGravity(Gravity.TOP_LEFT);
 
-		// Root box with type-specific colors: the theme's "Toast.info", "Toast.warning", "Toast.error" styles
+		// Root box: the theme's "Toast.info", "Toast.warning", "Toast.error" styles (a raised card, its
+		// margin keeps room for its shadow); the frame metrics of the config win over them.
 		this.rootBox = new Box();
 		this.rootBox.setPropertyStyle(type.styleName());
 		this.rootBox.setPropertyBorderWidth(new DimensionInsets(config.getBorderWidth()));
 		this.rootBox.setPropertyBorderRadius(new DimensionBorderRadius(config.getBorderRadius()));
 		this.rootBox.setPropertyPadding(new DimensionInsets(config.getPadding()));
-		this.rootBox.setPropertyMargin(DimensionInsets.ZERO);
 		this.rootBox.setPropertyExpand(Vector2b.FALSE);
 		this.rootBox.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.rootBox.setPropertyMinSize(new Dimension2f(new Vector2f(config.getWidth(), 0), Distance.PIXEL));
-		this.rootBox.setPropertyMaxSize(new Dimension2f(new Vector2f(config.getWidth(), Float.MAX_VALUE), Distance.PIXEL));
+		// The min size of a box is the one of its content: the frame (border, padding) is the
+		// configured width, the margin comes around it.
+		final float contentWidth = Math.max(0.0f,
+				config.getWidth() - 2.0f * (config.getPadding() + config.getBorderWidth()));
+		this.rootBox.setPropertyMinSize(new Dimension2f(new Vector2f(contentWidth, 0), Distance.PIXEL));
+		this.rootBox.setPropertyMaxSize(new Dimension2f(new Vector2f(contentWidth, Float.MAX_VALUE), Distance.PIXEL));
 		this.rootBox.setSubWidget(mainRow);
+	}
+
+	/**
+	 * @return the room kept around the frame of the toast for its shadow (the margin of its box)
+	 */
+	public Insets getShadowMargin() {
+		return this.rootBox.getPropertyMargin().getPixel();
 	}
 
 	/**
