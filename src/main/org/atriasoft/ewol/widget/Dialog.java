@@ -6,11 +6,18 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.esignal.SignalEmpty;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
+import org.atriasoft.etk.DimensionBorderRadius;
+import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 
 /**
@@ -44,6 +51,20 @@ public class Dialog extends PopUp {
 	// Colors: the theme ("Dialog", "Dialog.frame", "Dialog.header", "Dialog.content",
 	// "Dialog.footer", "Dialog.close" styles), unless a skin is set
 	// ========================================================================
+
+	/** The style of the frame of a dialog of the theme: a raised surface. */
+	private static final String FRAME_STYLE = "Dialog.frame";
+	/** The style of the frame of a skinned dialog: plain, the skin colours its parts. */
+	private static final String SKINNED_FRAME_STYLE = "Box";
+	/** The label style of the title. */
+	public static final String TITLE_STYLE = "Dialog.title";
+	// The measures a skinned dialog keeps (the theme's when the skins were made): its look does not
+	// move with the theme.
+	private static final DimensionInsets SKIN_BAR_PADDING = new DimensionInsets(8, 12);
+	private static final DimensionInsets SKIN_CONTENT_PADDING = new DimensionInsets(12);
+	private static final DimensionInsets SKIN_CLOSE_PADDING = new DimensionInsets(2);
+	private static final DimensionBorderRadius SKIN_HEADER_RADIUS = new DimensionBorderRadius(8, 8, 0, 0);
+	private static final DimensionBorderRadius SKIN_FOOTER_RADIUS = new DimensionBorderRadius(0, 0, 8, 8);
 
 	/** Skin given to the new dialogs, null to let them follow the theme. */
 	private static volatile DialogSkin defaultSkin = null;
@@ -107,8 +128,9 @@ public class Dialog extends PopUp {
 		// The overlay, the frame, its bars and the close button take their look
 		// from the theme, unless a skin is set (setSkin).
 
-		// Title label
+		// Title label (its font from the theme's "Dialog.title" label style)
 		this.titleLabel = new Label(this.propertyTitle);
+		this.titleLabel.setPropertyStyle(TITLE_STYLE);
 		this.titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
 
@@ -130,10 +152,12 @@ public class Dialog extends PopUp {
 		this.contentBox.setPropertyExpand(Vector2b.TRUE);
 		this.contentBox.setPropertyFill(Vector2b.TRUE);
 
-		// Footer sizer
+		// Footer sizer: the buttons at the right end (those that do not expand), the "gap" of the
+		// theme's "Dialog.footer" style between them
 		this.footerSizer = new Sizer(Sizer.DisplayMode.HORIZONTAL);
 		this.footerSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.footerSizer.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.footerSizer.setPropertyGravity(Gravity.RIGHT);
 
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
@@ -154,6 +178,18 @@ public class Dialog extends PopUp {
 	 */
 	public void setSkin(final DialogSkin skin) {
 		this.skin = skin;
+		// A skin keeps the look it was made for: a plain frame (no rounded surface, no shadow) and a
+		// plain title; without one, the frame and the title of the theme.
+		this.dialogBox.setPropertyStyle(skin == null ? FRAME_STYLE : SKINNED_FRAME_STYLE);
+		this.titleLabel.setPropertyStyle(skin == null ? TITLE_STYLE : null);
+		// ... and the measures it was drawn with; null gives them back to the theme
+		this.titleBar.setPropertyPadding(skin == null ? null : SKIN_BAR_PADDING);
+		this.titleBar.setPropertyBorderRadius(skin == null ? null : SKIN_HEADER_RADIUS);
+		this.contentBox.setPropertyPadding(skin == null ? null : SKIN_CONTENT_PADDING);
+		this.footerBox.setPropertyPadding(skin == null ? null : SKIN_BAR_PADDING);
+		this.footerBox.setPropertyBorderRadius(skin == null ? null : SKIN_FOOTER_RADIUS);
+		this.closeButton.setPropertyPadding(skin == null ? null : SKIN_CLOSE_PADDING);
+		this.footerSizer.setPropertyGravity(skin == null ? Gravity.RIGHT : Gravity.CENTER);
 		// null colours give each part back to the theme
 		setPropertyColor(skin == null ? null : skin.overlay());
 		this.closeIcon.setPropertyFillColor(skin == null ? null : skin.icon());
@@ -186,6 +222,47 @@ public class Dialog extends PopUp {
 	// ========================================================================
 	// Layout
 	// ========================================================================
+
+	@Override
+	public void calculateMinMaxSize() {
+		// The room between the footer's widgets comes from the theme (it may change with it), none with a skin
+		this.footerSizer.setPropertyGap(
+				this.skin != null ? 0.0f : this.footerBox.getStyle().number("gap", StyleState.NORMAL, 0.0f));
+		super.calculateMinMaxSize();
+	}
+
+	// ========================================================================
+	// Drawing: the veil, then the shadow of the frame over it
+	// ========================================================================
+
+	/**
+	 * The shadow of the "Dialog" style is the one of the dialog frame: it is drawn over the veil
+	 * ({@link #regenerateDisplay()}), not under the whole dialog.
+	 */
+	@Override
+	protected void drawShadow(final BorderRadius radius) {}
+
+	@Override
+	public void regenerateDisplay() {
+		super.regenerateDisplay();
+		if (this.skin != null) {
+			// a skin keeps its plain frame
+			return;
+		}
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color color = style.color("shadow-color", state);
+		if (color == null || color.a() <= 0.0f) {
+			return;
+		}
+		final float blur = style.number("shadow-blur", state, 0.0f);
+		final float offset = style.number("shadow-offset", state, 0.0f);
+		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin).less(0, offset);
+		final Vector2f frameStop = frameStart.add(this.dialogBox.getSize());
+		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getPropertyBorderRadius().getPixel().getMax(),
+				blur, color);
+		this.vectorialDraw.flush();
+	}
 
 	@Override
 	public void onChangeSize() {
@@ -255,7 +332,7 @@ public class Dialog extends PopUp {
 
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
-		dialog.setPropertyStyle("Dialog.frame");
+		dialog.setPropertyStyle(FRAME_STYLE);
 		dialog.setPropertyMinSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
 		dialog.setPropertyMaxSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
 		dialog.setPropertyExpand(Vector2b.FALSE);

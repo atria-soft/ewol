@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
 import org.junit.jupiter.api.AfterEach;
@@ -57,5 +58,17 @@ class DialogSkinTest {
 		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), Dialog.getDefaultSkin());
 		dialog.setSkin(null);
 		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
+	}
+
+	@Test
+	void aSkinnedDialogKeepsItsPlainFrame() {
+		// The theme's frame is a raised surface; a skin keeps the plain frame it was made for.
+		final Dialog dialog = Dialog.create();
+		final Box frame = (Box) dialog.getSubWidget();
+		assertEquals("Dialog.frame", frame.getPropertyStyle());
+		dialog.setSkin(DialogSkin.DARK);
+		assertEquals("Box", frame.getPropertyStyle());
+		dialog.setSkin(null);
+		assertEquals("Dialog.frame", frame.getPropertyStyle());
 	}
 }
