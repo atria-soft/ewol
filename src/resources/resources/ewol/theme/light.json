@@ -56,6 +56,7 @@
 		"radius-large": 8,
 		"outline-width": 2,
 		"scrollbar-width": 8,
+		"panel-padding": 16,
 	},
 	"styles": {
 		// ---- Base ----
@@ -74,10 +75,31 @@
 		"Label.muted": {
 			"text-color": "@textMuted",
 		},
+		// Page title and section heading: larger than the body text and bold. "font-size" is
+		// absolute (like Label.setPropertyFontSize, which wins over it), "font-bold" a flag.
 		"Label.title": {
 			"text-color": "@text",
+			"font-size": 20,
+			"font-bold": true,
+		},
+		"Label.heading": {
+			"text-color": "@text",
+			"font-size": 15,
+			"font-bold": true,
 		},
 		"PopUp": {},
+
+		// A card: a surface framed and rounded, with room around its content (Box.panel(child)).
+		"Panel": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius-large",
+			"padding": "@panel-padding",
+			"margin": 0,
+			"text-color": "@text",
+		},
 
 		// ---- Buttons ----
 		"Button": {

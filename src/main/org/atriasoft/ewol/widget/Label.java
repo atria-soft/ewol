@@ -18,6 +18,7 @@ import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -25,6 +26,12 @@ import org.slf4j.LoggerFactory;
 
 public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
+	/** The style of a quiet text (the muted text color). */
+	public static final String MUTED_STYLE = "Label.muted";
+	/** The style of a page title (large and bold). */
+	public static final String TITLE_STYLE = "Label.title";
+	/** The style of a section heading (a little larger than the text, bold). */
+	public static final String HEADING_STYLE = "Label.heading";
 	public SignalEmpty signalPressed = new SignalEmpty();
 	private String propertyValue = "";
 	private int propertyFontSize = 0;
@@ -64,16 +71,19 @@ public class Label extends Widget {
 			alignmentStop = 0;
 		}
 		this.textCompose.setTextAlignment(0, alignmentStop, AlignMode.LEFT);
+		// The font of the style first: the measure below is the one of the font the text is drawn with.
+		applyFont();
+		final String markup = getMarkup();
 		Vector2f minSize;
 		final long fontRevision = this.textCompose.getMetricsRevision();
-		if (this.measuredValue != null && this.measuredValue.equals(this.value) && this.measuredAlignmentStop == alignmentStop
+		if (this.measuredValue != null && this.measuredValue.equals(markup) && this.measuredAlignmentStop == alignmentStop
 				&& this.measuredFontRevision == fontRevision) {
 			minSize = this.measuredSize;
 		} else {
-			minSize = this.textCompose.calculateSizeDecorated(this.value);
+			minSize = this.textCompose.calculateSizeDecorated(markup);
 			// a measure that adds glyphs to the font changes its revision: keeping the one read before
 			// it measures the text once more at the next layout, with the atlas as it is now
-			this.measuredValue = this.value;
+			this.measuredValue = markup;
 			this.measuredAlignmentStop = alignmentStop;
 			this.measuredFontRevision = fontRevision;
 			this.measuredSize = minSize;
@@ -87,8 +97,38 @@ public class Label extends Widget {
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
 	
+	/**
+	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies).
+	 * @return the size, 0 for the one of the theme or the system
+	 */
 	public int getPropertyFontSize() {
 		return this.propertyFontSize;
+	}
+
+	/**
+	 * The font size the text is drawn with: the one set on the label, else the style's {@code font-size},
+	 * else 0 (the system default). It goes through {@link CompositingText#setFont}, which changes the metrics
+	 * revision the cached measure depends on.
+	 */
+	private int getEffectiveFontSize() {
+		if (this.propertyFontSize != 0) {
+			return this.propertyFontSize;
+		}
+		final float size = getStyle().number("font-size", StyleState.NORMAL, 0.0f);
+		return size > 0.0f ? Math.round(size) : 0;
+	}
+
+	/** Gives the font of the label (set, or style's) to the text composition. */
+	private void applyFont() {
+		this.textCompose.setFontSize(getEffectiveFontSize());
+	}
+
+	/** The text as drawn: the value, in bold if the style's {@code font-bold} says so. */
+	private String getMarkup() {
+		if (getStyle().bool("font-bold", StyleState.NORMAL, false)) {
+			return "<b>" + this.value + "</b>";
+		}
+		return this.value;
 	}
 	
 	public String getPropertyValue() {
@@ -123,6 +163,7 @@ public class Label extends Widget {
 			return;
 		}
 		this.textCompose.clear();
+		applyFont();
 		//final int paddingSize = 2;
 		final Padding padding = new Padding(2, 2, 2, 2);
 		
@@ -172,16 +213,13 @@ public class Label extends Widget {
 		
 		// clean the element
 		this.textCompose.reset();
-		if (this.propertyFontSize != 0) {
-			this.textCompose.setFontSize(this.propertyFontSize);
-		}
 		this.textCompose.setDefaultColorFg(getInheritedTextColor());
 		this.textCompose.setDefaultColorBg(Color.NONE);
 		this.textCompose.setPos(tmpTextOrigin);
 		LOGGER.trace("[{}] '{}' display at pos={}, size={}", getId(), this.value, tmpTextOrigin, this.size);
 		this.textCompose.setTextAlignment(tmpTextOrigin.x(), tmpTextOrigin.x() + tmpSizeText.x(), AlignMode.LEFT);
 		this.textCompose.setClipping(drawClippingPos, drawClippingSize);
-		this.textCompose.printDecorated(this.value);
+		this.textCompose.printDecorated(getMarkup());
 		this.textCompose.flush();
 	}
 	
@@ -288,6 +326,39 @@ public class Label extends Widget {
 	 */
 	public static Label create(final String text) {
 		return new Label(text);
+	}
+
+	/**
+	 * Create a page title: large and bold (the {@code Label.title} style of the theme).
+	 * @param text the text to display
+	 * @return a new Label
+	 */
+	public static Label title(final String text) {
+		return styled(text, TITLE_STYLE);
+	}
+
+	/**
+	 * Create a section heading: a little larger than the text, bold (the {@code Label.heading} style).
+	 * @param text the text to display
+	 * @return a new Label
+	 */
+	public static Label heading(final String text) {
+		return styled(text, HEADING_STYLE);
+	}
+
+	/**
+	 * Create a quiet text, in the muted color (the {@code Label.muted} style).
+	 * @param text the text to display
+	 * @return a new Label
+	 */
+	public static Label muted(final String text) {
+		return styled(text, MUTED_STYLE);
+	}
+
+	private static Label styled(final String text, final String styleName) {
+		final Label label = new Label(text);
+		label.setPropertyStyle(styleName);
+		return label;
 	}
 
 	/**

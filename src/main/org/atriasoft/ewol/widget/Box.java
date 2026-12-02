@@ -435,6 +435,24 @@ public class Box extends Container {
 		super.onDraw();
 	}
 
+	/** The style of a card: a framed, rounded surface with room around its content. */
+	public static final String PANEL_STYLE = "Panel";
+
+	/**
+	 * Create a panel (a card): a box in the theme's {@code Panel} style (surface, frame, radius and padding)
+	 * around a child. Every value of it can still be set on the box, and wins over the theme.
+	 * @param child the content, null for an empty panel
+	 * @return a new Box
+	 */
+	public static Box panel(final Widget child) {
+		final Box box = new Box();
+		box.setPropertyStyle(PANEL_STYLE);
+		if (child != null) {
+			box.setSubWidget(child);
+		}
+		return box;
+	}
+
 	// ========================================================================
 	// Fluent API methods
 	// ========================================================================
