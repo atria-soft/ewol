@@ -359,6 +359,48 @@ public class Button extends Box {
 	}
 
 	/**
+	 * Create a button with a label and its click action.
+	 * @param label the text to display
+	 * @param onClick the action run on each click, null for a button that does nothing (yet)
+	 * @return a new Button
+	 */
+	public static Button create(final String label, final Runnable onClick) {
+		return createLabelButton(label).onClick(onClick);
+	}
+
+	/**
+	 * Create a button that holds only an icon (it takes the compact style {@code Button.icon}).
+	 * @param iconName the name of the icon, in theme/icon/ (without the .svg extension)
+	 * @param onClick the action run on each click
+	 * @return a new icon Button
+	 */
+	public static Button icon(final String iconName, final Runnable onClick) {
+		final Button out = new Button();
+		out.setSubWidget(Icon.create(iconName));
+		return out.onClick(onClick);
+	}
+
+	/**
+	 * Create the main action of a view: a button with a label, filled with the primary color.
+	 * @param label the text to display
+	 * @param onClick the action run on each click
+	 * @return a new primary Button
+	 */
+	public static Button primary(final String label, final Runnable onClick) {
+		return createLabelButton(label).variant(ButtonVariant.PRIMARY).onClick(onClick);
+	}
+
+	/**
+	 * Create a destructive action: a button with a label, filled with the danger color.
+	 * @param label the text to display
+	 * @param onClick the action run on each click
+	 * @return a new danger Button
+	 */
+	public static Button danger(final String label, final Runnable onClick) {
+		return createLabelButton(label).variant(ButtonVariant.DANGER).onClick(onClick);
+	}
+
+	/**
 	 * Fluent method to set button label (creates a Label child).
 	 * @param label the text to display
 	 * @return this button for chaining
@@ -375,10 +417,13 @@ public class Button extends Box {
 
 	/**
 	 * Fluent method to connect a click callback.
-	 * @param callback the callback to invoke when clicked
+	 * @param callback the callback to invoke when clicked, null connects nothing
 	 * @return this button for chaining
 	 */
 	public Button onClick(final Runnable callback) {
+		if (callback == null) {
+			return this;
+		}
 		this.fluentConnections.add(this.signalClick.connect(callback));
 		return this;
 	}

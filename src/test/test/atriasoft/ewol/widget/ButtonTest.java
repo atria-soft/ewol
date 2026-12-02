@@ -3,6 +3,8 @@ package test.atriasoft.ewol.widget;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,5 +47,43 @@ class ButtonTest {
 		assertNotNull(button.signalUp, "signalUp should not be null");
 		assertNotNull(button.signalEnter, "signalEnter should not be null");
 		assertNotNull(button.signalLeave, "signalLeave should not be null");
+	}
+
+	@Test
+	void testCreateWithAction() {
+		final int[] clicks = { 0 };
+		final Button save = Button.create("Save", () -> clicks[0]++);
+		assertEquals("Save", ((Label) save.getSubWidget()).getPropertyValue());
+		save.signalClick.emit();
+		assertEquals(1, clicks[0], "the action runs on a click");
+		assertNull(save.getPropertyStyle(), "the plain button has no variant");
+	}
+
+	@Test
+	void testIconButtonTakesTheCompactStyle() {
+		final int[] clicks = { 0 };
+		final Button close = Button.icon("close", () -> clicks[0]++);
+		assertTrue(close.getSubWidget() instanceof Icon);
+		assertEquals("Button.icon", close.getStyle().getName());
+		close.signalClick.emit();
+		assertEquals(1, clicks[0]);
+	}
+
+	@Test
+	void testPrimaryAndDangerVariants() {
+		final Button ok = Button.primary("OK", () -> {});
+		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getPropertyStyle());
+		final Button del = Button.danger("Delete", () -> {});
+		assertEquals(ButtonVariant.DANGER.styleName(), del.getPropertyStyle());
+		assertTrue(del.getSubWidget() instanceof Label);
+	}
+
+	@Test
+	void testANullActionIsIgnored() {
+		final Button[] buttons = { Button.create("A", null), Button.icon("home", null), Button.primary("B", null),
+				Button.danger("C", null), Button.createLabelButton("D").onClick(null) };
+		for (final Button one : buttons) {
+			assertDoesNotThrow(() -> one.signalClick.emit(), "a click on a button without action does nothing");
+		}
 	}
 }
