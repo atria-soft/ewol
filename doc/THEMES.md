@@ -125,7 +125,10 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted`, 
 `Dialog.frame|header|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`.
 
 The old color files `THEME:/color/<Name>.json?lib=ewol` are served by the theme: `ResourceColorFile`
-reads the keys of style `<Name>` and follows a switch (ege's `LabLabel`, eMapFactory's lists).
+reads the keys of style `<Name>` and follows a switch (ege's `LabLabel`, eMapFactory's lists). The old
+`color/ListFileSystem.json` was dark whatever the rest; it now follows the theme, so the file lists are
+light in the light theme. An application that wants dark lists sets the dark theme (or defines the style
+`ListFileSystem` with `ThemeManager.defineStyle`).
 
 ## A custom widget
 
