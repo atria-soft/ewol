@@ -39,7 +39,6 @@ import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.resource.Resource;
-import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1004,7 +1003,6 @@ public class Widget extends EwolObject {
 		}
 		onDraw();
 		OpenGL.pop();
-		GL11.glFinish();
 	}
 
 	/**

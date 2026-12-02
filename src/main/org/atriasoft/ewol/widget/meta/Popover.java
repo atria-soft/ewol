@@ -23,7 +23,6 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Windows;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
-import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -439,7 +438,6 @@ public class Popover extends Widget {
 			OpenGL.setCameraMatrix(tmpTranslate);
 			this.arrowDraw.draw(true);
 			OpenGL.pop();
-			GL11.glFinish();
 		}
 	}
 
