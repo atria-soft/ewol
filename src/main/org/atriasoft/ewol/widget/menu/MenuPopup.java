@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
@@ -42,6 +43,8 @@ public class MenuPopup extends Widget {
 
 	private static final float POPUP_MAX_HEIGHT = 400.0f;
 	private static final float POPUP_MIN_WIDTH = 150.0f;
+	/** The room between a dropdown and the widget it opens from. */
+	private static final float DROPDOWN_GAP = 2.0f;
 
 	// Signal
 	public final SignalEmpty signalClosed = new SignalEmpty();
@@ -284,6 +287,10 @@ public class MenuPopup extends Widget {
 
 		float popupWidth = Math.max(POPUP_MIN_WIDTH, popupMinSize.x());
 		float popupHeight = Math.min(popupMinSize.y(), POPUP_MAX_HEIGHT);
+		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
+		// margin, is placed against the anchor.
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final float anchorX = this.anchorOrigin.x() - margin.left();
 
 		// Determine position relative to anchor
 		// In ewol, Y=0 is bottom, Y increases upward
@@ -293,37 +300,35 @@ public class MenuPopup extends Widget {
 		if (this.anchorSize.equals(Vector2f.ZERO)) {
 			// Context menu mode: position at anchor point
 			// Try below-right of the anchor point
-			this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y() - popupHeight);
+			this.popupOrigin = new Vector2f(anchorX, this.anchorOrigin.y() - popupHeight + margin.top());
 			if (this.popupOrigin.y() < 0) {
 				// Not enough space below, position above
-				this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y());
+				this.popupOrigin = new Vector2f(anchorX, this.anchorOrigin.y() - margin.bottom());
 				if (this.popupOrigin.y() + popupHeight > this.size.y()) {
 					popupHeight = this.size.y() - this.popupOrigin.y();
 				}
 			}
 		} else {
-			// Dropdown mode: position below the anchor widget
+			// Dropdown mode: position below the anchor widget, a small gap away from it
 			if (spaceBelow >= popupHeight || spaceBelow >= spaceAbove) {
-				this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y() - popupHeight);
+				this.popupOrigin = new Vector2f(anchorX,
+						this.anchorOrigin.y() - DROPDOWN_GAP - popupHeight + margin.top());
 				if (this.popupOrigin.y() < 0) {
 					popupHeight = this.anchorOrigin.y();
-					this.popupOrigin = new Vector2f(this.anchorOrigin.x(), 0);
+					this.popupOrigin = new Vector2f(anchorX, 0);
 				}
 			} else {
-				this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y() + this.anchorSize.y());
+				this.popupOrigin = new Vector2f(anchorX,
+						this.anchorOrigin.y() + this.anchorSize.y() + DROPDOWN_GAP - margin.bottom());
 				if (this.popupOrigin.y() + popupHeight > this.size.y()) {
 					popupHeight = this.size.y() - this.popupOrigin.y();
 				}
 			}
 		}
 
-		// Clamp X
-		if (this.popupOrigin.x() + popupWidth > this.size.x()) {
-			this.popupOrigin = this.popupOrigin.withX(Math.max(0, this.size.x() - popupWidth));
-		}
-		if (this.popupOrigin.x() < 0) {
-			this.popupOrigin = this.popupOrigin.withX(0);
-		}
+		// Clamp X: the frame (not its shadow margin) stays inside the window
+		this.popupOrigin = this.popupOrigin.withX(Math.max(-margin.left(),
+				Math.min(this.popupOrigin.x(), this.size.x() - popupWidth + margin.right())));
 
 		this.popupSize = new Vector2f(popupWidth, popupHeight);
 
@@ -447,9 +452,34 @@ public class MenuPopup extends Widget {
 	}
 
 	private boolean isInsidePopup(final Vector2f pos) {
-		return pos.x() >= this.popupOrigin.x()
-				&& pos.x() <= this.popupOrigin.x() + this.popupSize.x()
-				&& pos.y() >= this.popupOrigin.y()
-				&& pos.y() <= this.popupOrigin.y() + this.popupSize.y();
+		return isInsideFrame(pos);
+	}
+
+	/**
+	 * @return the bottom-left corner of the frame of the menu, in the window (its box without the
+	 *         margin that keeps room for its shadow)
+	 */
+	public Vector2f getFrameOrigin() {
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		return this.popupOrigin.add(margin.left(), margin.bottom());
+	}
+
+	/**
+	 * @return the size of the frame of the menu (its box without the margin of its shadow)
+	 */
+	public Vector2f getFrameSize() {
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
+	}
+
+	/**
+	 * Whether a position is on the frame of the menu: a click in the shadow around it is outside.
+	 * @param pos the position in the window
+	 * @return true on the frame (its upper bounds excluded)
+	 */
+	public boolean isInsideFrame(final Vector2f pos) {
+		final Vector2f start = getFrameOrigin();
+		final Vector2f stop = start.add(getFrameSize());
+		return pos.x() >= start.x() && pos.x() < stop.x() && pos.y() >= start.y() && pos.y() < stop.y();
 	}
 }

@@ -12,6 +12,7 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
@@ -42,6 +43,8 @@ public class SelectPopup extends Widget {
 	// button: hover from its style, the selected item in its "checked" state) styles
 	private static final float POPUP_MAX_HEIGHT = 300.0f;
 	private static final float POPUP_MIN_WIDTH = 120.0f;
+	/** The room between the popup and the select it opens from. */
+	private static final float POPUP_GAP = 2.0f;
 
 	public Signal<Integer> signalSelectionChanged = new Signal<>();
 
@@ -82,7 +85,8 @@ public class SelectPopup extends Widget {
 		// Create popup box with border
 		this.popupBox = new Box();
 		this.popupBox.setPropertyExpand(Vector2b.FALSE);
-		this.popupBox.setPropertyFill(Vector2b.FALSE);
+		// the list takes the whole box (sized by onChangeSize to the height of the items)
+		this.popupBox.setPropertyFill(Vector2b.TRUE);
 		this.popupBox.setPropertyStyle("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
@@ -208,10 +212,36 @@ public class SelectPopup extends Widget {
 	 * Check if a position is inside the popup box.
 	 */
 	protected boolean isInsidePopup(final Vector2f pos) {
-		return pos.x() >= this.popupOrigin.x()
-				&& pos.x() <= this.popupOrigin.x() + this.popupSize.x()
-				&& pos.y() >= this.popupOrigin.y()
-				&& pos.y() <= this.popupOrigin.y() + this.popupSize.y();
+		return isInsideFrame(pos);
+	}
+
+	/**
+	 * @return the bottom-left corner of the frame of the list, in the window (its box without the
+	 *         margin that keeps room for its shadow)
+	 */
+	public Vector2f getFrameOrigin() {
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		return this.popupOrigin.add(margin.left(), margin.bottom());
+	}
+
+	/**
+	 * @return the size of the frame of the list (its box without the margin of its shadow)
+	 */
+	public Vector2f getFrameSize() {
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
+	}
+
+	/**
+	 * Whether a position is on the frame of the list: a click in the shadow around it, or on the
+	 * select under the margin, is outside.
+	 * @param pos the position in the window
+	 * @return true on the frame (its upper bounds excluded)
+	 */
+	public boolean isInsideFrame(final Vector2f pos) {
+		final Vector2f start = getFrameOrigin();
+		final Vector2f stop = start.add(getFrameSize());
+		return pos.x() >= start.x() && pos.x() < stop.x() && pos.y() >= start.y() && pos.y() < stop.y();
 	}
 
 	@Override
@@ -228,9 +258,15 @@ public class SelectPopup extends Widget {
 	public void onChangeSize() {
 		markToRedraw();
 
-		// Set dynamic min size based on anchor width (with minimum of POPUP_MIN_WIDTH)
-		final float minWidth = Math.max(POPUP_MIN_WIDTH, this.anchorSize.x());
-		this.popupBox.setPropertyMinSize(new Dimension2f(new Vector2f(minWidth, 200), Distance.PIXEL));
+		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
+		// margin, is placed against the anchor, and is at least as wide as the anchor.
+		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final float marginWidth = margin.left() + margin.right();
+		final float frameWidth = Math.max(POPUP_MIN_WIDTH, this.anchorSize.x());
+		final float minWidth = frameWidth + marginWidth;
+		// the min size of a box is the one of its content: the frame (border, padding) comes around it
+		final float inside = this.popupBox.getBorderInsideAggregation().toVector2f().x();
+		this.popupBox.setPropertyMinSize(new Dimension2f(new Vector2f(frameWidth - inside, 0), Distance.PIXEL));
 
 		// Calculate popup box min size
 		this.popupBox.calculateMinMaxSize();
@@ -239,36 +275,37 @@ public class SelectPopup extends Widget {
 		// Popup width: at least anchor width or content width
 		float popupWidth = Math.max(minWidth, popupMinSize.x());
 
-		// Popup height: content height clamped to max
-		float popupHeight = Math.min(popupMinSize.y(), POPUP_MAX_HEIGHT);
+		// Popup height: the height of the items (the list scrolls past the max), with the frame around them
+		final float framing = this.popupBox.getBorderAggregation().toVector2f().y();
+		float popupHeight = Math.min(
+				Math.max(popupMinSize.y(), this.itemsContainer.getCalculateMinSize().y() + framing),
+				POPUP_MAX_HEIGHT + framing);
 
 		// Determine if popup should appear below or above the anchor
 		// In ewol, Y=0 is at the bottom, Y increases upward
 		final float spaceBelow = this.anchorOrigin.y();
 		final float spaceAbove = this.size.y() - (this.anchorOrigin.y() + this.anchorSize.y());
+		final float anchorX = this.anchorOrigin.x() - margin.left();
 
 		if (spaceBelow >= popupHeight || spaceBelow >= spaceAbove) {
 			// Position below the anchor
-			this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y() - popupHeight);
+			this.popupOrigin = new Vector2f(anchorX, this.anchorOrigin.y() - POPUP_GAP - popupHeight + margin.top());
 			if (this.popupOrigin.y() < 0) {
 				popupHeight = this.anchorOrigin.y();
-				this.popupOrigin = new Vector2f(this.anchorOrigin.x(), 0);
+				this.popupOrigin = new Vector2f(anchorX, 0);
 			}
 		} else {
 			// Position above the anchor
-			this.popupOrigin = new Vector2f(this.anchorOrigin.x(), this.anchorOrigin.y() + this.anchorSize.y());
+			this.popupOrigin = new Vector2f(anchorX,
+					this.anchorOrigin.y() + this.anchorSize.y() + POPUP_GAP - margin.bottom());
 			if (this.popupOrigin.y() + popupHeight > this.size.y()) {
 				popupHeight = this.size.y() - this.popupOrigin.y();
 			}
 		}
 
-		// Clamp X position
-		if (this.popupOrigin.x() + popupWidth > this.size.x()) {
-			this.popupOrigin = this.popupOrigin.withX(this.size.x() - popupWidth);
-		}
-		if (this.popupOrigin.x() < 0) {
-			this.popupOrigin = this.popupOrigin.withX(0);
-		}
+		// Clamp X position: the frame (not its shadow margin) stays inside the window
+		this.popupOrigin = this.popupOrigin.withX(Math.max(-margin.left(),
+				Math.min(this.popupOrigin.x(), this.size.x() - popupWidth + margin.right())));
 
 		this.popupSize = new Vector2f(popupWidth, popupHeight);
 
