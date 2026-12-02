@@ -8,6 +8,7 @@ import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -47,7 +48,9 @@ public class Popover extends Widget {
 	private boolean closeOnOutsideClick = true;
 	private boolean closeOnHoverLeave = false;
 	private boolean managedByParent = false;
-	private float arrowSize = 10.0f;
+	// How far the tip of the arrow is from the frame, as wide at its base (12: read at a glance
+	// next to the 8 px corners of the frame)
+	private float arrowSize = 12.0f;
 
 	// Internal UI
 	private final Box popupBox;
@@ -67,6 +70,12 @@ public class Popover extends Widget {
 
 	// Extended zone covering popup + arrow + anchor + margin for hover leave detection
 	private static final float HOVER_MARGIN = 5.0f;
+	/** How far the base of the arrow goes into the frame: it covers the border line under it. */
+	private static final float ARROW_OVERLAP = 1.0f;
+	// How far the border of the arrow goes past its fill, per pixel of border: at the tip (its
+	// sides meet at about 53 degrees) and along the base
+	private static final float ARROW_TIP_BORDER = 2.24f;
+	private static final float ARROW_SIDE_BORDER = 1.12f;
 	private Vector2f hoverZoneOrigin = Vector2f.ZERO;
 	private Vector2f hoverZoneSize = Vector2f.ZERO;
 
@@ -133,43 +142,8 @@ public class Popover extends Widget {
 		final float anchorCenterY = this.anchorPoint.y() + this.anchorSize.y() * 0.5f;
 
 		// Calculate popup origin based on resolved position
-		// Coordinate system: Y=0 at bottom, Y increases upward
-		float originX;
-		float originY;
-
-		switch (this.resolvedPosition) {
-			case BOTTOM:
-				// Popup below anchor, arrow points up
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = this.anchorPoint.y() - this.arrowSize - popupHeight;
-				break;
-			case TOP:
-				// Popup above anchor, arrow points down
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = this.anchorPoint.y() + this.anchorSize.y() + this.arrowSize;
-				break;
-			case LEFT:
-				// Popup left of anchor, arrow points right
-				originX = this.anchorPoint.x() - this.arrowSize - popupWidth;
-				originY = anchorCenterY - popupHeight * 0.5f;
-				break;
-			case RIGHT:
-				// Popup right of anchor, arrow points left
-				originX = this.anchorPoint.x() + this.anchorSize.x() + this.arrowSize;
-				originY = anchorCenterY - popupHeight * 0.5f;
-				break;
-			default:
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = this.anchorPoint.y() - this.arrowSize - popupHeight;
-				break;
-		}
-
-		// Clamp to window bounds
-		originX = Math.max(0, Math.min(originX, this.size.x() - popupWidth));
-		originY = Math.max(0, Math.min(originY, this.size.y() - popupHeight));
-
-		this.popupOrigin = new Vector2f(originX, originY);
 		this.popupSize = new Vector2f(popupWidth, popupHeight);
+		this.popupOrigin = originFor(this.anchorPoint, this.anchorSize);
 
 		// Calculate arrow vertices
 		calculateArrowVertices(anchorCenterX, anchorCenterY);
@@ -199,40 +173,7 @@ public class Popover extends Widget {
 		final float anchorCenterY = newAnchorPoint.y();
 
 		// Reuse existing popup size — only recompute origin
-		final float popupWidth = this.popupSize.x();
-		final float popupHeight = this.popupSize.y();
-
-		float originX;
-		float originY;
-
-		switch (this.resolvedPosition) {
-			case BOTTOM:
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = newAnchorPoint.y() - this.arrowSize - popupHeight;
-				break;
-			case TOP:
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = newAnchorPoint.y() + this.arrowSize;
-				break;
-			case LEFT:
-				originX = newAnchorPoint.x() - this.arrowSize - popupWidth;
-				originY = anchorCenterY - popupHeight * 0.5f;
-				break;
-			case RIGHT:
-				originX = newAnchorPoint.x() + this.arrowSize;
-				originY = anchorCenterY - popupHeight * 0.5f;
-				break;
-			default:
-				originX = anchorCenterX - popupWidth * 0.5f;
-				originY = newAnchorPoint.y() - this.arrowSize - popupHeight;
-				break;
-		}
-
-		// Clamp to window bounds
-		originX = Math.max(0, Math.min(originX, this.size.x() - popupWidth));
-		originY = Math.max(0, Math.min(originY, this.size.y() - popupHeight));
-
-		this.popupOrigin = new Vector2f(originX, originY);
+		this.popupOrigin = originFor(newAnchorPoint, Vector2f.ZERO);
 
 		// Recalculate arrow, hit box, hover zone
 		calculateArrowVertices(anchorCenterX, anchorCenterY);
@@ -244,6 +185,62 @@ public class Popover extends Widget {
 		this.popupBox.onChangeSize();
 
 		markToRedraw();
+	}
+
+	/**
+	 * The margin of the frame box: its frame is drawn inside it (the room of its shadow), so the
+	 * frame, not the margin, is placed against the anchor and carries the arrow.
+	 * @return the margin in pixels
+	 */
+	private Insets frameMargin() {
+		return this.popupBox.getPropertyMargin().getPixel();
+	}
+
+	/**
+	 * The origin of the popup box (of {@link #popupSize}) on a side of an anchor, in the window.
+	 * Coordinate system: Y=0 at bottom, Y increases upward.
+	 * @param anchor the bottom-left corner of the anchor
+	 * @param anchorArea the size of the anchor (zero for a point)
+	 * @return the origin, kept inside the window
+	 */
+	private Vector2f originFor(final Vector2f anchor, final Vector2f anchorArea) {
+		final Insets margin = frameMargin();
+		final float popupWidth = this.popupSize.x();
+		final float popupHeight = this.popupSize.y();
+		final float anchorCenterX = anchor.x() + anchorArea.x() * 0.5f;
+		final float anchorCenterY = anchor.y() + anchorArea.y() * 0.5f;
+		// the frame centered on the anchor (the margins may differ on both sides)
+		final float centeredX = anchorCenterX - popupWidth * 0.5f - (margin.left() - margin.right()) * 0.5f;
+		final float centeredY = anchorCenterY - popupHeight * 0.5f - (margin.bottom() - margin.top()) * 0.5f;
+		float originX;
+		float originY;
+		switch (this.resolvedPosition) {
+			case TOP:
+				// Popup above anchor, arrow points down
+				originX = centeredX;
+				originY = anchor.y() + anchorArea.y() + this.arrowSize - margin.bottom();
+				break;
+			case LEFT:
+				// Popup left of anchor, arrow points right
+				originX = anchor.x() - this.arrowSize - popupWidth + margin.right();
+				originY = centeredY;
+				break;
+			case RIGHT:
+				// Popup right of anchor, arrow points left
+				originX = anchor.x() + anchorArea.x() + this.arrowSize - margin.left();
+				originY = centeredY;
+				break;
+			case BOTTOM:
+			default:
+				// Popup below anchor, arrow points up
+				originX = centeredX;
+				originY = anchor.y() - this.arrowSize - popupHeight + margin.top();
+				break;
+		}
+		// Clamp to window bounds
+		originX = Math.max(0, Math.min(originX, this.size.x() - popupWidth));
+		originY = Math.max(0, Math.min(originY, this.size.y() - popupHeight));
+		return new Vector2f(originX, originY);
 	}
 
 	/**
@@ -299,44 +296,46 @@ public class Popover extends Widget {
 	 */
 	private void calculateArrowVertices(final float anchorCenterX, final float anchorCenterY) {
 		final float halfArrow = this.arrowSize * 0.5f;
+		// The arrow leaves the frame (inside the margin), its base over the frame's border line
+		final Insets margin = frameMargin();
+		final float frameLeft = this.popupOrigin.x() + margin.left();
+		final float frameRight = this.popupOrigin.x() + this.popupSize.x() - margin.right();
+		final float frameBottom = this.popupOrigin.y() + margin.bottom();
+		final float frameTop = this.popupOrigin.y() + this.popupSize.y() - margin.top();
 
 		// Clamp arrow tip position to the popup edge range
 		switch (this.resolvedPosition) {
 			case BOTTOM:
 				// Arrow points UP from top edge of popup toward anchor
-				float tipX = Math.max(this.popupOrigin.x() + halfArrow,
-						Math.min(anchorCenterX, this.popupOrigin.x() + this.popupSize.x() - halfArrow));
-				float tipY = this.popupOrigin.y() + this.popupSize.y() + this.arrowSize;
+				float tipX = Math.max(frameLeft + halfArrow, Math.min(anchorCenterX, frameRight - halfArrow));
+				float tipY = frameTop + this.arrowSize;
 				this.arrowTip = new Vector2f(tipX, tipY);
-				this.arrowBase1 = new Vector2f(tipX - halfArrow, this.popupOrigin.y() + this.popupSize.y());
-				this.arrowBase2 = new Vector2f(tipX + halfArrow, this.popupOrigin.y() + this.popupSize.y());
+				this.arrowBase1 = new Vector2f(tipX - halfArrow, frameTop - ARROW_OVERLAP);
+				this.arrowBase2 = new Vector2f(tipX + halfArrow, frameTop - ARROW_OVERLAP);
 				break;
 			case TOP:
 				// Arrow points DOWN from bottom edge of popup toward anchor
-				tipX = Math.max(this.popupOrigin.x() + halfArrow,
-						Math.min(anchorCenterX, this.popupOrigin.x() + this.popupSize.x() - halfArrow));
-				tipY = this.popupOrigin.y() - this.arrowSize;
+				tipX = Math.max(frameLeft + halfArrow, Math.min(anchorCenterX, frameRight - halfArrow));
+				tipY = frameBottom - this.arrowSize;
 				this.arrowTip = new Vector2f(tipX, tipY);
-				this.arrowBase1 = new Vector2f(tipX - halfArrow, this.popupOrigin.y());
-				this.arrowBase2 = new Vector2f(tipX + halfArrow, this.popupOrigin.y());
+				this.arrowBase1 = new Vector2f(tipX - halfArrow, frameBottom + ARROW_OVERLAP);
+				this.arrowBase2 = new Vector2f(tipX + halfArrow, frameBottom + ARROW_OVERLAP);
 				break;
 			case LEFT:
 				// Arrow points RIGHT from right edge of popup toward anchor
-				tipX = this.popupOrigin.x() + this.popupSize.x() + this.arrowSize;
-				tipY = Math.max(this.popupOrigin.y() + halfArrow,
-						Math.min(anchorCenterY, this.popupOrigin.y() + this.popupSize.y() - halfArrow));
+				tipX = frameRight + this.arrowSize;
+				tipY = Math.max(frameBottom + halfArrow, Math.min(anchorCenterY, frameTop - halfArrow));
 				this.arrowTip = new Vector2f(tipX, tipY);
-				this.arrowBase1 = new Vector2f(this.popupOrigin.x() + this.popupSize.x(), tipY - halfArrow);
-				this.arrowBase2 = new Vector2f(this.popupOrigin.x() + this.popupSize.x(), tipY + halfArrow);
+				this.arrowBase1 = new Vector2f(frameRight - ARROW_OVERLAP, tipY - halfArrow);
+				this.arrowBase2 = new Vector2f(frameRight - ARROW_OVERLAP, tipY + halfArrow);
 				break;
 			case RIGHT:
 				// Arrow points LEFT from left edge of popup toward anchor
-				tipX = this.popupOrigin.x() - this.arrowSize;
-				tipY = Math.max(this.popupOrigin.y() + halfArrow,
-						Math.min(anchorCenterY, this.popupOrigin.y() + this.popupSize.y() - halfArrow));
+				tipX = frameLeft - this.arrowSize;
+				tipY = Math.max(frameBottom + halfArrow, Math.min(anchorCenterY, frameTop - halfArrow));
 				this.arrowTip = new Vector2f(tipX, tipY);
-				this.arrowBase1 = new Vector2f(this.popupOrigin.x(), tipY - halfArrow);
-				this.arrowBase2 = new Vector2f(this.popupOrigin.x(), tipY + halfArrow);
+				this.arrowBase1 = new Vector2f(frameLeft + ARROW_OVERLAP, tipY - halfArrow);
+				this.arrowBase2 = new Vector2f(frameLeft + ARROW_OVERLAP, tipY + halfArrow);
 				break;
 			default:
 				break;
@@ -355,8 +354,10 @@ public class Popover extends Widget {
 				Math.max(this.arrowTip.x(), Math.max(this.arrowBase1.x(), this.arrowBase2.x())));
 		final float maxY = Math.max(this.popupOrigin.y() + this.popupSize.y(),
 				Math.max(this.arrowTip.y(), Math.max(this.arrowBase1.y(), this.arrowBase2.y())));
-		this.hitBoxOrigin = new Vector2f(minX, minY);
-		this.hitBoxSize = new Vector2f(maxX - minX, maxY - minY);
+		// with the room of the border of the arrow, past its tip
+		final float pad = ARROW_TIP_BORDER * this.popupBox.getPropertyBorderWidth().getPixel().top();
+		this.hitBoxOrigin = new Vector2f(minX - pad, minY - pad);
+		this.hitBoxSize = new Vector2f(maxX - minX + 2.0f * pad, maxY - minY + 2.0f * pad);
 	}
 
 	/**
@@ -390,14 +391,34 @@ public class Popover extends Widget {
 		this.popupBox.markToRedraw();
 		this.popupBox.systemRegenerateDisplay();
 
-		// Regenerate arrow triangle
+		// Regenerate arrow triangle, in the coordinates of the hit box: systemDraw draws it in a
+		// viewport limited to that box
 		this.arrowDraw.clear();
+		// Its border first, the frame's: a slightly larger triangle under the fill, so that the arrow
+		// stands out of a surface of the same color, like the frame does
+		final Color borderColor = this.popupBox.getPropertyBorderColor();
+		final float borderWidth = this.popupBox.getPropertyBorderWidth().getPixel().top();
+		if (borderColor != null && borderColor.a() > 0.0f && borderWidth > 0.0f) {
+			final Vector2f baseMiddle = this.arrowBase1.add(this.arrowBase2).multiply(0.5f);
+			final Vector2f outward = this.arrowTip.less(baseMiddle).normalize();
+			final Vector2f along = this.arrowBase2.less(this.arrowBase1).normalize();
+			this.arrowDraw.setColor(borderColor);
+			this.arrowDraw.setPos(this.arrowTip.add(outward.multiply(borderWidth * ARROW_TIP_BORDER))
+					.less(this.hitBoxOrigin));
+			this.arrowDraw.addVertex();
+			this.arrowDraw.setPos(this.arrowBase1.less(along.multiply(borderWidth * ARROW_SIDE_BORDER))
+					.less(this.hitBoxOrigin));
+			this.arrowDraw.addVertex();
+			this.arrowDraw.setPos(this.arrowBase2.add(along.multiply(borderWidth * ARROW_SIDE_BORDER))
+					.less(this.hitBoxOrigin));
+			this.arrowDraw.addVertex();
+		}
 		this.arrowDraw.setColor(this.popupBox.getPropertyColor());
-		this.arrowDraw.setPos(this.arrowTip);
+		this.arrowDraw.setPos(this.arrowTip.less(this.hitBoxOrigin));
 		this.arrowDraw.addVertex();
-		this.arrowDraw.setPos(this.arrowBase1);
+		this.arrowDraw.setPos(this.arrowBase1.less(this.hitBoxOrigin));
 		this.arrowDraw.addVertex();
-		this.arrowDraw.setPos(this.arrowBase2);
+		this.arrowDraw.setPos(this.arrowBase2.less(this.hitBoxOrigin));
 		this.arrowDraw.addVertex();
 		this.arrowDraw.flush();
 	}
