@@ -409,10 +409,11 @@ public class MenuPopup extends Widget {
 				if (pos != null) {
 					final Vector2f itemOrigin = menuItem.getOrigin();
 					final Vector2f itemSize = menuItem.getSize();
+					// upper bounds excluded: a mouse on the line between two rows hovers one row
 					final boolean over = pos.x() >= itemOrigin.x()
-							&& pos.x() <= itemOrigin.x() + itemSize.x()
+							&& pos.x() < itemOrigin.x() + itemSize.x()
 							&& pos.y() >= itemOrigin.y()
-							&& pos.y() <= itemOrigin.y() + itemSize.y();
+							&& pos.y() < itemOrigin.y() + itemSize.y();
 						menuItem.setHovered(over);
 				} else {
 					menuItem.setHovered(false);

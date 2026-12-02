@@ -7,10 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +84,20 @@ class PopupPlacementTest {
 		assertTrue(popup.isInsideFrame(frame.add(frameSize.multiply(0.5f))));
 		// 6 pixels under the frame: in its shadow, a click there closes the menu.
 		assertFalse(popup.isInsideFrame(new Vector2f(frame.x() + 10, frame.y() - 6)));
+	}
+
+	@Test
+	void aMouseOnTheLineBetweenTwoRowsHoversOneRow() {
+		final MenuItem first = MenuItem.create("New");
+		final MenuItem second = MenuItem.create("Open");
+		final MenuPopup popup = MenuPopup.create().item(first).item(second).anchorAt(new Vector2f(100, 400));
+		layOut(popup);
+		// The rows touch: the bottom of the first is the top of the second (y goes up).
+		final float line = first.getOrigin().y();
+		assertEquals(second.getOrigin().y() + second.getSize().y(), line, 0.01f);
+		final Vector2f pos = new Vector2f(first.getOrigin().x() + 10, line);
+		popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.move, 0, pos, popup, 0, new KeySpecial()));
+		assertTrue(first.isHovered() != second.isHovered(), "first " + first.isHovered() + ", second " + second.isHovered());
 	}
 
 	@Test
