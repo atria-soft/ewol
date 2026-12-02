@@ -599,10 +599,136 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		setPoint(pos1);
 		setPoint(pos2);
 		setPoint(pos3);
-		
+
 		setPoint(pos1);
 		setPoint(pos3);
 		setPoint(pos4);
+	}
+
+	/** The share of the blur, from the core of a shadow outward, at which its alpha is {@link #SHADOW_MID_ALPHA}. */
+	private static final float SHADOW_MID_STOP = 0.3f;
+	/** The alpha of a shadow at {@link #SHADOW_MID_STOP}, relative to its core: a fast then slow fade (close to a blur). */
+	private static final float SHADOW_MID_ALPHA = 0.45f;
+
+	/**
+	 * Draw a soft shadow: a rounded rectangle of the color whose edge fades to transparent over {@code blur}
+	 * pixels, centered on the edge of the rectangle (like a CSS box-shadow: it spreads by half the blur around
+	 * it). Made of colored vertices only, built once with the rest of the compositing: no texture, no cost
+	 * per frame.
+	 * @param start the bottom-left corner of the shape that casts the shadow
+	 * @param stop the top-right corner of the shape
+	 * @param radius the corner radius of the shape
+	 * @param blur the width of the fading edge in pixels (0 for a hard shadow)
+	 * @param color the color of the core of the shadow
+	 */
+	public void shadow(final Vector2f start, final Vector2f stop, final float radius, final float blur, final Color color) {
+		if (color == null || color.a() <= 0.0f) {
+			return;
+		}
+		final float half = Math.max(0.0f, blur) * 0.5f;
+		final float halfX = Math.min(half, (stop.x() - start.x()) * 0.5f);
+		final float halfY = Math.min(half, (stop.y() - start.y()) * 0.5f);
+		// The core: the shape shrunk by half the blur, opaque; the fade goes from its edge outward over the blur.
+		final float x0 = start.x() + halfX;
+		final float y0 = start.y() + halfY;
+		final float x1 = stop.x() - halfX;
+		final float y1 = stop.y() - halfY;
+		final float coreRadius = Math.max(0.0f, Math.min(radius - half, Math.min(x1 - x0, y1 - y0) * 0.5f));
+		final int segments = Math.max(4, (int) ((coreRadius + blur) * 0.5f));
+		resetCount();
+		internalSetColor(color);
+		// core: a cross and the four corner fans
+		rectangleRaw(new Vector3f(x0 + coreRadius, y0, 0), new Vector3f(x1 - coreRadius, y1, 0));
+		if (coreRadius > 0.0f) {
+			rectangleRaw(new Vector3f(x0, y0 + coreRadius, 0), new Vector3f(x0 + coreRadius, y1 - coreRadius, 0));
+			rectangleRaw(new Vector3f(x1 - coreRadius, y0 + coreRadius, 0), new Vector3f(x1, y1 - coreRadius, 0));
+		}
+		final float[] centerX = { x0 + coreRadius, x1 - coreRadius, x1 - coreRadius, x0 + coreRadius };
+		final float[] centerY = { y0 + coreRadius, y0 + coreRadius, y1 - coreRadius, y1 - coreRadius };
+		// start angle of each corner: bottom-left, bottom-right, top-right, top-left
+		final float[] angle = { FMath.PI, FMath.PI * 1.5f, 0.0f, FMath.PI * 0.5f };
+		if (coreRadius > 0.0f) {
+			for (int corner = 0; corner < 4; corner++) {
+				for (int iii = 0; iii < segments; iii++) {
+					final float angleOne = angle[corner] + FMath.PI * 0.5f * iii / segments;
+					final float angleTwo = angle[corner] + FMath.PI * 0.5f * (iii + 1) / segments;
+					shadowVertex(color, centerX[corner], centerY[corner]);
+					shadowVertex(color, centerX[corner] + FMath.cos(angleOne) * coreRadius,
+							centerY[corner] + FMath.sin(angleOne) * coreRadius);
+					shadowVertex(color, centerX[corner] + FMath.cos(angleTwo) * coreRadius,
+							centerY[corner] + FMath.sin(angleTwo) * coreRadius);
+				}
+			}
+		}
+		if (blur <= 0.0f) {
+			return;
+		}
+		final Color middle = new Color(color.r(), color.g(), color.b(), color.a() * SHADOW_MID_ALPHA);
+		final Color clear = withZeroAlpha(color);
+		final float[] box = { x0, y0, x1, y1 };
+		shadowBand(box, centerX, centerY, angle, coreRadius, 0.0f, blur * SHADOW_MID_STOP, color, middle, segments);
+		shadowBand(box, centerX, centerY, angle, coreRadius, blur * SHADOW_MID_STOP, blur, middle, clear, segments);
+	}
+
+	/**
+	 * One band of the fading edge of a shadow: between the core grown by {@code inner} and by {@code outer}.
+	 * @param box the core: x0, y0, x1, y1
+	 * @param centerX the x of the center of each corner
+	 * @param centerY the y of the center of each corner
+	 * @param angle the start angle of each corner
+	 * @param coreRadius the corner radius of the core
+	 * @param inner the inner distance from the core
+	 * @param outer the outer distance from the core
+	 * @param innerColor the color on the inner edge
+	 * @param outerColor the color on the outer edge
+	 * @param segments the number of segments of a corner
+	 */
+	private void shadowBand(final float[] box, final float[] centerX, final float[] centerY, final float[] angle,
+			final float coreRadius, final float inner, final float outer, final Color innerColor, final Color outerColor,
+			final int segments) {
+		final float x0 = box[0] + coreRadius;
+		final float y0 = box[1] + coreRadius;
+		final float x1 = box[2] - coreRadius;
+		final float y1 = box[3] - coreRadius;
+		final float inRadius = coreRadius + inner;
+		final float outRadius = coreRadius + outer;
+		// the four straight sides: bottom, right, top, left
+		shadowQuad(x0, y0 - inRadius, x1, y0 - inRadius, x1, y0 - outRadius, x0, y0 - outRadius, innerColor, outerColor);
+		shadowQuad(x1 + inRadius, y0, x1 + inRadius, y1, x1 + outRadius, y1, x1 + outRadius, y0, innerColor, outerColor);
+		shadowQuad(x1, y1 + inRadius, x0, y1 + inRadius, x0, y1 + outRadius, x1, y1 + outRadius, innerColor, outerColor);
+		shadowQuad(x0 - inRadius, y1, x0 - inRadius, y0, x0 - outRadius, y0, x0 - outRadius, y1, innerColor, outerColor);
+		// the four rounded corners
+		for (int corner = 0; corner < 4; corner++) {
+			for (int iii = 0; iii < segments; iii++) {
+				final float angleOne = angle[corner] + FMath.PI * 0.5f * iii / segments;
+				final float angleTwo = angle[corner] + FMath.PI * 0.5f * (iii + 1) / segments;
+				final float cosOne = FMath.cos(angleOne);
+				final float sinOne = FMath.sin(angleOne);
+				final float cosTwo = FMath.cos(angleTwo);
+				final float sinTwo = FMath.sin(angleTwo);
+				shadowQuad(centerX[corner] + cosOne * inRadius, centerY[corner] + sinOne * inRadius,
+						centerX[corner] + cosTwo * inRadius, centerY[corner] + sinTwo * inRadius,
+						centerX[corner] + cosTwo * outRadius, centerY[corner] + sinTwo * outRadius,
+						centerX[corner] + cosOne * outRadius, centerY[corner] + sinOne * outRadius, innerColor, outerColor);
+			}
+		}
+	}
+
+	/** A quad of a shadow band: the first two points on the inner edge, the last two on the outer edge. */
+	private void shadowQuad(final float ax, final float ay, final float bx, final float by, final float cx, final float cy,
+			final float dx, final float dy, final Color innerColor, final Color outerColor) {
+		resetCount();
+		shadowVertex(innerColor, ax, ay);
+		shadowVertex(innerColor, bx, by);
+		shadowVertex(outerColor, cx, cy);
+		shadowVertex(innerColor, ax, ay);
+		shadowVertex(outerColor, cx, cy);
+		shadowVertex(outerColor, dx, dy);
+	}
+
+	private void shadowVertex(final Color vertexColor, final float xxx, final float yyy) {
+		internalSetColor(vertexColor);
+		setPoint(new Vector3f(xxx, yyy, 0));
 	}
 
 	public void rectangleBorder(final Vector2f dest, final float borderWidth) {

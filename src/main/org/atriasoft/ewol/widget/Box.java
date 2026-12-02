@@ -396,6 +396,7 @@ public class Box extends Container {
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
 		final BorderRadius radius = getPropertyBorderRadius().getPixel();
+		drawShadow(radius);
 		this.vectorialDraw.setPaintFillColor(getPropertyColor());
 		this.vectorialDraw.setPaintStrokeColor(getPropertyBorderColor());
 		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop,
@@ -405,10 +406,52 @@ public class Box extends Container {
 	}
 	
 	/**
+	 * Draw the shadow of the style in the current state under the box frame
+	 * ({@code shadow-color}, {@code shadow-blur}, {@code shadow-offset}: the
+	 * elevation of a popup, a dialog, a toast). It spreads around the frame by
+	 * half the blur, and is moved down by the offset: a widget draws only inside
+	 * itself, so the style keeps room for it in the margin.
+	 * @param radius the corner radius of the box
+	 */
+	protected void drawShadow(final BorderRadius radius) {
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color color = style.color("shadow-color", state);
+		if (color == null || color.a() <= 0.0f) {
+			return;
+		}
+		final float blur = style.number("shadow-blur", state, 0.0f);
+		final float offset = style.number("shadow-offset", state, 0.0f);
+		this.vectorialDraw.shadow(this.overPositionStart.less(0, offset), this.overPositionStop.less(0, offset),
+				radius.getMax(), blur, color);
+	}
+
+	/**
+	 * The corners of a ring drawn {@code offset} pixels out of a frame: a round corner grows by
+	 * the offset (the ring follows it), a square one stays square (the side of an entry joined
+	 * to its step buttons).
+	 * @param radius the corners of the frame
+	 * @param offset how far out the ring lies
+	 * @return the corners of the ring
+	 */
+	public static BorderRadius ringRadius(final BorderRadius radius, final float offset) {
+		if (offset == 0.0f) {
+			return radius;
+		}
+		return new BorderRadius(growCorner(radius.topLeft(), offset), growCorner(radius.topRight(), offset),
+				growCorner(radius.bottomRight(), offset), growCorner(radius.bottomLeft(), offset));
+	}
+
+	private static float growCorner(final float corner, final float offset) {
+		return corner <= 0.0f ? 0.0f : Math.max(0.0f, corner + offset);
+	}
+
+	/**
 	 * Draw the outline of the style in the current state ({@code outline-width}
-	 * and {@code outline-color}, the focus ring of the themes) inside the box
-	 * frame. A box whose border color the application set owns its frame: no
-	 * outline of the theme.
+	 * and {@code outline-color}, the focus ring of the themes). It lies inside
+	 * the box frame, unless {@code outline-offset} moves it out by that many
+	 * pixels (into the margin, which must leave room for it). A box whose border
+	 * color the application set owns its frame: no outline of the theme.
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawOutline(final BorderRadius radius) {
@@ -422,9 +465,12 @@ public class Box extends Container {
 		if (width <= 0.0f || color == null || color.a() <= 0.0f) {
 			return;
 		}
+		final float offset = style.number("outline-offset", state, 0.0f);
+		final BorderRadius ringRadius = ringRadius(radius, offset);
 		this.vectorialDraw.setPaintFillColor(Color.NONE);
 		this.vectorialDraw.setPaintStrokeColor(color);
-		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop, new Insets(width), radius);
+		this.vectorialDraw.addRectangle(this.overPositionStart.less(offset, offset),
+				this.overPositionStop.add(offset, offset), new Insets(width), ringRadius);
 	}
 
 	@Override
