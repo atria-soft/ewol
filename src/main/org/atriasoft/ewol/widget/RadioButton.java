@@ -4,6 +4,7 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.Sizer.DisplayMode;
 
 /**
@@ -58,6 +59,9 @@ public class RadioButton extends Container {
 	public SignalEmpty signalClick = new SignalEmpty();
 	public Signal<Boolean> signalValue = new Signal<>();
 
+	/** The gap when the theme has no {@code RadioButton} style. */
+	private static final float DEFAULT_GAP = 8.0f;
+	private final Sizer layout;
 	private final RadioIndicator indicator;
 	private final Widget content;
 
@@ -82,6 +86,7 @@ public class RadioButton extends Container {
 	 */
 	public RadioButton(final Widget contentWidget) {
 		final Sizer subs = new Sizer(DisplayMode.HORIZONTAL);
+		this.layout = subs;
 		subs.setPropertyLockExpand(Vector2b.TRUE);
 		subs.setPropertyGravity(Gravity.CENTER);
 		setSubWidget(subs);
@@ -108,6 +113,19 @@ public class RadioButton extends Container {
 		} else {
 			this.content = null;
 		}
+		applyGap();
+	}
+
+	/** The space between the indicator and its content: the {@code gap} of the style (a metric of the theme). */
+	private void applyGap() {
+		this.layout.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
+	}
+
+	@Override
+	public void calculateMinMaxSize() {
+		// After a theme switch the window is laid out again: the new gap is taken here.
+		applyGap();
+		super.calculateMinMaxSize();
 	}
 
 	private static Label createLabel(final String text) {

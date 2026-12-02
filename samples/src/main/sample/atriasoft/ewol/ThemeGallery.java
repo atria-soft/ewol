@@ -196,6 +196,9 @@ public class ThemeGallery extends Windows {
 				.selectedIndex(1);
 		final RadioGroup radiosOff = RadioGroup.horizontal().addRadio("Off A").addRadio("Off B").selectedIndex(0);
 		radiosOff.setPropertyDisabled(true);
+		// Aligned like the check boxes above (a group is centered by default).
+		radios.setPropertyGravity(Gravity.LEFT);
+		radiosOff.setPropertyGravity(Gravity.LEFT);
 		return section("Choices",
 				row(CheckBox.create("Unchecked"), CheckBox.create("Checked").checked(true), disabled),
 				radios, radiosOff);

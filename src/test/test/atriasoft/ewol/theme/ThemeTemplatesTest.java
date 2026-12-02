@@ -10,7 +10,9 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.Spacer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -104,5 +106,23 @@ class ThemeTemplatesTest {
 		final Vector2f first = minSize(label);
 		ThemeManager.set(Theme.DARK);
 		assertEquals(first, minSize(label));
+	}
+
+	@Test
+	void theSpaceBetweenATickAndItsLabelComesFromTheTheme() throws Exception {
+		final CheckBox check = new CheckBox("Option");
+		final RadioButton radio = new RadioButton("Choice");
+		check.calculateMinMaxSize();
+		radio.calculateMinMaxSize();
+		final float checkWidth = check.getCalculateMinSize().x();
+		final float radioWidth = radio.getCalculateMinSize().x();
+		ThemeManager.set(Theme.parse("""
+				{ "name": "airy", "extends": "light",
+				  "metrics": { "label-gap": 20 } }
+				"""));
+		check.calculateMinMaxSize();
+		radio.calculateMinMaxSize();
+		assertEquals(checkWidth + 12, check.getCalculateMinSize().x(), 0.01f);
+		assertEquals(radioWidth + 12, radio.getCalculateMinSize().x(), 0.01f);
 	}
 }

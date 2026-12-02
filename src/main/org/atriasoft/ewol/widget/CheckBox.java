@@ -6,6 +6,7 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.Sizer.DisplayMode;
 
 /**
@@ -48,6 +49,9 @@ public class CheckBox extends Container {
 
 	public Signal<Boolean> signalValue = new Signal<>();
 
+	/** The gap when the theme has no {@code CheckBox} style. */
+	private static final float DEFAULT_GAP = 8.0f;
+	private final Sizer layout;
 	private final Tick tick;
 	private final Label label;
 
@@ -64,6 +68,7 @@ public class CheckBox extends Container {
 	 */
 	public CheckBox(final String basicLabel) {
 		final Sizer subs = new Sizer(DisplayMode.HORIZONTAL);
+		this.layout = subs;
 		subs.setPropertyLockExpand(Vector2b.TRUE);
 		subs.setPropertyGravity(Gravity.CENTER);
 		setSubWidget(subs);
@@ -84,6 +89,19 @@ public class CheckBox extends Container {
 		this.label.setPropertyGravity(Gravity.LEFT);
 		subs.subWidgetAdd(this.label);
 		this.label.signalPressed.connectAuto(this, CheckBox::eventLabelClick);
+		applyGap();
+	}
+
+	/** The space between the indicator and its content: the {@code gap} of the style (a metric of the theme). */
+	private void applyGap() {
+		this.layout.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
+	}
+
+	@Override
+	public void calculateMinMaxSize() {
+		// After a theme switch the window is laid out again: the new gap is taken here.
+		applyGap();
+		super.calculateMinMaxSize();
 	}
 
 	@JsonProperty("label")

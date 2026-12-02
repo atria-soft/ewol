@@ -57,6 +57,7 @@
 		"outline-width": 2,
 		"scrollbar-width": 8,
 		"panel-padding": 16,
+		"label-gap": 8,
 	},
 	"styles": {
 		// ---- Base ----
@@ -257,6 +258,9 @@
 				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
 			},
 		},
+		// The space between the tick (or the dot) and the text of a CheckBox (or a RadioButton)
+		"CheckBox": { "gap": "@label-gap" },
+		"RadioButton": { "gap": "@label-gap" },
 		"Slider": {
 			"track-color": "@border",
 			"fill-color": "@primary",
