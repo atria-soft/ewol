@@ -24,6 +24,15 @@ import org.slf4j.LoggerFactory;
  * of the window on {@link #signalThemeChanged}). The values an application
  * set on a widget ({@code setPropertyColor}...) are not the theme's: they stay.
  * <p>
+ * Threads: {@link #set}, {@link #load}, {@link #defineStyle} and
+ * {@link #removeStyle} may be called from any thread. The theme is swapped
+ * under a lock; the {@code EwolContext} only notes the change and posts the
+ * new layout of its window to gale ({@code requestUpdateSize}), which runs it
+ * serialized with the drawing, and the widgets read their new style when they
+ * are drawn. The listeners of {@link #signalThemeChanged} run on the thread
+ * that made the change: one that touches widgets needs the change made where
+ * gale runs the events (an event callback), serialized with the drawing too.
+ * <p>
  * The first theme is {@code light}, or the built-in one named by the system
  * property {@code ewol.theme} ({@code -Dewol.theme=dark}).
  */

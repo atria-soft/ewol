@@ -18,6 +18,13 @@ ThemeManager.get().color("primary");                  // a palette color of the 
 `-Dewol.theme=dark` (or a theme Uri) picks the theme at start. The sample `ThemeGallery` shows every
 variant and state with a light/dark switch.
 
+`set`, `load`, `defineStyle` and `removeStyle` may be called from any thread: the theme is swapped under a
+lock, the `EwolContext` posts the new layout of its window to gale (`requestUpdateSize`), which runs it
+serialized with the drawing, and the widgets read their new style when they are drawn. The listeners of
+`signalThemeChanged` run on the thread that made the change: if one touches widgets, make the change from
+an event callback (gale runs events serialized with the drawing too).
+A context disconnects from the signal in `onDestroy` (and the signal holds it weakly).
+
 ## What the application sets wins
 
 A value the application sets (`setPropertyColor`, `setPropertyBorderColor`, `setPropertyBorderWidth`,

@@ -10,7 +10,10 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.context.EwolApplication;
+import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.theme.Contrast;
+import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -21,6 +24,7 @@ import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +35,7 @@ import test.atriasoft.ewol.EwolTestContext;
 /**
  * The theme seen from the widgets: readable text on the backgrounds the
  * application sets, the compact icon button, the choice of a style by class,
- * and what a theme switch does to the widgets.
+ * and what a theme switch does to a context and to the widgets.
  */
 class ThemeWidgetsTest {
 	/** eMapFactory's toolbar buttons: 0.2 grey, and its selected one. */
@@ -52,6 +56,43 @@ class ThemeWidgetsTest {
 		@Override
 		protected void onThemeChange() {
 			this.themeChanges++;
+		}
+	}
+
+	private static final class TestWindows extends Windows {}
+
+	private static final class NoApplication implements EwolApplication {
+		@Override
+		public void onCreate(final EwolContext context) {}
+
+		@Override
+		public void onDestroy(final EwolContext context) {}
+
+		@Override
+		public void onPause(final EwolContext context) {}
+
+		@Override
+		public void onResume(final EwolContext context) {}
+
+		@Override
+		public void onStart(final EwolContext context) {}
+
+		@Override
+		public void onStop(final EwolContext context) {}
+	}
+
+	/** A context that counts the theme changes it receives. */
+	private static final class CountingContext extends EwolContext {
+		int themeChanges = 0;
+
+		CountingContext() {
+			super(new NoApplication());
+		}
+
+		@Override
+		protected void onThemeChanged(final Theme theme) {
+			this.themeChanges++;
+			super.onThemeChanged(theme);
 		}
 	}
 
@@ -222,5 +263,39 @@ class ThemeWidgetsTest {
 		assertEquals(changes + 1, probe.themeChanges);
 		assertFalse(probe.pollRedraw());
 		assertEquals(changes + 1, probe.themeChanges);
+	}
+
+	@Test
+	void aSwitchToOtherMetricsLaysTheWindowOutAgain() {
+		final Theme roomy = Theme.parse("""
+				{ "name": "roomy", "extends": "light", "metrics": { "padding-x": 30, "padding-y": 20, "border-width": 3 } }
+				""");
+		final CountingContext context = new CountingContext();
+		try {
+			final Button button = new Button();
+			final TestWindows windows = new TestWindows();
+			windows.setSubWidget(button);
+			context.setWindows(windows);
+			final Vector2f before = button.getCalculateMinSize();
+			assertEquals(new Vector2f(2 * 12 + 2 * 1, 2 * 6 + 2 * 1), before);
+			ThemeManager.set(roomy);
+			assertEquals(1, context.themeChanges);
+			// What gale runs, serialized with the drawing, once the theme changed (posted by the context).
+			context.forceRedrawAll();
+			assertEquals(new Vector2f(2 * 30 + 2 * 3, 2 * 20 + 2 * 3), button.getCalculateMinSize());
+		} finally {
+			context.onDestroy(null);
+		}
+	}
+
+	@Test
+	void aDestroyedContextNoLongerReceivesThemeEvents() {
+		final CountingContext context = new CountingContext();
+		ThemeManager.set(Theme.DARK);
+		assertEquals(1, context.themeChanges);
+		context.onDestroy(null);
+		ThemeManager.set(Theme.LIGHT);
+		ThemeManager.defineStyle("Late", StyleDefinition.create());
+		assertEquals(1, context.themeChanges);
 	}
 }

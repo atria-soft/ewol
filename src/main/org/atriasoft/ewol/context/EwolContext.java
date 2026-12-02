@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.context;
 
 import java.time.Clock;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Uri;
@@ -14,6 +15,7 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.object.ObjectManager;
+import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
@@ -68,18 +70,33 @@ public class EwolContext extends GaleApplication {
 		this.application = application;
 		this.objectManager = new ObjectManager(this);
 		this.input = new InputManager(this);
-		// A new theme changes sizes (padding, borders) and colors: lay the window out again.
-		// Each widget takes its new style when it is drawn (see Widget.needRedraw()).
-		this.themeConnection = ThemeManager.signalThemeChanged.connect(theme -> {
-			if (this.windowsCurrent != null) {
-				this.windowsCurrent.markToRedrawTree();
-			}
-			requestUpdateSize();
-		});
+		// Weak on the context: the static signal does not keep a context alive; onDestroy disconnects it.
+		this.themeConnection = ThemeManager.signalThemeChanged.connect(this,
+				(final EwolContext self, final Theme theme) -> self.onThemeChanged(theme));
 	}
 
-	/** Keeps the theme listener alive as long as the context. */
+	/** Keeps the theme listener alive as long as the context (closed by {@link #onDestroy}). */
 	private final Connection themeConnection;
+	/** A theme change not laid out yet: set on any thread, cleared by {@link #forceRedrawAll()}. */
+	private final AtomicBoolean themeChanged = new AtomicBoolean(false);
+
+	/**
+	 * The theme changed ({@link ThemeManager#signalThemeChanged}), maybe on any
+	 * thread: nothing of the widget tree is touched here. A new layout is posted
+	 * to gale ({@code requestUpdateSize}), which runs it serialized with the
+	 * drawing (under its event lock): {@link #forceRedrawAll()} marks the
+	 * window to be drawn again and lays it out with the new sizes (padding,
+	 * borders). Each widget takes its new style when it is drawn (see
+	 * {@code Widget.needRedraw()}).
+	 * @param theme the new theme
+	 */
+	protected void onThemeChanged(final Theme theme) {
+		this.themeChanged.set(true);
+		final GaleContext context = Gale.getContext();
+		if (context != null) {
+			context.requestUpdateSize();
+		}
+	}
 	
 	/**
 	 * Redraw all the windows
@@ -88,6 +105,9 @@ public class EwolContext extends GaleApplication {
 		LOGGER.trace("force redraw on windows: {}", this.windowsCurrent);
 		if (this.windowsCurrent == null) {
 			return;
+		}
+		if (this.themeChanged.getAndSet(false)) {
+			this.windowsCurrent.markToRedrawTree();
 		}
 		final Vector2f size = getSize();
 		this.windowsCurrent.setSize(size.clipInteger());
@@ -222,6 +242,8 @@ public class EwolContext extends GaleApplication {
 	@Override
 	public void onDestroy(final GaleContext context) {
 		LOGGER.trace(" == > Ewol system destroy (BEGIN)");
+		// The theme signal is static: a destroyed context must not receive it any more.
+		this.themeConnection.close();
 		// Remove current windows
 		this.windowsCurrent = null;
 		// clean all widget and sub widget with their resources:
