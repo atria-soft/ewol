@@ -8,6 +8,7 @@ import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.theme.StyleState;
 
 /**
  * FieldSet widget, equivalent to HTML {@code <fieldset>} with optional icon and checkbox.
@@ -15,8 +16,11 @@ import org.atriasoft.ewol.Gravity;
  * <p>Extends {@link Box} to provide a visual frame (border, padding, background color)
  * around a group of widgets, with a legend header.</p>
  *
- * <p>The top border line passes through the vertical center of the header label,
- * with a gap where the header text sits, like a classic HTML fieldset.</p>
+ * <p>Its look comes from the theme's {@code FieldSet} style: a card with the title at its
+ * top (the built-in themes), or, when the style sets {@code "legend": true}, a frame whose
+ * top line passes through the vertical center of the title, with a gap where the title
+ * sits, like a classic HTML fieldset. The style's {@code gap} is the room under the title,
+ * and the title takes the label style {@code FieldSet.title} (its font and color).</p>
  *
  * <p>Structure:</p>
  * <pre>
@@ -45,6 +49,8 @@ import org.atriasoft.ewol.Gravity;
 public class FieldSet extends Box {
 
 	private static final float GAP_PADDING = 4.0f;
+	/** The label style of the title. */
+	public static final String TITLE_STYLE = "FieldSet.title";
 
 	// ========================================================================
 	// Signals
@@ -60,6 +66,7 @@ public class FieldSet extends Box {
 	private final Label titleLabel;
 	private final Sizer headerSizer;
 	private final Sizer contentSizer;
+	private final Sizer mainSizer;
 	private Tick tick;
 	private Icon icon;
 
@@ -84,6 +91,7 @@ public class FieldSet extends Box {
 		// The frame (border, radius, padding, margin) comes from the theme ("FieldSet" style).
 
 		this.titleLabel = Label.create(title).expand(true, false).gravity(Gravity.LEFT);
+		this.titleLabel.setPropertyStyle(TITLE_STYLE);
 
 		this.headerSizer = Sizer.horizontal().expand(true, false).fill(true, false);
 		this.headerSizer.setPropertyLockExpand(Vector2b.TRUE);
@@ -91,12 +99,28 @@ public class FieldSet extends Box {
 
 		this.contentSizer = Sizer.vertical().expand(true, true).fill(true, true);
 
-		final Sizer mainSizer = Sizer.vertical().expand(true, true).fill(true, true);
-		mainSizer.setPropertyLockExpand(Vector2b.TRUE);
-		mainSizer.subWidgetAdd(this.headerSizer);
-		mainSizer.subWidgetAdd(this.contentSizer);
+		this.mainSizer = Sizer.vertical().expand(true, true).fill(true, true);
+		this.mainSizer.setPropertyLockExpand(Vector2b.TRUE);
+		this.mainSizer.subWidgetAdd(this.headerSizer);
+		this.mainSizer.subWidgetAdd(this.contentSizer);
 
-		setSubWidget(mainSizer);
+		setSubWidget(this.mainSizer);
+	}
+
+	/**
+	 * Whether the theme draws the title in the top line of the frame (the classic fieldset): the
+	 * style's {@code legend} flag, true when the style does not say (a theme of its own).
+	 * @return true for the legend look, false for a card with its title inside
+	 */
+	protected boolean isLegend() {
+		return getStyle().bool("legend", StyleState.NORMAL, true);
+	}
+
+	@Override
+	public void calculateMinMaxSize() {
+		// The room under the title comes from the theme (it may change with it)
+		this.mainSizer.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, 0.0f));
+		super.calculateMinMaxSize();
 	}
 
 	// ========================================================================
@@ -105,6 +129,11 @@ public class FieldSet extends Box {
 
 	@Override
 	public void regenerateDisplay() {
+		if (!isLegend()) {
+			// A card: the frame of a Box, the title inside it
+			super.regenerateDisplay();
+			return;
+		}
 		// Recompute positions exactly as Box does
 		final Insets localMargin = getPropertyMargin().size();
 		Vector2f renderSize = calculateSizeRendering();
