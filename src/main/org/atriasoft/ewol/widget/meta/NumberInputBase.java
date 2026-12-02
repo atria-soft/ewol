@@ -2,16 +2,25 @@ package org.atriasoft.ewol.widget.meta;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
+import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.model.SpinPosition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +40,11 @@ public class NumberInputBase extends Sizer {
 	protected Entry widgetEntry = null;
 	protected Button widgetButtonDown = null;
 	protected Button widgetButtonUp = null;
+
+	/** The focus ring of the whole input: the entry's own one would be cut where its steps join it. */
+	private final CompositingGC focusRing = new CompositingGC();
+	/** Whether the ring was drawn for a focused entry (the entry marks itself, not the input). */
+	private boolean drawnFocused = false;
 
 	/**
 	 * Constructor
@@ -127,6 +141,78 @@ public class NumberInputBase extends Sizer {
 			default:
 				break;
 		}
+	}
+
+	/**
+	 * @return whether the entry of the input has the focus (the whole input then shows its ring)
+	 */
+	public boolean isEntryFocused() {
+		return this.widgetEntry != null && this.widgetEntry.isFocused();
+	}
+
+	/**
+	 * The frame of the whole input, in the input: from the frame of its first part to the one of
+	 * its last (their margins, the room of the ring, around it).
+	 * @return the start and the stop of the frame, null without a part
+	 */
+	public Vector2f[] getFrameBounds() {
+		Vector2f start = null;
+		Vector2f stop = null;
+		for (final Widget part : this.subWidget) {
+			if (!(part instanceof final Box box)) {
+				continue;
+			}
+			final Insets margin = box.getPropertyMargin().getPixel();
+			final Vector2f partStart = box.getOrigin().less(this.origin).add(margin.left(), margin.bottom());
+			final Vector2f partStop = box.getOrigin().less(this.origin).add(box.getSize()).less(margin.right(),
+					margin.top());
+			start = start == null ? partStart : Vector2f.min(start, partStart);
+			stop = stop == null ? partStop : Vector2f.max(stop, partStop);
+		}
+		return start == null ? null : new Vector2f[] { start, stop };
+	}
+
+	@Override
+	public void onRegenerateDisplay() {
+		super.onRegenerateDisplay();
+		final boolean focused = isEntryFocused();
+		if (!needRedraw() && focused == this.drawnFocused) {
+			return;
+		}
+		this.drawnFocused = focused;
+		this.focusRing.clear();
+		if (focused) {
+			drawFocusRing();
+		}
+		this.focusRing.flush();
+	}
+
+	/**
+	 * The ring of the style of the input in the focused state ({@code outline-width},
+	 * {@code outline-color}, {@code outline-offset} out of the frame, {@code border-radius} of the
+	 * frame), around the entry and its steps together.
+	 */
+	private void drawFocusRing() {
+		final Style style = getStyle();
+		final int state = StyleState.FOCUSED;
+		final float width = style.number("outline-width", state, 0.0f);
+		final Color color = style.color("outline-color", state);
+		final Vector2f[] bounds = getFrameBounds();
+		if (width <= 0.0f || color == null || color.a() <= 0.0f || bounds == null) {
+			return;
+		}
+		final float offset = style.number("outline-offset", state, 0.0f);
+		final DimensionBorderRadius radius = style.radius("border-radius", state, null);
+		final BorderRadius frameRadius = radius == null ? new BorderRadius(0.0f) : radius.getPixel();
+		this.focusRing.setPaintFillColor(Color.NONE);
+		this.focusRing.setPaintStrokeColor(color);
+		this.focusRing.addRectangle(bounds[0].less(offset, offset), bounds[1].add(offset, offset), new Insets(width),
+				Box.ringRadius(frameRadius, offset));
+	}
+
+	@Override
+	protected void onDraw() {
+		this.focusRing.draw(true);
 	}
 
 }

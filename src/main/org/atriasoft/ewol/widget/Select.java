@@ -71,7 +71,8 @@ public class Select extends Box {
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.FALSE);
 		// Frame and colors come from the theme ("Select" style).
-		setPropertyMinSize(new Dimension2f(new Vector2f(100, 28), Distance.PIXEL));
+		// The content (the label is 22 high): with the padding of the theme, as high as a button.
+		setPropertyMinSize(new Dimension2f(new Vector2f(100, 22), Distance.PIXEL));
 
 		// Create horizontal layout
 		this.contentSizer = Sizer.horizontal();

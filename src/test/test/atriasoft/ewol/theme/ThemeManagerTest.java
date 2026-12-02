@@ -71,7 +71,7 @@ class ThemeManagerTest {
 		ThemeManager.set(Theme.DARK);
 		final Theme dark = ThemeManager.get();
 		assertEquals(dark.color("surface"), button.getPropertyColor());
-		assertEquals(dark.color("borderStrong"), button.getPropertyBorderColor());
+		assertEquals(dark.color("borderControl"), button.getPropertyBorderColor());
 	}
 
 	@Test
@@ -84,7 +84,7 @@ class ThemeManagerTest {
 		assertEquals(Color.RED, button.getPropertyColor());
 		assertEquals(padding, button.getPropertyPadding());
 		// Not set: the theme's.
-		assertEquals(ThemeManager.get().color("borderStrong"), button.getPropertyBorderColor());
+		assertEquals(ThemeManager.get().color("borderControl"), button.getPropertyBorderColor());
 		ThemeManager.set(Theme.LIGHT);
 		assertEquals(Color.RED, button.getPropertyColor());
 	}
@@ -160,7 +160,9 @@ class ThemeManagerTest {
 		assertEquals(ThemeManager.get().color("onPrimary"), label.getPropertyTextColor());
 		button.setPropertyDisabled(true);
 		assertTrue(label.isDisabled());
-		assertEquals(ThemeManager.get().color("textDisabled"), label.getPropertyTextColor());
+		// the disabled text of its variant (a dimmed text on a dimmed primary)
+		assertEquals(ThemeManager.style("Button.primary").color("text-color", StyleState.DISABLED),
+				label.getPropertyTextColor());
 		label.setPropertyTextColor(Color.ORANGE);
 		assertEquals(Color.ORANGE, label.getPropertyTextColor());
 	}
@@ -207,11 +209,12 @@ class ThemeManagerTest {
 			for (final String name : new String[] { "Windows", "Label", "Button", "Button.icon", "Button.primary",
 					"Button.secondary", "Button.flat", "Button.danger", "Entry", "Select", "Select.arrow",
 					"SelectPopup.frame", "SelectPopup.item", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
-					"ColorPicker.preview", "FieldSet", "ScrollView", "WidgetScrolled", "WidgetList", "ListFileSystem",
-					"TreeView", "TreeFileSystem", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
-					"Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",
+					"ColorPicker.preview", "FieldSet", "FieldSet.title", "ScrollView", "WidgetScrolled", "WidgetList",
+					"ListFileSystem", "TreeView", "TreeFileSystem", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
+					"Dialog.title", "Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",
 					"MenuPopup.frame", "MenuItem", "MenuSeparator", "ShortcutBadge", "NumberInput.entry",
-					"NumberInput.down", "NumberInput.up", "Toast.info", "Toast.warning", "Toast.error" }) {
+					"NumberInput.down", "NumberInput.up", "Toast", "Toast.info", "Toast.warning", "Toast.error",
+					"Toast.description", "Toast.close" }) {
 				assertTrue(theme.hasStyle(name), themeName + " has no style " + name);
 			}
 		}
@@ -219,12 +222,15 @@ class ThemeManagerTest {
 
 	@Test
 	void aStyleNamedAfterAnotherWidgetTakesItsKeys() {
-		// "MenuBar.button" extends "Button.flat", not "MenuBar".
+		// "MenuBar.button" extends "Button.flat", not "MenuBar": it takes its pressed fill.
+		assertEquals(ThemeManager.style("Button.flat").color("background", StyleState.PRESSED),
+				ThemeManager.style("MenuBar.button").color("background", StyleState.PRESSED));
 		final Button button = new Button();
 		button.setPropertyStyle("MenuBar.button");
 		assertEquals(0.0f, button.getPropertyColor().a());
+		// the item of an open menu: a neutral pill, as under the mouse
 		button.setPropertyChecked(true);
-		assertEquals(ThemeManager.style("Button.flat").color("background", StyleState.CHECKED), button.getPropertyColor());
+		assertEquals(ThemeManager.get().color("hover"), button.getPropertyColor());
 		// "Dialog.content" does not take the overlay of "Dialog".
 		final Box content = new Box();
 		content.setPropertyStyle("Dialog.content");

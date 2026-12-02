@@ -277,7 +277,7 @@ class ThemeWidgetsTest {
 			windows.setSubWidget(button);
 			context.setWindows(windows);
 			final Vector2f before = button.getCalculateMinSize();
-			assertEquals(new Vector2f(2 * 12 + 2 * 1, 2 * 6 + 2 * 1), before);
+			assertEquals(new Vector2f(2 * 14 + 2 * 1, 2 * 4 + 2 * 1), before);
 			ThemeManager.set(roomy);
 			assertEquals(1, context.themeChanges);
 			// What gale runs, serialized with the drawing, once the theme changed (posted by the context).

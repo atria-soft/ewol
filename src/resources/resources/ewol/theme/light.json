@@ -4,60 +4,81 @@
 //
 // A style "A.b" takes the keys of "A" it does not set; "extends" names another
 // parent (a style made of another widget's, e.g. "MenuBar.button" of a button).
+//
+// The rhythm: every control (button, entry, select, number input) is 32 px high,
+// spacing goes by 4 (4, 8, 12, 16), corners are 4 (small parts), 6 (controls),
+// 8 (menus, popovers) and 10 (cards, dialogs). Raised surfaces (menus, popups,
+// popovers, toasts, dialogs) cast a soft shadow, drawn in their margin.
 {
 	"name": "light",
 	"palette": {
-		// Surfaces, from the window to the controls
-		"background": "#F3F4F6",
+		// Surfaces: the window, the cards and controls, what floats over them, the quiet fills
+		"background": "#F4F5F7",
 		"surface": "#FFFFFF",
-		"surfaceVariant": "#E9ECF0",
-		// Lines: decoration (border) and the frame of controls (borderStrong, >= 3:1 on surface)
-		"border": "#D3D8DE",
-		"borderStrong": "#8A929D",
-		// Text (AA on surface and background: 15.8:1 and 6.1:1)
-		"text": "#1E2329",
-		"textMuted": "#5A6370",
-		"textDisabled": "#9CA3AD",
-		// Accents and the text on them (white on each >= 5.1:1)
+		// What floats (menus, popups, toasts, dialogs): the surface itself here, a step lighter in dark
+		"surfaceRaised": "@surface",
+		"surfaceVariant": "#EEF0F3",
+		// Lines: decoration (cards, separators), the frame of buttons, and the frame of
+		// inputs, ticks and radios (borderStrong, 3:1 on surface)
+		"border": "#DFE3E8",
+		"borderControl": "mix(@border, @text, 0.09)",
+		"borderStrong": "#8C95A1",
+		// Text (AA on surface and background: 16.2:1 and 14.8:1; muted 6.0:1 and 5.5:1)
+		"text": "#1C2128",
+		"textMuted": "#5B6470",
+		"textDisabled": "#A1A8B2",
+		// The one accent, and the text on it (white on it: 5.2:1)
 		"primary": "#2563EB",
 		"onPrimary": "#FFFFFF",
 		// The accent as text on the surfaces (flat buttons, links): >= 4.5:1 there
 		"primaryText": "@primary",
-		"danger": "#C62828",
+		// Status colors, white on each >= 4.8:1
+		"danger": "#DC2626",
 		"onDanger": "#FFFFFF",
-		"success": "#1B7A3A",
+		"success": "#15803D",
 		"onSuccess": "#FFFFFF",
-		"warning": "#A84F0C",
+		"warning": "#B45309",
 		"onWarning": "#FFFFFF",
 		"info": "#2563EB",
 		"onInfo": "#FFFFFF",
 		// Interaction
 		"focus": "#2563EB",
-		"hover": "alpha(@text, 0.06)",
-		"pressed": "alpha(@text, 0.12)",
+		"hover": "alpha(@text, 0.05)",
+		"pressed": "alpha(@text, 0.10)",
 		// What solid fills (primary, danger) darken toward when hovered or pressed
 		"shade": "#000000",
-		"selection": "alpha(@primary, 0.22)",
-		"selectionStrong": "alpha(@primary, 0.35)",
-		"disabled": "#EEF0F3",
-		"overlay": "#0F172A73",
-		"scrollbarThumb": "#B4BAC3",
-		"scrollbarThumbHover": "#8A929D",
+		"selection": "alpha(@primary, 0.12)",
+		"selectionStrong": "alpha(@primary, 0.24)",
+		"disabled": "#F1F3F5",
+		// The veil behind a dialog, and the shadows of the raised surfaces
+		"overlay": "alpha(#0F172A, 0.40)",
+		"shadow": "alpha(#0F172A, 0.16)",
+		"scrollbarThumb": "#C5CAD1",
+		"scrollbarThumbHover": "#9AA2AD",
 		"tooltip": "#1F2937",
 		"onTooltip": "#F9FAFB",
 		"folder": "#D9A21B",
 	},
 	"metrics": {
 		"spacing": 4,
-		"padding-x": 12,
-		"padding-y": 6,
+		// Buttons: a label (its text and 3 px around) and this padding: 32 px high
+		"padding-x": 14,
+		"padding-y": 4,
+		// Entries: the text alone and this padding: 32 px high as well
+		"input-padding-x": 10,
+		"input-padding-y": 7,
 		"border-width": 1,
-		"radius": 4,
-		"radius-large": 8,
+		"radius-small": 4,
+		"radius": 6,
+		"radius-medium": 8,
+		"radius-large": 10,
 		"outline-width": 2,
 		"scrollbar-width": 8,
 		"panel-padding": 16,
 		"label-gap": 8,
+		// The shadow of a raised surface (its margin leaves room for it: [4, 8, 12, 8])
+		"shadow-blur": 16,
+		"shadow-offset": 4,
 	},
 	"styles": {
 		// ---- Base ----
@@ -105,16 +126,16 @@
 		// ---- Buttons ----
 		"Button": {
 			"background": "@surface",
-			"border-color": "@borderStrong",
+			"border-color": "@borderControl",
 			"border-width": "@border-width",
 			"border-radius": "@radius",
 			"padding": ["@padding-y", "@padding-x"],
 			"margin": 0,
 			"text-color": "@text",
 			"states": {
-				"hover": { "background": "mix(@base, @text, 0.06)" },
-				"pressed": { "background": "mix(@base, @text, 0.12)" },
-				"checked": { "background": "mix(@base, @primary, 0.18)", "border-color": "@primary" },
+				"hover": { "background": "mix(@base, @text, 0.04)", "border-color": "mix(@base, @text, 0.12)" },
+				"pressed": { "background": "mix(@base, @text, 0.09)", "border-color": "mix(@base, @text, 0.18)" },
+				"checked": { "background": "mix(@surface, @primary, 0.10)", "border-color": "mix(@surface, @primary, 0.55)", "text-color": "@primaryText" },
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
@@ -127,15 +148,22 @@
 		"Button.secondary": {
 			"background": "@surfaceVariant",
 			"border-color": "@surfaceVariant",
+			"states": {
+				"hover": { "border-color": "mix(@base, @text, 0.04)" },
+				"pressed": { "border-color": "mix(@base, @text, 0.09)" },
+			},
 		},
 		"Button.primary": {
 			"background": "@primary",
 			"border-color": "@primary",
 			"text-color": "@onPrimary",
 			"states": {
-				"hover": { "background": "mix(@base, @shade, 0.12)", "border-color": "mix(@base, @shade, 0.12)" },
-				"pressed": { "background": "mix(@base, @shade, 0.24)", "border-color": "mix(@base, @shade, 0.24)" },
-				"focused": { "outline-color": "@onPrimary" },
+				"hover": { "background": "mix(@base, @shade, 0.10)", "border-color": "mix(@base, @shade, 0.10)" },
+				"pressed": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)" },
+				"checked": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)", "text-color": "@onPrimary" },
+				"focused": { "outline-color": "alpha(@onPrimary, 0.9)" },
+				// A faded accent: still the main action, not one to press now
+				"disabled": { "background": "mix(@primary, @surface, 0.55)", "border-color": "mix(@primary, @surface, 0.55)", "text-color": "alpha(@onPrimary, 0.7)" },
 			},
 		},
 		"Button.danger": {
@@ -143,9 +171,11 @@
 			"border-color": "@danger",
 			"text-color": "@onDanger",
 			"states": {
-				"hover": { "background": "mix(@base, @shade, 0.12)", "border-color": "mix(@base, @shade, 0.12)" },
-				"pressed": { "background": "mix(@base, @shade, 0.24)", "border-color": "mix(@base, @shade, 0.24)" },
-				"focused": { "outline-color": "@onDanger" },
+				"hover": { "background": "mix(@base, @shade, 0.10)", "border-color": "mix(@base, @shade, 0.10)" },
+				"pressed": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)" },
+				"checked": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)", "text-color": "@onDanger" },
+				"focused": { "outline-color": "alpha(@onDanger, 0.9)" },
+				"disabled": { "background": "mix(@danger, @surface, 0.55)", "border-color": "mix(@danger, @surface, 0.55)", "text-color": "alpha(@onDanger, 0.7)" },
 			},
 		},
 		"Button.flat": {
@@ -153,20 +183,21 @@
 			"border-color": "transparent",
 			"text-color": "@primaryText",
 			"states": {
-				"hover": { "background": "@hover" },
-				"pressed": { "background": "@pressed" },
+				"hover": { "background": "@hover", "border-color": "transparent" },
+				"pressed": { "background": "@pressed", "border-color": "transparent" },
 				"checked": { "background": "@selection", "border-color": "transparent" },
 				"disabled": { "background": "transparent", "border-color": "transparent" },
 			},
 		},
 
 		// ---- Inputs ----
+		// The focus of an input: its frame in the accent and a soft ring around it, in its margin.
 		"Entry": {
 			"background": "@surface",
 			"border-color": "@borderStrong",
 			"border-width": "@border-width",
 			"border-radius": "@radius",
-			"padding": ["@padding-y", 8],
+			"padding": ["@input-padding-y", "@input-padding-x"],
 			"margin": 2,
 			"text-color": "@text",
 			"placeholder-color": "@textMuted",
@@ -174,36 +205,54 @@
 			"selection-color": "@selectionStrong",
 			"selection-text-color": "@text",
 			"states": {
-				"hover": { "border-color": "@textMuted" },
-				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.35)", "outline-width": "@outline-width" },
+				"hover": { "border-color": "mix(@base, @text, 0.35)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		// An entry and its two buttons make one control: no gap, the corners outside only.
+		// A number input: the focus ring of an entry goes around the entry and its steps together
+		// (the corners of their joint frame), the entry keeps its focused border only
+		"NumberInput": {
+			"border-radius": "@radius",
+			"states": {
+				"focused": { "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 			},
 		},
 		"NumberInput.entry": {
 			"extends": "Entry",
 			"border-radius": ["@radius", 0, 0, "@radius"],
+			"margin": [2, 0, 2, 2],
+			"states": {
+				"focused": { "outline-width": 0 },
+			},
 		},
 		"NumberInput.down": {
 			"extends": "Button",
 			"border-radius": 0,
-			"padding": ["@padding-y", 10],
+			// the frame of the entry they belong to
+			"border-color": "@borderStrong",
+			"padding": ["@padding-y", 9],
+			"margin": [2, 0],
 		},
 		"NumberInput.up": {
 			"extends": "Button",
 			"border-radius": [0, "@radius", "@radius", 0],
-			"padding": ["@padding-y", 10],
+			"border-color": "@borderStrong",
+			"padding": ["@padding-y", 9],
+			"margin": [2, 2, 2, 0],
 		},
 		"Select": {
 			"background": "@surface",
 			"border-color": "@borderStrong",
 			"border-width": "@border-width",
 			"border-radius": "@radius",
-			"padding": ["@padding-y", 8],
+			"padding": ["@padding-y", "@input-padding-x"],
 			"margin": 2,
 			"text-color": "@text",
 			"states": {
-				"hover": { "background": "mix(@base, @text, 0.04)" },
-				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.35)", "outline-width": "@outline-width" },
+				"hover": { "background": "mix(@base, @text, 0.03)", "border-color": "mix(@base, @text, 0.35)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
@@ -213,32 +262,38 @@
 		},
 		"SelectPopup.frame": {
 			"extends": "Box",
-			"background": "@surface",
+			"background": "@surfaceRaised",
 			"border-color": "@border",
 			"border-width": "@border-width",
-			"border-radius": "@radius",
+			"border-radius": "@radius-medium",
 			"padding": "@spacing",
-			"margin": 0,
+			"margin": [4, 8, 12, 8],
 			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
 		},
 		"SelectPopup.item": {
 			"extends": "Button.flat",
 			"text-color": "@text",
 			"border-width": 0,
-			"border-radius": "@radius",
-			"padding": [6, 10],
+			"border-radius": "@radius-small",
+			"padding": [4, 10],
+			"states": {
+				"checked": { "background": "@selection", "text-color": "@primaryText" },
+			},
 		},
 		"Tick": {
 			// The box of a CheckBox; the check mark takes "check-color".
 			"background": "@surface",
 			"border-color": "@borderStrong",
 			"border-width": "@border-width",
-			"border-radius": "@radius",
+			"border-radius": "@radius-small",
 			"padding": 2,
 			"margin": 0,
 			"check-color": "@onPrimary",
 			"states": {
-				"hover": { "border-color": "@text" },
+				"hover": { "border-color": "mix(@base, @text, 0.35)" },
 				"checked": { "background": "@primary", "border-color": "@primary" },
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
 				"disabled": { "background": "@disabled", "border-color": "@border", "check-color": "@textDisabled" },
@@ -252,7 +307,7 @@
 			"ring-fill": "@surface",
 			"dot-color": "@primary",
 			"states": {
-				"hover": { "ring-color": "@text" },
+				"hover": { "ring-color": "mix(@base, @text, 0.35)" },
 				"checked": { "ring-color": "@primary" },
 				"focused": { "ring-color": "@focus" },
 				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
@@ -266,47 +321,62 @@
 			"fill-color": "@primary",
 			"cursor-color": "@surface",
 			"cursor-border-color": "@primary",
-			"marker-color": "@textMuted",
+			"marker-color": "alpha(@textMuted, 0.55)",
 			"states": {
 				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)" },
 				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)" },
-				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@disabled" },
+				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@surfaceVariant" },
 			},
 		},
 		"ProgressBar": {
+			// A pill: the radius is cut to half the height of the bar
 			"track-color": "@surfaceVariant",
 			"fill-color": "@primary",
-			"border-color": "@border",
-			"border-radius": "@radius",
+			"border-color": "transparent",
+			"border-radius": 999,
 			"states": {
 				"disabled": { "fill-color": "@textDisabled" },
 			},
 		},
 		"ColorPicker": {
-			"background": "@surfaceVariant",
-			"border-color": "@border",
+			"background": "@surface",
+			"border-color": "@borderControl",
 			"border-width": "@border-width",
 			"border-radius": "@radius",
-			"padding": 2,
+			"padding": 3,
 			"margin": 2,
+			"states": {
+				"hover": { "border-color": "mix(@base, @text, 0.2)" },
+			},
 		},
 		"ColorPicker.preview": {
 			"extends": "Box",
-			"border-color": "@borderStrong",
+			"border-color": "alpha(@text, 0.15)",
 			"border-width": "@border-width",
+			"border-radius": "@radius-small",
 		},
+		// A section: a card with its title at the top ("legend": true draws the title in the top
+		// line of a frame instead, the look of an HTML fieldset). "gap" is the room under the title.
 		"FieldSet": {
-			"background": "transparent",
+			"background": "@surface",
 			"border-color": "@border",
 			"border-width": "@border-width",
-			"border-radius": "@radius",
-			"padding": 8,
-			"margin": 2,
+			"border-radius": "@radius-large",
+			"padding": [12, 16, 16, 16],
+			"margin": 0,
+			"legend": false,
+			"gap": 10,
+		},
+		"FieldSet.title": {
+			"extends": "Widget",
+			"text-color": "@text",
+			"font-size": 13,
+			"font-bold": true,
 		},
 
 		// ---- Scrolling, lists, trees ----
 		"Scrollbar": {
-			"track": "alpha(@text, 0.04)",
+			"track": "transparent",
 			"thumb": "@scrollbarThumb",
 			"thumb-hover": "@scrollbarThumbHover",
 			"thumb-drag": "mix(@scrollbarThumbHover, @text, 0.25)",
@@ -317,7 +387,7 @@
 			"extends": "WidgetScrolled",
 			"text": "@text",
 			"background1": "@surface",
-			"background2": "mix(@surface, @text, 0.03)",
+			"background2": "mix(@surface, @text, 0.025)",
 			"selected": "@selectionStrong",
 		},
 		// Also read through the legacy color file color/ListFileSystem.json (eMapFactory)
@@ -326,11 +396,11 @@
 			"extends": "WidgetScrolled",
 			"text": "@text",
 			"background1": "@surface",
-			"background2": "mix(@surface, @text, 0.03)",
+			"background2": "mix(@surface, @text, 0.025)",
 			"selected": "@selectionStrong",
 			"chevron": "@textMuted",
 			"headerBg": "@surfaceVariant",
-			"headerText": "@text",
+			"headerText": "@textMuted",
 			"indentGuide": "@border",
 			"indentGuideHover": "@primary",
 		},
@@ -342,85 +412,119 @@
 			"separator": "@border",
 			"separator-hover": "@borderStrong",
 			"separator-drag": "@primary",
+			// the separator takes the mouse on its whole size, a thin line shows it
+			"separator-line": 1,
+			"separator-line-active": 3,
 		},
 
 		// ---- Dialogs and popovers ----
 		"Dialog": {
-			// The veil over the window
+			// The veil over the window, and the shadow of the dialog over it
 			"background": "@overlay",
+			"shadow-color": "alpha(#000000, 0.22)",
+			"shadow-blur": 40,
+			"shadow-offset": 10,
 		},
+		// One raised surface: the title, the content and the footer on it, no band between them
 		"Dialog.frame": {
 			"extends": "Box",
-			"background": "transparent",
+			"background": "@surfaceRaised",
+			"border-radius": "@radius-large",
 			"padding": 0,
 			"margin": 0,
 		},
 		"Dialog.header": {
 			"extends": "Box",
-			"background": "@surfaceVariant",
+			"background": "@surfaceRaised",
 			"border-radius": ["@radius-large", "@radius-large", 0, 0],
-			"padding": [8, "@padding-x"],
+			"padding": [10, 12, 6, 16],
 			"text-color": "@text",
+		},
+		"Dialog.title": {
+			"extends": "Widget",
+			"text-color": "@text",
+			"font-size": 14,
+			"font-bold": true,
 		},
 		"Dialog.content": {
 			"extends": "Box",
-			"background": "@surface",
-			"border-color": "@border",
+			"background": "@surfaceRaised",
+			"border-color": "transparent",
 			"border-width": [0, "@border-width"],
-			"padding": "@padding-x",
+			"padding": [8, 16],
 			"text-color": "@text",
 		},
+		// "gap": the room between the footer's buttons
 		"Dialog.footer": {
 			"extends": "Box",
-			"background": "@surfaceVariant",
+			"background": "@surfaceRaised",
 			"border-radius": [0, 0, "@radius-large", "@radius-large"],
-			"padding": [8, "@padding-x"],
+			"padding": [10, 16, 14, 16],
 			"text-color": "@text",
+			"gap": 8,
 		},
 		"Dialog.close": {
 			"extends": "Button.flat",
 			"text-color": "@textMuted",
-			"padding": 2,
+			"padding": 4,
+			"border-radius": "@radius-small",
 			"states": {
 				"hover": { "text-color": "@text" },
 			},
 		},
 		"Popover.frame": {
 			"extends": "Box",
-			"background": "@surface",
+			"background": "@surfaceRaised",
 			"border-color": "@border",
 			"border-width": "@border-width",
-			"border-radius": "@radius-large",
-			"padding": 8,
-			"margin": 0,
+			"border-radius": "@radius-medium",
+			"padding": [8, 12],
+			"margin": [4, 8, 12, 8],
 			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
 		},
 
 		// ---- Menus ----
+		// The bar takes the color of what it lies on (a header, the window); its items are text
+		// that a pill lights under the mouse, and while their menu is open. An application that
+		// wants a strip sets "background" and "border-color" (the line under the bar).
 		"MenuBar": {
-			"background": "@surface",
-			"border-color": "@border",
+			"background": "transparent",
+			"border-color": "transparent",
 		},
 		"MenuBar.button": {
 			"extends": "Button.flat",
 			"text-color": "@text",
 			"border-width": 0,
-			"border-radius": "@radius",
-			"padding": [4, 8],
+			"border-radius": "@radius-small",
+			"padding": [4, 10],
+			"states": {
+				"checked": { "background": "@hover", "text-color": "@text" },
+			},
 		},
 		"MenuPopup.frame": {
 			"extends": "Box",
-			"background": "@surface",
+			"background": "@surfaceRaised",
 			"border-color": "@border",
 			"border-width": "@border-width",
-			"border-radius": "@radius",
+			"border-radius": "@radius-medium",
 			"padding": "@spacing",
-			"margin": 0,
+			"margin": [4, 8, 12, 8],
 			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
 		},
+		// "height" of an item, "border-radius" of its hover; "shortcut-style": "text" writes the
+		// shortcut as text ("Ctrl+S", in badge-text-color), "keys" draws a key cap per key.
 		"MenuItem": {
 			"background": "transparent",
 			"text-color": "@text",
+			"height": 30,
+			"border-radius": "@radius-small",
+			"shortcut-style": "text",
 			"badge-background": "@surfaceVariant",
 			"badge-border-color": "@border",
 			"badge-text-color": "@textMuted",
@@ -439,23 +543,33 @@
 		},
 
 		// ---- Notifications ----
+		// A toast: a raised card, its type told by the color of its icon ("accent-color").
 		"Toast": {
 			"extends": "Box",
+			"background": "@surfaceRaised",
+			"border-color": "@border",
+			"text-color": "@text",
+			"margin": [4, 8, 12, 8],
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
 		},
 		"Toast.info": {
-			"background": "@info",
-			"border-color": "mix(@info, @shade, 0.2)",
-			"text-color": "@onInfo",
+			"accent-color": "@info",
 		},
 		"Toast.warning": {
-			"background": "@warning",
-			"border-color": "mix(@warning, @shade, 0.2)",
-			"text-color": "@onWarning",
+			"accent-color": "@warning",
 		},
 		"Toast.error": {
-			"background": "@danger",
-			"border-color": "mix(@danger, @shade, 0.2)",
-			"text-color": "@onDanger",
+			"accent-color": "@danger",
+		},
+		"Toast.description": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+		},
+		"Toast.close": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
 		},
 	},
 }

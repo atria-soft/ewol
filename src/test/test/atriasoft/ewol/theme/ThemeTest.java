@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Insets;
+import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -30,7 +31,7 @@ class ThemeTest {
 		final Theme light = Theme.builtin(Theme.LIGHT);
 		assertEquals("light", light.getName());
 		assertEquals(hex("#2563EB"), light.color("primary"));
-		assertEquals(4.0f, light.metric("radius", -1));
+		assertEquals(6.0f, light.metric("radius", -1));
 		assertTrue(light.hasStyle("Button"));
 		assertTrue(light.hasStyle("Button.primary"));
 	}
@@ -57,6 +58,31 @@ class ThemeTest {
 			for (final String token : theme.paletteNames()) {
 				assertNotNull(theme.color(token), themeName + " palette " + token);
 			}
+		}
+	}
+
+	/**
+	 * The text of both built-in themes reaches WCAG AA (4.5:1) on the surfaces it is written on, a
+	 * control's frame 3:1 (non-text contrast), and a raised surface casts a shadow.
+	 */
+	@Test
+	void builtinThemesKeepTheirTextReadable() {
+		final String[][] textOn = { { "text", "background" }, { "text", "surface" }, { "text", "surfaceRaised" },
+				{ "text", "surfaceVariant" }, { "textMuted", "surface" }, { "textMuted", "surfaceRaised" },
+				{ "primaryText", "surface" }, { "onPrimary", "primary" }, { "onDanger", "danger" },
+				{ "onSuccess", "success" }, { "onWarning", "warning" }, { "onInfo", "info" },
+				{ "onTooltip", "tooltip" } };
+		for (final String themeName : new String[] { Theme.LIGHT, Theme.DARK }) {
+			final Theme theme = Theme.builtin(themeName);
+			for (final String[] pair : textOn) {
+				final float ratio = Contrast.ratio(theme.color(pair[0]), theme.color(pair[1]));
+				assertTrue(ratio >= Contrast.AA, themeName + " " + pair[0] + " on " + pair[1] + ": " + ratio);
+			}
+			assertTrue(Contrast.ratio(theme.color("borderStrong"), theme.color("surface")) >= 3.0f,
+					themeName + " borderStrong on surface");
+			final Style frame = theme.style("SelectPopup.frame");
+			assertTrue(frame.color("shadow-color", StyleState.NORMAL).a() > 0.0f, themeName + " popup shadow");
+			assertTrue(frame.number("shadow-blur", StyleState.NORMAL, 0.0f) > 0.0f, themeName + " popup blur");
 		}
 	}
 
@@ -109,8 +135,8 @@ class ThemeTest {
 		assertEquals(light.color("disabled"),
 				button.color("background", StyleState.HOVER | StyleState.DISABLED));
 		// A state that does not set a property takes the base.
-		assertEquals(button.color("border-color", StyleState.NORMAL),
-				button.color("border-color", StyleState.HOVER));
+		assertEquals(button.color("text-color", StyleState.NORMAL),
+				button.color("text-color", StyleState.HOVER));
 	}
 
 	@Test
@@ -118,10 +144,11 @@ class ThemeTest {
 		final Theme light = Theme.builtin(Theme.LIGHT);
 		final Color primary = light.color("primary");
 		final Color hover = light.style("Button.primary").color("background", StyleState.HOVER);
-		assertEquals(Theme.mix(primary, light.color("shade"), 0.12f), hover);
-		// The secondary variant does not redefine hover: "mix(@base, ...)" of Button applies to its own base.
+		assertEquals(Theme.mix(primary, light.color("shade"), 0.10f), hover);
+		// The secondary variant does not redefine the background of hover: "mix(@base, ...)" of Button
+		// applies to its own base.
 		final Style secondary = light.style("Button.secondary");
-		assertEquals(Theme.mix(light.color("surfaceVariant"), light.color("text"), 0.06f),
+		assertEquals(Theme.mix(light.color("surfaceVariant"), light.color("text"), 0.04f),
 				secondary.color("background", StyleState.HOVER));
 	}
 
@@ -144,6 +171,28 @@ class ThemeTest {
 		assertEquals(hex("#FF0000"), style.color("color", StyleState.NORMAL));
 		assertEquals("hello", style.text("name", StyleState.NORMAL, null));
 		assertTrue(style.bool("flag", StyleState.NORMAL, false));
+	}
+
+	@Test
+	void aThemeOverABuiltinOneKeepsItsPopupsAndFramesInTune() throws Exception {
+		final Color sepia = hex("#F5ECD9");
+		final Color sepiaBorder = hex("#D8C9A8");
+		for (final String parent : new String[] { "light", "dark" }) {
+			final Theme theme = Theme.parse("""
+					{ "name": "sepia", "extends": "%s", "palette": { "surface": "#F5ECD9", "border": "#D8C9A8" } }
+					""".formatted(parent));
+			final Color raised = theme.style("MenuPopup.frame").color("background", StyleState.NORMAL);
+			final Color controlFrame = theme.style("Button").color("border-color", StyleState.NORMAL);
+			// the popups float on the new surface, not on the white (or dark grey) of the parent
+			assertEquals(theme.color("surfaceRaised"), raised, parent);
+			assertTrue(Math.abs(raised.r() - sepia.r()) < 0.06f && Math.abs(raised.b() - sepia.b()) < 0.06f,
+					parent + ": " + raised);
+			// the frame of the controls is a step from the new border toward the text
+			assertEquals(Theme.mix(sepiaBorder, theme.color("text"), 0.09f), controlFrame, parent);
+		}
+		assertEquals(sepia, Theme.parse("""
+				{ "extends": "light", "palette": { "surface": "#F5ECD9" } }
+				""").color("surfaceRaised"));
 	}
 
 	@Test
