@@ -26,6 +26,7 @@ import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.FieldSet;
+import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberInput;
 import org.atriasoft.ewol.widget.ProgressBar;
@@ -52,6 +53,9 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  * Run it with {@code -Dewol.theme=dark} to start in the dark theme.
  */
 public class ThemeGallery extends Windows {
+	/** eMapFactory's toolbar colors, set by the application on its icon buttons. */
+	private static final Color TOOLBAR_GREY = new Color(0.2f, 0.2f, 0.2f, 1.0f);
+	private static final Color TOOLBAR_SELECTED = new Color(0.3f, 0.5f, 0.8f, 1.0f);
 
 	/** Starts the gallery alone. */
 	public static void main(final String[] args) {
@@ -150,7 +154,33 @@ public class ThemeGallery extends Windows {
 				row(variant("Default", ButtonVariant.DEFAULT, true), variant("Primary", ButtonVariant.PRIMARY, true),
 						variant("Secondary", ButtonVariant.SECONDARY, true), variant("Flat", ButtonVariant.FLAT, true),
 						variant("Danger", ButtonVariant.DANGER, true)),
-				row(Button.createLabelButton("Checked").checked(true), override, cta));
+				row(Button.createLabelButton("Checked").checked(true), override, cta), toolbar());
+	}
+
+	/**
+	 * Icon buttons like eMapFactory's toolbar: 30 x 30 around a 24 px icon
+	 * (the compact style Button.icon), painted by the application; their icons
+	 * stay readable on it. The last one keeps the theme's background.
+	 */
+	private static Sizer toolbar() {
+		final Sizer bar = Sizer.horizontal();
+		final String[] icons = { "home", "edit", "search", "settings", "save" };
+		for (int iii = 0; iii < icons.length; iii++) {
+			final Icon icon = new Icon();
+			icon.setPropertySource(new Uri("THEME", "icon/" + icons[iii] + ".svg", "ewol"));
+			icon.setPropertyIconSize(new Dimension2f(new Vector2f(24, 24)));
+			final Button button = Button.create();
+			button.setPropertyMaxSize(new Dimension2f(new Vector2f(30, 30)));
+			button.setSubWidget(icon);
+			if (iii < icons.length - 1) {
+				button.setPropertyColor(iii == 1 ? ThemeGallery.TOOLBAR_SELECTED : ThemeGallery.TOOLBAR_GREY);
+			}
+			bar.add(button);
+		}
+		bar.setPropertyExpand(Vector2b.FALSE);
+		bar.setPropertyFill(Vector2b.FALSE);
+		bar.setPropertyGravity(Gravity.LEFT);
+		return bar;
 	}
 
 	private static Button variant(final String text, final ButtonVariant variant, final boolean disabled) {
