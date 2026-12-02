@@ -342,6 +342,14 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	}
 	
 	/**
+	 * get the number of glyphs known by this font (it only grows, as glyphs are added on demand)
+	 * @return the number of glyphs of the regular mode
+	 */
+	public synchronized int getGlyphCount() {
+		return this.listElement[FontMode.REGULAR.getValue()].size();
+	}
+
+	/**
 	 * get the font height (user friendly)
 	 * @return Dimention of the font the user requested
 	 */

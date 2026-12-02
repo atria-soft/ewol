@@ -32,6 +32,7 @@ public class CompositingText extends TextBase {
 
 	protected String currentFontName = "";
 	protected int currentFontSize = -2; // -1 is to perform first initialization
+	private int fontChangeCount = 0;
 
 	public CompositingText() {
 		this("");
@@ -215,6 +216,16 @@ public class CompositingText extends TextBase {
 			return null;
 		}
 		return this.font.getGlyph(charcode, this.mode);
+	}
+
+	/**
+	 * Revision of everything the measure of a text depends on in the font: it changes when the font is replaced
+	 * and when glyphs are added to it. Two measures of the same text with the same revision give the same size.
+	 * @return the revision
+	 */
+	public long getMetricsRevision() {
+		final int glyphCount = this.font == null ? 0 : this.font.getGlyphCount();
+		return ((long) this.fontChangeCount << 32) | glyphCount;
 	}
 
 	@Override
@@ -409,6 +420,7 @@ public class CompositingText extends TextBase {
 			this.font = previousFont;
 		} else {
 			releaseOwned(previousFont);
+			this.fontChangeCount++;
 			this.currentFontName = inputFontName;
 			this.currentFontSize = inputFontSize;
 		}

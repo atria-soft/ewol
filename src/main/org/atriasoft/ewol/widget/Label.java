@@ -35,6 +35,12 @@ public class Label extends Widget {
 	private String value = "";
 	private Color textColor = null;
 
+	// Last measure of the decorated text: it only depends on the text, the width limit and the font (with its glyphs).
+	private String measuredValue = null;
+	private float measuredAlignmentStop = 0.0f;
+	private long measuredFontRevision = -1;
+	private Vector2f measuredSize = Vector2f.ZERO;
+	
 	protected int colorDefaultBgText = -1;
 	protected int colorDefaultFgText = -1;
 	protected ResourceColorFile colorProperty;
@@ -61,13 +67,28 @@ public class Label extends Widget {
 		final Vector2f tmpMax = this.propertyMaxSize.getPixel();
 		final Vector2f tmpMin = this.propertyMinSize.getPixel();
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} tmpMax : " + tmpMax);
+		final float alignmentStop;
 		if (tmpMax.x() <= 999999) {
-			this.textCompose.setTextAlignment(0, tmpMax.x() - 4, AlignMode.LEFT);
+			alignmentStop = tmpMax.x() - 4;
 			//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "}     force Alignment ");
 		} else {
-			this.textCompose.setTextAlignment(0, 0, AlignMode.LEFT);
+			alignmentStop = 0;
 		}
-		Vector2f minSize = this.textCompose.calculateSizeDecorated(this.value);
+		this.textCompose.setTextAlignment(0, alignmentStop, AlignMode.LEFT);
+		Vector2f minSize;
+		final long fontRevision = this.textCompose.getMetricsRevision();
+		if (this.measuredValue != null && this.measuredValue.equals(this.value) && this.measuredAlignmentStop == alignmentStop
+				&& this.measuredFontRevision == fontRevision) {
+			minSize = this.measuredSize;
+		} else {
+			minSize = this.textCompose.calculateSizeDecorated(this.value);
+			// a measure that adds glyphs to the font changes its revision: keeping the one read before
+			// it measures the text once more at the next layout, with the atlas as it is now
+			this.measuredValue = this.value;
+			this.measuredAlignmentStop = alignmentStop;
+			this.measuredFontRevision = fontRevision;
+			this.measuredSize = minSize;
+		}
 		this.textCompose.flush();
 		minSize = minSize.add(2, 2);
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} minSize : " + minSize);
@@ -125,7 +146,6 @@ public class Label extends Widget {
 		if (tmpMax.x() <= 999999) {
 			this.textCompose.setTextAlignment(0, tmpMax.x() - padding.x(), AlignMode.LEFT);
 		}
-		final Vector2f curentTextSize = this.textCompose.calculateSizeDecorated(this.value);
 		
 		//Vector2f localSize = this.minSize.clipInteger();
 		Vector2f tmpSizeShaper = this.minSize;
