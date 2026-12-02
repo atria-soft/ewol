@@ -10,7 +10,6 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -45,11 +44,7 @@ public class ColorPicker extends Box {
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.FALSE);
-		setPropertyBorderWidth(new DimensionInsets(2));
-		setPropertyBorderColor(Color.BLACK);
-		setPropertyColor(Color.LIGHT_GRAY);
-		setPropertyPadding(new DimensionInsets(2));
-		setPropertyMargin(new DimensionInsets(2));
+		// The frame comes from the theme ("ColorPicker" style).
 		setPropertyMinSize(new Dimension2f(new Vector2f(40, 30), Distance.PIXEL));
 
 		// Create color preview

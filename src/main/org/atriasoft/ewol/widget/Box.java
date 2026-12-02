@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.DimensionInsets;
@@ -9,6 +10,9 @@ import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Unset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,116 +62,207 @@ public class Box extends Container {
 		super(subWidget);
 	}
 
-	protected DimensionInsets propertyBorderWidth = DimensionInsets.ZERO;
-	
+	// Style properties: a field holds the value the application set, or an
+	// Unset value (told by identity) while the theme's value is taken.
+
+	protected DimensionInsets propertyBorderWidth = Unset.INSETS;
+
+	/**
+	 * The border width: the one set on the box, else the style's {@code border-width}.
+	 * @return the width
+	 */
 	@JsonProperty("border-width")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-width")
 	public DimensionInsets getPropertyBorderWidth() {
-		return this.propertyBorderWidth;
+		return resolveInsets(this.propertyBorderWidth, "border-width");
 	}
-	
+
+	/**
+	 * Set the border width; it wins over the theme.
+	 * @param propertyBorder the width, null to take the theme's again
+	 */
 	public void setPropertyBorderWidth(final DimensionInsets propertyBorder) {
-		if (this.propertyBorderWidth.equals(propertyBorder)) {
+		final DimensionInsets next = propertyBorder == null ? Unset.INSETS : propertyBorder;
+		if (sameSetting(this.propertyBorderWidth, next)) {
 			return;
 		}
-		this.propertyBorderWidth = propertyBorder;
+		this.propertyBorderWidth = next;
 		markToRedraw();
 		requestUpdateSize();
 	}
-	
-	protected DimensionBorderRadius propertyBorderRadius = DimensionBorderRadius.ZERO;
-	
+
+	protected DimensionBorderRadius propertyBorderRadius = Unset.RADIUS;
+
+	/**
+	 * The corner radius: the one set on the box, else the style's {@code border-radius}.
+	 * @return the radius
+	 */
 	@JsonProperty("border-radius")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-radius")
 	public DimensionBorderRadius getPropertyBorderRadius() {
-		return this.propertyBorderRadius;
+		if (Unset.isSet(this.propertyBorderRadius)) {
+			return this.propertyBorderRadius;
+		}
+		return getStyle().radius("border-radius", StyleState.NORMAL, DimensionBorderRadius.ZERO);
 	}
-	
+
+	/**
+	 * Set the corner radius; it wins over the theme.
+	 * @param propertyBorderRadius the radius, null to take the theme's again
+	 */
 	public void setPropertyBorderRadius(final DimensionBorderRadius propertyBorderRadius) {
-		if (this.propertyBorderRadius.equals(propertyBorderRadius)) {
+		final DimensionBorderRadius next = propertyBorderRadius == null ? Unset.RADIUS : propertyBorderRadius;
+		if (sameSetting(this.propertyBorderRadius, next)) {
 			return;
 		}
-		this.propertyBorderRadius = propertyBorderRadius;
+		this.propertyBorderRadius = next;
 		markToRedraw();
-		requestUpdateSize();
 	}
-	
-	protected Color propertyBorderColor = Color.NONE;
 
+	protected Color propertyBorderColor = Unset.COLOR;
+
+	/**
+	 * The border color: the one set on the box, else the style's {@code border-color} in the current state.
+	 * @return the color
+	 */
 	@JsonProperty("border-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-color")
 	public Color getPropertyBorderColor() {
-		return this.propertyBorderColor;
+		return resolveColor(this.propertyBorderColor, "border-color");
 	}
-	
+
+	/**
+	 * Set the border color; it wins over the theme in every state (and the box
+	 * then draws no focus outline of the theme: it owns its frame).
+	 * @param propertyBorderColor the color, null to take the theme's again
+	 */
 	public void setPropertyBorderColor(final Color propertyBorderColor) {
-		if (this.propertyBorderColor.equals(propertyBorderColor)) {
+		final Color next = propertyBorderColor == null ? Unset.COLOR : propertyBorderColor;
+		if (sameSetting(this.propertyBorderColor, next)) {
 			return;
 		}
-		this.propertyBorderColor = propertyBorderColor;
+		this.propertyBorderColor = next;
 		markToRedraw();
-		requestUpdateSize();
 	}
 
-	protected Color propertyColor = Color.NONE;
+	protected Color propertyColor = Unset.COLOR;
 
+	/**
+	 * The background color: the one set on the box, else the style's {@code background} in the current state.
+	 * @return the color
+	 */
 	@JsonProperty("color")
 	@JacksonXmlProperty(isAttribute = true, localName = "color")
 	public Color getPropertyColor() {
-		return this.propertyColor;
-	}
-	
-	public void setPropertyColor(final Color propertyColor) {
-		if (this.propertyColor.equals(propertyColor)) {
-			return;
-		}
-		this.propertyColor = propertyColor;
-		markToRedraw();
-		requestUpdateSize();
+		return resolveColor(this.propertyColor, "background");
 	}
 
-	protected DimensionInsets propertyMargin = DimensionInsets.ZERO;
-	
+	/**
+	 * Set the background color; it wins over the theme in every state.
+	 * @param propertyColor the color, null to take the theme's again
+	 */
+	public void setPropertyColor(final Color propertyColor) {
+		final Color next = propertyColor == null ? Unset.COLOR : propertyColor;
+		if (sameSetting(this.propertyColor, next)) {
+			return;
+		}
+		this.propertyColor = next;
+		markToRedraw();
+	}
+
+	protected DimensionInsets propertyMargin = Unset.INSETS;
+
+	/**
+	 * The margin: the one set on the box, else the style's {@code margin}.
+	 * @return the margin
+	 */
 	@JsonProperty("margin")
 	@JacksonXmlProperty(isAttribute = true, localName = "margin")
 	public DimensionInsets getPropertyMargin() {
-		return this.propertyMargin;
+		return resolveInsets(this.propertyMargin, "margin");
 	}
-	
+
+	/**
+	 * Set the margin; it wins over the theme.
+	 * @param propertyMargin the margin, null to take the theme's again
+	 */
 	public void setPropertyMargin(final DimensionInsets propertyMargin) {
-		if (this.propertyMargin.equals(propertyMargin)) {
+		final DimensionInsets next = propertyMargin == null ? Unset.INSETS : propertyMargin;
+		if (sameSetting(this.propertyMargin, next)) {
 			return;
 		}
-		this.propertyMargin = propertyMargin;
+		this.propertyMargin = next;
 		markToRedraw();
 		requestUpdateSize();
 	}
 
-	protected DimensionInsets propertyPadding = DimensionInsets.ZERO;
-	
+	protected DimensionInsets propertyPadding = Unset.INSETS;
+
+	/**
+	 * The padding: the one set on the box, else the style's {@code padding}.
+	 * @return the padding
+	 */
 	@JsonProperty("padding")
 	@JacksonXmlProperty(isAttribute = true, localName = "padding")
 	public DimensionInsets getPropertyPadding() {
-		return this.propertyPadding;
+		return resolveInsets(this.propertyPadding, "padding");
 	}
-	
+
+	/**
+	 * Set the padding; it wins over the theme.
+	 * @param propertyPadding the padding, null to take the theme's again
+	 */
 	public void setPropertyPadding(final DimensionInsets propertyPadding) {
-		if (this.propertyPadding.equals(propertyPadding)) {
+		final DimensionInsets next = propertyPadding == null ? Unset.INSETS : propertyPadding;
+		if (sameSetting(this.propertyPadding, next)) {
 			return;
 		}
-		this.propertyPadding = propertyPadding;
+		this.propertyPadding = next;
 		markToRedraw();
 		requestUpdateSize();
+	}
+
+	/** Whether a setter would change nothing: the same value already set (a value equal to the theme's is still set). */
+	private static boolean sameSetting(final Object current, final Object next) {
+		if (current == next) {
+			return true;
+		}
+		return Unset.isSet(current) && Unset.isSet(next) && current.equals(next);
+	}
+
+	/**
+	 * A color property: the value set on the box, else the style's in the current state.
+	 * @param explicit the field
+	 * @param key the style property
+	 * @return the color
+	 */
+	protected Color resolveColor(final Color explicit, final String key) {
+		if (Unset.isSet(explicit)) {
+			return explicit;
+		}
+		return getStyle().color(key, getStyleState(), Color.NONE);
+	}
+
+	/**
+	 * An inset property: the value set on the box, else the style's base one
+	 * (insets change the layout, they do not change with the state).
+	 * @param explicit the field
+	 * @param key the style property
+	 * @return the insets
+	 */
+	protected DimensionInsets resolveInsets(final DimensionInsets explicit, final String key) {
+		if (Unset.isSet(explicit)) {
+			return explicit;
+		}
+		return getStyle().insets(key, StyleState.NORMAL, DimensionInsets.ZERO);
 	}
 
 	protected void calculateMinMaxSizeChild(Vector2f childMinSize) {
 		super.calculateMinMaxSize();
 		childMinSize = this.minSize.max(childMinSize);
-		LOGGER.trace("calculate min size: border={}", this.propertyBorderWidth);
-		final Insets borderSize = this.propertyBorderWidth.getPixel();
-		
-		final Insets padding = this.propertyPadding.getPixel();
-		final Insets margin = this.propertyMargin.getPixel();
+		final Insets borderSize = getPropertyBorderWidth().getPixel();
+		final Insets padding = getPropertyPadding().getPixel();
+		final Insets margin = getPropertyMargin().getPixel();
 		
 		final Vector2f calculatedBoxMinSize = childMinSize.add(margin.toVector2f()).add(padding.toVector2f())
 				.add(borderSize.toVector2f());
@@ -183,15 +278,15 @@ public class Box extends Container {
 	}
 	
 	public Insets getBorderAggregation() {
-		final Insets localPadding = this.propertyPadding.getPixel();
-		final Insets localMargin = this.propertyMargin.getPixel();
-		final Insets localBorderSize = this.propertyBorderWidth.getPixel();
+		final Insets localPadding = getPropertyPadding().getPixel();
+		final Insets localMargin = getPropertyMargin().getPixel();
+		final Insets localBorderSize = getPropertyBorderWidth().getPixel();
 		return localPadding.add(localMargin).add(localBorderSize);
 	}
 	
 	public Insets getBorderInsideAggregation() {
-		final Insets localPadding = this.propertyPadding.getPixel();
-		final Insets localBorderSize = this.propertyBorderWidth.getPixel();
+		final Insets localPadding = getPropertyPadding().getPixel();
+		final Insets localBorderSize = getPropertyBorderWidth().getPixel();
 		return localPadding.add(localBorderSize);
 	}
 
@@ -274,7 +369,7 @@ public class Box extends Container {
 	public void regenerateDisplay() {
 		// Note: super.regenerateDisplay() is called from onRegenerateDisplay() to ensure
 		// children are always regenerated, even when Box itself doesn't need redraw.
-		final Insets localMargin = this.propertyMargin.size();
+		final Insets localMargin = getPropertyMargin().size();
 		Vector2f renderSize = calculateSizeRendering();
 		this.overPositionStart = calculateOriginRendering(renderSize);
 		this.overPositionStart = this.overPositionStart.add(localMargin.getOrigin());
@@ -287,23 +382,38 @@ public class Box extends Container {
 
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
-		this.vectorialDraw.setPaintFillColor(this.propertyColor);
-		this.vectorialDraw.setPaintStrokeColor(this.propertyBorderColor);
+		final BorderRadius radius = getPropertyBorderRadius().getPixel();
+		this.vectorialDraw.setPaintFillColor(getPropertyColor());
+		this.vectorialDraw.setPaintStrokeColor(getPropertyBorderColor());
 		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop,
-				this.propertyBorderWidth.getPixel(), this.propertyBorderRadius.getPixel());
-		//		this.vectorialDraw.setPaintFillColor(Color.RED);
-		//		this.vectorialDraw.setPaintStrokeWidth(0);
-		//		this.vectorialDraw.addRectangle(this.overPositionStart, Vector2f.VALUE_4);
-		//		this.vectorialDraw.setPaintFillColor(Color.BLUE);
-		//		this.vectorialDraw.addRectangle(this.overPositionStop.less(Vector2f.VALUE_4), Vector2f.VALUE_4);
-		//		this.vectorialDraw.setPaintFillColor(Color.ORANGE);
-		//		this.vectorialDraw.setPaintStrokeWidth(0);
-		//		this.vectorialDraw.addRectangle(this.insidePositionStart, Vector2f.VALUE_4);
-		//		this.vectorialDraw.setPaintFillColor(Color.PURPLE);
-		//		this.vectorialDraw.addRectangle(this.insidePositionStop.less(Vector2f.VALUE_4), Vector2f.VALUE_4);
+				getPropertyBorderWidth().getPixel(), radius);
+		drawOutline(radius);
 		this.vectorialDraw.flush();
 	}
 	
+	/**
+	 * Draw the outline of the style in the current state ({@code outline-width}
+	 * and {@code outline-color}, the focus ring of the themes) inside the box
+	 * frame. A box whose border color the application set owns its frame: no
+	 * outline of the theme.
+	 * @param radius the corner radius of the box
+	 */
+	protected void drawOutline(final BorderRadius radius) {
+		if (Unset.isSet(this.propertyBorderColor)) {
+			return;
+		}
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final float width = style.number("outline-width", state, 0.0f);
+		final Color color = style.color("outline-color", state);
+		if (width <= 0.0f || color == null || color.a() <= 0.0f) {
+			return;
+		}
+		this.vectorialDraw.setPaintFillColor(Color.NONE);
+		this.vectorialDraw.setPaintStrokeColor(color);
+		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop, new Insets(width), radius);
+	}
+
 	@Override
 	protected void onDraw() {
 		if (this.vectorialDraw != null) {

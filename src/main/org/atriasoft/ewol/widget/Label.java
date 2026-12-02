@@ -5,14 +5,11 @@
  */
 package org.atriasoft.ewol.widget;
 
-import java.util.Objects;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlText;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
@@ -21,7 +18,7 @@ import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.resource.ResourceColorFile;
+import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,17 +30,14 @@ public class Label extends Widget {
 	private int propertyFontSize = 0;
 	private final CompositingText textCompose = new CompositingText();
 	private String value = "";
-	private Color textColor = null;
-
 	// Last measure of the decorated text: it only depends on the text, the width limit and the font (with its glyphs).
 	private String measuredValue = null;
 	private float measuredAlignmentStop = 0.0f;
 	private long measuredFontRevision = -1;
 	private Vector2f measuredSize = Vector2f.ZERO;
-	
-	protected int colorDefaultBgText = -1;
-	protected int colorDefaultFgText = -1;
-	protected ResourceColorFile colorProperty;
+
+	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
+	protected Color propertyTextColor = Unset.COLOR;
 	protected boolean propertyAutoTranslate = true;
 	
 	public Label() {
@@ -51,11 +45,6 @@ public class Label extends Widget {
 	}
 	
 	public Label(final String label) {
-		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/Label.json", "ewol")));
-		if (this.colorProperty != null) {
-			this.colorDefaultFgText = this.colorProperty.request("foreground");
-			this.colorDefaultBgText = this.colorProperty.request("background");
-		}
 		setMouseLimit(1);
 		setPropertyCanFocus(false);
 		setPropertyValue(label);
@@ -186,13 +175,8 @@ public class Label extends Widget {
 		if (this.propertyFontSize != 0) {
 			this.textCompose.setFontSize(this.propertyFontSize);
 		}
-		if (this.colorProperty != null) {
-			this.textCompose.setDefaultColorFg(this.colorProperty.get(this.colorDefaultFgText));
-			this.textCompose.setDefaultColorBg(this.colorProperty.get(this.colorDefaultBgText));
-		}
-		if (this.textColor != null) {
-			this.textCompose.setDefaultColorFg(this.textColor);
-		}
+		this.textCompose.setDefaultColorFg(getInheritedTextColor());
+		this.textCompose.setDefaultColorBg(Color.NONE);
 		this.textCompose.setPos(tmpTextOrigin);
 		LOGGER.trace("[{}] '{}' display at pos={}, size={}", getId(), this.value, tmpTextOrigin, this.size);
 		this.textCompose.setTextAlignment(tmpTextOrigin.x(), tmpTextOrigin.x() + tmpSizeText.x(), AlignMode.LEFT);
@@ -217,16 +201,46 @@ public class Label extends Widget {
 		requestUpdateSize();
 	}
 	
+	@Override
+	protected Color getOwnTextColor() {
+		if (Unset.isSet(this.propertyTextColor)) {
+			return this.propertyTextColor;
+		}
+		return super.getOwnTextColor();
+	}
+
 	/**
-	 * Set the colour of the text, overriding the theme one.
+	 * The color of the text: the one set on the label, else the theme's
+	 * (the {@code text-color} of the label's style or of the widgets around it).
+	 * @return the color
+	 */
+	@JsonProperty("text-color")
+	@JacksonXmlProperty(isAttribute = true, localName = "text-color")
+	public Color getPropertyTextColor() {
+		return getInheritedTextColor();
+	}
+
+	/**
+	 * Set the colour of the text (markup colours still win), overriding the theme one.
 	 * @param textColor the colour, null to follow the theme
 	 */
 	public void setPropertyTextColor(final Color textColor) {
-		if (Objects.equals(this.textColor, textColor)) {
+		final Color next = textColor == null ? Unset.COLOR : textColor;
+		if (this.propertyTextColor == next) {
 			return;
 		}
-		this.textColor = textColor;
+		this.propertyTextColor = next;
 		markToRedraw();
+	}
+
+	/**
+	 * Fluent method to set the colour of the text.
+	 * @param textColor the colour, null to follow the theme
+	 * @return this label for chaining
+	 */
+	public Label textColor(final Color textColor) {
+		setPropertyTextColor(textColor);
+		return this;
 	}
 
 	@JsonProperty("font-size")

@@ -2,9 +2,6 @@ package org.atriasoft.ewol.widget;
 
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
-import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2b;
@@ -47,12 +44,6 @@ import org.atriasoft.ewol.Gravity;
  */
 public class FieldSet extends Box {
 
-	// ========================================================================
-	// Default colors
-	// ========================================================================
-
-	private static final Color DEFAULT_BORDER_COLOR = new Color(0xC0, 0xC0, 0xC0, 0xFF);
-	private static final Color DEFAULT_BACKGROUND_COLOR = Color.NONE;
 	private static final float GAP_PADDING = 4.0f;
 
 	// ========================================================================
@@ -90,13 +81,7 @@ public class FieldSet extends Box {
 	// ========================================================================
 
 	public FieldSet(final String title) {
-		// Box visual defaults: light border frame
-		setPropertyBorderColor(DEFAULT_BORDER_COLOR);
-		setPropertyBorderWidth(new DimensionInsets(1));
-		setPropertyBorderRadius(new DimensionBorderRadius(4));
-		setPropertyColor(DEFAULT_BACKGROUND_COLOR);
-		setPropertyPadding(new DimensionInsets(6));
-		setPropertyMargin(new DimensionInsets(2));
+		// The frame (border, radius, padding, margin) comes from the theme ("FieldSet" style).
 
 		this.titleLabel = Label.create(title).expand(true, false).gravity(Gravity.LEFT);
 
@@ -121,7 +106,7 @@ public class FieldSet extends Box {
 	@Override
 	public void regenerateDisplay() {
 		// Recompute positions exactly as Box does
-		final Insets localMargin = this.propertyMargin.size();
+		final Insets localMargin = getPropertyMargin().size();
 		Vector2f renderSize = calculateSizeRendering();
 		this.overPositionStart = calculateOriginRendering(renderSize).add(localMargin.getOrigin());
 		renderSize = renderSize.less(localMargin.toVector2f());
@@ -134,18 +119,18 @@ public class FieldSet extends Box {
 		this.vectorialDraw.clear();
 
 		// Draw fill (if any)
-		if (this.propertyColor.a() != 0) {
-			this.vectorialDraw.setPaintFillColor(this.propertyColor);
+		if (getPropertyColor().a() != 0) {
+			this.vectorialDraw.setPaintFillColor(getPropertyColor());
 			// Fill uses the shifted top Y (at header center)
 			final float borderTopY = computeBorderTopY();
 			final Vector2f fillStop = this.overPositionStop.withY(borderTopY);
 			this.vectorialDraw.setPos(this.overPositionStart);
-			this.vectorialDraw.rectangleRadius(fillStop, this.propertyBorderWidth.getPixel(),
-					this.propertyBorderRadius.getPixel());
+			this.vectorialDraw.rectangleRadius(fillStop, getPropertyBorderWidth().getPixel(),
+					getPropertyBorderRadius().getPixel());
 		}
 
 		// Draw border with gap at header
-		final Insets thickness = this.propertyBorderWidth.getPixel();
+		final Insets thickness = getPropertyBorderWidth().getPixel();
 		if (!thickness.isZero()) {
 			drawBorderWithGap(thickness);
 		}
@@ -172,7 +157,7 @@ public class FieldSet extends Box {
 	 * - Top border is split into two segments with a gap for the header
 	 */
 	private void drawBorderWithGap(final Insets thickness) {
-		final BorderRadius radius = this.propertyBorderRadius.getPixel();
+		final BorderRadius radius = getPropertyBorderRadius().getPixel();
 		final float borderTopY = computeBorderTopY();
 
 		// The border rectangle: bottom at overPositionStart, top at borderTopY
@@ -181,7 +166,7 @@ public class FieldSet extends Box {
 		final float destY = borderTopY;
 
 		this.vectorialDraw.setPos(this.overPositionStart);
-		this.vectorialDraw.setDrawingColor(this.propertyBorderColor);
+		this.vectorialDraw.setDrawingColor(getPropertyBorderColor());
 
 		// Corner centers
 		final Vector3f centerBottomLeft = posStart.add(radius.bottomLeft(), radius.bottomLeft(), 0);

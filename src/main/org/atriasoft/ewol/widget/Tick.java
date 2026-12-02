@@ -7,7 +7,7 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
+
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -15,6 +15,7 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,8 +33,11 @@ public class Tick extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Tick.class);
 	
 	private final CompositingSVG compositingTick = new CompositingSVG();
-	private final Uri uriCheckIcon = new Uri("THEME", "CheckBoxCrossRed.svg", "ewol");
+	private final Uri uriCheckIcon = new Uri("THEME", "icon/check.svg", "ewol");
 	private String cachedSvgData = null;
+	/** The check mark colored with {@link #coloredWith} (the style's {@code check-color}). */
+	private String cachedColoredSvgData = null;
+	private Color coloredWith = null;
 	
 	/** Periodic call handle to remove it when needed */
 	protected Connection periodicConnectionHandle = new Connection();
@@ -60,11 +64,22 @@ public class Tick extends Box {
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.TRUE);
 		setPropertyMinSize(new Dimension2f(new Vector2f(16f, 16f)));
-		setPropertyBorderWidth(new DimensionInsets(2));
-		setPropertyBorderColor(Color.BLACK);
-		setPropertyColor(Color.WHITE);
-		setPropertyPadding(new DimensionInsets(1));
-		setPropertyMargin(new DimensionInsets(0));
+		// Frame and colors come from the theme ("Tick" style, "checked" state when ticked).
+	}
+
+	@Override
+	public int getStyleState() {
+		int state = super.getStyleState();
+		if (this.mouseHover) {
+			state |= StyleState.HOVER;
+		}
+		if (this.isDown) {
+			state |= StyleState.PRESSED;
+		}
+		if (this.propertyValue) {
+			state |= StyleState.CHECKED;
+		}
+		return state;
 	}
 	
 	@Override
@@ -160,8 +175,14 @@ public class Tick extends Box {
 	}
 	
 	@Override
+	protected void onGetFocus() {
+		markToRedraw();
+	}
+
+	@Override
 	protected void onLostFocus() {
 		this.isDown = false;
+		markToRedraw();
 	}
 	
 	@Override
@@ -178,8 +199,15 @@ public class Tick extends Box {
 		if (this.cachedSvgData == null) {
 			this.cachedSvgData = Uri.getAllDataString(this.uriCheckIcon);
 		}
+		final Color checkColor = getStyle().color("check-color", getStyleState(), getInheritedTextColor());
+		if (this.cachedColoredSvgData == null || !checkColor.equals(this.coloredWith)) {
+			this.cachedColoredSvgData = this.cachedSvgData == null ? null
+					: this.cachedSvgData.replace("#000000", String.format("#%02X%02X%02X",
+							(int) (checkColor.r() * 255), (int) (checkColor.g() * 255), (int) (checkColor.b() * 255)));
+			this.coloredWith = checkColor;
+		}
 		final Vector2f tickSize = this.overPositionStop.less(this.overPositionStart);
-		this.compositingTick.setSource(this.cachedSvgData, tickSize.toVector2i());
+		this.compositingTick.setSource(this.cachedColoredSvgData, tickSize.toVector2i());
 		this.compositingTick.setPos(this.overPositionStart.add(2));
 		this.compositingTick.print(tickSize.less(4));
 		this.compositingTick.flush();

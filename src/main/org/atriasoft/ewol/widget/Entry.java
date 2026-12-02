@@ -9,7 +9,6 @@ import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Padding;
@@ -18,6 +17,7 @@ import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.gale.context.ClipBoard;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -110,10 +110,7 @@ public class Entry extends Box {
 		// The shortcuts are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub
 		// (set and request do nothing, get gives null), so a cut would erase a selection it did not copy.
 		// Once ClipBoard works: this.signalShortcut.connectAuto(this, Entry::onCallbackShortCut).
-		setPropertyColor(Color.WHITE);
-		setPropertyBorderColor(Color.BLACK);
-		setPropertyBorderWidth(new DimensionInsets(2));
-		setPropertyPadding(new DimensionInsets(4));
+		// Colors, border and padding come from the theme ("Entry" style).
 	}
 
 	@Override
@@ -536,6 +533,14 @@ public class Entry extends Box {
 				(FMath.abs(this.insidePositionStop.y() - this.insidePositionStart.y()) - this.text.getHeight()) * 0.5f);
 		
 		this.text.clear();
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color textColor = getInheritedTextColor();
+		this.text.setDefaultColorFg(textColor);
+		this.text.setColor(textColor);
+		this.text.setCursorColor(style.color("cursor-color", state, textColor));
+		this.text.setSelectionColor(style.color("selection-color", state, Color.OLIVE));
+		this.text.setSelectionTextColor(style.color("selection-text-color", state, textColor));
 		//this.text.setClippingWidth(this.insidePositionStart, this.insidePositionStop);
 		this.text.setPos(this.insidePositionStart.add(0, offsetCenter));
 		if (this.displayCursorPosSelection != this.displayCursorPos) {
@@ -552,6 +557,7 @@ public class Entry extends Box {
 		if (valueToDisplay.length != 0) {
 			this.text.print(new String(valueToDisplay));
 		} else if (this.propertyTextWhenNothing != null) {
+			this.text.setDefaultColorFg(style.color("placeholder-color", state, textColor));
 			this.text.printDecorated(this.propertyTextWhenNothing);
 		}
 		this.text.setClippingMode(false);

@@ -15,6 +15,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
@@ -53,8 +54,11 @@ public class Icon extends Widget {
 	/** Icon name (simple name like "Home", "Search", etc.) */
 	private String propertyIcon = null;
 	
-	/** Fill color (replaces black colors in SVG) */
-	private Color propertyFillColor = Color.WHITE;
+	/** Fill color (replaces black colors in SVG); Unset: the text color around the icon (theme). */
+	private Color propertyFillColor = Unset.COLOR;
+
+	/** The fill color {@link #cachedColoredSvgData} was made with. */
+	private Color coloredWith = null;
 	
 	/** Background color (replaces white colors in SVG) */
 	private Color propertyBackgroundColor = Color.BLACK;
@@ -127,14 +131,23 @@ public class Icon extends Widget {
 	@JsonProperty("fill-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
 	public Color getPropertyFillColor() {
-		return this.propertyFillColor;
+		if (Unset.isSet(this.propertyFillColor)) {
+			return this.propertyFillColor;
+		}
+		// Like CSS currentColor: the icon of a primary button is drawn in its text color.
+		return getInheritedTextColor();
 	}
-	
+
+	/**
+	 * Set the fill color (it replaces black in the SVG); it wins over the theme.
+	 * @param color the color, null to take the text color around the icon again
+	 */
 	public void setPropertyFillColor(final Color color) {
-		if (this.propertyFillColor.equals(color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyFillColor == next) {
 			return;
 		}
-		this.propertyFillColor = color;
+		this.propertyFillColor = next;
 		this.cachedColoredSvgData = null;
 		markToRedraw();
 	}
@@ -190,11 +203,11 @@ public class Icon extends Widget {
 	 * @param svgData Original SVG data
 	 * @return SVG data with colors applied, or null if input is null
 	 */
-	private String applyColors(final String svgData) {
+	private String applyColors(final String svgData, final Color fill) {
 		if (svgData == null) {
 			return null;
 		}
-		final String fillHex = colorToHex(this.propertyFillColor);
+		final String fillHex = colorToHex(fill);
 		final String backgroundHex = colorToHex(this.propertyBackgroundColor);
 
 		final Matcher matcher = COLOR_ATTR_PATTERN.matcher(svgData);
@@ -259,9 +272,11 @@ public class Icon extends Widget {
 			return;
 		}
 		
-		// Apply colors if not cached
-		if (this.cachedColoredSvgData == null) {
-			this.cachedColoredSvgData = applyColors(this.cachedSvgData);
+		// Apply colors if not cached (the fill follows the theme and the state of the widgets around)
+		final Color fill = getPropertyFillColor();
+		if (this.cachedColoredSvgData == null || !fill.equals(this.coloredWith)) {
+			this.cachedColoredSvgData = applyColors(this.cachedSvgData, fill);
+			this.coloredWith = fill;
 		}
 		
 		// Calculate position and size

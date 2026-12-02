@@ -14,7 +14,6 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -43,7 +42,6 @@ import org.slf4j.LoggerFactory;
 public class Select extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Select.class);
 
-	private static final Color ARROW_COLOR = new Color(0x60, 0x60, 0x60, 0xFF);
 
 	public Signal<Integer> signalSelectionChanged = new Signal<>();
 
@@ -72,11 +70,7 @@ public class Select extends Box {
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.FALSE);
-		setPropertyBorderWidth(new DimensionInsets(1));
-		setPropertyBorderColor(new Color(0x80, 0x80, 0x80, 0xFF));
-		setPropertyColor(Color.WHITE);
-		setPropertyPadding(new DimensionInsets(4));
-		setPropertyMargin(new DimensionInsets(2));
+		// Frame and colors come from the theme ("Select" style).
 		setPropertyMinSize(new Dimension2f(new Vector2f(100, 28), Distance.PIXEL));
 
 		// Create horizontal layout
@@ -94,10 +88,9 @@ public class Select extends Box {
 
 		// Arrow icon (chevron down when closed, chevron up when open)
 		this.arrowIcon = Icon.create("chevron-down")
-				.fill(ARROW_COLOR)
-				.background(ARROW_COLOR)
 				.size(new Dimension2f(new Vector2f(16, 16)))
 				.minSize(new Dimension2f(new Vector2f(16, 16)));
+		this.arrowIcon.setPropertyStyle("Select.arrow");
 		this.arrowIcon.setPropertyExpand(Vector2b.FALSE);
 		this.arrowIcon.setPropertyFill(Vector2b.FALSE);
 		this.arrowIcon.setPropertyGravity(Gravity.CENTER);

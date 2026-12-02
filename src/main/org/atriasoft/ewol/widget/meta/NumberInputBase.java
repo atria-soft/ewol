@@ -2,8 +2,6 @@ package org.atriasoft.ewol.widget.meta;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.Gravity;
@@ -57,21 +55,18 @@ public class NumberInputBase extends Sizer {
 			this.widgetEntry = new Entry();
 			this.widgetEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
 			this.widgetEntry.setPropertyFill(Vector2b.TRUE);
-			this.widgetEntry.setPropertyPadding(new DimensionInsets(6f, 4f, 6f, 4f));
-			this.widgetEntry.setPropertyBorderWidth(new DimensionInsets(2f, 1f, 2f, 2f));
-			this.widgetEntry.setPropertyBorderRadius(new DimensionBorderRadius(8, 0, 0, 8));
+			this.widgetEntry.setPropertyStyle("NumberInput.entry");
 		}
 		if (this.widgetButtonDown == null) {
 			this.widgetButtonDown = new Button();
-			this.widgetButtonDown.setPropertyBorderWidth(new DimensionInsets(2f, 1f, 2f, 1f));
+			this.widgetButtonDown.setPropertyStyle("NumberInput.down");
 			this.widgetButtonDown.setPropertyExpand(Vector2b.FALSE);
 			this.widgetButtonDown.setPropertyFill(Vector2b.TRUE);
 			this.widgetButtonDown.setSubWidget(new Label("-"));
 		}
 		if (this.widgetButtonUp == null) {
 			this.widgetButtonUp = new Button();
-			this.widgetButtonUp.setPropertyBorderWidth(new DimensionInsets(2, 2, 2, 1));
-			this.widgetButtonUp.setPropertyBorderRadius(new DimensionBorderRadius(0, 8, 8, 0));
+			this.widgetButtonUp.setPropertyStyle("NumberInput.up");
 			this.widgetButtonUp.setPropertyExpand(Vector2b.FALSE);
 			this.widgetButtonUp.setPropertyFill(Vector2b.TRUE);
 			this.widgetButtonUp.setSubWidget(new Label("+"));

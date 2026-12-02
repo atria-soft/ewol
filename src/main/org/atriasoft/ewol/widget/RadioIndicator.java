@@ -4,13 +4,14 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,10 +31,6 @@ import org.slf4j.LoggerFactory;
  */
 public class RadioIndicator extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioIndicator.class);
-
-	private static final Color BORDER_COLOR = Color.BLACK;
-	private static final Color BACKGROUND_COLOR = Color.WHITE;
-	private static final Color SELECTED_COLOR = new Color(0x21, 0x96, 0xF3, 0xFF);
 
 	private final CompositingGC compositingCircle = new CompositingGC();
 
@@ -56,9 +53,23 @@ public class RadioIndicator extends Box {
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.TRUE);
 		setPropertyMinSize(new Dimension2f(new Vector2f(16f, 16f)));
-		setPropertyBorderWidth(new DimensionInsets(0));
-		setPropertyPadding(new DimensionInsets(1));
-		setPropertyMargin(new DimensionInsets(0));
+		// The ring and the dot take their colors from the theme ("RadioIndicator" style:
+		// ring-color, ring-fill, dot-color; "checked" state when selected).
+	}
+
+	@Override
+	public int getStyleState() {
+		int state = super.getStyleState();
+		if (this.mouseHover) {
+			state |= StyleState.HOVER;
+		}
+		if (this.isDown) {
+			state |= StyleState.PRESSED;
+		}
+		if (this.propertyValue) {
+			state |= StyleState.CHECKED;
+		}
+		return state;
 	}
 
 	@Override
@@ -159,8 +170,14 @@ public class RadioIndicator extends Box {
 	}
 
 	@Override
+	protected void onGetFocus() {
+		markToRedraw();
+	}
+
+	@Override
 	protected void onLostFocus() {
 		this.isDown = false;
+		markToRedraw();
 	}
 
 	@Override
@@ -185,18 +202,21 @@ public class RadioIndicator extends Box {
 		final float outerRadius = side * 0.5f - 1f;
 		final float borderThickness = 1.5f;
 
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color dotColor = style.color("dot-color", state, Color.BLUE);
 		// Draw outer circle border
-		this.compositingCircle.setColor(BORDER_COLOR);
+		this.compositingCircle.setColor(style.color("ring-color", state, Color.BLACK));
 		this.compositingCircle.setPos(new Vector2f(centerX, centerY));
 		this.compositingCircle.setThickness(borderThickness);
-		this.compositingCircle.setColorBg(BACKGROUND_COLOR);
+		this.compositingCircle.setColorBg(style.color("ring-fill", state, Color.WHITE));
 		this.compositingCircle.circle(outerRadius);
 
 		// Draw inner filled dot when selected
 		if (this.propertyValue) {
 			final float innerRadius = outerRadius * 0.5f;
-			this.compositingCircle.setColor(SELECTED_COLOR);
-			this.compositingCircle.setColorBg(SELECTED_COLOR);
+			this.compositingCircle.setColor(dotColor);
+			this.compositingCircle.setColorBg(dotColor);
 			this.compositingCircle.setThickness(0);
 			this.compositingCircle.setPos(new Vector2f(centerX, centerY));
 			this.compositingCircle.circle(innerRadius);

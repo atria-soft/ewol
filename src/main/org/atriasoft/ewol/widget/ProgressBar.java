@@ -6,8 +6,9 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Unset;
 
 /**
  * ProgressBar widget displaying a progress value between 0 and 1.
@@ -19,13 +20,14 @@ public class ProgressBar extends Widget {
 	private static final int DOT_RADIUS = 6;
 	private static final int PADDING = 5;
 
-	private final CompositingDrawing vectorialDraw = new CompositingGC();
+	private final CompositingGC vectorialDraw = new CompositingGC();
 
 	public Signal<Float> signalValue = new Signal<>();
 
-	private Color propertyColorOff = Color.NONE;
-	private Color propertyColorOn = Color.GREEN;
-	private Color propertyColorBorder = Color.BLACK;
+	// Unset: the theme's ("ProgressBar" style: track-color, fill-color, border-color).
+	private Color propertyColorOff = Unset.COLOR;
+	private Color propertyColorOn = Unset.COLOR;
+	private Color propertyColorBorder = Unset.COLOR;
 	private float propertyValue = 0.0f;
 
 	/**
@@ -47,19 +49,26 @@ public class ProgressBar extends Widget {
 	@JsonProperty("color-off")
 	@JacksonXmlProperty(isAttribute = true, localName = "color-off")
 	public Color getPropertyColorOff() {
-		return this.propertyColorOff;
+		return resolve(this.propertyColorOff, "track-color");
+	}
+
+	private Color resolve(final Color explicit, final String key) {
+		if (Unset.isSet(explicit)) {
+			return explicit;
+		}
+		return getStyle().color(key, getStyleState(), Color.NONE);
 	}
 
 	@JsonProperty("color-on")
 	@JacksonXmlProperty(isAttribute = true, localName = "color-on")
 	public Color getPropertyColorOn() {
-		return this.propertyColorOn;
+		return resolve(this.propertyColorOn, "fill-color");
 	}
 
 	@JsonProperty("color-border")
 	@JacksonXmlProperty(isAttribute = true, localName = "color-border")
 	public Color getPropertyColorBorder() {
-		return this.propertyColorBorder;
+		return resolve(this.propertyColorBorder, "border-color");
 	}
 
 	@JsonProperty("value")
@@ -83,39 +92,48 @@ public class ProgressBar extends Widget {
 		final int barWidth = (int) (this.size.x() - PADDING * 2);
 		final int barHeight = (int) (this.size.y() - PADDING * 2);
 		final int filledWidth = (int) (barWidth * this.propertyValue);
+		final float radius = Math.min(getStyle().number("border-radius", StyleState.NORMAL, 0.0f), barHeight * 0.5f);
+		final Vector2f corner = new Vector2f(radius, radius);
+		final Color border = getPropertyColorBorder();
 
-		// Draw filled portion
-		this.vectorialDraw.setColor(this.propertyColorOn);
-		this.vectorialDraw.setPos(new Vector2f(PADDING, PADDING));
-		this.vectorialDraw.rectangleWidth(new Vector2f(filledWidth, barHeight));
-
-		// Draw unfilled portion
-		this.vectorialDraw.setColor(this.propertyColorOff);
-		this.vectorialDraw.setPos(new Vector2f(PADDING + filledWidth, PADDING));
-		this.vectorialDraw.rectangleWidth(new Vector2f(barWidth - filledWidth, barHeight));
+		// The track, its frame, then the filled portion over it
+		this.vectorialDraw.setPaintFillColor(getPropertyColorOff());
+		this.vectorialDraw.setPaintStrokeColor(border);
+		this.vectorialDraw.setPaintStrokeWidth(border.a() > 0.0f ? 1.0f : 0.0f);
+		this.vectorialDraw.addRectangle(new Vector2f(PADDING, PADDING), new Vector2f(barWidth, barHeight), corner);
+		if (filledWidth > 0) {
+			this.vectorialDraw.setPaintFillColor(getPropertyColorOn());
+			this.vectorialDraw.setPaintStrokeWidth(0.0f);
+			this.vectorialDraw.addRectangle(new Vector2f(PADDING, PADDING),
+					new Vector2f(Math.max(filledWidth, radius * 2.0f), barHeight), corner);
+		}
+		this.vectorialDraw.flush();
 	}
 
 	public void setPropertyColorOff(final Color propertyColorOff) {
-		if (propertyColorOff.equals(this.propertyColorOff)) {
+		final Color next = propertyColorOff == null ? Unset.COLOR : propertyColorOff;
+		if (next == this.propertyColorOff) {
 			return;
 		}
-		this.propertyColorOff = propertyColorOff;
+		this.propertyColorOff = next;
 		markToRedraw();
 	}
 
 	public void setPropertyColorOn(final Color propertyColorOn) {
-		if (propertyColorOn.equals(this.propertyColorOn)) {
+		final Color next = propertyColorOn == null ? Unset.COLOR : propertyColorOn;
+		if (next == this.propertyColorOn) {
 			return;
 		}
-		this.propertyColorOn = propertyColorOn;
+		this.propertyColorOn = next;
 		markToRedraw();
 	}
 
 	public void setPropertyColorBorder(final Color propertyColorBorder) {
-		if (propertyColorBorder.equals(this.propertyColorBorder)) {
+		final Color next = propertyColorBorder == null ? Unset.COLOR : propertyColorBorder;
+		if (next == this.propertyColorBorder) {
 			return;
 		}
-		this.propertyColorBorder = propertyColorBorder;
+		this.propertyColorBorder = next;
 		markToRedraw();
 	}
 

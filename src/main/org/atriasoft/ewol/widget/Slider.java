@@ -14,6 +14,8 @@ import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,12 +35,6 @@ public class Slider extends Widget {
 	private static final float DEFAULT_CURSOR_WIDTH = 20.0f;
 	private static final float DEFAULT_CURSOR_HEIGHT = 20.0f;
 
-	// Default colors
-	private static final Color DEFAULT_TRACK_COLOR = new Color(0xE0, 0xE0, 0xE0, 0xFF);
-	private static final Color DEFAULT_FILL_COLOR = new Color(0x42, 0x85, 0xF4, 0xFF);
-	private static final Color DEFAULT_CURSOR_COLOR = Color.WHITE;
-	private static final Color DEFAULT_CURSOR_BORDER_COLOR = new Color(0x42, 0x85, 0xF4, 0xFF);
-	private static final Color DEFAULT_MARKER_COLOR = new Color(0x60, 0x60, 0x60, 0xFF);
 	private static final float DEFAULT_MARKER_RADIUS = 3.0f;
 
 	private float propertyValue = 0.0f;
@@ -54,12 +50,12 @@ public class Slider extends Widget {
 	private float propertyMaximum = 10.0f;
 	private float propertyStep = 0.1f;
 
-	// Customizable colors
-	private Color propertyTrackColor = DEFAULT_TRACK_COLOR;
-	private Color propertyFillColor = DEFAULT_FILL_COLOR;
-	private Color propertyCursorColor = DEFAULT_CURSOR_COLOR;
-	private Color propertyCursorBorderColor = DEFAULT_CURSOR_BORDER_COLOR;
-	private Color propertyMarkerColor = DEFAULT_MARKER_COLOR;
+	// Customizable colors, Unset: the theme's ("Slider" style, same key names)
+	private Color propertyTrackColor = Unset.COLOR;
+	private Color propertyFillColor = Unset.COLOR;
+	private Color propertyCursorColor = Unset.COLOR;
+	private Color propertyCursorBorderColor = Unset.COLOR;
+	private Color propertyMarkerColor = Unset.COLOR;
 
 	// Customizable dimensions
 	private final float propertyTrackHeight = DEFAULT_TRACK_HEIGHT;
@@ -75,15 +71,38 @@ public class Slider extends Widget {
 	// Dynamic cursor and fill overlay (regenerated on each value change)
 	private final CompositingGC cursorOverlay = new CompositingGC();
 
-	// Cached size to detect when track background needs regeneration
+	// Cached size and colors to detect when track background needs regeneration
 	private float cachedSizeX = -1;
 	private float cachedSizeY = -1;
+	private Color cachedTrackColor = null;
+	private Color cachedMarkerColor = null;
 
 	private boolean isDragging = false;
 
 	private void invalidateTrackCache() {
 		this.cachedSizeX = -1;
 		this.cachedSizeY = -1;
+	}
+
+	private Color resolveColor(final Color explicit, final String key, final Color fallback) {
+		if (Unset.isSet(explicit)) {
+			return explicit;
+		}
+		return getStyle().color(key, getStyleState(), fallback);
+	}
+
+	@Override
+	public int getStyleState() {
+		int state = super.getStyleState();
+		if (this.isDragging) {
+			state |= StyleState.PRESSED;
+		}
+		return state;
+	}
+
+	@Override
+	protected void onGetFocus() {
+		markToRedraw();
 	}
 
 	/**
@@ -192,14 +211,15 @@ public class Slider extends Widget {
 	@JsonProperty("track-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "track-color")
 	public Color getPropertyTrackColor() {
-		return this.propertyTrackColor;
+		return resolveColor(this.propertyTrackColor, "track-color", Color.GRAY);
 	}
 
 	public void setPropertyTrackColor(final Color color) {
-		if (Objects.equals(this.propertyTrackColor, color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyTrackColor == next) {
 			return;
 		}
-		this.propertyTrackColor = color;
+		this.propertyTrackColor = next;
 		invalidateTrackCache();
 		markToRedraw();
 	}
@@ -207,56 +227,60 @@ public class Slider extends Widget {
 	@JsonProperty("fill-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
 	public Color getPropertyFillColor() {
-		return this.propertyFillColor;
+		return resolveColor(this.propertyFillColor, "fill-color", Color.BLUE);
 	}
 
 	public void setPropertyFillColor(final Color color) {
-		if (Objects.equals(this.propertyFillColor, color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyFillColor == next) {
 			return;
 		}
-		this.propertyFillColor = color;
+		this.propertyFillColor = next;
 		markToRedraw();
 	}
 
 	@JsonProperty("cursor-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "cursor-color")
 	public Color getPropertyCursorColor() {
-		return this.propertyCursorColor;
+		return resolveColor(this.propertyCursorColor, "cursor-color", Color.WHITE);
 	}
 
 	public void setPropertyCursorColor(final Color color) {
-		if (Objects.equals(this.propertyCursorColor, color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyCursorColor == next) {
 			return;
 		}
-		this.propertyCursorColor = color;
+		this.propertyCursorColor = next;
 		markToRedraw();
 	}
 
 	@JsonProperty("cursor-border-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "cursor-border-color")
 	public Color getPropertyCursorBorderColor() {
-		return this.propertyCursorBorderColor;
+		return resolveColor(this.propertyCursorBorderColor, "cursor-border-color", Color.BLUE);
 	}
 
 	public void setPropertyCursorBorderColor(final Color color) {
-		if (Objects.equals(this.propertyCursorBorderColor, color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyCursorBorderColor == next) {
 			return;
 		}
-		this.propertyCursorBorderColor = color;
+		this.propertyCursorBorderColor = next;
 		markToRedraw();
 	}
 
 	@JsonProperty("marker-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "marker-color")
 	public Color getPropertyMarkerColor() {
-		return this.propertyMarkerColor;
+		return resolveColor(this.propertyMarkerColor, "marker-color", Color.GRAY);
 	}
 
 	public void setPropertyMarkerColor(final Color color) {
-		if (Objects.equals(this.propertyMarkerColor, color)) {
+		final Color next = color == null ? Unset.COLOR : color;
+		if (this.propertyMarkerColor == next) {
 			return;
 		}
-		this.propertyMarkerColor = color;
+		this.propertyMarkerColor = next;
 		invalidateTrackCache();
 		markToRedraw();
 	}
@@ -323,7 +347,7 @@ public class Slider extends Widget {
 		if (this.markers.isEmpty() || this.propertyMaximum == this.propertyMinimum) {
 			return;
 		}
-		this.trackBackground.setPaintFillColor(this.propertyMarkerColor);
+		this.trackBackground.setPaintFillColor(getPropertyMarkerColor());
 		final float trackCenterY = trackY + this.propertyTrackHeight * 0.5f;
 		final float range = this.propertyMaximum - this.propertyMinimum;
 		for (final Float markerValue : this.markers) {
@@ -397,6 +421,7 @@ public class Slider extends Widget {
 				if (over) {
 					keepFocus();
 					this.isDragging = true;
+					markToRedraw();
 					grabEvents();
 					setPropertyValue(calculateValueFromPosition(relPos));
 					return true;
@@ -415,6 +440,7 @@ public class Slider extends Widget {
 				if (this.isDragging) {
 					keepFocus();
 					this.isDragging = false;
+					markToRedraw();
 					unGrabEvents();
 					setPropertyValue(calculateValueFromPosition(relPos));
 					return true;
@@ -443,6 +469,7 @@ public class Slider extends Widget {
 			this.isDragging = false;
 			unGrabEvents();
 		}
+		markToRedraw();
 	}
 
 	@Override
@@ -473,11 +500,16 @@ public class Slider extends Widget {
 		this.overPositionSize = new Vector2f(trackWidth, this.propertyTrackHeight);
 		this.overPositionStop = this.overPositionStart.add(this.overPositionSize);
 
-		// Only regenerate the track background if the size changed
-		if (this.size.x() != this.cachedSizeX || this.size.y() != this.cachedSizeY) {
+		// Only regenerate the track background if the size or its colors changed (theme, state)
+		final Color trackColor = getPropertyTrackColor();
+		final Color markerColor = getPropertyMarkerColor();
+		if (this.size.x() != this.cachedSizeX || this.size.y() != this.cachedSizeY
+				|| !trackColor.equals(this.cachedTrackColor) || !markerColor.equals(this.cachedMarkerColor)) {
 			regenerateTrackBackground(trackStartX, trackY, trackWidth);
 			this.cachedSizeX = this.size.x();
 			this.cachedSizeY = this.size.y();
+			this.cachedTrackColor = trackColor;
+			this.cachedMarkerColor = markerColor;
 		}
 
 		// Always regenerate the cursor overlay (lightweight: fill + cursor)
@@ -490,7 +522,7 @@ public class Slider extends Widget {
 		final float trackRadius = this.propertyTrackHeight * 0.5f;
 
 		// Draw track background (unfilled portion)
-		this.trackBackground.setPaintFillColor(this.propertyTrackColor);
+		this.trackBackground.setPaintFillColor(getPropertyTrackColor());
 		this.trackBackground.addRectangle(this.overPositionStart, this.overPositionStop, new Insets(0),
 				new BorderRadius(trackRadius));
 
@@ -516,7 +548,7 @@ public class Slider extends Widget {
 		if (ratio > 0.0f) {
 			final float filledWidth = trackWidth * ratio;
 			final Vector2f fillStop = new Vector2f(trackStartX + filledWidth, trackY + this.propertyTrackHeight);
-			this.cursorOverlay.setPaintFillColor(this.propertyFillColor);
+			this.cursorOverlay.setPaintFillColor(getPropertyFillColor());
 			this.cursorOverlay.addRectangle(this.overPositionStart, fillStop, new Insets(0),
 					new BorderRadius(trackRadius, 0, 0, trackRadius));
 		}
@@ -529,13 +561,13 @@ public class Slider extends Widget {
 		final float cursorRadius = this.propertyCursorHeight * 0.5f;
 
 		// Cursor border
-		this.cursorOverlay.setPaintFillColor(this.propertyCursorBorderColor);
+		this.cursorOverlay.setPaintFillColor(getPropertyCursorBorderColor());
 		this.cursorOverlay.addRectangle(cursorStart, cursorStop, new Insets(0), new BorderRadius(cursorRadius));
 
 		final float borderWidth = this.propertyCursorHeight * 0.15f;
 		final Vector2f innerStart = cursorStart.add(borderWidth, borderWidth);
 		final Vector2f innerStop = cursorStop.less(borderWidth, borderWidth);
-		this.cursorOverlay.setPaintFillColor(this.propertyCursorColor);
+		this.cursorOverlay.setPaintFillColor(getPropertyCursorColor());
 		this.cursorOverlay.addRectangle(innerStart, innerStop, new Insets(0),
 				new BorderRadius(cursorRadius - borderWidth));
 

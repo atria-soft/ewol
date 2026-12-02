@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Uri;
 
 import java.util.ArrayList;
@@ -16,6 +14,7 @@ import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -67,7 +66,8 @@ public class Button extends Box {
 	/** Stored connections from fluent API to prevent GC */
 	private final List<Connection> fluentConnections = new ArrayList<>();
 
-	private Uri propertyConfig = new Uri("THEME", "shape/Button.json", "ewol");
+	/** Kept for the "config" attribute of older layouts: the look of a button comes from the theme now. */
+	private Uri propertyConfig = null;
 
 	public SignalEmpty signalDown = new SignalEmpty();
 
@@ -81,6 +81,7 @@ public class Button extends Box {
 
 	private boolean buttonPressed = false;
 	private boolean mouseHover = false;
+	private boolean propertyChecked = false;
 
 	/**
 	 * Default constructor.
@@ -90,17 +91,36 @@ public class Button extends Box {
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.TRUE);
 		setPropertyFill(Vector2b.TRUE);
-		setPropertyBorderWidth(new DimensionInsets(4));
-		setPropertyBorderColor(Color.BLACK);
-		setPropertyColor(Color.WHITE);
-		setPropertyPadding(new DimensionInsets(3));
-		setPropertyMargin(new DimensionInsets(0));
+		// Colors, border, padding and margin come from the theme ("Button" style).
 	}
 
+	/**
+	 * @deprecated The look of a button comes from the theme: choose a variant
+	 *             ({@link #variant(ButtonVariant)}) or a style
+	 *             ({@link #setPropertyStyle(String)}). Kept so that a layout with a
+	 *             "config" attribute still loads; the value is not used.
+	 * @return the value set, null by default
+	 */
+	@Deprecated
 	@JsonProperty("config")
 	@JacksonXmlProperty(isAttribute = true, localName = "config")
 	public Uri getPropertyConfig() {
 		return this.propertyConfig;
+	}
+
+	@Override
+	public int getStyleState() {
+		int state = super.getStyleState();
+		if (this.mouseHover) {
+			state |= StyleState.HOVER;
+		}
+		if (this.buttonPressed) {
+			state |= StyleState.PRESSED;
+		}
+		if (this.propertyChecked) {
+			state |= StyleState.CHECKED;
+		}
+		return state;
 	}
 
 	@Override
@@ -124,7 +144,7 @@ public class Button extends Box {
 				this.signalLeave.emit();
 			}
 			this.buttonPressed = false;
-			markToRedraw();
+			markToRedrawTree();
 			return true;
 		}
 
@@ -133,11 +153,11 @@ public class Button extends Box {
 			if (over && !this.mouseHover) {
 				this.mouseHover = true;
 				this.signalEnter.emit();
-				markToRedraw();
+				markToRedrawTree();
 			} else if (!over && this.mouseHover) {
 				this.mouseHover = false;
 				this.signalLeave.emit();
-				markToRedraw();
+				markToRedrawTree();
 			}
 			return over;
 		}
@@ -157,7 +177,7 @@ public class Button extends Box {
 		if (KeyStatus.down == event.status() && over) {
 			keepFocus();
 			this.buttonPressed = true;
-			markToRedraw();
+			markToRedrawTree();
 			this.signalDown.emit();
 			return true;
 		}
@@ -173,7 +193,7 @@ public class Button extends Box {
 			keepFocus();
 			this.buttonPressed = false;
 			this.signalUp.emit();
-			markToRedraw();
+			markToRedrawTree();
 			return true;
 		}
 
@@ -181,8 +201,14 @@ public class Button extends Box {
 	}
 
 	@Override
+	protected void onGetFocus() {
+		markToRedraw();
+	}
+
+	@Override
 	protected void onLostFocus() {
 		this.buttonPressed = false;
+		markToRedrawTree();
 		LOGGER.trace("{}: Lost focus", this.name);
 	}
 
@@ -202,12 +228,63 @@ public class Button extends Box {
 		return this.mouseHover;
 	}
 
+	/**
+	 * @deprecated The look of a button comes from the theme: see {@link #getPropertyConfig()}.
+	 * @param propertyConfig ignored, kept
+	 */
+	@Deprecated
 	public void setPropertyConfig(final Uri propertyConfig) {
-		if (this.propertyConfig.equals(propertyConfig)) {
+		this.propertyConfig = propertyConfig;
+	}
+
+	/**
+	 * Choose the variant of the button (a style of the theme).
+	 * @param variant the variant
+	 */
+	public void setPropertyVariant(final ButtonVariant variant) {
+		setPropertyStyle(variant == null ? null : variant.styleName());
+	}
+
+	/**
+	 * Fluent method to choose the variant of the button.
+	 * @param variant {@link ButtonVariant#PRIMARY}, {@link ButtonVariant#FLAT}...
+	 * @return this button for chaining
+	 */
+	public Button variant(final ButtonVariant variant) {
+		setPropertyVariant(variant);
+		return this;
+	}
+
+	/**
+	 * @return true when the button shows as checked (the "checked" state of its style)
+	 */
+	@JsonProperty("checked")
+	@JacksonXmlProperty(isAttribute = true, localName = "checked")
+	public boolean getPropertyChecked() {
+		return this.propertyChecked;
+	}
+
+	/**
+	 * Show the button as checked (the selected item of a list, the open menu of a bar,
+	 * a pressed toggle): its style takes its "checked" state. Clicks are not changed.
+	 * @param checked true to show it checked
+	 */
+	public void setPropertyChecked(final boolean checked) {
+		if (this.propertyChecked == checked) {
 			return;
 		}
-		this.propertyConfig = propertyConfig;
-		markToRedraw();
+		this.propertyChecked = checked;
+		markToRedrawTree();
+	}
+
+	/**
+	 * Fluent method to show the button as checked.
+	 * @param checked true to show it checked
+	 * @return this button for chaining
+	 */
+	public Button checked(final boolean checked) {
+		setPropertyChecked(checked);
+		return this;
 	}
 
 	// ========================================================================

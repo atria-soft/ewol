@@ -32,6 +32,7 @@ public abstract class TextBase extends Compositing {
 	protected Color colorBg = Color.NONE; // !< The text background color
 	protected Color colorCursor = Color.BLACK; // !< The text cursor color
 	protected Color colorSelection = Color.OLIVE; // !< The text Selection color
+	protected Color colorSelectionFg = Color.BLACK; // !< The color of the selected text
 	// selection)
 	protected int cursorPos = -100; // !< Cursor position (default no cursor == > -100)
 	protected Color defaultColorBg = Color.NONE; // !< The text background color
@@ -824,7 +825,7 @@ public abstract class TextBase extends Compositing {
 				if (this.needDisplay) {
 					if ((this.selectionStartPos - 1 < (long) iii && (long) iii <= this.cursorPos - 1)
 							|| (this.selectionStartPos - 1 >= (long) iii && (long) iii > this.cursorPos - 1)) {
-						setColor(Color.BLACK);
+						setColor(this.colorSelectionFg);
 						setColorBg(this.colorSelection);
 					} else {
 						setColor(tmpFg);
@@ -910,7 +911,7 @@ public abstract class TextBase extends Compositing {
 					if (this.needDisplay) {
 						if ((this.selectionStartPos - 1 < (long) iii && (long) iii <= this.cursorPos - 1)
 								|| (this.selectionStartPos - 1 >= (long) iii && (long) iii > this.cursorPos - 1)) {
-							setColor(Color.BLACK);
+							setColor(this.colorSelectionFg);
 							setColorBg(this.colorSelection);
 						} else {
 							setColor(tmpFg);
@@ -1342,8 +1343,16 @@ public abstract class TextBase extends Compositing {
 	}
 
 	/**
-	 * change the selection color
-	 * @param color New color for the Selection
+	 * set the color of the selected text (black by default)
+	 * @param color Color of the selected characters
+	 */
+	public void setSelectionTextColor(final Color color) {
+		this.colorSelectionFg = color;
+	}
+
+	/**
+	 * set the background color of the selected text
+	 * @param color Color of the selection
 	 */
 	public void setSelectionColor(final Color color) {
 		this.colorSelection = color;
