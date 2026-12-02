@@ -42,6 +42,8 @@ public class TreeView extends WidgetScrolled {
 	private static final float CHEVRON_MARGIN = 4.0f;
 	private static final float ROW_PADDING_Y = 2.0f;
 	private static final float ROW_PADDING_X = 2.0f;
+	/** How far the column separators of the header stay from its top and bottom. */
+	private static final float HEADER_SEPARATOR_INSET = 5.0f;
 
 	// ========================
 	// Compositing objects
@@ -470,8 +472,14 @@ public class TreeView extends WidgetScrolled {
 		this.compositingDrawing.rectangleWidth(
 				new Vector2f(this.size.x(), this.headerHeight));
 
-		// Header text and column separators
+		// Header text and column separators (a line of "headerSeparator", the indent guide color by
+		// default, inset from the top and bottom), and a line under the header
 		final Color headerTextColor = themeColor("headerText", Color.BLACK);
+		final Color separatorColor = themeColor("headerSeparator", themeColor("indentGuide", headerTextColor));
+		final float separatorInset = Math.min(HEADER_SEPARATOR_INSET, this.headerHeight * 0.25f);
+		this.compositingDrawing.setColor(separatorColor);
+		this.compositingDrawing.setPos(new Vector2f(0, headerY));
+		this.compositingDrawing.rectangleWidth(new Vector2f(this.size.x(), 1.0f));
 		this.compositingText.setColor(headerTextColor);
 		float xOffset = -this.originScrooled.x();
 		for (final TreeColumn col : this.columns) {
@@ -488,11 +496,11 @@ public class TreeView extends WidgetScrolled {
 				// Draw column separator line on the right edge
 				final float separatorX = xOffset + col.getWidth() - 1.0f;
 				if (separatorX > 0 && separatorX < this.size.x()) {
-					this.compositingDrawing.setColor(headerTextColor);
+					this.compositingDrawing.setColor(separatorColor);
 					this.compositingDrawing.setPos(
-							new Vector2f(separatorX, headerY));
+							new Vector2f(separatorX, headerY + separatorInset));
 					this.compositingDrawing.rectangleWidth(
-							new Vector2f(1.0f, this.headerHeight));
+							new Vector2f(1.0f, this.headerHeight - 2.0f * separatorInset));
 				}
 			}
 			xOffset += col.getWidth();

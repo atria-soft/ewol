@@ -37,6 +37,18 @@ public class WidgetScrolled extends Widget {
 
 	protected CompositingDrawing compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
+	/** The room between the thumb and the edges of its track. */
+	private static final float THUMB_INSET = 1.0f;
+
+	/**
+	 * The corners of the thumb: a pill, round across its width, and no more than half its length
+	 * (a short thumb in a small view stays a pill, its arcs do not cross).
+	 * @param thumbLength the length of the thumb
+	 * @return the radius of its corners
+	 */
+	private static float thumbRadius(final float thumbLength) {
+		return Math.max(0.0f, Math.min(SCROLLBAR_WIDTH * 0.5f - THUMB_INSET, thumbLength * 0.5f));
+	}
 	// Scrollbar colors: the theme's ("track" and "thumb" of the widget's style, "WidgetScrolled" by default)
 	protected Vector2f originScrooled = Vector2f.ZERO;
 	protected Vector2f maxSize = Vector2f.ZERO;
@@ -473,11 +485,12 @@ public class WidgetScrolled extends Widget {
 			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, 0));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(SCROLLBAR_WIDTH, this.size.y()));
 			
-			// Draw scrollbar thumb
+			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(
-					new Vector2f(this.size.x() - SCROLLBAR_WIDTH, this.size.y() - originScrollBar - lenScrollBar));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(SCROLLBAR_WIDTH, lenScrollBar));
+			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - SCROLLBAR_WIDTH + THUMB_INSET,
+					this.size.y() - originScrollBar - lenScrollBar + THUMB_INSET));
+			this.compositingScrollbar.rectangleRadius(new Vector2f(this.size.x() - THUMB_INSET,
+					this.size.y() - originScrollBar - THUMB_INSET), thumbRadius(lenScrollBar - 2.0f * THUMB_INSET));
 		}
 		// Draw horizontal scrollbar if needed (at bottom, Y=0 in OpenGL)
 		if (this.size.x() < this.maxSize.x() || this.originScrooled.x() != 0) {
@@ -496,10 +509,12 @@ public class WidgetScrolled extends Widget {
 			this.compositingScrollbar.setPos(new Vector2f(0, 0));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, SCROLLBAR_WIDTH));
 
-			// Draw scrollbar thumb
+			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(new Vector2f(originScrollBar, 0));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(lenScrollBar, SCROLLBAR_WIDTH));
+			this.compositingScrollbar.setPos(new Vector2f(originScrollBar + THUMB_INSET, THUMB_INSET));
+			this.compositingScrollbar.rectangleRadius(
+					new Vector2f(originScrollBar + lenScrollBar - THUMB_INSET, SCROLLBAR_WIDTH - THUMB_INSET),
+					thumbRadius(lenScrollBar - 2.0f * THUMB_INSET));
 		}
 		this.compositingScrollbar.flush();
 	}

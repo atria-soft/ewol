@@ -263,14 +263,20 @@ public class SplitPane extends Widget {
 
 		this.drawing.setColor(separatorColor);
 
-		final float separatorPos = getSeparatorPosition();
+		// The whole separator takes the mouse; the theme may draw only a line in its middle
+		// ("separator-line"), wider when the mouse is on it ("separator-line-active").
+		final float lineWidth = style.number("separator-line", state, this.propertySeparatorSize);
+		final float line = Math.min(this.propertySeparatorSize, this.isDragging || this.isHovering
+				? style.number("separator-line-active", state, lineWidth)
+				: lineWidth);
+		final float separatorPos = getSeparatorPosition() + (float) Math.floor((this.propertySeparatorSize - line) * 0.5f);
 
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
 			this.drawing.setPos(new Vector2f(separatorPos, 0));
-			this.drawing.rectangleWidth(new Vector2f(this.propertySeparatorSize, this.size.y()));
+			this.drawing.rectangleWidth(new Vector2f(line, this.size.y()));
 		} else {
 			this.drawing.setPos(new Vector2f(0, separatorPos));
-			this.drawing.rectangleWidth(new Vector2f(this.size.x(), this.propertySeparatorSize));
+			this.drawing.rectangleWidth(new Vector2f(this.size.x(), line));
 		}
 
 		this.drawing.flush();
