@@ -545,7 +545,8 @@ public class Entry extends Box {
 		this.text.setPos(this.insidePositionStart.add(0, offsetCenter));
 		if (this.displayCursorPosSelection != this.displayCursorPos) {
 			this.text.setCursorSelection(this.displayCursorPos, this.displayCursorPosSelection);
-		} else {
+		} else if (this.displayCursor) {
+			// the cursor shows where the typing goes: only in the entry that has the focus
 			this.text.setCursorPos(this.displayCursorPos);
 		}
 		final char[] valueToDisplay = this.propertyValue.toCharArray();
