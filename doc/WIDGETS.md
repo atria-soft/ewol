@@ -249,6 +249,8 @@ fs.isEnabled();                  // true if no tick
 
 **Header order:** [Tick] [Icon] Title (left to right).
 
+**Look:** the theme draws a section as a card, its title (style `FieldSet.title`, bold) inside it above the content (`"legend": false`); `"legend": true` puts the title in the border, the classic `<fieldset>`. The `gap` of the style is the room between the title and the content.
+
 **Signals:** `signalActivate` (section enabled), `signalDeactivate` (section disabled).
 
 **Content visibility:** When the tick is unchecked, the content sizer is hidden via `setPropertyHide(true)`. The layout collapses automatically.
@@ -493,7 +495,10 @@ Colours follow the theme (styles `Dialog` for the veil, `Dialog.frame`, `Dialog.
 `Dialog.footer`, `Dialog.close`), and the content labels take its text color. A `DialogSkin` (`LIGHT`, `DARK`,
 `DialogSkin.fromTheme(theme)`) wins over the theme: `dialog.skin(DialogSkin.DARK)` dresses one dialog,
 `Dialog.setDefaultSkin(...)` every new one; `null` gives them back to the theme. `getSkin()` returns the
-colours in use.
+colours in use. Without a skin the frame is a raised surface with a shadow over the veil, the title bold
+(`Dialog.title`), the footer widgets at its right end with the `gap` of `Dialog.footer` between them (a
+button that does not expand keeps its width); a skinned dialog keeps its plain frame, plain title and the
+measures it was made with, whatever the theme.
 
 ```java
 // Factory + Fluent API
@@ -619,7 +624,7 @@ fs.setFilter("*.java");
 
 ### Toast Notifications
 
-Toast notifications display temporary messages on top of the UI. Three types: `INFO` (blue), `WARNING` (orange), `ERROR` (red). Decoupled from the popup system.
+Toast notifications display temporary messages on top of the UI. Three types: `INFO`, `WARNING`, `ERROR`, each shown by an icon in its accent color (blue, amber, red) on a raised surface with a soft shadow; the title and the description stay in the text colors. Decoupled from the popup system.
 
 ```java
 // Simple usage (from any widget with access to Windows)
@@ -641,11 +646,11 @@ getWindows().getNotification().getConfig()
     .maxVisibleToasts(5)              // max stacked toasts
     .stackSpacing(8f)                 // spacing between toasts
     .edgeMargin(new Vector2f(16, 16)) // margin from screen edges
-    .titleFontSize(14)
-    .descriptionFontSize(11)
-    .borderRadius(8f)
-    .borderWidth(2f)
-    .padding(10f);
+    .titleFontSize(13)
+    .descriptionFontSize(12)
+    .borderRadius(10f)
+    .borderWidth(1f)
+    .padding(12f);
 
 // Custom notification manager (override DefaultNotificationManager)
 myWindows.setNotificationManager(new MyCustomNotificationManager());
@@ -654,9 +659,9 @@ myWindows.setNotificationManager(new MyCustomNotificationManager());
 **Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Windows.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Windows.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`.
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
-- `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`)
+- `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)
 - `ToastConfig` - global configuration with fluent setters
-- `Toast` - individual toast widget (Box + Labels + close Icon)
+- `Toast` - individual toast widget (Box: type icon, title and description, close icon)
 - `NotificationManager` - abstract base class
 - `DefaultNotificationManager` - default implementation
 
@@ -752,7 +757,8 @@ MenuBar.create()
 | `.onSelect(Runnable)` | Connect a click callback |
 
 **Behaviors:**
-- **Hover highlighting** on `MenuItem` (blue background) and `MenuBar` buttons
+- **Hover highlighting** on `MenuItem` (a rounded row) and `MenuBar` buttons (a pill under the mouse and while
+  their menu is open; the bar itself is transparent in the built-in themes, it takes the color of what it lies on)
 - **Walk-through**: hovering between `MenuBar` buttons while a menu is open switches the dropdown automatically
 - **Escape key** closes the popup
 - **Click outside** closes the popup

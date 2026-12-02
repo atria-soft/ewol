@@ -134,22 +134,49 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Windows` | `background`, `text-color` |
 | `Label` (`Label.muted`, `Label.title`, `Label.heading`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
-| `Box` and every box (`Button*`, `Entry`, `Select`, `Tick`, `FieldSet`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `text-color` |
+| `Box` and every box (`Button*`, `Entry`, `Select`, `Tick`, `FieldSet`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
 | `Entry` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `Tick` / `RadioIndicator` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
+| `FieldSet` (its title: `FieldSet.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color` |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius` |
 | `ScrollView`, `WidgetScrolled` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
 | `WidgetList`, `ListFileSystem` | `text`, `background1`, `background2`, `selected` |
-| `TreeView` (`TreeFileSystem`: + `folder`) | `text`, `background1`, `background2`, `selected`, `chevron`, `headerBg`, `headerText`, `indentGuide`, `indentGuideHover` |
-| `SplitPane` | `separator`, `separator-hover`, `separator-drag` |
+| `TreeView` (`TreeFileSystem`: + `folder`) | `text`, `background1`, `background2`, `selected`, `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover` |
+| `SplitPane` | `separator`, `separator-hover`, `separator-drag`, `separator-line` and `separator-line-active` (the width of the line drawn in the middle of the separator, at rest and under the mouse; the whole separator by default) |
 | `MenuBar`, `MenuItem`, `MenuSeparator`, `ShortcutBadge` | `background`, `border-color` / `text-color`, `badge-*` / `line-color` |
-| `Toast.info`, `Toast.warning`, `Toast.error` | `background`, `border-color`, `text-color` |
+| `MenuItem` | + `height` (of a row, 28 by default), `border-radius` (of the hover), `shortcut-style` (`text`: "Ctrl+N" in `badge-text-color`, `keys`: one key cap per key, the default) |
+| `Dialog` (the veil) | `background`; `shadow-*` are those of the frame, drawn over the veil (none with a skin) |
+| `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
+| `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
+| `NumberInput` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus |
 
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
 `SelectPopup.frame|item`, `NumberInput.entry|down|up`, `ColorPicker.preview`, `Dialog` (the veil),
-`Dialog.frame|header|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`.
+`Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`.
+
+### The built-in look
+
+- **Rhythm.** Spacing goes by 4 (`spacing`); a control is 32 pixels high (buttons, entries, selects, number
+  inputs); radii are `radius-small` 4 (menu rows, ticks), `radius` 6 (controls), `radius-medium` 8 (popups),
+  `radius-large` 10 (cards, dialogs, toasts). Entries and selects take `input-padding-x`/`-y`.
+- **Palette.** A neutral ramp (`background` < `surface` <= `surfaceRaised`, which is `@surface` in light and a
+  step toward the text in dark), `border` for frames of surfaces, `borderControl` (a step from `border` toward
+  `text`) for controls, `borderStrong` (3:1 on `surface`) for the frame of an entry or a select; one accent
+  (`primary`), and `primaryText` when it is written on a surface. A theme that extends a built-in one and
+  changes `surface` or `border` gets its popups and control frames in tune.
+  Every text color reaches WCAG AA on the surface it is written on (`ThemeTest` checks it).
+- **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;
+  checked is a tint of the accent; the focus ring of a button is inside its frame, the one of an entry or a
+  select outside (`outline-offset` 2, in its `margin`), so that the frame keeps its color.
+- **Elevation.** A raised surface (`SelectPopup.frame`, `MenuPopup.frame`, `Popover.frame`, `Toast`, the
+  dialog) casts a soft shadow (`shadow-color` `@shadow`, `shadow-blur`, `shadow-offset` down): it is drawn
+  inside the `margin` of the box (a widget draws only in its own rectangle), so these styles have a margin
+  of `[4, 8, 12, 8]` and the popups place their frame, not their margin, against what opens them. The shadow
+  is a few triangles built with the rest of the box, when it is redrawn: nothing is done per frame.
+  Clicks go to the frame only: one in the shadow around a menu or a select list closes it, one in the margin
+  of a toast goes to what is under it.
 
 The old color files `THEME:/color/<Name>.json?lib=ewol` are served by the theme: `ResourceColorFile`
 reads the keys of style `<Name>` and follows a switch (ege's `LabLabel`, eMapFactory's lists). The old
