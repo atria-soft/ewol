@@ -21,6 +21,9 @@ public class Spacer extends Widget {
 	@JacksonXmlProperty(isAttribute = true, localName = "color")
 	protected Color propertyColor = Color.NONE; //!< Background color
 
+	/** A flexible spacer expands along the axis of its sizer only: a row does not grow in height for it. */
+	private boolean flexible = false;
+
 	/**
 	 * Main ructer
 	 */
@@ -30,6 +33,14 @@ public class Spacer extends Widget {
 
 	public Color getPropertyColor() {
 		return this.propertyColor;
+	}
+
+	@Override
+	public Vector2b canExpand() {
+		if (this.flexible && !getPropertyHide() && getParentWidget() instanceof final Sizer sizer) {
+			return sizer.getPropertyMode() == Sizer.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
+		}
+		return super.canExpand();
 	}
 
 	@Override
@@ -82,14 +93,16 @@ public class Spacer extends Widget {
 	}
 
 	/**
-	 * Create a flexible Spacer: it takes all the free space of its sizer, in both directions. Between two
-	 * widgets of a Sizer it pushes them apart (a toolbar with its last button at the far end).
+	 * Create a flexible Spacer: it takes all the free space of its sizer, along the sizer's own axis (a spacer
+	 * in a row grows in width only, so the row does not grow in height for it; out of a sizer it expands both
+	 * ways). Between two widgets of a Sizer it pushes them apart (a toolbar with its last button at the far end).
 	 * @return a new expanding Spacer
 	 */
 	public static Spacer flex() {
 		final Spacer spacer = new Spacer();
 		spacer.setPropertyExpand(Vector2b.TRUE);
 		spacer.setPropertyFill(Vector2b.TRUE);
+		spacer.flexible = true;
 		return spacer;
 	}
 

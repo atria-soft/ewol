@@ -181,6 +181,10 @@ class SizerTest {
 		layout(row, new Vector2f(300, 40));
 		assertEquals(0, left.getOrigin().x(), DELTA);
 		assertEquals(270, right.getOrigin().x(), DELTA);
+		assertEquals(Vector2b.TRUE_FALSE, row.canExpand(), "a row does not grow in height for it");
+		final Sizer column = Sizer.vertical(box(10, 10), Spacer.flex());
+		layout(column, new Vector2f(50, 100));
+		assertEquals(Vector2b.FALSE_TRUE, column.canExpand());
 	}
 
 	@Test
