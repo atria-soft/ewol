@@ -1,13 +1,16 @@
 package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.ewol.widget.notification.ToastConfig;
@@ -19,7 +22,8 @@ import test.atriasoft.ewol.EwolTestContext;
 
 /**
  * A toast is a card of the configured width, the edge margin away from the window border; the
- * margin around it (the room of its shadow) does not take the clicks.
+ * margin around it (the room of its shadow) does not take the clicks, and a toast that does not
+ * change is not built again on each frame.
  */
 class ToastTest {
 	private static final Vector2f WINDOW = new Vector2f(800, 600);
@@ -65,6 +69,21 @@ class ToastTest {
 		// in the shadow, under the card and beside it
 		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() + 20, frame.y() - 4)));
 		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() - 3, frame.y() + 10)));
+		manager.dismissAll();
+	}
+
+	@Test
+	void anIdleToastDoesNotAskForARedraw() {
+		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
+		manager.onWindowChangeSize(WINDOW);
+		manager.showToast(ToastType.ERROR, "Failed", "The file is locked");
+		final WidgetManager widgetManager = Ewol.getContext().getWidgetManager();
+		// the first frame builds the toast
+		manager.onRegenerateDisplay();
+		widgetManager.isDrawingNeeded();
+		// the next ones have nothing to build again, nor ask for another frame
+		manager.onRegenerateDisplay();
+		assertFalse(widgetManager.isDrawingNeeded());
 		manager.dismissAll();
 	}
 }

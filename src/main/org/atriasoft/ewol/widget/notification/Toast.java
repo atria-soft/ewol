@@ -201,10 +201,11 @@ public class Toast {
 	}
 
 	/**
-	 * Regenerate the display of the toast.
+	 * Regenerate the display of the toast, called on each frame: only what changed is built again
+	 * (a new place or size, a hovered close icon, a new theme mark their widget to redraw). Marking
+	 * the whole toast here rebuilt its frame and its shadow on each frame, and asked for one more.
 	 */
 	public void regenerate() {
-		this.rootBox.markToRedraw();
 		this.rootBox.systemRegenerateDisplay();
 	}
 
