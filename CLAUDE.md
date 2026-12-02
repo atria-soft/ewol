@@ -57,6 +57,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 |------|---------|
 | `doc/ARCHITECTURE.md` | Class hierarchy, key packages, source file structure |
 | `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Windows, Sizer, Label, Button, Entry, CheckBox, RadioButton/RadioGroup, FieldSet, Slider, ColorGradient, ColorPickerPopup, Select, ScrollView, SplitPane, ImageDisplay, Icon, ProgressBar, Container, Box, PopUp, Dialog, Spacer, TreeView, TreeFileSystem, Toast, Menu system (context menu, menu bar) |
+| `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
 | `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, dimension/distance types, URI system, keyboard shortcuts |
 | `doc/PITFALLS.md` | Full detail (with code) of the pitfalls below |
 
@@ -84,3 +85,4 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
 - `Container(Widget)` constructor does NOT call `setParent()`: use `setSubWidget()`. → doc/PITFALLS.md#container
+- Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md

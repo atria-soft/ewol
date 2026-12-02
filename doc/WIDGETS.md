@@ -107,7 +107,15 @@ b.signalDown.connect(() -> ...);
 b.signalUp.connect(() -> ...);
 b.signalEnter.connect(() -> ...);  // mouse enters
 b.signalLeave.connect(() -> ...);  // mouse leaves
+
+// Look (doc/THEMES.md)
+Button.create("Save").variant(ButtonVariant.PRIMARY);  // DEFAULT, PRIMARY, SECONDARY, FLAT, DANGER
+b.checked(true);                   // "checked" state: selected item, open menu, toggle look
+b.setPropertyDisabled(true);       // drawn disabled, clicks ignored
 ```
+
+The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). The
+`config` property (a shape file) is deprecated and ignored.
 
 ### Entry (Text Input)
 
@@ -384,7 +392,7 @@ img.signalPressed.connect(() -> ...);
 
 ### Icon
 
-SVG icon display with color customization. Black in SVG is replaced by `fillColor`, white by `backgroundColor`.
+SVG icon display with color customization. Black in SVG is replaced by `fillColor` (default: the text color of the theme around the icon, e.g. white in a primary button), white by `backgroundColor`.
 
 ```java
 // Factory
@@ -405,9 +413,9 @@ Progress indicator.
 ```java
 ProgressBar pb = new ProgressBar();
 pb.setPropertyValue(0.75f);         // 0.0 to 1.0
-pb.setPropertyColorOn(Color.GREEN);
+pb.setPropertyColorOn(Color.GREEN);   // default: theme style ProgressBar (fill-color, track-color, border-color)
 pb.setPropertyColorOff(Color.NONE);
-pb.setPropertyColorBorder(Color.BLACK);
+pb.setPropertyColorBorder(Color.BLACK); // null gives a color back to the theme
 ```
 
 ### Container
@@ -425,7 +433,8 @@ container.child(widget);
 
 ### Box
 
-Container with visual properties (background color, border, padding, margin, border radius).
+Container with visual properties (background color, border, padding, margin, border radius). A value left unset
+(or set to `null`) comes from the theme (style `Box`, or the box's own style); the getters return the effective value.
 
 ```java
 Box box = new Box();
@@ -453,9 +462,11 @@ windows.popUpWidgetPop();              // hide top popup
 ### Dialog
 
 Structured popup with title bar (close button), content area, and footer button bar. Extends `PopUp`.
-Colours come from a `DialogSkin` (`LIGHT` by default, `DARK`): `Dialog.setDefaultSkin(DialogSkin.DARK)` makes every
-new dialog (and subclass) follow the active theme, `dialog.skin(DialogSkin.DARK)` dresses one. The content widgets
-keep their own colours (a `Label` in a dark dialog needs `setPropertyTextColor`).
+Colours follow the theme (styles `Dialog` for the veil, `Dialog.frame`, `Dialog.header`, `Dialog.content`,
+`Dialog.footer`, `Dialog.close`), and the content labels take its text color. A `DialogSkin` (`LIGHT`, `DARK`,
+`DialogSkin.fromTheme(theme)`) wins over the theme: `dialog.skin(DialogSkin.DARK)` dresses one dialog,
+`Dialog.setDefaultSkin(...)` every new one; `null` gives them back to the theme. `getSkin()` returns the
+colours in use.
 
 ```java
 // Factory + Fluent API
@@ -501,7 +512,7 @@ public class MyDialog extends Dialog {
 
 **Structure:** Dialog fills the entire window as an overlay. The inner dialog box (default 80%x80%) is centered and contains: title bar (label + close icon) → content area → footer button bar.
 
-**Color constants** (protected, available to subclasses): `COLOR_OVERLAY`, `COLOR_CONTENT`, `COLOR_HEADER_FOOTER`, `COLOR_BORDER`.
+**Colors for subclasses:** read the theme (`ThemeManager.style("Dialog.content")`) or `getSkin()`.
 
 ### Spacer
 
@@ -542,7 +553,7 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 
 **Indent guide lines:** Vertical gray lines at each indent level for expanded folders with more siblings below. Turn blue on hover. Single-click scrolls to the next sibling at that depth. Double-click toggles expand/collapse of the folder at that depth.
 
-**Color theme:** `resources/ewol/theme/color/TreeView.json` — keys: `text`, `background1`, `background2`, `selected`, `chevron`, `headerBg`, `headerText`, `indentGuide`, `indentGuideHover`.
+**Color theme:** theme style `TreeView` (doc/THEMES.md) — keys: `text`, `background1`, `background2`, `selected`, `chevron`, `headerBg`, `headerText`, `indentGuide`, `indentGuideHover`.
 
 **Implementation notes:**
 - Chevrons use `setPos()` + `addVertex()` (NOT `drawQuad()` which has a color bug)
@@ -614,7 +625,7 @@ myWindows.setNotificationManager(new MyCustomNotificationManager());
 **Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Windows.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Windows.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`.
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
-- `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (with colors)
+- `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`)
 - `ToastConfig` - global configuration with fluent setters
 - `Toast` - individual toast widget (Box + Labels + close Icon)
 - `NotificationManager` - abstract base class
