@@ -471,6 +471,26 @@
 			"hover": "@hover",
 			"height": 32,
 		},
+		"FileChooser.preview": {
+			"extends": "Box",
+			"background": "mix(@surfaceRaised, @text, 0.035)",
+			"border-radius": "@radius-medium",
+			"padding": 14,
+			"text-color": "@text",
+		},
+		"FileChooser.thumbnail": {
+			"extends": "Box",
+			"background": "@surfaceRaised",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 8,
+		},
+		"FileChooser.previewName": {
+			"text-color": "@text",
+			"font-size": 14,
+			"font-bold": true,
+		},
 		"SplitPane": {
 			"separator": "@border",
 			"separator-hover": "@borderStrong",
