@@ -3,11 +3,19 @@ package test.atriasoft.ewol.theme;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.Icon;
+import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,9 +24,14 @@ import org.junit.jupiter.api.Test;
 import test.atriasoft.ewol.EwolTestContext;
 
 /**
- * The theme seen from the widgets: the choice of a style by class.
+ * The theme seen from the widgets: readable text on the backgrounds the
+ * application sets and the choice of a style by class.
  */
 class ThemeWidgetsTest {
+	/** eMapFactory's toolbar buttons: 0.2 grey, and its selected one. */
+	private static final Color TOOLBAR_GREY = new Color(0.2f, 0.2f, 0.2f, 1.0f);
+	private static final Color LIGHT_GREY = new Color(0.95f, 0.95f, 0.95f, 1.0f);
+
 	/** An application class named like a widget of ewol: it must not take that widget's style. */
 	private static final class Select extends Box {}
 
@@ -35,6 +48,97 @@ class ThemeWidgetsTest {
 	@AfterEach
 	void tearDown() {
 		ThemeManager.reset();
+	}
+
+	private static Icon icon24() {
+		final Icon icon = new Icon();
+		icon.setPropertyIconSize(new Dimension2f(new Vector2f(24, 24)));
+		return icon;
+	}
+
+	@Test
+	void contrastRatiosAreTheOnesOfWcag() {
+		assertEquals(21.0f, Contrast.ratio(Color.BLACK, Color.WHITE), 0.01f);
+		assertEquals(1.0f, Contrast.ratio(TOOLBAR_GREY, TOOLBAR_GREY), 0.001f);
+		// #767676 is the lightest grey that reaches AA on white.
+		assertEquals(4.54f, Contrast.ratio(new Color(0x76, 0x76, 0x76, 0xFF), Color.WHITE), 0.01f);
+		assertEquals(Color.BLACK, Contrast.readableOn(Color.BLACK, Color.WHITE));
+		assertEquals(Color.WHITE, Contrast.readableOn(Color.BLACK, TOOLBAR_GREY));
+		assertEquals(Contrast.NEAR_BLACK, Contrast.readableOn(Color.WHITE, LIGHT_GREY));
+	}
+
+	@Test
+	void anIconOnABackgroundTheApplicationSetStaysReadable() {
+		// eMapFactory's toolbar: a button painted by the application, an icon without fill.
+		final Button button = Button.create();
+		final Icon icon = icon24();
+		button.setSubWidget(icon);
+		assertEquals(ThemeManager.get().color("text"), icon.getPropertyFillColor());
+		button.setPropertyColor(TOOLBAR_GREY);
+		// The light theme's text is dark: not readable on dark grey.
+		assertEquals(Color.WHITE, icon.getPropertyFillColor());
+		ThemeManager.set(Theme.DARK);
+		// The dark theme's text is light: kept.
+		assertEquals(ThemeManager.get().color("text"), icon.getPropertyFillColor());
+		button.setPropertyColor(LIGHT_GREY);
+		assertEquals(Contrast.NEAR_BLACK, icon.getPropertyFillColor());
+		// Back to the theme's background: the theme's text.
+		button.setPropertyColor(null);
+		assertEquals(ThemeManager.get().color("text"), icon.getPropertyFillColor());
+	}
+
+	@Test
+	void aTextColorTheApplicationSetIsKept() {
+		final Button button = Button.createLabelButton("ok");
+		final Label label = (Label) button.getSubWidget();
+		button.setPropertyColor(TOOLBAR_GREY);
+		assertEquals(Color.WHITE, label.getPropertyTextColor());
+		label.setPropertyTextColor(Color.ORANGE);
+		assertEquals(Color.ORANGE, label.getPropertyTextColor());
+		final Icon icon = icon24();
+		icon.setPropertyFillColor(Color.BLACK);
+		button.setSubWidget(icon);
+		assertEquals(Color.BLACK, icon.getPropertyFillColor());
+	}
+
+	@Test
+	void aDisabledParentGivesItsStateToTheWalk() {
+		// The label's button is enabled, the box around it is not: the button's disabled text.
+		final Box outer = new Box();
+		final Button button = Button.createLabelButton("ok");
+		outer.setSubWidget(button);
+		final Label label = (Label) button.getSubWidget();
+		assertEquals(ThemeManager.get().color("text"), label.getPropertyTextColor());
+		outer.setPropertyDisabled(true);
+		assertEquals(ThemeManager.style("Button").color("text-color", StyleState.DISABLED),
+				label.getPropertyTextColor());
+		// The same state as the widget's own one.
+		assertEquals(StyleState.DISABLED, button.getStyleState());
+	}
+
+	@Test
+	void theNearestBackgroundDecides() {
+		// A primary button (a background of the theme) in a box the application painted.
+		final Box painted = new Box();
+		painted.setPropertyColor(LIGHT_GREY);
+		final Button primary = Button.createLabelButton("ok").variant(ButtonVariant.PRIMARY);
+		painted.setSubWidget(primary);
+		assertEquals(ThemeManager.get().color("onPrimary"), ((Label) primary.getSubWidget()).getPropertyTextColor());
+		// An entry draws its own background: its text stays the theme's.
+		final Box dark = new Box();
+		dark.setPropertyColor(TOOLBAR_GREY);
+		final Entry entry = new Entry();
+		dark.setSubWidget(entry);
+		assertEquals(ThemeManager.style("Entry").color("text-color", StyleState.NORMAL), entry.getInheritedTextColor());
+		// A label right on the painted box: readable on it.
+		final Box other = new Box();
+		other.setPropertyColor(TOOLBAR_GREY);
+		final Label label = new Label();
+		other.setSubWidget(label);
+		assertEquals(Color.WHITE, label.getPropertyTextColor());
+		// A transparent color is no background: the theme's text.
+		other.setPropertyColor(Color.NONE);
+		assertEquals(ThemeManager.get().color("text"), label.getPropertyTextColor());
 	}
 
 	@Test

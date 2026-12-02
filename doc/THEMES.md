@@ -37,8 +37,16 @@ widget.setPropertyDisabled(true);                     // its subtree too: drawn 
 ```
 
 States combine; a key takes the value of the first state set among disabled, pressed, hover, checked,
-focused, else its base value. A `Label` takes the `text-color` of the closest widget around it that has
-one (a label in a primary button is white, in a disabled one gray).
+focused, else its base value. A `Label` (and an `Icon` without fill) takes the `text-color` of the closest
+widget around it that has one (a label in a primary button is white, in a disabled one gray).
+
+The theme's text colors are made for the theme's backgrounds. When the closest background around a text
+or an icon is one the **application** set (`setPropertyColor` on a button or a box) and the application set
+no text color (`Label.setPropertyTextColor`, `Icon.setPropertyFillColor`), the theme's text is kept if it
+reaches WCAG AA (4.5:1) on that background, else white or near-black (`Contrast.NEAR_BLACK`) is taken,
+whichever contrasts more: a dark-grey toolbar button keeps a readable icon in the light theme. A text color
+the application set is never changed. A widget that draws a background of the theme in between (a primary
+button, an entry) keeps the theme's text.
 
 ## Which style a widget takes
 
@@ -110,6 +118,7 @@ reads the keys of style `<Name>` and follows a switch (ege's `LabLabel`, eMapFac
 ## A custom widget
 
 Read the theme where you draw, after `needRedraw()`, which returns true once after each switch:
-`getStyle().color("background", getStyleState(), Color.WHITE)`. Override `getStyleState()` to add
-`StyleState.HOVER`/`PRESSED`/`CHECKED`, and `onThemeChange()` to drop a cache built from theme values.
+`getStyle().color("background", getStyleState(), Color.WHITE)`. Override `getStyleState(boolean disabled)`
+(call `super`) to add `StyleState.HOVER`/`PRESSED`/`CHECKED`, and `onThemeChange()` to drop a cache built
+from theme values.
 A color the widget does not own (a gradient, a channel color) stays in the widget.

@@ -68,8 +68,8 @@ public class Tick extends Box {
 	}
 
 	@Override
-	public int getStyleState() {
-		int state = super.getStyleState();
+	protected int getStyleState(final boolean disabled) {
+		int state = super.getStyleState(disabled);
 		if (this.mouseHover) {
 			state |= StyleState.HOVER;
 		}

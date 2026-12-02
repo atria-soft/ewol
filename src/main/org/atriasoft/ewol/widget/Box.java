@@ -158,7 +158,9 @@ public class Box extends Container {
 	}
 
 	/**
-	 * Set the background color; it wins over the theme in every state.
+	 * Set the background color; it wins over the theme in every state. The text
+	 * and the icons inside it keep the theme's text color if it is readable on
+	 * it, else take white or near-black (see {@link Widget#getInheritedTextColor()}).
 	 * @param propertyColor the color, null to take the theme's again
 	 */
 	public void setPropertyColor(final Color propertyColor) {
@@ -167,7 +169,18 @@ public class Box extends Container {
 			return;
 		}
 		this.propertyColor = next;
-		markToRedraw();
+		// The text inside may change color with it.
+		markToRedrawTree();
+	}
+
+	@Override
+	protected Color getAppBackgroundColor() {
+		return Unset.isSet(this.propertyColor) && this.propertyColor.a() > 0.0f ? this.propertyColor : null;
+	}
+
+	@Override
+	protected boolean hasThemeBackground(final int state) {
+		return !Unset.isSet(this.propertyColor) && super.hasThemeBackground(state);
 	}
 
 	protected DimensionInsets propertyMargin = Unset.INSETS;

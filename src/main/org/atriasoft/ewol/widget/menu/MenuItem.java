@@ -56,8 +56,8 @@ public class MenuItem extends Widget {
 	private boolean hovered = false;
 
 	@Override
-	public int getStyleState() {
-		int state = super.getStyleState();
+	protected int getStyleState(final boolean disabled) {
+		int state = super.getStyleState(disabled);
 		if (!this.itemEnabled) {
 			state |= StyleState.DISABLED;
 		} else if (this.hovered) {

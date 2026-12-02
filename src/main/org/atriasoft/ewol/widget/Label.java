@@ -202,11 +202,8 @@ public class Label extends Widget {
 	}
 	
 	@Override
-	protected Color getOwnTextColor() {
-		if (Unset.isSet(this.propertyTextColor)) {
-			return this.propertyTextColor;
-		}
-		return super.getOwnTextColor();
+	protected Color getAppTextColor() {
+		return Unset.isSet(this.propertyTextColor) ? this.propertyTextColor : null;
 	}
 
 	/**

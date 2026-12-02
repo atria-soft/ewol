@@ -32,6 +32,7 @@ import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.OwnedResources;
+import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -573,13 +574,25 @@ public class Widget extends EwolObject {
 
 	/**
 	 * The states the style of the widget is looked up in (a mask of
-	 * {@link StyleState} bits). The base widget knows of focus and disabled;
-	 * a widget that has other states (hover, pressed, checked) adds them.
+	 * {@link StyleState} bits): {@link #getStyleState(boolean)} with
+	 * {@link #isDisabled()}.
 	 * @return the state mask
 	 */
-	public int getStyleState() {
+	public final int getStyleState() {
+		return getStyleState(isDisabled());
+	}
+
+	/**
+	 * The states the style of the widget is looked up in, whether it is
+	 * disabled given (it depends on its parents: a walk over them computes it
+	 * once). The base widget knows of focus and disabled; a widget that has
+	 * other states (hover, pressed, checked) overrides this to add them.
+	 * @param disabled whether the widget or a parent is disabled
+	 * @return the state mask
+	 */
+	protected int getStyleState(final boolean disabled) {
 		int state = StyleState.NORMAL;
-		if (isDisabled()) {
+		if (disabled) {
 			state |= StyleState.DISABLED;
 		}
 		if (this.hasFocus) {
@@ -608,31 +621,93 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * The color of the text drawn in this widget: the {@code text-color} of its
-	 * own style in its state, else the one of the nearest widget around it that
-	 * has one (a label in a primary button takes the button's), else the
-	 * {@code text} of the palette.
+	 * The color of the text (and of the icons) drawn in this widget: the one of
+	 * the nearest widget, from this one up, that has one (a label in a primary
+	 * button takes the button's), else the {@code text} of the palette.
+	 * <p>
+	 * A text color the application set ({@link #getAppTextColor()}) is taken as
+	 * is. A text color of the theme is made for the theme's backgrounds: when the
+	 * nearest background, from this widget up, is one the application set
+	 * ({@link #getAppBackgroundColor()}), the theme's text is kept if it reaches
+	 * {@link Contrast#AA} on it, else white or near-black is taken, whichever
+	 * contrasts more ({@link Contrast#readableOn}).
 	 * @return the color
 	 */
 	public Color getInheritedTextColor() {
-		Widget widget = this;
-		while (widget != null) {
-			final Color color = widget.getOwnTextColor();
-			if (color != null) {
-				return color;
+		// Whether each widget of the chain is disabled, in one pass (the walk stays linear in the
+		// depth): the one at depth d (0 for this one) is disabled when it or a parent is, so when d
+		// is at most the depth of the farthest disabled one.
+		int farthestDisabled = -1;
+		int depth = 0;
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+			if (widget.propertyDisabled) {
+				farthestDisabled = depth;
 			}
-			widget = widget.getParentWidget();
 		}
-		return ThemeManager.color("text", Color.BLACK);
+		Color text = null;
+		depth = 0;
+		for (Widget widget = this; widget != null && text == null; widget = widget.getParentWidget(), depth++) {
+			final Color appText = widget.getAppTextColor();
+			if (appText != null) {
+				return appText;
+			}
+			text = widget.getThemeTextColor(widget.getStyleState(depth <= farthestDisabled));
+		}
+		if (text == null) {
+			text = ThemeManager.color("text", Color.BLACK);
+		}
+		depth = 0;
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+			final Color appBackground = widget.getAppBackgroundColor();
+			if (appBackground != null) {
+				// A translucent one is seen over the window's background.
+				return Contrast.readableOn(text,
+						Contrast.over(appBackground, ThemeManager.color("background", Color.WHITE)));
+			}
+			if (widget.hasThemeBackground(widget.getStyleState(depth <= farthestDisabled))) {
+				return text;
+			}
+		}
+		return text;
 	}
 
 	/**
-	 * The text color this widget gives to its text and to the text of its
-	 * children, null to take the one of its parent.
-	 * @return the color or null
+	 * The text color the application set on this widget, given to its text and
+	 * to the text of its children.
+	 * @return the color, null when the application set none
 	 */
-	protected Color getOwnTextColor() {
-		return getStyle().color("text-color", getStyleState());
+	protected Color getAppTextColor() {
+		return null;
+	}
+
+	/**
+	 * The text color the theme gives to this widget, its text and the text of
+	 * its children: the {@code text-color} of its style in its state.
+	 * @param state its style state ({@link #getStyleState(boolean)})
+	 * @return the color, null to take the one of the parent
+	 */
+	protected Color getThemeTextColor(final int state) {
+		return getStyle().color("text-color", state);
+	}
+
+	/**
+	 * The background the application set on this widget, if it draws one
+	 * (not transparent).
+	 * @return the color, null when the background is the theme's or none
+	 */
+	protected Color getAppBackgroundColor() {
+		return null;
+	}
+
+	/**
+	 * Whether the widget draws a background of the theme: the
+	 * {@code background} of its style, not transparent, in its state.
+	 * @param state its style state ({@link #getStyleState(boolean)})
+	 * @return true when it draws one
+	 */
+	protected boolean hasThemeBackground(final int state) {
+		final Color background = getStyle().color("background", state);
+		return background != null && background.a() > 0.0f;
 	}
 
 	/**

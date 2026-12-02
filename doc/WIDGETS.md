@@ -114,8 +114,9 @@ b.checked(true);                   // "checked" state: selected item, open menu,
 b.setPropertyDisabled(true);       // drawn disabled, clicks ignored
 ```
 
-The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). The
-`config` property (a shape file) is deprecated and ignored.
+The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). On a
+background the application set (`setPropertyColor`), its label or icon stays readable (doc/THEMES.md).
+The `config` property (a shape file) is deprecated and ignored.
 
 ### Entry (Text Input)
 
