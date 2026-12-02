@@ -1264,6 +1264,25 @@ public class Widget extends EwolObject {
 		systemDrawWidget(displayProp);
 	}
 
+	/**
+	 * {SYSTEM} The translation of the camera of a widget drawn in a viewport of {@code width} x {@code height}:
+	 * the projection spans -size/2..size/2, so the point (0,0) of the widget is at the bottom-left corner of the
+	 * viewport when the camera is moved by exactly -size/2. Only the scroll offset is cut to whole pixels (to
+	 * keep the text sharp): cutting -size/2 too moved the content by half a pixel in a viewport of odd size,
+	 * and the last pixel column or row of a widget (the right border of a button) was clipped.
+	 * @param width the width of the viewport in pixels
+	 * @param height the height of the viewport in pixels
+	 * @param offset the scroll offset of the widget
+	 * @param downOffsetX the part of the widget cut on the left by its parents
+	 * @param downOffsetY the part of the widget cut at the bottom by its parents
+	 * @return the translation of the camera
+	 */
+	public static Vector3f cameraTranslation(final float width, final float height, final Vector2f offset,
+			final int downOffsetX, final int downOffsetY) {
+		final Vector3f shift = new Vector3f(offset.x() + downOffsetX, offset.y() + downOffsetY, 0.0f).clipInteger();
+		return new Vector3f(-width / 2 + shift.x(), -height / 2 + shift.y(), -1.0f);
+	}
+
 	protected void systemDrawWidget(final DrawProperty displayProp) {
 		//LOGGER.info("[" + getId() + "] Draw : [" + propertyName + "] t=" + getObjectType() + " o=" + this.origin + "  s=" << this.size << " hide=" << propertyHide);
 		if (this.propertyHide) {
@@ -1285,9 +1304,8 @@ public class Widget extends EwolObject {
 		final int downOffsetX = Math.min((int) (this.origin.x() - tmpSize.origin().x()), 0);
 		final int downOffsetY = Math.min((int) (this.origin.y() - tmpSize.origin().y()), 0);
 		// translate the display to have a GUI 0,0 position on the left bottom corner
-		final Matrix4f tmpTranslate = Matrix4f
-				.createMatrixTranslate((new Vector3f(-tmpSize.size().x() / 2 + this.offset.x() + downOffsetX,
-						-tmpSize.size().y() / 2 + this.offset.y() + downOffsetY, -1.0f)).clipInteger());
+		final Matrix4f tmpTranslate = Matrix4f.createMatrixTranslate(
+				cameraTranslation(tmpSize.size().x(), tmpSize.size().y(), this.offset, downOffsetX, downOffsetY));
 		final Matrix4f tmpScale = Matrix4f.createMatrixScale(this.zoom, this.zoom, 1.0f);
 		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-tmpSize.size().x() / 2, tmpSize.size().x() / 2,
 				-tmpSize.size().y() / 2, tmpSize.size().y() / 2, -500, 500);
