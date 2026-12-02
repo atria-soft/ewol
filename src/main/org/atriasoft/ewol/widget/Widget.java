@@ -21,7 +21,6 @@ import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Gravity;
@@ -970,8 +969,6 @@ public class Widget extends EwolObject {
 			// widget is hidden ...
 			return;
 		}
-		final Vector2f displayOrigin = this.origin.add(this.offset);
-
 		// check if the element is displayable in the windows :
 		if (displayProp.windowsSize().x() < this.origin.x() || displayProp.windowsSize().y() < this.origin.y()) {
 			// out of the windows  == > nothing to display ...
@@ -984,13 +981,12 @@ public class Widget extends EwolObject {
 		}
 		OpenGL.setViewPort(tmpSize.origin(), tmpSize.size());
 		// special case, when origin < display origin, we need to cut the display
-		Vector2i downOffset = new Vector2i((int) (this.origin.x() - tmpSize.origin().x()),
-				(int) (this.origin.y() - tmpSize.origin().y()));
-		downOffset = Vector2i.min(downOffset, Vector2i.ZERO);
+		final int downOffsetX = Math.min((int) (this.origin.x() - tmpSize.origin().x()), 0);
+		final int downOffsetY = Math.min((int) (this.origin.y() - tmpSize.origin().y()), 0);
 		// translate the display to have a GUI 0,0 position on the left bottom corner
 		final Matrix4f tmpTranslate = Matrix4f
-				.createMatrixTranslate((new Vector3f(-tmpSize.size().x() / 2 + this.offset.x() + downOffset.x(),
-						-tmpSize.size().y() / 2 + this.offset.y() + downOffset.y(), -1.0f)).clipInteger());
+				.createMatrixTranslate((new Vector3f(-tmpSize.size().x() / 2 + this.offset.x() + downOffsetX,
+						-tmpSize.size().y() / 2 + this.offset.y() + downOffsetY, -1.0f)).clipInteger());
 		final Matrix4f tmpScale = Matrix4f.createMatrixScale(this.zoom, this.zoom, 1.0f);
 		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-tmpSize.size().x() / 2, tmpSize.size().x() / 2,
 				-tmpSize.size().y() / 2, tmpSize.size().y() / 2, -500, 500);
