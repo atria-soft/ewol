@@ -504,4 +504,116 @@ public class Box extends Container {
 		setPropertyPadding(padding);
 		return (T) this;
 	}
+
+	// Pixel shortcuts: they go through the setters above, so a value given here wins over the
+	// theme (and null-like "unset" is still done with the setPropertyXxx(null) setters).
+
+	/**
+	 * Fluent method to set the background color (same as {@link #color(Color)}).
+	 * @param color the background color
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T background(final Color color) {
+		setPropertyColor(color);
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the border width and color.
+	 * @param width the border width in pixels
+	 * @param color the border color
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T border(final float width, final Color color) {
+		setPropertyBorderWidth(new DimensionInsets(width));
+		setPropertyBorderColor(color);
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the corner radius.
+	 * @param radius the radius in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T radius(final float radius) {
+		setPropertyBorderRadius(new DimensionBorderRadius(radius));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the same padding on the four sides.
+	 * @param padding the padding in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T padding(final float padding) {
+		setPropertyPadding(new DimensionInsets(padding));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the padding.
+	 * @param vertical the top and bottom padding in pixels
+	 * @param horizontal the left and right padding in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T padding(final float vertical, final float horizontal) {
+		setPropertyPadding(new DimensionInsets(vertical, horizontal));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the padding of each side.
+	 * @param top the top padding in pixels
+	 * @param right the right padding in pixels
+	 * @param bottom the bottom padding in pixels
+	 * @param left the left padding in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T padding(final float top, final float right, final float bottom, final float left) {
+		setPropertyPadding(new DimensionInsets(top, right, bottom, left));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the same margin on the four sides.
+	 * @param margin the margin in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T margin(final float margin) {
+		setPropertyMargin(new DimensionInsets(margin));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the margin.
+	 * @param vertical the top and bottom margin in pixels
+	 * @param horizontal the left and right margin in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T margin(final float vertical, final float horizontal) {
+		setPropertyMargin(new DimensionInsets(vertical, horizontal));
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to set the margin of each side.
+	 * @param top the top margin in pixels
+	 * @param right the right margin in pixels
+	 * @param bottom the bottom margin in pixels
+	 * @param left the left margin in pixels
+	 * @return this box for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Box> T margin(final float top, final float right, final float bottom, final float left) {
+		setPropertyMargin(new DimensionInsets(top, right, bottom, left));
+		return (T) this;
+	}
 }
