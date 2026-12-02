@@ -141,6 +141,15 @@ img.setSource(new Uri("DATA", "image.png", "my-app"));
 CompositingSVG svg = new CompositingSVG();
 svg.setSource(new Uri("DATA", "icon.svg", "my-app"));
 // ...
+
+// Many theme icons, each tinted, in one draw call (CompositingImage/SVG hold one quad only):
+// the icons are drawn once, white, in a shared atlas (per size and list of names)
+CompositingIcons icons = new CompositingIcons();
+icons.setAtlas(IconAtlas.get(18, List.of("folder", "file")));
+icons.clear();
+icons.print("folder", new Vector2f(12, 40), folderColor);   // bottom-left corner, color
+icons.flush();
+// onDraw(): icons.draw();
 ```
 
 ## Common Patterns

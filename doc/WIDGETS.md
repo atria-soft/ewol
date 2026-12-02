@@ -160,6 +160,8 @@ e.setPropertyMaxCharacter(100);
 e.signalModify.connect(text -> ...);   // Signal<String>
 e.signalEnter.connect(text -> ...);    // Signal<String>
 e.signalClick.connect(() -> ...);
+e.select(0, 5);                         // select a part (what is typed next replaces it)
+e.selectAll();
 ```
 
 Shortcuts `ctrl+a` (select all), `ctrl+c`, `ctrl+x`, `ctrl+v` and `ctrl+w` (clean) are caught but do
@@ -621,6 +623,70 @@ fs.setFilter("*.java");
 **Signals:** `signalFileSelect(Path)`, `signalFolderSelect(Path)`, plus all `TreeView` signals.
 
 **Properties** (discoverable via ModelWidget): `root-path`, `show-files`, `show-folders`, `show-hidden`, `filter`. All setters trigger `reload()` to rebuild the tree.
+
+### FileChooser
+
+A dialog to choose a file to open, a folder, or where to save (`org.atriasoft.ewol.widget.meta`). A
+sidebar of places (home and its XDG folders, devices: `/` and the volumes mounted in `/media/$USER`,
+`/run/media/$USER`, `/media`, `/mnt`, read from `/proc/mounts` without touching them, so that a stale
+network mount does not block; the application's bookmarks, the folders chosen recently), a tool bar (back, forward, up, the path bar,
+search, new folder, hidden files, preview), the list of the folder (folders first, sorted by a click on
+Name, Size or Modified) and a footer (name field, type filter, Cancel, the primary action).
+
+```java
+// Open a file (several with multiSelect(true))
+FileChooser.open()
+    .title("Open a Map")
+    .filter("Maps", "*.emap", "*.mapFactory")   // "All files" is added in the type list
+    .bookmark("Maps", mapsFolder)               // in the sidebar
+    .path(startFolder)                          // default: the last folder chosen during the run, else home
+    .showPreview(true)                          // thumbnail, name, kind, size, date, dimensions
+    .onValidate(path -> load(path))             // Consumer<Path>, once per path
+    .onCancel(() -> ...)
+    .show(getWindows());                        // = windows.popUpWidgetPush(chooser)
+
+FileChooser.openFolder().onValidate(folder -> ...).show(getWindows());   // the folder selected, else the one shown
+                                                // (going up selects nothing: Select gives the folder shown)
+
+FileChooser.save()
+    .filter("Maps", "*.emap")                   // the extension is added to a name typed without it;
+                                                // "All files" is not offered to save when types are given
+    .file("untitled.emap")                      // proposed, its base name selected
+    .onValidate(target -> write(target))        // replacing a file is confirmed first
+    .show(getWindows());
+```
+
+**Legacy API (kept):** `new FileChooser()` / `FileChooser.create()` is an open dialog with a name field:
+a typed name is taken as is, with the extension of `filterExtension(".x")` added when it has none (even
+with "All files" chosen).
+`title()`, `validateLabel()`, `cancelLabel()`, `path(String)`, `file()`, `filterExtension()`,
+`directoryOnly(true)` (= the folder mode), `getFullPath()`, the `setProperty*`/`getProperty*` pairs,
+`signalValidate` (`Signal<String>`, once per path) and `signalCancel` keep their meaning.
+New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSelect()`, `showHidden()`,
+`showPreview()`, `onValidate()`, `onValidateAll(Consumer<List<Path>>)`, `onCancel()`, `show(windows)`,
+`goUp()`, `goBack()`, `goForward()`, `validate()` (the primary button), `signalValidatePaths`
+(`Signal<List<Path>>`). What the primary button does is decided by `ChooserChoice` (no widget: tested
+headless).
+
+**Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file; Backspace or Alt+Up:
+parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
+the path bar: type a path (`~/` for home, Tab completes the folder names, Escape leaves; gale's AWT
+backend does not hand Tab to the application yet: AWT keeps it for its focus traversal); Ctrl+F: search;
+Ctrl+H: hidden files; Escape: cancel. The focus starts in the list (the name field when saving).
+
+**Remembered for the run:** the last folder, five recent folders, hidden files, preview, sort.
+
+**Large folders:** a folder is read once per visit (`DirectoryListing`, one attribute read per entry),
+filtered and sorted in memory (`FileListModel`, which also indexes the rows by path); `FileList` draws
+the rows on screen only, with all the icons in one call (`CompositingIcons` over an `IconAtlas`), when it
+is regenerated (never per frame). The preview decodes a thumbnail on a worker thread once the selection
+rests for 120 ms (holding Down through photos decodes nothing on the way), keeps the last 32, drops a
+result that comes after the selection changed, and reads regular files only (`Thumbnails`: a FIFO named
+`*.png` would block the reader).
+
+Make a new dialog each time (it is destroyed when it closes). The model (`FileListModel`,
+`FileTypeFilter`, `NavigationHistory`, `PathCrumb`, `Place`, `SaveTarget`, `PathCompletion`,
+`TypeAhead`, `FileFormat`) lives in `widget.meta.filechooser` and has no GL: it is unit tested.
 
 ### Toast Notifications
 
