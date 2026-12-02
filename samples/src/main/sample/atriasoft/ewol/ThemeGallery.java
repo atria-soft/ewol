@@ -117,14 +117,14 @@ public class ThemeGallery extends Windows {
 		final Sizer left = column(templates(), buttons(), choices(), inputs());
 		final Sizer right = column(values(), texts(), overlays(), lists());
 		// Both columns take the width of the window: the free width is shared between them.
-		final Sizer columns = Sizer.horizontal(left, right).gap(8).expand(true, false).fill(true, true)
+		final Sizer columns = Sizer.horizontal(left, right).gap(12).expand(true, false).fill(true, true)
 				.gravity(Gravity.TOP_LEFT);
 		columns.setPropertyLockExpand(Vector2b.FALSE);
 
 		final ScrollView scroll = ScrollView.create().content(columns);
 		scroll.expand(true, true).fill(true, true);
 
-		setSubWidget(Sizer.vertical(header, scroll).gap(8).padding(8).expand(true, true).fill(true, true));
+		setSubWidget(Sizer.vertical(header, scroll).gap(12).padding(12).expand(true, true).fill(true, true));
 	}
 
 	private void showThemeName() {
@@ -238,8 +238,8 @@ public class ThemeGallery extends Windows {
 		final Button dialog = Button.create("Open a dialog", this::openDialog);
 		final Button toast = Button.create("Show toasts", () -> {
 			getNotification().info("Information", "The theme colors the toasts.");
-			getNotification().warning("Warning", "Text stays readable on each.");
-			getNotification().error("Error", "White on red, 5.6:1.");
+			getNotification().warning("Warning", "An accent icon tells the kind.");
+			getNotification().error("Error", "The text stays on the surface.");
 		});
 		return section("Overlays", row(dialog, toast));
 	}
@@ -247,9 +247,15 @@ public class ThemeGallery extends Windows {
 	private void openDialog() {
 		final Dialog dialog = Dialog.create().title("A themed dialog")
 				.content(new Label("Header, content and footer follow the theme."))
-				.dialogSizePercent(50, 40);
-		dialog.footer(Button.primary("OK", this::popUpWidgetPop))
-				.footer(Button.create("Cancel", this::popUpWidgetPop).variant(ButtonVariant.SECONDARY));
+				.dialogSizePercent(44, 28);
+		// Buttons of their own width, at the right end of the footer, the main action last.
+		final Button cancel = Button.create("Cancel", this::popUpWidgetPop).variant(ButtonVariant.SECONDARY);
+		final Button ok = Button.primary("OK", this::popUpWidgetPop);
+		for (final Button one : new Button[] { cancel, ok }) {
+			one.expand(false, false).fill(false, true);
+			one.setPropertyMinSize(new Dimension2f(new Vector2f(88, 0), Distance.PIXEL));
+		}
+		dialog.footer(cancel).footer(ok);
 		popUpWidgetPush(dialog);
 	}
 
@@ -299,15 +305,15 @@ public class ThemeGallery extends Windows {
 	}
 
 	private static Sizer row(final Widget... widgets) {
-		return Sizer.horizontal(widgets).gap(6).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+		return Sizer.horizontal(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
 	}
 
 	/** Widgets one under the other, aligned to the left (a vertical sizer centers its children). */
 	private static Sizer stack(final Widget... widgets) {
-		return Sizer.vertical(widgets).gap(6).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
+		return Sizer.vertical(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
 	}
 
 	private static Sizer column(final Widget... widgets) {
-		return Sizer.vertical(widgets).gap(6).expand(true, false).fill(true, true).gravity(Gravity.TOP);
+		return Sizer.vertical(widgets).gap(12).expand(true, false).fill(true, true).gravity(Gravity.TOP);
 	}
 }
