@@ -93,4 +93,117 @@ class SizerTest {
 		layout(panel, PANEL);
 		assertEquals(bottom, scroll.getScrollOffset().y(), DELTA, "the offset kept, the content where it was");
 	}
+
+	/** Lays {@code sizer} out in exactly its least size, so that the gravity moves nothing. */
+	private static void layoutTight(final Sizer sizer) {
+		sizer.calculateMinMaxSize();
+		layout(sizer, sizer.getCalculateMinSize());
+	}
+
+	/** A fixed-size child. */
+	private static Spacer box(final float x, final float y) {
+		final Spacer spacer = new Spacer();
+		minSize(spacer, x, y);
+		return spacer;
+	}
+
+	@Test
+	void aVerticalGapSitsBetweenTheChildrenOnly() {
+		final Spacer a = box(40, 10);
+		final Spacer b = box(40, 20);
+		final Spacer c = box(40, 30);
+		final Sizer column = Sizer.vertical(a, b, c).gap(6);
+		layoutTight(column);
+		assertEquals(10 + 20 + 30 + 2 * 6, column.getCalculateMinSize().y(), DELTA, "two gaps for three children");
+		assertEquals(40, column.getCalculateMinSize().x(), DELTA, "none across");
+		// The y axis goes up and the first child is on top: the last one is at 0.
+		assertEquals(0, c.getOrigin().y(), DELTA, "no gap after the last");
+		assertEquals(30 + 6, b.getOrigin().y(), DELTA);
+		assertEquals(30 + 6 + 20 + 6, a.getOrigin().y(), DELTA);
+		assertEquals(a.getOrigin().y() + 10, column.getCalculateMinSize().y(), DELTA, "no gap before the first");
+	}
+
+	@Test
+	void aHorizontalGapSitsBetweenTheChildrenOnly() {
+		final Spacer a = box(10, 40);
+		final Spacer b = box(20, 30);
+		final Sizer row = Sizer.horizontal(a, b).gap(5);
+		layoutTight(row);
+		assertEquals(10 + 20 + 5, row.getCalculateMinSize().x(), DELTA, "one gap for two children");
+		assertEquals(40, row.getCalculateMinSize().y(), DELTA);
+		assertEquals(0, a.getOrigin().x(), DELTA);
+		assertEquals(15, b.getOrigin().x(), DELTA);
+	}
+
+	@Test
+	void aSingleChildAndAHiddenOneAddNoGap() {
+		final Spacer a = box(10, 10);
+		final Sizer one = Sizer.vertical(a).gap(9);
+		layoutTight(one);
+		assertEquals(10, one.getCalculateMinSize().y(), DELTA);
+		final Spacer hidden = box(10, 10);
+		hidden.setPropertyHide(true);
+		final Spacer b = box(10, 10);
+		final Spacer top = box(10, 10);
+		final Sizer column = Sizer.vertical(top, hidden, b).gap(4);
+		layoutTight(column);
+		assertEquals(10 + 4 + 10, column.getCalculateMinSize().y(), DELTA, "the hidden child costs no gap");
+		assertEquals(0, b.getOrigin().y(), DELTA);
+		assertEquals(14, top.getOrigin().y(), DELTA);
+	}
+
+	@Test
+	void theGapIsTakenOutOfTheSpaceTheExpandingChildGets() {
+		final Spacer fixed = box(10, 20);
+		final SizeProbe grow = new SizeProbe();
+		grow.setPropertyExpand(Vector2b.TRUE);
+		grow.setPropertyFill(Vector2b.TRUE);
+		final Spacer last = box(10, 30);
+		final Sizer column = Sizer.vertical(fixed, grow, last).gap(7);
+		layout(column, new Vector2f(100, 200));
+		assertEquals(List.of(new Vector2f(100, 200 - 20 - 30 - 2 * 7)), grow.sizes);
+		assertEquals(0, last.getOrigin().y(), DELTA, "the last one is at the bottom edge");
+		assertEquals(200 - 20, fixed.getOrigin().y(), DELTA, "the first one is at the top edge");
+		// The same row: the gap comes out of the width.
+		final SizeProbe growX = new SizeProbe();
+		growX.setPropertyExpand(Vector2b.TRUE);
+		growX.setPropertyFill(Vector2b.TRUE);
+		final Sizer row = Sizer.horizontal(box(20, 10), growX, box(30, 10)).gap(7);
+		layout(row, new Vector2f(200, 50));
+		assertEquals(200 - 20 - 30 - 2 * 7, growX.getSize().x(), DELTA);
+	}
+
+	@Test
+	void aFlexibleSpacerPushesTheLastChildToTheEnd() {
+		final Spacer left = box(30, 10);
+		final Spacer right = box(30, 10);
+		final Sizer row = Sizer.horizontal(left, Spacer.flex(), right).gap(4);
+		layout(row, new Vector2f(300, 40));
+		assertEquals(0, left.getOrigin().x(), DELTA);
+		assertEquals(270, right.getOrigin().x(), DELTA);
+	}
+
+	@Test
+	void paddingIsTheBorderOfTheSizerAndTheFactoriesAddTheirChildren() {
+		final Spacer a = box(10, 10);
+		final Sizer column = Sizer.vertical(a, box(10, 10)).padding(5);
+		layoutTight(column);
+		assertEquals(2, column.getSubWidgets().size());
+		assertEquals(10 + 10 + 10, column.getCalculateMinSize().y(), DELTA, "the border on both sides");
+		assertEquals(5 + 10, a.getOrigin().y(), DELTA);
+	}
+
+	@Test
+	void theGapIsRoundedToWholePixels() {
+		assertEquals(8, Sizer.vertical().gap(7.5f).getPropertyGap(), 0.0f);
+		assertEquals(7, Sizer.vertical().gap(7.4f).getPropertyGap(), 0.0f);
+		assertEquals(0, Sizer.vertical().gap(-3).getPropertyGap(), 0.0f);
+		final Spacer a = box(10, 10);
+		final Spacer b = box(10, 10);
+		final Spacer c = box(10, 10);
+		final Sizer row = Sizer.horizontal(a, b, c).gap(7.5f);
+		layoutTight(row);
+		assertEquals(10 + 8, b.getOrigin().x() - a.getOrigin().x(), 0.0f, "the same space between a and b");
+		assertEquals(10 + 8, c.getOrigin().x() - b.getOrigin().x(), 0.0f, "and between b and c");
+	}
 }

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
  */
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
@@ -78,6 +79,18 @@ public class Spacer extends Widget {
 	 */
 	public static Spacer create() {
 		return new Spacer();
+	}
+
+	/**
+	 * Create a flexible Spacer: it takes all the free space of its sizer, in both directions. Between two
+	 * widgets of a Sizer it pushes them apart (a toolbar with its last button at the far end).
+	 * @return a new expanding Spacer
+	 */
+	public static Spacer flex() {
+		final Spacer spacer = new Spacer();
+		spacer.setPropertyExpand(Vector2b.TRUE);
+		spacer.setPropertyFill(Vector2b.TRUE);
+		return spacer;
 	}
 
 	/**

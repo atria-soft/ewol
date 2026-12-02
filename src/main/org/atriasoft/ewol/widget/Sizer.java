@@ -10,6 +10,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Dimension2f;
+import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -27,6 +28,7 @@ public class Sizer extends ContainerN {
 	
 	protected Dimension2f propertyBorderSize = Dimension2f.ZERO; //!< Border size needed for all the display
 	protected DisplayMode propertyMode = DisplayMode.HORIZONTAL; //!< Method to display the widget list (vert/hory ...)
+	protected float propertyGap = 0.0f; //!< Space in whole pixels between two consecutive visible children
 	
 	/**
 	 * Constructor
@@ -54,6 +56,7 @@ public class Sizer extends ContainerN {
 		this.minSize = this.propertyMinSize.getPixel();
 		final Vector2f tmpBorderSize = this.propertyBorderSize.getPixel();
 		LOGGER.trace("[{}] {{}} set min size: {}", getId(), getClass().getCanonicalName(), this.minSize);
+		boolean first = true;
 		for (final Widget it : orderedSubWidget) {
 			if (it == null) {
 				continue;
@@ -68,13 +71,17 @@ public class Sizer extends ContainerN {
 			final Vector2f tmpSize = it.getCalculateMinSize();
 			LOGGER.trace("[{}] NewMinSize={}", getId(), tmpSize);
 			LOGGER.trace("[{}] {{}}     Get minSize={}", getId(), getClass().getCanonicalName(), tmpSize);
+			final float gap = first || it.getPropertyHide() ? 0.0f : this.propertyGap;
+			if (!it.getPropertyHide()) {
+				first = false;
+			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
-				this.minSize = this.minSize.withY(this.minSize.y() + tmpSize.y());
+				this.minSize = this.minSize.withY(this.minSize.y() + gap + tmpSize.y());
 				if (tmpSize.x() > this.minSize.x()) {
 					this.minSize = this.minSize.withX(tmpSize.x());
 				}
 			} else {
-				this.minSize = this.minSize.withX(this.minSize.x() + tmpSize.x());
+				this.minSize = this.minSize.withX(this.minSize.x() + gap + tmpSize.x());
 				if (tmpSize.y() > this.minSize.y()) {
 					this.minSize = this.minSize.withY(tmpSize.y());
 				}
@@ -112,15 +119,20 @@ public class Sizer extends ContainerN {
 		// -1- calculate min-size and expand requested:
 		Vector2f minSize = Vector2f.ZERO;
 		Vector2i nbWidgetExpand = Vector2i.ZERO;
+		boolean first = true;
 		for (final Widget it : orderedSubWidget) {
 			if (it == null) {
 				continue;
 			}
 			final Vector2f tmpSize = it.getCalculateMinSize();
+			final float gap = first || it.getPropertyHide() ? 0.0f : this.propertyGap;
+			if (!it.getPropertyHide()) {
+				first = false;
+			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
-				minSize = new Vector2f(Math.max(minSize.x(), tmpSize.x()), minSize.y() + tmpSize.y());
+				minSize = new Vector2f(Math.max(minSize.x(), tmpSize.x()), minSize.y() + gap + tmpSize.y());
 			} else {
-				minSize = new Vector2f(minSize.x() + tmpSize.x(), Math.max(minSize.y(), tmpSize.y()));
+				minSize = new Vector2f(minSize.x() + gap + tmpSize.x(), Math.max(minSize.y(), tmpSize.y()));
 			}
 			final Vector2b expand = it.canExpand();
 			nbWidgetExpand = nbWidgetExpand.add(expand.x() ? 1 : 0, expand.y() ? 1 : 0);
@@ -235,15 +247,20 @@ public class Sizer extends ContainerN {
 		}
 		// -7- get under Size
 		Vector2f underSize = Vector2f.ZERO;
+		boolean firstUnder = true;
 		for (final Widget it : orderedSubWidget) {
 			if (it == null) {
 				continue;
 			}
 			final Vector2f size = it.getSize();
+			final float gap = firstUnder || it.getPropertyHide() ? 0.0f : this.propertyGap;
+			if (!it.getPropertyHide()) {
+				firstUnder = false;
+			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
-				underSize = new Vector2f(Math.max(underSize.x(), size.x()), underSize.y() + size.y());
+				underSize = new Vector2f(Math.max(underSize.x(), size.x()), underSize.y() + gap + size.y());
 			} else {
-				underSize = new Vector2f(underSize.x() + size.x(), Math.max(underSize.y(), size.y()));
+				underSize = new Vector2f(underSize.x() + gap + size.x(), Math.max(underSize.y(), size.y()));
 			}
 		}
 		final Vector2f deltas = localWidgetSize.less(underSize);
@@ -255,9 +272,20 @@ public class Sizer extends ContainerN {
 		// Otherwise, when the content overflows the container, children would be centered
 		// relative to the overflow area, shifting them out of the visible region.
 		final Vector2f crossAlignSize = Vector2f.min(underSize, localWidgetSize);
+		boolean firstPlaced = true;
 		for (final Widget it : orderedSubWidget) {
 			if (it == null) {
 				continue;
+			}
+			if (!firstPlaced && !it.getPropertyHide()) {
+				if (this.propertyMode == DisplayMode.VERTICAL) {
+					tmpOrigin = tmpOrigin.withY(tmpOrigin.y() + this.propertyGap);
+				} else {
+					tmpOrigin = tmpOrigin.withX(tmpOrigin.x() + this.propertyGap);
+				}
+			}
+			if (!it.getPropertyHide()) {
+				firstPlaced = false;
 			}
 			Vector2f origin;
 			final Vector2f size = it.getSize();
@@ -285,6 +313,28 @@ public class Sizer extends ContainerN {
 		markToRedraw();
 	}
 	
+	@JsonProperty("gap")
+	@JacksonXmlProperty(isAttribute = true, localName = "gap")
+	public float getPropertyGap() {
+		return this.propertyGap;
+	}
+
+	/**
+	 * Set the space in pixels between two consecutive children (none before the first, nor after the last).
+	 * The gap is rounded to whole pixels, like the sizes and the positions the layout gives to the children:
+	 * a gap of 7.5 is 8 (a fractional gap would alternate between 7 and 8 px from one child to the next).
+	 * @param propertyGap the gap in pixels, negative values count as 0
+	 */
+	public void setPropertyGap(final float propertyGap) {
+		final float gap = Math.round(Math.max(0.0f, propertyGap));
+		if (this.propertyGap == gap) {
+			return;
+		}
+		this.propertyGap = gap;
+		markToRedraw();
+		requestUpdateSize();
+	}
+
 	public void setPropertyBorderSize(final Dimension2f propertyBorderSize) {
 		if (this.propertyBorderSize.equals(propertyBorderSize)) {
 			return;
@@ -319,6 +369,44 @@ public class Sizer extends ContainerN {
 		return new Sizer(DisplayMode.VERTICAL);
 	}
 	
+	/**
+	 * Create a horizontal sizer holding the given widgets.
+	 * @param widgets the children, in order
+	 * @return a new horizontal Sizer
+	 */
+	public static Sizer horizontal(final Widget... widgets) {
+		return new Sizer(DisplayMode.HORIZONTAL).add(widgets);
+	}
+
+	/**
+	 * Create a vertical sizer holding the given widgets.
+	 * @param widgets the children, in order
+	 * @return a new vertical Sizer
+	 */
+	public static Sizer vertical(final Widget... widgets) {
+		return new Sizer(DisplayMode.VERTICAL).add(widgets);
+	}
+
+	/**
+	 * Fluent method to set the space between two consecutive children.
+	 * @param gap the gap in pixels, rounded to whole pixels (see {@link #setPropertyGap(float)})
+	 * @return this sizer for chaining
+	 */
+	public Sizer gap(final float gap) {
+		setPropertyGap(gap);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the same border size, in pixels, on both axes (the space around the children).
+	 * @param padding the space in pixels
+	 * @return this sizer for chaining
+	 */
+	public Sizer padding(final float padding) {
+		setPropertyBorderSize(new Dimension2f(new Vector2f(padding, padding), Distance.PIXEL));
+		return this;
+	}
+
 	/**
 	 * Fluent method to set border size.
 	 * @param border the border size
