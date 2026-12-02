@@ -43,6 +43,8 @@ public class MenuItem extends Widget {
 	private static final float HORIZONTAL_PADDING = 10.0f;
 	private static final int FONT_SIZE = 12;
 	private static final int BADGE_FONT_SIZE = 11;
+	/** The value of {@code shortcut-style} that writes the shortcut as text. */
+	private static final String SHORTCUT_TEXT = "text";
 
 	// Colors
 	// Colors: the theme's "MenuItem" style (background, text-color, badge-background,
@@ -220,17 +222,44 @@ public class MenuItem extends Widget {
 		if (!this.shortcutTokens.isEmpty()) {
 			width += BADGE_MARGIN_LEFT;
 			this.badgeTextDraw.setFontSize(BADGE_FONT_SIZE);
-			for (final String token : this.shortcutTokens) {
-				final Vector2f tokenSize = this.badgeTextDraw.calculateSize(token);
-				final float badgeWidth = Math.max(18.0f, tokenSize.x() + BADGE_PADDING_H * 2);
-				width += badgeWidth + BADGE_GAP;
+			if (isShortcutText()) {
+				width += this.badgeTextDraw.calculateSize(shortcutText()).x();
+			} else {
+				for (final String token : this.shortcutTokens) {
+					final Vector2f tokenSize = this.badgeTextDraw.calculateSize(token);
+					final float badgeWidth = Math.max(18.0f, tokenSize.x() + BADGE_PADDING_H * 2);
+					width += badgeWidth + BADGE_GAP;
+				}
+				width -= BADGE_GAP;
 			}
-			width -= BADGE_GAP;
 		}
 		width += HORIZONTAL_PADDING;
 
-		this.minSize = new Vector2f(width, ITEM_HEIGHT);
-		this.maxSize = new Vector2f(Float.MAX_VALUE, ITEM_HEIGHT);
+		final float height = getItemHeight();
+		this.minSize = new Vector2f(width, height);
+		this.maxSize = new Vector2f(Float.MAX_VALUE, height);
+	}
+
+	/**
+	 * The height of the item: the {@code height} of its style, else {@value #ITEM_HEIGHT}.
+	 * @return the height in pixels
+	 */
+	private float getItemHeight() {
+		return getStyle().number("height", StyleState.NORMAL, ITEM_HEIGHT);
+	}
+
+	/**
+	 * Whether the shortcut is written as text ("Ctrl+S") rather than drawn as a key cap per key: the
+	 * {@code shortcut-style} of the style, {@code "text"} or {@code "keys"} (the default).
+	 * @return true for text
+	 */
+	private boolean isShortcutText() {
+		return SHORTCUT_TEXT.equals(getStyle().text("shortcut-style", StyleState.NORMAL, "keys"));
+	}
+
+	/** @return the keys of the shortcut joined into one text ("Ctrl+Shift+Z") */
+	private String shortcutText() {
+		return String.join("+", this.shortcutTokens);
 	}
 
 	// ========================================================================
@@ -295,12 +324,13 @@ public class MenuItem extends Widget {
 		final int state = getStyleState();
 		final Color fgColor = style.color("text-color", state, Color.BLACK);
 
-		// 1. Hover background
+		// 1. Hover background, rounded by the style's border-radius
 		final Color background = style.color("background", state, Color.NONE);
 		if (background.a() > 0.0f) {
+			final float radius = Math.min(style.number("border-radius", state, 0.0f), this.size.y() * 0.5f);
 			this.backgroundDraw.setPaintFillColor(background);
 			this.backgroundDraw.setPaintStrokeWidth(0);
-			this.backgroundDraw.addRectangle(Vector2f.ZERO, this.size);
+			this.backgroundDraw.addRectangle(Vector2f.ZERO, this.size, new Vector2f(radius, radius));
 		}
 		this.backgroundDraw.flush();
 
@@ -327,8 +357,19 @@ public class MenuItem extends Widget {
 		this.textDraw.print(this.text);
 		this.textDraw.flush();
 
-		// 4. Shortcut badges (right-aligned)
-		if (!this.shortcutTokens.isEmpty()) {
+		// 4. Shortcut (right-aligned): text, or a key cap per key
+		if (!this.shortcutTokens.isEmpty() && isShortcutText()) {
+			this.badgeTextDraw.setFontSize(BADGE_FONT_SIZE);
+			final String shortcutText = shortcutText();
+			final Vector2f shortcutSize = this.badgeTextDraw.calculateSize(shortcutText);
+			this.badgeTextDraw.setColor(style.color("badge-text-color", state, fgColor));
+			// on the baseline of the label: both texts are centered on the same line
+			this.badgeTextDraw.setPos(new Vector2f(this.size.x() - HORIZONTAL_PADDING - shortcutSize.x(),
+					(this.size.y() - this.badgeTextDraw.getHeight()) * 0.5f));
+			this.badgeTextDraw.print(shortcutText);
+			this.badgeTextDraw.flush();
+			this.badgeDraw.flush();
+		} else if (!this.shortcutTokens.isEmpty()) {
 			this.badgeTextDraw.setFontSize(BADGE_FONT_SIZE);
 			final Color badgeFg = style.color("badge-text-color", state, fgColor);
 			final Color badgeBg = style.color("badge-background", state, Color.NONE);
