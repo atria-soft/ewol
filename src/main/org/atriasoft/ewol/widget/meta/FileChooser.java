@@ -5,582 +5,322 @@
  */
 package org.atriasoft.ewol.widget.meta;
 
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Icon;
-import org.atriasoft.ewol.widget.ImageDisplay;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.ListFileSystem;
+import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
 import org.atriasoft.ewol.widget.Spacer;
-import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.meta.filechooser.ChooserChoice;
+import org.atriasoft.ewol.widget.meta.filechooser.DirectoryListing;
+import org.atriasoft.ewol.widget.meta.filechooser.FileEntry;
+import org.atriasoft.ewol.widget.meta.filechooser.FileList;
+import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
+import org.atriasoft.ewol.widget.meta.filechooser.FilePreview;
+import org.atriasoft.ewol.widget.meta.filechooser.FileTypeFilter;
+import org.atriasoft.ewol.widget.meta.filechooser.NavigationHistory;
+import org.atriasoft.ewol.widget.meta.filechooser.PathBar;
+import org.atriasoft.ewol.widget.meta.filechooser.PathCompletion;
+import org.atriasoft.ewol.widget.meta.filechooser.PathCrumb;
+import org.atriasoft.ewol.widget.meta.filechooser.Place;
+import org.atriasoft.ewol.widget.meta.filechooser.PlacesList;
+import org.atriasoft.ewol.widget.meta.filechooser.SaveTarget;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * FileChooser is a simple file selector dialog for opening or saving files.
+ * A dialog to choose a file to open, a folder, or the name of a file to save.
  *
- * <p>Example usage:</p>
  * <pre>{@code
- * FileChooser fileChooser = FileChooser.create()
- *     .title("Open file...")
- *     .validateLabel("Open")
- *     .path("/home/user");
- *
- * fileChooser.signalValidate.connectAuto(this, MyClass::onFileSelected);
- * fileChooser.signalCancel.connectAuto(this, MyClass::onFileCanceled);
- *
- * Windows windows = getWindows();
- * if (windows != null) {
- *     windows.popUpWidgetPush(fileChooser);
- * }
+ * FileChooser.open()                                  // or openFolder(), save()
+ *     .title("Open a map")
+ *     .filter("Maps", "*.emap", "*.mapFactory")       // "All files" is added in open mode
+ *     .bookmark("Maps", mapsFolder)
+ *     .onValidate(path -> load(path))
+ *     .show(getWindows());                            // or windows.popUpWidgetPush(chooser)
  * }</pre>
+ *
+ * <p>A sidebar of places (home and its folders, devices, the application's bookmarks, the folders
+ * chosen recently), a path bar (click a folder, or type a path: Ctrl+L, Tab completes), a search
+ * that filters the folder as you type, the list sorted by name, size or date (folders first), an
+ * optional preview, and the type filters. Keyboard: arrows, Enter, Backspace or Alt+Up (parent),
+ * Alt+Left/Right (history), letters (jump to a name), Ctrl+H (hidden files), Ctrl+F (search),
+ * Escape (cancel).</p>
+ *
+ * <p>The legacy form ({@code new FileChooser()}, {@link #create()}) is an open dialog with a name
+ * field: a typed name is taken as is, with the extension of {@link #filterExtension} added
+ * when it has none. {@link #save()} asks before replacing a file.</p>
+ *
+ * <p>Each dialog is made for one use: create a new one each time it is shown.</p>
  */
 public class FileChooser extends Dialog {
 	private static final Logger LOGGER = LoggerFactory.getLogger(FileChooser.class);
 
-	// The icons take the text color of the theme (Icon without fill color).
+	/** What the dialog chooses. */
+	public enum Mode {
+		/** One file (or several with {@link FileChooser#multiSelect}) to open. */
+		OPEN,
+		/** A folder. */
+		OPEN_FOLDER,
+		/** The name of a file to write, in a folder. */
+		SAVE
+	}
 
-	private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "bmp", "gif", "svg");
-	private static final float PREVIEW_SPLIT_RATIO = 0.7f;
+	private static final int RECENT_MAX = 5;
+	// Remembered for the run of the application
+	private static Path lastFolder = null;
+	private static final List<Path> RECENT = new ArrayList<>();
+	private static boolean rememberedShowHidden = false;
+	private static boolean rememberedShowPreview = false;
+	private static SortKey rememberedSortKey = SortKey.NAME;
+	private static boolean rememberedAscending = true;
 
 	// ========================================================================
 	// Signals
 	// ========================================================================
 
+	/** The dialog is closed without a choice. */
 	public final SignalEmpty signalCancel = new SignalEmpty();
+	/** The path chosen (once per path when several files are chosen). */
 	public final Signal<String> signalValidate = new Signal<>();
+	/** The paths chosen, all at once. */
+	public final Signal<List<Path>> signalValidatePaths = new Signal<>();
 
 	// ========================================================================
 	// Properties
 	// ========================================================================
 
-	private String propertyPath = System.getProperty("user.home");
+	private Mode mode = Mode.OPEN;
+	/** The legacy form: an open dialog with a name field. */
+	private boolean nameFieldInOpen = true;
+	private String propertyPath = null;
 	private String propertyFile = "";
-	private String propertyLabelTitle = "FileChooser";
-	private String propertyLabelValidate = "Validate";
+	private String propertyLabelTitle = null;
+	private String propertyLabelValidate = null;
 	private String propertyLabelCancel = "Cancel";
 	private String propertyFilterExtension = null;
-	private boolean propertyDirectoryOnly = false;
+	private final List<FileTypeFilter> filters = new ArrayList<>();
+	private FileTypeFilter currentFilter = FileTypeFilter.ALL;
+	private final List<Place> bookmarks = new ArrayList<>();
+	private final Path home;
+	private Path folder = null;
+	private boolean loaded = false;
+	private final NavigationHistory history = new NavigationHistory();
+	/** What the callbacks given to the fluent API are connected through. */
+	private final List<Object> callbacks = new ArrayList<>();
 
 	// ========================================================================
-	// Internal widgets
+	// Widgets
 	// ========================================================================
 
-	private final Entry entryFolder;
-	private final Entry entryFile;
-	private final Icon iconHome;
-	private final ListFileSystem listFolder;
-	private final ListFileSystem listFiles;
-	private final CheckBox showHiddenCheckBox;
-	private final CheckBox showPreviewCheckBox;
-	private final Button validateButton;
+	private final PlacesList places;
+	private final Button backButton;
+	private final Button forwardButton;
+	private final Button upButton;
+	private final PathBar pathBar;
+	private final Entry pathEntry;
+	private final Entry searchEntry;
+	private final Button newFolderButton;
+	private final Button hiddenButton;
+	private final Button previewButton;
+	private final FileList fileList;
+	private final FilePreview preview;
+	private final Label nameLabel;
+	private final Entry nameEntry;
+	private final Select filterSelect;
+	private final Label errorLabel;
 	private final Button cancelButton;
-	private final Label validateLabelWidget;
-	private final Label cancelLabelWidget;
-	private Sizer fileRow;
-	private SplitPane splitPane;
-	private SplitPane outerSplitPane;
-	private Sizer previewPanel;
-	private ImageDisplay previewImage;
-	private Label previewName;
-	private Label previewSize;
-	private Label previewModified;
-	private Label previewType;
+	private final Button validateButton;
 
 	// ========================================================================
 	// Constructor
 	// ========================================================================
 
 	public FileChooser() {
-		// Dialog handles: overlay, title bar with close button, content box, footer
-		// Default size is 80%x80% which is what we want
-		setPropertyTitle(this.propertyLabelTitle);
+		this.home = Path.of(System.getProperty("user.home")).toAbsolutePath().normalize();
 
-		// Create file browser widgets
-		this.entryFolder = Entry.create();
-		this.entryFolder.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.entryFolder.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.places = new PlacesList();
+		this.places.setPropertyExpand(Vector2b.FALSE_TRUE);
+		this.places.setPropertyFill(Vector2b.TRUE);
+		this.places.setPropertyMinSize(new Dimension2f(new Vector2f(196, 120), Distance.PIXEL));
+		this.places.setPropertyMaxSize(new Dimension2f(new Vector2f(196, 100000), Distance.PIXEL));
+		this.places.signalSelect.connectAuto(this, FileChooser::onPlace);
 
-		this.entryFile = Entry.create();
-		this.entryFile.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.entryFile.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.backButton = tool("arrow-back", this::goBack);
+		this.forwardButton = tool("arrow-forward", this::goForward);
+		this.upButton = tool("arrow-upward", this::goUp);
+		this.pathBar = new PathBar();
+		this.pathBar.setPropertyExpand(Vector2b.TRUE_FALSE);
+		this.pathBar.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.pathBar.signalNavigate.connectAuto(this, FileChooser::onCrumb);
+		this.pathBar.signalEdit.connectAuto(this, FileChooser::startPathEdit);
+		this.pathEntry = Entry.create().placeholder("Type a path");
+		this.pathEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
+		this.pathEntry.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.pathEntry.setPropertyHide(true);
+		this.pathEntry.signalEnter.connectAuto(this, FileChooser::onPathEnter);
+		this.searchEntry = Entry.create().placeholder("Search this folder");
+		this.searchEntry.setPropertyMinSize(new Dimension2f(new Vector2f(190, 10), Distance.PIXEL));
+		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
+		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
+		this.newFolderButton = tool("folder-new", this::askNewFolder);
+		this.hiddenButton = tool("eye", this::toggleHidden);
+		this.previewButton = tool("view-sidebar", this::togglePreview);
+		final Sizer topBar = Sizer.horizontal(this.backButton, this.forwardButton, this.upButton, gap(6), this.pathBar,
+				this.pathEntry, gap(6), this.searchEntry, gap(2), this.newFolderButton, this.hiddenButton,
+				this.previewButton).gap(2);
+		topBar.setPropertyExpand(Vector2b.TRUE_FALSE);
+		topBar.setPropertyFill(Vector2b.TRUE_FALSE);
 
-		this.iconHome = Icon.create("home");
-		this.iconHome.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		this.iconHome.setPropertyExpand(Vector2b.FALSE);
+		this.fileList = new FileList();
+		this.fileList.setPropertyExpand(Vector2b.TRUE);
+		this.fileList.setPropertyFill(Vector2b.TRUE);
+		this.fileList.signalSelect.connectAuto(this, FileChooser::onSelect);
+		this.fileList.signalActivate.connectAuto(this, FileChooser::onActivate);
+		this.fileList.signalParent.connectAuto(this, FileChooser::goUp);
+		this.fileList.getModel().setSort(rememberedSortKey, rememberedAscending);
+		this.fileList.setShowHidden(rememberedShowHidden);
+		this.hiddenButton.setPropertyChecked(rememberedShowHidden);
+		this.preview = new FilePreview(this.fileList);
+		this.preview.setPropertyHide(!rememberedShowPreview);
+		this.previewButton.setPropertyChecked(rememberedShowPreview);
+		final Sizer body = Sizer.horizontal(this.fileList, this.preview).gap(12);
+		body.setPropertyExpand(Vector2b.TRUE);
+		body.setPropertyFill(Vector2b.TRUE);
 
-		this.listFolder = ListFileSystem.create()
-				.showFiles(false)
-				.showFolders(true)
-				.showHidden(false);
-		this.listFolder.setPropertyExpand(Vector2b.TRUE);
-		this.listFolder.setPropertyFill(Vector2b.TRUE);
+		final Sizer main = Sizer.vertical(topBar, body).gap(10);
+		main.setPropertyExpand(Vector2b.TRUE);
+		main.setPropertyFill(Vector2b.TRUE);
+		final Sizer content = Sizer.horizontal(this.places, main).gap(14);
+		content.setPropertyExpand(Vector2b.TRUE);
+		content.setPropertyFill(Vector2b.TRUE);
+		setContentWidget(content);
 
-		this.listFiles = ListFileSystem.create()
-				.showFiles(true)
-				.showFolders(false)
-				.showHidden(false);
-		this.listFiles.setPropertyExpand(Vector2b.TRUE);
-		this.listFiles.setPropertyFill(Vector2b.TRUE);
-
-		this.showHiddenCheckBox = CheckBox.create("Show Hidden Files");
-		this.showPreviewCheckBox = CheckBox.create("Show Preview");
-
-		this.previewImage = ImageDisplay.create();
-		this.previewImage.setPropertyExpand(Vector2b.TRUE);
-		this.previewImage.setPropertyFill(Vector2b.TRUE);
-		this.previewImage.setPropertyKeepRatio(true);
-		this.previewImage.setPropertySmooth(true);
-
-		this.previewName = new Label("");
-		this.previewSize = new Label("");
-		this.previewModified = new Label("");
-		this.previewType = new Label("");
-
-		this.validateLabelWidget = new Label(this.propertyLabelValidate);
-		this.cancelLabelWidget = new Label(this.propertyLabelCancel);
-
-		this.validateButton = new Button();
-		this.validateButton.setSubWidget(buildButtonContent("open-in-app", this.validateLabelWidget));
-
-		this.cancelButton = new Button();
-		this.cancelButton.setSubWidget(buildButtonContent("cancel", this.cancelLabelWidget));
-
-		// Connect signals
-		this.showHiddenCheckBox.signalValue.connectAuto(this, FileChooser::onCallbackHidenFileChangeChangeValue);
-		this.showPreviewCheckBox.signalValue.connectAuto(this, FileChooser::onCallbackShowPreviewChangeValue);
-		this.validateButton.signalClick.connectAuto(this, FileChooser::onCallbackListValidate);
-		this.cancelButton.signalClick.connectAuto(this, FileChooser::onCallbackButtonCancelPressed);
-		this.listFolder.signalFolderValidate.connectAuto(this, FileChooser::onCallbackListFolderSelectChange);
-		this.listFiles.signalFileSelect.connectAuto(this, FileChooser::onCallbackListFileSelectChange);
-		this.listFiles.signalFileValidate.connectAuto(this, FileChooser::onCallbackListFileValidate);
-		this.entryFile.signalModify.connectAuto(this, FileChooser::onCallbackEntryFileChangeValue);
-		this.entryFile.signalEnter.connectAuto(this, FileChooser::onCallbackEntryFileChangeValidate);
-		this.entryFolder.signalModify.connectAuto(this, FileChooser::onCallbackEntryFolderChangeValue);
-		this.iconHome.signalPressed.connectAuto(this, FileChooser::onCallbackHomePressed);
-
-		// Set content and footer via Dialog API
-		setContentWidget(buildFileChooserContent());
-
-		addFooterWidget(this.showHiddenCheckBox);
-		addFooterWidget(createHorizontalSpacer(15));
-		addFooterWidget(this.showPreviewCheckBox);
-		final Spacer expandSpacer = new Spacer();
-		expandSpacer.setPropertyExpand(Vector2b.TRUE_FALSE);
-		addFooterWidget(expandSpacer);
-		addFooterWidget(this.validateButton);
-		addFooterWidget(createHorizontalSpacer(10));
+		// Footer: [Name: ______] [type] ........ [Cancel] [Open]
+		this.nameLabel = new Label("Name");
+		this.nameEntry = Entry.create().placeholder("File name");
+		this.nameEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
+		this.nameEntry.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.nameEntry.setPropertyMinSize(new Dimension2f(new Vector2f(300, 10), Distance.PIXEL));
+		this.nameEntry.signalModify.connectAuto(this, FileChooser::onNameChange);
+		this.nameEntry.signalEnter.connectAuto(this, FileChooser::onNameEnter);
+		this.filterSelect = Select.create();
+		this.filterSelect.signalSelectionChanged.connectAuto(this, FileChooser::onFilterChange);
+		this.errorLabel = new Label("");
+		this.errorLabel.setPropertyStyle("FileChooser.error");
+		this.errorLabel.setPropertyHide(true);
+		this.cancelButton = Button.create(this.propertyLabelCancel, this::handleClose);
+		this.validateButton = Button.primary("Open", this::validate);
+		this.validateButton.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		for (final Widget fixed : List.of(this.cancelButton, this.validateButton, this.filterSelect, this.nameLabel)) {
+			fixed.setPropertyExpand(Vector2b.FALSE);
+			fixed.setPropertyFill(Vector2b.FALSE);
+		}
+		this.searchEntry.setPropertyExpand(Vector2b.FALSE);
+		addFooterWidget(this.nameLabel);
+		addFooterWidget(this.nameEntry);
+		addFooterWidget(this.filterSelect);
+		addFooterWidget(this.errorLabel);
+		addFooterWidget(Spacer.flex());
 		addFooterWidget(this.cancelButton);
+		addFooterWidget(this.validateButton);
+		applyMode();
+	}
 
-		// Initialize folder view
-		updateCurrentFolder();
+	/**
+	 * @param button a button of a footer
+	 * @return the button, at its own size
+	 */
+	private static Button fixed(final Button button) {
+		button.setPropertyExpand(Vector2b.FALSE);
+		button.setPropertyFill(Vector2b.FALSE);
+		button.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		return button;
+	}
+
+	private static Spacer gap(final float width) {
+		return Spacer.create().minSizePixelX(width);
+	}
+
+	private Button tool(final String icon, final Runnable action) {
+		final Icon image = Icon.create(icon);
+		image.setPropertyIconSize(new Dimension2f(new Vector2f(20, 20), Distance.PIXEL));
+		final Button out = Button.create();
+		out.setSubWidget(image);
+		out.setPropertyStyle("FileChooser.tool");
+		out.setPropertyExpand(Vector2b.FALSE);
+		out.setPropertyFill(Vector2b.FALSE);
+		return out.onClick(action);
 	}
 
 	// ========================================================================
-	// Close behavior
+	// Factories and fluent API
 	// ========================================================================
 
-	@Override
-	protected void handleClose() {
-		this.signalCancel.emit();
-		super.handleClose();
-	}
-
-	// ========================================================================
-	// Layout construction
-	// ========================================================================
-
-	private Sizer buildFileChooserContent() {
-		final Sizer contentSizer = new Sizer(DisplayMode.VERTICAL);
-		contentSizer.setPropertyExpand(Vector2b.TRUE);
-		contentSizer.setPropertyFill(Vector2b.TRUE);
-
-		// Folder path entry row
-		contentSizer.subWidgetAdd(buildFolderRow());
-
-		// Spacer
-		contentSizer.subWidgetAdd(createVerticalSpacer(5));
-
-		// File name entry row
-		this.fileRow = buildFileRow();
-		contentSizer.subWidgetAdd(this.fileRow);
-
-		// Spacer
-		contentSizer.subWidgetAdd(createVerticalSpacer(10));
-
-		// Split pane: folders | files
-		this.splitPane = SplitPane.horizontal()
-				.splitPosition(0.25f)
-				.minSizes(100.0f, 150.0f);
-		this.splitPane.setPropertyExpand(Vector2b.TRUE);
-		this.splitPane.setPropertyFill(Vector2b.TRUE);
-		this.splitPane.first(this.listFolder);
-		this.splitPane.second(this.listFiles);
-
-		// Preview panel on the right side, hidden by default
-		this.previewPanel = buildPreviewPanel();
-		this.previewPanel.setPropertyHide(true);
-
-		// Outer split: [folders | files] | preview
-		this.outerSplitPane = SplitPane.horizontal()
-				.splitPosition(1.0f)
-				.minSizes(200.0f, 0.0f);
-		this.outerSplitPane.setPropertyExpand(Vector2b.TRUE);
-		this.outerSplitPane.setPropertyFill(Vector2b.TRUE);
-		this.outerSplitPane.first(this.splitPane);
-		this.outerSplitPane.second(this.previewPanel);
-		contentSizer.subWidgetAdd(this.outerSplitPane);
-
-		return contentSizer;
-	}
-
-	private Sizer buildPreviewPanel() {
-		final Sizer panel = new Sizer(DisplayMode.VERTICAL);
-		panel.setPropertyExpand(Vector2b.TRUE);
-		panel.setPropertyFill(Vector2b.TRUE);
-
-		panel.subWidgetAdd(this.previewImage);
-		panel.subWidgetAdd(createVerticalSpacer(5));
-		panel.subWidgetAdd(this.previewName);
-		panel.subWidgetAdd(this.previewType);
-		panel.subWidgetAdd(this.previewSize);
-		panel.subWidgetAdd(this.previewModified);
-
-		return panel;
-	}
-
-	private Sizer buildFolderRow() {
-		final Sizer row = new Sizer(DisplayMode.HORIZONTAL);
-		row.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row.setPropertyFill(Vector2b.TRUE_FALSE);
-
-		final Icon folderIcon = Icon.create("folder");
-		folderIcon.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		folderIcon.setPropertyExpand(Vector2b.FALSE);
-		row.subWidgetAdd(folderIcon);
-
-		row.subWidgetAdd(createHorizontalSpacer(5));
-		row.subWidgetAdd(this.entryFolder);
-		row.subWidgetAdd(createHorizontalSpacer(5));
-		row.subWidgetAdd(this.iconHome);
-
-		return row;
-	}
-
-	private Sizer buildFileRow() {
-		final Sizer row = new Sizer(DisplayMode.HORIZONTAL);
-		row.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row.setPropertyFill(Vector2b.TRUE_FALSE);
-
-		final Icon fileIcon = Icon.create("file");
-		fileIcon.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		fileIcon.setPropertyExpand(Vector2b.FALSE);
-		row.subWidgetAdd(fileIcon);
-
-		row.subWidgetAdd(createHorizontalSpacer(5));
-		row.subWidgetAdd(this.entryFile);
-
-		return row;
-	}
-
-	private Sizer buildButtonContent(final String iconName, final Label label) {
-		final Sizer sizer = new Sizer(DisplayMode.HORIZONTAL);
-
-		final Icon icon = Icon.create(iconName);
-		icon.setPropertyIconSize(new Dimension2f(new Vector2f(24, 24), Distance.PIXEL));
-		sizer.subWidgetAdd(icon);
-
-		sizer.subWidgetAdd(createHorizontalSpacer(5));
-		sizer.subWidgetAdd(label);
-
-		return sizer;
-	}
-
-	// ========================================================================
-	// Static callbacks
-	// ========================================================================
-
-	static void onCallbackButtonCancelPressed(final FileChooser self) {
-		self.signalCancel.emit();
-		self.autoDestroy();
-	}
-
-	protected static void onCallbackEntryFileChangeValidate(final FileChooser self, final String value) {
-		onCallbackListFileValidate(self, value);
-	}
-
-	protected static void onCallbackEntryFileChangeValue(final FileChooser self, final String value) {
-		self.propertyFile = value;
-		self.listFiles.setPropertyFile(new File(self.propertyFile));
-	}
-
-	protected static void onCallbackEntryFolderChangeValue(final FileChooser self, final String value) {
-		final File folder = new File(value);
-		if (folder.exists() && folder.isDirectory()) {
-			self.propertyPath = value;
-			self.propertyFile = "";
-			self.updateCurrentFolder();
-		}
-	}
-
-	protected static void onCallbackHidenFileChangeChangeValue(final FileChooser self, final Boolean value) {
-		self.listFiles.setPropertyShowHidden(value);
-		self.listFolder.setPropertyShowHidden(value);
-	}
-
-	protected static void onCallbackHomePressed(final FileChooser self) {
-		final String tmpUserFolder = System.getProperty("user.home");
-		LOGGER.debug("new PATH: '{}'", tmpUserFolder);
-		self.propertyPath = tmpUserFolder;
-		self.propertyFile = "";
-		self.updateCurrentFolder();
-	}
-
-	protected static void onCallbackListFileSelectChange(final FileChooser self, final String value) {
-		self.setPropertyFile(value);
-		self.updatePreview(value);
-	}
-
-	protected static void onCallbackShowPreviewChangeValue(final FileChooser self, final Boolean value) {
-		self.previewPanel.setPropertyHide(!value);
-		self.outerSplitPane.splitPosition(value ? PREVIEW_SPLIT_RATIO : 1.0f);
-		if (value && !self.propertyFile.isEmpty()) {
-			self.updatePreview(self.propertyFile);
-		}
-	}
-
-	protected static void onCallbackListFileValidate(final FileChooser self, final String value) {
-		self.setPropertyFile(value);
-		LOGGER.trace("Generate a file opening: '{}'", self.propertyFile);
-		self.signalValidate.emit(value);
-		self.autoDestroy();
-	}
-
-	protected static void onCallbackListFolderSelectChange(final FileChooser self, final String value) {
-		LOGGER.debug("Path change: '{}' ==> '{}'", self.propertyPath, value);
-		self.propertyPath = value;
-		self.propertyFile = "";
-		self.updateCurrentFolder();
-	}
-
-	protected static void onCallbackListValidate(final FileChooser self) {
-		if (self.propertyDirectoryOnly) {
-			LOGGER.debug("Generate folder selection: '{}'", self.propertyPath);
-			self.signalValidate.emit(self.propertyPath);
-			self.autoDestroy();
-			return;
-		}
-		// Read directly from the Entry at validate time. Relying on propertyFile
-		// alone misses edits that haven't fired signalModify yet (e.g. when the
-		// user types and clicks Save without losing focus first).
-		final String entryValue = self.entryFile.getPropertyValue();
-		final String fileName0 = (entryValue != null && !entryValue.isEmpty())
-				? entryValue : self.propertyFile;
-		if (fileName0 == null || fileName0.isEmpty()) {
-			LOGGER.warn("Validate with empty file name");
-			return;
-		}
-		String fileName = fileName0;
-		if (self.propertyFilterExtension != null && !fileName.endsWith(self.propertyFilterExtension)) {
-			fileName = fileName + self.propertyFilterExtension;
-		}
-		final String fullPath = self.propertyPath + (self.propertyPath.endsWith("/") ? "" : "/") + fileName;
-		LOGGER.debug("Generate file opening: '{}'", fullPath);
-		self.signalValidate.emit(fullPath);
-		self.autoDestroy();
-	}
-
-	// ========================================================================
-	// Property accessors
-	// ========================================================================
-
-	public String getPropertyFile() {
-		return this.propertyFile;
-	}
-
-	public String getPropertyLabelCancel() {
-		return this.propertyLabelCancel;
-	}
-
-	public String getPropertyLabelTitle() {
-		return this.propertyLabelTitle;
-	}
-
-	public String getPropertyLabelValidate() {
-		return this.propertyLabelValidate;
-	}
-
-	public String getPropertyPath() {
-		return this.propertyPath;
-	}
-
-	public void setPropertyFile(final String propertyFile) {
-		if (this.propertyFile.equals(propertyFile)) {
-			return;
-		}
-		this.propertyFile = propertyFile;
-		this.entryFile.setPropertyValue(this.propertyFile);
-	}
-
-	public void setPropertyLabelCancel(final String propertyLabelCancel) {
-		if (this.propertyLabelCancel.equals(propertyLabelCancel)) {
-			return;
-		}
-		this.propertyLabelCancel = propertyLabelCancel;
-		this.cancelLabelWidget.setPropertyValue(this.propertyLabelCancel);
-	}
-
-	public void setPropertyLabelTitle(final String propertyLabelTitle) {
-		if (this.propertyLabelTitle.equals(propertyLabelTitle)) {
-			return;
-		}
-		this.propertyLabelTitle = propertyLabelTitle;
-		setPropertyTitle(this.propertyLabelTitle);
-	}
-
-	public void setPropertyLabelValidate(final String propertyLabelValidate) {
-		if (this.propertyLabelValidate.equals(propertyLabelValidate)) {
-			return;
-		}
-		this.propertyLabelValidate = propertyLabelValidate;
-		this.validateLabelWidget.setPropertyValue(this.propertyLabelValidate);
-	}
-
-	public void setPropertyPath(final String propertyPath) {
-		if (this.propertyPath.equals(propertyPath)) {
-			return;
-		}
-		this.propertyPath = propertyPath;
-		updateCurrentFolder();
-	}
-
-	public String getPropertyFilterExtension() {
-		return this.propertyFilterExtension;
-	}
-
-	public void setPropertyFilterExtension(final String extension) {
-		this.propertyFilterExtension = extension;
-		if (extension != null && !extension.isEmpty()) {
-			this.listFiles.setPropertyFilter(".*\\" + extension);
-		} else {
-			this.listFiles.setPropertyFilter("^.*$");
-		}
-	}
-
-	@Override
-	public void onGetFocus() {
-		this.entryFolder.keepFocus();
-	}
-
-	private void updateCurrentFolder() {
-		this.listFiles.setPropertyPath(this.propertyPath);
-		this.listFolder.setPropertyPath(this.propertyPath);
-		this.entryFolder.setPropertyValue(this.propertyPath);
-		markToRedraw();
-	}
-
-	private void updatePreview(final String fileValue) {
-		if (this.previewPanel == null || this.previewPanel.getPropertyHide()) {
-			return;
-		}
-		if (fileValue == null || fileValue.isEmpty()) {
-			clearPreview();
-			return;
-		}
-		File file = new File(fileValue);
-		if (!file.isAbsolute()) {
-			final String separator = this.propertyPath.endsWith("/") ? "" : "/";
-			file = new File(this.propertyPath + separator + fileValue);
-		}
-		if (!file.exists() || file.isDirectory()) {
-			clearPreview();
-			return;
-		}
-		final String name = file.getName();
-		final String extension = extractExtension(name);
-
-		this.previewName.setPropertyValue("<b>" + escapeMarkup(name) + "</b>");
-		this.previewType.setPropertyValue(extension.isEmpty() ? "Type: -" : "Type: " + extension);
-		this.previewSize.setPropertyValue("Size: " + formatSize(file.length()));
-		this.previewModified.setPropertyValue("Modified: " + formatModified(file.toPath()));
-
-		if (IMAGE_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT))) {
-			this.previewImage.setPropertyHide(false);
-			this.previewImage.setPropertySource(new Uri("FILE", file.getAbsolutePath()));
-		} else {
-			this.previewImage.setPropertyHide(true);
-		}
-	}
-
-	private void clearPreview() {
-		this.previewImage.setPropertyHide(true);
-		this.previewName.setPropertyValue("");
-		this.previewType.setPropertyValue("");
-		this.previewSize.setPropertyValue("");
-		this.previewModified.setPropertyValue("");
-	}
-
-	private static String extractExtension(final String name) {
-		final int dot = name.lastIndexOf('.');
-		if (dot <= 0 || dot == name.length() - 1) {
-			return "";
-		}
-		return name.substring(dot + 1);
-	}
-
-	private static String formatSize(final long bytes) {
-		if (bytes < 1024L) {
-			return bytes + " B";
-		}
-		if (bytes < 1024L * 1024L) {
-			return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
-		}
-		if (bytes < 1024L * 1024L * 1024L) {
-			return String.format(Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0));
-		}
-		return String.format(Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
-	}
-
-	private static String formatModified(final Path path) {
-		try {
-			final FileTime time = Files.getLastModifiedTime(path);
-			final SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT);
-			return fmt.format(new Date(time.toMillis()));
-		} catch (final Exception e) {
-			return "-";
-		}
-	}
-
-	private static String escapeMarkup(final String text) {
-		return text.replace("<", "&lt;").replace(">", "&gt;");
-	}
-
-	// ========================================================================
-	// Factory methods and Fluent API
-	// ========================================================================
-
+	/**
+	 * The legacy dialog: open a file, with a name field ({@link #open()} has none).
+	 * @return a new dialog
+	 */
 	public static FileChooser create() {
 		return new FileChooser();
+	}
+
+	/**
+	 * @return a new dialog to open a file
+	 */
+	public static FileChooser open() {
+		final FileChooser out = new FileChooser();
+		out.nameFieldInOpen = false;
+		out.applyMode();
+		return out;
+	}
+
+	/**
+	 * @return a new dialog to choose a folder
+	 */
+	public static FileChooser openFolder() {
+		return new FileChooser().mode(Mode.OPEN_FOLDER);
+	}
+
+	/**
+	 * @return a new dialog to choose where to save a file (it asks before replacing one)
+	 */
+	public static FileChooser save() {
+		return new FileChooser().mode(Mode.SAVE);
+	}
+
+	public FileChooser mode(final Mode newMode) {
+		this.mode = newMode == null ? Mode.OPEN : newMode;
+		applyMode();
+		return this;
+	}
+
+	public Mode getMode() {
+		return this.mode;
 	}
 
 	public FileChooser title(final String title) {
@@ -598,34 +338,85 @@ public class FileChooser extends Dialog {
 		return this;
 	}
 
+	/**
+	 * @param path the folder shown first (by default the last one chosen during this run, else
+	 *             the home folder)
+	 * @return this
+	 */
 	public FileChooser path(final String path) {
 		setPropertyPath(path);
 		return this;
 	}
 
+	/**
+	 * @param path the folder shown first
+	 * @return this
+	 */
+	public FileChooser path(final Path path) {
+		setPropertyPath(path == null ? null : path.toString());
+		return this;
+	}
+
+	/**
+	 * @param file the name proposed (save), or the file selected first
+	 * @return this
+	 */
 	public FileChooser file(final String file) {
 		setPropertyFile(file);
 		return this;
 	}
 
+	/**
+	 * Show only one extension (legacy form of {@link #filter}).
+	 * @param extension the extension (".png")
+	 * @return this
+	 */
 	public FileChooser filterExtension(final String extension) {
 		setPropertyFilterExtension(extension);
 		return this;
 	}
 
-	public boolean isPropertyDirectoryOnly() {
-		return this.propertyDirectoryOnly;
+	/**
+	 * Add a type of file to the type list (the first one added is chosen).
+	 * @param name     what the user reads ("Images")
+	 * @param patterns the names it accepts ("*.png", "*.jpg"), case ignored
+	 * @return this
+	 */
+	public FileChooser filter(final String name, final String... patterns) {
+		return filter(FileTypeFilter.of(name, patterns));
 	}
 
-	public void setPropertyDirectoryOnly(final boolean directoryOnly) {
-		this.propertyDirectoryOnly = directoryOnly;
-		if (this.fileRow != null) {
-			this.fileRow.setPropertyHide(directoryOnly);
+	public FileChooser filter(final FileTypeFilter filter) {
+		if (filter != null && !this.filters.contains(filter)) {
+			this.filters.add(filter);
+			applyFilters();
 		}
-		if (this.splitPane != null && directoryOnly) {
-			// Give all space to folder list when in directory-only mode
-			this.splitPane.splitPosition(1.0f);
+		return this;
+	}
+
+	/**
+	 * Add a folder of the application to the sidebar.
+	 * @param name   its label
+	 * @param folder the folder
+	 * @return this
+	 */
+	public FileChooser bookmark(final String name, final Path folder) {
+		if (folder != null) {
+			this.bookmarks.add(new Place(name, "bookmark", folder.toAbsolutePath().normalize(), Place.Section.BOOKMARKS));
+			if (this.loaded) {
+				refreshPlaces();
+			}
 		}
+		return this;
+	}
+
+	/**
+	 * @param multiSelect allow choosing several files (Ctrl+click, Shift+click, Ctrl+A)
+	 * @return this
+	 */
+	public FileChooser multiSelect(final boolean multiSelect) {
+		this.fileList.setMultiSelect(multiSelect);
+		return this;
 	}
 
 	public FileChooser directoryOnly(final boolean directoryOnly) {
@@ -633,11 +424,812 @@ public class FileChooser extends Dialog {
 		return this;
 	}
 
-	public String getFullPath() {
-		if (this.propertyFile.isEmpty()) {
-			return this.propertyPath;
+	/**
+	 * @param showHidden show the hidden files
+	 * @return this
+	 */
+	public FileChooser showHidden(final boolean showHidden) {
+		setShowHidden(showHidden);
+		return this;
+	}
+
+	/**
+	 * @param showPreview show the preview pane
+	 * @return this
+	 */
+	public FileChooser showPreview(final boolean showPreview) {
+		setShowPreview(showPreview);
+		return this;
+	}
+
+	/**
+	 * @param callback called with the path chosen (once per path)
+	 * @return this
+	 */
+	public FileChooser onValidate(final Consumer<Path> callback) {
+		if (callback != null) {
+			this.callbacks.add(this.signalValidatePaths.connect(paths -> paths.forEach(callback)));
 		}
-		final String separator = this.propertyPath.endsWith("/") ? "" : "/";
-		return this.propertyPath + separator + this.propertyFile;
+		return this;
+	}
+
+	/**
+	 * @param callback called once with all the paths chosen
+	 * @return this
+	 */
+	public FileChooser onValidateAll(final Consumer<List<Path>> callback) {
+		if (callback != null) {
+			this.callbacks.add(this.signalValidatePaths.connect(callback));
+		}
+		return this;
+	}
+
+	/**
+	 * @param callback called when the dialog is closed without a choice
+	 * @return this
+	 */
+	public FileChooser onCancel(final Runnable callback) {
+		if (callback != null) {
+			this.callbacks.add(this.signalCancel.connect(callback));
+		}
+		return this;
+	}
+
+	/**
+	 * Show the dialog over a window.
+	 * @param windows the window
+	 * @return this
+	 */
+	public FileChooser show(final Windows windows) {
+		if (windows != null) {
+			windows.popUpWidgetPush(this);
+		}
+		return this;
+	}
+
+	// ========================================================================
+	// Legacy properties
+	// ========================================================================
+
+	public String getPropertyFile() {
+		return this.propertyFile;
+	}
+
+	public void setPropertyFile(final String file) {
+		final String value = file == null ? "" : file;
+		this.propertyFile = value;
+		if (!value.equals(this.nameEntry.getPropertyValue())) {
+			this.nameEntry.setPropertyValue(value);
+		}
+		if (this.loaded && this.mode == Mode.OPEN && !value.isEmpty()) {
+			this.fileList.select(this.folder.resolve(value));
+		}
+	}
+
+	public String getPropertyLabelCancel() {
+		return this.propertyLabelCancel;
+	}
+
+	public void setPropertyLabelCancel(final String label) {
+		this.propertyLabelCancel = label == null ? "Cancel" : label;
+		this.cancelButton.label(this.propertyLabelCancel);
+	}
+
+	public String getPropertyLabelTitle() {
+		return this.propertyLabelTitle == null ? defaultTitle() : this.propertyLabelTitle;
+	}
+
+	public void setPropertyLabelTitle(final String title) {
+		this.propertyLabelTitle = title;
+		setPropertyTitle(getPropertyLabelTitle());
+	}
+
+	public String getPropertyLabelValidate() {
+		return this.propertyLabelValidate == null ? defaultValidateLabel() : this.propertyLabelValidate;
+	}
+
+	public void setPropertyLabelValidate(final String label) {
+		this.propertyLabelValidate = label;
+		this.validateButton.label(getPropertyLabelValidate());
+	}
+
+	/**
+	 * @return the folder shown (or the one to show first, before the dialog is shown)
+	 */
+	public String getPropertyPath() {
+		if (this.folder != null) {
+			return this.folder.toString();
+		}
+		return this.propertyPath == null ? startFolder().toString() : this.propertyPath;
+	}
+
+	public void setPropertyPath(final String path) {
+		this.propertyPath = path;
+		if (this.loaded && path != null) {
+			navigate(Path.of(path), true, null);
+		}
+	}
+
+	public String getPropertyFilterExtension() {
+		return this.propertyFilterExtension;
+	}
+
+	public void setPropertyFilterExtension(final String extension) {
+		this.propertyFilterExtension = extension;
+		this.filters.clear();
+		final FileTypeFilter filter = FileTypeFilter.forExtension(extension);
+		if (!filter.acceptsAll()) {
+			this.filters.add(filter);
+		}
+		applyFilters();
+	}
+
+	public boolean isPropertyDirectoryOnly() {
+		return this.mode == Mode.OPEN_FOLDER;
+	}
+
+	public void setPropertyDirectoryOnly(final boolean directoryOnly) {
+		if (directoryOnly) {
+			mode(Mode.OPEN_FOLDER);
+		} else if (this.mode == Mode.OPEN_FOLDER) {
+			mode(Mode.OPEN);
+		}
+	}
+
+	public boolean isShowHidden() {
+		return this.fileList.getModel().isShowHidden();
+	}
+
+	public void setShowHidden(final boolean show) {
+		rememberedShowHidden = show;
+		this.fileList.setShowHidden(show);
+		this.hiddenButton.setPropertyChecked(show);
+		updatePreview();
+	}
+
+	public boolean isShowPreview() {
+		return !this.preview.getPropertyHide();
+	}
+
+	public void setShowPreview(final boolean show) {
+		rememberedShowPreview = show;
+		this.preview.setPropertyHide(!show);
+		this.previewButton.setPropertyChecked(show);
+		updatePreview();
+	}
+
+	/**
+	 * @return the folder shown, and the name chosen in it when there is one
+	 */
+	public String getFullPath() {
+		final String base = getPropertyPath();
+		if (this.propertyFile.isEmpty()) {
+			return base;
+		}
+		final String separator = base.endsWith("/") ? "" : "/";
+		return base + separator + this.propertyFile;
+	}
+
+	// ========================================================================
+	// Mode
+	// ========================================================================
+
+	private String defaultTitle() {
+		return switch (this.mode) {
+			case OPEN -> "Open File";
+			case OPEN_FOLDER -> "Select Folder";
+			case SAVE -> "Save File";
+		};
+	}
+
+	private String defaultValidateLabel() {
+		return switch (this.mode) {
+			case OPEN -> "Open";
+			case OPEN_FOLDER -> "Select";
+			case SAVE -> "Save";
+		};
+	}
+
+	private boolean hasNameField() {
+		return this.mode == Mode.SAVE || this.mode == Mode.OPEN && this.nameFieldInOpen;
+	}
+
+	private void applyMode() {
+		setPropertyTitle(getPropertyLabelTitle());
+		this.validateButton.label(getPropertyLabelValidate());
+		final boolean nameField = hasNameField();
+		this.nameLabel.setPropertyHide(!nameField);
+		this.nameEntry.setPropertyHide(!nameField);
+		this.newFolderButton.setPropertyHide(this.mode == Mode.OPEN);
+		this.fileList.setFoldersOnly(this.mode == Mode.OPEN_FOLDER);
+		applyFilters();
+		updateValidate();
+	}
+
+	private void applyFilters() {
+		final List<FileTypeFilter> shown = shownFilters();
+		final List<String> labels = new ArrayList<>();
+		for (final FileTypeFilter filter : shown) {
+			labels.add(filter.label());
+		}
+		this.filterSelect.setItems(labels);
+		this.filterSelect.setPropertySelectedIndex(0);
+		this.currentFilter = shown.get(0);
+		this.filterSelect.setPropertyHide(this.mode == Mode.OPEN_FOLDER || this.filters.isEmpty());
+		this.fileList.setFilter(this.currentFilter);
+	}
+
+	/**
+	 * @return the types of the list: those given, then "All files" to open (it is not a type to
+	 *         save as); "All files" alone when none is given
+	 */
+	private List<FileTypeFilter> shownFilters() {
+		final List<FileTypeFilter> shown = new ArrayList<>(this.filters);
+		if (this.mode == Mode.OPEN && !shown.isEmpty() && !shown.contains(FileTypeFilter.ALL)) {
+			shown.add(FileTypeFilter.ALL);
+		}
+		if (shown.isEmpty()) {
+			shown.add(FileTypeFilter.ALL);
+		}
+		return shown;
+	}
+
+	// ========================================================================
+	// Navigation
+	// ========================================================================
+
+	private Path startFolder() {
+		if (this.propertyPath != null) {
+			try {
+				return Path.of(this.propertyPath).toAbsolutePath().normalize();
+			} catch (final InvalidPathException ex) {
+				LOGGER.warn("Not a path: '{}'", this.propertyPath);
+			}
+		}
+		if (lastFolder != null && Files.isDirectory(lastFolder)) {
+			return lastFolder;
+		}
+		return this.home;
+	}
+
+	/** Read the first folder when the dialog is shown (not when it is configured). */
+	private void ensureLoaded() {
+		if (this.loaded) {
+			return;
+		}
+		this.loaded = true;
+		refreshPlaces();
+		Path start = startFolder();
+		String select = null;
+		if (Files.isRegularFile(start)) {
+			select = start.getFileName().toString();
+			start = start.getParent();
+		}
+		final Path selected = select == null ? null : start.resolve(select);
+		navigate(start, true, selected);
+		if (!this.propertyFile.isEmpty()) {
+			setPropertyFile(this.propertyFile);
+			if (this.mode == Mode.SAVE) {
+				selectBaseName();
+			}
+		}
+	}
+
+	private void refreshPlaces() {
+		final List<Place> all = new ArrayList<>(Place.standard(this.home));
+		all.addAll(Place.devices(System.getProperty("user.name")));
+		all.addAll(this.bookmarks);
+		for (final Path recent : RECENT) {
+			boolean known = false;
+			for (final Place place : all) {
+				known |= place.path().equals(recent);
+			}
+			if (!known) {
+				final Path name = recent.getFileName();
+				all.add(new Place(name == null ? recent.toString() : name.toString(), "history", recent,
+						Place.Section.RECENT));
+			}
+		}
+		this.places.setPlaces(all);
+	}
+
+	/**
+	 * Show a folder.
+	 * @param target the folder
+	 * @param record add it to the history (not when going back or forward)
+	 * @param select the entry to select in it, null for none
+	 */
+	private void navigate(final Path target, final boolean record, final Path select) {
+		final Path normalized = target.toAbsolutePath().normalize();
+		final DirectoryListing listing = DirectoryListing.read(normalized);
+		this.folder = normalized;
+		if (record) {
+			this.history.visit(normalized);
+		}
+		endPathEdit(false);
+		if (!this.searchEntry.getPropertyValue().isEmpty()) {
+			this.searchEntry.setPropertyValue("");
+			this.fileList.getModel().setQuery("");
+		}
+		this.fileList.setListing(listing);
+		this.pathBar.setCrumbs(PathCrumb.split(normalized, this.home));
+		this.places.setCurrent(normalized);
+		this.backButton.setPropertyDisabled(!this.history.canGoBack());
+		this.forwardButton.setPropertyDisabled(!this.history.canGoForward());
+		this.upButton.setPropertyDisabled(normalized.getParent() == null);
+		this.newFolderButton.setPropertyDisabled(listing.failed() || !Files.isWritable(normalized));
+		showError(null);
+		if (select != null) {
+			this.fileList.select(select);
+		}
+		updatePreview();
+		updateValidate();
+	}
+
+	/**
+	 * Show the previous folder of the history (Alt+Left).
+	 */
+	public void goBack() {
+		final Path target = this.history.back();
+		if (target != null) {
+			navigate(target, false, landing(this.folder));
+		}
+	}
+
+	/**
+	 * Show the next folder of the history (Alt+Right).
+	 */
+	public void goForward() {
+		final Path target = this.history.forward();
+		if (target != null) {
+			navigate(target, false, null);
+		}
+	}
+
+	/**
+	 * Show the parent folder (Backspace, Alt+Up).
+	 */
+	public void goUp() {
+		if (this.folder != null && this.folder.getParent() != null) {
+			navigate(this.folder.getParent(), true, landing(this.folder));
+		}
+	}
+
+	/**
+	 * The entry to select when coming back to a folder from one of its sub-folders: that
+	 * sub-folder, to find one's way; none to choose a folder, since the primary button would give
+	 * that sub-folder, not the folder shown.
+	 * @param left the folder left
+	 * @return the entry to select, null for none
+	 */
+	private Path landing(final Path left) {
+		return this.mode == Mode.OPEN_FOLDER ? null : left;
+	}
+
+	private void onPlace(final Place place) {
+		navigate(place.path(), true, null);
+		this.fileList.keepFocus();
+	}
+
+	private void onCrumb(final Path target) {
+		if (!target.equals(this.folder)) {
+			navigate(target, true, this.folder.startsWith(target) ? landing(childOf(target, this.folder)) : null);
+		}
+	}
+
+	private static Path childOf(final Path parent, final Path inside) {
+		return parent.resolve(parent.relativize(inside).getName(0));
+	}
+
+	// ---- typed path ----
+
+	private void startPathEdit() {
+		this.pathBar.setPropertyHide(true);
+		this.pathEntry.setPropertyHide(false);
+		// the home folder is written "~": shorter, and Tab completes from it as well
+		String text = this.folder.startsWith(this.home) ? "~/" + this.home.relativize(this.folder) : this.folder.toString();
+		if (!text.endsWith("/")) {
+			text += "/";
+		}
+		this.pathEntry.setPropertyValue(text);
+		this.pathEntry.keepFocus();
+	}
+
+	private boolean isEditingPath() {
+		return !this.pathEntry.getPropertyHide();
+	}
+
+	private void endPathEdit(final boolean focusList) {
+		if (!isEditingPath()) {
+			return;
+		}
+		this.pathEntry.setPropertyHide(true);
+		this.pathBar.setPropertyHide(false);
+		if (focusList) {
+			this.fileList.keepFocus();
+		}
+	}
+
+	private void onPathEnter(final String typed) {
+		final Path target = SaveTarget.resolve(this.folder, typed, this.home);
+		if (target == null) {
+			endPathEdit(true);
+			return;
+		}
+		if (Files.isDirectory(target)) {
+			navigate(target, true, null);
+			this.fileList.keepFocus();
+		} else if (Files.isRegularFile(target)) {
+			navigate(target.getParent(), true, target);
+			this.fileList.keepFocus();
+		} else {
+			showError("No folder “" + typed.strip() + "”");
+		}
+	}
+
+	private void completePath() {
+		final String completed = PathCompletion.complete(this.pathEntry.getPropertyValue(), this.folder, this.home);
+		if (!completed.equals(this.pathEntry.getPropertyValue())) {
+			this.pathEntry.setPropertyValue(completed);
+		}
+	}
+
+	// ---- search ----
+
+	private void onSearch(final String text) {
+		this.fileList.setQuery(text);
+		updatePreview();
+	}
+
+	private void onSearchEnter(final String text) {
+		this.fileList.keepFocus();
+		if (this.fileList.getModel().size() > 0) {
+			this.fileList.select(this.fileList.getModel().get(0).path());
+		}
+	}
+
+	// ---- toggles ----
+
+	private void toggleHidden() {
+		setShowHidden(!isShowHidden());
+	}
+
+	private void togglePreview() {
+		setShowPreview(!isShowPreview());
+	}
+
+	private void onFilterChange(final Integer index) {
+		final List<FileTypeFilter> shown = shownFilters();
+		if (index == null || index < 0 || index >= shown.size()) {
+			return;
+		}
+		final FileTypeFilter previous = this.currentFilter;
+		this.currentFilter = shown.get(index);
+		this.fileList.setFilter(this.currentFilter);
+		// a name typed with the extension of the previous type takes the one of the new type
+		final String name = this.nameEntry.getPropertyValue();
+		final String before = previous.defaultExtension();
+		final String after = this.currentFilter.defaultExtension();
+		if (this.mode == Mode.SAVE && before != null && after != null
+				&& name.toLowerCase(Locale.ROOT).endsWith(before.toLowerCase(Locale.ROOT))) {
+			this.nameEntry.setPropertyValue(name.substring(0, name.length() - before.length()) + after);
+		}
+		updatePreview();
+		updateValidate();
+	}
+
+	// ========================================================================
+	// Selection and validation
+	// ========================================================================
+
+	private void onSelect(final FileEntry entry) {
+		if (entry != null && !entry.directory() && hasNameField() && this.fileList.getSelection().size() == 1) {
+			this.propertyFile = entry.name();
+			this.nameEntry.setPropertyValue(entry.name());
+		}
+		showError(null);
+		updatePreview();
+		updateValidate();
+	}
+
+	private void onActivate(final FileEntry entry) {
+		if (entry.directory()) {
+			navigate(entry.path(), true, null);
+			return;
+		}
+		if (this.mode == Mode.OPEN) {
+			finish(List.of(entry.path()));
+		} else if (this.mode == Mode.SAVE) {
+			this.nameEntry.setPropertyValue(entry.name());
+			validate();
+		}
+	}
+
+	private void onNameChange(final String text) {
+		this.propertyFile = text;
+		showError(null);
+		updateValidate();
+	}
+
+	private void onNameEnter(final String text) {
+		validate();
+	}
+
+	private void updatePreview() {
+		if (this.folder == null || this.preview.getPropertyHide()) {
+			return;
+		}
+		this.preview.show(this.fileList.getCursorEntry(), this.folder, this.fileList.getModel().size());
+	}
+
+	private void updateValidate() {
+		final boolean enabled = switch (this.mode) {
+			case OPEN_FOLDER -> this.folder != null;
+			case SAVE -> !this.nameEntry.getPropertyValue().isBlank();
+			case OPEN -> !this.fileList.getSelection().isEmpty()
+					|| hasNameField() && !this.nameEntry.getPropertyValue().isBlank();
+		};
+		this.validateButton.setPropertyDisabled(!enabled);
+	}
+
+	private void showError(final String message) {
+		if (message == null) {
+			if (!this.errorLabel.getPropertyHide()) {
+				this.errorLabel.setPropertyHide(true);
+			}
+			return;
+		}
+		this.errorLabel.setPropertyValue(message);
+		this.errorLabel.setPropertyHide(false);
+	}
+
+	/**
+	 * What the primary button does (Enter in the name field): open the folder typed or selected
+	 * alone, choose the file(s) or the folder, ask before replacing a file.
+	 */
+	public void validate() {
+		if (this.folder == null) {
+			return;
+		}
+		final ChooserChoice.Outcome outcome = ChooserChoice.decide(this.mode, hasNameField(), this.folder, this.home,
+				this.nameEntry.getPropertyValue(), this.fileList.getSelection(),
+				ChooserChoice.extensionFilter(this.mode, hasNameField(), this.currentFilter, this.propertyFilterExtension));
+		switch (outcome.action()) {
+			case OPEN_FOLDER -> {
+				navigate(outcome.folder(), true, null);
+				if (outcome.clearName()) {
+					this.nameEntry.setPropertyValue("");
+				}
+			}
+			case CHOOSE -> finish(outcome.paths());
+			case ASK_REPLACE -> confirmReplace(outcome.paths().get(0));
+			case ERROR -> showError(outcome.error());
+			case NOTHING -> {
+				// nothing chosen yet
+			}
+		}
+	}
+
+	private void confirmReplace(final Path target) {
+		final Windows windows = getWindows();
+		if (windows == null) {
+			finish(List.of(target));
+			return;
+		}
+		final Path parent = target.getParent();
+		final Dialog confirm = Dialog.create().title("Replace “" + target.getFileName() + "”?");
+		final Sizer message = Sizer.vertical(
+				new Label("A file with this name already exists in “"
+						+ (parent.getFileName() == null ? parent : parent.getFileName()) + "”."),
+				Label.muted("Replacing it overwrites its content.")).gap(6);
+		message.setPropertyExpand(Vector2b.TRUE_FALSE);
+		message.setPropertyFill(Vector2b.TRUE_FALSE);
+		confirm.setContentWidget(message);
+		confirm.addFooterWidget(fixed(Button.create("Cancel", confirm::destroy)));
+		confirm.addFooterWidget(fixed(Button.danger("Replace", () -> {
+			confirm.destroy();
+			finish(List.of(target));
+		})));
+		confirm.setDialogSize(420, 170, 520, 220);
+		windows.popUpWidgetPush(confirm);
+	}
+
+	private void askNewFolder() {
+		final Windows windows = getWindows();
+		if (windows == null || this.folder == null) {
+			return;
+		}
+		final Dialog ask = Dialog.create().title("New Folder");
+		final Entry name = Entry.create().value("New folder");
+		name.setPropertyExpand(Vector2b.TRUE_FALSE);
+		name.setPropertyFill(Vector2b.TRUE_FALSE);
+		final Label error = new Label("");
+		error.setPropertyStyle("FileChooser.error");
+		error.setPropertyHide(true);
+		final Sizer column = Sizer.vertical(Label.muted("Name of the folder to create in “" + folderName() + "”"),
+				name, error).gap(8);
+		column.setPropertyExpand(Vector2b.TRUE_FALSE);
+		column.setPropertyFill(Vector2b.TRUE_FALSE);
+		ask.setContentWidget(column);
+		final Runnable create = () -> {
+			final String problem = createFolder(name.getPropertyValue());
+			if (problem == null) {
+				ask.destroy();
+				this.fileList.keepFocus();
+			} else {
+				error.setPropertyValue(problem);
+				error.setPropertyHide(false);
+			}
+		};
+		this.callbacks.add(name.signalEnter.connect(text -> create.run()));
+		ask.addFooterWidget(fixed(Button.create("Cancel", ask::destroy)));
+		ask.addFooterWidget(fixed(Button.primary("Create", create)));
+		ask.setDialogSize(400, 180, 480, 240);
+		windows.popUpWidgetPush(ask);
+		name.keepFocus();
+		name.selectAll();
+	}
+
+	private String folderName() {
+		final Path name = this.folder.getFileName();
+		return name == null ? this.folder.toString() : name.toString();
+	}
+
+	/**
+	 * Create a folder in the folder shown and select it.
+	 * @param typed the name typed
+	 * @return why it was not created, null when it was
+	 */
+	private String createFolder(final String typed) {
+		final String problem = SaveTarget.checkFolderName(typed);
+		if (problem != null) {
+			return problem;
+		}
+		final Path created = this.folder.resolve(typed.strip());
+		try {
+			Files.createDirectory(created);
+		} catch (final FileAlreadyExistsException ex) {
+			return "“" + typed.strip() + "” already exists";
+		} catch (final IOException | SecurityException ex) {
+			return "The folder cannot be created here";
+		}
+		navigate(this.folder, false, created);
+		return null;
+	}
+
+	private void selectBaseName() {
+		final String name = this.nameEntry.getPropertyValue();
+		final int dot = name.lastIndexOf('.');
+		this.nameEntry.select(0, dot > 0 ? dot : name.length());
+	}
+
+	/**
+	 * Give the paths chosen and close.
+	 * @param paths the paths
+	 */
+	private void finish(final List<Path> paths) {
+		if (paths.isEmpty()) {
+			return;
+		}
+		lastFolder = this.folder;
+		final Path first = paths.get(0);
+		remember(this.mode == Mode.OPEN_FOLDER ? first : first.getParent());
+		final SortKey key = this.fileList.getModel().getSortKey();
+		rememberedSortKey = key;
+		rememberedAscending = this.fileList.getModel().isAscending();
+		if (first.getFileName() != null && this.mode != Mode.OPEN_FOLDER) {
+			this.propertyFile = first.getFileName().toString();
+		}
+		LOGGER.trace("Chosen: {}", paths);
+		for (final Path path : paths) {
+			this.signalValidate.emit(path.toString());
+		}
+		this.signalValidatePaths.emit(List.copyOf(paths));
+		autoDestroy();
+	}
+
+	private static void remember(final Path chosen) {
+		if (chosen == null) {
+			return;
+		}
+		RECENT.remove(chosen);
+		RECENT.add(0, chosen);
+		while (RECENT.size() > RECENT_MAX) {
+			RECENT.remove(RECENT.size() - 1);
+		}
+	}
+
+	// ========================================================================
+	// Events
+	// ========================================================================
+
+	@Override
+	public void onGetFocus() {
+		ensureLoaded();
+		if (this.mode == Mode.SAVE) {
+			this.nameEntry.keepFocus();
+		} else {
+			this.fileList.keepFocus();
+		}
+	}
+
+	@Override
+	public void onChangeSize() {
+		ensureLoaded();
+		super.onChangeSize();
+	}
+
+	@Override
+	protected void handleClose() {
+		this.signalCancel.emit();
+		super.handleClose();
+	}
+
+	/**
+	 * The keys of the whole dialog. A dialog sees the keys before the widget that has the focus:
+	 * what it does not take goes on to that widget.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return false;
+		}
+		final KeySpecial special = event.specialKey();
+		final boolean ctrl = special != null && special.getCtrl();
+		final boolean alt = special != null && special.getAlt();
+		if (alt && !ctrl) {
+			if (event.type() == KeyKeyboard.LEFT) {
+				goBack();
+				return true;
+			}
+			if (event.type() == KeyKeyboard.RIGHT) {
+				goForward();
+				return true;
+			}
+			if (event.type() == KeyKeyboard.UP) {
+				goUp();
+				return true;
+			}
+		}
+		if (event.type() == KeyKeyboard.DOWN && this.searchEntry.isFocused() && this.fileList.getModel().size() > 0) {
+			onSearchEnter(this.searchEntry.getPropertyValue());
+			return true;
+		}
+		if (event.type() != KeyKeyboard.CHARACTER || event.getChar() == null) {
+			return false;
+		}
+		final char typed = event.getChar();
+		if (ctrl && !alt) {
+			final char letter = typed < 0x20 ? (char) (typed + 'a' - 1) : Character.toLowerCase(typed);
+			switch (letter) {
+				case 'l':
+					startPathEdit();
+					return true;
+				case 'f':
+					this.searchEntry.keepFocus();
+					return true;
+				case 'h':
+					toggleHidden();
+					return true;
+				default:
+					return false;
+			}
+		}
+		if (typed == 0x1B) {
+			if (isEditingPath()) {
+				endPathEdit(true);
+			} else if (this.searchEntry.isFocused() && !this.searchEntry.getPropertyValue().isEmpty()) {
+				this.searchEntry.setPropertyValue("");
+				onSearch("");
+			} else {
+				handleClose();
+			}
+			return true;
+		}
+		if (typed == '\t' && isEditingPath() && this.pathEntry.isFocused()) {
+			completePath();
+			return true;
+		}
+		return false;
 	}
 }

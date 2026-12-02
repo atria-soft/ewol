@@ -471,6 +471,17 @@
 			"hover": "@hover",
 			"height": 32,
 		},
+		// The buttons of the tool bar: an icon, the accent when on
+		"FileChooser.tool": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"padding": 5,
+			"states": {
+				"hover": { "background": "@hover", "border-color": "transparent", "text-color": "@text" },
+				"checked": { "background": "@selection", "border-color": "transparent", "text-color": "@primaryText" },
+				"disabled": { "background": "transparent", "border-color": "transparent", "text-color": "@textDisabled" },
+			},
+		},
 		"FileChooser.preview": {
 			"extends": "Box",
 			"background": "mix(@surfaceRaised, @text, 0.035)",
@@ -490,6 +501,9 @@
 			"text-color": "@text",
 			"font-size": 14,
 			"font-bold": true,
+		},
+		"FileChooser.error": {
+			"text-color": "@danger",
 		},
 		"SplitPane": {
 			"separator": "@border",
