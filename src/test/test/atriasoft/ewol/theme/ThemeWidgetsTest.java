@@ -1,6 +1,9 @@
 package test.atriasoft.ewol.theme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
@@ -25,7 +28,8 @@ import test.atriasoft.ewol.EwolTestContext;
 
 /**
  * The theme seen from the widgets: readable text on the backgrounds the
- * application sets and the choice of a style by class.
+ * application sets, the compact icon button and the choice of a style by
+ * class.
  */
 class ThemeWidgetsTest {
 	/** eMapFactory's toolbar buttons: 0.2 grey, and its selected one. */
@@ -139,6 +143,44 @@ class ThemeWidgetsTest {
 		// A transparent color is no background: the theme's text.
 		other.setPropertyColor(Color.NONE);
 		assertEquals(ThemeManager.get().color("text"), label.getPropertyTextColor());
+	}
+
+	@Test
+	void aButtonHoldingOnlyAnIconIsCompact() {
+		final DimensionInsets buttonPadding = ThemeManager.style("Button").insets("padding", StyleState.NORMAL, null);
+		final DimensionInsets iconPadding = ThemeManager.style(Button.ICON_STYLE).insets("padding", StyleState.NORMAL,
+				null);
+		assertNotEquals(buttonPadding, iconPadding);
+		final Button button = Button.create();
+		assertEquals(buttonPadding, button.getPropertyPadding());
+		button.setSubWidget(icon24());
+		assertEquals(iconPadding, button.getPropertyPadding());
+		// The style is picked, not set: the property stays free.
+		assertNull(button.getPropertyStyle());
+		// A 24 px icon and its border fit in eMapFactory's 30 x 30 buttons.
+		button.calculateMinMaxSize();
+		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
+		// The padding the application sets wins.
+		button.setPropertyPadding(new DimensionInsets(5));
+		assertEquals(new DimensionInsets(5), button.getPropertyPadding());
+		button.setPropertyPadding(null);
+		// With a variant: the variant's look, still compact (a flat toolbar button).
+		button.setPropertyVariant(ButtonVariant.FLAT);
+		assertEquals(iconPadding, button.getPropertyPadding());
+		assertEquals(ThemeManager.style("Button.flat").color("background", StyleState.NORMAL),
+				button.getPropertyColor());
+		button.calculateMinMaxSize();
+		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
+		// A style chosen that is not a variant decides its padding.
+		button.setPropertyStyle("NumberInput.up");
+		assertEquals(ThemeManager.style("NumberInput.up").insets("padding", StyleState.NORMAL, null),
+				button.getPropertyPadding());
+		button.setPropertyStyle(null);
+		// Not an icon any more: the button's padding again.
+		button.setSubWidget(new Label("ok"));
+		assertEquals(buttonPadding, button.getPropertyPadding());
+		// The dark theme has it as well.
+		assertTrue(Theme.builtin(Theme.DARK).hasStyle(Button.ICON_STYLE));
 	}
 
 	@Test

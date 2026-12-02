@@ -204,9 +204,9 @@ class ThemeManagerTest {
 	void theStylesTheWidgetsNameExist() {
 		for (final String themeName : new String[] { Theme.LIGHT, Theme.DARK }) {
 			final Theme theme = Theme.builtin(themeName);
-			for (final String name : new String[] { "Windows", "Label", "Button", "Button.primary", "Button.secondary",
-					"Button.flat", "Button.danger", "Entry", "Select", "Select.arrow", "SelectPopup.frame",
-					"SelectPopup.item", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
+			for (final String name : new String[] { "Windows", "Label", "Button", "Button.icon", "Button.primary",
+					"Button.secondary", "Button.flat", "Button.danger", "Entry", "Select", "Select.arrow",
+					"SelectPopup.frame", "SelectPopup.item", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
 					"ColorPicker.preview", "FieldSet", "ScrollView", "WidgetScrolled", "WidgetList", "ListFileSystem",
 					"TreeView", "TreeFileSystem", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
 					"Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",

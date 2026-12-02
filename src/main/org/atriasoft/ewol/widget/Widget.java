@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.atriasoft.esignal.Signal;
 
@@ -77,6 +78,8 @@ public class Widget extends EwolObject {
 	/** The style of the theme this widget takes, resolved for {@link #cachedStyleGeneration}. */
 	private Style cachedStyle = null;
 	private long cachedStyleGeneration = -1;
+	/** The implicit style name {@link #cachedStyle} was resolved with. */
+	private String cachedImplicitStyleName = null;
 	/** The theme generation this widget was last drawn with (see {@link #needRedraw()}). */
 	private long drawnThemeGeneration = -1;
 	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
@@ -536,27 +539,46 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * The style the widget takes when none is chosen, before the one of its
+	 * class: a button that holds only an icon takes {@code "Button.icon"}.
+	 * Used only if the theme defines it. It may change with the content of the
+	 * widget: the style is taken again when it does (the widget asks for its
+	 * new layout itself, as it does when its content changes).
+	 * @return the name, null for the style of the class
+	 */
+	protected String getImplicitStyleName() {
+		return null;
+	}
+
+	/**
 	 * The style of the current theme this widget takes: the one named by
-	 * {@link #getPropertyStyle()}, else the first of its class and its
-	 * superclasses that the theme defines, by simple name and among the classes
-	 * of ewol only ("Button" for a {@code Button}, "Box" for an application
-	 * class extending {@code Box}: an application class named "Toast" does not
-	 * take the style of ewol's toasts), else an empty style.
+	 * {@link #getPropertyStyle()}, else its implicit one
+	 * ({@link #getImplicitStyleName()}) if the theme has it, else the first of
+	 * its class and its superclasses that the theme defines, by simple name and
+	 * among the classes of ewol only ("Button" for a {@code Button}, "Box" for
+	 * an application class extending {@code Box}: an application class named
+	 * "Toast" does not take the style of ewol's toasts), else an empty style.
 	 * @return the style (cached until the theme changes)
 	 */
 	public Style getStyle() {
 		final long generation = ThemeManager.generation();
-		if (this.cachedStyle == null || this.cachedStyleGeneration != generation) {
+		final String implicit = getImplicitStyleName();
+		if (this.cachedStyle == null || this.cachedStyleGeneration != generation
+				|| !Objects.equals(this.cachedImplicitStyleName, implicit)) {
 			final Theme theme = ThemeManager.get();
-			this.cachedStyle = theme.style(resolveStyleName(theme));
+			this.cachedStyle = theme.style(resolveStyleName(theme, implicit));
 			this.cachedStyleGeneration = generation;
+			this.cachedImplicitStyleName = implicit;
 		}
 		return this.cachedStyle;
 	}
 
-	private String resolveStyleName(final Theme theme) {
+	private String resolveStyleName(final Theme theme, final String implicit) {
 		if (this.propertyStyle != null) {
 			return this.propertyStyle;
+		}
+		if (implicit != null && theme.hasStyle(implicit)) {
+			return implicit;
 		}
 		for (Class<?> klass = getClass(); klass != null && Widget.class.isAssignableFrom(klass); klass = klass
 				.getSuperclass()) {

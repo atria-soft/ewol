@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
+import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Uri;
 
 import java.util.ArrayList;
@@ -15,6 +16,8 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -32,6 +35,8 @@ import org.slf4j.LoggerFactory;
  */
 public class Button extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Button.class);
+	/** The style of a button that holds only an icon. */
+	public static final String ICON_STYLE = "Button.icon";
 
 	/**
 	 * Factory method to create a button with a label.
@@ -106,6 +111,51 @@ public class Button extends Box {
 	@JacksonXmlProperty(isAttribute = true, localName = "config")
 	public Uri getPropertyConfig() {
 		return this.propertyConfig;
+	}
+
+	/**
+	 * A button that holds only an icon takes the compact style
+	 * {@code "Button.icon"} (a small square padding) when no style is chosen;
+	 * with a variant it keeps the variant's look and the compact padding (see
+	 * {@link #getPropertyPadding()}).
+	 */
+	@Override
+	protected String getImplicitStyleName() {
+		return this.subWidget instanceof Icon ? Button.ICON_STYLE : null;
+	}
+
+	/**
+	 * The padding: the one set on the button; else, for a button that holds
+	 * only an icon and takes the default style or a variant, the compact one of
+	 * {@code "Button.icon"} (a 30 x 30 toolbar button stays so in
+	 * {@code variant(FLAT)}); else the one of its style. A style the
+	 * application chose (not a variant) decides its padding.
+	 * @return the padding
+	 */
+	@Override
+	public DimensionInsets getPropertyPadding() {
+		if (!Unset.isSet(this.propertyPadding) && this.subWidget instanceof Icon && takesVariantStyle()) {
+			final DimensionInsets compact = ThemeManager.style(Button.ICON_STYLE).insets("padding",
+					StyleState.NORMAL, null);
+			if (compact != null) {
+				return compact;
+			}
+		}
+		return super.getPropertyPadding();
+	}
+
+	/** Whether the style of the button is the default one or a variant's. */
+	private boolean takesVariantStyle() {
+		final String style = getPropertyStyle();
+		if (style == null) {
+			return true;
+		}
+		for (final ButtonVariant variant : ButtonVariant.values()) {
+			if (variant.styleName().equals(style)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override

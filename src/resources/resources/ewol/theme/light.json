@@ -96,6 +96,11 @@
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
+		"Button.icon": {
+			// A button that holds only an icon takes it by itself: a small square padding
+			// (a 24 px icon with its border fits in 30 x 30).
+			"padding": 2,
+		},
 		"Button.secondary": {
 			"background": "@surfaceVariant",
 			"border-color": "@surfaceVariant",

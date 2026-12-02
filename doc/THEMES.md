@@ -48,14 +48,19 @@ whichever contrasts more: a dark-grey toolbar button keeps a readable icon in th
 the application set is never changed. A widget that draws a background of the theme in between (a primary
 button, an entry) keeps the theme's text.
 
+A `Button` that holds only an `Icon` takes the compact style `Button.icon` (padding 2: a 24 px icon and its
+border fit in 30 x 30) when no style is chosen; with a variant (`variant(ButtonVariant.FLAT)`) it keeps the
+variant's look with the padding of `Button.icon`. A padding set on the button wins, and a style the
+application chose (not a variant) decides its own padding.
+
 ## Which style a widget takes
 
-`setPropertyStyle("Button.primary")` (XML attribute `style`) names it; else the first style named after the
-widget's class or a superclass, **among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton
-extends Button` takes `Button`, and an application class named `Toast`, `Select` or `Dialog` does not
-silently take ewol's style of that name (it takes the one of its ewol superclass; `setPropertyStyle`
-chooses another). A style `A.b` takes the keys of `A` it does not set, unless it says `"extends"`:
-`MenuBar.button` extends `Button.flat`.
+`setPropertyStyle("Button.primary")` (XML attribute `style`) names it; else the implicit style of the widget
+if the theme has it (`Button.icon`); else the first style named after the widget's class or a superclass,
+**among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton extends Button` takes `Button`, and an
+application class named `Toast`, `Select` or `Dialog` does not silently take ewol's style of that name (it
+takes the one of its ewol superclass; `setPropertyStyle` chooses another). A style `A.b` takes the keys of
+`A` it does not set, unless it says `"extends"`: `MenuBar.button` extends `Button.flat`.
 
 ## An application style ("template")
 
@@ -108,7 +113,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `MenuBar`, `MenuItem`, `MenuSeparator`, `ShortcutBadge` | `background`, `border-color` / `text-color`, `badge-*` / `line-color` |
 | `Toast.info`, `Toast.warning`, `Toast.error` | `background`, `border-color`, `text-color` |
 
-Other named styles: `Button.primary|secondary|flat|danger`, `Label.muted`, `Label.title`, `Select.arrow`,
+Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted`, `Label.title`, `Select.arrow`,
 `SelectPopup.frame|item`, `NumberInput.entry|down|up`, `ColorPicker.preview`, `Dialog` (the veil),
 `Dialog.frame|header|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`.
 
