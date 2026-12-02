@@ -13,6 +13,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.resource.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +34,11 @@ class ListElement {
 /**
  * ColorFile is a Resource designed to be specific with the theme (for
  *        example black, or white or orange ...)
+ *
+ * The files of the ewol theme ({@code THEME:///color/<Name>.json?lib=ewol}) are
+ * not files any more: their colors come from the style {@code <Name>} of the
+ * current theme (same color names), and follow a theme switch. Any other Uri
+ * is read as a JSON color file.
  */
 public class ResourceColorFile extends Resource {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ResourceColorFile.class);
@@ -53,7 +61,27 @@ public class ResourceColorFile extends Resource {
 		return new ResourceColorFile(uri);
 	}
 	
+	/**
+	 * The theme style a color file of the ewol theme maps to.
+	 * @param uri the color file
+	 * @return the style name, null for a plain color file
+	 */
+	public static String themeStyleOf(final Uri uri) {
+		if (!"THEME".equals(uri.getGroup()) || !"ewol".equals(uri.getProperty("lib")) || uri.getPath() == null) {
+			return null;
+		}
+		final String path = uri.getPath().startsWith("/") ? uri.getPath().substring(1) : uri.getPath();
+		if (!path.startsWith("color/") || !path.endsWith(".json") || path.indexOf('/', "color/".length()) >= 0) {
+			return null;
+		}
+		return path.substring("color/".length(), path.length() - ".json".length());
+	}
+
 	private Color errorColor = Color.ORANGE;
+	/** The theme style the colors come from, null for a JSON color file. */
+	private final String themeStyle;
+	/** The theme generation the colors were read from (theme files only). */
+	private volatile long themeGeneration = -1;
 	
 	private final List<ListElement> list = new ArrayList<>(); // !< List of all color in the file
 	
@@ -64,6 +92,7 @@ public class ResourceColorFile extends Resource {
 	public ResourceColorFile(final Uri uri) {
 		super(uri);
 		LOGGER.debug("CF : load \"" + uri + "\"");
+		this.themeStyle = themeStyleOf(uri);
 		reload();
 		// LOGGER.debug("List of all color : " + this.list.keySet());
 	}
@@ -82,7 +111,20 @@ public class ResourceColorFile extends Resource {
 		if (id < 0) {
 			return this.errorColor;
 		}
+		if (this.themeStyle != null && this.themeGeneration != ThemeManager.generation()) {
+			readTheme();
+		}
 		return this.list.get(id).color;
+	}
+
+	/** Read the colors of a theme color file from the current theme. */
+	private synchronized void readTheme() {
+		final long generation = ThemeManager.generation();
+		final Style style = ThemeManager.style(this.themeStyle);
+		for (final ListElement element : this.list) {
+			element.color = style.color(element.name, StyleState.NORMAL, this.errorColor);
+		}
+		this.themeGeneration = generation;
 	}
 	
 	/**
@@ -114,7 +156,11 @@ public class ResourceColorFile extends Resource {
 		for (final ListElement element : this.list) {
 			element.color = this.errorColor;
 		}
-		LOGGER.info("[TODO] Mut be implemented ...");
+		if (this.themeStyle != null) {
+			// read from the theme at the next get()
+			this.themeGeneration = -1;
+			return;
+		}
 		// open and read all json elements:
 		try {
 			final JsonNode out = JsonHelper.parse(Uri.valueOf(this.name));
@@ -166,6 +212,8 @@ public class ResourceColorFile extends Resource {
 			}
 		}
 		this.list.add(new ListElement(paramName, this.errorColor));
+		// a theme file reads the new color from the theme at the next get()
+		this.themeGeneration = -1;
 		return this.list.size() - 1;
 	}
 	

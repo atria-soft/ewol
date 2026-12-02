@@ -15,7 +15,6 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
@@ -23,7 +22,6 @@ import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,16 +82,8 @@ public class TreeView extends WidgetScrolled {
 	// ========================
 	// Color theming
 	// ========================
-	private final ResourceColorFile colorProperty;
-	private final int colorIdText;
-	private final int colorIdBackground1;
-	private final int colorIdBackground2;
-	private final int colorIdBackgroundSelected;
-	private final int colorIdChevron;
-	private final int colorIdHeaderBg;
-	private final int colorIdHeaderText;
-	private final int colorIdIndentGuide;
-	private final int colorIdIndentGuideHover;
+	// Colors: the theme's "TreeView" style (text, background1, background2, selected, chevron,
+	// headerBg, headerText, indentGuide, indentGuideHover)
 
 	// ========================
 	// Row metrics
@@ -130,19 +120,16 @@ public class TreeView extends WidgetScrolled {
 		this.limitScrolling = new Vector2f(1.0f, 1.0f);
 		setScrollingSize(80);
 		setMouseLimit(2);
+	}
 
-		// Load color theme
-		this.colorProperty = own(ResourceColorFile.create(
-				new Uri("THEME", "/color/TreeView.json", "ewol")));
-		this.colorIdText = this.colorProperty.request("text");
-		this.colorIdBackground1 = this.colorProperty.request("background1");
-		this.colorIdBackground2 = this.colorProperty.request("background2");
-		this.colorIdBackgroundSelected = this.colorProperty.request("selected");
-		this.colorIdChevron = this.colorProperty.request("chevron");
-		this.colorIdHeaderBg = this.colorProperty.request("headerBg");
-		this.colorIdHeaderText = this.colorProperty.request("headerText");
-		this.colorIdIndentGuide = this.colorProperty.request("indentGuide");
-		this.colorIdIndentGuideHover = this.colorProperty.request("indentGuideHover");
+	/**
+	 * A color of the widget's theme style.
+	 * @param key name of the color in the style
+	 * @param fallback color when the theme has none
+	 * @return the color
+	 */
+	protected Color themeColor(final String key, final Color fallback) {
+		return getStyle().color(key, getStyleState(), fallback);
 	}
 
 	// ========================================================================
@@ -465,7 +452,7 @@ public class TreeView extends WidgetScrolled {
 	}
 
 	private void drawBackground() {
-		final Color bgColor = this.colorProperty.get(this.colorIdBackground1);
+		final Color bgColor = themeColor("background1", Color.WHITE);
 		this.compositingDrawing.setColor(bgColor);
 		this.compositingDrawing.setPos(Vector2f.ZERO);
 		this.compositingDrawing.rectangleWidth(
@@ -477,15 +464,14 @@ public class TreeView extends WidgetScrolled {
 		final float headerY = this.size.y() - this.headerHeight;
 
 		// Header background
-		final Color headerBg = this.colorProperty.get(this.colorIdHeaderBg);
+		final Color headerBg = themeColor("headerBg", Color.GRAY);
 		this.compositingDrawing.setColor(headerBg);
 		this.compositingDrawing.setPos(new Vector2f(0, headerY));
 		this.compositingDrawing.rectangleWidth(
 				new Vector2f(this.size.x(), this.headerHeight));
 
 		// Header text and column separators
-		final Color headerTextColor = this.colorProperty.get(
-				this.colorIdHeaderText);
+		final Color headerTextColor = themeColor("headerText", Color.BLACK);
 		this.compositingText.setColor(headerTextColor);
 		float xOffset = -this.originScrooled.x();
 		for (final TreeColumn col : this.columns) {
@@ -514,7 +500,7 @@ public class TreeView extends WidgetScrolled {
 	}
 
 	private void drawRows() {
-		final Color textColor = this.colorProperty.get(this.colorIdText);
+		final Color textColor = themeColor("text", Color.BLACK);
 		final float viewportTop = this.size.y() - this.headerHeight;
 
 		// Clip all row content below the header area so nothing
@@ -624,11 +610,11 @@ public class TreeView extends WidgetScrolled {
 			final boolean isSelected) {
 		final Color bgColor;
 		if (isSelected) {
-			bgColor = this.colorProperty.get(this.colorIdBackgroundSelected);
+			bgColor = themeColor("selected", Color.BLUE);
 		} else if (this.showAlternateRowBackground && rowIndex % 2 != 0) {
-			bgColor = this.colorProperty.get(this.colorIdBackground2);
+			bgColor = themeColor("background2", Color.WHITE);
 		} else {
-			bgColor = this.colorProperty.get(this.colorIdBackground1);
+			bgColor = themeColor("background1", Color.WHITE);
 		}
 		this.compositingDrawing.setColor(bgColor);
 		this.compositingDrawing.setPos(new Vector2f(0, startY));
@@ -651,7 +637,7 @@ public class TreeView extends WidgetScrolled {
 			return;
 		}
 
-		final Color chevronColor = this.colorProperty.get(this.colorIdChevron);
+		final Color chevronColor = themeColor("chevron", Color.GRAY);
 		this.compositingDrawing.setColor(chevronColor);
 
 		final float centerX = x + CHEVRON_MARGIN + CHEVRON_SIZE / 2.0f;
@@ -691,10 +677,8 @@ public class TreeView extends WidgetScrolled {
 	private void drawIndentGuides(final TreeNode<?> node, final int depth,
 			final float startY) {
 		final int baseDepth = this.showRoot ? 0 : 1;
-		final Color guideColor = this.colorProperty.get(
-				this.colorIdIndentGuide);
-		final Color guideHoverColor = this.colorProperty.get(
-				this.colorIdIndentGuideHover);
+		final Color guideColor = themeColor("indentGuide", Color.GRAY);
+		final Color guideHoverColor = themeColor("indentGuideHover", Color.BLUE);
 
 		for (int d = 0; d < depth; d++) {
 			if (!shouldDrawGuideAtDepth(node, d, baseDepth)) {

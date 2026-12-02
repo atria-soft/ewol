@@ -37,8 +37,7 @@ public class WidgetScrolled extends Widget {
 
 	protected CompositingDrawing compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
-	protected static final Color SCROLLBAR_BG_COLOR = new Color(0x40, 0x40, 0x40, 0x80);
-	protected static final Color SCROLLBAR_FG_COLOR = new Color(0x80, 0x80, 0x80, 0xC0);
+	// Scrollbar colors: the theme's ("track" and "thumb" of the widget's style, "WidgetScrolled" by default)
 	protected Vector2f originScrooled = Vector2f.ZERO;
 	protected Vector2f maxSize = Vector2f.ZERO;
 	protected Vector2f limitScrolling = Vector2f.ZERO;
@@ -470,12 +469,12 @@ public class WidgetScrolled extends Widget {
 			originScrollBar *= (this.size.y() - lenScrollBar);
 			
 			// Draw scrollbar background
-			this.compositingScrollbar.setColor(SCROLLBAR_BG_COLOR);
+			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
 			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, 0));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(SCROLLBAR_WIDTH, this.size.y()));
 			
 			// Draw scrollbar thumb
-			this.compositingScrollbar.setColor(SCROLLBAR_FG_COLOR);
+			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
 			this.compositingScrollbar.setPos(
 					new Vector2f(this.size.x() - SCROLLBAR_WIDTH, this.size.y() - originScrollBar - lenScrollBar));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(SCROLLBAR_WIDTH, lenScrollBar));
@@ -493,12 +492,12 @@ public class WidgetScrolled extends Widget {
 			originScrollBar *= (this.size.x() - SCROLLBAR_WIDTH - lenScrollBar);
 
 			// Draw scrollbar background
-			this.compositingScrollbar.setColor(SCROLLBAR_BG_COLOR);
+			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
 			this.compositingScrollbar.setPos(new Vector2f(0, 0));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, SCROLLBAR_WIDTH));
 
 			// Draw scrollbar thumb
-			this.compositingScrollbar.setColor(SCROLLBAR_FG_COLOR);
+			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
 			this.compositingScrollbar.setPos(new Vector2f(originScrollBar, 0));
 			this.compositingScrollbar.rectangleWidth(new Vector2f(lenScrollBar, SCROLLBAR_WIDTH));
 		}

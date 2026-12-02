@@ -20,13 +20,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.widget.model.ListRole;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -51,23 +49,10 @@ public class ListFileSystem extends WidgetList {
 	protected boolean propertyShowHidden = true;
 	protected String propertyFilter = "^.*$";
 
-	protected ResourceColorFile colorProperty;
-	protected int colorIdText = -1;
-	protected int colorIdBackground1 = -1;
-	protected int colorIdBackground2 = -1;
-	protected int colorIdBackgroundSelected = -1;
 	protected List<File> list = new ArrayList<>();
 	protected int selectedLine;
 
 	public ListFileSystem() {
-
-		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/ListFileSystem.json", "ewol")));
-		if (this.colorProperty != null) {
-			this.colorIdText = this.colorProperty.request("text");
-			this.colorIdBackground1 = this.colorProperty.request("background1");
-			this.colorIdBackground2 = this.colorProperty.request("background2");
-			this.colorIdBackgroundSelected = this.colorProperty.request("selected");
-		}
 		setMouseLimit(2);
 	}
 
@@ -76,11 +61,6 @@ public class ListFileSystem extends WidgetList {
 	 */
 	protected void clearList() {
 		this.list.clear();
-	}
-
-	@Override
-	protected Color getBasicBG() {
-		return this.colorProperty.get(this.colorIdBackground1);
 	}
 
 	@Override
@@ -108,15 +88,15 @@ public class ListFileSystem extends WidgetList {
 			}
 				return "+<ERROR>>>";
 			case FgColor:
-				return this.colorProperty.get(this.colorIdText);
+				return themeColor("text", Color.BLACK);
 			case BgColor:
 				if (this.selectedLine == pos.y()) {
-					return this.colorProperty.get(this.colorIdBackgroundSelected);
+					return themeColor("selected", Color.BLUE);
 				}
 				if (pos.y() % 2 == 0) {
-					return this.colorProperty.get(this.colorIdBackground1);
+					return themeColor("background1", Color.WHITE);
 				}
-				return this.colorProperty.get(this.colorIdBackground2);
+				return themeColor("background2", Color.GRAY);
 			default:
 				break;
 		}

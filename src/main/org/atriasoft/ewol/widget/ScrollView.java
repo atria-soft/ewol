@@ -8,14 +8,13 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.resource.ResourceColorFile;
+import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
@@ -46,12 +45,7 @@ public class ScrollView extends Container {
 	// Compositing for drawing scrollbars
 	protected CompositingGC compositing = new CompositingGC();
 
-	// Colors
-	protected ResourceColorFile colorProperty;
-	protected int colorScrollbarTrack = -1;
-	protected int colorScrollbarThumb = -1;
-	protected int colorScrollbarThumbHover = -1;
-	protected int colorScrollbarThumbDrag = -1;
+	// Colors: the theme's "ScrollView" style (track, thumb, thumb-hover, thumb-drag)
 
 	// Drag state
 	protected boolean isDraggingVertical = false;
@@ -64,14 +58,25 @@ public class ScrollView extends Container {
 	// Pixel scrolling amount for mouse wheel
 	protected float pixelScrolling = 30.0f;
 
-	public ScrollView() {
-		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/ScrollView.json", "ewol")));
-		if (this.colorProperty != null) {
-			this.colorScrollbarTrack = this.colorProperty.request("track");
-			this.colorScrollbarThumb = this.colorProperty.request("thumb");
-			this.colorScrollbarThumbHover = this.colorProperty.request("thumb-hover");
-			this.colorScrollbarThumbDrag = this.colorProperty.request("thumb-drag");
+	public ScrollView() {}
+
+	/**
+	 * Color of a scrollbar thumb from the theme.
+	 * @param dragging the thumb is dragged
+	 * @param hovering the mouse is over the thumb
+	 * @return the color
+	 */
+	protected Color getThumbColor(final boolean dragging, final boolean hovering) {
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color thumb = style.color("thumb", state, Color.GRAY);
+		if (dragging) {
+			return style.color("thumb-drag", state, thumb);
 		}
+		if (hovering) {
+			return style.color("thumb-hover", state, thumb);
+		}
+		return thumb;
 	}
 
 	// ========================================================================
@@ -671,20 +676,13 @@ public class ScrollView extends Container {
 			final float[] thumb = getVerticalThumbRect();
 
 			// Draw track
-			this.compositing.setColor(this.colorProperty.get(this.colorScrollbarTrack));
+			this.compositing.setColor(getStyle().color("track", getStyleState(), Color.NONE));
 			this.compositing.setPos(new Vector2f(track[0], track[1]));
 			this.compositing.rectangle(new Vector2f(track[0] + track[2], track[1] + track[3]));
 
 			// Draw thumb
 			if (thumb != null) {
-				Color thumbColor;
-				if (this.isDraggingVertical) {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumbDrag);
-				} else if (this.isHoveringVertical) {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumbHover);
-				} else {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumb);
-				}
+				final Color thumbColor = getThumbColor(this.isDraggingVertical, this.isHoveringVertical);
 				this.compositing.setColor(thumbColor);
 				this.compositing.setPos(new Vector2f(thumb[0], thumb[1]));
 				this.compositing.rectangleRadius(new Vector2f(thumb[0] + thumb[2], thumb[1] + thumb[3]),
@@ -698,20 +696,13 @@ public class ScrollView extends Container {
 			final float[] thumb = getHorizontalThumbRect();
 
 			// Draw track
-			this.compositing.setColor(this.colorProperty.get(this.colorScrollbarTrack));
+			this.compositing.setColor(getStyle().color("track", getStyleState(), Color.NONE));
 			this.compositing.setPos(new Vector2f(track[0], track[1]));
 			this.compositing.rectangle(new Vector2f(track[0] + track[2], track[1] + track[3]));
 
 			// Draw thumb
 			if (thumb != null) {
-				Color thumbColor;
-				if (this.isDraggingHorizontal) {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumbDrag);
-				} else if (this.isHoveringHorizontal) {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumbHover);
-				} else {
-					thumbColor = this.colorProperty.get(this.colorScrollbarThumb);
-				}
+				final Color thumbColor = getThumbColor(this.isDraggingHorizontal, this.isHoveringHorizontal);
 				this.compositing.setColor(thumbColor);
 				this.compositing.setPos(new Vector2f(thumb[0], thumb[1]));
 				this.compositing.rectangleRadius(new Vector2f(thumb[0] + thumb[2], thumb[1] + thumb[3]),

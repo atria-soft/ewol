@@ -12,7 +12,6 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
@@ -20,7 +19,7 @@ import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.object.EwolObject;
-import org.atriasoft.ewol.resource.ResourceColorFile;
+import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,10 +47,7 @@ public class SplitPane extends Widget {
 	protected float propertyMinFirstSize = 50.0f;
 	protected float propertyMinSecondSize = 50.0f;
 
-	protected ResourceColorFile colorProperty;
-	protected int colorIdSeparator = -1;
-	protected int colorIdSeparatorHover = -1;
-	protected int colorIdSeparatorDrag = -1;
+	// Separator colors: the theme's "SplitPane" style (separator, separator-hover, separator-drag)
 
 	protected CompositingDrawing drawing = new CompositingGC();
 
@@ -61,12 +57,6 @@ public class SplitPane extends Widget {
 	private float dragStartSplit = 0.0f;
 
 	public SplitPane() {
-		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/SplitPane.json", "ewol")));
-		if (this.colorProperty != null) {
-			this.colorIdSeparator = this.colorProperty.request("separator");
-			this.colorIdSeparatorHover = this.colorProperty.request("separator-hover");
-			this.colorIdSeparatorDrag = this.colorProperty.request("separator-drag");
-		}
 		setMouseLimit(1);
 	}
 
@@ -262,19 +252,13 @@ public class SplitPane extends Widget {
 		this.drawing.clear();
 
 		// Draw separator
-		Color separatorColor;
+		final Style style = getStyle();
+		final int state = getStyleState();
+		Color separatorColor = style.color("separator", state, Color.GRAY);
 		if (this.isDragging) {
-			separatorColor = this.colorProperty != null
-				? this.colorProperty.get(this.colorIdSeparatorDrag)
-				: new Color(0x60, 0x60, 0x60, 0xFF);
+			separatorColor = style.color("separator-drag", state, separatorColor);
 		} else if (this.isHovering) {
-			separatorColor = this.colorProperty != null
-				? this.colorProperty.get(this.colorIdSeparatorHover)
-				: new Color(0x80, 0x80, 0x80, 0xFF);
-		} else {
-			separatorColor = this.colorProperty != null
-				? this.colorProperty.get(this.colorIdSeparator)
-				: new Color(0xA0, 0xA0, 0xA0, 0xFF);
+			separatorColor = style.color("separator-hover", state, separatorColor);
 		}
 
 		this.drawing.setColor(separatorColor);
@@ -676,5 +660,16 @@ public class SplitPane extends Widget {
 	public SplitPane onSplitChange(final java.util.function.Consumer<Float> callback) {
 		this.signalSplitChanged.connect(callback::accept);
 		return this;
+	}
+
+	@Override
+	public void markToRedrawTree() {
+		super.markToRedrawTree();
+		if (this.firstWidget != null) {
+			this.firstWidget.markToRedrawTree();
+		}
+		if (this.secondWidget != null) {
+			this.secondWidget.markToRedrawTree();
+		}
 	}
 }

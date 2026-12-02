@@ -11,6 +11,8 @@ import java.util.List;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -181,6 +183,21 @@ class ThemeManagerTest {
 		assertNotEquals(before, ThemeManager.generation());
 		assertEquals(List.of("dark"), seen);
 		connection.close();
+	}
+
+	@Test
+	void theLegacyColorFilesOfTheThemeFollowTheSwitch() {
+		// eMapFactory and ege read these Uris: they are served by the theme, the files are gone.
+		final ResourceColorFile file = ResourceColorFile.create(new Uri("THEME", "/color/ListFileSystem.json", "ewol"));
+		final int text = file.request("text");
+		final int selected = file.request("selected");
+		assertEquals(ThemeManager.get().color("text"), file.get(text));
+		assertEquals(ThemeManager.style("ListFileSystem").color("selected", StyleState.NORMAL), file.get(selected));
+		ThemeManager.set(Theme.DARK);
+		assertEquals(ThemeManager.get().color("text"), file.get(text));
+		file.release();
+		// Any other file is still read as a file.
+		assertEquals(null, ResourceColorFile.themeStyleOf(new Uri("DATA", "/color/ListFileSystem.json", "my-app")));
 	}
 
 	@Test

@@ -28,6 +28,8 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +42,7 @@ public class TreeFileSystem extends TreeView {
 	private static final Logger LOGGER =
 			LoggerFactory.getLogger(TreeFileSystem.class);
 
+	/** Folder icon color when the theme has none (theme: "folder" of the "TreeFileSystem" style). */
 	private static final Color FOLDER_ICON_COLOR = new Color(0xE8, 0xB8, 0x30, 0xFF);
 	private static final float ICON_SIZE = 12.0f;
 	private static final float ICON_MARGIN = 3.0f;
@@ -223,7 +226,7 @@ public class TreeFileSystem extends TreeView {
 	 */
 	private static void drawFolderIcon(final CompositingDrawing gc,
 			final float x, final float y, final float cellHeight) {
-		gc.setColor(FOLDER_ICON_COLOR);
+		gc.setColor(ThemeManager.style("TreeFileSystem").color("folder", StyleState.NORMAL, FOLDER_ICON_COLOR));
 
 		final float iconX = x + ICON_MARGIN;
 		final float centerY = y + cellHeight / 2.0f;

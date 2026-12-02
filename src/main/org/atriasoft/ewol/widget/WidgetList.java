@@ -149,8 +149,22 @@ public class WidgetList extends WidgetScrolled {
 		}
 	}
 	
+	/**
+	 * Background of the list: the theme's ("background1" of the widget's style, "WidgetList" by default).
+	 * @return the color
+	 */
 	protected Color getBasicBG() {
-		return new Color(0xFF, 0xFF, 0xFF, 0xFF);
+		return themeColor("background1", Color.WHITE);
+	}
+
+	/**
+	 * A color of the widget's theme style.
+	 * @param key name of the color in the style (text, background1, background2, selected...)
+	 * @param fallback color when the theme has none
+	 * @return the color
+	 */
+	protected Color themeColor(final String key, final Color fallback) {
+		return getStyle().color(key, getStyleState(), fallback);
 	}
 	
 	protected Compositing getComposeElemnent(final String name) {
@@ -162,12 +176,12 @@ public class WidgetList extends WidgetScrolled {
 			case Text:
 				return "";
 			case FgColor:
-				return new Color(0x00, 0x00, 0x00, 0xFF);
+				return themeColor("text", Color.BLACK);
 			case BgColor:
 				if (pos.y() % 2 == 0) {
-					return new Color(0xFF, 0xFF, 0xFF, 0xFF);
+					return themeColor("background1", Color.WHITE);
 				}
-				return new Color(0x7F, 0x7F, 0x7F, 0xFF);
+				return themeColor("background2", Color.GRAY);
 			default:
 				break;
 		}
