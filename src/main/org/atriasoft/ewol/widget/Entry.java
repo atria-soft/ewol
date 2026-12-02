@@ -566,6 +566,26 @@ public class Entry extends Box {
 	}
 
 	/**
+	 * Select a part of the text: what is typed next replaces it (a save dialog selects the name
+	 * without its extension).
+	 * @param start the first character selected
+	 * @param end   the character after the last one selected, where the cursor goes
+	 */
+	public void select(final int start, final int end) {
+		final int length = this.propertyValue.length();
+		this.displayCursorPosSelection = Math.max(0, Math.min(start, length));
+		this.displayCursorPos = Math.max(0, Math.min(end, length));
+		markToRedraw();
+	}
+
+	/**
+	 * Select the whole text.
+	 */
+	public void selectAll() {
+		select(0, this.propertyValue.length());
+	}
+
+	/**
 	 * remove the selected area
 	 * @note This request a regeneration of the display
 	 */
