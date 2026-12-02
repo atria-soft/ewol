@@ -410,4 +410,14 @@ public class ContainerN extends Widget {
 		setPropertyLockExpand(new Vector2b(x, y));
 		return (T) this;
 	}
+
+	@Override
+	public void markToRedrawTree() {
+		super.markToRedrawTree();
+		for (final Widget it : this.subWidget) {
+			if (it != null) {
+				it.markToRedrawTree();
+			}
+		}
+	}
 }

@@ -1,0 +1,545 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.theme;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Uri;
+import org.atriasoft.etk.math.FMath;
+import org.atriasoft.ewol.internal.JsonHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * A theme: a semantic palette ({@code background}, {@code surface},
+ * {@code primary}, {@code text}...), metrics ({@code spacing},
+ * {@code border-width}, {@code radius}...) and named styles. Styles refer to
+ * the palette and the metrics ({@code "@primary"}, {@code "@radius"}), so a
+ * theme that extends another one may change its palette alone: the built-in
+ * {@code dark} theme is the {@code light} one with another palette.
+ * <p>
+ * File format (JSON, read with jackson; comments and trailing commas allowed):
+ * <pre>
+ * {
+ *   "name": "my-theme",
+ *   "extends": "light",                 // a built-in name or a Uri; optional
+ *   "palette": { "primary": "#7C3AED", "hover": "alpha(@text, 0.06)" },
+ *   "metrics": { "radius": 6 },
+ *   "styles": {
+ *     "Button": { "border-radius": "@radius",
+ *                 "states": { "hover": { "background": "mix(@base, @text, 0.08)" } } },
+ *     "Button.primary": { "background": "@primary", "text-color": "@onPrimary" }
+ *   }
+ * }
+ * </pre>
+ * Values: {@code "#RGB[A]"}, {@code "#RRGGBB[AA]"}, a color name,
+ * {@code "transparent"}, {@code "@token"} (palette first, then metrics),
+ * {@code "@base"} (in a state: the value of the same property in the base of
+ * the style), {@code "mix(a, b, t)"}, {@code "alpha(c, a)"}, numbers, booleans
+ * and lists of numbers or references (insets: CSS order). A style
+ * "A.b" extends "A" unless it says {@code "extends"}; its states inherit from
+ * its parent's states.
+ */
+public final class Theme {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Theme.class);
+	/** The themes shipped with ewol. */
+	public static final String LIGHT = "light";
+	public static final String DARK = "dark";
+	private static final String BUILTIN_FOLDER = "/resources/ewol/theme/";
+	private static final Map<String, Theme> BUILTIN_CACHE = new HashMap<>();
+
+	private final String name;
+	private final Map<String, Object> rawPalette;
+	private final Map<String, Object> rawMetrics;
+	private final Map<String, StyleDefinition> styles;
+	private final Map<String, Color> palette = new HashMap<>();
+	private final Map<String, Float> metrics = new HashMap<>();
+	private final Map<String, Style> compiled = new HashMap<>();
+
+	/**
+	 * A built-in theme ({@link #LIGHT}, {@link #DARK}), read once.
+	 * @param themeName its name
+	 * @return the theme
+	 * @throws IllegalArgumentException if ewol has no such theme or its file is broken
+	 */
+	public static synchronized Theme builtin(final String themeName) {
+		final Theme cached = BUILTIN_CACHE.get(themeName);
+		if (cached != null) {
+			return cached;
+		}
+		final String path = BUILTIN_FOLDER + themeName + ".json";
+		try (InputStream stream = Theme.class.getResourceAsStream(path)) {
+			if (stream == null) {
+				throw new IllegalArgumentException("No built-in theme '" + themeName + "' (" + path + ")");
+			}
+			final Theme out = fromJson(JsonHelper.parse(new String(stream.readAllBytes(), "UTF-8")));
+			BUILTIN_CACHE.put(themeName, out);
+			return out;
+		} catch (final IOException ex) {
+			throw new IllegalArgumentException("Can not read the built-in theme '" + themeName + "'", ex);
+		}
+	}
+
+	/**
+	 * Read a theme file of an application.
+	 * @param uri the JSON file
+	 * @return the theme
+	 * @throws IllegalArgumentException if the file can not be read or is broken
+	 */
+	public static Theme load(final Uri uri) {
+		try {
+			return fromJson(JsonHelper.parse(uri));
+		} catch (final IOException ex) {
+			throw new IllegalArgumentException("Can not read the theme " + uri, ex);
+		}
+	}
+
+	/**
+	 * Read a theme from its JSON text.
+	 * @param json the text
+	 * @return the theme
+	 * @throws IllegalArgumentException if the text is broken
+	 */
+	public static Theme parse(final String json) {
+		try {
+			return fromJson(JsonHelper.parse(json));
+		} catch (final IOException ex) {
+			throw new IllegalArgumentException("Can not parse the theme", ex);
+		}
+	}
+
+	/**
+	 * Read a theme from its JSON tree.
+	 * @param root the JSON object
+	 * @return the theme
+	 */
+	public static Theme fromJson(final JsonNode root) {
+		if (root == null || !root.isObject()) {
+			throw new IllegalArgumentException("A theme must be a JSON object");
+		}
+		final String themeName = root.has("name") ? root.get("name").asText() : "unnamed";
+		final Map<String, Object> palette = readMap(root.get("palette"), "palette");
+		final Map<String, Object> metrics = readMap(root.get("metrics"), "metrics");
+		final Map<String, StyleDefinition> styles = new LinkedHashMap<>();
+		final JsonNode stylesNode = root.get("styles");
+		if (stylesNode != null) {
+			if (!stylesNode.isObject()) {
+				throw new IllegalArgumentException("'styles' must be an object");
+			}
+			final Iterator<Map.Entry<String, JsonNode>> it = stylesNode.fields();
+			while (it.hasNext()) {
+				final Map.Entry<String, JsonNode> entry = it.next();
+				try {
+					styles.put(entry.getKey(), StyleDefinition.fromJson(entry.getValue()));
+				} catch (final IllegalArgumentException ex) {
+					throw new IllegalArgumentException("Style '" + entry.getKey() + "': " + ex.getMessage(), ex);
+				}
+			}
+		}
+		final JsonNode parentNode = root.get("extends");
+		if (parentNode == null || parentNode.isNull()) {
+			return new Theme(themeName, palette, metrics, styles);
+		}
+		final String parentName = parentNode.asText();
+		final Theme parent = parentName.contains(":") || parentName.contains("/") ? load(Uri.valueOf(parentName))
+				: builtin(parentName);
+		return parent.derive(themeName, palette, metrics, styles);
+	}
+
+	private static Map<String, Object> readMap(final JsonNode node, final String what) {
+		final Map<String, Object> out = new LinkedHashMap<>();
+		if (node == null || node.isNull()) {
+			return out;
+		}
+		if (!node.isObject()) {
+			throw new IllegalArgumentException("'" + what + "' must be an object");
+		}
+		final Iterator<Map.Entry<String, JsonNode>> it = node.fields();
+		while (it.hasNext()) {
+			final Map.Entry<String, JsonNode> entry = it.next();
+			out.put(entry.getKey(), StyleDefinition.fromJsonValue(entry.getValue()));
+		}
+		return out;
+	}
+
+	/**
+	 * A theme from its parts; palette and metrics are resolved at once (an
+	 * unknown reference is logged and dropped).
+	 * @param name its name
+	 * @param rawPalette palette name to raw value
+	 * @param rawMetrics metric name to raw value
+	 * @param styles style name to definition
+	 */
+	public Theme(final String name, final Map<String, Object> rawPalette, final Map<String, Object> rawMetrics,
+			final Map<String, StyleDefinition> styles) {
+		this.name = name;
+		this.rawPalette = Collections.unmodifiableMap(new LinkedHashMap<>(rawPalette));
+		this.rawMetrics = Collections.unmodifiableMap(new LinkedHashMap<>(rawMetrics));
+		this.styles = Collections.unmodifiableMap(new LinkedHashMap<>(styles));
+		for (final String key : this.rawMetrics.keySet()) {
+			resolveMetric(key, new HashSet<>());
+		}
+		for (final String key : this.rawPalette.keySet()) {
+			resolvePalette(key, new HashSet<>());
+		}
+	}
+
+	/**
+	 * A theme made of this one with other values on top, key by key (a style
+	 * is merged property by property).
+	 * @param newName the name of the new theme
+	 * @param overPalette palette entries that win
+	 * @param overMetrics metrics that win
+	 * @param overStyles styles merged on top of this theme's ones
+	 * @return the new theme
+	 */
+	public Theme derive(final String newName, final Map<String, Object> overPalette,
+			final Map<String, Object> overMetrics, final Map<String, StyleDefinition> overStyles) {
+		final Map<String, Object> outPalette = new LinkedHashMap<>(this.rawPalette);
+		outPalette.putAll(overPalette);
+		final Map<String, Object> outMetrics = new LinkedHashMap<>(this.rawMetrics);
+		outMetrics.putAll(overMetrics);
+		final Map<String, StyleDefinition> outStyles = new LinkedHashMap<>(this.styles);
+		for (final Map.Entry<String, StyleDefinition> entry : overStyles.entrySet()) {
+			final StyleDefinition previous = outStyles.get(entry.getKey());
+			outStyles.put(entry.getKey(),
+					previous == null ? entry.getValue().copy() : previous.mergedWith(entry.getValue()));
+		}
+		return new Theme(newName, outPalette, outMetrics, outStyles);
+	}
+
+	/**
+	 * This theme with more styles merged on top (the styles an application
+	 * defined with {@link ThemeManager#defineStyle}).
+	 * @param overStyles the styles that win
+	 * @return the new theme, this one if there is none
+	 */
+	public Theme withStyles(final Map<String, StyleDefinition> overStyles) {
+		if (overStyles.isEmpty()) {
+			return this;
+		}
+		return derive(this.name, Map.of(), Map.of(), overStyles);
+	}
+
+	/** The name of the theme. */
+	public String getName() {
+		return this.name;
+	}
+
+	/**
+	 * A color of the palette.
+	 * @param token its name ("primary", "text"...)
+	 * @return the color, null if the palette has no such entry
+	 */
+	public Color color(final String token) {
+		return this.palette.get(token);
+	}
+
+	/**
+	 * A color of the palette, or a fallback.
+	 * @param token its name
+	 * @param fallback the color if the palette has no such entry
+	 * @return the color
+	 */
+	public Color color(final String token, final Color fallback) {
+		final Color out = this.palette.get(token);
+		return out != null ? out : fallback;
+	}
+
+	/**
+	 * A metric.
+	 * @param metricName its name ("spacing", "radius"...)
+	 * @param fallback the value if the theme has no such metric
+	 * @return the value
+	 */
+	public float metric(final String metricName, final float fallback) {
+		final Float out = this.metrics.get(metricName);
+		return out != null ? out : fallback;
+	}
+
+	/** The names of the palette entries. */
+	public Set<String> paletteNames() {
+		return this.rawPalette.keySet();
+	}
+
+	/** The names of the styles the theme defines. */
+	public Set<String> styleNames() {
+		return this.styles.keySet();
+	}
+
+	/**
+	 * Whether the theme defines a style of this name itself (a variant
+	 * "A.b" it does not define is still served by {@link #style}).
+	 * @param styleName the name
+	 * @return true if it is defined
+	 */
+	public boolean hasStyle(final String styleName) {
+		return this.styles.containsKey(styleName);
+	}
+
+	/** The definition of a style as written, null if the theme has none. */
+	public StyleDefinition definition(final String styleName) {
+		return this.styles.get(styleName);
+	}
+
+	/**
+	 * A style compiled against this theme (cached).
+	 * @param styleName its name
+	 * @return the style; one the theme does not know takes what its parents
+	 *         ("A" for "A.b") define, else nothing ({@link Style#EMPTY} values)
+	 */
+	public synchronized Style style(final String styleName) {
+		final Style cached = this.compiled.get(styleName);
+		if (cached != null) {
+			return cached;
+		}
+		final StyleDefinition merged = mergedDefinition(styleName, new HashSet<>());
+		final Style out = merged == null ? new Style(styleName, Map.of(), emptyStateArray())
+				: compile(styleName, merged);
+		this.compiled.put(styleName, out);
+		return out;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object>[] emptyStateArray() {
+		final Map<String, Object>[] out = new Map[StyleState.PRIORITY.length];
+		for (int iii = 0; iii < out.length; iii++) {
+			out[iii] = Map.of();
+		}
+		return out;
+	}
+
+	/** The parent of a style: the one it names, else the name before its last dot. */
+	private String parentOf(final String styleName, final StyleDefinition definition) {
+		if (definition != null && definition.getParent() != null) {
+			return definition.getParent();
+		}
+		final int dot = styleName.lastIndexOf('.');
+		return dot > 0 ? styleName.substring(0, dot) : null;
+	}
+
+	/** The raw definition of a style with all its parents merged under it, null if none of them is defined. */
+	private StyleDefinition mergedDefinition(final String styleName, final Set<String> visiting) {
+		if (!visiting.add(styleName)) {
+			LOGGER.error("Theme '{}': the style '{}' extends itself", this.name, styleName);
+			return null;
+		}
+		final StyleDefinition own = this.styles.get(styleName);
+		final String parentName = parentOf(styleName, own);
+		final StyleDefinition parent = parentName == null ? null : mergedDefinition(parentName, visiting);
+		if (parent == null) {
+			return own == null ? null : own.copy();
+		}
+		return parent.mergedWith(own);
+	}
+
+	private Style compile(final String styleName, final StyleDefinition merged) {
+		final Map<String, Object> base = new HashMap<>();
+		for (final Map.Entry<String, Object> entry : merged.getProperties().entrySet()) {
+			final Object value = resolve(entry.getValue(), null, styleName, entry.getKey());
+			if (value != null) {
+				base.put(entry.getKey(), value);
+			}
+		}
+		final Map<String, Object>[] states = emptyStateArray();
+		for (int iii = 0; iii < StyleState.PRIORITY.length; iii++) {
+			final Map<String, Object> raw = merged.getStateProperties(StyleState.PRIORITY[iii]);
+			if (raw.isEmpty()) {
+				continue;
+			}
+			final Map<String, Object> resolved = new HashMap<>();
+			for (final Map.Entry<String, Object> entry : raw.entrySet()) {
+				final Object value = resolve(entry.getValue(), base.get(entry.getKey()), styleName, entry.getKey());
+				if (value != null) {
+					resolved.put(entry.getKey(), value);
+				}
+			}
+			states[iii] = resolved;
+		}
+		return new Style(styleName, base, states);
+	}
+
+	// ------------------------------------------------------------------
+	// Values
+	// ------------------------------------------------------------------
+
+	private Float resolveMetric(final String key, final Set<String> visiting) {
+		final Float cached = this.metrics.get(key);
+		if (cached != null) {
+			return cached;
+		}
+		final Object raw = this.rawMetrics.get(key);
+		Float out = null;
+		if (raw instanceof final Float number) {
+			out = number;
+		} else if (raw instanceof final String text && text.startsWith("@") && visiting.add(key)) {
+			out = resolveMetric(text.substring(1).trim(), visiting);
+		}
+		if (out == null) {
+			LOGGER.error("Theme '{}': the metric '{}' is not a number: {}", this.name, key, raw);
+			return null;
+		}
+		this.metrics.put(key, out);
+		return out;
+	}
+
+	private Color resolvePalette(final String key, final Set<String> visiting) {
+		final Color cached = this.palette.get(key);
+		if (cached != null) {
+			return cached;
+		}
+		if (!visiting.add(key)) {
+			LOGGER.error("Theme '{}': the palette entry '{}' refers to itself", this.name, key);
+			return null;
+		}
+		final Object raw = this.rawPalette.get(key);
+		final Object value = raw instanceof final String text ? resolveText(text, null, visiting, "palette", key) : raw;
+		if (!(value instanceof final Color color)) {
+			LOGGER.error("Theme '{}': the palette entry '{}' is not a color: {}", this.name, key, raw);
+			return null;
+		}
+		this.palette.put(key, color);
+		return color;
+	}
+
+	/** The typed value of a raw one (Color, Float, Boolean, String or a list of them). */
+	private Object resolve(final Object raw, final Object baseValue, final String styleName, final String key) {
+		if (raw instanceof final String text) {
+			return resolveText(text, baseValue, new HashSet<>(), styleName, key);
+		}
+		if (raw instanceof final List<?> list) {
+			final List<Object> out = new ArrayList<>(list.size());
+			for (final Object element : list) {
+				out.add(resolve(element, null, styleName, key));
+			}
+			return Collections.unmodifiableList(out);
+		}
+		return raw;
+	}
+
+	private Object resolveText(final String raw, final Object baseValue, final Set<String> visiting,
+			final String styleName, final String key) {
+		final String text = raw.trim();
+		if (text.startsWith("@")) {
+			final String ref = text.substring(1).trim();
+			if ("base".equals(ref)) {
+				return baseValue;
+			}
+			if (this.rawPalette.containsKey(ref)) {
+				return resolvePalette(ref, visiting);
+			}
+			if (this.rawMetrics.containsKey(ref)) {
+				return resolveMetric(ref, new HashSet<>());
+			}
+			LOGGER.error("Theme '{}', {} '{}': unknown reference '{}'", this.name, styleName, key, text);
+			return null;
+		}
+		final int open = text.indexOf('(');
+		if (open > 0 && text.endsWith(")")) {
+			final String function = text.substring(0, open).trim();
+			if ("mix".equals(function) || "alpha".equals(function)) {
+				final List<String> args = splitArguments(text.substring(open + 1, text.length() - 1));
+				return function(function, args, baseValue, visiting, styleName, key);
+			}
+		}
+		if ("transparent".equalsIgnoreCase(text) || "none".equalsIgnoreCase(text)) {
+			return Color.NONE;
+		}
+		if (text.startsWith("#") || Color.get(text) != null) {
+			try {
+				return Color.valueOf(text);
+			} catch (final Exception ex) {
+				LOGGER.error("Theme '{}', {} '{}': bad color '{}'", this.name, styleName, key, text);
+				return null;
+			}
+		}
+		return text;
+	}
+
+	private Object function(final String function, final List<String> args, final Object baseValue,
+			final Set<String> visiting, final String styleName, final String key) {
+		final List<Object> values = new ArrayList<>(args.size());
+		for (final String arg : args) {
+			final Float number = parseNumber(arg);
+			values.add(number != null ? number : resolveText(arg, baseValue, new HashSet<>(visiting), styleName, key));
+		}
+		if ("mix".equals(function) && values.size() == 3 && values.get(0) instanceof final Color first
+				&& values.get(1) instanceof final Color second && values.get(2) instanceof final Float ratio) {
+			return mix(first, second, ratio);
+		}
+		if ("alpha".equals(function) && values.size() == 2 && values.get(0) instanceof final Color color
+				&& values.get(1) instanceof final Float alpha) {
+			return color.withA(color.a() * FMath.avg(0.0f, alpha, 1.0f));
+		}
+		LOGGER.error("Theme '{}', {} '{}': bad {}({})", this.name, styleName, key, function, args);
+		return null;
+	}
+
+	private static Float parseNumber(final String text) {
+		try {
+			return Float.parseFloat(text.trim());
+		} catch (final NumberFormatException ex) {
+			return null;
+		}
+	}
+
+	private static List<String> splitArguments(final String text) {
+		final List<String> out = new ArrayList<>();
+		int depth = 0;
+		int start = 0;
+		for (int iii = 0; iii < text.length(); iii++) {
+			final char cc = text.charAt(iii);
+			if (cc == '(') {
+				depth++;
+			} else if (cc == ')') {
+				depth--;
+			} else if (cc == ',' && depth == 0) {
+				out.add(text.substring(start, iii).trim());
+				start = iii + 1;
+			}
+		}
+		out.add(text.substring(start).trim());
+		return out;
+	}
+
+	/**
+	 * Mix two colors with their alpha taken into account (a transparent color
+	 * mixed with a color gives that color, faint), {@code ratio} of the second.
+	 * @param first the first color
+	 * @param second the second color
+	 * @param ratio 0 gives {@code first}, 1 gives {@code second}
+	 * @return the mix
+	 */
+	public static Color mix(final Color first, final Color second, final float ratio) {
+		final float tt = FMath.avg(0.0f, ratio, 1.0f);
+		final float alpha = first.a() + (second.a() - first.a()) * tt;
+		if (alpha <= 0.0f) {
+			return Color.NONE;
+		}
+		final float red = (first.r() * first.a() * (1 - tt) + second.r() * second.a() * tt) / alpha;
+		final float green = (first.g() * first.a() * (1 - tt) + second.g() * second.a() * tt) / alpha;
+		final float blue = (first.b() * first.a() * (1 - tt) + second.b() * second.a() * tt) / alpha;
+		return new Color(red, green, blue, alpha);
+	}
+
+	@Override
+	public String toString() {
+		return "Theme[" + this.name + "]";
+	}
+}

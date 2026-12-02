@@ -1,0 +1,197 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.theme;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.atriasoft.esignal.Signal;
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Uri;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The current theme of the application, and the styles the application
+ * defined on top of every theme.
+ * <p>
+ * Switching theme ({@link #set(Theme)}) bumps a generation number: every
+ * widget compares it with the one it was drawn with, takes its style again,
+ * is laid out and drawn again (the {@code EwolContext} asks for a new layout
+ * of the window on {@link #signalThemeChanged}). The values an application
+ * set on a widget ({@code setPropertyColor}...) are not the theme's: they stay.
+ * <p>
+ * The first theme is {@code light}, or the built-in one named by the system
+ * property {@code ewol.theme} ({@code -Dewol.theme=dark}).
+ */
+public final class ThemeManager {
+	private static final Logger LOGGER = LoggerFactory.getLogger(ThemeManager.class);
+	/** Emitted after the theme changed (a new theme, a style defined or removed). */
+	public static final Signal<Theme> signalThemeChanged = new Signal<>();
+	private static final Map<String, StyleDefinition> APP_STYLES = new LinkedHashMap<>();
+	private static Theme base = null;
+	private static Theme effective = null;
+	private static volatile long generation = 1;
+
+	/**
+	 * The current theme, with the styles of the application merged in.
+	 * @return the theme
+	 */
+	public static synchronized Theme get() {
+		if (effective == null) {
+			base = defaultTheme();
+			effective = base.withStyles(APP_STYLES);
+		}
+		return effective;
+	}
+
+	private static Theme defaultTheme() {
+		final String wanted = System.getProperty("ewol.theme", Theme.LIGHT);
+		try {
+			return Theme.builtin(wanted);
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Can not load the theme '{}', fall back on '{}': {}", wanted, Theme.LIGHT, ex.getMessage());
+			return Theme.builtin(Theme.LIGHT);
+		}
+	}
+
+	/**
+	 * The current theme as set, without the styles of the application.
+	 * @return the theme
+	 */
+	public static synchronized Theme getBase() {
+		get();
+		return base;
+	}
+
+	/**
+	 * Switch to a theme: every widget takes its new style, laid out and drawn again.
+	 * @param theme the theme (not null)
+	 */
+	public static void set(final Theme theme) {
+		if (theme == null) {
+			throw new IllegalArgumentException("A theme can not be null");
+		}
+		final Theme current;
+		synchronized (ThemeManager.class) {
+			base = theme;
+			effective = base.withStyles(APP_STYLES);
+			generation++;
+			current = effective;
+		}
+		LOGGER.debug("Theme set: {}", theme.getName());
+		signalThemeChanged.emit(current);
+	}
+
+	/**
+	 * Switch to a built-in theme.
+	 * @param builtinName {@link Theme#LIGHT} or {@link Theme#DARK}
+	 */
+	public static void set(final String builtinName) {
+		set(Theme.builtin(builtinName));
+	}
+
+	/**
+	 * Read the theme file of an application and switch to it.
+	 * @param uri the JSON file (it may extend a built-in theme)
+	 * @return the theme read
+	 */
+	public static Theme load(final Uri uri) {
+		final Theme theme = Theme.load(uri);
+		set(theme);
+		return theme;
+	}
+
+	/**
+	 * Define a named style of the application ("modèle"), kept over theme
+	 * switches; its references resolve against the current theme. A name the
+	 * theme has already ({@code "Button"}) is merged property by property on top
+	 * of the theme's style.
+	 * @param name the name, given to {@code Widget.setPropertyStyle}
+	 * @param definition the style
+	 */
+	public static void defineStyle(final String name, final StyleDefinition definition) {
+		final Theme current;
+		synchronized (ThemeManager.class) {
+			APP_STYLES.put(name, definition.copy());
+			get();
+			effective = base.withStyles(APP_STYLES);
+			generation++;
+			current = effective;
+		}
+		signalThemeChanged.emit(current);
+	}
+
+	/**
+	 * Remove a style the application defined.
+	 * @param name its name
+	 */
+	public static void removeStyle(final String name) {
+		final Theme current;
+		synchronized (ThemeManager.class) {
+			if (APP_STYLES.remove(name) == null) {
+				return;
+			}
+			get();
+			effective = base.withStyles(APP_STYLES);
+			generation++;
+			current = effective;
+		}
+		signalThemeChanged.emit(current);
+	}
+
+	/**
+	 * Back to the default theme, without the styles of the application (tests).
+	 */
+	public static void reset() {
+		synchronized (ThemeManager.class) {
+			APP_STYLES.clear();
+			base = null;
+			effective = null;
+			generation++;
+		}
+		signalThemeChanged.emit(get());
+	}
+
+	/**
+	 * The number of the current theme: it changes at each switch.
+	 * @return the generation
+	 */
+	public static long generation() {
+		return generation;
+	}
+
+	/**
+	 * A style of the current theme.
+	 * @param name its name
+	 * @return the style (see {@link Theme#style})
+	 */
+	public static Style style(final String name) {
+		return get().style(name);
+	}
+
+	/**
+	 * A color of the current palette.
+	 * @param token its name ("primary", "text"...)
+	 * @param fallback the color if the palette has no such entry
+	 * @return the color
+	 */
+	public static Color color(final String token, final Color fallback) {
+		return get().color(token, fallback);
+	}
+
+	/**
+	 * A metric of the current theme.
+	 * @param name its name ("spacing", "radius"...)
+	 * @param fallback the value if the theme has no such metric
+	 * @return the value
+	 */
+	public static float metric(final String name, final float fallback) {
+		return get().metric(name, fallback);
+	}
+
+	private ThemeManager() {}
+}

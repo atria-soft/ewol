@@ -284,4 +284,12 @@ public class Container extends Widget {
 		setSubWidget(widget);
 		return (T) this;
 	}
+
+	@Override
+	public void markToRedrawTree() {
+		super.markToRedrawTree();
+		if (this.subWidget != null) {
+			this.subWidget.markToRedrawTree();
+		}
+	}
 }

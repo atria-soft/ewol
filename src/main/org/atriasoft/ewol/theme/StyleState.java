@@ -1,0 +1,72 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.theme;
+
+/**
+ * The states a style can vary on, as bits of one mask: a widget can be hovered
+ * and focused at once. A value is looked for in the active states by priority
+ * ({@link #PRIORITY}: disabled, pressed, hover, checked, focused), then in the
+ * base of the style: a hovered and focused button takes the background of
+ * {@code hover} and the outline of {@code focused}.
+ */
+public final class StyleState {
+	/** No state: the base of the style. */
+	public static final int NORMAL = 0;
+	/** The pointer is over the widget. */
+	public static final int HOVER = 1;
+	/** The widget is held down. */
+	public static final int PRESSED = 1 << 1;
+	/** The widget has the keyboard focus. */
+	public static final int FOCUSED = 1 << 2;
+	/** The widget takes no input. */
+	public static final int DISABLED = 1 << 3;
+	/** The widget is checked or selected (a tick, a radio, a toggle, a row). */
+	public static final int CHECKED = 1 << 4;
+	/** The states by priority, the first one wins. */
+	static final int[] PRIORITY = { DISABLED, PRESSED, HOVER, CHECKED, FOCUSED };
+	/** Their names in a theme file, in the order of {@link #PRIORITY}. */
+	static final String[] NAMES = { "disabled", "pressed", "hover", "checked", "focused" };
+
+	/**
+	 * The bit of a state named in a theme file.
+	 * @param name "hover", "pressed", "focused", "disabled" or "checked"
+	 * @return its bit, -1 for an unknown name
+	 */
+	public static int fromName(final String name) {
+		for (int iii = 0; iii < NAMES.length; iii++) {
+			if (NAMES[iii].equals(name)) {
+				return PRIORITY[iii];
+			}
+		}
+		return -1;
+	}
+
+	/**
+	 * The name of a single state bit in a theme file.
+	 * @param state one bit of this class
+	 * @return its name, null for {@link #NORMAL} or several bits
+	 */
+	public static String toName(final int state) {
+		for (int iii = 0; iii < PRIORITY.length; iii++) {
+			if (PRIORITY[iii] == state) {
+				return NAMES[iii];
+			}
+		}
+		return null;
+	}
+
+	/** The index of a single state bit in {@link #PRIORITY}, -1 if it is not one. */
+	static int index(final int state) {
+		for (int iii = 0; iii < PRIORITY.length; iii++) {
+			if (PRIORITY[iii] == state) {
+				return iii;
+			}
+		}
+		return -1;
+	}
+
+	private StyleState() {}
+}

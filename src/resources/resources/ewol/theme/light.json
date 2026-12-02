@@ -1,0 +1,430 @@
+// The light theme of ewol: the reference theme. Its styles refer to the
+// palette and the metrics only, so another theme ("dark.json") may change the
+// palette alone. Format: see org.atriasoft.ewol.theme.Theme.
+//
+// A style "A.b" takes the keys of "A" it does not set; "extends" names another
+// parent (a style made of another widget's, e.g. "MenuBar.button" of a button).
+{
+	"name": "light",
+	"palette": {
+		// Surfaces, from the window to the controls
+		"background": "#F3F4F6",
+		"surface": "#FFFFFF",
+		"surfaceVariant": "#E9ECF0",
+		// Lines: decoration (border) and the frame of controls (borderStrong, >= 3:1 on surface)
+		"border": "#D3D8DE",
+		"borderStrong": "#8A929D",
+		// Text (AA on surface and background: 15.8:1 and 6.1:1)
+		"text": "#1E2329",
+		"textMuted": "#5A6370",
+		"textDisabled": "#9CA3AD",
+		// Accents and the text on them (white on each >= 5.1:1)
+		"primary": "#2563EB",
+		"onPrimary": "#FFFFFF",
+		// The accent as text on the surfaces (flat buttons, links): >= 4.5:1 there
+		"primaryText": "@primary",
+		"danger": "#C62828",
+		"onDanger": "#FFFFFF",
+		"success": "#1B7A3A",
+		"onSuccess": "#FFFFFF",
+		"warning": "#A84F0C",
+		"onWarning": "#FFFFFF",
+		"info": "#2563EB",
+		"onInfo": "#FFFFFF",
+		// Interaction
+		"focus": "#2563EB",
+		"hover": "alpha(@text, 0.06)",
+		"pressed": "alpha(@text, 0.12)",
+		// What solid fills (primary, danger) darken toward when hovered or pressed
+		"shade": "#000000",
+		"selection": "alpha(@primary, 0.22)",
+		"selectionStrong": "alpha(@primary, 0.35)",
+		"disabled": "#EEF0F3",
+		"overlay": "#0F172A73",
+		"scrollbarThumb": "#B4BAC3",
+		"scrollbarThumbHover": "#8A929D",
+		"tooltip": "#1F2937",
+		"onTooltip": "#F9FAFB",
+		"folder": "#D9A21B",
+	},
+	"metrics": {
+		"spacing": 4,
+		"padding-x": 12,
+		"padding-y": 6,
+		"border-width": 1,
+		"radius": 4,
+		"radius-large": 8,
+		"outline-width": 2,
+		"scrollbar-width": 8,
+	},
+	"styles": {
+		// ---- Base ----
+		"Widget": {},
+		"Box": {},
+		"Windows": {
+			"background": "@background",
+			"text-color": "@text",
+		},
+		"Label": {
+			// Read through the legacy color file color/Label.json (ege's LabLabel, LabelOnSVG).
+			// The Label widget itself takes the text-color of the widgets around it.
+			"foreground": "@text",
+			"background": "transparent",
+		},
+		"Label.muted": {
+			"text-color": "@textMuted",
+		},
+		"Label.title": {
+			"text-color": "@text",
+		},
+		"PopUp": {},
+
+		// ---- Buttons ----
+		"Button": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": ["@padding-y", "@padding-x"],
+			"margin": 0,
+			"text-color": "@text",
+			"states": {
+				"hover": { "background": "mix(@base, @text, 0.06)" },
+				"pressed": { "background": "mix(@base, @text, 0.12)" },
+				"checked": { "background": "mix(@base, @primary, 0.18)", "border-color": "@primary" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		"Button.secondary": {
+			"background": "@surfaceVariant",
+			"border-color": "@surfaceVariant",
+		},
+		"Button.primary": {
+			"background": "@primary",
+			"border-color": "@primary",
+			"text-color": "@onPrimary",
+			"states": {
+				"hover": { "background": "mix(@base, @shade, 0.12)", "border-color": "mix(@base, @shade, 0.12)" },
+				"pressed": { "background": "mix(@base, @shade, 0.24)", "border-color": "mix(@base, @shade, 0.24)" },
+				"focused": { "outline-color": "@onPrimary" },
+			},
+		},
+		"Button.danger": {
+			"background": "@danger",
+			"border-color": "@danger",
+			"text-color": "@onDanger",
+			"states": {
+				"hover": { "background": "mix(@base, @shade, 0.12)", "border-color": "mix(@base, @shade, 0.12)" },
+				"pressed": { "background": "mix(@base, @shade, 0.24)", "border-color": "mix(@base, @shade, 0.24)" },
+				"focused": { "outline-color": "@onDanger" },
+			},
+		},
+		"Button.flat": {
+			"background": "transparent",
+			"border-color": "transparent",
+			"text-color": "@primaryText",
+			"states": {
+				"hover": { "background": "@hover" },
+				"pressed": { "background": "@pressed" },
+				"checked": { "background": "@selection", "border-color": "transparent" },
+				"disabled": { "background": "transparent", "border-color": "transparent" },
+			},
+		},
+
+		// ---- Inputs ----
+		"Entry": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": ["@padding-y", 8],
+			"margin": 2,
+			"text-color": "@text",
+			"placeholder-color": "@textMuted",
+			"cursor-color": "@text",
+			"selection-color": "@selectionStrong",
+			"selection-text-color": "@text",
+			"states": {
+				"hover": { "border-color": "@textMuted" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.35)", "outline-width": "@outline-width" },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		"NumberInput.entry": {
+			"extends": "Entry",
+			"border-radius": ["@radius", 0, 0, "@radius"],
+		},
+		"NumberInput.down": {
+			"extends": "Button",
+			"border-radius": 0,
+			"padding": ["@padding-y", 10],
+		},
+		"NumberInput.up": {
+			"extends": "Button",
+			"border-radius": [0, "@radius", "@radius", 0],
+			"padding": ["@padding-y", 10],
+		},
+		"Select": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": ["@padding-y", 8],
+			"margin": 2,
+			"text-color": "@text",
+			"states": {
+				"hover": { "background": "mix(@base, @text, 0.04)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.35)", "outline-width": "@outline-width" },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		"Select.arrow": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+		},
+		"SelectPopup.frame": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": "@spacing",
+			"margin": 0,
+			"text-color": "@text",
+		},
+		"SelectPopup.item": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-width": 0,
+			"border-radius": "@radius",
+			"padding": [6, 10],
+		},
+		"Tick": {
+			// The box of a CheckBox; the check mark takes "check-color".
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 2,
+			"margin": 0,
+			"check-color": "@onPrimary",
+			"states": {
+				"hover": { "border-color": "@text" },
+				"checked": { "background": "@primary", "border-color": "@primary" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"disabled": { "background": "@disabled", "border-color": "@border", "check-color": "@textDisabled" },
+			},
+		},
+		"RadioIndicator": {
+			"border-width": 0,
+			"padding": 1,
+			"margin": 0,
+			"ring-color": "@borderStrong",
+			"ring-fill": "@surface",
+			"dot-color": "@primary",
+			"states": {
+				"hover": { "ring-color": "@text" },
+				"checked": { "ring-color": "@primary" },
+				"focused": { "ring-color": "@focus" },
+				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
+			},
+		},
+		"Slider": {
+			"track-color": "@border",
+			"fill-color": "@primary",
+			"cursor-color": "@surface",
+			"cursor-border-color": "@primary",
+			"marker-color": "@textMuted",
+			"states": {
+				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)" },
+				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)" },
+				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@disabled" },
+			},
+		},
+		"ProgressBar": {
+			"track-color": "@surfaceVariant",
+			"fill-color": "@primary",
+			"border-color": "@border",
+			"border-radius": "@radius",
+			"states": {
+				"disabled": { "fill-color": "@textDisabled" },
+			},
+		},
+		"ColorPicker": {
+			"background": "@surfaceVariant",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 2,
+			"margin": 2,
+		},
+		"ColorPicker.preview": {
+			"extends": "Box",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+		},
+		"FieldSet": {
+			"background": "transparent",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 8,
+			"margin": 2,
+		},
+
+		// ---- Scrolling, lists, trees ----
+		"Scrollbar": {
+			"track": "alpha(@text, 0.04)",
+			"thumb": "@scrollbarThumb",
+			"thumb-hover": "@scrollbarThumbHover",
+			"thumb-drag": "mix(@scrollbarThumbHover, @text, 0.25)",
+		},
+		"ScrollView": { "extends": "Scrollbar" },
+		"WidgetScrolled": { "extends": "Scrollbar" },
+		"WidgetList": {
+			"extends": "WidgetScrolled",
+			"text": "@text",
+			"background1": "@surface",
+			"background2": "mix(@surface, @text, 0.03)",
+			"selected": "@selectionStrong",
+		},
+		// Also read through the legacy color file color/ListFileSystem.json (eMapFactory)
+		"ListFileSystem": { "extends": "WidgetList" },
+		"TreeView": {
+			"extends": "WidgetScrolled",
+			"text": "@text",
+			"background1": "@surface",
+			"background2": "mix(@surface, @text, 0.03)",
+			"selected": "@selectionStrong",
+			"chevron": "@textMuted",
+			"headerBg": "@surfaceVariant",
+			"headerText": "@text",
+			"indentGuide": "@border",
+			"indentGuideHover": "@primary",
+		},
+		"TreeFileSystem": {
+			"extends": "TreeView",
+			"folder": "@folder",
+		},
+		"SplitPane": {
+			"separator": "@border",
+			"separator-hover": "@borderStrong",
+			"separator-drag": "@primary",
+		},
+
+		// ---- Dialogs and popovers ----
+		"Dialog": {
+			// The veil over the window
+			"background": "@overlay",
+		},
+		"Dialog.frame": {
+			"extends": "Box",
+			"background": "transparent",
+			"padding": 0,
+			"margin": 0,
+		},
+		"Dialog.header": {
+			"extends": "Box",
+			"background": "@surfaceVariant",
+			"border-radius": ["@radius-large", "@radius-large", 0, 0],
+			"padding": [8, "@padding-x"],
+			"text-color": "@text",
+		},
+		"Dialog.content": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": [0, "@border-width"],
+			"padding": "@padding-x",
+			"text-color": "@text",
+		},
+		"Dialog.footer": {
+			"extends": "Box",
+			"background": "@surfaceVariant",
+			"border-radius": [0, 0, "@radius-large", "@radius-large"],
+			"padding": [8, "@padding-x"],
+			"text-color": "@text",
+		},
+		"Dialog.close": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"padding": 2,
+			"states": {
+				"hover": { "text-color": "@text" },
+			},
+		},
+		"Popover.frame": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius-large",
+			"padding": 8,
+			"margin": 0,
+			"text-color": "@text",
+		},
+
+		// ---- Menus ----
+		"MenuBar": {
+			"background": "@surface",
+			"border-color": "@border",
+		},
+		"MenuBar.button": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-width": 0,
+			"border-radius": "@radius",
+			"padding": [4, 8],
+		},
+		"MenuPopup.frame": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": "@spacing",
+			"margin": 0,
+			"text-color": "@text",
+		},
+		"MenuItem": {
+			"background": "transparent",
+			"text-color": "@text",
+			"badge-background": "@surfaceVariant",
+			"badge-border-color": "@border",
+			"badge-text-color": "@textMuted",
+			"states": {
+				"hover": { "background": "@selection" },
+				"disabled": { "text-color": "@textDisabled", "badge-text-color": "@textDisabled", "badge-background": "@disabled" },
+			},
+		},
+		"MenuSeparator": {
+			"line-color": "@border",
+		},
+		"ShortcutBadge": {
+			"background": "@surfaceVariant",
+			"border-color": "@border",
+			"text-color": "@textMuted",
+		},
+
+		// ---- Notifications ----
+		"Toast": {
+			"extends": "Box",
+		},
+		"Toast.info": {
+			"background": "@info",
+			"border-color": "mix(@info, @shade, 0.2)",
+			"text-color": "@onInfo",
+		},
+		"Toast.warning": {
+			"background": "@warning",
+			"border-color": "mix(@warning, @shade, 0.2)",
+			"text-color": "@onWarning",
+		},
+		"Toast.error": {
+			"background": "@danger",
+			"border-color": "mix(@danger, @shade, 0.2)",
+			"text-color": "@onDanger",
+		},
+	},
+}

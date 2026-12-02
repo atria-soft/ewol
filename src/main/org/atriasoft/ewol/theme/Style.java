@@ -1,0 +1,214 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.theme;
+
+import java.util.List;
+import java.util.Map;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.DimensionBorderRadius;
+import org.atriasoft.etk.DimensionInsets;
+
+/**
+ * A style compiled against a theme: its values resolved (colors, numbers,
+ * lists of numbers), its parents merged in. A value is looked for in the
+ * active states of the widget by priority (see {@link StyleState}), then in
+ * the base. Read only, shared by all the widgets that use it.
+ */
+public final class Style {
+	/** The style of a name that no theme defines: everything falls back. */
+	public static final Style EMPTY = new Style("", Map.of(), emptyStates());
+
+	private final String name;
+	private final Map<String, Object> base;
+	/** Indexed like {@link StyleState#PRIORITY}. */
+	private final Map<String, Object>[] states;
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object>[] emptyStates() {
+		final Map<String, Object>[] out = new Map[StyleState.PRIORITY.length];
+		for (int iii = 0; iii < out.length; iii++) {
+			out[iii] = Map.of();
+		}
+		return out;
+	}
+
+	Style(final String name, final Map<String, Object> base, final Map<String, Object>[] states) {
+		this.name = name;
+		this.base = base;
+		this.states = states;
+	}
+
+	/** The name of the style. */
+	public String getName() {
+		return this.name;
+	}
+
+	/**
+	 * The resolved value of a property in a state.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @return the value, null if the style does not set it
+	 */
+	public Object get(final String key, final int state) {
+		if (state != StyleState.NORMAL) {
+			for (int iii = 0; iii < StyleState.PRIORITY.length; iii++) {
+				if ((state & StyleState.PRIORITY[iii]) != 0) {
+					final Object value = this.states[iii].get(key);
+					if (value != null) {
+						return value;
+					}
+				}
+			}
+		}
+		return this.base.get(key);
+	}
+
+	/**
+	 * Whether the style sets a property in a state (or in its base).
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @return true if a value is found
+	 */
+	public boolean has(final String key, final int state) {
+		return get(key, state) != null;
+	}
+
+	/**
+	 * A color property.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @return the color, null if the style does not set it (or sets something else)
+	 */
+	public Color color(final String key, final int state) {
+		return get(key, state) instanceof final Color color ? color : null;
+	}
+
+	/**
+	 * A color property, or a fallback.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the color if the style does not set it
+	 * @return the color
+	 */
+	public Color color(final String key, final int state, final Color fallback) {
+		final Color out = color(key, state);
+		return out != null ? out : fallback;
+	}
+
+	/**
+	 * A number property.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the number if the style does not set it
+	 * @return the number
+	 */
+	public float number(final String key, final int state, final float fallback) {
+		final Object value = get(key, state);
+		if (value instanceof final Float number) {
+			return number;
+		}
+		if (value instanceof final List<?> list && list.size() == 1 && list.get(0) instanceof final Float number) {
+			return number;
+		}
+		return fallback;
+	}
+
+	/**
+	 * A text property (a font name, a symbol...).
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the text if the style does not set it
+	 * @return the text
+	 */
+	public String text(final String key, final int state, final String fallback) {
+		final Object value = get(key, state);
+		return value instanceof final String text ? text : fallback;
+	}
+
+	/**
+	 * A boolean property.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the value if the style does not set it
+	 * @return the value
+	 */
+	public boolean bool(final String key, final int state, final boolean fallback) {
+		final Object value = get(key, state);
+		return value instanceof final Boolean bool ? bool : fallback;
+	}
+
+	/**
+	 * An inset property (padding, margin, border width), in pixels: one number
+	 * for the four sides, [vertical, horizontal], or [top, right, bottom, left].
+	 * Insets change the layout: read them in the base ({@link StyleState#NORMAL}).
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the insets if the style does not set them
+	 * @return the insets
+	 */
+	public DimensionInsets insets(final String key, final int state, final DimensionInsets fallback) {
+		final float[] sides = sides(get(key, state));
+		if (sides == null) {
+			return fallback;
+		}
+		return new DimensionInsets(sides[0], sides[1], sides[2], sides[3]);
+	}
+
+	/**
+	 * A corner radius property, in pixels: one number for the four corners, or
+	 * [top-left, top-right, bottom-right, bottom-left].
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @param fallback the radius if the style does not set it
+	 * @return the radius
+	 */
+	public DimensionBorderRadius radius(final String key, final int state, final DimensionBorderRadius fallback) {
+		final Object value = get(key, state);
+		if (value instanceof final Float number) {
+			return new DimensionBorderRadius(number);
+		}
+		if (value instanceof final List<?> list && list.size() == 4) {
+			final float[] corners = new float[4];
+			for (int iii = 0; iii < 4; iii++) {
+				if (!(list.get(iii) instanceof final Float number)) {
+					return fallback;
+				}
+				corners[iii] = number;
+			}
+			return new DimensionBorderRadius(corners[0], corners[1], corners[2], corners[3]);
+		}
+		return fallback;
+	}
+
+	/** Four sides (top, right, bottom, left) of an inset value, null if it is not one. */
+	private static float[] sides(final Object value) {
+		if (value instanceof final Float number) {
+			return new float[] { number, number, number, number };
+		}
+		if (!(value instanceof final List<?> list)) {
+			return null;
+		}
+		final float[] values = new float[list.size()];
+		for (int iii = 0; iii < values.length; iii++) {
+			if (!(list.get(iii) instanceof final Float number)) {
+				return null;
+			}
+			values[iii] = number;
+		}
+		return switch (values.length) {
+			case 1 -> new float[] { values[0], values[0], values[0], values[0] };
+			case 2 -> new float[] { values[0], values[1], values[0], values[1] };
+			case 4 -> values;
+			default -> null;
+		};
+	}
+
+	@Override
+	public String toString() {
+		return "Style[" + this.name + "]";
+	}
+}

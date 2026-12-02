@@ -7,12 +7,14 @@ package org.atriasoft.ewol.context;
 
 import java.time.Clock;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.object.ObjectManager;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Windows;
@@ -66,7 +68,18 @@ public class EwolContext extends GaleApplication {
 		this.application = application;
 		this.objectManager = new ObjectManager(this);
 		this.input = new InputManager(this);
+		// A new theme changes sizes (padding, borders) and colors: lay the window out again.
+		// Each widget takes its new style when it is drawn (see Widget.needRedraw()).
+		this.themeConnection = ThemeManager.signalThemeChanged.connect(theme -> {
+			if (this.windowsCurrent != null) {
+				this.windowsCurrent.markToRedrawTree();
+			}
+			requestUpdateSize();
+		});
 	}
+
+	/** Keeps the theme listener alive as long as the context. */
+	private final Connection themeConnection;
 	
 	/**
 	 * Redraw all the windows

@@ -296,4 +296,14 @@ public class ContainerToggle extends Widget {
 		this.idWidgetDisplayed = (this.idWidgetDisplayed + 1) % 2;
 		markToRedraw();
 	}
+
+	@Override
+	public void markToRedrawTree() {
+		super.markToRedrawTree();
+		for (final Widget it : this.subWidget) {
+			if (it != null) {
+				it.markToRedrawTree();
+			}
+		}
+	}
 }

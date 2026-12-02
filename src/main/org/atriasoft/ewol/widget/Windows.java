@@ -41,7 +41,8 @@ public class Windows extends Widget {
 	
 	@JsonProperty("file-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "file-color")
-	public Uri propertyColorConfiguration = new Uri("THEME", "color/Windows.json", "ewol");
+	/** A color file of the application with a "background" color, null to take the theme's ("Windows" style). */
+	public Uri propertyColorConfiguration = null;
 	@JsonProperty("title")
 	@JacksonXmlProperty(isAttribute = true, localName = "title")
 	public String propertyTitle = "No title";
@@ -166,8 +167,13 @@ public class Windows extends Widget {
 	
 	protected void onChangePropertyColor() {
 		final ResourceColorFile previous = this.resourceColor;
-		this.resourceColor = own(ResourceColorFile.create(this.propertyColorConfiguration));
+		this.resourceColor = this.propertyColorConfiguration == null ? null
+				: own(ResourceColorFile.create(this.propertyColorConfiguration));
 		releaseOwned(previous);
+		if (this.propertyColorConfiguration == null) {
+			this.colorBg = -1;
+			return;
+		}
 		if (this.resourceColor != null) {
 			this.colorBg = this.resourceColor.request("background");
 		} else {
@@ -284,7 +290,8 @@ public class Windows extends Widget {
 	}
 	
 	public void setPropertyColorConfiguration(final Uri propertyColorConfiguration) {
-		if (this.propertyColorConfiguration.equals(propertyColorConfiguration)) {
+		if (this.propertyColorConfiguration == null ? propertyColorConfiguration == null
+				: this.propertyColorConfiguration.equals(propertyColorConfiguration)) {
 			return;
 		}
 		this.propertyColorConfiguration = propertyColorConfiguration;
@@ -351,10 +358,8 @@ public class Windows extends Widget {
 	public void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
 		// clear the screen with transparency ...
-		Color colorBg = Color.GRAY;
-		if (this.resourceColor != null) {
-			colorBg = this.resourceColor.get(this.colorBg);
-		}
+		final Color colorBg = this.resourceColor != null ? this.resourceColor.get(this.colorBg)
+				: getStyle().color("background", getStyleState(), Color.GRAY);
 		OpenGL.clearColor(colorBg);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_colorBuffer);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_depthBuffer);
@@ -488,5 +493,18 @@ public class Windows extends Widget {
 	public Windows notificationManager(final NotificationManager manager) {
 		setNotificationManager(manager);
 		return this;
+	}
+
+	@Override
+	public void markToRedrawTree() {
+		super.markToRedrawTree();
+		if (this.subWidget != null) {
+			this.subWidget.markToRedrawTree();
+		}
+		for (final Widget it : this.popUpWidgetList) {
+			if (it != null) {
+				it.markToRedrawTree();
+			}
+		}
 	}
 }

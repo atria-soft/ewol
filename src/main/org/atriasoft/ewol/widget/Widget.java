@@ -32,6 +32,10 @@ import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.OwnedResources;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.context.Cursor;
@@ -65,6 +69,15 @@ public class Widget extends EwolObject {
 	private final List<EventShortCut> localShortcut = new ArrayList<>();
 	/** The resources this widget created or kept (color files...), released when it is collected; built at the first one. */
 	private OwnedResources ownedResources = null;
+	/** The name of the theme style chosen for this widget, null for the one of its class. */
+	private String propertyStyle = null;
+	/** The style of the theme this widget takes, resolved for {@link #cachedStyleGeneration}. */
+	private Style cachedStyle = null;
+	private long cachedStyleGeneration = -1;
+	/** The theme generation this widget was last drawn with (see {@link #needRedraw()}). */
+	private long drawnThemeGeneration = -1;
+	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
+	protected boolean propertyDisabled = false;
 	
 	protected Vector2f maxSize = Vector2f.MAX_VALUE;
 	protected Vector2f minSize = Vector2f.ZERO;
@@ -467,9 +480,193 @@ public class Widget extends EwolObject {
 	 * @return false if we have no need to redraw
 	 */
 	protected boolean needRedraw() {
+		final long themeGeneration = ThemeManager.generation();
+		if (this.drawnThemeGeneration != themeGeneration) {
+			// The theme changed since the last drawing: take the new style.
+			this.drawnThemeGeneration = themeGeneration;
+			this.needRegenerateDisplay = false;
+			onThemeChange();
+			return true;
+		}
 		final boolean tmpData = this.needRegenerateDisplay;
 		this.needRegenerateDisplay = false;
 		return tmpData;
+	}
+
+	// ========================================================================
+	// Theme
+	// ========================================================================
+
+	/**
+	 * Called once when the widget is drawn for the first time with a new theme,
+	 * before it regenerates its display: drop what was built from the previous
+	 * theme (a cached background, an image colored by the theme...). The style
+	 * itself ({@link #getStyle()}) is already the new one.
+	 */
+	protected void onThemeChange() {}
+
+	/**
+	 * The name of the theme style chosen for this widget.
+	 * @return the name, null when the widget takes the style of its class
+	 */
+	@JsonProperty("style")
+	@JacksonXmlProperty(isAttribute = true, localName = "style")
+	public String getPropertyStyle() {
+		return this.propertyStyle;
+	}
+
+	/**
+	 * Choose the theme style of this widget: a variant of the theme
+	 * ("Button.primary") or a style the application defined
+	 * ({@code ThemeManager.defineStyle}). The values the application set on the
+	 * widget itself still win over the style.
+	 * @param styleName the name, null for the style of the widget's class
+	 */
+	public void setPropertyStyle(final String styleName) {
+		if (this.propertyStyle == null ? styleName == null : this.propertyStyle.equals(styleName)) {
+			return;
+		}
+		this.propertyStyle = styleName;
+		this.cachedStyle = null;
+		markToRedrawTree();
+		requestUpdateSize();
+	}
+
+	/**
+	 * The style of the current theme this widget takes: the one named by
+	 * {@link #getPropertyStyle()}, else the first of its class and its
+	 * superclasses (by simple name) that the theme defines ("Button" for a
+	 * {@code Button}, "Box" for an application class extending {@code Box} the
+	 * theme does not know), else an empty style.
+	 * @return the style (cached until the theme changes)
+	 */
+	public Style getStyle() {
+		final long generation = ThemeManager.generation();
+		if (this.cachedStyle == null || this.cachedStyleGeneration != generation) {
+			final Theme theme = ThemeManager.get();
+			this.cachedStyle = theme.style(resolveStyleName(theme));
+			this.cachedStyleGeneration = generation;
+		}
+		return this.cachedStyle;
+	}
+
+	private String resolveStyleName(final Theme theme) {
+		if (this.propertyStyle != null) {
+			return this.propertyStyle;
+		}
+		for (Class<?> klass = getClass(); klass != null && Widget.class.isAssignableFrom(klass); klass = klass
+				.getSuperclass()) {
+			final String simpleName = klass.getSimpleName();
+			if (!simpleName.isEmpty() && theme.hasStyle(simpleName)) {
+				return simpleName;
+			}
+		}
+		return "Widget";
+	}
+
+	/**
+	 * The states the style of the widget is looked up in (a mask of
+	 * {@link StyleState} bits). The base widget knows of focus and disabled;
+	 * a widget that has other states (hover, pressed, checked) adds them.
+	 * @return the state mask
+	 */
+	public int getStyleState() {
+		int state = StyleState.NORMAL;
+		if (isDisabled()) {
+			state |= StyleState.DISABLED;
+		}
+		if (this.hasFocus) {
+			state |= StyleState.FOCUSED;
+		}
+		return state;
+	}
+
+	/**
+	 * Mark the widget and everything it contains to be drawn again (its state
+	 * changed, and its children take colors from it: the text of a button).
+	 */
+	public void markToRedrawTree() {
+		markToRedraw();
+	}
+
+	/**
+	 * The widget this one is in, null for a root (or a widget out of the tree).
+	 * @return the parent widget
+	 */
+	protected Widget getParentWidget() {
+		if (this.parent == null) {
+			return null;
+		}
+		return this.parent.get() instanceof final Widget widget ? widget : null;
+	}
+
+	/**
+	 * The color of the text drawn in this widget: the {@code text-color} of its
+	 * own style in its state, else the one of the nearest widget around it that
+	 * has one (a label in a primary button takes the button's), else the
+	 * {@code text} of the palette.
+	 * @return the color
+	 */
+	public Color getInheritedTextColor() {
+		Widget widget = this;
+		while (widget != null) {
+			final Color color = widget.getOwnTextColor();
+			if (color != null) {
+				return color;
+			}
+			widget = widget.getParentWidget();
+		}
+		return ThemeManager.color("text", Color.BLACK);
+	}
+
+	/**
+	 * The text color this widget gives to its text and to the text of its
+	 * children, null to take the one of its parent.
+	 * @return the color or null
+	 */
+	protected Color getOwnTextColor() {
+		return getStyle().color("text-color", getStyleState());
+	}
+
+	/**
+	 * Whether the widget itself is disabled.
+	 * @return the property
+	 */
+	@JsonProperty("disabled")
+	@JacksonXmlProperty(isAttribute = true, localName = "disabled")
+	public boolean getPropertyDisabled() {
+		return this.propertyDisabled;
+	}
+
+	/**
+	 * Disable the widget: it takes no input and is drawn in its disabled state,
+	 * so are the widgets in it.
+	 * @param disabled true to disable
+	 */
+	public void setPropertyDisabled(final boolean disabled) {
+		if (this.propertyDisabled == disabled) {
+			return;
+		}
+		this.propertyDisabled = disabled;
+		if (disabled && this.hasFocus) {
+			rmFocus();
+		}
+		markToRedrawTree();
+	}
+
+	/**
+	 * Whether the widget is disabled, by itself or by a widget it is in.
+	 * @return true if disabled
+	 */
+	public boolean isDisabled() {
+		Widget widget = this;
+		while (widget != null) {
+			if (widget.propertyDisabled) {
+				return true;
+			}
+			widget = widget.getParentWidget();
+		}
+		return false;
 	}
 
 	/**
@@ -1013,7 +1210,8 @@ public class Widget extends EwolObject {
 				return true;
 			}
 		}
-		return onEventEntry(event.event());
+		// A disabled widget takes no input (the widgets around it still may).
+		return !isDisabled() && onEventEntry(event.event());
 	}
 
 	/**
@@ -1031,7 +1229,7 @@ public class Widget extends EwolObject {
 				}
 			}
 		}
-		return onEventInput(event.event());
+		return !isDisabled() && onEventInput(event.event());
 	}
 
 	/**
@@ -1315,6 +1513,28 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T canFocus(final boolean canFocus) {
 		setPropertyCanFocus(canFocus);
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to choose the theme style (a variant, a style of the application).
+	 * @param styleName the style name, null for the style of the widget's class
+	 * @return this widget for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Widget> T style(final String styleName) {
+		setPropertyStyle(styleName);
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to disable the widget (no input, drawn disabled).
+	 * @param disabled true to disable
+	 * @return this widget for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Widget> T disabled(final boolean disabled) {
+		setPropertyDisabled(disabled);
 		return (T) this;
 	}
 }
