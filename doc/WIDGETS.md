@@ -55,6 +55,14 @@ Sizer.vertical()
     .add(widget1)
     .add(widget2, widget3)   // varargs
 
+// Shorter: children in the factory, a gap between them, a padding around them
+Sizer.vertical(title, form, buttons)   // Sizer.horizontal(...) too
+    .gap(8)                            // 8 px (rounded to whole pixels) between two children, none before the first or after the last
+    .padding(12);                      // 12 px around the children (the "border" property, same on both axes)
+
+// Push items apart: a flexible spacer takes the free space along the sizer's own axis
+Sizer.horizontal(Label.title("Files"), Spacer.flex(), Button.icon("settings", () -> openSettings()));
+
 // Setter API
 Sizer s = new Sizer(DisplayMode.VERTICAL);
 s.subWidgetAdd(widget);
@@ -82,7 +90,12 @@ new Label("text")
 
 // Setter API
 label.setPropertyValue("text");
-label.setPropertyFontSize(14);
+label.setPropertyFontSize(14);   // wins over the font size of the theme's style
+
+// Ready-made styles of the theme (doc/THEMES.md): larger and bold, or quiet
+Label.title("Settings");         // style Label.title
+Label.heading("Appearance");     // style Label.heading
+Label.muted("Applied at once");  // style Label.muted
 ```
 
 ### Button
@@ -93,6 +106,10 @@ Clickable button. Contains a sub-widget (typically a Label).
 // Factory methods
 Button.create()               // empty button
 Button.create("Click me")     // button with label
+Button.create("Save", () -> save())      // label and click action
+Button.primary("Save", () -> save())     // ButtonVariant.PRIMARY
+Button.danger("Delete", () -> delete())  // ButtonVariant.DANGER
+Button.icon("settings", () -> open())    // icon only (name in theme/icon/): compact style Button.icon
 
 // Fluent API
 Button.create("OK")
@@ -447,6 +464,14 @@ box.setPropertyBorderRadius(new DimensionBorderRadius(5));
 box.setPropertyPadding(new DimensionInsets(4));
 box.setPropertyMargin(new DimensionInsets(2));
 box.setSubWidget(child);
+
+// The same, in pixels (floats), through the same setters: an application value still wins over the theme
+new Box().background(Color.WHITE).border(2, Color.BLACK).radius(5).padding(4).margin(2);
+box.padding(6, 12);            // vertical, horizontal
+box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes the same three forms)
+
+// A card of the theme (style Panel: surface, 1 px frame, radius, padding 16)
+Box.panel(Sizer.vertical(Label.heading("Account"), Label.muted("Signed in")).gap(4));
 ```
 
 ### PopUp
@@ -518,7 +543,9 @@ public class MyDialog extends Dialog {
 
 ### Spacer
 
-Empty space widget for layout spacing.
+Empty space widget for layout spacing. `Spacer.flex()` is a flexible one: it takes the free space of its
+`Sizer` along the sizer's axis (a spacer in a row grows in width only), which pushes the other children apart.
+Give a fixed one a size with `minSizePixel(w, h)`.
 
 ### TreeView
 

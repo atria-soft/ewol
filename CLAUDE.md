@@ -36,11 +36,12 @@ public class MyWindows extends Windows {
     public MyWindows() {
         setPropertyTitle("My Application");
         setSubWidget(
-            Sizer.vertical()
-                .expand(true, true)
-                .fill(true, true)
-                .add(new Label("Hello World!"))
-                .add(Button.create("Click me").onClick(() -> System.out.println("Clicked!")))
+            Sizer.vertical(                       // children in the factory, 8 px between them
+                Label.title("Hello World!"),      // theme templates: Label.title|heading|muted, Box.panel(child)
+                Box.panel(Label.muted("A card of the theme")),
+                Spacer.flex(),                    // pushes the next one to the end
+                Button.primary("Click me", () -> System.out.println("Clicked!"))
+            ).gap(8).padding(12).expand(true, true).fill(true, true)
         );
     }
 }

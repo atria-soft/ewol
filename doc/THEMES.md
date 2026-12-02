@@ -60,6 +60,30 @@ border fit in 30 x 30) when no style is chosen; with a variant (`variant(ButtonV
 variant's look with the padding of `Button.icon`. A padding set on the button wins, and a style the
 application chose (not a variant) decides its own padding.
 
+## Ready-made templates
+
+Styles of the theme with a factory, so that a screen reads in a few lines (both themes have them):
+
+```java
+Sizer.vertical(
+        Label.title("Settings"),                       // Label.title: 20, bold
+        Label.muted("Changes apply at once"),          // Label.muted: the muted text color
+        Box.panel(Sizer.vertical(                      // Panel: a card (surface, 1 px border, radius, padding 16)
+                Label.heading("Appearance"),           // Label.heading: 15, bold
+                Button.primary("Save", () -> save()),  // Button.primary
+                Button.danger("Reset", () -> reset())  // Button.danger
+        ).gap(8))
+).gap(12).padding(16);
+```
+
+A template is a style like another: its values come from the theme (`Panel` takes `surface`, `border`,
+`radius-large` and the metric `panel-padding`), a theme file or `ThemeManager.defineStyle` changes it for the
+whole application, and a value set on the widget (`panel.padding(4)`, `label.setPropertyFontSize(12)`) wins.
+`Label` reads two keys of its own style: `font-size` (a number, in the unit of `setPropertyFontSize`; the size
+set on the label wins, 0 or absent means the system size) and `font-bold` (a flag). The text is measured with
+that font, so the label's size follows a switch of theme. The space between the tick (or the dot) and the text
+of a `CheckBox` / `RadioButton` is the `gap` of the styles of that name, from the metric `label-gap`.
+
 ## Which style a widget takes
 
 `setPropertyStyle("Button.primary")` (XML attribute `style`) names it; else the implicit style of the widget
@@ -108,6 +132,8 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | Style | Keys |
 |-------|------|
 | `Windows` | `background`, `text-color` |
+| `Label` (`Label.muted`, `Label.title`, `Label.heading`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
+| `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
 | `Box` and every box (`Button*`, `Entry`, `Select`, `Tick`, `FieldSet`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `text-color` |
 | `Entry` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `Tick` / `RadioIndicator` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
@@ -120,7 +146,8 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `MenuBar`, `MenuItem`, `MenuSeparator`, `ShortcutBadge` | `background`, `border-color` / `text-color`, `badge-*` / `line-color` |
 | `Toast.info`, `Toast.warning`, `Toast.error` | `background`, `border-color`, `text-color` |
 
-Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted`, `Label.title`, `Select.arrow`,
+Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
+`Box`), `Select.arrow`,
 `SelectPopup.frame|item`, `NumberInput.entry|down|up`, `ColorPicker.preview`, `Dialog` (the veil),
 `Dialog.frame|header|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`.
 
