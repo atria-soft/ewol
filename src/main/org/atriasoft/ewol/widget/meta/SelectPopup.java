@@ -10,9 +10,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -40,11 +38,8 @@ import org.slf4j.LoggerFactory;
 public class SelectPopup extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectPopup.class);
 
-	private static final Color POPUP_BG_COLOR = Color.WHITE;
-	private static final Color POPUP_BORDER_COLOR = new Color(0x60, 0x60, 0x60, 0xFF);
-	private static final Color ITEM_BG_NORMAL = Color.WHITE;
-	private static final Color ITEM_BG_HOVER = new Color(0xE3, 0xF2, 0xFD, 0xFF);
-	private static final Color ITEM_BG_SELECTED = new Color(0xBB, 0xDE, 0xFB, 0xFF);
+	// Look: the theme's "SelectPopup.frame" (the box) and "SelectPopup.item" (each item, a flat
+	// button: hover from its style, the selected item in its "checked" state) styles
 	private static final float POPUP_MAX_HEIGHT = 300.0f;
 	private static final float POPUP_MIN_WIDTH = 120.0f;
 
@@ -88,11 +83,7 @@ public class SelectPopup extends Widget {
 		this.popupBox = new Box();
 		this.popupBox.setPropertyExpand(Vector2b.FALSE);
 		this.popupBox.setPropertyFill(Vector2b.FALSE);
-		this.popupBox.setPropertyBorderWidth(new DimensionInsets(2));
-		this.popupBox.setPropertyBorderColor(POPUP_BORDER_COLOR);
-		this.popupBox.setPropertyColor(POPUP_BG_COLOR);
-		this.popupBox.setPropertyPadding(new DimensionInsets(2));
-		this.popupBox.setPropertyMargin(new DimensionInsets(0));
+		this.popupBox.setPropertyStyle("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
 		// Create items container
@@ -163,16 +154,8 @@ public class SelectPopup extends Widget {
 			final Button itemButton = new Button();
 			itemButton.setPropertyExpand(Vector2b.TRUE_FALSE);
 			itemButton.setPropertyFill(Vector2b.TRUE);
-			itemButton.setPropertyBorderWidth(new DimensionInsets(0));
-			itemButton.setPropertyPadding(new DimensionInsets(6, 10, 6, 10));
-			itemButton.setPropertyMargin(new DimensionInsets(0));
-
-			// Set background based on selection
-			if (index == this.selectedIndex) {
-				itemButton.setPropertyColor(ITEM_BG_SELECTED);
-			} else {
-				itemButton.setPropertyColor(ITEM_BG_NORMAL);
-			}
+			itemButton.setPropertyStyle("SelectPopup.item");
+			itemButton.setPropertyChecked(index == this.selectedIndex);
 
 			// Create label for item
 			final Label label = new Label(item);
@@ -207,13 +190,9 @@ public class SelectPopup extends Widget {
 	 * Handle item hover.
 	 */
 	protected void onItemHover(final int index, final boolean hovering) {
+		// the hover look comes from the item's style (Button hover state)
 		if (index >= 0 && index < this.itemButtons.size()) {
-			final Button button = this.itemButtons.get(index);
-			if (hovering) {
-				button.setPropertyColor(ITEM_BG_HOVER);
-			} else {
-				button.setPropertyColor(index == this.selectedIndex ? ITEM_BG_SELECTED : ITEM_BG_NORMAL);
-			}
+			this.itemButtons.get(index).markToRedraw();
 		}
 	}
 

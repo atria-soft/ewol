@@ -4,6 +4,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Widget;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,9 +16,7 @@ import org.slf4j.LoggerFactory;
 public class ShortcutBadge extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ShortcutBadge.class);
 
-	private static final Color BG_COLOR = new Color(0xE0, 0xE0, 0xE0, 0xFF);
-	private static final Color BORDER_COLOR = new Color(0xB0, 0xB0, 0xB0, 0xFF);
-	private static final Color TEXT_COLOR = new Color(0x40, 0x40, 0x40, 0xFF);
+	// Colors: the theme's "ShortcutBadge" style (background, border-color, text-color)
 	private static final float PADDING_H = 4.0f;
 	private static final float PADDING_V = 2.0f;
 	private static final float CORNER_RADIUS = 3.0f;
@@ -90,8 +89,11 @@ public class ShortcutBadge extends Widget {
 		final Vector2f badgeSize = new Vector2f(badgeWidth, badgeHeight);
 
 		// Draw rounded rectangle background
-		this.backgroundDraw.setPaintFillColor(BG_COLOR);
-		this.backgroundDraw.setPaintStrokeColor(BORDER_COLOR);
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color textColor = style.color("text-color", state, Color.BLACK);
+		this.backgroundDraw.setPaintFillColor(style.color("background", state, Color.NONE));
+		this.backgroundDraw.setPaintStrokeColor(style.color("border-color", state, textColor));
 		this.backgroundDraw.setPaintStrokeWidth(1.0f);
 		this.backgroundDraw.addRectangle(pos, badgeSize, new Vector2f(CORNER_RADIUS, CORNER_RADIUS));
 		this.backgroundDraw.flush();
@@ -99,7 +101,7 @@ public class ShortcutBadge extends Widget {
 		// Draw centered text
 		final float textX = xOffset + (badgeWidth - textSize.x()) * 0.5f;
 		final float textY = yOffset + PADDING_V;
-		this.textDraw.setColor(TEXT_COLOR);
+		this.textDraw.setColor(textColor);
 		this.textDraw.setPos(new Vector2f(textX, textY));
 		this.textDraw.print(this.text);
 		this.textDraw.flush();

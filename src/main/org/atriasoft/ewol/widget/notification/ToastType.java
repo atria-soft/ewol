@@ -1,9 +1,13 @@
 package org.atriasoft.ewol.widget.notification;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 
 /**
- * Type of toast notification with default colors.
+ * Type of toast notification. Its colors come from the theme (styles "Toast.info",
+ * "Toast.warning", "Toast.error": background, border-color, text-color); the colors
+ * given here are used when the theme has none.
  */
 public enum ToastType {
 	INFO(
@@ -32,15 +36,22 @@ public enum ToastType {
 		this.borderColor = borderColor;
 	}
 
+	/**
+	 * @return the name of the theme style of this type ("Toast.info"...)
+	 */
+	public String styleName() {
+		return "Toast." + name().toLowerCase();
+	}
+
 	public Color getBackgroundColor() {
-		return this.backgroundColor;
+		return ThemeManager.style(styleName()).color("background", StyleState.NORMAL, this.backgroundColor);
 	}
 
 	public Color getTextColor() {
-		return this.textColor;
+		return ThemeManager.style(styleName()).color("text-color", StyleState.NORMAL, this.textColor);
 	}
 
 	public Color getBorderColor() {
-		return this.borderColor;
+		return ThemeManager.style(styleName()).color("border-color", StyleState.NORMAL, this.borderColor);
 	}
 }

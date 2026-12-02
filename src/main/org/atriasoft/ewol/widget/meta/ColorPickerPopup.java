@@ -9,12 +9,12 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.ColorGradient;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
@@ -54,9 +54,8 @@ import org.slf4j.LoggerFactory;
 public class ColorPickerPopup extends Dialog {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPickerPopup.class);
 
-	private static final Color COLOR_PREVIEW_BORDER = new Color(0x60, 0x60, 0x60, 0xFF);
-	private static final Color COLOR_ICON_SELECT = new Color(0x80, 0xFF, 0x80, 0xFF);
-	private static final Color COLOR_ICON_CANCEL = new Color(0xFF, 0x80, 0x80, 0xFF);
+	// Look: the theme's "ColorPicker.preview" style for the two previews; the buttons are
+	// a primary and a secondary button. The channel sliders keep their channel colors.
 
 	// ========================================================================
 	// Signals
@@ -160,10 +159,12 @@ public class ColorPickerPopup extends Dialog {
 		this.cancelLabelWidget = new Label(this.propertyLabelCancel);
 
 		this.selectButton = new Button();
-		this.selectButton.setSubWidget(buildButtonContent("check", COLOR_ICON_SELECT, this.selectLabelWidget));
+		this.selectButton.setPropertyVariant(ButtonVariant.PRIMARY);
+		this.selectButton.setSubWidget(buildButtonContent("check", null, this.selectLabelWidget));
 
 		this.cancelButton = new Button();
-		this.cancelButton.setSubWidget(buildButtonContent("cancel", COLOR_ICON_CANCEL, this.cancelLabelWidget));
+		this.cancelButton.setPropertyVariant(ButtonVariant.SECONDARY);
+		this.cancelButton.setSubWidget(buildButtonContent("cancel", null, this.cancelLabelWidget));
 
 		// Connect signals
 		this.gradient.signalColorChanged.connectAuto(this, ColorPickerPopup::onGradientColorChanged);
@@ -264,16 +265,14 @@ public class ColorPickerPopup extends Dialog {
 		final Box previewCurrentBox = new Box();
 		previewCurrentBox.setPropertyExpand(Vector2b.TRUE);
 		previewCurrentBox.setPropertyFill(Vector2b.TRUE);
-		previewCurrentBox.setPropertyBorderWidth(new DimensionInsets(1));
-		previewCurrentBox.setPropertyBorderColor(COLOR_PREVIEW_BORDER);
+		previewCurrentBox.setPropertyStyle("ColorPicker.preview");
 		previewCurrentBox.setSubWidget(this.previewCurrent);
 		previewRow.subWidgetAdd(previewCurrentBox);
 
 		final Box previewOriginalBox = new Box();
 		previewOriginalBox.setPropertyExpand(Vector2b.TRUE);
 		previewOriginalBox.setPropertyFill(Vector2b.TRUE);
-		previewOriginalBox.setPropertyBorderWidth(new DimensionInsets(1));
-		previewOriginalBox.setPropertyBorderColor(COLOR_PREVIEW_BORDER);
+		previewOriginalBox.setPropertyStyle("ColorPicker.preview");
 		previewOriginalBox.setSubWidget(this.previewOriginal);
 		previewRow.subWidgetAdd(previewOriginalBox);
 

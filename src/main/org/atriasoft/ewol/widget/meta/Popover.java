@@ -39,8 +39,6 @@ import org.slf4j.LoggerFactory;
 public class Popover extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Popover.class);
 
-	private static final Color DEFAULT_BG_COLOR = Color.WHITE;
-	private static final Color DEFAULT_BORDER_COLOR = new Color(0x80, 0x80, 0x80, 0xFF);
 
 	// Configuration
 	private PopoverPosition preferredPosition = PopoverPosition.AUTO;
@@ -87,12 +85,8 @@ public class Popover extends Widget {
 		this.popupBox = new Box();
 		this.popupBox.setPropertyExpand(Vector2b.FALSE);
 		this.popupBox.setPropertyFill(Vector2b.FALSE);
-		this.popupBox.setPropertyBorderWidth(new DimensionInsets(2));
-		this.popupBox.setPropertyBorderColor(DEFAULT_BORDER_COLOR);
-		this.popupBox.setPropertyColor(DEFAULT_BG_COLOR);
-		this.popupBox.setPropertyPadding(new DimensionInsets(8));
-		this.popupBox.setPropertyMargin(new DimensionInsets(0));
-		this.popupBox.setPropertyBorderRadius(new DimensionBorderRadius(8));
+		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
+		this.popupBox.setPropertyStyle("Popover.frame");
 	}
 
 	// ========================================================================

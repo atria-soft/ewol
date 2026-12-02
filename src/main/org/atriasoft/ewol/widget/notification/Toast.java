@@ -46,25 +46,23 @@ public class Toast {
 		this.description = description;
 		this.timeoutSeconds = config.getTimeoutSeconds();
 
-		final String textColorHex = colorToHex(type.getTextColor());
-
 		// Title label (bold, colored)
-		final Label titleLabel = new Label("<font color=\"" + textColorHex + "\"><b>" + escapeXml(title) + "</b></font>");
+		final Label titleLabel = new Label("<b>" + escapeXml(title) + "</b>");
 		titleLabel.setPropertyFontSize(config.getTitleFontSize());
 		titleLabel.setPropertyAutoTranslate(false);
 		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
 
 		// Description label (colored)
-		final Label descriptionLabel = new Label("<font color=\"" + textColorHex + "\">" + escapeXml(description) + "</font>");
+		final Label descriptionLabel = new Label(escapeXml(description));
 		descriptionLabel.setPropertyFontSize(config.getDescriptionFontSize());
 		descriptionLabel.setPropertyAutoTranslate(false);
 		descriptionLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		descriptionLabel.setPropertyFill(Vector2b.TRUE_FALSE);
 
 		// Close icon
+		// labels and icon take the text color of the toast's style
 		final Icon closeIcon = Icon.create("close")
-				.fill(type.getTextColor())
 				.background(Color.NONE);
 		closeIcon.setPropertyMinSize(new Dimension2f(
 				new Vector2f(16f, 16f), Distance.PIXEL));
@@ -84,10 +82,9 @@ public class Toast {
 		mainRow.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainRow.setPropertyFill(Vector2b.TRUE_FALSE);
 
-		// Root box with type-specific colors
+		// Root box with type-specific colors: the theme's "Toast.info", "Toast.warning", "Toast.error" styles
 		this.rootBox = new Box();
-		this.rootBox.setPropertyColor(type.getBackgroundColor());
-		this.rootBox.setPropertyBorderColor(type.getBorderColor());
+		this.rootBox.setPropertyStyle(type.styleName());
 		this.rootBox.setPropertyBorderWidth(new DimensionInsets(config.getBorderWidth()));
 		this.rootBox.setPropertyBorderRadius(new DimensionBorderRadius(config.getBorderRadius()));
 		this.rootBox.setPropertyPadding(new DimensionInsets(config.getPadding()));
@@ -200,12 +197,5 @@ public class Toast {
 			return "";
 		}
 		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-	}
-
-	private static String colorToHex(final Color color) {
-		return String.format("#%02X%02X%02X",
-				(int) (color.r() * 255),
-				(int) (color.g() * 255),
-				(int) (color.b() * 255));
 	}
 }

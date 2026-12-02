@@ -16,7 +16,7 @@ public class MenuSeparator extends Widget {
 
 	private static final float SEPARATOR_HEIGHT = 9.0f;
 	private static final float LINE_THICKNESS = 1.0f;
-	private static final Color LINE_COLOR = new Color(0xD0, 0xD0, 0xD0, 0xFF);
+	// Color: the theme's "MenuSeparator" style (line-color)
 
 	private final CompositingGC lineDraw = new CompositingGC();
 
@@ -51,7 +51,7 @@ public class MenuSeparator extends Widget {
 		final Vector2f linePos = new Vector2f(marginH, lineY);
 		final Vector2f lineSize = new Vector2f(this.size.x() - marginH * 2, LINE_THICKNESS);
 
-		this.lineDraw.setPaintFillColor(LINE_COLOR);
+		this.lineDraw.setPaintFillColor(getStyle().color("line-color", getStyleState(), Color.GRAY));
 		this.lineDraw.setPaintStrokeWidth(0);
 		this.lineDraw.addRectangle(linePos, lineSize);
 		this.lineDraw.flush();

@@ -14,6 +14,8 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -43,14 +45,8 @@ public class MenuItem extends Widget {
 	private static final int BADGE_FONT_SIZE = 11;
 
 	// Colors
-	private static final Color BG_HOVER = new Color(0xE3, 0xF2, 0xFD, 0xFF);
-	private static final Color TEXT_COLOR = new Color(0x20, 0x20, 0x20, 0xFF);
-	private static final Color TEXT_DISABLED = new Color(0xA0, 0xA0, 0xA0, 0xFF);
-	private static final Color BADGE_BG = new Color(0xE0, 0xE0, 0xE0, 0xFF);
-	private static final Color BADGE_BORDER = new Color(0xB0, 0xB0, 0xB0, 0xFF);
-	private static final Color BADGE_TEXT = new Color(0x40, 0x40, 0x40, 0xFF);
-	private static final Color BADGE_TEXT_DISABLED = new Color(0xA0, 0xA0, 0xA0, 0xFF);
-	private static final Color BADGE_BG_DISABLED = new Color(0xEC, 0xEC, 0xEC, 0xFF);
+	// Colors: the theme's "MenuItem" style (background, text-color, badge-background,
+	// badge-border-color, badge-text-color; hover and disabled states)
 
 	// Signal
 	public final SignalEmpty signalClick = new SignalEmpty();
@@ -58,6 +54,17 @@ public class MenuItem extends Widget {
 	// State
 	private boolean itemEnabled = true;
 	private boolean hovered = false;
+
+	@Override
+	public int getStyleState() {
+		int state = super.getStyleState();
+		if (!this.itemEnabled) {
+			state |= StyleState.DISABLED;
+		} else if (this.hovered) {
+			state |= StyleState.HOVER;
+		}
+		return state;
+	}
 	private boolean reserveIconSpace = false;
 	private String text = "";
 	private String iconName = null;
@@ -284,11 +291,14 @@ public class MenuItem extends Widget {
 		this.badgeTextDraw.clear();
 		this.badgeTextDraw.reset();
 
-		final Color fgColor = this.itemEnabled ? TEXT_COLOR : TEXT_DISABLED;
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final Color fgColor = style.color("text-color", state, Color.BLACK);
 
 		// 1. Hover background
-		if (this.hovered && this.itemEnabled) {
-			this.backgroundDraw.setPaintFillColor(BG_HOVER);
+		final Color background = style.color("background", state, Color.NONE);
+		if (background.a() > 0.0f) {
+			this.backgroundDraw.setPaintFillColor(background);
 			this.backgroundDraw.setPaintStrokeWidth(0);
 			this.backgroundDraw.addRectangle(Vector2f.ZERO, this.size);
 		}
@@ -320,8 +330,9 @@ public class MenuItem extends Widget {
 		// 4. Shortcut badges (right-aligned)
 		if (!this.shortcutTokens.isEmpty()) {
 			this.badgeTextDraw.setFontSize(BADGE_FONT_SIZE);
-			final Color badgeFg = this.itemEnabled ? BADGE_TEXT : BADGE_TEXT_DISABLED;
-			final Color badgeBg = this.itemEnabled ? BADGE_BG : BADGE_BG_DISABLED;
+			final Color badgeFg = style.color("badge-text-color", state, fgColor);
+			final Color badgeBg = style.color("badge-background", state, Color.NONE);
+			final Color badgeBorder = style.color("badge-border-color", state, fgColor);
 
 			// Calculate total width of all badges
 			float totalBadgesWidth = 0;
@@ -344,7 +355,7 @@ public class MenuItem extends Widget {
 
 				// Badge background
 				this.badgeDraw.setPaintFillColor(badgeBg);
-				this.badgeDraw.setPaintStrokeColor(BADGE_BORDER);
+				this.badgeDraw.setPaintStrokeColor(badgeBorder);
 				this.badgeDraw.setPaintStrokeWidth(1.0f);
 				this.badgeDraw.addRectangle(
 						new Vector2f(badgeX, badgeY),

@@ -6,12 +6,12 @@ import java.util.function.Supplier;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Sizer;
@@ -44,12 +44,8 @@ import org.slf4j.LoggerFactory;
 public class MenuBar extends Sizer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MenuBar.class);
 
-	private static final Color BAR_BG_COLOR = new Color(0xF5, 0xF5, 0xF5, 0xFF);
-	private static final Color BAR_BORDER_COLOR = new Color(0xD0, 0xD0, 0xD0, 0xFF);
-	private static final Color BUTTON_COLOR = new Color(0xF5, 0xF5, 0xF5, 0xFF);
-	private static final Color BUTTON_HOVER_COLOR = new Color(0xE3, 0xF2, 0xFD, 0xFF);
-	private static final Color BUTTON_ACTIVE_COLOR = new Color(0xBB, 0xDE, 0xFB, 0xFF);
-	private static final Color BUTTON_BORDER_COLOR = Color.NONE;
+	// Colors: the theme's "MenuBar" style (background, border-color) and "MenuBar.button"
+	// (a flat button; its "checked" state marks the button of the open menu)
 
 	private final CompositingDrawing background = new CompositingGC();
 
@@ -97,11 +93,7 @@ public class MenuBar extends Sizer {
 		final Button btn = new Button();
 		btn.setPropertyExpand(Vector2b.FALSE);
 		btn.setPropertyFill(Vector2b.FALSE);
-		btn.setPropertyBorderWidth(new DimensionInsets(0));
-		btn.setPropertyBorderColor(BUTTON_BORDER_COLOR);
-		btn.setPropertyColor(BUTTON_COLOR);
-		btn.setPropertyPadding(new DimensionInsets(4, 8, 4, 8));
-		btn.setPropertyMargin(new DimensionInsets(0));
+		btn.setPropertyStyle("MenuBar.button");
 
 		final Label labelWidget = new Label(label);
 		labelWidget.setPropertyFontSize(12);
@@ -113,17 +105,8 @@ public class MenuBar extends Sizer {
 		entry.button = btn;
 
 		this.connections.add(btn.signalClick.connect(() -> onButtonClicked(entry)));
-		this.connections.add(btn.signalEnter.connect(() -> {
-			onButtonHover(entry);
-			if (this.activeButton != btn) {
-				btn.setPropertyColor(BUTTON_HOVER_COLOR);
-			}
-		}));
-		this.connections.add(btn.signalLeave.connect(() -> {
-			if (this.activeButton != btn) {
-				btn.setPropertyColor(BUTTON_COLOR);
-			}
-		}));
+		// hover comes from the button's style
+		this.connections.add(btn.signalEnter.connect(() -> onButtonHover(entry)));
 
 		this.entries.add(entry);
 		subWidgetAdd(btn);
@@ -144,11 +127,13 @@ public class MenuBar extends Sizer {
 	public void onRegenerateDisplay() {
 		this.background.clear();
 		// Background fill
-		this.background.setColor(BAR_BG_COLOR);
+		final Style style = getStyle();
+		final int state = getStyleState();
+		this.background.setColor(style.color("background", state, Color.NONE));
 		this.background.setPos(Vector2f.ZERO);
 		this.background.rectangleWidth(new Vector2f(this.size.x(), this.size.y()));
 		// Bottom border line
-		this.background.setColor(BAR_BORDER_COLOR);
+		this.background.setColor(style.color("border-color", state, Color.NONE));
 		this.background.setPos(new Vector2f(0, 0));
 		this.background.rectangleWidth(new Vector2f(this.size.x(), 1));
 		this.background.flush();
@@ -214,10 +199,10 @@ public class MenuBar extends Sizer {
 		menu.anchorBelow(entry.button);
 		menu.setMenuBar(this);
 		final Button btn = entry.button;
-		btn.setPropertyColor(BUTTON_ACTIVE_COLOR);
+		btn.setPropertyChecked(true);
 		this.connections.add(menu.signalClosed.connect(() -> {
 			if (this.activeButton == btn) {
-				btn.setPropertyColor(BUTTON_COLOR);
+				btn.setPropertyChecked(false);
 			}
 			this.activeMenu = null;
 			this.activeButton = null;

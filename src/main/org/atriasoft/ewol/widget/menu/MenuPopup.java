@@ -5,8 +5,6 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
@@ -44,8 +42,6 @@ public class MenuPopup extends Widget {
 
 	private static final float POPUP_MAX_HEIGHT = 400.0f;
 	private static final float POPUP_MIN_WIDTH = 150.0f;
-	private static final Color POPUP_BG_COLOR = Color.WHITE;
-	private static final Color POPUP_BORDER_COLOR = new Color(0xC0, 0xC0, 0xC0, 0xFF);
 
 	// Signal
 	public final SignalEmpty signalClosed = new SignalEmpty();
@@ -80,11 +76,8 @@ public class MenuPopup extends Widget {
 		this.popupBox = new Box();
 		this.popupBox.setPropertyExpand(Vector2b.FALSE);
 		this.popupBox.setPropertyFill(Vector2b.FALSE);
-		this.popupBox.setPropertyBorderWidth(new DimensionInsets(1));
-		this.popupBox.setPropertyBorderColor(POPUP_BORDER_COLOR);
-		this.popupBox.setPropertyColor(POPUP_BG_COLOR);
-		this.popupBox.setPropertyPadding(new DimensionInsets(4));
-		this.popupBox.setPropertyMargin(new DimensionInsets(0));
+		// frame look: the theme's "MenuPopup.frame" style
+		this.popupBox.setPropertyStyle("MenuPopup.frame");
 
 		this.itemsContainer = Sizer.vertical();
 		this.itemsContainer.setPropertyExpand(Vector2b.TRUE);

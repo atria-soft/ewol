@@ -3,6 +3,8 @@ package test.atriasoft.ewol.widget;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
 import org.junit.jupiter.api.AfterEach;
@@ -11,7 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 
-/** The dialogs follow the active theme: the default skin is given to every new dialog. */
+/**
+ * The dialogs follow the current theme; a skin, set on one dialog or on every
+ * new one, wins over the theme.
+ */
 class DialogSkinTest {
 	@BeforeAll
 	static void setUpClass() {
@@ -19,13 +24,19 @@ class DialogSkinTest {
 	}
 
 	@AfterEach
-	void restoreLightSkin() {
-		Dialog.setDefaultSkin(DialogSkin.LIGHT);
+	void restore() {
+		Dialog.setDefaultSkin(null);
+		ThemeManager.reset();
 	}
 
 	@Test
-	void aNewDialogIsLightByDefault() {
-		assertSame(DialogSkin.LIGHT, Dialog.create().getSkin());
+	void aNewDialogFollowsTheTheme() {
+		final Dialog dialog = Dialog.create();
+		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), dialog.getSkin());
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
+		ThemeManager.set(Theme.DARK);
+		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), dialog.getSkin());
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
 	}
 
 	@Test
@@ -34,12 +45,17 @@ class DialogSkinTest {
 		final Dialog dialog = Dialog.create();
 		assertSame(DialogSkin.DARK, dialog.getSkin());
 		assertEquals(DialogSkin.DARK.overlay(), dialog.getPropertyColor());
+		// A skin wins over a theme switch.
+		ThemeManager.set(Theme.LIGHT);
+		assertEquals(DialogSkin.DARK.overlay(), dialog.getPropertyColor());
 	}
 
 	@Test
-	void aDialogCanBeSkinnedOnItsOwn() {
+	void aDialogCanBeSkinnedOnItsOwnAndGivenBackToTheTheme() {
 		final Dialog dialog = Dialog.create().skin(DialogSkin.DARK);
 		assertSame(DialogSkin.DARK, dialog.getSkin());
-		assertSame(DialogSkin.LIGHT, Dialog.getDefaultSkin());
+		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), Dialog.getDefaultSkin());
+		dialog.setSkin(null);
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
 	}
 }

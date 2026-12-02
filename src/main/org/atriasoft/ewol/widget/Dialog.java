@@ -6,14 +6,12 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.theme.ThemeManager;
 
 /**
  * Dialog is a structured popup with a title bar (including a close button),
@@ -43,25 +41,29 @@ import org.atriasoft.etk.math.Vector2f;
 public class Dialog extends PopUp {
 
 	// ========================================================================
-	// Color constants (shared with subclasses)
+	// Colors: the theme ("Dialog", "Dialog.frame", "Dialog.header", "Dialog.content",
+	// "Dialog.footer", "Dialog.close" styles), unless a skin is set
 	// ========================================================================
 
-	/** Skin given to the new dialogs: follows the active theme, see {@link #setDefaultSkin(DialogSkin)}. */
-	private static volatile DialogSkin defaultSkin = DialogSkin.LIGHT;
+	/** Skin given to the new dialogs, null to let them follow the theme. */
+	private static volatile DialogSkin defaultSkin = null;
 
 	/**
-	 * Set the skin of every dialog created afterwards (dark theme: {@link DialogSkin#DARK}).
-	 * @param skin the skin, null for the light one
+	 * Set the skin of every dialog created afterwards: its colours win over the
+	 * theme. A dialog without skin follows the current theme, switched with
+	 * {@code ThemeManager.set(...)}, which needs no skin.
+	 * @param skin the skin, null to let the new dialogs follow the theme
 	 */
 	public static void setDefaultSkin(final DialogSkin skin) {
-		defaultSkin = skin != null ? skin : DialogSkin.LIGHT;
+		defaultSkin = skin;
 	}
 
 	/**
-	 * @return the skin given to the new dialogs
+	 * @return the skin given to the new dialogs, the one of the current theme if none is set
 	 */
 	public static DialogSkin getDefaultSkin() {
-		return defaultSkin;
+		final DialogSkin skin = defaultSkin;
+		return skin != null ? skin : DialogSkin.fromTheme(ThemeManager.get());
 	}
 
 	// ========================================================================
@@ -82,7 +84,8 @@ public class Dialog extends PopUp {
 	private final Icon closeIcon;
 	private Box titleBar;
 	private Box footerBox;
-	private DialogSkin skin = DialogSkin.LIGHT;
+	/** The skin set on this dialog, null when it follows the theme. */
+	private DialogSkin skin = null;
 
 	// ========================================================================
 	// Properties
@@ -101,8 +104,8 @@ public class Dialog extends PopUp {
 		setPropertyExpand(Vector2b.TRUE);
 		setPropertyFill(Vector2b.TRUE);
 
-		// Overlay background
-		setPropertyColor(DialogSkin.LIGHT.overlay());
+		// The overlay, the frame, its bars and the close button take their look
+		// from the theme, unless a skin is set (setSkin).
 
 		// Title label
 		this.titleLabel = new Label(this.propertyTitle);
@@ -112,26 +115,18 @@ public class Dialog extends PopUp {
 		// Close button (X)
 		final Icon closeIcon = Icon.create("close");
 		this.closeIcon = closeIcon;
-		closeIcon.setPropertyFillColor(DialogSkin.LIGHT.icon());
 		closeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(16, 16), Distance.PIXEL));
 		closeIcon.setPropertyExpand(Vector2b.FALSE);
 		this.closeButton = new Button();
 		this.closeButton.setPropertyExpand(Vector2b.FALSE);
 		this.closeButton.setPropertyFill(Vector2b.FALSE);
-		this.closeButton.setPropertyColor(DialogSkin.LIGHT.headerFooter());
-		this.closeButton.setPropertyBorderColor(Color.NONE);
-		this.closeButton.setPropertyBorderWidth(new DimensionInsets(2));
-		this.closeButton.setPropertyPadding(new DimensionInsets(2));
-		this.closeButton.setPropertyMargin(new DimensionInsets(0));
+		this.closeButton.setPropertyStyle("Dialog.close");
 		this.closeButton.setSubWidget(closeIcon);
 		this.closeButton.signalClick.connectAuto(this, Dialog::onCloseClicked);
 
 		// Content area
 		this.contentBox = new Box();
-		this.contentBox.setPropertyColor(DialogSkin.LIGHT.content());
-		this.contentBox.setPropertyBorderColor(DialogSkin.LIGHT.border());
-		this.contentBox.setPropertyBorderWidth(new DimensionInsets(0, 2, 0, 2));
-		this.contentBox.setPropertyPadding(new DimensionInsets(10));
+		this.contentBox.setPropertyStyle("Dialog.content");
 		this.contentBox.setPropertyExpand(Vector2b.TRUE);
 		this.contentBox.setPropertyFill(Vector2b.TRUE);
 
@@ -147,31 +142,35 @@ public class Dialog extends PopUp {
 		setSubWidget(this.dialogBox);
 
 		setPropertyCanFocus(true);
-		setSkin(defaultSkin);
+		if (defaultSkin != null) {
+			setSkin(defaultSkin);
+		}
 	}
 
 	/**
-	 * Dress this dialog with a skin (colours of the overlay, panels, border, close icon and title).
-	 * @param skin the skin, null for the light one
+	 * Dress this dialog with a skin (colours of the overlay, panels, border,
+	 * close icon and title): they win over the theme, also after a theme switch.
+	 * @param skin the skin, null to follow the theme again
 	 */
 	public void setSkin(final DialogSkin skin) {
-		this.skin = skin != null ? skin : DialogSkin.LIGHT;
-		setPropertyColor(this.skin.overlay());
-		this.closeIcon.setPropertyFillColor(this.skin.icon());
-		this.closeButton.setPropertyColor(this.skin.headerFooter());
-		this.contentBox.setPropertyColor(this.skin.content());
-		this.contentBox.setPropertyBorderColor(this.skin.border());
-		this.titleBar.setPropertyColor(this.skin.headerFooter());
-		this.footerBox.setPropertyColor(this.skin.headerFooter());
-		this.titleLabel.setPropertyTextColor(this.skin.title());
-		markToRedraw();
+		this.skin = skin;
+		// null colours give each part back to the theme
+		setPropertyColor(skin == null ? null : skin.overlay());
+		this.closeIcon.setPropertyFillColor(skin == null ? null : skin.icon());
+		this.closeButton.setPropertyColor(skin == null ? null : skin.headerFooter());
+		this.contentBox.setPropertyColor(skin == null ? null : skin.content());
+		this.contentBox.setPropertyBorderColor(skin == null ? null : skin.border());
+		this.titleBar.setPropertyColor(skin == null ? null : skin.headerFooter());
+		this.footerBox.setPropertyColor(skin == null ? null : skin.headerFooter());
+		this.titleLabel.setPropertyTextColor(skin == null ? null : skin.title());
+		markToRedrawTree();
 	}
 
 	/**
-	 * @return the skin of this dialog
+	 * @return the skin of this dialog, the one of the current theme if none is set
 	 */
 	public DialogSkin getSkin() {
-		return this.skin;
+		return this.skin != null ? this.skin : DialogSkin.fromTheme(ThemeManager.get());
 	}
 
 	/**
@@ -224,9 +223,7 @@ public class Dialog extends PopUp {
 	private Box buildTitleBar() {
 		final Box bar = new Box();
 		this.titleBar = bar;
-		bar.setPropertyColor(DialogSkin.LIGHT.headerFooter());
-		bar.setPropertyBorderRadius(new DimensionBorderRadius(8, 8, 0, 0));
-		bar.setPropertyPadding(new DimensionInsets(10));
+		bar.setPropertyStyle("Dialog.header");
 		bar.setPropertyExpand(Vector2b.TRUE_FALSE);
 		bar.setPropertyFill(Vector2b.TRUE_FALSE);
 
@@ -249,9 +246,7 @@ public class Dialog extends PopUp {
 	private Box buildFooterBox() {
 		final Box footer = new Box();
 		this.footerBox = footer;
-		footer.setPropertyColor(DialogSkin.LIGHT.headerFooter());
-		footer.setPropertyBorderRadius(new DimensionBorderRadius(0, 0, 8, 8));
-		footer.setPropertyPadding(new DimensionInsets(10));
+		footer.setPropertyStyle("Dialog.footer");
 		footer.setPropertyExpand(Vector2b.TRUE_FALSE);
 		footer.setPropertyFill(Vector2b.TRUE_FALSE);
 		footer.setSubWidget(this.footerSizer);
@@ -260,9 +255,7 @@ public class Dialog extends PopUp {
 
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
-		dialog.setPropertyColor(new Color(0x00, 0x00, 0x00, 0x00));
-		dialog.setPropertyPadding(new DimensionInsets(0));
-		dialog.setPropertyMargin(new DimensionInsets(0));
+		dialog.setPropertyStyle("Dialog.frame");
 		dialog.setPropertyMinSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
 		dialog.setPropertyMaxSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
 		dialog.setPropertyExpand(Vector2b.FALSE);

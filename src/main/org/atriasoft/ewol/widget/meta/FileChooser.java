@@ -16,7 +16,6 @@ import java.util.Set;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Uri;
@@ -59,8 +58,7 @@ import org.slf4j.LoggerFactory;
 public class FileChooser extends Dialog {
 	private static final Logger LOGGER = LoggerFactory.getLogger(FileChooser.class);
 
-	private static final Color COLOR_ICON_FILL = new Color(0xFF, 0xFF, 0xFF, 0xFF);
-	private static final Color COLOR_ICON_FILL_DARK = new Color(0x00, 0x00, 0x00, 0xFF);
+	// The icons take the text color of the theme (Icon without fill color).
 
 	private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "bmp", "gif", "svg");
 	private static final float PREVIEW_SPLIT_RATIO = 0.7f;
@@ -129,7 +127,6 @@ public class FileChooser extends Dialog {
 
 		this.iconHome = Icon.create("home");
 		this.iconHome.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		this.iconHome.setPropertyFillColor(COLOR_ICON_FILL);
 		this.iconHome.setPropertyExpand(Vector2b.FALSE);
 
 		this.listFolder = ListFileSystem.create()
@@ -279,7 +276,6 @@ public class FileChooser extends Dialog {
 
 		final Icon folderIcon = Icon.create("folder");
 		folderIcon.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		folderIcon.setPropertyFillColor(COLOR_ICON_FILL);
 		folderIcon.setPropertyExpand(Vector2b.FALSE);
 		row.subWidgetAdd(folderIcon);
 
@@ -298,7 +294,6 @@ public class FileChooser extends Dialog {
 
 		final Icon fileIcon = Icon.create("file");
 		fileIcon.setPropertyIconSize(new Dimension2f(new Vector2f(32, 32), Distance.PIXEL));
-		fileIcon.setPropertyFillColor(COLOR_ICON_FILL);
 		fileIcon.setPropertyExpand(Vector2b.FALSE);
 		row.subWidgetAdd(fileIcon);
 
@@ -312,7 +307,6 @@ public class FileChooser extends Dialog {
 		final Sizer sizer = new Sizer(DisplayMode.HORIZONTAL);
 
 		final Icon icon = Icon.create(iconName);
-		icon.setPropertyFillColor(COLOR_ICON_FILL_DARK);
 		icon.setPropertyIconSize(new Dimension2f(new Vector2f(24, 24), Distance.PIXEL));
 		sizer.subWidgetAdd(icon);
 
