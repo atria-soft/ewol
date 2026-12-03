@@ -121,8 +121,8 @@ public class WidgetManager {
 	 * Give the focus to the next tab stop of the scope of the window ({@link Windows#getFocusScope}: the pop-up on
 	 * top, else the main widget), in the order of the tree, after the last one the first: Tab. From a widget outside
 	 * of the scope, or the pop-up itself, the first one. The widget gets it on behalf of the keyboard
-	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens. A stop that the field left
-	 * disables (its commit) is passed over: the next one takes it.
+	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens, a scroll view around it
+	 * scrolls it into view. A stop that the field left disables (its commit) is passed over: the next one takes it.
 	 * @return true when a widget has the focus from it (the one that had it, when it is the only tab stop)
 	 */
 	public boolean focusNext() {
@@ -165,6 +165,7 @@ public class WidgetManager {
 			}
 			focusKeepFromKeyboard(target);
 			if (focusGet() == target) {
+				scrollIntoView(target);
 				return true;
 			}
 		}
@@ -192,6 +193,15 @@ public class WidgetManager {
 			}
 		}
 		return false;
+	}
+
+	/** Each scroll view around a widget that got the focus from the keyboard shows it, the closest one first. */
+	private static void scrollIntoView(final Widget widget) {
+		for (Widget up = widget.getParentWidget(); up != null; up = up.getParentWidget()) {
+			if (up instanceof final ScrollView scroll) {
+				scroll.scrollToShow(widget);
+			}
+		}
 	}
 
 	/**

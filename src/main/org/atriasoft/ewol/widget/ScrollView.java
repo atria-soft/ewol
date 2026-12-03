@@ -771,6 +771,45 @@ public class ScrollView extends Container {
 	}
 
 	/**
+	 * Scroll the least that shows a widget inside this view (its top-left corner first when it is larger than the
+	 * view): the keyboard focus reaching it by Tab ({@link WidgetManager#focusNext()}). Nothing for a widget that is
+	 * not laid out yet.
+	 * @param widget a widget in this view
+	 */
+	public void scrollToShow(final Widget widget) {
+		if (this.subWidget == null || widget == null) {
+			return;
+		}
+		final Vector2f area = getContentAreaSize();
+		final float left = this.origin.x();
+		final float right = left + area.x();
+		float bottom = this.origin.y();
+		if (needsHorizontalScrollbar() && this.propertyShowHorizontal) {
+			bottom += SCROLLBAR_WIDTH;
+		}
+		final float top = bottom + area.y();
+		final Vector2f pos = widget.getOrigin();
+		final Vector2f size = widget.getSize();
+		// A larger scroll offset moves the content up (y) and to the left (x).
+		float deltaY = 0.0f;
+		if (pos.y() + size.y() > top) {
+			deltaY = top - (pos.y() + size.y());
+		} else if (pos.y() < bottom) {
+			deltaY = Math.min(bottom - pos.y(), top - (pos.y() + size.y()));
+		}
+		float deltaX = 0.0f;
+		if (pos.x() < left) {
+			deltaX = pos.x() - left;
+		} else if (pos.x() + size.x() > right) {
+			deltaX = Math.min(pos.x() + size.x() - right, pos.x() - left);
+		}
+		if (deltaX == 0.0f && deltaY == 0.0f) {
+			return;
+		}
+		setScrollOffset(this.scrollOffset.add(deltaX, deltaY));
+	}
+
+	/**
 	 * Scroll to top
 	 */
 	public void scrollToTop() {

@@ -13,6 +13,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Dimension2f;
+import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
@@ -21,6 +25,7 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Tick;
 import org.atriasoft.ewol.widget.Widget;
@@ -154,6 +159,17 @@ class FocusTraversalTest {
 			}
 		}
 		return false;
+	}
+
+	private static void minSize(final Widget widget, final float x, final float y) {
+		widget.setPropertyMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+	}
+
+	/** Whether a widget lies in the part of a scroll view that shows (no horizontal bar: the whole height). */
+	private static boolean isShownIn(final ScrollView scroll, final Widget widget) {
+		final float bottom = scroll.getOrigin().y();
+		final float top = bottom + scroll.getSize().y();
+		return widget.getOrigin().y() >= bottom - 0.5f && widget.getOrigin().y() + widget.getSize().y() <= top + 0.5f;
 	}
 
 	private static void key(final KeySpecial special, final KeyStatus status) {
@@ -352,6 +368,50 @@ class FocusTraversalTest {
 		entry.keepFocus();
 		tab();
 		assertSame(entry, focused());
+	}
+
+	@Test
+	void tabScrollsTheStopIntoView() {
+		final List<Button> buttons = new ArrayList<>();
+		final Sizer column = Sizer.vertical();
+		for (int iii = 0; iii < 30; iii++) {
+			final Button button = Button.create("button " + iii);
+			minSize(button, 100, 40);
+			buttons.add(button);
+			column.subWidgetAdd(button);
+		}
+		final ScrollView scroll = new ScrollView();
+		scroll.setPropertyShowHorizontal(false);
+		scroll.setPropertyExpand(Vector2b.TRUE);
+		scroll.setPropertyFill(Vector2b.TRUE);
+		scroll.setSubWidget(column);
+		final Sizer panel = Sizer.vertical(scroll);
+		this.windows.setSubWidget(panel);
+		panel.calculateMinMaxSize();
+		panel.setOrigin(Vector2f.ZERO);
+		panel.setSize(new Vector2f(200, 300));
+		panel.onChangeSize();
+		assertEquals(0.0f, scroll.getScrollOffset().y(), 0.01f, "the top shows");
+		buttons.get(0).keepFocus();
+		assertTrue(isShownIn(scroll, buttons.get(0)));
+		assertFalse(isShownIn(scroll, buttons.get(10)));
+		for (int iii = 0; iii < 10; iii++) {
+			tab();
+		}
+		assertSame(buttons.get(10), focused());
+		assertTrue(isShownIn(scroll, buttons.get(10)), "scrolled down to it");
+		assertTrue(scroll.getScrollOffset().y() > 0.0f);
+		// around to the first one: back to the top
+		for (int iii = 10; iii < 30; iii++) {
+			tab();
+		}
+		assertSame(buttons.get(0), focused());
+		assertTrue(isShownIn(scroll, buttons.get(0)));
+		assertEquals(0.0f, scroll.getScrollOffset().y(), 0.01f);
+		// Shift+Tab: the last one, at the bottom
+		shiftTab();
+		assertSame(buttons.get(29), focused());
+		assertTrue(isShownIn(scroll, buttons.get(29)));
 	}
 
 	@Test
