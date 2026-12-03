@@ -101,7 +101,7 @@ public class Widget extends EwolObject {
 	protected Vector2f origin = Vector2f.ZERO;
 	protected boolean propertyCanFocus = false;
 	/**
-	 * Tab and Shift+Tab stop on this widget (a field, a button, a list): see {@link #isFocusTraversable()}. Off by
+	 * Tab and Shift+Tab stop on this widget (a field, a button, a list): see {@link #isTabStop()}. Off by
 	 * default, so that a widget of an application that takes the focus (a game view) never loses Tab to a traversal.
 	 */
 	protected boolean propertyTabStop = false;
@@ -360,7 +360,7 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Whether Tab and Shift+Tab stop on this widget ({@link #isFocusTraversable()}).
+	 * Whether Tab and Shift+Tab stop on this widget ({@link #isTabStop()}).
 	 * @return the property
 	 */
 	@JsonProperty("tab-stop")
@@ -487,20 +487,32 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Whether Tab or Shift+Tab can give this widget the focus now ({@link WidgetManager#focusNext()}): a tab stop
-	 * ({@link #setPropertyTabStop}) that can take the focus, alive, shown and enabled, its parents too.
-	 * @return true when the keyboard traversal stops on it
+	 * Whether this widget is a tab stop that can take the focus ({@link #setPropertyTabStop}, {@link #setPropertyCanFocus}):
+	 * Tab moves the focus from it, and to it when it is shown and enabled ({@link #collectTabStops}).
+	 * @return true for a tab stop
 	 */
-	public boolean isFocusTraversable() {
-		if (!this.propertyTabStop || !this.propertyCanFocus || isDestroyed() || isDisabled()) {
-			return false;
+	public boolean isTabStop() {
+		return this.propertyTabStop && this.propertyCanFocus;
+	}
+
+	/**
+	 * Add the tab stops of this widget and of the widgets in it, in the order of the tree, to {@code out}: what Tab
+	 * goes through ({@link WidgetManager#focusNext()}). Nothing when it is hidden, disabled or destroyed: a widget in
+	 * it is hidden or disabled too. A widget whose children make a single stop (a {@link RadioGroup}) overrides it.
+	 * @param out the list the stops are added to
+	 */
+	protected void collectTabStops(final List<Widget> out) {
+		if (this.propertyHide || this.propertyDisabled || isDestroyed()) {
+			return;
 		}
-		for (Widget widget = this; widget != null; widget = widget.getParentWidget()) {
-			if (widget.propertyHide) {
-				return false;
+		if (isTabStop()) {
+			out.add(this);
+		}
+		for (final Widget child : getChildWidgets()) {
+			if (child != null) {
+				child.collectTabStops(out);
 			}
 		}
-		return true;
 	}
 
 	/**
@@ -1304,7 +1316,7 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Make Tab and Shift+Tab stop on this widget, or not ({@link #isFocusTraversable()}). The fields, buttons, check
+	 * Make Tab and Shift+Tab stop on this widget, or not ({@link #isTabStop()}). The fields, buttons, check
 	 * boxes, lists... of ewol are tab stops; a widget of an application that takes the focus is not, unless it asks.
 	 * @param tabStop true to stop on it
 	 */

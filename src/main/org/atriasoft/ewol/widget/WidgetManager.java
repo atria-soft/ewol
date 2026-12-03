@@ -148,7 +148,7 @@ public class WidgetManager {
 			return false;
 		}
 		final List<Widget> stops = new ArrayList<>();
-		collectTabStops(scope, stops);
+		scope.collectTabStops(stops);
 		if (stops.isEmpty()) {
 			return false;
 		}
@@ -163,19 +163,6 @@ public class WidgetManager {
 		final Widget target = stops.get(next);
 		focusKeepFromKeyboard(target);
 		return focusGet() == target;
-	}
-
-	/** The tab stops of a tree, in its order; a hidden or disabled widget hides or disables what is in it too. */
-	private static void collectTabStops(final Widget widget, final List<Widget> out) {
-		if (widget == null || widget.propertyHide || widget.propertyDisabled || widget.isDestroyed()) {
-			return;
-		}
-		if (widget.propertyTabStop && widget.propertyCanFocus) {
-			out.add(widget);
-		}
-		for (final Widget child : widget.getChildWidgets()) {
-			collectTabStops(child, out);
-		}
 	}
 
 	/**
@@ -201,7 +188,7 @@ public class WidgetManager {
 			return false;
 		}
 		final Windows windows = Ewol.getContext().getWindows();
-		final boolean fromTabStop = current.propertyTabStop && current.propertyCanFocus;
+		final boolean fromTabStop = current.isTabStop();
 		if (!fromTabStop && (windows == null || !windows.isPopUp(current))) {
 			return false;
 		}

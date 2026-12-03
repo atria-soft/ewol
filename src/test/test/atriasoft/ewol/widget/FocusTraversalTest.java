@@ -204,10 +204,9 @@ class FocusTraversalTest {
 		final Button last = Button.create("last");
 		this.windows.setSubWidget(
 				Sizer.vertical(first, disabled, hidden, disabledBox, hiddenBox, new Label("text"), notAStop, last));
-		assertFalse(disabled.isFocusTraversable());
-		assertFalse(inHidden.isFocusTraversable());
-		assertFalse(notAStop.isFocusTraversable());
-		assertTrue(last.isFocusTraversable());
+		assertTrue(disabled.isTabStop(), "a stop, passed over while it is disabled");
+		assertFalse(notAStop.isTabStop());
+		assertTrue(last.isTabStop());
 		first.keepFocus();
 		tab();
 		assertSame(last, focused());
