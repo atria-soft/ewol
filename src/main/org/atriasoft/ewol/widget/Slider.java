@@ -43,6 +43,8 @@ public class Slider extends Widget {
 	private static final float FOCUS_RING = 2.0f;
 
 	private float propertyValue = 0.0f;
+	/** The value last asked for, before it was clamped to the range: a new range applies it again. */
+	private float requestedValue = 0.0f;
 
 	public Signal<Float> signalValue = new Signal<>();
 
@@ -237,7 +239,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyMaximum = propertyMaximum;
-		updateValue(this.propertyValue);
+		updateValue(this.requestedValue);
 	}
 
 	@JsonProperty("minimum")
@@ -251,7 +253,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyMinimum = propertyMinimum;
-		updateValue(this.propertyValue);
+		updateValue(this.requestedValue);
 	}
 
 	@JsonProperty("step")
@@ -265,7 +267,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyStep = propertyStep;
-		updateValue(this.propertyValue);
+		updateValue(this.requestedValue);
 	}
 
 	@JsonProperty("value")
@@ -446,11 +448,13 @@ public class Slider extends Widget {
 	}
 
 	/**
-	 * Update the value, clamping it to min/max and applying step.
-	 * @param newValue The new value to set
+	 * Update the value, clamping it to min/max and applying step. The value asked for is kept: a range or a step
+	 * set afterwards applies it again ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
+	 * @param requested The new value to set
 	 */
-	protected void updateValue(float newValue) {
-		newValue = FMath.clamp(newValue, this.propertyMinimum, this.propertyMaximum);
+	protected void updateValue(final float requested) {
+		this.requestedValue = requested;
+		float newValue = FMath.clamp(requested, this.propertyMinimum, this.propertyMaximum);
 		if (this.propertyStep != 0.0f) {
 			final float steps = Math.round((newValue - this.propertyMinimum) / this.propertyStep);
 			newValue = this.propertyMinimum + steps * this.propertyStep;

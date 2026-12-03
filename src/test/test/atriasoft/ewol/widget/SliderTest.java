@@ -79,6 +79,16 @@ class SliderTest {
 	}
 
 	@Test
+	void aValueSetBeforeTheRangeIsKept() {
+		// the default range is 0..10: the 50 asked for was clamped to 10 and lost
+		assertEquals(50.0f, Slider.create().value(50).range(0, 100).getPropertyValue(), 0.001f);
+		assertEquals(50.0f, Slider.create().range(0, 100).value(50).getPropertyValue(), 0.001f);
+		assertEquals(50.0f, Slider.create().value(50).max(100).getPropertyValue(), 0.001f);
+		// a range that does not hold it still clamps it
+		assertEquals(20.0f, Slider.create().value(50).range(0, 20).getPropertyValue(), 0.001f);
+	}
+
+	@Test
 	void testSignalNotNull() {
 		assertNotNull(slider.signalValue, "signalValue should not be null");
 	}
