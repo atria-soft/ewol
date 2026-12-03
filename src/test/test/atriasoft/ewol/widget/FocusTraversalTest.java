@@ -303,6 +303,27 @@ class FocusTraversalTest {
 	}
 
 	@Test
+	void focusFirstOnTabGivesTheFocusFromNothing() {
+		final Button one = Button.create("one");
+		final Button two = Button.create("two");
+		this.windows.setSubWidget(Sizer.horizontal(one, two));
+		// off by default: the window keeps Tab, nothing focused stays so
+		assertFalse(this.windows.getPropertyFocusFirstOnTab());
+		tab();
+		assertSame(this.windows, focused());
+		manager().focusClear();
+		tab();
+		assertNull(focused());
+		this.windows.focusFirstOnTab(true);
+		tab();
+		assertSame(one, focused(), "from nothing: the first stop");
+		manager().focusRelease();
+		assertSame(this.windows, focused());
+		shiftTab();
+		assertSame(two, focused(), "from the window: Shift+Tab, the last one");
+	}
+
+	@Test
 	void aPopoverIsAScopeOfItsOwn() {
 		final Button main = Button.create("main");
 		this.windows.setSubWidget(Sizer.vertical(main, Button.create("main too")));

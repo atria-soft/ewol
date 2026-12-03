@@ -47,6 +47,8 @@ public class Windows extends Widget {
 	protected List<Widget> popUpWidgetList = new ArrayList<>();
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
 	private final Map<Widget, WeakReference<Widget>> focusBeforePopUp = new IdentityHashMap<>();
+	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
+	protected boolean propertyFocusFirstOnTab = false;
 	
 	@JsonProperty("file-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "file-color")
@@ -277,6 +279,26 @@ public class Windows extends Widget {
 			return this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
 		}
 		return this.subWidget;
+	}
+
+	/**
+	 * Whether Tab, while nothing has the focus or the window itself has it (the focus when nothing asked for it),
+	 * gives it to the first tab stop (Shift+Tab: the last one).
+	 * @return the property, off by default
+	 */
+	@JsonProperty("focus-first-on-tab")
+	@JacksonXmlProperty(isAttribute = true, localName = "focus-first-on-tab")
+	public boolean getPropertyFocusFirstOnTab() {
+		return this.propertyFocusFirstOnTab;
+	}
+
+	/**
+	 * Make Tab, while nothing has the focus or the window itself has it, give it to the first tab stop. Off by
+	 * default: the window, or the view of a game, gets Tab as any other key; a form application turns it on.
+	 * @param focusFirst true to give the focus to the first stop
+	 */
+	public void setPropertyFocusFirstOnTab(final boolean focusFirst) {
+		this.propertyFocusFirstOnTab = focusFirst;
 	}
 
 	/**
@@ -601,6 +623,17 @@ public class Windows extends Widget {
 	// ========================================================================
 	// Fluent API
 	// ========================================================================
+
+	/**
+	 * Fluent method to make Tab, while nothing has the focus (or the window itself), give it to the first tab stop
+	 * ({@link #setPropertyFocusFirstOnTab}).
+	 * @param focusFirst true for a form application
+	 * @return this window for chaining
+	 */
+	public Windows focusFirstOnTab(final boolean focusFirst) {
+		setPropertyFocusFirstOnTab(focusFirst);
+		return this;
+	}
 
 	/**
 	 * Fluent method to set window title.

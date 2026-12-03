@@ -170,7 +170,9 @@ public class WidgetManager {
 	 * shortcuts, then the widget that has the focus and the widgets around it, had the key first: a widget that wants
 	 * Tab (an entry that completes) takes it there. The focus moves only from a tab stop (a field, a button, a list)
 	 * or from a pop-up of the window itself (a dialog just opened): a game view, or the window, that has the focus
-	 * keeps Tab, nothing moves. Control, Alt or Meta held: left to the application (Ctrl+Tab). A held key repeats it.
+	 * keeps Tab, nothing moves. From nothing, or from the window itself, only with {@link Windows#focusFirstOnTab},
+	 * which a form application turns on: Tab then goes to the first stop. Control, Alt or Meta held: left to the
+	 * application (Ctrl+Tab). A held key repeats it.
 	 * @param event the key nobody used
 	 * @return true when the key moved the focus
 	 */
@@ -183,13 +185,14 @@ public class WidgetManager {
 		if (special != null && (special.getCtrl() || special.getAlt() || special.getAltGr() || special.getMeta())) {
 			return false;
 		}
-		final Widget current = focusGet();
-		if (current == null) {
+		final Windows windows = Ewol.getContext().getWindows();
+		if (windows == null) {
 			return false;
 		}
-		final Windows windows = Ewol.getContext().getWindows();
-		final boolean fromTabStop = current.isTabStop();
-		if (!fromTabStop && (windows == null || !windows.isPopUp(current))) {
+		final Widget current = focusGet();
+		final boolean fromForm = current != null && (current.isTabStop() || windows.isPopUp(current));
+		final boolean fromNothing = (current == null || current == windows) && windows.getPropertyFocusFirstOnTab();
+		if (!fromForm && !fromNothing) {
 			return false;
 		}
 		final boolean backward = special != null && special.getShift();

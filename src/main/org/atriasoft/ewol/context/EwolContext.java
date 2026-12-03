@@ -14,6 +14,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.object.ObjectManager;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -316,7 +317,10 @@ public class EwolContext extends GaleApplication {
 		// get the current focused Widget :
 		final Widget tmpWidget = this.widgetManager.focusGet();
 		if (tmpWidget == null) {
-			// no Widget ...
+			// no Widget: only Tab may give one the focus (Windows.focusFirstOnTab)
+			if (isDown && type == KeyKeyboard.CHARACTER) {
+				this.widgetManager.focusTraversalKey(new EventEntry(special, type, KeyStatus.down, value, repeate));
+			}
 			return;
 		}
 		// check if the widget allow repeating key events.
