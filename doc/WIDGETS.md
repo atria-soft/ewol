@@ -764,7 +764,8 @@ New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSe
 headless).
 
 **Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file (in the name field it goes on to
-the default button, which validates; the path and search fields use their Enter themselves); Backspace or Alt+Up:
+the default button, which validates; the path and search fields have `enterPassesOn(false)`: Enter goes to the folder typed or
+to the first match, and validates nothing); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
 the path bar: type a path (`~/` for home, Tab completes the folder names, Escape leaves; gale's AWT
 backend does not hand Tab to the application yet: AWT keeps it for its focus traversal); Ctrl+F: search;

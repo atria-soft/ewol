@@ -160,9 +160,9 @@ public class ColorPickerPopup extends Dialog {
 
 		/** Enter commits; a number that had to be corrected stays on screen, else the default button selects. */
 		static void onEnter(final Channel self, final String text) {
-			final String typed = self.field.getPropertyValue();
-			final boolean clean = !typed.isEmpty() && typed.length() <= 3 && typed.chars().allMatch(Character::isDigit)
-					&& Integer.parseInt(typed) <= 255;
+			// the same test as onCommit: the digits of the text are the number
+			final String digits = self.field.getPropertyValue().replaceAll("[^0-9]", "");
+			final boolean clean = !digits.isEmpty() && digits.length() <= 3 && Integer.parseInt(digits) <= 255;
 			onCommit(self);
 			if (!clean) {
 				self.field.consumeEnter();

@@ -199,7 +199,7 @@ class DialogKeyboardTest {
 	}
 
 	/** A number input in a dialog. */
-	private static final class Number extends NumberInput {
+	private static final class NumberField extends NumberInput {
 		Entry entry() {
 			return this.widgetEntry;
 		}
@@ -214,7 +214,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputCommitsItThenPressesTheDefaultButton() {
 		final Probe probe = new Probe();
-		final Number input = new Number();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		final List<String> events = new ArrayList<>();
 		probe.connections.add(input.signalValue.connect(value -> events.add("value:" + value)));
@@ -232,7 +232,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithNothingTypedPressesTheDefaultButton() {
 		final Probe probe = new Probe();
-		final Number input = new Number();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
 		input.entry().keepFocus();
@@ -244,7 +244,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithAnInvalidValueOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final Number input = new Number();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
 		input.entry().keepFocus();
@@ -267,7 +267,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInADecimalNumberInputThatRoundsOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final Number input = new Number();
+		final NumberField input = new NumberField();
 		input.range(0, 1000).value(0);
 		probe.dialog.content(input);
 		input.entry().keepFocus();

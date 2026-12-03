@@ -122,18 +122,75 @@ class FileChooserTest {
 		connection.close();
 	}
 
+	private static Entry entryOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
+		final java.lang.reflect.Field one = FileChooser.class.getDeclaredField(field);
+		one.setAccessible(true);
+		return (Entry) one.get(chooser);
+	}
+
+	private static boolean enter(final Entry entry) {
+		return entry.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+	}
+
 	@Test
-	void enterInTheNameFieldOfASaveDialogValidatesOnce(@TempDir final Path dir) throws ReflectiveOperationException {
+	void enterInTheNameFieldOfASaveDialogValidatesOnceThroughTheDefaultButton(@TempDir final Path dir)
+			throws ReflectiveOperationException {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
-		final java.lang.reflect.Field one = FileChooser.class.getDeclaredField("nameEntry");
-		one.setAccessible(true);
-		final Entry name = (Entry) one.get(chooser);
+		final Entry name = entryOf(chooser, "nameEntry");
 		name.keepFocus();
-		assertTrue(name.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
+		// the entry only passes Enter on: the field has no wiring of its own, the default button validates
+		name.setEnterPassesOn(false);
+		assertTrue(enter(name));
+		assertTrue(chosen.isEmpty());
+		name.setEnterPassesOn(true);
+		assertTrue(enter(name));
 		assertEquals(List.of(dir.resolve("level.emap")), chosen);
+		validated.close();
+	}
+
+	@Test
+	void enterInThePathFieldGoesToTheFolderAndValidatesNothing(@TempDir final Path dir) throws Exception {
+		Files.createDirectories(dir.resolve("maps"));
+		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
+		chooser.onGetFocus();
+		final List<Path> chosen = new ArrayList<>();
+		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		final java.lang.reflect.Method start = FileChooser.class.getDeclaredMethod("startPathEdit");
+		start.setAccessible(true);
+		final Entry path = entryOf(chooser, "pathEntry");
+		// a folder: the chooser goes there, nothing is saved
+		start.invoke(chooser);
+		path.setPropertyValue(dir.resolve("maps").toString());
+		assertTrue(enter(path));
+		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertTrue(chosen.isEmpty());
+		// a folder that does not exist: an error, nothing is saved
+		start.invoke(chooser);
+		path.setPropertyValue(dir.resolve("nope").toString());
+		assertTrue(enter(path));
+		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertTrue(chosen.isEmpty());
+		validated.close();
+	}
+
+	@Test
+	void enterInTheSearchFieldJumpsToTheMatchAndValidatesNothing(@TempDir final Path dir) throws Exception {
+		Files.writeString(dir.resolve("level.emap"), "x");
+		Files.writeString(dir.resolve("other.emap"), "x");
+		final FileChooser chooser = FileChooser.open().path(dir);
+		chooser.onGetFocus();
+		final List<Path> chosen = new ArrayList<>();
+		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		final Entry search = entryOf(chooser, "searchEntry");
+		search.keepFocus();
+		search.setPropertyValue("lev");
+		search.signalModify.emit("lev");
+		assertTrue(enter(search));
+		assertTrue(chosen.isEmpty());
+		assertEquals(dir.toString(), chooser.getPropertyPath());
 		validated.close();
 	}
 

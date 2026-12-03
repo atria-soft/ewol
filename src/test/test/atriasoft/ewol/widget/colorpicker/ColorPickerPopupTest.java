@@ -245,6 +245,14 @@ class ColorPickerPopupTest {
 		assertTrue(red.systemEventEntry(enter()));
 		assertEquals(1, probe.validated.size());
 		assertEquals(255, HsvColor.to8(probe.validated.get(0).r()));
+		// a number with a blank around it is the same number: one Enter is enough
+		final Probe other = new Probe(ORIGINAL);
+		final List<?> otherChannels = (List<?>) channelsField.get(other.popup);
+		final ColorField otherRed = (ColorField) fieldOfChannel.get(otherChannels.get(0));
+		otherRed.keepFocus();
+		otherRed.setPropertyValue(" 255");
+		assertTrue(otherRed.systemEventEntry(enter()));
+		assertEquals(1, other.validated.size());
 	}
 
 	@Test

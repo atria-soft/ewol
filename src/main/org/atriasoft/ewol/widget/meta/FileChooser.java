@@ -183,10 +183,14 @@ public class FileChooser extends Dialog {
 		this.pathEntry.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.pathEntry.setPropertyHide(true);
 		this.pathEntry.signalEnter.connectAuto(this, FileChooser::onPathEnter);
+		// Enter goes to the folder typed: it does not go on to the default button
+		this.pathEntry.setEnterPassesOn(false);
 		this.searchEntry = Entry.create().placeholder("Search this folder");
 		this.searchEntry.setPropertyMinSize(new Dimension2f(new Vector2f(190, 10), Distance.PIXEL));
 		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
 		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
+		// Enter jumps to the first match: it does not go on to the default button
+		this.searchEntry.setEnterPassesOn(false);
 		this.newFolderButton = tool("folder-new", this::askNewFolder);
 		this.hiddenButton = tool("eye", this::toggleHidden);
 		this.previewButton = tool("view-sidebar", this::togglePreview);
