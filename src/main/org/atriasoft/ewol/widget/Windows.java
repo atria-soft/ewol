@@ -239,7 +239,32 @@ public class Windows extends Widget {
 		if (this.popUpWidgetList.size() == 0) {
 			return;
 		}
-		this.popUpWidgetList.remove(this.popUpWidgetList.size() - 1);
+		final Widget removed = this.popUpWidgetList.remove(this.popUpWidgetList.size() - 1);
+		focusAfterRemoval(removed);
+	}
+
+	/**
+	 * A pop-up that leaves must not keep the focus (the keys would go on to a widget nobody sees:
+	 * Enter would press a button of a closed dialog again). When the focus was in it, it goes to
+	 * the pop-up now on top (a dialog that opened this one), else nowhere.
+	 * @param removed the pop-up that was removed
+	 */
+	private void focusAfterRemoval(final Widget removed) {
+		if (removed == null) {
+			return;
+		}
+		final WidgetManager manager = getWidgetManager();
+		Widget focused = manager.focusGet();
+		while (focused != null && focused != removed) {
+			focused = focused.getParentWidget();
+		}
+		if (focused == null) {
+			return;
+		}
+		manager.focusClear();
+		if (!this.popUpWidgetList.isEmpty()) {
+			this.popUpWidgetList.get(this.popUpWidgetList.size() - 1).keepFocus();
+		}
 	}
 	
 	/**
@@ -276,6 +301,7 @@ public class Windows extends Widget {
 				it.remove();
 				it = this.popUpWidgetList.listIterator();
 				markToRedraw();
+				focusAfterRemoval(elem);
 			}
 		}
 		if (this.subWidget == child) {

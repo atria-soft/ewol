@@ -8,6 +8,7 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
@@ -125,7 +126,9 @@ public class Dialog extends PopUp {
 	/** What Escape does instead of closing, null to close. */
 	private Runnable cancelAction = null;
 	/** What the callbacks given to the fluent API are connected through. */
-	private final List<Object> fluentConnections = new ArrayList<>();
+	private final List<Connection> fluentConnections = new ArrayList<>();
+	/** The dialog is closing (or closed): {@link #handleClose()} does nothing more. */
+	private boolean closing = false;
 
 	// ========================================================================
 	// Properties
@@ -402,6 +405,11 @@ public class Dialog extends PopUp {
 	 * Subclasses can override to add pre-close logic.
 	 */
 	protected void handleClose() {
+		// once: a key or a click that arrives late must not emit signalClose again
+		if (this.closing || isDestroyed()) {
+			return;
+		}
+		this.closing = true;
 		this.signalClose.emit();
 		autoDestroy();
 	}
@@ -417,6 +425,9 @@ public class Dialog extends PopUp {
 	 * or does not (to ask for a confirmation first).
 	 */
 	public void cancel() {
+		if (isDestroyed()) {
+			return;
+		}
 		final Runnable action = this.cancelAction;
 		if (action != null) {
 			action.run();
@@ -490,7 +501,7 @@ public class Dialog extends PopUp {
 	 */
 	public boolean activateDefaultButton() {
 		final Button button = this.defaultButton;
-		if (button == null || button.isDisabled() || button.getPropertyHide()) {
+		if (isDestroyed() || button == null || button.isDisabled() || button.getPropertyHide()) {
 			return false;
 		}
 		button.signalClick.emit();
@@ -529,17 +540,37 @@ public class Dialog extends PopUp {
 	}
 
 	/**
-	 * A key reaches the widget that has the focus through its parents, the outermost first: the
-	 * dialog would see Enter before an {@link Entry} that validates with it. So Enter is offered
-	 * first to the focused widget and the widgets around it up to the dialog, the closest first;
-	 * only a key none of them used presses the default button.
+	 * Escape and Enter of the dialog. A key reaches the widget that has the focus through its
+	 * parents, the outermost first: the dialog would see Enter before an {@link Entry} that
+	 * validates with it, Escape before a widget that leaves its own state with it. So these two keys
+	 * (a real press: an auto-repeat is for the widgets, it must not confirm a dialog again or close
+	 * the ones below) are offered first to the focused widget and the widgets around it up to the
+	 * dialog, the closest first, once; only a key none of them used is the dialog's: Escape cancels
+	 * ({@link #onEscape()}), Enter presses the default button. A dialog that is destroyed takes no key.
 	 */
 	@Override
 	public boolean systemEventEntry(final EntrySystem event) {
-		if (isEnter(event.event()) && offerToFocusedWidget(event.event())) {
+		if (isDestroyed()) {
+			return false;
+		}
+		final EventEntry entry = event.event();
+		final boolean escape = isKey(entry, (char) 0x1B);
+		if (entry.repeat() || !(escape || isEnter(entry))) {
+			return super.systemEventEntry(event);
+		}
+		final Widget up = getParentWidget();
+		if (up != null && up.systemEventEntry(event)) {
 			return true;
 		}
-		return super.systemEventEntry(event);
+		if (!offerToFocusedWidget(entry) && !isDisabled()) {
+			if (escape) {
+				onEscape();
+			} else {
+				activateDefaultButton();
+			}
+		}
+		// every widget of the chain had its turn: the key is not offered a second time
+		return true;
 	}
 
 	private boolean offerToFocusedWidget(final EventEntry event) {
@@ -559,20 +590,6 @@ public class Dialog extends PopUp {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * Escape cancels; Enter, when no widget took it, presses the default button.
-	 */
-	@Override
-	protected boolean onEventEntry(final EventEntry event) {
-		if (isKey(event, (char) 0x1B)) {
-			return onEscape();
-		}
-		if (isEnter(event)) {
-			return activateDefaultButton();
-		}
-		return super.onEventEntry(event);
 	}
 
 	// ========================================================================

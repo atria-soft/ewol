@@ -14,4 +14,8 @@ public record EntrySystem(
 	public EntrySystem(final KeyKeyboard type, final KeyStatus status, final KeySpecial specialKey, final Character unicodeChar) {
 		this(new EventEntry(specialKey, type, status, unicodeChar));
 	}
+
+	public EntrySystem(final KeyKeyboard type, final KeyStatus status, final KeySpecial specialKey, final Character unicodeChar, final boolean repeat) {
+		this(new EventEntry(specialKey, type, status, unicodeChar, repeat));
+	}
 }

@@ -1175,6 +1175,9 @@ public class FileChooser extends Dialog {
 
 	@Override
 	protected void handleClose() {
+		if (isDestroyed()) {
+			return;
+		}
 		this.signalCancel.emit();
 		super.handleClose();
 	}

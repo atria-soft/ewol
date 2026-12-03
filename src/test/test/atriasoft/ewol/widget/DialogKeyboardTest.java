@@ -14,6 +14,7 @@ import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Dialog;
@@ -21,6 +22,7 @@ import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.PopUp;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -171,11 +173,12 @@ class DialogKeyboardTest {
 	void aDisabledOrMissingDefaultButtonTakesNoEnter() {
 		final Probe probe = new Probe();
 		probe.ok.setPropertyDisabled(true);
-		assertFalse(probe.dialog.systemEventEntry(enter()));
+		probe.dialog.systemEventEntry(enter());
+		assertEquals(0, probe.clicked[0]);
 		probe.ok.setPropertyDisabled(false);
 		probe.dialog.setDefaultButton(null);
 		assertNull(probe.dialog.getDefaultButton());
-		assertFalse(probe.dialog.systemEventEntry(enter()));
+		probe.dialog.systemEventEntry(enter());
 		assertEquals(0, probe.clicked[0]);
 	}
 
@@ -268,5 +271,115 @@ class DialogKeyboardTest {
 		assertFalse(probe.dialog.systemEventInput(click(probe.dialog, center)));
 		assertEquals(1, cancelled[0]);
 		assertEquals(0, probe.closed[0]);
+	}
+
+	/** A widget that counts the keys it is offered. */
+	private static final class Counter extends Label {
+		int keys = 0;
+		boolean takeEscape = false;
+
+		Counter() {
+			super("counter");
+			setPropertyCanFocus(true);
+		}
+
+		@Override
+		protected boolean onEventEntry(final EventEntry event) {
+			this.keys++;
+			return this.takeEscape && event.getChar() != null && event.getChar() == 0x1B;
+		}
+	}
+
+	@Test
+	void aKeyNobodyTakesIsOfferedOnceToTheFocusedWidget() {
+		final Probe probe = new Probe();
+		final Counter counter = new Counter();
+		probe.dialog.content(counter);
+		counter.keepFocus();
+		counter.systemEventEntry(enter());
+		assertEquals(1, counter.keys);
+		assertEquals(1, probe.clicked[0]);
+		counter.systemEventEntry(escape());
+		assertEquals(2, counter.keys);
+		assertEquals(1, probe.closed[0]);
+	}
+
+	@Test
+	void escapeTakenByTheFocusedWidgetDoesNotCloseTheDialog() {
+		final Probe probe = new Probe();
+		final Counter counter = new Counter();
+		counter.takeEscape = true;
+		probe.dialog.content(counter);
+		counter.keepFocus();
+		counter.systemEventEntry(escape());
+		assertEquals(0, probe.closed[0]);
+		counter.takeEscape = false;
+		counter.systemEventEntry(escape());
+		assertEquals(1, probe.closed[0]);
+	}
+
+	@Test
+	void aHeldKeyDoesNotConfirmNorCancelButStaysForTheWidgets() {
+		final Probe probe = new Probe();
+		final Counter counter = new Counter();
+		probe.dialog.content(counter);
+		counter.keepFocus();
+		final EntrySystem heldEnter = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', true);
+		final EntrySystem heldEscape = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B, true);
+		counter.systemEventEntry(heldEnter);
+		counter.systemEventEntry(heldEscape);
+		assertEquals(0, probe.clicked[0]);
+		assertEquals(0, probe.closed[0]);
+		// the widget still gets the repeats (text editing, list navigation)
+		assertEquals(2, counter.keys);
+	}
+
+	@Test
+	void aClosedDialogTakesNoMoreKeys() {
+		final Probe probe = new Probe();
+		probe.dialog.destroy();
+		assertFalse(probe.dialog.systemEventEntry(enter()));
+		assertFalse(probe.dialog.systemEventEntry(escape()));
+		probe.dialog.cancel();
+		assertFalse(probe.dialog.activateDefaultButton());
+		assertEquals(0, probe.clicked[0]);
+		assertEquals(0, probe.closed[0]);
+	}
+
+	@Test
+	void closingTwiceEmitsOnce() {
+		final Probe probe = new Probe();
+		probe.dialog.cancel();
+		probe.dialog.cancel();
+		assertEquals(1, probe.closed[0]);
+	}
+
+	@Test
+	void theFocusGoesBackToTheDialogBelowWhenOneCloses() {
+		final Windows windows = new Windows() {};
+		final Probe parent = new Probe();
+		final Probe child = new Probe();
+		final Entry entry = Entry.create();
+		child.dialog.content(entry);
+		windows.popUpWidgetPush(parent.dialog);
+		assertTrue(parent.dialog.isFocused());
+		windows.popUpWidgetPush(child.dialog);
+		entry.keepFocus();
+		assertTrue(entry.isFocused());
+		// Escape on the child: it closes, the focus is the parent's
+		assertTrue(entry.systemEventEntry(escape()));
+		assertEquals(1, child.closed[0]);
+		assertEquals(0, parent.closed[0]);
+		assertEquals(1, windows.popUpCount());
+		assertFalse(entry.isFocused());
+		assertTrue(parent.dialog.isFocused());
+		assertSame(parent.dialog, parent.dialog.getWidgetManager().focusGet());
+		// ... so Enter reaches the parent, and not the dead child
+		parent.dialog.getWidgetManager().focusGet().systemEventEntry(enter());
+		assertEquals(1, parent.clicked[0]);
+		assertEquals(0, child.clicked[0]);
+		// the last one closing leaves no focus
+		parent.dialog.cancel();
+		assertNull(parent.dialog.getWidgetManager().focusGet());
 	}
 }

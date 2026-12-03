@@ -75,6 +75,18 @@ public class WidgetManager {
 	}
 
 	/**
+	 * Drop the focus: no widget has it, the keys go nowhere until one asks for it. Used when the
+	 * widget that had it is removed.
+	 */
+	public void focusClear() {
+		final Widget current = this.focusWidgetCurrent.get();
+		if (current != null) {
+			current.rmFocus();
+		}
+		this.focusWidgetCurrent = new WeakReference<>(null);
+	}
+
+	/**
 	 * Release the current focus (back on default if possible).
 	 */
 	public void focusRelease() {

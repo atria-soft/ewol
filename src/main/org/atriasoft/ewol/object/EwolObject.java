@@ -152,7 +152,7 @@ public class EwolObject {
 	 * @return true The object is removed
 	 * @return false The object is not removed
 	 */
-	boolean isDestroyed() {
+	public boolean isDestroyed() {
 		return this.destroy;
 	}
 

@@ -316,7 +316,7 @@ public class EwolContext extends GaleApplication {
 				if (type == KeyKeyboard.CHARACTER) {
 					final EntrySystem tmpEntryEvent;
 					if (isDown) {
-						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, special, value);
+						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, special, value, repeate);
 					} else {
 						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, special, value);
 					}
@@ -324,7 +324,7 @@ public class EwolContext extends GaleApplication {
 				} else { // THREADKEYBORADMOVE
 					final EntrySystem tmpEntryEvent;
 					if (isDown) {
-						tmpEntryEvent = new EntrySystem(type, KeyStatus.down, special, null);
+						tmpEntryEvent = new EntrySystem(type, KeyStatus.down, special, null, repeate);
 					} else {
 						tmpEntryEvent = new EntrySystem(type, KeyStatus.up, special, null);
 					}
