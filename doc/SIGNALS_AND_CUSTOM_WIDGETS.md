@@ -6,10 +6,18 @@ Widgets communicate via signals. Two signal types:
 
 ### Connecting Signals
 
+**Keep the listener alive.** `connect(...)` returns a `Connection` that the signal holds only weakly: drop it and the
+listener is gone at the next garbage collection. The fluent `onX(...)` methods of the widgets (`button.onClick`,
+`slider.onValue`, `picker.onColorChanged`, `dialog.onClose`...) keep their listener as long as the widget, and close it
+when the widget is destroyed (`Widget.keepConnection`): use them, or keep the `Connection` of a `connect` in a field.
+
 ```java
-// Lambda connection
-button.signalClick.connect(() -> System.out.println("clicked"));
-slider.signalValue.connect(value -> System.out.println("value: " + value));
+// Fluent: the widget keeps the listener as long as itself
+button.onClick(() -> System.out.println("clicked"));
+
+// Lambda connection: keep the Connection, or the listener goes at the next GC
+this.clickConnection = button.signalClick.connect(() -> System.out.println("clicked"));
+this.valueConnection = slider.signalValue.connect(value -> System.out.println("value: " + value));
 
 // Method reference with auto-destroy (weak pointer, cleaned when object is destroyed)
 button.signalClick.connectAuto(this, MyClass::onButtonClick);
@@ -203,6 +211,13 @@ signalShortcut.connect(message -> {
 });
 ```
 
-Supported modifiers: `ctrl`, `shift`, `alt`, `meta`
+A shortcut is its parts joined by `+`, in any case (`ctrl+s`, `Ctrl+Shift+Z`): the modifiers `ctrl` (`control`),
+`shift`, `alt`, `meta`, then one key: a character, `F1` to `F12`, `left`, `right`, `up`, `down`, `pageup`, `pagedown`,
+`home`, `end`, `insert`, `delete`, `backspace`, `escape`, `enter`, `tab`, `space` (`EventShortCut.parse`; a text that
+is no shortcut is logged and dropped). The modifiers must match exactly: `ctrl+s` is not Ctrl+Shift+S. A widget's
+shortcuts work while it has the focus. The shortcut shown by a menu item of a `MenuBar` runs the item from anywhere in
+the window (see doc/WIDGETS.md, Menu system); a widget of the window can do the same by overriding
+`onEventWindowShortCut`, offered the keys held with Control, Alt or Meta, and F1 to F12, that the focused widget did
+not use.
 Supported special keys: `F1`-`F12`, `LEFT`, `RIGHT`, `UP`, `DOWN`, `PAGEUP`, `PAGEDOWN`, `START`, `END`, `INSERT`, `PRINT`
 

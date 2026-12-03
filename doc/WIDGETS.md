@@ -14,7 +14,7 @@ All widgets inherit from `Widget` and share these layout properties:
 |----------|--------|--------|-------------|
 | expand | `setPropertyExpand(Vector2b)` | `.expand(x, y)` | Request expand when space available |
 | fill | `setPropertyFill(Vector2b)` | `.fill(x, y)` | Fill available space |
-| expand-if-free | `setPropertyExpandIfFree(Vector2b)` | `.expandIfFree(x, y)` | Expand only if free space exists |
+| expand-if-free | `setPropertyExpandIfFree(Vector2b)` | `.expandIfFree(x, y)` | In a sizer, along its axis: take the free space only when no sibling expands (they share it, as expanders do); across the axis: fill the sizer's width (height) as expand does |
 | gravity | `setPropertyGravity(Gravity)` | `.gravity(g)` | Alignment within parent |
 | hide | `setPropertyHide(boolean)` | `.hide(b)` | Show/hide widget |
 | min-size | `setPropertyMinSize(Dimension2f)` | `.minSize(d)` / `.minSizePixel(x,y)` | Minimum size |
@@ -74,7 +74,9 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 
 ### Windows
 
-Top-level window. Set it via `context.setWindows(myWindows)`.
+Top-level window. Set it via `context.setWindows(myWindows)`. Built (as every widget) once the context exists:
+in `EwolApplication.onCreate(...)` or later, never in `main()` nor in a static field (an `IllegalStateException`
+says so).
 
 ```java
 // Setter API
@@ -246,6 +248,7 @@ NumberInput.create()
     .onDoubleValueChange(d -> ...);                      // Double, 1.0
 input.getPropertyValue();                                // 100: the scaled long
 input.getValueAsDouble();                                // 1.0
+input.keepFocus();                                       // the focus goes to its entry (a dialog opens on the number)
 ```
 
 **The value is a scaled long**: `mantis` is the number of decimals, `value`, `min`, `max` and `increment` are
@@ -581,11 +584,17 @@ Single-child container.
 ```java
 Container c = new Container();
 c.setSubWidget(child);         // set child
-c.subWidgetRemove();           // remove child
+c.subWidgetRemove();           // remove child (setSubWidget(null) does the same)
 
 // Fluent
 container.child(widget);
 ```
+
+**A widget is in one place.** Added to a container (`setSubWidget`, `subWidgetAdd`, a constructor such as
+`new Box(child)`, `Sizer.vertical(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
+the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
+`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Gird` cell, `Windows.popUpWidgetPush`);
+`setSubWidget(null)` empties a single-child container.
 
 ### Box
 
@@ -957,6 +966,13 @@ MenuBar.create()
     .menu("Help", () -> MenuPopup.create()
         .item("About", () -> showAbout()));
 ```
+
+**Shortcuts.** The shortcut shown by an item (`ctrl+s`) runs it, as a click does, anywhere in the window: once the
+widget that has the focus did not use the key (a text field keeps its own `ctrl+c`, `ctrl+v`...; a letter without
+Control is its own), for the keys held with Control, Alt or Meta, and `F1` to `F12`; a held key runs it once. The bar
+builds each menu again from its factory to find the item, so an item disabled since (`.enabled(false)`,
+`disabledItem`, a disabled widget) is not run. Not while a pop-up is open (a dialog keeps the keys); an open menu runs
+its own items by their shortcut. A hidden or disabled bar runs nothing.
 
 **MenuPopup fluent API:**
 | Method | Description |

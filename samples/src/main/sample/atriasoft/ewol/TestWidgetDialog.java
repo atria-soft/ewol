@@ -18,9 +18,9 @@ import org.slf4j.LoggerFactory;
  * Demonstrates how to use Dialog with title, content, footer buttons,
  * close behavior, and custom sizing.
  *
- * IMPORTANT: Do NOT use lambdas for signal callbacks!
- * Lambdas are garbage collected because signals use WeakReferences.
- * Always use connectAuto() with static methods instead.
+ * A lambda given to signal.connect(...) is lost at the next garbage collection unless the Connection it returns is
+ * kept: the signal holds it weakly. The fluent onX(...) of the widgets keep their listener as long as the widget;
+ * connectAuto() with a static method ties it to an object.
  */
 public class TestWidgetDialog implements TestWidgetInterface {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestWidgetDialog.class);

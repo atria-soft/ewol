@@ -79,4 +79,5 @@ Problems encountered during development — read these to avoid repeating the sa
 
 ### Container
 
-- **`Container(Widget)` constructor does NOT call `setParent()`.** Use `setSubWidget()` to properly set the parent. The constructor just stores the reference without registering the parent relationship.
+- **A widget is in one place.** Any container that takes a widget (`setSubWidget`, `subWidgetAdd`, the `Container(Widget)` constructor, which sets the parent) takes it out of the container it was in (`Widget.setParent` → `detachChild`): build a new widget for a second place, never share one. A `null` child is refused (`IllegalArgumentException`); `setSubWidget(null)` empties the container.
+- **Listen through the fluent `onX(...)`, or keep the `Connection`.** A signal holds the `Connection` of `connect(...)` weakly: a dropped one loses its listener at the next GC, in silence. The fluent `onX` keep their listener as long as the widget (`keepConnection`), closed when it is destroyed (doc/SIGNALS_AND_CUSTOM_WIDGETS.md).

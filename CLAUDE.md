@@ -87,6 +87,6 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `systemDrawWidget()` sets the viewport outside push/pop: clip overlays with `displayProp.withLimit()`; layer order is main, popups, popovers, toasts, tooltip. → doc/PITFALLS.md#rendering
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
-- `Container(Widget)` constructor does NOT call `setParent()`: use `setSubWidget()`. → doc/PITFALLS.md#container
+- A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through the fluent `onX(...)` (kept as long as the widget) or keep the `Connection` of a `connect(...)` (held weakly: dropped, the listener goes at the next GC). → doc/PITFALLS.md#container
 - Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md
 - A text the user reads is never a literal in a widget: give it a key in `translate/ewol/EN.json` and `FR.json` and use `ETranslate.tr(key)`; a label that fits in English may not in French, so size from the text, not a fixed width. → doc/I18N.md
