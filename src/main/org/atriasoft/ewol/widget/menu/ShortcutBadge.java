@@ -63,8 +63,8 @@ public class ShortcutBadge extends Widget {
 	public void calculateMinMaxSize() {
 		this.textDraw.setFontSize(FONT_SIZE);
 		final Vector2f textSize = this.textDraw.calculateSize(this.text);
-		final float width = Math.max(MIN_WIDTH, textSize.x() + PADDING_H * 2);
-		final float height = textSize.y() + PADDING_V * 2;
+		final float width = Math.max(px(MIN_WIDTH), textSize.x() + px(PADDING_H) * 2);
+		final float height = textSize.y() + px(PADDING_V) * 2;
 		this.minSize = new Vector2f(width, height);
 		this.maxSize = this.minSize;
 	}
@@ -80,8 +80,8 @@ public class ShortcutBadge extends Widget {
 
 		this.textDraw.setFontSize(FONT_SIZE);
 		final Vector2f textSize = this.textDraw.calculateSize(this.text);
-		final float badgeWidth = Math.max(MIN_WIDTH, textSize.x() + PADDING_H * 2);
-		final float badgeHeight = textSize.y() + PADDING_V * 2;
+		final float badgeWidth = Math.max(px(MIN_WIDTH), textSize.x() + px(PADDING_H) * 2);
+		final float badgeHeight = textSize.y() + px(PADDING_V) * 2;
 
 		// Center badge in widget
 		final float xOffset = (this.size.x() - badgeWidth) * 0.5f;
@@ -95,8 +95,8 @@ public class ShortcutBadge extends Widget {
 		final Color textColor = style.color("text-color", state, Color.BLACK);
 		this.backgroundDraw.setPaintFillColor(style.color("background", state, Color.NONE));
 		this.backgroundDraw.setPaintStrokeColor(style.color("border-color", state, textColor));
-		this.backgroundDraw.setPaintStrokeWidth(1.0f);
-		this.backgroundDraw.addRectangle(pos, badgeSize, new Vector2f(CORNER_RADIUS, CORNER_RADIUS));
+		this.backgroundDraw.setPaintStrokeWidth(px(1.0f));
+		this.backgroundDraw.addRectangle(pos, badgeSize, new Vector2f(px(CORNER_RADIUS), px(CORNER_RADIUS)));
 		this.backgroundDraw.flush();
 
 		// Draw centered text

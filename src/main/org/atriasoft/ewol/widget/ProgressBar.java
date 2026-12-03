@@ -41,8 +41,8 @@ public class ProgressBar extends Widget {
 	public void calculateMinMaxSize() {
 		final Vector2f tmpMin = getAskedMinSize();
 		this.minSize = new Vector2f(
-				Math.max(tmpMin.x(), 40.0f),
-				Math.max(tmpMin.y(), ProgressBar.DOT_RADIUS * 2.0f));
+				Math.max(tmpMin.x(), px(40.0f)),
+				Math.max(tmpMin.y(), px(ProgressBar.DOT_RADIUS * 2.0f)));
 		markToRedraw();
 	}
 
@@ -89,22 +89,23 @@ public class ProgressBar extends Widget {
 		}
 		this.vectorialDraw.clear();
 
-		final int barWidth = (int) (this.size.x() - PADDING * 2);
-		final int barHeight = (int) (this.size.y() - PADDING * 2);
+		final float padding = px(PADDING);
+		final int barWidth = (int) (this.size.x() - padding * 2);
+		final int barHeight = (int) (this.size.y() - padding * 2);
 		final int filledWidth = (int) (barWidth * this.propertyValue);
-		final float radius = Math.min(getStyle().number("border-radius", StyleState.NORMAL, 0.0f), barHeight * 0.5f);
+		final float radius = Math.min(px(getStyle().number("border-radius", StyleState.NORMAL, 0.0f)), barHeight * 0.5f);
 		final Vector2f corner = new Vector2f(radius, radius);
 		final Color border = getBorderColor();
 
 		// The track, its frame, then the filled portion over it
 		this.vectorialDraw.setPaintFillColor(getTrackColor());
 		this.vectorialDraw.setPaintStrokeColor(border);
-		this.vectorialDraw.setPaintStrokeWidth(border.a() > 0.0f ? 1.0f : 0.0f);
-		this.vectorialDraw.addRectangle(new Vector2f(PADDING, PADDING), new Vector2f(barWidth, barHeight), corner);
+		this.vectorialDraw.setPaintStrokeWidth(border.a() > 0.0f ? px(1.0f) : 0.0f);
+		this.vectorialDraw.addRectangle(new Vector2f(padding, padding), new Vector2f(barWidth, barHeight), corner);
 		if (filledWidth > 0) {
 			this.vectorialDraw.setPaintFillColor(getFillColor());
 			this.vectorialDraw.setPaintStrokeWidth(0.0f);
-			this.vectorialDraw.addRectangle(new Vector2f(PADDING, PADDING),
+			this.vectorialDraw.addRectangle(new Vector2f(padding, padding),
 					new Vector2f(Math.max(filledWidth, radius * 2.0f), barHeight), corner);
 		}
 		this.vectorialDraw.flush();

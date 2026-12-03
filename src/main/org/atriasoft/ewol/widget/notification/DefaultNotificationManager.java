@@ -185,11 +185,13 @@ public class DefaultNotificationManager extends NotificationManager {
 		}
 
 		final Alignment pos = this.config.getPosition();
-		final Vector2f margin = this.config.getEdgeMargin();
-		final float stackOffset = this.config.getStackSpacing();
+		// the config is in logical pixels, the layout in pixels of the screen
+		final float scale = Ewol.getUiScale();
+		final Vector2f margin = this.config.getEdgeMargin().multiply(scale);
+		final float stackOffset = this.config.getStackSpacing() * scale;
 		// The visible card (the frame) is the configured width, the edge margin away from the window
 		// border; the box of a toast is larger by the margin that keeps room for its shadow.
-		final float frameWidth = this.config.getWidth();
+		final float frameWidth = this.config.getWidth() * scale;
 
 		// Determine the X of the frame based on horizontal gravity
 		final float frameX;

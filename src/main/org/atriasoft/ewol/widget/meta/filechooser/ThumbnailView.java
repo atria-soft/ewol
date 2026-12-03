@@ -82,7 +82,7 @@ final class ThumbnailView extends Widget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = this.boxSize;
+		this.minSize = px(this.boxSize);
 	}
 
 	@Override
@@ -99,18 +99,20 @@ final class ThumbnailView extends Widget {
 		this.icon.clear();
 		if (this.shownImage != null && this.image != null) {
 			this.image.clear();
-			final float width = this.shownImage.getWidth();
-			final float height = this.shownImage.getHeight();
+			// the picture fits the box of the preview: it grows with it
+			final float width = px(this.shownImage.getWidth());
+			final float height = px(this.shownImage.getHeight());
 			this.image.setPos(new Vector2f(Math.round((this.size.x() - width) * 0.5f),
 					Math.round((this.size.y() - height) * 0.5f)));
 			this.image.print(new Vector2f(width, height));
 			this.image.flush();
 		} else {
-			this.icon.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
+			final int iconPx = Math.round(px(ICON_SIZE));
+			this.icon.setAtlas(IconAtlas.get(iconPx, ICONS));
 			final Color color = this.list.getStyle().color(
 					"icon-" + this.shownKind.name().toLowerCase(Locale.ROOT), this.list.getStyleState(), Color.GRAY);
-			this.icon.print(this.shownKind.icon(), new Vector2f(Math.round((this.size.x() - ICON_SIZE) * 0.5f),
-					Math.round((this.size.y() - ICON_SIZE) * 0.5f)), color);
+			this.icon.print(this.shownKind.icon(), new Vector2f(Math.round((this.size.x() - iconPx) * 0.5f),
+					Math.round((this.size.y() - iconPx) * 0.5f)), color);
 		}
 		this.icon.flush();
 	}

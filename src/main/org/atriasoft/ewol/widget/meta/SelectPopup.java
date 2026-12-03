@@ -13,6 +13,7 @@ import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
@@ -217,11 +218,10 @@ public class SelectPopup extends Widget {
 		// margin, is placed against the anchor, and is at least as wide as the anchor.
 		final Insets margin = this.popupBox.getMarginPx();
 		final float marginWidth = margin.left() + margin.right();
-		final float frameWidth = Math.max(POPUP_MIN_WIDTH, this.anchorSize.x());
+		final float frameWidth = Math.max(px(POPUP_MIN_WIDTH), this.anchorSize.x());
 		final float minWidth = frameWidth + marginWidth;
-		// the min size of a box is the one of its content: the frame (border, padding) comes around it
-		final float inside = this.popupBox.getBorderInsideAggregation().toVector2f().x();
-		this.popupBox.minSize(frameWidth - inside, 0);
+		// the least size of a box is the whole box (its margin included), in logical pixels
+		this.popupBox.minSize(minWidth / Ewol.getUiScale(), 0);
 
 		// Calculate popup box min size
 		this.popupBox.calculateMinMaxSize();
@@ -242,7 +242,7 @@ public class SelectPopup extends Widget {
 
 		if (spaceBelow >= popupHeight || spaceBelow >= spaceAbove) {
 			// Position below the anchor
-			this.popupOrigin = new Vector2f(anchorX, this.anchorOrigin.y() - POPUP_GAP - popupHeight + margin.top());
+			this.popupOrigin = new Vector2f(anchorX, this.anchorOrigin.y() - px(POPUP_GAP) - popupHeight + margin.top());
 			if (this.popupOrigin.y() < 0) {
 				popupHeight = this.anchorOrigin.y();
 				this.popupOrigin = new Vector2f(anchorX, 0);
@@ -250,7 +250,7 @@ public class SelectPopup extends Widget {
 		} else {
 			// Position above the anchor
 			this.popupOrigin = new Vector2f(anchorX,
-					this.anchorOrigin.y() + this.anchorSize.y() + POPUP_GAP - margin.bottom());
+					this.anchorOrigin.y() + this.anchorSize.y() + px(POPUP_GAP) - margin.bottom());
 			if (this.popupOrigin.y() + popupHeight > this.size.y()) {
 				popupHeight = this.size.y() - this.popupOrigin.y();
 			}

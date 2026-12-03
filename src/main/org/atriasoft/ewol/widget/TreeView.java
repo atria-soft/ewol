@@ -17,6 +17,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -392,12 +393,17 @@ public class TreeView extends ScrollableWidget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = new Vector2f(200, 150);
+		this.minSize = new Vector2f(px(200.0f), px(150.0f));
+	}
+
+	/** The width of a column in pixels of the screen (a column's width is in logical pixels). */
+	private static float columnWidthPx(final TreeColumn col) {
+		return px(col.getWidth());
 	}
 
 	private float calculateRowHeight() {
 		final Vector2f charSize = this.compositingText.calculateSize("Ay");
-		return charSize.y() + ROW_PADDING_Y * 3;
+		return charSize.y() + px(ROW_PADDING_Y) * 3;
 	}
 
 	// ========================================================================
@@ -420,14 +426,14 @@ public class TreeView extends ScrollableWidget {
 		// 3. Calculate row height from text metrics
 		this.rowHeight = calculateRowHeight();
 		this.headerHeight = this.showHeaders && !this.columns.isEmpty()
-				? this.rowHeight + 4.0f : 0.0f;
+				? this.rowHeight + px(4.0f) : 0.0f;
 
 		// 4. Calculate total content size for scroll management
 		// maxSize is the scrollable content area (excluding fixed header)
 		final float totalHeight = this.visibleRows.size() * this.rowHeight;
 		float totalWidth = 0.0f;
 		for (final TreeColumn col : this.columns) {
-			totalWidth += col.getWidth();
+			totalWidth += columnWidthPx(col);
 		}
 		if (totalWidth < this.size.x()) {
 			totalWidth = this.size.x();
@@ -476,34 +482,34 @@ public class TreeView extends ScrollableWidget {
 		// default, inset from the top and bottom), and a line under the header
 		final Color headerTextColor = themeColor("headerText", Color.BLACK);
 		final Color separatorColor = themeColor("headerSeparator", themeColor("indentGuide", headerTextColor));
-		final float separatorInset = Math.min(HEADER_SEPARATOR_INSET, this.headerHeight * 0.25f);
+		final float separatorInset = Math.min(px(HEADER_SEPARATOR_INSET), this.headerHeight * 0.25f);
 		this.compositingDrawing.setColor(separatorColor);
 		this.compositingDrawing.setPos(new Vector2f(0, headerY));
-		this.compositingDrawing.rectangleWidth(new Vector2f(this.size.x(), 1.0f));
+		this.compositingDrawing.rectangleWidth(new Vector2f(this.size.x(), px(1.0f)));
 		this.compositingText.setColor(headerTextColor);
 		float xOffset = -this.scrollOrigin.x();
 		for (final TreeColumn col : this.columns) {
-			if (xOffset + col.getWidth() > 0 && xOffset < this.size.x()) {
+			if (xOffset + columnWidthPx(col) > 0 && xOffset < this.size.x()) {
 				this.compositingText.setClippingWidth(
 						new Vector2f(xOffset, headerY),
-						new Vector2f(col.getWidth(), this.headerHeight));
+						new Vector2f(columnWidthPx(col), this.headerHeight));
 				this.compositingText.setPos(
-						new Vector2f(xOffset + ROW_PADDING_X,
-								headerY + ROW_PADDING_Y));
+						new Vector2f(xOffset + px(ROW_PADDING_X),
+								headerY + px(ROW_PADDING_Y)));
 				this.compositingText.print(col.getName());
 				this.compositingText.setClippingMode(false);
 
 				// Draw column separator line on the right edge
-				final float separatorX = xOffset + col.getWidth() - 1.0f;
+				final float separatorX = xOffset + columnWidthPx(col) - px(1.0f);
 				if (separatorX > 0 && separatorX < this.size.x()) {
 					this.compositingDrawing.setColor(separatorColor);
 					this.compositingDrawing.setPos(
 							new Vector2f(separatorX, headerY + separatorInset));
 					this.compositingDrawing.rectangleWidth(
-							new Vector2f(1.0f, this.headerHeight - 2.0f * separatorInset));
+							new Vector2f(px(1.0f), this.headerHeight - 2.0f * separatorInset));
 				}
 			}
-			xOffset += col.getWidth();
+			xOffset += columnWidthPx(col);
 		}
 	}
 
@@ -552,7 +558,7 @@ public class TreeView extends ScrollableWidget {
 			for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
 				final TreeColumn col = this.columns.get(colIndex);
 				final float cellX = xOffset;
-				final float cellWidth = col.getWidth();
+				final float cellWidth = columnWidthPx(col);
 
 				// Compute text clip height capped at viewport top
 				final float clipBottom = Math.max(startY, 0);
@@ -562,12 +568,12 @@ public class TreeView extends ScrollableWidget {
 
 				if (colIndex == 0) {
 					// Tree column: indent + chevron + renderer
-					final float indent = depth * INDENT_WIDTH;
+					final float indent = depth * px(INDENT_WIDTH);
 					drawChevron(node, cellX + indent, startY);
 					final float contentX = cellX + indent
-							+ CHEVRON_SIZE + CHEVRON_MARGIN * 2;
+							+ px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2;
 					final float contentWidth = cellWidth - indent
-							- CHEVRON_SIZE - CHEVRON_MARGIN * 2;
+							- px(CHEVRON_SIZE) - px(CHEVRON_MARGIN) * 2;
 					if (contentWidth > 0 && clipHeight > 0) {
 						this.compositingText.setClipping(
 								new Vector2f(contentX, clipBottom),
@@ -578,9 +584,9 @@ public class TreeView extends ScrollableWidget {
 								this.compositingText,
 								node,
 								new Vector2f(contentX,
-										startY + ROW_PADDING_Y),
+										startY + px(ROW_PADDING_Y)),
 								new Vector2f(contentWidth,
-										this.rowHeight - ROW_PADDING_Y * 2),
+										this.rowHeight - px(ROW_PADDING_Y) * 2),
 								isSelected);
 						this.compositingText.setClippingMode(false);
 					}
@@ -594,11 +600,11 @@ public class TreeView extends ScrollableWidget {
 								this.compositingDrawing,
 								this.compositingText,
 								node,
-								new Vector2f(cellX + ROW_PADDING_X,
-										startY + ROW_PADDING_Y),
+								new Vector2f(cellX + px(ROW_PADDING_X),
+										startY + px(ROW_PADDING_Y)),
 								new Vector2f(
-										cellWidth - ROW_PADDING_X * 2,
-										this.rowHeight - ROW_PADDING_Y * 2),
+										cellWidth - px(ROW_PADDING_X) * 2,
+										this.rowHeight - px(ROW_PADDING_Y) * 2),
 								isSelected);
 						this.compositingText.setClippingMode(false);
 					}
@@ -648,9 +654,9 @@ public class TreeView extends ScrollableWidget {
 		final Color chevronColor = themeColor("chevron", Color.GRAY);
 		this.compositingDrawing.setColor(chevronColor);
 
-		final float centerX = x + CHEVRON_MARGIN + CHEVRON_SIZE / 2.0f;
+		final float centerX = x + px(CHEVRON_MARGIN) + px(CHEVRON_SIZE) / 2.0f;
 		final float centerY = rowY + this.rowHeight / 2.0f;
-		final float h = CHEVRON_SIZE * 0.4f;
+		final float h = px(CHEVRON_SIZE) * 0.4f;
 
 		if (node.isExpanded()) {
 			// Down-pointing triangle (v)
@@ -693,9 +699,9 @@ public class TreeView extends ScrollableWidget {
 				continue;
 			}
 			// X position: center of the indent zone at depth d
-			final float guideX = (d + 0.5f) * INDENT_WIDTH
+			final float guideX = (d + 0.5f) * px(INDENT_WIDTH)
 					- this.scrollOrigin.x();
-			if (guideX < -INDENT_GUIDE_WIDTH || guideX > this.size.x()) {
+			if (guideX < -px(INDENT_GUIDE_WIDTH) || guideX > this.size.x()) {
 				continue;
 			}
 
@@ -705,10 +711,10 @@ public class TreeView extends ScrollableWidget {
 			this.compositingDrawing.setColor(
 					isHovered ? guideHoverColor : guideColor);
 			this.compositingDrawing.setPos(
-					new Vector2f(guideX - INDENT_GUIDE_WIDTH * 0.5f,
+					new Vector2f(guideX - px(INDENT_GUIDE_WIDTH) * 0.5f,
 							startY));
 			this.compositingDrawing.rectangleWidth(
-					new Vector2f(INDENT_GUIDE_WIDTH, this.rowHeight));
+					new Vector2f(px(INDENT_GUIDE_WIDTH), this.rowHeight));
 		}
 	}
 
@@ -737,9 +743,10 @@ public class TreeView extends ScrollableWidget {
 		if (this.resizingColumnIndex >= 0) {
 			if (event.inputId() == 1 && event.status() == KeyStatus.move) {
 				final float deltaX = relativePos.x() - this.resizeDragStartX;
-				final float newWidth = Math.max(COLUMN_MIN_WIDTH,
+				final float newWidth = Math.max(px(COLUMN_MIN_WIDTH),
 						this.resizeDragStartWidth + deltaX);
-				this.columns.get(this.resizingColumnIndex).setWidth(newWidth);
+				// the drag is in pixels of the screen, a column's width in logical pixels
+				this.columns.get(this.resizingColumnIndex).setWidth(newWidth / Ewol.getUiScale());
 				markToRedraw();
 				return true;
 			}
@@ -767,7 +774,7 @@ public class TreeView extends ScrollableWidget {
 					this.resizingColumnIndex = resizeCol;
 					this.resizeDragStartX = relativePos.x();
 					this.resizeDragStartWidth =
-							this.columns.get(resizeCol).getWidth();
+							columnWidthPx(this.columns.get(resizeCol));
 					keepFocus();
 					return true;
 				}
@@ -826,9 +833,9 @@ public class TreeView extends ScrollableWidget {
 			}
 
 			// Check if click is in the chevron zone
-			final float chevronStartX = depth * INDENT_WIDTH;
-			final float chevronEndX = chevronStartX + CHEVRON_SIZE
-					+ CHEVRON_MARGIN * 2;
+			final float chevronStartX = depth * px(INDENT_WIDTH);
+			final float chevronEndX = chevronStartX + px(CHEVRON_SIZE)
+					+ px(CHEVRON_MARGIN) * 2;
 
 			if (contentPos.x() >= chevronStartX
 					&& contentPos.x() < chevronEndX
@@ -850,7 +857,7 @@ public class TreeView extends ScrollableWidget {
 			for (int colIndex = 0; colIndex < this.columns.size();
 					colIndex++) {
 				final float colWidth =
-						this.columns.get(colIndex).getWidth();
+						columnWidthPx(this.columns.get(colIndex));
 				if (contentPos.x() >= colX
 						&& contentPos.x() < colX + colWidth) {
 					selectNode(clickedNode);
@@ -1025,7 +1032,7 @@ public class TreeView extends ScrollableWidget {
 	}
 
 	private float headerHeightNow(final float rowHeight) {
-		return this.showHeaders && !this.columns.isEmpty() ? rowHeight + 4.0f : 0.0f;
+		return this.showHeaders && !this.columns.isEmpty() ? rowHeight + px(4.0f) : 0.0f;
 	}
 
 	private void moveSelection(final int index) {
@@ -1146,8 +1153,8 @@ public class TreeView extends ScrollableWidget {
 		int newHoveredDepth = -1;
 		int newParentRowIndex = -1;
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * INDENT_WIDTH;
-			if (Math.abs(contentPos.x() - guideX) <= INDENT_WIDTH * 0.4f) {
+			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
+			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
 				if (shouldDrawGuideAtDepth(node, d, baseDepth)) {
 					newHoveredDepth = d;
 					newParentRowIndex = findGuideParentRowIndex(
@@ -1177,8 +1184,8 @@ public class TreeView extends ScrollableWidget {
 		final int baseDepth = this.showRoot ? 0 : 1;
 
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * INDENT_WIDTH;
-			if (Math.abs(contentPos.x() - guideX) <= INDENT_WIDTH * 0.4f) {
+			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
+			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
 				if (!shouldDrawGuideAtDepth(clickedNode, d, baseDepth)) {
 					continue;
 				}
@@ -1237,8 +1244,8 @@ public class TreeView extends ScrollableWidget {
 			final int depth, final Vector2f contentPos) {
 		final int baseDepth = this.showRoot ? 0 : 1;
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * INDENT_WIDTH;
-			if (Math.abs(contentPos.x() - guideX) <= INDENT_WIDTH * 0.4f) {
+			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
+			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
 				if (!shouldDrawGuideAtDepth(node, d, baseDepth)) {
 					continue;
 				}
@@ -1263,8 +1270,8 @@ public class TreeView extends ScrollableWidget {
 	private int hitTestColumnBorder(final float contentX) {
 		float borderX = 0;
 		for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
-			borderX += this.columns.get(colIndex).getWidth();
-			if (Math.abs(contentX - borderX) <= COLUMN_RESIZE_ZONE) {
+			borderX += columnWidthPx(this.columns.get(colIndex));
+			if (Math.abs(contentX - borderX) <= px(COLUMN_RESIZE_ZONE)) {
 				return colIndex;
 			}
 		}

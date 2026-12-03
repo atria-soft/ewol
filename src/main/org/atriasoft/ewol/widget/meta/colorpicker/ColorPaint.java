@@ -11,6 +11,7 @@ import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -35,6 +36,15 @@ final class ColorPaint {
 	private static final Color CLEAR = new Color(0.0f, 0.0f, 0.0f, 0.0f);
 
 	private ColorPaint() {
+	}
+
+	/**
+	 * A length in logical pixels in pixels of the screen (the UI scale).
+	 * @param logical the length in logical pixels
+	 * @return the length in pixels of the screen
+	 */
+	static float scaled(final float logical) {
+		return logical * Ewol.getUiScale();
 	}
 
 	/**
@@ -148,7 +158,7 @@ final class ColorPaint {
 		final Style style = ThemeManager.style("ColorPicker.checker");
 		final Color light = style.color("checker-light", 0, new Color(1.0f, 1.0f, 1.0f, 1.0f));
 		final Color dark = style.color("checker-dark", 0, new Color(0.8f, 0.8f, 0.8f, 1.0f));
-		final float cell = Math.max(2.0f, style.number("checker-size", 0, 6.0f));
+		final float cell = scaled(Math.max(2.0f, style.number("checker-size", 0, 6.0f)));
 		final int countX = (int) Math.ceil((x1 - x0) / cell);
 		final int countY = (int) Math.ceil((y1 - y0) / cell);
 		final float[] cutsX = new float[countX];
@@ -219,14 +229,15 @@ final class ColorPaint {
 			final Color ring, final Color halo, final Color inside) {
 		final float cx = Math.round(centerX);
 		final float cy = Math.round(centerY);
-		final float ringWidth = 2.0f;
-		final float ringOuter = radius - 1.0f;
+		final float ringWidth = scaled(2.0f);
+		final float halo1 = scaled(1.0f);
+		final float ringOuter = radius - halo1;
 		final float ringInner = ringOuter - ringWidth;
 		if (inside != null) {
 			disc(gc, cx - ringInner, cy - ringInner, cx + ringInner, cy + ringInner, ringInner, inside);
 		}
-		frame(gc, cx - radius, cy - radius, cx + radius, cy + radius, 1.0f, radius, halo);
+		frame(gc, cx - radius, cy - radius, cx + radius, cy + radius, halo1, radius, halo);
 		frame(gc, cx - ringOuter, cy - ringOuter, cx + ringOuter, cy + ringOuter, ringWidth, ringOuter, ring);
-		frame(gc, cx - ringInner, cy - ringInner, cx + ringInner, cy + ringInner, 1.0f, ringInner, halo);
+		frame(gc, cx - ringInner, cy - ringInner, cx + ringInner, cy + ringInner, halo1, ringInner, halo);
 	}
 }

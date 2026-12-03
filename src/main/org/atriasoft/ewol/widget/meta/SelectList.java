@@ -58,6 +58,8 @@ public class SelectList extends ScrollableWidget {
 	private float rowHeight = 32.0f;
 	private int maxRows = 8;
 	private float widestText = -1.0f;
+	/** The scale the widest text was measured at (a font is made again at each scale). */
+	private float widestTextScale = -1.0f;
 	/** Scroll to the current value as soon as the list has its size. */
 	private boolean revealPending = false;
 	/** Where the mouse was last: a scroll under a still mouse is not a move. */
@@ -98,7 +100,7 @@ public class SelectList extends ScrollableWidget {
 	}
 
 	/**
-	 * @return the height of a row, from the theme
+	 * @return the height of a row, from the theme, in pixels of the screen (like {@link #getSize()})
 	 */
 	public float getRowHeight() {
 		readStyle();
@@ -131,9 +133,17 @@ public class SelectList extends ScrollableWidget {
 	private void readStyle() {
 		final Style style = getStyle();
 		final int state = getStyleState();
-		this.rowHeight = Math.max(1.0f, style.number("row-height", state, 32.0f));
+		final float rowLogical = style.number("row-height", state, 32.0f);
+		this.rowHeight = Math.max(1.0f, px(rowLogical));
+		// a turn of the wheel scrolls two rows (in logical pixels: the scrolling scales them)
+		setScrollingSize(Math.max(1.0f, rowLogical) * 2);
 		this.maxRows = Math.max(1, Math.round(style.number("max-rows", state, 8.0f)));
 		this.text.setFontSize(Math.max(0, Math.round(style.number("font-size", state, 0.0f))));
+	}
+
+	/** The check mark's size in pixels of the screen (whole pixels: it is an atlas of that size). */
+	private static float iconSize() {
+		return Math.round(px(ICON_SIZE));
 	}
 
 	private float contentHeight() {
@@ -141,7 +151,8 @@ public class SelectList extends ScrollableWidget {
 	}
 
 	private float widestText() {
-		if (this.widestText < 0.0f) {
+		if (this.widestText < 0.0f || this.widestTextScale != px(1.0f)) {
+			this.widestTextScale = px(1.0f);
 			float widest = 0.0f;
 			for (int iii = 0; iii < this.model.size(); iii++) {
 				widest = Math.max(widest, this.text.calculateSize(this.model.get(iii)).x());
@@ -169,8 +180,8 @@ public class SelectList extends ScrollableWidget {
 	public void calculateMinMaxSize() {
 		readStyle();
 		final int rows = SelectListModel.shownRows(this.model.size(), this.maxRows);
-		final float width = widestText() + 2 * PAD_X + ICON_GAP + ICON_SIZE
-				+ (this.model.size() > rows ? SCROLLBAR_WIDTH : 0.0f);
+		final float width = widestText() + 2 * px(PAD_X) + px(ICON_GAP) + iconSize()
+				+ (this.model.size() > rows ? px(SCROLLBAR_WIDTH) : 0.0f);
 		this.minSize = new Vector2f(width, rows * this.rowHeight);
 	}
 
@@ -336,7 +347,7 @@ public class SelectList extends ScrollableWidget {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		readStyle();
-		this.icons.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
+		this.icons.setAtlas(IconAtlas.get((int) iconSize(), ICONS));
 		this.base.clear();
 		this.icons.clear();
 		this.text.clear();
@@ -361,11 +372,13 @@ public class SelectList extends ScrollableWidget {
 		final Color selected = style.color("selected", state, Color.NONE);
 		final Color selectedText = style.color("selected-text", state, textColor);
 		final Color check = style.color("check", state, selectedText);
-		final float radius = style.number("border-radius", state, 4.0f);
+		final float radius = px(style.number("border-radius", state, 4.0f));
+		final float padX = px(PAD_X);
+		final float icon = iconSize();
 		final float textHeight = this.text.calculateSize(WORKING_TEXT).y();
 		final boolean scrollable = contentHeight() > this.size.y();
-		final float right = this.size.x() - (scrollable ? SCROLLBAR_WIDTH : 0.0f);
-		final float textRoom = right - 2 * PAD_X - ICON_GAP - ICON_SIZE;
+		final float right = this.size.x() - (scrollable ? px(SCROLLBAR_WIDTH) : 0.0f);
+		final float textRoom = right - 2 * padX - px(ICON_GAP) - icon;
 		for (int index = first; index <= last; index++) {
 			final float bottom = Math.round(this.size.y() + scroll - (index + 1) * this.rowHeight);
 			final boolean isCurrent = index == this.model.getCurrent();
@@ -375,11 +388,11 @@ public class SelectList extends ScrollableWidget {
 				this.base.rectangleRadius(new Vector2f(right, bottom + this.rowHeight), radius);
 			}
 			this.text.setColor(isCurrent ? selectedText : textColor);
-			this.text.setPos(new Vector2f(PAD_X, bottom + Math.round((this.rowHeight - textHeight) * 0.5f)));
+			this.text.setPos(new Vector2f(padX, bottom + Math.round((this.rowHeight - textHeight) * 0.5f)));
 			this.text.print(fit(this.model.get(index), textRoom));
 			if (isCurrent) {
-				this.icons.print("check", new Vector2f(right - PAD_X - ICON_SIZE,
-						bottom + Math.round((this.rowHeight - ICON_SIZE) * 0.5f)), check);
+				this.icons.print("check", new Vector2f(right - padX - icon,
+						bottom + Math.round((this.rowHeight - icon) * 0.5f)), check);
 			}
 		}
 	}

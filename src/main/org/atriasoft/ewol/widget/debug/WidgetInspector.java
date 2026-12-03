@@ -147,23 +147,28 @@ public class WidgetInspector {
 
 		final Vector2f widgetOrigin = target.getOrigin();
 		final Vector2f widgetSize = target.getSize();
+		// the constants are logical pixels, the drawing is in pixels of the screen
+		final float scale = Ewol.getUiScale();
+		final float borderWidth = HIGHLIGHT_BORDER_WIDTH * scale;
+		final float padding = TOOLTIP_PADDING * scale;
+		final float margin = 4.0f * scale;
 
 		// Draw highlight border
 		this.highlightDraw.setPaintFillColor(HIGHLIGHT_BORDER);
 		// Top border
 		this.highlightDraw.addRectangle(widgetOrigin,
-				new Vector2f(widgetSize.x(), HIGHLIGHT_BORDER_WIDTH));
+				new Vector2f(widgetSize.x(), borderWidth));
 		// Bottom border
 		this.highlightDraw.addRectangle(
-				new Vector2f(widgetOrigin.x(), widgetOrigin.y() + widgetSize.y() - HIGHLIGHT_BORDER_WIDTH),
-				new Vector2f(widgetSize.x(), HIGHLIGHT_BORDER_WIDTH));
+				new Vector2f(widgetOrigin.x(), widgetOrigin.y() + widgetSize.y() - borderWidth),
+				new Vector2f(widgetSize.x(), borderWidth));
 		// Left border
 		this.highlightDraw.addRectangle(widgetOrigin,
-				new Vector2f(HIGHLIGHT_BORDER_WIDTH, widgetSize.y()));
+				new Vector2f(borderWidth, widgetSize.y()));
 		// Right border
 		this.highlightDraw.addRectangle(
-				new Vector2f(widgetOrigin.x() + widgetSize.x() - HIGHLIGHT_BORDER_WIDTH, widgetOrigin.y()),
-				new Vector2f(HIGHLIGHT_BORDER_WIDTH, widgetSize.y()));
+				new Vector2f(widgetOrigin.x() + widgetSize.x() - borderWidth, widgetOrigin.y()),
+				new Vector2f(borderWidth, widgetSize.y()));
 
 		this.highlightDraw.flush();
 
@@ -185,20 +190,20 @@ public class WidgetInspector {
 		this.textDraw.setDefaultColorFg(TOOLTIP_TEXT_COLOR);
 
 		// Estimate tooltip dimensions
-		final float tooltipHeight = TOOLTIP_FONT_SIZE * 2.5f + TOOLTIP_PADDING * 2;
-		final float tooltipWidth = Math.max(className.length(), sourceInfo.length()) * TOOLTIP_FONT_SIZE * 0.6f + TOOLTIP_PADDING * 2;
+		final float tooltipHeight = TOOLTIP_FONT_SIZE * scale * 2.5f + padding * 2;
+		final float tooltipWidth = Math.max(className.length(), sourceInfo.length()) * TOOLTIP_FONT_SIZE * scale * 0.6f + padding * 2;
 
 		// Position tooltip: try above widget, then below, then clamp to window
 		float tooltipY;
-		if (widgetOrigin.y() + widgetSize.y() + tooltipHeight + 4 < this.windowSize.y()) {
+		if (widgetOrigin.y() + widgetSize.y() + tooltipHeight + margin < this.windowSize.y()) {
 			// Above widget (ewol Y goes up)
-			tooltipY = widgetOrigin.y() + widgetSize.y() + 4;
-		} else if (widgetOrigin.y() - tooltipHeight - 4 >= 0) {
+			tooltipY = widgetOrigin.y() + widgetSize.y() + margin;
+		} else if (widgetOrigin.y() - tooltipHeight - margin >= 0) {
 			// Below widget
-			tooltipY = widgetOrigin.y() - tooltipHeight - 4;
+			tooltipY = widgetOrigin.y() - tooltipHeight - margin;
 		} else {
 			// Clamp to bottom of window
-			tooltipY = 4;
+			tooltipY = margin;
 		}
 
 		// Clamp X so tooltip stays within window bounds
@@ -207,7 +212,7 @@ public class WidgetInspector {
 			tooltipX = Math.max(0, this.windowSize.x() - tooltipWidth);
 		}
 
-		this.textDraw.setPos(new Vector2f(tooltipX + TOOLTIP_PADDING, tooltipY + TOOLTIP_PADDING));
+		this.textDraw.setPos(new Vector2f(tooltipX + padding, tooltipY + padding));
 		this.textDraw.print(tooltipText);
 		this.textDraw.flush();
 	}

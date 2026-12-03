@@ -85,23 +85,39 @@ public class PlacesList extends ScrollableWidget {
 	 * ("Téléchargements", "Dossier personnel"). A longer label is cut with an ellipsis.
 	 */
 	private void fitWidth() {
-		float widest = 0.0f;
-		for (final Place place : this.places) {
-			// the label, its icon and the room around them (see onRegenerateDisplay)
-			widest = Math.max(widest, this.text.calculateSize(place.label()).x() + 2 * PAD + 8.0f + ICON_SIZE + 10.0f + 18.0f);
-		}
-		this.text.setFontMode(FontMode.BOLD);
-		for (final String title : this.rowTitles) {
-			if (title != null) {
-				widest = Math.max(widest, this.text.calculateSize(title).x() + 2 * PAD + 8.0f + 8.0f);
-			}
-		}
-		this.text.setFontMode(FontMode.REGULAR);
-		final float next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, (float) Math.ceil(widest)));
+		final float next = computeWidth();
 		if (next != this.width) {
 			this.width = next;
 			requestUpdateSize();
 		}
+	}
+
+	/** The width of the sidebar fitted to its labels, in pixels of the screen. */
+	private float computeWidth() {
+		final float pad = px(PAD);
+		final float widest = widestLabel(pad);
+		return Math.min(px(MAX_WIDTH), Math.max(px(MIN_WIDTH), (float) Math.ceil(widest)));
+	}
+
+	private float widestLabel(final float pad) {
+		float widest = 0.0f;
+		for (final Place place : this.places) {
+			// the label, its icon and the room around them (see onRegenerateDisplay)
+			widest = Math.max(widest, this.text.calculateSize(place.label()).x() + 2 * pad + px(8.0f) + iconSize() + px(10.0f) + px(18.0f));
+		}
+		this.text.setFontMode(FontMode.BOLD);
+		for (final String title : this.rowTitles) {
+			if (title != null) {
+				widest = Math.max(widest, this.text.calculateSize(title).x() + 2 * pad + px(8.0f) + px(8.0f));
+			}
+		}
+		this.text.setFontMode(FontMode.REGULAR);
+		return widest;
+	}
+
+	/** The icons' size in pixels of the screen (whole pixels: an atlas of that size). */
+	private static int iconSize() {
+		return Math.round(px(ICON_SIZE));
 	}
 
 	/**
@@ -117,18 +133,19 @@ public class PlacesList extends ScrollableWidget {
 		this.rows.clear();
 		this.rowPlaces.clear();
 		this.rowTitles.clear();
-		float top = PAD;
+		final float titleHeight = px(TITLE_HEIGHT);
+		float top = px(PAD);
 		Place.Section section = null;
 		for (final Place place : this.places) {
 			if (place.section() != section) {
 				if (section != null) {
-					top += GROUP_GAP;
+					top += px(GROUP_GAP);
 				}
 				section = place.section();
-				this.rows.add(new float[] { top, TITLE_HEIGHT });
+				this.rows.add(new float[] { top, titleHeight });
 				this.rowPlaces.add(null);
 				this.rowTitles.add(section.title());
-				top += TITLE_HEIGHT;
+				top += titleHeight;
 			}
 			this.rows.add(new float[] { top, this.rowHeight });
 			this.rowPlaces.add(place);
@@ -142,7 +159,7 @@ public class PlacesList extends ScrollableWidget {
 			return 0.0f;
 		}
 		final float[] last = this.rows.get(this.rows.size() - 1);
-		return last[0] + last[1] + PAD;
+		return last[0] + last[1] + px(PAD);
 	}
 
 	private int rowAt(final float yyy) {
@@ -158,7 +175,11 @@ public class PlacesList extends ScrollableWidget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = new Vector2f(this.width, 120);
+		// the sizes of the rows and the width are in pixels of the screen: made again at each scale
+		this.rowHeight = px(getStyle().number("row-height", getStyleState(), 30.0f));
+		layoutRows();
+		this.width = computeWidth();
+		this.minSize = new Vector2f(this.width, px(120.0f));
 	}
 
 	@Override
@@ -205,7 +226,7 @@ public class PlacesList extends ScrollableWidget {
 		}
 		final Style style = getStyle();
 		final int state = getStyleState();
-		final float height = style.number("row-height", state, 30.0f);
+		final float height = px(style.number("row-height", state, 30.0f));
 		if (height != this.rowHeight) {
 			this.rowHeight = height;
 			layoutRows();
@@ -213,22 +234,24 @@ public class PlacesList extends ScrollableWidget {
 		this.base.clear();
 		this.icons.clear();
 		this.text.clear();
-		this.icons.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
+		this.icons.setAtlas(IconAtlas.get(iconSize(), ICONS));
 		this.maxSize = new Vector2f(this.size.x(), contentHeight());
 		final float maxScroll = Math.max(0.0f, contentHeight() - this.size.y());
 		this.scrollOrigin = new Vector2f(0.0f, Math.max(0.0f, Math.min(this.scrollOrigin.y(), maxScroll)));
 
 		this.base.setColor(style.color("background", state, Color.NONE));
 		this.base.setPos(Vector2f.ZERO);
-		this.base.rectangleRadius(this.size, style.number("border-radius", state, 0.0f));
+		this.base.rectangleRadius(this.size, px(style.number("border-radius", state, 0.0f)));
 
 		final Color textColor = style.color("text", state, Color.BLACK);
 		final Color titleColor = style.color("title", state, Color.GRAY);
 		final Color iconColor = style.color("icon", state, titleColor);
 		final Color selectedText = style.color("selected-text", state, textColor);
-		final float rowRadius = style.number("row-radius", state, 6.0f);
+		final float rowRadius = px(style.number("row-radius", state, 6.0f));
+		final float pad = px(PAD);
+		final int icon = iconSize();
 		final float textHeight = this.text.calculateSize("Ay").y();
-		final float right = this.size.x() - PAD;
+		final float right = this.size.x() - pad;
 		int selectedRow = -1;
 		for (int iii = 0; iii < this.rows.size(); iii++) {
 			final Place place = this.rowPlaces.get(iii);
@@ -246,7 +269,7 @@ public class PlacesList extends ScrollableWidget {
 			if (place == null) {
 				this.text.setFontMode(FontMode.BOLD);
 				this.text.setColor(titleColor);
-				this.text.setPos(new Vector2f(PAD + 8.0f, bottom + Math.round((row[1] - textHeight) * 0.5f) - 2.0f));
+				this.text.setPos(new Vector2f(pad + px(8.0f), bottom + Math.round((row[1] - textHeight) * 0.5f) - px(2.0f)));
 				this.text.print(this.rowTitles.get(iii));
 				this.text.setFontMode(FontMode.REGULAR);
 				continue;
@@ -254,15 +277,15 @@ public class PlacesList extends ScrollableWidget {
 			final boolean selected = iii == selectedRow;
 			if (selected || iii == this.hoverRow) {
 				this.base.setColor(style.color(selected ? "selected" : "hover", state, Color.NONE));
-				this.base.setPos(new Vector2f(PAD, bottom + 1));
-				this.base.rectangleRadius(new Vector2f(right, bottom + row[1] - 1), rowRadius);
+				this.base.setPos(new Vector2f(pad, bottom + px(1.0f)));
+				this.base.rectangleRadius(new Vector2f(right, bottom + row[1] - px(1.0f)), rowRadius);
 			}
-			final float left = PAD + 8.0f;
-			this.icons.print(place.icon(), new Vector2f(left, bottom + Math.round((row[1] - ICON_SIZE) * 0.5f)),
+			final float left = pad + px(8.0f);
+			this.icons.print(place.icon(), new Vector2f(left, bottom + Math.round((row[1] - icon) * 0.5f)),
 					selected ? selectedText : iconColor);
 			this.text.setColor(selected ? selectedText : textColor);
-			this.text.setPos(new Vector2f(left + ICON_SIZE + 10.0f, bottom + Math.round((row[1] - textHeight) * 0.5f)));
-			this.text.print(fit(place.label(), right - left - ICON_SIZE - 18.0f));
+			this.text.setPos(new Vector2f(left + icon + px(10.0f), bottom + Math.round((row[1] - textHeight) * 0.5f)));
+			this.text.print(fit(place.label(), right - left - icon - px(18.0f)));
 		}
 		super.onRegenerateDisplay();
 		this.base.flush();

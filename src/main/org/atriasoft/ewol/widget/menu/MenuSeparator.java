@@ -35,8 +35,8 @@ public class MenuSeparator extends Widget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = new Vector2f(0, SEPARATOR_HEIGHT);
-		this.maxSize = new Vector2f(Float.MAX_VALUE, SEPARATOR_HEIGHT);
+		this.minSize = new Vector2f(0, px(SEPARATOR_HEIGHT));
+		this.maxSize = new Vector2f(Float.MAX_VALUE, px(SEPARATOR_HEIGHT));
 	}
 
 	@Override
@@ -47,10 +47,11 @@ public class MenuSeparator extends Widget {
 		this.lineDraw.clear();
 
 		// Draw a horizontal line centered vertically
-		final float lineY = (this.size.y() - LINE_THICKNESS) * 0.5f;
-		final float marginH = 8.0f;
+		final float thickness = px(LINE_THICKNESS);
+		final float lineY = (this.size.y() - thickness) * 0.5f;
+		final float marginH = px(8.0f);
 		final Vector2f linePos = new Vector2f(marginH, lineY);
-		final Vector2f lineSize = new Vector2f(this.size.x() - marginH * 2, LINE_THICKNESS);
+		final Vector2f lineSize = new Vector2f(this.size.x() - marginH * 2, thickness);
 
 		this.lineDraw.setPaintFillColor(getStyle().color("line-color", getStyleState(), Color.GRAY));
 		this.lineDraw.setPaintStrokeWidth(0);

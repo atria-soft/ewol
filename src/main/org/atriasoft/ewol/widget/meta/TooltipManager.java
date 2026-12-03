@@ -468,9 +468,9 @@ public class TooltipManager {
 	private static Box buildFrame(final String title, final String text) {
 		final Box box = new QuietBox();
 		box.setStyleName(STYLE);
-		final float maxWidth = box.getStyle().number("max-width", StyleState.NORMAL, DEFAULT_MAX_WIDTH);
+		final float maxWidth = scaled(box.getStyle().number("max-width", StyleState.NORMAL, DEFAULT_MAX_WIDTH));
 		// the width of the text: the card's, less its border and padding (the margin holds the shadow, outside)
-		final float width = Math.max(16.0f, maxWidth - box.getBorderInsideAggregation().toVector2f().x());
+		final float width = Math.max(scaled(16.0f), maxWidth - box.getBorderInsideAggregation().toVector2f().x());
 		final Label label = new QuietLabel();
 		label.setAutoTranslate(false);
 		label.setStyleName(TEXT_STYLE);
@@ -567,6 +567,15 @@ public class TooltipManager {
 		return probe.getCalculateMinSize().x();
 	}
 
+	/**
+	 * A length in logical pixels in pixels of the screen (the UI scale).
+	 * @param logical the length in logical pixels
+	 * @return the length in pixels of the screen
+	 */
+	private static float scaled(final float logical) {
+		return logical * Ewol.getUiScale();
+	}
+
 	/** Size the card and place it. */
 	private void layOut(final Widget widget) {
 		final Box box = this.frame;
@@ -575,14 +584,14 @@ public class TooltipManager {
 		final Vector2f boxSize = box.getCalculateMinSize();
 		final Vector2f frameSize = Vector2f.max(Vector2f.ZERO, boxSize.less(margin.toVector2f()));
 		final Vector2f window = currentWindowSize();
-		final Vector2f frameOrigin = placeFrame(anchorOrigin(widget), anchorSize(widget), frameSize, window, GAP);
+		final Vector2f frameOrigin = placeFrame(anchorOrigin(widget), anchorSize(widget), frameSize, window, scaled(GAP));
 		box.setOrigin(frameOrigin.less(margin.left(), margin.bottom()));
 		box.setSize(boxSize);
 		box.onChangeSize();
 	}
 
 	private boolean isCompact(final Widget widget) {
-		return widget.getSize().x() <= COMPACT_WIDTH && widget.getSize().y() <= COMPACT_HEIGHT;
+		return widget.getSize().x() <= scaled(COMPACT_WIDTH) && widget.getSize().y() <= scaled(COMPACT_HEIGHT);
 	}
 
 	/** Under what the card goes: a small widget, or the pointer. */

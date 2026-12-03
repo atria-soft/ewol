@@ -198,8 +198,8 @@ public class Slider extends Widget {
 	public void calculateMinMaxSize() {
 		super.calculateMinMaxSize();
 		// Minimum size: width to fit cursor + some track, height to fit cursor
-		final float minWidth = DEFAULT_MIN_WIDTH;
-		final float minHeight = this.propertyCursorHeight + 4.0f;
+		final float minWidth = px(DEFAULT_MIN_WIDTH);
+		final float minHeight = px(this.propertyCursorHeight) + px(4.0f);
 		this.minSize = Vector2f.max(this.minSize, new Vector2f(minWidth, minHeight));
 		LOGGER.trace("min size = {}", this.minSize);
 	}
@@ -446,7 +446,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.trackBackground.setPaintFillColor(getMarkerColor());
-		final float trackCenterY = trackY + this.propertyTrackHeight * 0.5f;
+		final float trackCenterY = trackY + px(this.propertyTrackHeight) * 0.5f;
 		final float range = this.propertyMaximum - this.propertyMinimum;
 		for (final Float markerValue : this.markers) {
 			if (markerValue == null) {
@@ -455,12 +455,12 @@ public class Slider extends Widget {
 			final float markerRatio = (markerValue - this.propertyMinimum) / range;
 			if (markerRatio >= 0.0f && markerRatio <= 1.0f) {
 				final float markerX = trackStartX + trackWidth * markerRatio;
-				final Vector2f markerStart = new Vector2f(markerX - this.propertyMarkerRadius,
-						trackCenterY - this.propertyMarkerRadius);
-				final Vector2f markerStop = new Vector2f(markerX + this.propertyMarkerRadius,
-						trackCenterY + this.propertyMarkerRadius);
+				final Vector2f markerStart = new Vector2f(markerX - px(this.propertyMarkerRadius),
+						trackCenterY - px(this.propertyMarkerRadius));
+				final Vector2f markerStop = new Vector2f(markerX + px(this.propertyMarkerRadius),
+						trackCenterY + px(this.propertyMarkerRadius));
 				this.trackBackground.addRectangle(markerStart, markerStop, new Insets(0),
-						new BorderRadius(this.propertyMarkerRadius));
+						new BorderRadius(px(this.propertyMarkerRadius)));
 			}
 		}
 	}
@@ -568,13 +568,13 @@ public class Slider extends Widget {
 		final Vector2f delta = Vector2f.ZERO;
 
 		// Calculate track position (centered vertically, with padding for cursor)
-		final float trackPaddingX = this.propertyCursorWidth * 0.5f;
-		final float trackY = delta.y() + (sizeInsideRender.y() - this.propertyTrackHeight) * 0.5f;
+		final float trackPaddingX = px(this.propertyCursorWidth) * 0.5f;
+		final float trackY = delta.y() + (sizeInsideRender.y() - px(this.propertyTrackHeight)) * 0.5f;
 		final float trackStartX = delta.x() + trackPaddingX;
-		final float trackWidth = sizeInsideRender.x() - this.propertyCursorWidth;
+		final float trackWidth = sizeInsideRender.x() - px(this.propertyCursorWidth);
 
 		this.overPositionStart = new Vector2f(trackStartX, trackY);
-		this.overPositionSize = new Vector2f(trackWidth, this.propertyTrackHeight);
+		this.overPositionSize = new Vector2f(trackWidth, px(this.propertyTrackHeight));
 		this.overPositionStop = this.overPositionStart.add(this.overPositionSize);
 
 		// Only regenerate the track background if the size or its colors changed (theme, state)
@@ -596,7 +596,7 @@ public class Slider extends Widget {
 	private void regenerateTrackBackground(final float trackStartX, final float trackY, final float trackWidth) {
 		this.trackBackground.clear();
 
-		final float trackRadius = this.propertyTrackHeight * 0.5f;
+		final float trackRadius = px(this.propertyTrackHeight) * 0.5f;
 
 		// Draw track background (unfilled portion)
 		this.trackBackground.setPaintFillColor(getTrackColor());
@@ -613,7 +613,7 @@ public class Slider extends Widget {
 			final float trackStartX, final float trackY, final float trackWidth) {
 		this.cursorOverlay.clear();
 
-		final float trackRadius = this.propertyTrackHeight * 0.5f;
+		final float trackRadius = px(this.propertyTrackHeight) * 0.5f;
 
 		// Calculate the position ratio (0.0 to 1.0)
 		float ratio = 0.0f;
@@ -624,27 +624,27 @@ public class Slider extends Widget {
 		// Draw filled portion of track
 		if (ratio > 0.0f) {
 			final float filledWidth = trackWidth * ratio;
-			final Vector2f fillStop = new Vector2f(trackStartX + filledWidth, trackY + this.propertyTrackHeight);
+			final Vector2f fillStop = new Vector2f(trackStartX + filledWidth, trackY + px(this.propertyTrackHeight));
 			this.cursorOverlay.setPaintFillColor(getFillColor());
 			this.cursorOverlay.addRectangle(this.overPositionStart, fillStop, new Insets(0),
 					new BorderRadius(trackRadius, 0, 0, trackRadius));
 		}
 
 		// Draw cursor
-		final float cursorX = trackStartX + trackWidth * ratio - this.propertyCursorWidth * 0.5f;
-		final float cursorY = delta.y() + (sizeInsideRender.y() - this.propertyCursorHeight) * 0.5f;
+		final float cursorX = trackStartX + trackWidth * ratio - px(this.propertyCursorWidth) * 0.5f;
+		final float cursorY = delta.y() + (sizeInsideRender.y() - px(this.propertyCursorHeight)) * 0.5f;
 		final Vector2f cursorStart = new Vector2f(cursorX, cursorY);
-		final Vector2f cursorStop = cursorStart.add(this.propertyCursorWidth, this.propertyCursorHeight);
-		final float cursorRadius = this.propertyCursorHeight * 0.5f;
+		final Vector2f cursorStop = cursorStart.add(px(this.propertyCursorWidth), px(this.propertyCursorHeight));
+		final float cursorRadius = px(this.propertyCursorHeight) * 0.5f;
 
 		// The focus ring behind the cursor: the "focus-ring-color" of the focused state of the style
 		if (isFocused()) {
 			final Color ring = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
 			if (ring.a() > 0.0f) {
 				this.cursorOverlay.setPaintFillColor(ring);
-				this.cursorOverlay.addRectangle(cursorStart.less(FOCUS_RING, FOCUS_RING),
-						cursorStop.add(FOCUS_RING, FOCUS_RING), new Insets(0),
-						new BorderRadius(cursorRadius + FOCUS_RING));
+				this.cursorOverlay.addRectangle(cursorStart.less(px(FOCUS_RING), px(FOCUS_RING)),
+						cursorStop.add(px(FOCUS_RING), px(FOCUS_RING)), new Insets(0),
+						new BorderRadius(cursorRadius + px(FOCUS_RING)));
 			}
 		}
 
@@ -652,7 +652,7 @@ public class Slider extends Widget {
 		this.cursorOverlay.setPaintFillColor(getCursorBorderColor());
 		this.cursorOverlay.addRectangle(cursorStart, cursorStop, new Insets(0), new BorderRadius(cursorRadius));
 
-		final float borderWidth = this.propertyCursorHeight * 0.15f;
+		final float borderWidth = px(this.propertyCursorHeight) * 0.15f;
 		final Vector2f innerStart = cursorStart.add(borderWidth, borderWidth);
 		final Vector2f innerStop = cursorStop.less(borderWidth, borderWidth);
 		this.cursorOverlay.setPaintFillColor(getCursorColor());

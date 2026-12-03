@@ -53,14 +53,14 @@ public class ColorStrip extends ColorControl {
 	}
 
 	private float pad() {
-		return getStyle().number("cursor-radius", getStyleState(), DEFAULT_RADIUS);
+		return px(getStyle().number("cursor-radius", getStyleState(), DEFAULT_RADIUS));
 	}
 
 	@Override
 	public void calculateMinMaxSize() {
 		super.calculateMinMaxSize();
 		final float pad = pad();
-		this.minSize = Vector2f.max(this.minSize, new Vector2f(pad * 6.0f, pad * 2.0f + 2.0f));
+		this.minSize = Vector2f.max(this.minSize, new Vector2f(pad * 6.0f, pad * 2.0f + px(2.0f)));
 	}
 
 	@Override
@@ -75,8 +75,8 @@ public class ColorStrip extends ColorControl {
 	/** The bar: left, bottom, right, top, inside the frame. */
 	private float[] bar(final Style style, final int state, final boolean inside) {
 		final float pad = pad();
-		final float height = style.number("bar-height", state, 12.0f);
-		final float border = inside ? style.number("border-width", state, 1.0f) : 0.0f;
+		final float height = px(style.number("bar-height", state, 12.0f));
+		final float border = inside ? px(style.number("border-width", state, 1.0f)) : 0.0f;
 		final float bottom = Math.round((this.size.y() - height) * 0.5f);
 		return new float[] { pad + border, bottom + border, this.size.x() - pad - border, bottom + height - border };
 	}
@@ -87,11 +87,11 @@ public class ColorStrip extends ColorControl {
 			return;
 		}
 		final float[] bar = bar(style, state, true);
-		ColorPaint.checker(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - 1.0f));
+		ColorPaint.checker(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - px(1.0f)));
 	}
 
 	private static float radius(final Style style, final int state) {
-		return style.number("border-radius", state, 6.0f);
+		return px(style.number("border-radius", state, 6.0f));
 	}
 
 	@Override
@@ -100,11 +100,11 @@ public class ColorStrip extends ColorControl {
 		final float x0 = bar[0];
 		final float width = bar[2] - bar[0];
 		if (this.kind == Kind.HUE) {
-			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - 1.0f), null, null,
+			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - px(1.0f)), null, null,
 					false, (final float xxx, final float yyy) -> HsvColor.hueColor(360.0f * (xxx - x0) / width));
 		} else {
 			final Color base = new HsvColor(this.model.hue(), this.model.saturation(), this.model.value(), 1.0f).toColor();
-			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - 1.0f), null, null,
+			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - px(1.0f)), null, null,
 					false, (final float xxx, final float yyy) -> new Color(base.r(), base.g(), base.b(), (xxx - x0) / width));
 		}
 	}
@@ -112,7 +112,7 @@ public class ColorStrip extends ColorControl {
 	@Override
 	protected void drawTop(final CompositingGC gc, final Style style, final int state) {
 		final float[] frame = bar(style, state, false);
-		ColorPaint.frame(gc, frame[0], frame[1], frame[2], frame[3], style.number("border-width", state, 1.0f),
+		ColorPaint.frame(gc, frame[0], frame[1], frame[2], frame[3], px(style.number("border-width", state, 1.0f)),
 				radius(style, state), style.color("border-color", state, Color.GRAY));
 		final float pad = pad();
 		final float width = this.size.x() - 2.0f * pad;

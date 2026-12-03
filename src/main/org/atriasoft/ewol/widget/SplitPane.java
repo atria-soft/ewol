@@ -86,13 +86,13 @@ public class SplitPane extends Widget {
 
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
 			this.minSize = new Vector2f(
-				minFirst.x() + minSecond.x() + this.propertySeparatorSize,
+				minFirst.x() + minSecond.x() + separatorPx(),
 				Math.max(minFirst.y(), minSecond.y())
 			);
 		} else {
 			this.minSize = new Vector2f(
 				Math.max(minFirst.x(), minSecond.x()),
-				minFirst.y() + minSecond.y() + this.propertySeparatorSize
+				minFirst.y() + minSecond.y() + separatorPx()
 			);
 		}
 
@@ -173,17 +173,22 @@ public class SplitPane extends Widget {
 		final float separatorPos = getSeparatorPosition();
 
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
-			return relPos.x() >= separatorPos && relPos.x() <= separatorPos + this.propertySeparatorSize;
+			return relPos.x() >= separatorPos && relPos.x() <= separatorPos + separatorPx();
 		} else {
-			return relPos.y() >= separatorPos && relPos.y() <= separatorPos + this.propertySeparatorSize;
+			return relPos.y() >= separatorPos && relPos.y() <= separatorPos + separatorPx();
 		}
+	}
+
+	/** The separator's thickness in pixels of the screen. */
+	private float separatorPx() {
+		return px(this.propertySeparatorSize);
 	}
 
 	private float getSeparatorPosition() {
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
-			return (this.size.x() - this.propertySeparatorSize) * this.propertySplitPosition;
+			return (this.size.x() - separatorPx()) * this.propertySplitPosition;
 		} else {
-			return (this.size.y() - this.propertySeparatorSize) * this.propertySplitPosition;
+			return (this.size.y() - separatorPx()) * this.propertySplitPosition;
 		}
 	}
 
@@ -204,7 +209,7 @@ public class SplitPane extends Widget {
 
 			// Second widget on the right
 			if (this.secondWidget != null) {
-				final float secondX = separatorPos + this.propertySeparatorSize;
+				final float secondX = separatorPos + separatorPx();
 				this.secondWidget.setOrigin(this.origin.add(this.offset).add(secondX, 0));
 				this.secondWidget.setSize(new Vector2f(this.size.x() - secondX, this.size.y()));
 				this.secondWidget.onChangeSize();
@@ -221,7 +226,7 @@ public class SplitPane extends Widget {
 
 			// Second widget at the top
 			if (this.secondWidget != null) {
-				final float secondY = separatorPos + this.propertySeparatorSize;
+				final float secondY = separatorPos + separatorPx();
 				this.secondWidget.setOrigin(this.origin.add(this.offset).add(0, secondY));
 				this.secondWidget.setSize(new Vector2f(this.size.x(), this.size.y() - secondY));
 				this.secondWidget.onChangeSize();
@@ -268,10 +273,10 @@ public class SplitPane extends Widget {
 		// The whole separator takes the mouse; the theme may draw only a line in its middle
 		// ("separator-line"), wider when the mouse is on it ("separator-line-active").
 		final float lineWidth = style.number("separator-line", state, this.propertySeparatorSize);
-		final float line = Math.min(this.propertySeparatorSize, this.isDragging || this.isHovering
+		final float line = Math.min(separatorPx(), px(this.isDragging || this.isHovering
 				? style.number("separator-line-active", state, lineWidth)
-				: lineWidth);
-		final float separatorPos = getSeparatorPosition() + (float) Math.floor((this.propertySeparatorSize - line) * 0.5f);
+				: lineWidth));
+		final float separatorPos = getSeparatorPosition() + (float) Math.floor((separatorPx() - line) * 0.5f);
 
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
 			this.drawing.setPos(new Vector2f(separatorPos, 0));
@@ -310,10 +315,10 @@ public class SplitPane extends Widget {
 
 				if (this.propertyOrientation == Orientation.HORIZONTAL) {
 					currentPos = event.pos().x();
-					totalSize = this.size.x() - this.propertySeparatorSize;
+					totalSize = this.size.x() - separatorPx();
 				} else {
 					currentPos = event.pos().y();
-					totalSize = this.size.y() - this.propertySeparatorSize;
+					totalSize = this.size.y() - separatorPx();
 				}
 
 				if (totalSize > 0) {
@@ -321,8 +326,8 @@ public class SplitPane extends Widget {
 					float newSplit = this.dragStartSplit + delta / totalSize;
 
 					// Apply minimum size constraints
-					final float minFirstRatio = this.propertyMinFirstSize / totalSize;
-					final float minSecondRatio = this.propertyMinSecondSize / totalSize;
+					final float minFirstRatio = px(this.propertyMinFirstSize) / totalSize;
+					final float minSecondRatio = px(this.propertyMinSecondSize) / totalSize;
 
 					newSplit = FMath.avg(minFirstRatio, newSplit, 1.0f - minSecondRatio);
 

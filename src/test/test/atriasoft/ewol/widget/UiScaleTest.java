@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,9 +20,18 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.MenuSeparator;
+import org.atriasoft.ewol.widget.meta.SelectList;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
+import org.atriasoft.ewol.widget.meta.filechooser.PathBar;
+import org.atriasoft.ewol.widget.meta.filechooser.PathCrumb;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -134,6 +144,51 @@ class UiScaleTest {
 		assertEquals(20, text.getPos().y(), 0.01f, "the position set before the print is kept");
 		assertTrue(text.getPos().x() > 10, "the print starts where it was put and moves on");
 		assertEquals(2.0f * widthOne, text.calculateSize("Hello world").x(), 4.0f, "the measure follows the scale");
+	}
+
+	private static Vector2f leastSize(final Widget widget) {
+		widget.calculateMinMaxSize();
+		return widget.getCalculateMinSize();
+	}
+
+	@Test
+	void theLengthsOfTheWidgetsAndOfTheThemeDoubleWithTheScale() {
+		final List<String> items = new ArrayList<>();
+		for (int iii = 0; iii < 30; iii++) {
+			items.add("Item " + iii);
+		}
+		final SelectList list = new SelectList();
+		list.setContent(items, 0);
+		final PathBar pathBar = new PathBar();
+		pathBar.setCrumbs(PathCrumb.split(Path.of("/usr/share"), Path.of("/home")));
+		final ProgressBar progress = ProgressBar.create();
+		final SplitPane split = SplitPane.horizontal();
+		split.setFirstWidget(Spacer.create().minSize(10, 10));
+		split.setSecondWidget(Spacer.create().minSize(10, 10));
+		final Slider slider = Slider.create();
+		final MenuSeparator separator = MenuSeparator.create();
+		final ColorPreview preview = ColorPreview.create();
+		final Widget[] widgets = { list, pathBar, progress, split, slider, separator, preview };
+		final Vector2f[] one = new Vector2f[widgets.length];
+		for (int iii = 0; iii < widgets.length; iii++) {
+			one[iii] = leastSize(widgets[iii]);
+		}
+		final float rowOne = list.getRowHeight();
+		Ewol.setUiScale(2.0f);
+		for (int iii = 0; iii < widgets.length; iii++) {
+			final Vector2f two = leastSize(widgets[iii]);
+			final String name = widgets[iii].getClass().getSimpleName();
+			// a text is made of whole pixels at each size: a few pixels of rounding on the way
+			assertEquals(2.0f * one[iii].x(), two.x(), 6.0f, name + " twice as wide");
+			assertEquals(2.0f * one[iii].y(), two.y(), 6.0f, name + " twice as high");
+		}
+		assertEquals(2.0f * rowOne, list.getRowHeight(), 0.01f, "a row of the list, from the theme");
+		assertEquals(2.0f * 9.0f, leastSize(separator).y(), 0.01f, "a constant of a widget");
+		assertEquals(2.0f * (10.0f + 10.0f + 8.0f), leastSize(split).x(), 0.01f, "the separator of a split pane");
+		Ewol.setUiScale(1.0f);
+		for (int iii = 0; iii < widgets.length; iii++) {
+			assertEquals(one[iii], leastSize(widgets[iii]), widgets[iii].getClass().getSimpleName() + " back to the same size");
+		}
 	}
 
 	private static float clamp(final float scale) {

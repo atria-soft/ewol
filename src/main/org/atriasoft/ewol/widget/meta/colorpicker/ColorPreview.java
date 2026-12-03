@@ -97,7 +97,7 @@ public class ColorPreview extends Widget {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		this.minSize = Vector2f.max(this.minSize,
-				new Vector2f(style.number("min-width", state, 32.0f), style.number("min-height", state, 20.0f)));
+				new Vector2f(px(style.number("min-width", state, 32.0f)), px(style.number("min-height", state, 20.0f))));
 	}
 
 	@Override
@@ -145,8 +145,8 @@ public class ColorPreview extends Widget {
 		}
 		final Style style = getStyle();
 		final int state = getStyleState();
-		final float border = style.number("border-width", state, 1.0f);
-		final float radius = style.number("border-radius", state, 4.0f);
+		final float border = px(style.number("border-width", state, 1.0f));
+		final float radius = px(style.number("border-radius", state, 4.0f));
 		final float x0 = border;
 		final float y0 = border;
 		final float x1 = this.size.x() - border;
@@ -169,7 +169,7 @@ public class ColorPreview extends Widget {
 		}
 		if (old != null) {
 			final Color divider = style.color("divider-color", state, new Color(0.0f, 0.0f, 0.0f, 0.2f));
-			ColorPaint.disc(this.top, mid - 0.5f, y0, mid + 0.5f, y1, 0.0f, divider);
+			ColorPaint.disc(this.top, mid - px(0.5f), y0, mid + px(0.5f), y1, 0.0f, divider);
 		}
 		ColorPaint.frame(this.top, 0.0f, 0.0f, this.size.x(), this.size.y(), border, radius,
 				style.color("border-color", state, Color.GRAY));

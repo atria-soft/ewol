@@ -249,8 +249,8 @@ public class Section extends Box {
 		// --- Top border with gap for header ---
 		final Vector2f headerOrigin = this.headerSizer.getOrigin().less(this.origin);
 		final Vector2f headerSize = this.headerSizer.getSize();
-		final float gapStartX = headerOrigin.x() - GAP_PADDING;
-		final float gapEndX = headerOrigin.x() + headerSize.x() + GAP_PADDING;
+		final float gapStartX = headerOrigin.x() - px(GAP_PADDING);
+		final float gapEndX = headerOrigin.x() + headerSize.x() + px(GAP_PADDING);
 
 		final float topOuterY = destY;
 		final float topInnerY = destY - thickness.top();

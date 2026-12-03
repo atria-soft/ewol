@@ -101,7 +101,7 @@ public class ColorSwatches extends Widget {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		this.minSize = Vector2f.max(this.minSize,
-				new Vector2f(this.slots * 16.0f, style.number("size", state, 24.0f)));
+				new Vector2f(this.slots * px(16.0f), px(style.number("size", state, 24.0f))));
 	}
 
 	@Override
@@ -111,11 +111,11 @@ public class ColorSwatches extends Widget {
 	}
 
 	private float cellWidth(final float gap) {
-		return Math.max(4.0f, (this.size.x() - (this.slots - 1) * gap) / this.slots);
+		return Math.max(px(4.0f), (this.size.x() - (this.slots - 1) * gap) / this.slots);
 	}
 
 	private int cellAt(final float xxx) {
-		final float gap = getStyle().number("gap", getStyleState(), 6.0f);
+		final float gap = px(getStyle().number("gap", getStyleState(), 6.0f));
 		final float width = cellWidth(gap);
 		final int index = (int) Math.floor((xxx + gap * 0.5f) / (width + gap));
 		if (index < 0 || index >= this.slots) {
@@ -166,9 +166,11 @@ public class ColorSwatches extends Widget {
 		}
 		final Style style = getStyle();
 		final int state = getStyleState();
-		final float gap = style.number("gap", state, 6.0f);
-		final float height = style.number("size", state, 24.0f);
-		final float radius = style.number("border-radius", state, 4.0f);
+		final float gap = px(style.number("gap", state, 6.0f));
+		final float height = px(style.number("size", state, 24.0f));
+		final float radius = px(style.number("border-radius", state, 4.0f));
+		final float one = px(1.0f);
+		final float two = px(2.0f);
 		final Color border = style.color("border-color", state, Color.GRAY);
 		final Color empty = style.color("empty-color", state, new Color(0.0f, 0.0f, 0.0f, 0.04f));
 		final Color hoverColor = style.color("hover-color", state, Color.GRAY);
@@ -184,20 +186,20 @@ public class ColorSwatches extends Widget {
 			final Color color = colorOf(style, iii);
 			if (color == null) {
 				ColorPaint.disc(this.fill, left, bottom, right, bottom + height, radius, empty);
-				ColorPaint.frame(this.top, left, bottom, right, bottom + height, 1.0f, radius, border);
+				ColorPaint.frame(this.top, left, bottom, right, bottom + height, one, radius, border);
 				continue;
 			}
 			if (color.a() < 1.0f) {
-				ColorPaint.checker(this.under, left + 1.0f, bottom + 1.0f, right - 1.0f, bottom + height - 1.0f,
-						Math.max(0.0f, radius - 1.0f));
+				ColorPaint.checker(this.under, left + one, bottom + one, right - one, bottom + height - one,
+						Math.max(0.0f, radius - one));
 			}
-			ColorPaint.fill(this.fill, left + 1.0f, bottom + 1.0f, right - 1.0f, bottom + height - 1.0f,
-					Math.max(0.0f, radius - 1.0f), null, null, true, (final float xxx, final float yyy) -> color);
+			ColorPaint.fill(this.fill, left + one, bottom + one, right - one, bottom + height - one,
+					Math.max(0.0f, radius - one), null, null, true, (final float xxx, final float yyy) -> color);
 			final boolean isSelected = this.selected != null && HsvColor.same8(this.selected, color);
-			ColorPaint.frame(this.top, left, bottom, right, bottom + height, isSelected ? 2.0f : 1.0f, radius,
+			ColorPaint.frame(this.top, left, bottom, right, bottom + height, isSelected ? two : one, radius,
 					isSelected ? selectedColor : border);
 			if (iii == this.hover && !isSelected) {
-				ColorPaint.frame(this.top, left, bottom, right, bottom + height, 2.0f, radius, hoverColor);
+				ColorPaint.frame(this.top, left, bottom, right, bottom + height, two, radius, hoverColor);
 			}
 		}
 		this.under.flush();

@@ -291,8 +291,8 @@ public class MenuPopup extends Widget {
 		this.popupBox.calculateMinMaxSize();
 		final Vector2f popupMinSize = this.popupBox.getCalculateMinSize();
 
-		float popupWidth = Math.max(POPUP_MIN_WIDTH, popupMinSize.x());
-		float popupHeight = Math.min(popupMinSize.y(), POPUP_MAX_HEIGHT);
+		float popupWidth = Math.max(px(POPUP_MIN_WIDTH), popupMinSize.x());
+		float popupHeight = Math.min(popupMinSize.y(), px(POPUP_MAX_HEIGHT));
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor.
 		final Insets margin = this.popupBox.getMarginPx();
@@ -318,14 +318,14 @@ public class MenuPopup extends Widget {
 			// Dropdown mode: position below the anchor widget, a small gap away from it
 			if (spaceBelow >= popupHeight || spaceBelow >= spaceAbove) {
 				this.popupOrigin = new Vector2f(anchorX,
-						this.anchorOrigin.y() - DROPDOWN_GAP - popupHeight + margin.top());
+						this.anchorOrigin.y() - px(DROPDOWN_GAP) - popupHeight + margin.top());
 				if (this.popupOrigin.y() < 0) {
 					popupHeight = this.anchorOrigin.y();
 					this.popupOrigin = new Vector2f(anchorX, 0);
 				}
 			} else {
 				this.popupOrigin = new Vector2f(anchorX,
-						this.anchorOrigin.y() + this.anchorSize.y() + DROPDOWN_GAP - margin.bottom());
+						this.anchorOrigin.y() + this.anchorSize.y() + px(DROPDOWN_GAP) - margin.bottom());
 				if (this.popupOrigin.y() + popupHeight > this.size.y()) {
 					popupHeight = this.size.y() - this.popupOrigin.y();
 				}

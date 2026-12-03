@@ -70,6 +70,8 @@ public class MenuItem extends Widget {
 	private boolean reserveIconSpace = false;
 	private String text = "";
 	private String iconName = null;
+	/** The SVG of the icon, drawn again when the scale changes. */
+	private String iconSvg = null;
 	private String shortcut = null;
 	private List<String> shortcutTokens = Collections.emptyList();
 
@@ -113,11 +115,14 @@ public class MenuItem extends Widget {
 		if (iconName != null && !iconName.isEmpty()) {
 			this.iconDraw = new CompositingSVG();
 			final String svgData = Uri.getAllDataString(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
+			this.iconSvg = svgData;
 			if (svgData != null) {
-				this.iconDraw.setSource(svgData, new Vector2i((int) ICON_SIZE, (int) ICON_SIZE));
+				final int iconPx = iconSize();
+				this.iconDraw.setSource(svgData, new Vector2i(iconPx, iconPx));
 			}
 		} else {
 			this.iconDraw = null;
+			this.iconSvg = null;
 		}
 		markToRedraw();
 		requestUpdateSize();
@@ -213,34 +218,39 @@ public class MenuItem extends Widget {
 	// Layout
 	// ========================================================================
 
+	/** The icon's size in pixels of the screen (whole pixels: the SVG is drawn at that size). */
+	private static int iconSize() {
+		return Math.round(px(ICON_SIZE));
+	}
+
 	@Override
 	public void calculateMinMaxSize() {
 		this.textDraw.setFontSize(FONT_SIZE);
 		final Vector2f textSize = this.textDraw.calculateSize(this.text);
 
-		float width = HORIZONTAL_PADDING;
+		float width = px(HORIZONTAL_PADDING);
 		// Icon area (reserve space if this item has an icon, or if aligned with other items that do)
 		if (this.iconDraw != null || this.reserveIconSpace) {
-			width += ICON_SIZE + ICON_MARGIN_RIGHT;
+			width += iconSize() + px(ICON_MARGIN_RIGHT);
 		}
 		// Text
 		width += textSize.x();
 		// Badges
 		if (!this.shortcutTokens.isEmpty()) {
-			width += BADGE_MARGIN_LEFT;
+			width += px(BADGE_MARGIN_LEFT);
 			this.badgeTextDraw.setFontSize(BADGE_FONT_SIZE);
 			if (isShortcutText()) {
 				width += this.badgeTextDraw.calculateSize(shortcutText()).x();
 			} else {
 				for (final String token : this.shortcutTokens) {
 					final Vector2f tokenSize = this.badgeTextDraw.calculateSize(token);
-					final float badgeWidth = Math.max(18.0f, tokenSize.x() + BADGE_PADDING_H * 2);
-					width += badgeWidth + BADGE_GAP;
+					final float badgeWidth = Math.max(px(18.0f), tokenSize.x() + px(BADGE_PADDING_H) * 2);
+					width += badgeWidth + px(BADGE_GAP);
 				}
-				width -= BADGE_GAP;
+				width -= px(BADGE_GAP);
 			}
 		}
-		width += HORIZONTAL_PADDING;
+		width += px(HORIZONTAL_PADDING);
 
 		final float height = getItemHeight();
 		this.minSize = new Vector2f(width, height);
@@ -249,10 +259,10 @@ public class MenuItem extends Widget {
 
 	/**
 	 * The height of the item: the {@code height} of its style, else {@value #ITEM_HEIGHT}.
-	 * @return the height in pixels
+	 * @return the height in pixels of the screen
 	 */
 	private float getItemHeight() {
-		return getStyle().number("height", StyleState.NORMAL, ITEM_HEIGHT);
+		return px(getStyle().number("height", StyleState.NORMAL, ITEM_HEIGHT));
 	}
 
 	/**
@@ -334,25 +344,31 @@ public class MenuItem extends Widget {
 		// 1. Hover background, rounded by the style's border-radius
 		final Color background = style.color("background", state, Color.NONE);
 		if (background.a() > 0.0f) {
-			final float radius = Math.min(style.number("border-radius", state, 0.0f), this.size.y() * 0.5f);
+			final float radius = Math.min(px(style.number("border-radius", state, 0.0f)), this.size.y() * 0.5f);
 			this.backgroundDraw.setPaintFillColor(background);
 			this.backgroundDraw.setPaintStrokeWidth(0);
 			this.backgroundDraw.addRectangle(Vector2f.ZERO, this.size, new Vector2f(radius, radius));
 		}
 		this.backgroundDraw.flush();
 
-		float xCursor = HORIZONTAL_PADDING;
+		final float horizontalPadding = px(HORIZONTAL_PADDING);
+		float xCursor = horizontalPadding;
 
 		// 2. Icon (advance cursor if icon is present or space is reserved for alignment)
 		if (this.iconDraw != null) {
+			final int iconPx = iconSize();
+			if (this.iconSvg != null) {
+				// drawn again (and sharp) when the scale changed
+				this.iconDraw.setSource(this.iconSvg, new Vector2i(iconPx, iconPx));
+			}
 			this.iconDraw.clear();
-			final float iconY = (this.size.y() - ICON_SIZE) * 0.5f;
+			final float iconY = (this.size.y() - iconPx) * 0.5f;
 			this.iconDraw.setPos(new Vector2f(xCursor, iconY));
-			this.iconDraw.print(new Vector2f(ICON_SIZE, ICON_SIZE));
+			this.iconDraw.print(new Vector2f(iconPx, iconPx));
 			this.iconDraw.flush();
 		}
 		if (this.iconDraw != null || this.reserveIconSpace) {
-			xCursor += ICON_SIZE + ICON_MARGIN_RIGHT;
+			xCursor += iconSize() + px(ICON_MARGIN_RIGHT);
 		}
 
 		// 3. Text
@@ -371,7 +387,7 @@ public class MenuItem extends Widget {
 			final Vector2f shortcutSize = this.badgeTextDraw.calculateSize(shortcutText);
 			this.badgeTextDraw.setColor(style.color("badge-text-color", state, fgColor));
 			// on the baseline of the label: both texts are centered on the same line
-			this.badgeTextDraw.setPos(new Vector2f(this.size.x() - HORIZONTAL_PADDING - shortcutSize.x(),
+			this.badgeTextDraw.setPos(new Vector2f(this.size.x() - horizontalPadding - shortcutSize.x(),
 					(this.size.y() - this.badgeTextDraw.getHeight()) * 0.5f));
 			this.badgeTextDraw.print(shortcutText);
 			this.badgeTextDraw.flush();
@@ -387,37 +403,37 @@ public class MenuItem extends Widget {
 			final List<Float> badgeWidths = new ArrayList<>();
 			for (final String token : this.shortcutTokens) {
 				final Vector2f tokenSize = this.badgeTextDraw.calculateSize(token);
-				final float badgeWidth = Math.max(18.0f, tokenSize.x() + BADGE_PADDING_H * 2);
+				final float badgeWidth = Math.max(px(18.0f), tokenSize.x() + px(BADGE_PADDING_H) * 2);
 				badgeWidths.add(badgeWidth);
-				totalBadgesWidth += badgeWidth + BADGE_GAP;
+				totalBadgesWidth += badgeWidth + px(BADGE_GAP);
 			}
-			totalBadgesWidth -= BADGE_GAP;
+			totalBadgesWidth -= px(BADGE_GAP);
 
-			float badgeX = this.size.x() - HORIZONTAL_PADDING - totalBadgesWidth;
+			float badgeX = this.size.x() - horizontalPadding - totalBadgesWidth;
 			for (int i = 0; i < this.shortcutTokens.size(); i++) {
 				final String token = this.shortcutTokens.get(i);
 				final float badgeWidth = badgeWidths.get(i);
 				final Vector2f tokenSize = this.badgeTextDraw.calculateSize(token);
-				final float badgeHeight = tokenSize.y() + BADGE_PADDING_V * 2;
+				final float badgeHeight = tokenSize.y() + px(BADGE_PADDING_V) * 2;
 				final float badgeY = (this.size.y() - badgeHeight) * 0.5f;
 
 				// Badge background
 				this.badgeDraw.setPaintFillColor(badgeBg);
 				this.badgeDraw.setPaintStrokeColor(badgeBorder);
-				this.badgeDraw.setPaintStrokeWidth(1.0f);
+				this.badgeDraw.setPaintStrokeWidth(px(1.0f));
 				this.badgeDraw.addRectangle(
 						new Vector2f(badgeX, badgeY),
 						new Vector2f(badgeWidth, badgeHeight),
-						new Vector2f(BADGE_CORNER_RADIUS, BADGE_CORNER_RADIUS));
+						new Vector2f(px(BADGE_CORNER_RADIUS), px(BADGE_CORNER_RADIUS)));
 
 				// Badge text (centered in badge)
 				final float textXInBadge = badgeX + (badgeWidth - tokenSize.x()) * 0.5f;
-				final float textYInBadge = badgeY + BADGE_PADDING_V;
+				final float textYInBadge = badgeY + px(BADGE_PADDING_V);
 				this.badgeTextDraw.setColor(badgeFg);
 				this.badgeTextDraw.setPos(new Vector2f(textXInBadge, textYInBadge));
 				this.badgeTextDraw.print(token);
 
-				badgeX += badgeWidth + BADGE_GAP;
+				badgeX += badgeWidth + px(BADGE_GAP);
 			}
 			this.badgeDraw.flush();
 			this.badgeTextDraw.flush();

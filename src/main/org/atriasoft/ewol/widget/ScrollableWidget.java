@@ -51,7 +51,7 @@ public class ScrollableWidget extends Widget {
 	 * @return the radius of its corners
 	 */
 	private static float thumbRadius(final float thumbLength) {
-		return Math.max(0.0f, Math.min(SCROLLBAR_WIDTH * 0.5f - THUMB_INSET, thumbLength * 0.5f));
+		return Math.max(0.0f, Math.min(px(SCROLLBAR_WIDTH) * 0.5f - px(THUMB_INSET), thumbLength * 0.5f));
 	}
 	// Scrollbar colors: the theme's ("track" and "thumb" of the widget's style, "ScrollableWidget" by default)
 	protected Vector2f scrollOrigin = Vector2f.ZERO;
@@ -89,8 +89,9 @@ public class ScrollableWidget extends Widget {
 		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		// Correction due to the open Gl insertion ...
 		relativePos = relativePos.withY(this.size.y() - relativePos.y());
-		final Padding paddingV = new Padding(SCROLLBAR_WIDTH, SCROLLBAR_WIDTH, SCROLLBAR_WIDTH, SCROLLBAR_WIDTH);
-		final Padding paddingH = new Padding(SCROLLBAR_WIDTH, SCROLLBAR_WIDTH, SCROLLBAR_WIDTH, SCROLLBAR_WIDTH);
+		final float barWidth = px(SCROLLBAR_WIDTH);
+		final Padding paddingV = new Padding(barWidth, barWidth, barWidth, barWidth);
+		final Padding paddingH = new Padding(barWidth, barWidth, barWidth, barWidth);
 		if (this.scrollMode == ScrollMode.NORMAL) {
 			if (event.type() == KeyType.mouse
 					&& (this.highSpeedType == KeyType.unknow || this.highSpeedType == KeyType.mouse)) {
@@ -137,7 +138,7 @@ public class ScrollableWidget extends Widget {
 						// Shift + scroll up = horizontal scroll left
 						if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0
 								|| this.size.x() * this.limitScrolling.x() < this.maxSize.x()) {
-							this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() - this.pixelScrolling);
+							this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() - px(this.pixelScrolling));
 							this.scrollOrigin = this.scrollOrigin.withX(FMath.avg(0.0f, this.scrollOrigin.x(),
 									(this.maxSize.x() - this.size.x() * this.limitScrolling.x())));
 							markToRedraw();
@@ -145,7 +146,7 @@ public class ScrollableWidget extends Widget {
 						}
 					} else if (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0
 							|| this.size.y() * this.limitScrolling.y() < this.maxSize.y()) {
-						this.scrollOrigin = this.scrollOrigin.withY(this.scrollOrigin.y() - this.pixelScrolling);
+						this.scrollOrigin = this.scrollOrigin.withY(this.scrollOrigin.y() - px(this.pixelScrolling));
 						this.scrollOrigin = this.scrollOrigin.withY(FMath.avg(0.0f, this.scrollOrigin.y(),
 								(this.maxSize.y() - this.size.y() * this.limitScrolling.y())));
 						markToRedraw();
@@ -158,7 +159,7 @@ public class ScrollableWidget extends Widget {
 						// Shift + scroll down = horizontal scroll right
 						if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0
 								|| this.size.x() * this.limitScrolling.x() < this.maxSize.x()) {
-							this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() + this.pixelScrolling);
+							this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() + px(this.pixelScrolling));
 							this.scrollOrigin = this.scrollOrigin.withX(FMath.avg(0.0f, this.scrollOrigin.x(),
 									(this.maxSize.x() - this.size.x() * this.limitScrolling.x())));
 							markToRedraw();
@@ -166,7 +167,7 @@ public class ScrollableWidget extends Widget {
 						}
 					} else if (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0
 							|| this.size.y() * this.limitScrolling.y() < this.maxSize.y()) {
-						this.scrollOrigin = this.scrollOrigin.withY(this.scrollOrigin.y() + this.pixelScrolling);
+						this.scrollOrigin = this.scrollOrigin.withY(this.scrollOrigin.y() + px(this.pixelScrolling));
 						this.scrollOrigin = this.scrollOrigin.withY(FMath.avg(0.0f, this.scrollOrigin.y(),
 								(this.maxSize.y() - this.size.y() * this.limitScrolling.y())));
 						markToRedraw();
@@ -176,7 +177,7 @@ public class ScrollableWidget extends Widget {
 					// Scroll Left
 					if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0
 							|| this.size.x() * this.limitScrolling.x() < this.maxSize.x()) {
-						this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() - this.pixelScrolling);
+						this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() - px(this.pixelScrolling));
 						this.scrollOrigin = this.scrollOrigin.withX(FMath.avg(0.0f, this.scrollOrigin.x(),
 								(this.maxSize.x() - this.size.x() * this.limitScrolling.x())));
 						markToRedraw();
@@ -186,7 +187,7 @@ public class ScrollableWidget extends Widget {
 					// Scroll Right
 					if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0
 							|| this.size.x() * this.limitScrolling.x() < this.maxSize.x()) {
-						this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() + this.pixelScrolling);
+						this.scrollOrigin = this.scrollOrigin.withX(this.scrollOrigin.x() + px(this.pixelScrolling));
 						this.scrollOrigin = this.scrollOrigin.withX(FMath.avg(0.0f, this.scrollOrigin.x(),
 								(this.maxSize.x() - this.size.x() * this.limitScrolling.x())));
 						markToRedraw();
@@ -436,7 +437,7 @@ public class ScrollableWidget extends Widget {
 		// Draw vertical scrollbar if needed
 		if (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0) {
 			float lenScrollBar = this.size.y() * this.size.y() / this.maxSize.y();
-			lenScrollBar = FMath.avg(20.0f, lenScrollBar, this.size.y());
+			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, this.size.y());
 			final float maxScroll = this.maxSize.y() - this.size.y() * this.limitScrolling.y();
 			float originScrollBar = 0;
 			if (maxScroll > 0) {
@@ -447,39 +448,39 @@ public class ScrollableWidget extends Widget {
 			
 			// Draw scrollbar background
 			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
-			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, 0));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(SCROLLBAR_WIDTH, this.size.y()));
+			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH), 0));
+			this.compositingScrollbar.rectangleWidth(new Vector2f(px(SCROLLBAR_WIDTH), this.size.y()));
 			
 			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - SCROLLBAR_WIDTH + THUMB_INSET,
-					this.size.y() - originScrollBar - lenScrollBar + THUMB_INSET));
-			this.compositingScrollbar.rectangleRadius(new Vector2f(this.size.x() - THUMB_INSET,
-					this.size.y() - originScrollBar - THUMB_INSET), thumbRadius(lenScrollBar - 2.0f * THUMB_INSET));
+			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH) + px(THUMB_INSET),
+					this.size.y() - originScrollBar - lenScrollBar + px(THUMB_INSET)));
+			this.compositingScrollbar.rectangleRadius(new Vector2f(this.size.x() - px(THUMB_INSET),
+					this.size.y() - originScrollBar - px(THUMB_INSET)), thumbRadius(lenScrollBar - 2.0f * px(THUMB_INSET)));
 		}
 		// Draw horizontal scrollbar if needed (at bottom, Y=0 in OpenGL)
 		if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0) {
 			float lenScrollBar = this.size.x() * this.size.x() / this.maxSize.x();
-			lenScrollBar = FMath.avg(20.0f, lenScrollBar, this.size.x() - SCROLLBAR_WIDTH);
+			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, this.size.x() - px(SCROLLBAR_WIDTH));
 			final float maxScroll = this.maxSize.x() - this.size.x() * this.limitScrolling.x();
 			float originScrollBar = 0;
 			if (maxScroll > 0) {
 				originScrollBar = this.scrollOrigin.x() / maxScroll;
 			}
 			originScrollBar = FMath.avg(0.0f, originScrollBar, 1.0f);
-			originScrollBar *= (this.size.x() - SCROLLBAR_WIDTH - lenScrollBar);
+			originScrollBar *= (this.size.x() - px(SCROLLBAR_WIDTH) - lenScrollBar);
 
 			// Draw scrollbar background
 			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
 			this.compositingScrollbar.setPos(new Vector2f(0, 0));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(this.size.x() - SCROLLBAR_WIDTH, SCROLLBAR_WIDTH));
+			this.compositingScrollbar.rectangleWidth(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH), px(SCROLLBAR_WIDTH)));
 
 			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(new Vector2f(originScrollBar + THUMB_INSET, THUMB_INSET));
+			this.compositingScrollbar.setPos(new Vector2f(originScrollBar + px(THUMB_INSET), px(THUMB_INSET)));
 			this.compositingScrollbar.rectangleRadius(
-					new Vector2f(originScrollBar + lenScrollBar - THUMB_INSET, SCROLLBAR_WIDTH - THUMB_INSET),
-					thumbRadius(lenScrollBar - 2.0f * THUMB_INSET));
+					new Vector2f(originScrollBar + lenScrollBar - px(THUMB_INSET), px(SCROLLBAR_WIDTH) - px(THUMB_INSET)),
+					thumbRadius(lenScrollBar - 2.0f * px(THUMB_INSET)));
 		}
 		this.compositingScrollbar.flush();
 	}

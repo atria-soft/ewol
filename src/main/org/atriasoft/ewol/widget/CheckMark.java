@@ -86,13 +86,13 @@ public class CheckMark extends Box {
 		super.calculateMinMaxSize();
 		final Padding padding = Padding.ZERO;
 		final Vector2i minHeight = Vector2i.VALUE_16;
-		
+
 		Vector2f minimumSizeBase = new Vector2f(minHeight.x(), minHeight.y());
 		minimumSizeBase = minimumSizeBase.add(padding.x(), padding.y());
 		this.minSize = Vector2f.max(this.minSize, minimumSizeBase);
 		LOGGER.trace("min size = {}", this.minSize);
 	}
-	
+
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public boolean isChecked() {
@@ -206,8 +206,8 @@ public class CheckMark extends Box {
 		}
 		final Vector2f tickSize = this.overPositionStop.less(this.overPositionStart);
 		this.compositingTick.setSource(this.cachedColoredSvgData, tickSize.toVector2i());
-		this.compositingTick.setPos(this.overPositionStart.add(2));
-		this.compositingTick.print(tickSize.less(4));
+		this.compositingTick.setPos(this.overPositionStart.add(px(2.0f)));
+		this.compositingTick.print(tickSize.less(px(4.0f)));
 		this.compositingTick.flush();
 	}
 	

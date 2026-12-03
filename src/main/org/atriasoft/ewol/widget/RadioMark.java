@@ -192,8 +192,8 @@ public class RadioMark extends Box {
 		final float side = Math.min(areaSize.x(), areaSize.y());
 		final float centerX = areaStart.x() + areaSize.x() * 0.5f;
 		final float centerY = areaStart.y() + areaSize.y() * 0.5f;
-		final float outerRadius = side * 0.5f - 1f;
-		final float borderThickness = 1.5f;
+		final float outerRadius = side * 0.5f - px(1.0f);
+		final float borderThickness = px(1.5f);
 
 		final Style style = getStyle();
 		final int state = getStyleState();

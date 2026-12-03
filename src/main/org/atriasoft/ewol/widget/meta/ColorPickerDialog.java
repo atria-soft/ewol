@@ -15,6 +15,7 @@ import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -307,13 +308,14 @@ public class ColorPickerDialog extends Dialog {
 
 	/**
 	 * The width a muted label needs for a text: measured with the font it is drawn with (the style's font size),
-	 * plus the 6 px that a label adds around its text (see {@code Label.calculateMinMaxSize}).
+	 * plus the 6 logical px that a label adds around its text (see {@code Label.calculateMinMaxSize}).
 	 */
 	private static float labelWidth(final String text) {
 		final CompositingText measure = new CompositingText();
 		final float size = ThemeManager.style(Label.MUTED_STYLE).number("font-size", StyleState.NORMAL, 0.0f);
 		measure.setFontSize(size > 0.0f ? Math.round(size) : 0);
-		return (float) Math.ceil(measure.calculateSize(text).x()) + 6.0f;
+		// the measure is in pixels of the screen, a minimum width in logical pixels
+		return (float) Math.ceil(measure.calculateSize(text).x() / Ewol.getUiScale()) + 6.0f;
 	}
 
 	private static Label sideLabel(final String text, final float width) {

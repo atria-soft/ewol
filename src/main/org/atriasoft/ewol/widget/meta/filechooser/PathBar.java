@@ -71,8 +71,8 @@ public class PathBar extends Widget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		final float height = getStyle().number("height", getStyleState(), 32.0f);
-		this.minSize = new Vector2f(120, height);
+		final float height = px(getStyle().number("height", getStyleState(), 32.0f));
+		this.minSize = new Vector2f(px(120.0f), height);
 	}
 
 	@Override
@@ -123,14 +123,19 @@ public class PathBar extends Widget {
 		}
 	}
 
+	/** The icons' size in pixels of the screen (whole pixels: an atlas of that size). */
+	private static int iconSize() {
+		return Math.round(px(ICON_SIZE));
+	}
+
 	private float crumbWidth(final PathCrumb crumb, final boolean last) {
 		if (last) {
 			this.text.setFontMode(FontMode.BOLD);
 		}
-		float width = this.text.calculateSize(crumb.label()).x() + 2 * CRUMB_PAD;
+		float width = this.text.calculateSize(crumb.label()).x() + 2 * px(CRUMB_PAD);
 		this.text.setFontMode(FontMode.REGULAR);
 		if (crumb.icon() != null) {
-			width += ICON_SIZE + 6.0f;
+			width += iconSize() + px(6.0f);
 		}
 		return width;
 	}
@@ -145,11 +150,14 @@ public class PathBar extends Widget {
 		this.base.clear();
 		this.icons.clear();
 		this.text.clear();
-		this.icons.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
+		this.icons.setAtlas(IconAtlas.get(iconSize(), ICONS));
 		this.hits.clear();
 		this.hitPaths.clear();
-		final float radius = style.number("border-radius", state, 6.0f);
-		final float border = style.number("border-width", state, 1.0f);
+		final float radius = px(style.number("border-radius", state, 6.0f));
+		final float border = px(style.number("border-width", state, 1.0f));
+		final float padX = px(PAD_X);
+		final float crumbPad = px(CRUMB_PAD);
+		final float separatorWidth = px(SEPARATOR);
 		if (border > 0) {
 			this.base.setColor(style.color("border-color", state, Color.GRAY));
 			this.base.setPos(Vector2f.ZERO);
@@ -160,13 +168,13 @@ public class PathBar extends Widget {
 		this.base.rectangleRadius(this.size.less(border), Math.max(0.0f, radius - border));
 
 		// the segments that fit, from the folder shown backward
-		final float room = this.size.x() - 2 * PAD_X;
-		final float ellipsisWidth = this.text.calculateSize("…").x() + 2 * CRUMB_PAD + SEPARATOR;
+		final float room = this.size.x() - 2 * padX;
+		final float ellipsisWidth = this.text.calculateSize("…").x() + 2 * crumbPad + separatorWidth;
 		int first = this.crumbs.size();
 		float used = 0.0f;
 		while (first > 0) {
 			final float width = crumbWidth(this.crumbs.get(first - 1), first == this.crumbs.size())
-					+ (first < this.crumbs.size() ? SEPARATOR : 0.0f);
+					+ (first < this.crumbs.size() ? separatorWidth : 0.0f);
 			final float reserve = first - 1 > 0 ? ellipsisWidth : 0.0f;
 			if (used + width + reserve > room && first < this.crumbs.size()) {
 				break;
@@ -176,34 +184,34 @@ public class PathBar extends Widget {
 		}
 		final float textHeight = this.text.calculateSize("Ay").y();
 		final float textY = Math.round((this.size.y() - textHeight) * 0.5f);
-		final float iconY = Math.round((this.size.y() - ICON_SIZE) * 0.5f);
+		final float iconY = Math.round((this.size.y() - iconSize()) * 0.5f);
 		final Color muted = style.color("text-muted", state, Color.GRAY);
 		final Color strong = style.color("text", state, Color.BLACK);
 		final Color separator = style.color("separator", state, muted);
 		final Color hover = style.color("hover", state, Color.NONE);
-		this.text.setClipping(new Vector2f(PAD_X, 0), new Vector2f(this.size.x() - PAD_X, this.size.y()));
-		float xxx = PAD_X;
+		this.text.setClipping(new Vector2f(padX, 0), new Vector2f(this.size.x() - padX, this.size.y()));
+		float xxx = padX;
 		final int hoverHitBefore = this.hoverHit;
 		if (first > 0) {
 			// "…": the folders hidden, a click opens the nearest of them
-			final float width = this.text.calculateSize("…").x() + 2 * CRUMB_PAD;
+			final float width = this.text.calculateSize("…").x() + 2 * crumbPad;
 			addHit(xxx, xxx + width, this.crumbs.get(first - 1).path(), hoverHitBefore, hover);
 			this.text.setColor(muted);
-			this.text.setPos(new Vector2f(xxx + CRUMB_PAD, textY));
+			this.text.setPos(new Vector2f(xxx + crumbPad, textY));
 			this.text.print("…");
 			xxx += width;
-			this.icons.print("chevron-right", new Vector2f(xxx - 1, iconY), separator);
-			xxx += SEPARATOR;
+			this.icons.print("chevron-right", new Vector2f(xxx - px(1.0f), iconY), separator);
+			xxx += separatorWidth;
 		}
 		for (int iii = first; iii < this.crumbs.size(); iii++) {
 			final PathCrumb crumb = this.crumbs.get(iii);
 			final boolean last = iii == this.crumbs.size() - 1;
-			final float width = Math.min(crumbWidth(crumb, last), this.size.x() - PAD_X - xxx);
+			final float width = Math.min(crumbWidth(crumb, last), this.size.x() - padX - xxx);
 			addHit(xxx, xxx + width, crumb.path(), hoverHitBefore, hover);
-			float left = xxx + CRUMB_PAD;
+			float left = xxx + crumbPad;
 			if (crumb.icon() != null) {
 				this.icons.print(crumb.icon(), new Vector2f(left, iconY), last ? strong : muted);
-				left += ICON_SIZE + 6.0f;
+				left += iconSize() + px(6.0f);
 			}
 			if (last) {
 				this.text.setFontMode(FontMode.BOLD);
@@ -214,8 +222,8 @@ public class PathBar extends Widget {
 			this.text.setFontMode(FontMode.REGULAR);
 			xxx += width;
 			if (!last) {
-				this.icons.print("chevron-right", new Vector2f(xxx - 1, iconY), separator);
-				xxx += SEPARATOR;
+				this.icons.print("chevron-right", new Vector2f(xxx - px(1.0f), iconY), separator);
+				xxx += separatorWidth;
 			}
 		}
 		this.base.flush();
@@ -226,8 +234,8 @@ public class PathBar extends Widget {
 	private void addHit(final float left, final float right, final Path path, final int hover, final Color hoverColor) {
 		if (this.hits.size() == hover) {
 			this.base.setColor(hoverColor);
-			this.base.setPos(new Vector2f(left, 4));
-			this.base.rectangleRadius(new Vector2f(right, this.size.y() - 4), 4.0f);
+			this.base.setPos(new Vector2f(left, px(4.0f)));
+			this.base.rectangleRadius(new Vector2f(right, this.size.y() - px(4.0f)), px(4.0f));
 		}
 		this.hits.add(new float[] { left, right });
 		this.hitPaths.add(path);

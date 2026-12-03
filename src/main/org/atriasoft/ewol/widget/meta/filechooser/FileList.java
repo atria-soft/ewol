@@ -127,6 +127,7 @@ public class FileList extends ScrollableWidget {
 	private int measuredRevision = -1;
 	private float measuredTextSize = -1.0f;
 	private float measuredHeadSize = -1.0f;
+	private float measuredScale = -1.0f;
 	private float sizeRight;
 	private float dateLeft;
 	private boolean showSize;
@@ -399,12 +400,21 @@ public class FileList extends ScrollableWidget {
 	// Geometry
 	// ========================================================================
 
+	/** The icons' size in pixels of the screen (whole pixels: an atlas of that size). */
+	private static int iconSize() {
+		return Math.round(px(ICON_SIZE));
+	}
+
+	private static int bigIconSize() {
+		return Math.round(px(BIG_ICON_SIZE));
+	}
+
 	private float viewTop() {
 		return this.size.y() - this.headerHeight;
 	}
 
 	private float contentHeight() {
-		return this.headerHeight + this.model.size() * this.rowHeight + ROW_INSET;
+		return this.headerHeight + this.model.size() * this.rowHeight + px(ROW_INSET);
 	}
 
 	private void clampScroll() {
@@ -428,7 +438,7 @@ public class FileList extends ScrollableWidget {
 		if (top < scroll) {
 			scroll = top;
 		} else if (bottom > scroll + view) {
-			scroll = bottom - view + ROW_INSET;
+			scroll = bottom - view + px(ROW_INSET);
 		}
 		this.scrollOrigin = new Vector2f(0.0f, scroll);
 		clampScroll();
@@ -448,7 +458,7 @@ public class FileList extends ScrollableWidget {
 	}
 
 	private SortKey columnAt(final float xxx) {
-		if (this.showDate && xxx >= this.dateLeft - COLUMN_GAP * 0.5f) {
+		if (this.showDate && xxx >= this.dateLeft - px(COLUMN_GAP) * 0.5f) {
 			return SortKey.MODIFIED;
 		}
 		if (this.showSize && xxx >= this.nameRight) {
@@ -465,40 +475,42 @@ public class FileList extends ScrollableWidget {
 		final int revision = ETranslate.getRevision();
 		final float textSize = this.text.getSize();
 		final float headSize = this.headText.getSize();
-		if (revision == this.measuredRevision && textSize == this.measuredTextSize && headSize == this.measuredHeadSize) {
+		if (revision == this.measuredRevision && textSize == this.measuredTextSize && headSize == this.measuredHeadSize
+				&& px(1.0f) == this.measuredScale) {
 			return;
 		}
 		this.measuredRevision = revision;
 		this.measuredTextSize = textSize;
 		this.measuredHeadSize = headSize;
-		final float arrow = ICON_SIZE;
+		this.measuredScale = px(1.0f);
+		final float arrow = iconSize();
 		final float headSizeWidth = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.size")).x() + arrow;
 		final float headDate = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.modified")).x() + arrow;
 		final float bytes = Math.max(this.text.calculateSize(ETranslate.tr("ewol.size.bytes", "0000")).x(),
 				this.text.calculateSize(ETranslate.tr("ewol.size.mb", "000")).x());
 		final float today = Math.max(this.text.calculateSize(ETranslate.tr("ewol.format.today", "00:00")).x(),
 				this.text.calculateSize(ETranslate.tr("ewol.format.yesterday", "00:00")).x());
-		this.sizeWidth = Math.max(SIZE_COLUMN, Math.max(headSizeWidth, bytes) + 4.0f);
-		this.dateWidth = Math.max(DATE_COLUMN, Math.max(headDate, today) + 4.0f);
+		this.sizeWidth = Math.max(px(SIZE_COLUMN), Math.max(headSizeWidth, bytes) + px(4.0f));
+		this.dateWidth = Math.max(px(DATE_COLUMN), Math.max(headDate, today) + px(4.0f));
 	}
 
 	private void layoutColumns() {
 		measureColumns();
 		final boolean scrollable = contentHeight() > this.size.y();
-		final float right = this.size.x() - PAD_X - (scrollable ? SCROLLBAR_WIDTH : 0.0f);
-		final float nameLeft = PAD_X + ICON_SIZE + ICON_GAP;
+		final float right = this.size.x() - px(PAD_X) - (scrollable ? px(SCROLLBAR_WIDTH) : 0.0f);
+		final float nameLeft = px(PAD_X) + iconSize() + px(ICON_GAP);
 		// the date goes first when the names lack room, then the size
 		this.showDate = true;
 		this.showSize = true;
 		this.dateLeft = right - this.dateWidth;
-		this.sizeRight = this.dateLeft - COLUMN_GAP;
+		this.sizeRight = this.dateLeft - px(COLUMN_GAP);
 		this.nameRight = this.sizeRight - this.sizeWidth;
-		if (this.nameRight - nameLeft < MIN_NAME_WIDTH) {
+		if (this.nameRight - nameLeft < px(MIN_NAME_WIDTH)) {
 			this.showDate = false;
 			this.sizeRight = right;
 			this.nameRight = this.sizeRight - this.sizeWidth;
 		}
-		if (this.nameRight - nameLeft < MIN_NAME_WIDTH || this.model.isFoldersOnly()) {
+		if (this.nameRight - nameLeft < px(MIN_NAME_WIDTH) || this.model.isFoldersOnly()) {
 			// (a folder has no size to show)
 			this.showSize = false;
 			this.nameRight = right;
@@ -515,7 +527,7 @@ public class FileList extends ScrollableWidget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = new Vector2f(260, 160);
+		this.minSize = new Vector2f(px(260.0f), px(160.0f));
 	}
 
 	@Override
@@ -702,9 +714,9 @@ public class FileList extends ScrollableWidget {
 			return;
 		}
 		this.fullRedraw = false;
-		this.rowHeight = style.number("row-height", state, 30.0f);
-		this.headerHeight = style.number("header-height", state, this.rowHeight);
-		this.icons.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
+		this.rowHeight = px(style.number("row-height", state, 30.0f));
+		this.headerHeight = px(style.number("header-height", state, this.rowHeight / px(1.0f)));
+		this.icons.setAtlas(IconAtlas.get(iconSize(), ICONS));
 		this.headIcons.setAtlas(this.icons.getAtlas());
 		this.base.clear();
 		this.hoverLayer.clear();
@@ -756,25 +768,26 @@ public class FileList extends ScrollableWidget {
 		final Color selected = color(style, state, "selected", Color.BLUE);
 		final Color textColor = color(style, state, "text", Color.BLACK);
 		final Color mutedColor = color(style, state, "text-muted", Color.GRAY);
-		final float radius = style.number("border-radius", state, 6.0f);
+		final float radius = px(style.number("border-radius", state, 6.0f));
+		final float one = px(1.0f);
 		final float textHeight = this.text.calculateSize("Ay").y();
 		final ZonedDateTime now = ZonedDateTime.now();
-		final float nameLeft = PAD_X + ICON_SIZE + ICON_GAP;
+		final float nameLeft = px(PAD_X) + iconSize() + px(ICON_GAP);
 		for (int index = first; index <= last; index++) {
 			final FileEntry entry = this.model.get(index);
 			final float bottom = rowBottom(index);
 			if (this.selection.contains(entry.path())) {
 				this.base.setColor(selected);
-				this.base.setPos(new Vector2f(ROW_INSET, bottom + 1));
-				this.base.rectangleRadius(new Vector2f(this.size.x() - ROW_INSET, bottom + this.rowHeight - 1), radius);
+				this.base.setPos(new Vector2f(px(ROW_INSET), bottom + one));
+				this.base.rectangleRadius(new Vector2f(this.size.x() - px(ROW_INSET), bottom + this.rowHeight - one), radius);
 			}
-			final float iconY = bottom + Math.round((this.rowHeight - ICON_SIZE) * 0.5f);
-			this.icons.print(entry.kind().icon(), new Vector2f(PAD_X, iconY),
+			final float iconY = bottom + Math.round((this.rowHeight - iconSize()) * 0.5f);
+			this.icons.print(entry.kind().icon(), new Vector2f(px(PAD_X), iconY),
 					color(style, state, "icon-" + entry.kind().name().toLowerCase(Locale.ROOT), mutedColor));
 			final float textY = bottom + Math.round((this.rowHeight - textHeight) * 0.5f);
 			this.text.setColor(entry.hidden() ? mutedColor : textColor);
 			this.text.setPos(new Vector2f(nameLeft, textY));
-			this.text.print(fit(entry.name(), this.nameRight - nameLeft - 8.0f));
+			this.text.print(fit(entry.name(), this.nameRight - nameLeft - px(8.0f)));
 			this.text.setColor(mutedColor);
 			if (this.showSize && !entry.directory()) {
 				final String sizeText = FileFormat.size(entry.size());
@@ -796,13 +809,13 @@ public class FileList extends ScrollableWidget {
 			return;
 		}
 		final float bottom = rowBottom(this.hoverRow);
-		final float top = Math.min(bottom + this.rowHeight - 1, viewTop());
-		if (top <= bottom + 1) {
+		final float top = Math.min(bottom + this.rowHeight - px(1.0f), viewTop());
+		if (top <= bottom + px(1.0f)) {
 			return;
 		}
 		this.hoverLayer.setColor(color(style, state, "hover", Color.NONE));
-		this.hoverLayer.setPos(new Vector2f(ROW_INSET, bottom + 1));
-		this.hoverLayer.rectangleRadius(new Vector2f(this.size.x() - ROW_INSET, top), style.number("border-radius", state, 6.0f));
+		this.hoverLayer.setPos(new Vector2f(px(ROW_INSET), bottom + px(1.0f)));
+		this.hoverLayer.rectangleRadius(new Vector2f(this.size.x() - px(ROW_INSET), top), px(style.number("border-radius", state, 6.0f)));
 	}
 
 	private void drawHeader(final Style style, final int state, final Color background) {
@@ -812,13 +825,13 @@ public class FileList extends ScrollableWidget {
 		this.head.setPos(new Vector2f(0, bottom));
 		this.head.rectangleWidth(new Vector2f(this.size.x(), this.headerHeight));
 		this.head.setColor(color(style, state, "header-line", Color.GRAY));
-		this.head.setPos(new Vector2f(ROW_INSET, bottom));
-		this.head.rectangleWidth(new Vector2f(this.size.x() - 2 * ROW_INSET, 1.0f));
+		this.head.setPos(new Vector2f(px(ROW_INSET), bottom));
+		this.head.rectangleWidth(new Vector2f(this.size.x() - 2 * px(ROW_INSET), px(1.0f)));
 		final float textY = bottom + Math.round((this.headerHeight - this.headText.calculateSize("Ay").y()) * 0.5f);
-		final float arrowY = bottom + Math.round((this.headerHeight - ICON_SIZE) * 0.5f);
+		final float arrowY = bottom + Math.round((this.headerHeight - iconSize()) * 0.5f);
 		final Color normal = color(style, state, "header-text", Color.GRAY);
 		final Color hovered = color(style, state, "header-text-hover", normal);
-		final float nameLeft = PAD_X + ICON_SIZE + ICON_GAP;
+		final float nameLeft = px(PAD_X) + iconSize() + px(ICON_GAP);
 		drawHeaderLabel(ETranslate.tr("ewol.filechooser.column.name"), SortKey.NAME, nameLeft, false, textY, arrowY, normal, hovered);
 		if (this.showSize) {
 			drawHeaderLabel(ETranslate.tr("ewol.filechooser.column.size"), SortKey.SIZE, this.sizeRight, true, textY, arrowY, normal, hovered);
@@ -833,7 +846,7 @@ public class FileList extends ScrollableWidget {
 		final boolean sorted = this.model.getSortKey() == key;
 		final Color color = key == this.hoverColumn || sorted ? hovered : normal;
 		final float width = this.headText.calculateSize(label).x();
-		final float arrow = sorted ? ICON_SIZE : 0.0f;
+		final float arrow = sorted ? iconSize() : 0.0f;
 		final float left = alignRight ? xxx - width - arrow : xxx;
 		this.headText.setColor(color);
 		this.headText.setPos(new Vector2f(Math.round(left), textY));
@@ -920,22 +933,22 @@ public class FileList extends ScrollableWidget {
 				detail = ETranslate.tr("ewol.filechooser.empty.noFileOfTypeDetail");
 				break;
 		}
-		this.bigIcons.setAtlas(IconAtlas.get(BIG_ICON_SIZE, BIG_ICONS));
+		this.bigIcons.setAtlas(IconAtlas.get(bigIconSize(), BIG_ICONS));
 		final float textHeight = this.text.calculateSize("Ay").y();
-		final float block = BIG_ICON_SIZE + 12 + textHeight + (detail.isEmpty() ? 0 : 6 + textHeight);
+		final float block = bigIconSize() + px(12.0f) + textHeight + (detail.isEmpty() ? 0 : px(6.0f) + textHeight);
 		final float centerX = this.size.x() * 0.5f;
-		float yyy = Math.round(viewTop() * 0.5f + block * 0.5f + 12.0f);
-		yyy -= BIG_ICON_SIZE;
-		this.bigIcons.print(icon, new Vector2f(Math.round(centerX - BIG_ICON_SIZE * 0.5f), yyy),
+		float yyy = Math.round(viewTop() * 0.5f + block * 0.5f + px(12.0f));
+		yyy -= bigIconSize();
+		this.bigIcons.print(icon, new Vector2f(Math.round(centerX - bigIconSize() * 0.5f), yyy),
 				color(style, state, "empty-icon", Color.GRAY));
-		yyy -= 12 + textHeight;
-		final String shownTitle = fit(title, this.size.x() - 2 * PAD_X);
+		yyy -= px(12.0f) + textHeight;
+		final String shownTitle = fit(title, this.size.x() - 2 * px(PAD_X));
 		this.text.setColor(color(style, state, "text", Color.BLACK));
 		this.text.setPos(new Vector2f(Math.round(centerX - this.text.calculateSize(shownTitle).x() * 0.5f), yyy));
 		this.text.print(shownTitle);
 		if (!detail.isEmpty()) {
-			yyy -= 6 + textHeight;
-			final String shownDetail = fit(detail, this.size.x() - 2 * PAD_X);
+			yyy -= px(6.0f) + textHeight;
+			final String shownDetail = fit(detail, this.size.x() - 2 * px(PAD_X));
 			this.text.setColor(color(style, state, "text-muted", Color.GRAY));
 			this.text.setPos(new Vector2f(Math.round(centerX - this.text.calculateSize(shownDetail).x() * 0.5f), yyy));
 			this.text.print(shownDetail);

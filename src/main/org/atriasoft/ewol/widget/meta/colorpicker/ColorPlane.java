@@ -34,7 +34,7 @@ public class ColorPlane extends ColorControl {
 	}
 
 	private float margin() {
-		return getStyle().number("cursor-radius", getStyleState(), DEFAULT_RADIUS);
+		return px(getStyle().number("cursor-radius", getStyleState(), DEFAULT_RADIUS));
 	}
 
 	@Override
@@ -43,8 +43,8 @@ public class ColorPlane extends ColorControl {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		final float pad = margin() * 2.0f;
-		this.minSize = Vector2f.max(this.minSize, new Vector2f(style.number("min-width", state, 200.0f) + pad,
-				style.number("min-height", state, 120.0f) + pad));
+		this.minSize = Vector2f.max(this.minSize, new Vector2f(px(style.number("min-width", state, 200.0f)) + pad,
+				px(style.number("min-height", state, 120.0f)) + pad));
 	}
 
 	@Override
@@ -55,8 +55,8 @@ public class ColorPlane extends ColorControl {
 	@Override
 	protected void drawGradient(final CompositingGC gc, final Style style, final int state) {
 		final float pad = margin();
-		final float border = style.number("border-width", state, 1.0f);
-		final float radius = style.number("border-radius", state, 4.0f);
+		final float border = px(style.number("border-width", state, 1.0f));
+		final float radius = px(style.number("border-radius", state, 4.0f));
 		final float x0 = pad + border;
 		final float y0 = pad + border;
 		final float x1 = this.size.x() - pad - border;
@@ -71,8 +71,8 @@ public class ColorPlane extends ColorControl {
 	@Override
 	protected void drawTop(final CompositingGC gc, final Style style, final int state) {
 		final float pad = margin();
-		final float border = style.number("border-width", state, 1.0f);
-		final float radius = style.number("border-radius", state, 4.0f);
+		final float border = px(style.number("border-width", state, 1.0f));
+		final float radius = px(style.number("border-radius", state, 4.0f));
 		ColorPaint.frame(gc, pad, pad, this.size.x() - pad, this.size.y() - pad, border, radius,
 				style.color("border-color", state, Color.GRAY));
 		final float x0 = pad + border;
@@ -91,7 +91,7 @@ public class ColorPlane extends ColorControl {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		final float pad = margin();
-		final float border = style.number("border-width", state, 1.0f);
+		final float border = px(style.number("border-width", state, 1.0f));
 		final float x0 = pad + border;
 		final float y0 = pad + border;
 		final float width = this.size.x() - 2.0f * (pad + border);

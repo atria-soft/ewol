@@ -156,10 +156,10 @@ public class ScrollView extends SingleContainer {
 		float height = this.size.y();
 
 		if (needsVerticalScrollbar() && this.propertyShowVertical) {
-			width -= SCROLLBAR_WIDTH;
+			width -= px(SCROLLBAR_WIDTH);
 		}
 		if (needsHorizontalScrollbar() && this.propertyShowHorizontal) {
-			height -= SCROLLBAR_WIDTH;
+			height -= px(SCROLLBAR_WIDTH);
 		}
 
 		return new Vector2f(Math.max(0, width), Math.max(0, height));
@@ -196,7 +196,7 @@ public class ScrollView extends SingleContainer {
 		final Vector2f contentSize = this.subWidget.getCalculateMinSize();
 		float availableWidth = this.size.x();
 		if (needsVerticalScrollbar() && this.propertyShowVertical) {
-			availableWidth -= SCROLLBAR_WIDTH;
+			availableWidth -= px(SCROLLBAR_WIDTH);
 		}
 		return contentSize.x() > availableWidth;
 	}
@@ -255,7 +255,7 @@ public class ScrollView extends SingleContainer {
 		float childOriginX = this.origin.x() + this.offset.x();
 		float childOriginY = this.origin.y() + this.offset.y();
 		if (needsHorizontalScrollbar() && this.propertyShowHorizontal) {
-			childOriginY += SCROLLBAR_WIDTH;
+			childOriginY += px(SCROLLBAR_WIDTH);
 		}
 
 		// Standard GUI convention: scrollOffset (0,0) = top-left of content visible
@@ -287,18 +287,18 @@ public class ScrollView extends SingleContainer {
 	 * Get vertical scrollbar track rectangle (x, y, width, height)
 	 */
 	protected float[] getVerticalTrackRect() {
-		float x = this.size.x() - SCROLLBAR_WIDTH;
-		float y = needsHorizontalScrollbar() && this.propertyShowHorizontal ? SCROLLBAR_WIDTH : 0;
+		float x = this.size.x() - px(SCROLLBAR_WIDTH);
+		float y = needsHorizontalScrollbar() && this.propertyShowHorizontal ? px(SCROLLBAR_WIDTH) : 0;
 		float height = this.size.y() - y;
-		return new float[] { x, y, SCROLLBAR_WIDTH, height };
+		return new float[] { x, y, px(SCROLLBAR_WIDTH), height };
 	}
 
 	/**
 	 * Get horizontal scrollbar track rectangle (x, y, width, height)
 	 */
 	protected float[] getHorizontalTrackRect() {
-		float width = this.size.x() - (needsVerticalScrollbar() && this.propertyShowVertical ? SCROLLBAR_WIDTH : 0);
-		return new float[] { 0, 0, width, SCROLLBAR_WIDTH };
+		float width = this.size.x() - (needsVerticalScrollbar() && this.propertyShowVertical ? px(SCROLLBAR_WIDTH) : 0);
+		return new float[] { 0, 0, width, px(SCROLLBAR_WIDTH) };
 	}
 
 	/**
@@ -313,20 +313,20 @@ public class ScrollView extends SingleContainer {
 			return null;
 		}
 
-		final float trackHeight = track[3] - 2 * SCROLLBAR_PADDING;
-		final float thumbHeight = Math.max(SCROLLBAR_MIN_LENGTH,
+		final float trackHeight = track[3] - 2 * px(SCROLLBAR_PADDING);
+		final float thumbHeight = Math.max(px(SCROLLBAR_MIN_LENGTH),
 				trackHeight * contentArea.y() / contentSize.y());
 
 		final float maxScroll = contentSize.y() - contentArea.y();
 		final float scrollRatio = maxScroll > 0 ? this.scrollOffset.y() / maxScroll : 0;
 		// Invert thumb position: scrollRatio=0 (top of content) -> thumb at top of track (high Y)
 		// scrollRatio=1 (bottom of content) -> thumb at bottom of track (low Y)
-		final float thumbY = track[1] + SCROLLBAR_PADDING + (1 - scrollRatio) * (trackHeight - thumbHeight);
+		final float thumbY = track[1] + px(SCROLLBAR_PADDING) + (1 - scrollRatio) * (trackHeight - thumbHeight);
 
 		return new float[] {
-				track[0] + SCROLLBAR_PADDING,
+				track[0] + px(SCROLLBAR_PADDING),
 				thumbY,
-				SCROLLBAR_WIDTH - 2 * SCROLLBAR_PADDING,
+				px(SCROLLBAR_WIDTH) - 2 * px(SCROLLBAR_PADDING),
 				thumbHeight
 		};
 	}
@@ -343,19 +343,19 @@ public class ScrollView extends SingleContainer {
 			return null;
 		}
 
-		final float trackWidth = track[2] - 2 * SCROLLBAR_PADDING;
-		final float thumbWidth = Math.max(SCROLLBAR_MIN_LENGTH,
+		final float trackWidth = track[2] - 2 * px(SCROLLBAR_PADDING);
+		final float thumbWidth = Math.max(px(SCROLLBAR_MIN_LENGTH),
 				trackWidth * contentArea.x() / contentSize.x());
 
 		final float maxScroll = contentSize.x() - contentArea.x();
 		final float scrollRatio = maxScroll > 0 ? this.scrollOffset.x() / maxScroll : 0;
-		final float thumbX = track[0] + SCROLLBAR_PADDING + scrollRatio * (trackWidth - thumbWidth);
+		final float thumbX = track[0] + px(SCROLLBAR_PADDING) + scrollRatio * (trackWidth - thumbWidth);
 
 		return new float[] {
 				thumbX,
-				track[1] + SCROLLBAR_PADDING,
+				track[1] + px(SCROLLBAR_PADDING),
 				thumbWidth,
-				SCROLLBAR_WIDTH - 2 * SCROLLBAR_PADDING
+				px(SCROLLBAR_WIDTH) - 2 * px(SCROLLBAR_PADDING)
 		};
 	}
 
@@ -381,7 +381,7 @@ public class ScrollView extends SingleContainer {
 					final float[] track = getVerticalTrackRect();
 					final float[] thumb = getVerticalThumbRect();
 					if (thumb != null && contentSize.y() > contentArea.y()) {
-						final float trackHeight = track[3] - 2 * SCROLLBAR_PADDING;
+						final float trackHeight = track[3] - 2 * px(SCROLLBAR_PADDING);
 						final float thumbHeight = thumb[3];
 						final float maxScroll = contentSize.y() - contentArea.y();
 						final float availableTrack = trackHeight - thumbHeight;
@@ -412,7 +412,7 @@ public class ScrollView extends SingleContainer {
 					final float[] track = getHorizontalTrackRect();
 					final float[] thumb = getHorizontalThumbRect();
 					if (thumb != null && contentSize.x() > contentArea.x()) {
-						final float trackWidth = track[2] - 2 * SCROLLBAR_PADDING;
+						final float trackWidth = track[2] - 2 * px(SCROLLBAR_PADDING);
 						final float thumbWidth = thumb[2];
 						final float maxScroll = contentSize.x() - contentArea.x();
 						final float availableTrack = trackWidth - thumbWidth;
@@ -468,10 +468,10 @@ public class ScrollView extends SingleContainer {
 						final Vector2f contentSize = getContentSize();
 						final Vector2f contentArea = getContentAreaSize();
 						final float maxScroll = contentSize.x() - contentArea.x();
-						final float trackWidth = track[2] - 2 * SCROLLBAR_PADDING;
+						final float trackWidth = track[2] - 2 * px(SCROLLBAR_PADDING);
 						final float thumbWidth = thumb[2];
 						// Calculate where we clicked relative to the track
-						final float clickPosInTrack = localX - track[0] - SCROLLBAR_PADDING - thumbWidth / 2;
+						final float clickPosInTrack = localX - track[0] - px(SCROLLBAR_PADDING) - thumbWidth / 2;
 						final float availableTrack = trackWidth - thumbWidth;
 						if (availableTrack > 0) {
 							final float clickRatio = FMath.avg(0, clickPosInTrack / availableTrack, 1);
@@ -517,13 +517,13 @@ public class ScrollView extends SingleContainer {
 						final Vector2f contentSize = getContentSize();
 						final Vector2f contentArea = getContentAreaSize();
 						final float maxScroll = contentSize.y() - contentArea.y();
-						final float trackHeight = track[3] - 2 * SCROLLBAR_PADDING;
+						final float trackHeight = track[3] - 2 * px(SCROLLBAR_PADDING);
 						final float thumbHeight = thumb[3];
 						// In OpenGL: high Y = top of screen
 						// thumb is positioned with (1 - scrollRatio) so thumb at top = scrollOffset 0
 						// We want: click at top (high localY) -> scrollOffset 0 (show top of content)
 						//          click at bottom (low localY) -> scrollOffset max (show bottom of content)
-						final float trackBottom = track[1] + SCROLLBAR_PADDING;
+						final float trackBottom = track[1] + px(SCROLLBAR_PADDING);
 						final float clickPosFromBottom = localY - trackBottom - thumbHeight / 2;
 						final float availableTrack = trackHeight - thumbHeight;
 						if (availableTrack > 0) {
@@ -549,7 +549,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
-							.withX(FMath.avg(0, this.scrollOffset.x() + this.pixelScrolling, maxScroll));
+							.withX(FMath.avg(0, this.scrollOffset.x() + px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -560,7 +560,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.y() - contentArea.y();
 					this.scrollOffset = this.scrollOffset
-							.withY(FMath.avg(0, this.scrollOffset.y() + this.pixelScrolling, maxScroll));
+							.withY(FMath.avg(0, this.scrollOffset.y() + px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -574,7 +574,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
-							.withX(FMath.avg(0, this.scrollOffset.x() - this.pixelScrolling, maxScroll));
+							.withX(FMath.avg(0, this.scrollOffset.x() - px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -585,7 +585,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.y() - contentArea.y();
 					this.scrollOffset = this.scrollOffset
-							.withY(FMath.avg(0, this.scrollOffset.y() - this.pixelScrolling, maxScroll));
+							.withY(FMath.avg(0, this.scrollOffset.y() - px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -599,7 +599,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
-							.withX(FMath.avg(0, this.scrollOffset.x() - this.pixelScrolling, maxScroll));
+							.withX(FMath.avg(0, this.scrollOffset.x() - px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -612,7 +612,7 @@ public class ScrollView extends SingleContainer {
 					final Vector2f contentArea = getContentAreaSize();
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
-							.withX(FMath.avg(0, this.scrollOffset.x() + this.pixelScrolling, maxScroll));
+							.withX(FMath.avg(0, this.scrollOffset.x() + px(this.pixelScrolling), maxScroll));
 					onChangeSize();
 					markToRedraw();
 					return true;
@@ -709,7 +709,7 @@ public class ScrollView extends SingleContainer {
 				this.compositing.setColor(thumbColor);
 				this.compositing.setPos(new Vector2f(thumb[0], thumb[1]));
 				this.compositing.rectangleRadius(new Vector2f(thumb[0] + thumb[2], thumb[1] + thumb[3]),
-						(SCROLLBAR_WIDTH - 2 * SCROLLBAR_PADDING) / 2);
+						(px(SCROLLBAR_WIDTH) - 2 * px(SCROLLBAR_PADDING)) / 2);
 			}
 		}
 
@@ -729,7 +729,7 @@ public class ScrollView extends SingleContainer {
 				this.compositing.setColor(thumbColor);
 				this.compositing.setPos(new Vector2f(thumb[0], thumb[1]));
 				this.compositing.rectangleRadius(new Vector2f(thumb[0] + thumb[2], thumb[1] + thumb[3]),
-						(SCROLLBAR_WIDTH - 2 * SCROLLBAR_PADDING) / 2);
+						(px(SCROLLBAR_WIDTH) - 2 * px(SCROLLBAR_PADDING)) / 2);
 			}
 		}
 
@@ -749,7 +749,7 @@ public class ScrollView extends SingleContainer {
 			// Clip origin starts at ScrollView origin, adjusted for horizontal scrollbar
 			float clipOriginY = this.origin.y();
 			if (needsHorizontalScrollbar() && this.propertyShowHorizontal) {
-				clipOriginY += SCROLLBAR_WIDTH;
+				clipOriginY += px(SCROLLBAR_WIDTH);
 			}
 			final Vector2f clipOrigin = new Vector2f(this.origin.x(), clipOriginY);
 			final Vector2f clipSize = contentArea;
@@ -808,7 +808,7 @@ public class ScrollView extends SingleContainer {
 		final float right = left + area.x();
 		float bottom = this.origin.y();
 		if (needsHorizontalScrollbar() && this.propertyShowHorizontal) {
-			bottom += SCROLLBAR_WIDTH;
+			bottom += px(SCROLLBAR_WIDTH);
 		}
 		final float top = bottom + area.y();
 		final Vector2f pos = widget.getOrigin();
