@@ -52,7 +52,8 @@ final class ShowcaseListsPage extends ShowcasePage {
 		tree.onSelect(node -> treeStatus.setText(tr("showcase.lists.selected", node.getLabel())))
 				.onActivate(node -> info(tr("showcase.lists.activated"), node.getLabel()));
 		tree.minSize(280, 240);
-		final Widget treeSection = section(tr("showcase.lists.tree"), tree, treeStatus);
+		// the tree and the list share the width of the page
+		final Widget treeSection = section(tr("showcase.lists.tree"), tree, treeStatus).grow();
 
 		final List<String> items = new ArrayList<>();
 		for (int iii = 1; iii <= 40; iii++) {
@@ -63,7 +64,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 				index -> listStatus.setText(tr("showcase.lists.selected", items.get(index))),
 				index -> info(tr("showcase.lists.activated"), items.get(index)));
 		list.minSize(280, 240);
-		sections.add(row(treeSection, section(tr("showcase.lists.list"), list, listStatus)));
+		sections.add(row(treeSection, section(tr("showcase.lists.list"), list, listStatus).grow()));
 	}
 
 	private static void picked(final Label status, final String path) {
