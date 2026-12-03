@@ -186,7 +186,7 @@ public class CheckBox extends Container {
 	 * @return this checkbox for chaining
 	 */
 	public CheckBox onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		this.signalValue.connect(callback::accept);
+		keepConnection(this.signalValue.connect(callback::accept));
 		return this;
 	}
 
@@ -196,7 +196,7 @@ public class CheckBox extends Container {
 	 * @return this checkbox for chaining
 	 */
 	public CheckBox onClick(final Runnable callback) {
-		this.signalClick.connect(callback);
+		keepConnection(this.signalClick.connect(callback));
 		return this;
 	}
 }

@@ -380,7 +380,7 @@ public class ImageDisplay extends Widget {
 	 * @return this image for chaining
 	 */
 	public ImageDisplay onPressed(final Runnable callback) {
-		this.signalPressed.connect(callback);
+		keepConnection(this.signalPressed.connect(callback));
 		return this;
 	}
 }

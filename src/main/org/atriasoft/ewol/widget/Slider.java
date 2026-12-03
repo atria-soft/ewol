@@ -718,7 +718,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider onValueChange(final java.util.function.Consumer<Float> callback) {
-		this.signalValue.connect(callback::accept);
+		keepConnection(this.signalValue.connect(callback::accept));
 		return this;
 	}
 

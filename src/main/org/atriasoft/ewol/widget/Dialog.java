@@ -8,7 +8,6 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
@@ -126,8 +125,6 @@ public class Dialog extends PopUp {
 	private Button defaultButton = null;
 	/** What Escape does instead of closing, null to close. */
 	private Runnable cancelAction = null;
-	/** What the callbacks given to the fluent API are connected through. */
-	private final List<Connection> fluentConnections = new ArrayList<>();
 	/** The dialog is closing (or closed): {@link #handleClose()} does nothing more. */
 	private boolean closing = false;
 
@@ -787,7 +784,7 @@ public class Dialog extends PopUp {
 	 */
 	public Dialog onClose(final Runnable callback) {
 		// the signal holds its callbacks weakly: the dialog keeps the connection
-		this.fluentConnections.add(this.signalClose.connect(callback));
+		keepConnection(this.signalClose.connect(callback));
 		return this;
 	}
 }

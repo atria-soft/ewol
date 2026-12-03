@@ -182,12 +182,12 @@ public class RadioButton extends Container {
 	}
 
 	public RadioButton onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		this.signalValue.connect(callback::accept);
+		keepConnection(this.signalValue.connect(callback::accept));
 		return this;
 	}
 
 	public RadioButton onClick(final Runnable callback) {
-		this.signalClick.connect(callback);
+		keepConnection(this.signalClick.connect(callback));
 		return this;
 	}
 }

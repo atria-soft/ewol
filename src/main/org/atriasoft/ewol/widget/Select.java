@@ -599,7 +599,7 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select onSelectionChanged(final java.util.function.Consumer<Integer> callback) {
-		this.signalSelectionChanged.connectAuto(this, (final Select self, final Integer index) -> callback.accept(index));
+		keepConnection(this.signalSelectionChanged.connect(callback::accept));
 		return this;
 	}
 
@@ -609,10 +609,10 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select onSelectionChanged(final java.util.function.BiConsumer<Integer, String> callback) {
-		this.signalSelectionChanged.connectAuto(this, (final Select self, final Integer index) -> {
-			final String value = (index >= 0 && index < self.items.size()) ? self.items.get(index) : null;
+		keepConnection(this.signalSelectionChanged.connect((final Integer index) -> {
+			final String value = (index >= 0 && index < this.items.size()) ? this.items.get(index) : null;
 			callback.accept(index, value);
-		});
+		}));
 		return this;
 	}
 }

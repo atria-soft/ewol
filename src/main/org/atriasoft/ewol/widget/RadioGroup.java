@@ -256,7 +256,7 @@ public class RadioGroup extends Sizer {
 	}
 
 	public RadioGroup onSelectionChanged(final Consumer<Integer> callback) {
-		this.signalSelectionChanged.connect(callback::accept);
+		keepConnection(this.signalSelectionChanged.connect(callback::accept));
 		return this;
 	}
 }

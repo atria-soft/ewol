@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -76,6 +77,8 @@ public class Widget extends EwolObject {
 	private final List<EventShortCut> localShortcut = new ArrayList<>();
 	/** The resources this widget created or kept (color files...), released when it is collected; built at the first one. */
 	private OwnedResources ownedResources = null;
+	/** The connections of the listeners given to this widget ({@link #keepConnection}); built at the first one. */
+	private List<Connection> keptConnections = null;
 	/** The name of the theme style chosen for this widget, null for the one of its class. */
 	private String propertyStyle = null;
 	/** The style of the theme this widget takes, resolved for {@link #cachedStyleGeneration}. */
@@ -151,6 +154,39 @@ public class Widget extends EwolObject {
 	protected final void releaseOwned(final Resource resource) {
 		if (this.ownedResources != null) {
 			this.ownedResources.releaseOwned(resource);
+		}
+	}
+
+	/**
+	 * Keep a connection as long as this widget lives. A signal holds the connection of a listener only
+	 * weakly: a listener whose connection nobody keeps stops at the next garbage collection. Every fluent
+	 * {@code onX(...)} of a widget keeps the connection of its listener here, on the widget whose signal it
+	 * listens to: the listener then lives as long as the widget, and goes with it (a listener that captures
+	 * the widget makes a cycle inside the widget only, which the garbage collector takes). The connections
+	 * are closed when the widget is destroyed: a destroyed widget holds no listener.
+	 * @param connection The connection returned by {@code connect(...)} (null accepted).
+	 * @return {@code connection}.
+	 */
+	protected final Connection keepConnection(final Connection connection) {
+		if (connection == null) {
+			return null;
+		}
+		if (this.keptConnections == null) {
+			this.keptConnections = new ArrayList<>();
+		}
+		this.keptConnections.add(connection);
+		return connection;
+	}
+
+	/** Close the connections kept by {@link #keepConnection(Connection)}: the listeners stop. */
+	private void closeKeptConnections() {
+		if (this.keptConnections == null) {
+			return;
+		}
+		final List<Connection> connections = this.keptConnections;
+		this.keptConnections = null;
+		for (final Connection connection : connections) {
+			connection.close();
 		}
 	}
 
@@ -983,6 +1019,8 @@ public class Widget extends EwolObject {
 	protected void autoDestroy() {
 		super.autoDestroy();
 		tooltipTreeChanged();
+		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
+		closeKeptConnections();
 	}
 
 	@Override

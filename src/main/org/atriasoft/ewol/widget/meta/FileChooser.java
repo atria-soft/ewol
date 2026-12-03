@@ -140,8 +140,6 @@ public class FileChooser extends Dialog {
 	private Path folder = null;
 	private boolean loaded = false;
 	private final NavigationHistory history = new NavigationHistory();
-	/** What the callbacks given to the fluent API are connected through. */
-	private final List<Object> callbacks = new ArrayList<>();
 
 	// ========================================================================
 	// Widgets
@@ -465,7 +463,7 @@ public class FileChooser extends Dialog {
 	 */
 	public FileChooser onValidate(final Consumer<Path> callback) {
 		if (callback != null) {
-			this.callbacks.add(this.signalValidatePaths.connect(paths -> paths.forEach(callback)));
+			keepConnection(this.signalValidatePaths.connect(paths -> paths.forEach(callback)));
 		}
 		return this;
 	}
@@ -476,7 +474,7 @@ public class FileChooser extends Dialog {
 	 */
 	public FileChooser onValidateAll(final Consumer<List<Path>> callback) {
 		if (callback != null) {
-			this.callbacks.add(this.signalValidatePaths.connect(callback));
+			keepConnection(this.signalValidatePaths.connect(callback));
 		}
 		return this;
 	}
@@ -487,7 +485,7 @@ public class FileChooser extends Dialog {
 	 */
 	public FileChooser onCancel(final Runnable callback) {
 		if (callback != null) {
-			this.callbacks.add(this.signalCancel.connect(callback));
+			keepConnection(this.signalCancel.connect(callback));
 		}
 		return this;
 	}

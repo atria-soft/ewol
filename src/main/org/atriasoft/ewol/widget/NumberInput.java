@@ -1040,7 +1040,7 @@ public class NumberInput extends Sizer {
 	 * @return this spin for chaining
 	 */
 	public NumberInput onValueChange(final Consumer<Long> callback) {
-		this.signalValue.connect(callback::accept);
+		keepConnection(this.signalValue.connect(callback::accept));
 		return this;
 	}
 
@@ -1050,7 +1050,7 @@ public class NumberInput extends Sizer {
 	 * @return this spin for chaining
 	 */
 	public NumberInput onDoubleValueChange(final Consumer<Double> callback) {
-		this.signalValueDouble.connect(callback::accept);
+		keepConnection(this.signalValueDouble.connect(callback::accept));
 		return this;
 	}
 }

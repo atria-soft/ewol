@@ -274,7 +274,7 @@ public class Tick extends Box {
 	 * @return this tick for chaining
 	 */
 	public Tick onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		this.signalValue.connect(callback::accept);
+		keepConnection(this.signalValue.connect(callback::accept));
 		return this;
 	}
 	
@@ -284,7 +284,7 @@ public class Tick extends Box {
 	 * @return this tick for chaining
 	 */
 	public Tick onClick(final Runnable callback) {
-		this.signalClick.connect(callback);
+		keepConnection(this.signalClick.connect(callback));
 		return this;
 	}
 }

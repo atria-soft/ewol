@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
@@ -80,9 +79,6 @@ public class MenuItem extends Widget {
 	private final CompositingText badgeTextDraw = new CompositingText();
 	private CompositingSVG iconDraw = null;
 
-	// Stored connections
-	private final List<Connection> fluentConnections = new ArrayList<>();
-
 	public MenuItem() {
 		setMouseLimit(1);
 	}
@@ -157,7 +153,7 @@ public class MenuItem extends Widget {
 	 * @return this item for chaining
 	 */
 	public MenuItem onSelect(final Runnable action) {
-		this.fluentConnections.add(this.signalClick.connect(action));
+		keepConnection(this.signalClick.connect(action));
 		return this;
 	}
 

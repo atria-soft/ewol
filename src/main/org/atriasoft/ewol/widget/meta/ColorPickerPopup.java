@@ -659,12 +659,12 @@ public class ColorPickerPopup extends Dialog {
 	}
 
 	public ColorPickerPopup onColorChanged(final java.util.function.Consumer<Color> callback) {
-		this.signalColorChanged.connect(callback);
+		keepConnection(this.signalColorChanged.connect(callback));
 		return this;
 	}
 
 	public ColorPickerPopup onValidate(final java.util.function.Consumer<Color> callback) {
-		this.signalValidate.connect(callback);
+		keepConnection(this.signalValidate.connect(callback));
 		return this;
 	}
 
@@ -676,7 +676,7 @@ public class ColorPickerPopup extends Dialog {
 	 */
 	@Override
 	public ColorPickerPopup onCancel(final Runnable callback) {
-		this.signalCancel.connect(callback);
+		keepConnection(this.signalCancel.connect(callback));
 		return this;
 	}
 }

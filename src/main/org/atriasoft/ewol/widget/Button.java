@@ -7,8 +7,6 @@ import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Uri;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
@@ -67,9 +65,6 @@ public class Button extends Box {
 
 	/** Periodic call handle to remove it when needed */
 	protected Connection periodicConnectionHandle = new Connection();
-
-	/** Stored connections from fluent API to prevent GC */
-	private final List<Connection> fluentConnections = new ArrayList<>();
 
 	/** Kept for the "config" attribute of older layouts: the look of a button comes from the theme now. */
 	private Uri propertyConfig = null;
@@ -436,7 +431,7 @@ public class Button extends Box {
 		if (callback == null) {
 			return this;
 		}
-		this.fluentConnections.add(this.signalClick.connect(callback));
+		keepConnection(this.signalClick.connect(callback));
 		return this;
 	}
 
@@ -446,7 +441,7 @@ public class Button extends Box {
 	 * @return this button for chaining
 	 */
 	public Button onDown(final Runnable callback) {
-		this.fluentConnections.add(this.signalDown.connect(callback));
+		keepConnection(this.signalDown.connect(callback));
 		return this;
 	}
 
@@ -456,7 +451,7 @@ public class Button extends Box {
 	 * @return this button for chaining
 	 */
 	public Button onUp(final Runnable callback) {
-		this.fluentConnections.add(this.signalUp.connect(callback));
+		keepConnection(this.signalUp.connect(callback));
 		return this;
 	}
 }

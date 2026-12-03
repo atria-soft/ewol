@@ -5,14 +5,11 @@
  */
 package org.atriasoft.ewol.widget;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.theme.Unset;
@@ -74,8 +71,6 @@ public class Icon extends Widget {
 	
 	public final SignalEmpty signalPressed = new SignalEmpty();
 
-	/** Stored connections from fluent API to prevent GC */
-	private final List<Connection> fluentConnections = new ArrayList<>();
 	
 	/**
 	 * Default constructor.
@@ -404,7 +399,7 @@ public class Icon extends Widget {
 	 * @return This icon for chaining
 	 */
 	public Icon onPressed(final Runnable callback) {
-		this.fluentConnections.add(this.signalPressed.connect(callback));
+		keepConnection(this.signalPressed.connect(callback));
 		return this;
 	}
 }

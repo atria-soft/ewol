@@ -871,7 +871,7 @@ public class Entry extends Box {
 	 * @return this entry for chaining
 	 */
 	public Entry onModify(final java.util.function.Consumer<String> callback) {
-		this.signalModify.connect(callback::accept);
+		keepConnection(this.signalModify.connect(callback::accept));
 		return this;
 	}
 
@@ -916,7 +916,7 @@ public class Entry extends Box {
 	 * @return this entry for chaining
 	 */
 	public Entry onEnter(final java.util.function.Consumer<String> callback) {
-		this.signalEnter.connect(callback::accept);
+		keepConnection(this.signalEnter.connect(callback::accept));
 		return this;
 	}
 }

@@ -397,7 +397,7 @@ public class Label extends Widget {
 	 * @return this label for chaining
 	 */
 	public Label onPressed(final Runnable callback) {
-		this.signalPressed.connect(callback);
+		keepConnection(this.signalPressed.connect(callback));
 		return this;
 	}
 }

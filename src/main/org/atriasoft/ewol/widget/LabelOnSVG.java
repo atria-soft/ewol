@@ -258,7 +258,7 @@ public class LabelOnSVG extends Widget {
 	 * @return this label for chaining
 	 */
 	public LabelOnSVG onPressed(final Runnable callback) {
-		this.signalPressed.connect(callback);
+		keepConnection(this.signalPressed.connect(callback));
 		return this;
 	}
 }

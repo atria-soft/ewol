@@ -12,7 +12,6 @@ import java.util.function.Consumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
@@ -113,11 +112,6 @@ public class TreeView extends WidgetScrolled {
 	// ========================
 	private int hoveredGuideDepth = -1;
 	private int hoveredGuideParentRowIndex = -1;
-
-	// ========================
-	// Fluent API connection storage
-	// ========================
-	private final List<Connection> fluentConnections = new ArrayList<>();
 
 	public TreeView() {
 		this.compositingDrawing = new CompositingGC();
@@ -1339,28 +1333,28 @@ public class TreeView extends WidgetScrolled {
 	}
 
 	public TreeView onSelect(final Consumer<TreeNode<?>> callback) {
-		this.fluentConnections.add(this.signalSelect.connect(callback));
+		keepConnection(this.signalSelect.connect(callback));
 		return this;
 	}
 
 	public TreeView onActivate(final Consumer<TreeNode<?>> callback) {
-		this.fluentConnections.add(this.signalActivate.connect(callback));
+		keepConnection(this.signalActivate.connect(callback));
 		return this;
 	}
 
 	public TreeView onExpand(final Consumer<TreeNode<?>> callback) {
-		this.fluentConnections.add(this.signalExpand.connect(callback));
+		keepConnection(this.signalExpand.connect(callback));
 		return this;
 	}
 
 	public TreeView onCollapse(final Consumer<TreeNode<?>> callback) {
-		this.fluentConnections.add(this.signalCollapse.connect(callback));
+		keepConnection(this.signalCollapse.connect(callback));
 		return this;
 	}
 
 	@SuppressWarnings("rawtypes")
 	public TreeView onColumnAction(final Consumer<TreeColumnAction> callback) {
-		this.fluentConnections.add(this.signalColumnAction.connect(callback));
+		keepConnection(this.signalColumnAction.connect(callback));
 		return this;
 	}
 }

@@ -669,7 +669,7 @@ public class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane onSplitChange(final java.util.function.Consumer<Float> callback) {
-		this.signalSplitChanged.connect(callback::accept);
+		keepConnection(this.signalSplitChanged.connect(callback::accept));
 		return this;
 	}
 

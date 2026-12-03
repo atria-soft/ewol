@@ -211,7 +211,7 @@ public class ColorPicker extends Box {
 	 * @return this picker for chaining
 	 */
 	public ColorPicker onColorChanged(final java.util.function.Consumer<Color> callback) {
-		this.signalColorChanged.connect(callback);
+		keepConnection(this.signalColorChanged.connect(callback));
 		return this;
 	}
 }

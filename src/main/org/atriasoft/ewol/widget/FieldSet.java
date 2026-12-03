@@ -428,7 +428,7 @@ public class FieldSet extends Box {
 	 * @return this FieldSet for chaining
 	 */
 	public FieldSet onActivate(final Runnable callback) {
-		this.signalActivate.connect(callback);
+		keepConnection(this.signalActivate.connect(callback));
 		return this;
 	}
 
@@ -438,7 +438,7 @@ public class FieldSet extends Box {
 	 * @return this FieldSet for chaining
 	 */
 	public FieldSet onDeactivate(final Runnable callback) {
-		this.signalDeactivate.connect(callback);
+		keepConnection(this.signalDeactivate.connect(callback));
 		return this;
 	}
 }
