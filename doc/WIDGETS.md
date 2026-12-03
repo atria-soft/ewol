@@ -17,7 +17,7 @@ One model, the same in every container. A parent hands each child a **slot**; th
 | Property | Setter | Fluent | Description |
 |----------|--------|--------|-------------|
 | grow | `setGrow(float)` | `.grow()` / `.grow(weight)` | Takes a share of the free space **along the parent's axis**, by weight. 0 by default for every widget, `Button` included: a button is at its natural size. `Spacer.flex()` is `grow(1)` |
-| stretch | `setStretch(boolean)` | `.stretch()` / `.stretch(b)` | Fills the slot **across** the axis. Off for controls (`Button`, `Label`, `TextField`, `NumberField`, `RadioGroup`...); on for layouts (`LinearLayout`, `Row`, `Column`, `MenuBar`, `Stack`, `Grid`, `SplitPane`, `Switcher`, `Section`, `ScrollView`) and for lists and trees |
+| stretch | `setStretch(boolean)` | `.stretch()` / `.stretch(b)` | Fills the slot **across** the axis. Off for controls (`Button`, `Label`, `TextField`, `NumberField`, `RadioGroup`...); on for layouts (`LinearLayout`, `Row`, `Column`, `MenuBar`, `Stack`, `Grid`, `SplitPane`, `Section`, `ScrollView`) and for lists and trees |
 | align | `setAlign(Alignment)` | `.align(a)` | Where it sits in its slot when the slot is larger than the widget |
 
 - **A container's own `align`** places its group of children when nothing grows, and is the default `align` of its
@@ -26,6 +26,11 @@ One model, the same in every container. A parent hands each child a **slot**; th
   `Dialog` and `Popup` CENTER.
 - **Containers without an axis** (the content of a `Window`, a `Box`, a `Stack`, a `Grid` cell, the content of a
   `ScrollView` or `Dialog`): `grow` and `stretch` both mean "fill the slot".
+- **Split panes**: each of the two panes is a slot; its child fills it when it grows or stretches, else it keeps its
+  natural size and sits in the pane by the `align` of the split pane (CENTER by default), within its least and largest
+  sizes and its percent of the pane.
+- **`Switcher`** (two pages, one shown) is not finished: it does not lay its pages out, has no least size and answers
+  every click itself. It follows none of this; use a `Stack` or a `Box` and `visible(...)` instead.
 - **Container properties**: `gap` and `padding` (floats, logical pixels) and `align`.
 - **Lists, trees, scroll views and split panes grow and stretch by default**: they share out the room they have, never 0x0.
 - **Nothing propagates up.** A container grows only when it is told to: a `Column` of growing children is not
