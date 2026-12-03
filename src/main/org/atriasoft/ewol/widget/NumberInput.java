@@ -895,6 +895,29 @@ public class NumberInput extends Sizer {
 	}
 
 	/**
+	 * The focus goes to the entry where the number is typed (the input itself takes no key): a dialog may open with
+	 * the keys on it.
+	 */
+	@Override
+	public void keepFocus() {
+		if (this.widgetEntry != null) {
+			this.widgetEntry.keepFocus();
+			return;
+		}
+		super.keepFocus();
+	}
+
+	/** The focus goes to the entry where the number is typed, on behalf of the keyboard (see {@link #keepFocus()}). */
+	@Override
+	public void keepFocusFromKeyboard() {
+		if (this.widgetEntry != null) {
+			this.widgetEntry.keepFocusFromKeyboard();
+			return;
+		}
+		super.keepFocusFromKeyboard();
+	}
+
+	/**
 	 * The frame of the whole input, in the input: from the frame of its first part to the one of
 	 * its last (their margins, the room of the ring, around it).
 	 * @return the start and the stop of the frame, null without a part

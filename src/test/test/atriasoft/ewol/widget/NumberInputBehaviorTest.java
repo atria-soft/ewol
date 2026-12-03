@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.theme.Style;
@@ -433,6 +434,18 @@ class NumberInputBehaviorTest {
 		assertFalse(input.holding());
 		assertTrue(input.up().getPropertyDisabled());
 		assertFalse(input.up().isPressed());
+	}
+
+	@Test
+	void theFocusGivenToTheInputGoesToItsEntry() {
+		final Probe input = new Probe();
+		input.keepFocus();
+		assertTrue(input.isEntryFocused(), "a dialog opens with the keys on the number");
+		assertEquals(input.entry(), Ewol.getContext().getWidgetManager().focusGet());
+		Ewol.getContext().getWidgetManager().focusClear();
+		input.keepFocusFromKeyboard();
+		assertTrue(input.isEntryFocused());
+		Ewol.getContext().getWidgetManager().focusClear();
 	}
 
 	@Test
