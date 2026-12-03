@@ -305,6 +305,10 @@ public class EwolContext extends GaleApplication {
 		}
 		final boolean repeate = (state == KeyStatus.downRepeat);
 		final boolean isDown = (state == KeyStatus.downRepeat) || (state == KeyStatus.down);
+		if (isDown) {
+			// a key closes the tooltip (and the key goes on)
+			this.windowsCurrent.getTooltipManager().dismiss();
+		}
 		if (this.windowsCurrent.onEventShortCut(special, value, type, isDown)) {
 			// Keep a shortcut ...
 			return;
@@ -387,6 +391,10 @@ public class EwolContext extends GaleApplication {
 				break;
 			case down:
 			case downRepeat:
+				// a press, or the wheel (pointers 4 and 5), closes the tooltip
+				if (this.windowsCurrent != null) {
+					this.windowsCurrent.getTooltipManager().dismiss();
+				}
 				this.input.state(type, pointerID, true, pos);
 				break;
 			case up:
@@ -395,6 +403,9 @@ public class EwolContext extends GaleApplication {
 			case leave:
 				// Window-level leave: release event grab for safety
 				this.input.unGrabEvents();
+				if (this.windowsCurrent != null) {
+					this.windowsCurrent.getTooltipManager().onPointerLeftWindow();
+				}
 				this.input.motion(type, pointerID, pos);
 				break;
 			case enter:

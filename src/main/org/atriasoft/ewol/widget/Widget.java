@@ -38,11 +38,13 @@ import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.resource.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,6 +86,8 @@ public class Widget extends EwolObject {
 	private long drawnThemeGeneration = -1;
 	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
 	protected boolean propertyDisabled = false;
+	/** The text of the tooltip, null for none: the only thing a widget keeps of it (the card is built when it is shown). */
+	private String propertyTooltip = null;
 	
 	protected Vector2f maxSize = Vector2f.MAX_VALUE;
 	protected Vector2f minSize = Vector2f.ZERO;
@@ -740,6 +744,126 @@ public class Widget extends EwolObject {
 		return background != null && background.a() > 0.0f;
 	}
 
+	// ========================================================================
+	// Tooltip
+	// ========================================================================
+
+	/**
+	 * The tooltip of the widget: a small card shown under the pointer when it rests on the widget (see
+	 * {@link TooltipManager}).
+	 * @return the text, null when the widget has none
+	 */
+	@JsonProperty("tooltip")
+	@JacksonXmlProperty(isAttribute = true, localName = "tooltip")
+	public String getPropertyTooltip() {
+		return this.propertyTooltip;
+	}
+
+	/**
+	 * Set the tooltip of the widget. The widget only keeps the text: the card is built when it is shown.
+	 * The text is plain (a '&lt;' is a '&lt;') and goes through the translation of the application.
+	 * @param text the text, null or empty to remove the tooltip
+	 */
+	public void setPropertyTooltip(final String text) {
+		final String value = text == null || text.isEmpty() ? null : text;
+		if (Objects.equals(this.propertyTooltip, value)) {
+			return;
+		}
+		final boolean hadOne = this.propertyTooltip != null;
+		this.propertyTooltip = value;
+		if (hadOne) {
+			// shown right now: it follows the new text, or goes
+			tooltipOwnerChanged(false);
+		}
+	}
+
+	/**
+	 * Fluent method to set the tooltip.
+	 * @param text the text, null or empty to remove it
+	 * @return this widget for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Widget> T tooltip(final String text) {
+		setPropertyTooltip(text);
+		return (T) this;
+	}
+
+	/**
+	 * The widget that gives the tooltip when the pointer is on this one: the nearest, from this widget up
+	 * (this one included), that has a tooltip.
+	 * @return the widget, null when none has a tooltip
+	 */
+	public Widget getTooltipOwner() {
+		Widget widget = this;
+		int depth = 0;
+		while (widget != null && depth++ < 256) {
+			if (widget.propertyTooltip != null) {
+				return widget;
+			}
+			widget = widget.getParentWidget();
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a tooltip may be shown for this widget: it is alive, shown and not disabled, nor is a widget
+	 * it is in.
+	 * @return true when it may
+	 */
+	public boolean canShowTooltip() {
+		if (this.destroy) {
+			return false;
+		}
+		Widget widget = this;
+		int depth = 0;
+		while (widget != null && depth++ < 256) {
+			if (widget.propertyHide || widget.propertyDisabled || widget.destroy) {
+				return false;
+			}
+			widget = widget.getParentWidget();
+		}
+		return true;
+	}
+
+	/**
+	 * @return the tooltip manager of the current window, null when there is none
+	 */
+	private TooltipManager getTooltipManager() {
+		final Windows windows = getWindows();
+		return windows == null ? null : windows.getTooltipManager();
+	}
+
+	/**
+	 * This widget changed what decides its tooltip (its text, hidden, disabled): one shown for it follows or goes.
+	 * @param removed true when the widget leaves the tree (destroyed, detached): the tooltip goes
+	 */
+	private void tooltipOwnerChanged(final boolean removed) {
+		final TooltipManager tooltips = getTooltipManager();
+		if (tooltips != null) {
+			if (removed) {
+				tooltips.onOwnerRemoved(this);
+			} else {
+				tooltips.onOwnerChanged(this);
+			}
+		}
+	}
+
+	@Override
+	protected void autoDestroy() {
+		super.autoDestroy();
+		if (this.propertyTooltip != null) {
+			tooltipOwnerChanged(true);
+		}
+	}
+
+	@Override
+	public void removeParent() {
+		super.removeParent();
+		if (this.propertyTooltip != null) {
+			tooltipOwnerChanged(true);
+		}
+	}
+
 	/**
 	 * Whether the widget itself is disabled.
 	 * @return the property
@@ -764,6 +888,9 @@ public class Widget extends EwolObject {
 			rmFocus();
 		}
 		markToRedrawTree();
+		if (this.propertyTooltip != null) {
+			tooltipOwnerChanged(false);
+		}
 	}
 
 	/**
@@ -945,6 +1072,10 @@ public class Widget extends EwolObject {
 				this.hasFocus = false;
 				onLostFocus();
 				notifyFocusChange(false);
+				final TooltipManager tooltips = getTooltipManager();
+				if (tooltips != null) {
+					tooltips.onFocusLost(this);
+				}
 			}
 			return true;
 		}
@@ -972,6 +1103,13 @@ public class Widget extends EwolObject {
 				this.hasFocus = true;
 				onGetFocus();
 				notifyFocusChange(true);
+				// a focus given on behalf of the keyboard shows the tooltip of the widget
+				if (getWidgetManager().isKeyboardFocusChange()) {
+					final TooltipManager tooltips = getTooltipManager();
+					if (tooltips != null) {
+						tooltips.onKeyboardFocus(this);
+					}
+				}
 			}
 			LOGGER.trace("set focus (stop) ret true");
 			return true;
@@ -1088,6 +1226,9 @@ public class Widget extends EwolObject {
 		this.propertyHide = value;
 		markToRedraw();
 		requestUpdateSize();
+		if (this.propertyTooltip != null) {
+			tooltipOwnerChanged(false);
+		}
 	}
 
 	public void setPropertyMaxSize(final Dimension2f value) {
@@ -1369,6 +1510,20 @@ public class Widget extends EwolObject {
 	 * @return false the event is not used
 	 */
 	public boolean systemEventInput(final InputSystem event) {
+		// the pointer moves over, or leaves, this widget (the target of the event, not a widget it bubbles up through)
+		if (event.dest() == this && event.event().inputId() == 0) {
+			if (event.event().status() == KeyStatus.move) {
+				final TooltipManager tooltips = getTooltipManager();
+				if (tooltips != null) {
+					tooltips.onHover(this, event.event().pos());
+				}
+			} else if (event.event().status() == KeyStatus.leave) {
+				final TooltipManager tooltips = getTooltipManager();
+				if (tooltips != null) {
+					tooltips.onPointerLeave();
+				}
+			}
+		}
 		if (this.parent != null) {
 			final Widget up = (Widget) this.parent.get();
 			if (up != null) {

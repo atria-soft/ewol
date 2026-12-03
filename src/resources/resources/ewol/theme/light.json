@@ -665,6 +665,28 @@
 			"shadow-offset": "@shadow-offset",
 		},
 
+		// A tooltip: a small card in the inverted colors of the palette (tooltip, onTooltip: light on dark in
+		// the light theme, dark on light in the dark one), the text wrapping at "max-width". Its margin holds a
+		// short shadow.
+		"Tooltip": {
+			"extends": "Box",
+			"background": "@tooltip",
+			"border-width": 0,
+			"border-radius": "@radius",
+			"padding": [6, 8],
+			"margin": [2, 4, 6, 4],
+			"text-color": "@onTooltip",
+			"max-width": 320,
+			"shadow-color": "@shadow",
+			"shadow-blur": 8,
+			"shadow-offset": 2,
+		},
+		"Tooltip.text": {
+			"extends": "Widget",
+			"text-color": "@onTooltip",
+			"font-size": 12,
+		},
+
 		// ---- Menus ----
 		// The bar takes the color of what it lies on (a header, the window); its items are text
 		// that a pill lights under the mouse, and while their menu is open. An application that

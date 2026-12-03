@@ -1,0 +1,481 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.meta.TooltipManager;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * The tooltips: the delay, the warm mode, what closes one, where the card goes, and that a widget holds
+ * nothing but a text until it is shown. The pointer and the clock go through the context, as in the
+ * application.
+ */
+class TooltipTest {
+	private static final Vector2f WINDOW = new Vector2f(800, 600);
+	private static final Vector2f FAR = new Vector2f(790, 5);
+	private static long clockNanos = System.nanoTime() + 2_000_000_000_000L;
+
+	private Windows windows;
+	private TooltipManager manager;
+	private Button first;
+	private Button second;
+	private Button plain;
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	@BeforeEach
+	void setUp() {
+		this.windows = new Windows() {
+		};
+		Ewol.getContext().setWindows(this.windows);
+		this.windows.setSize(WINDOW);
+		this.first = Button.create("First").tooltip("Tip of the first");
+		this.second = Button.create("Second").tooltip("Tip of the second");
+		this.plain = Button.create("Plain");
+		for (final Button button : new Button[] { this.first, this.second, this.plain }) {
+			compact(button);
+		}
+		this.windows.setSubWidget(Sizer.horizontal(this.first, this.second, this.plain).gap(40));
+		layOut();
+		this.manager = this.windows.getTooltipManager();
+		// the clicks of the previous test must not count with the next ones
+		Ewol.getContext().resetIOEvent();
+		point(FAR);
+		tick(0.0f);
+	}
+
+	/** A button of its own size: a small widget. */
+	private static void compact(final Button button) {
+		button.setPropertyExpand(Vector2b.FALSE);
+		button.setPropertyFill(Vector2b.FALSE);
+	}
+
+	/** Lay the window out and draw it once, as the context does (a box knows where it is inside after that). */
+	private void layOut() {
+		this.windows.onChangeSize();
+		this.windows.systemRegenerateDisplay();
+	}
+
+	private static void point(final Vector2f pos) {
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 0, pos, KeyStatus.move);
+	}
+
+	/** Make the periodic call of the objects run for that long. */
+	private static void tick(final float seconds) {
+		clockNanos += (long) (seconds * 1e9f);
+		Ewol.getContext().onPeriod(Clock.systemUTC(), clockNanos);
+	}
+
+	private static Vector2f center(final Widget widget) {
+		return widget.getOrigin().add(widget.getSize().multiply(0.5f));
+	}
+
+	private void hover(final Widget widget) {
+		point(center(widget));
+	}
+
+	/** Rest on a widget for the whole delay. */
+	private void rest(final Widget widget) {
+		hover(widget);
+		tick(0.35f);
+		tick(0.35f);
+	}
+
+	private static void press(final int id, final Vector2f pos) {
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, id, pos, KeyStatus.down);
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, id, pos, KeyStatus.up);
+	}
+
+	// ---- the API ----
+
+	@Test
+	void theTooltipIsAPropertyThatNullOrEmptyRemoves() {
+		final Button button = new Button();
+		assertNull(button.getPropertyTooltip());
+		assertSame(button, button.tooltip("Save"));
+		assertEquals("Save", button.getPropertyTooltip());
+		button.setPropertyTooltip("");
+		assertNull(button.getPropertyTooltip());
+		button.setPropertyTooltip("Again");
+		button.setPropertyTooltip(null);
+		assertNull(button.getPropertyTooltip());
+	}
+
+	@Test
+	void aWidgetHoldsOnlyATextBeforeItsTooltipIsShown() {
+		for (int iii = 0; iii < 200; iii++) {
+			new Button().tooltip("Tip " + iii);
+		}
+		assertNull(this.manager.getFrame(), "no card is built for them");
+		// even the delay builds nothing
+		hover(this.first);
+		tick(0.3f);
+		assertTrue(this.manager.isPending());
+		assertNull(this.manager.getFrame(), "nothing is built before the tooltip is shown");
+		assertFalse(this.windows.getPopoverManager().hasActivePopovers(), "and it is no popover");
+		tick(0.4f);
+		assertNotNull(this.manager.getFrame());
+	}
+
+	// ---- the delay ----
+
+	@Test
+	void itShowsAfterTheDelayOfRest() {
+		hover(this.first);
+		tick(0.5f);
+		assertFalse(this.manager.isShown(), "too early");
+		tick(0.2f);
+		assertTrue(this.manager.isShown());
+		assertSame(this.first, this.manager.getOwner());
+	}
+
+	@Test
+	void movingRestartsTheDelay() {
+		hover(this.first);
+		tick(0.5f);
+		point(center(this.first).add(10, 0));
+		tick(0.5f);
+		assertFalse(this.manager.isShown(), "the pointer moved: the delay starts again");
+		tick(0.2f);
+		assertTrue(this.manager.isShown());
+	}
+
+	@Test
+	void aTinyShakeIsStillRest() {
+		hover(this.first);
+		tick(0.4f);
+		point(center(this.first).add(1, 1));
+		tick(0.4f);
+		assertTrue(this.manager.isShown());
+	}
+
+	@Test
+	void aWidgetInsideOneWithATooltipGivesTheOneOfItsParent() {
+		final Button holder = Button.create("Holder");
+		final Label inside = Label.create("Inside");
+		holder.setSubWidget(inside);
+		holder.setPropertyTooltip("Of the holder");
+		assertSame(holder, inside.getTooltipOwner());
+		assertNull(this.plain.getTooltipOwner());
+	}
+
+	@Test
+	void aWidgetWithoutTooltipShowsNothing() {
+		rest(this.plain);
+		assertFalse(this.manager.isPending());
+		assertFalse(this.manager.isShown());
+	}
+
+	// ---- warm mode ----
+
+	@Test
+	void afterOneTheNextShowsAtOnce() {
+		rest(this.first);
+		assertSame(this.first, this.manager.getOwner());
+		hover(this.second);
+		assertTrue(this.manager.isShown(), "warm: no delay");
+		assertSame(this.second, this.manager.getOwner());
+	}
+
+	@Test
+	void theWarmModeSurvivesAShortGapAndEndsAfterwards() {
+		rest(this.first);
+		// the pointer goes to a widget without tooltip: the card goes, the warm mode runs
+		hover(this.plain);
+		assertFalse(this.manager.isShown());
+		assertTrue(this.manager.isWarm());
+		tick(0.3f);
+		hover(this.second);
+		assertTrue(this.manager.isShown(), "back in time: at once");
+
+		hover(this.plain);
+		tick(0.3f);
+		tick(0.3f);
+		assertFalse(this.manager.isWarm(), "ended after about 500 ms");
+		hover(this.first);
+		assertFalse(this.manager.isShown(), "cold again: the delay applies");
+		assertTrue(this.manager.isPending());
+	}
+
+	// ---- what closes it ----
+
+	@Test
+	void itGoesWhenThePointerLeaves() {
+		rest(this.first);
+		assertTrue(this.manager.isShown());
+		point(FAR);
+		assertFalse(this.manager.isShown());
+		assertNull(this.manager.getFrame());
+	}
+
+	@Test
+	void itGoesWhenThePointerLeavesWithoutAnyEventOnTheWidget() {
+		rest(this.first);
+		// the clock alone notices, when the move events no more reach the widget
+		Ewol.getContext().getMousePosition();
+		point(FAR);
+		tick(0.1f);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void aPressClosesItAndItStaysClosedUntilThePointerLeaves() {
+		final int[] clicks = new int[1];
+		this.first.onClick(() -> clicks[0]++);
+		rest(this.first);
+		press(1, center(this.first));
+		assertFalse(this.manager.isShown());
+		assertEquals(1, clicks[0], "the click went through");
+		hover(this.first);
+		tick(0.35f);
+		tick(0.35f);
+		assertFalse(this.manager.isShown(), "not again while the pointer stays on the widget");
+		assertFalse(this.manager.isPending());
+		point(FAR);
+		rest(this.first);
+		assertTrue(this.manager.isShown(), "back after the pointer left");
+	}
+
+	@Test
+	void aPressWhileTheDelayRunsCancelsIt() {
+		hover(this.first);
+		tick(0.4f);
+		press(1, center(this.first));
+		tick(0.5f);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void theWheelClosesIt() {
+		rest(this.first);
+		assertTrue(this.manager.isShown());
+		// gale sends a notch up as the pointer 5
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 5, center(this.first), KeyStatus.down);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void aKeyClosesIt() {
+		rest(this.first);
+		assertTrue(this.manager.isShown());
+		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, 'a', KeyStatus.down);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void theReleaseOfAKeyDoesNotCloseTheTooltipTheKeyOpened() {
+		// Tab: the key closes the old one, the focus moves, the new one shows, the key is released
+		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, 'a', KeyStatus.down);
+		this.first.keepFocusFromKeyboard();
+		assertTrue(this.manager.isShown());
+		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, 'a', KeyStatus.up);
+		assertTrue(this.manager.isShown());
+	}
+
+	@Test
+	void disablingTheWidgetClosesIt() {
+		rest(this.first);
+		this.first.setPropertyDisabled(true);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void hidingTheWidgetClosesIt() {
+		rest(this.first);
+		this.first.setPropertyHide(true);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void destroyingTheWidgetClosesIt() {
+		rest(this.first);
+		this.first.destroy();
+		assertFalse(this.manager.isShown());
+		assertNull(this.manager.getFrame());
+	}
+
+	@Test
+	void aDisabledWidgetShowsNone() {
+		this.first.setPropertyDisabled(true);
+		rest(this.first);
+		assertFalse(this.manager.isShown());
+		assertFalse(this.manager.isPending());
+	}
+
+	@Test
+	void removingTheTextClosesItAndChangingItFollows() {
+		rest(this.first);
+		this.first.setPropertyTooltip("Another text");
+		assertTrue(this.manager.isShown());
+		assertSame(this.first, this.manager.getOwner());
+		this.first.setPropertyTooltip(null);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void theWindowLeavingClosesIt() {
+		rest(this.first);
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 0, FAR, KeyStatus.leave);
+		assertFalse(this.manager.isShown());
+	}
+
+	// ---- the keyboard focus ----
+
+	@Test
+	void aFocusOfTheKeyboardShowsItAtOnceAndLosingItCloses() {
+		this.first.keepFocusFromKeyboard();
+		assertTrue(this.manager.isShown());
+		assertSame(this.first, this.manager.getOwner());
+		// the pointer is elsewhere: only the focus holds it
+		tick(1.0f);
+		assertTrue(this.manager.isShown());
+		this.plain.keepFocus();
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void aFocusGivenByCodeShowsNone() {
+		this.first.keepFocus();
+		assertFalse(this.manager.isShown());
+	}
+
+	// ---- placement ----
+
+	@Test
+	void theCardIsUnderASmallWidgetAndInsideTheWindow() {
+		rest(this.first);
+		final Vector2f origin = this.manager.getFrameOrigin();
+		final Vector2f size = this.manager.getFrameSize();
+		assertTrue(size.x() > 20 && size.y() > 10, "a card of the size of its text: " + size);
+		assertTrue(origin.y() + size.y() <= this.first.getOrigin().y() + 0.01f, "under the widget: " + origin + size + this.first.getOrigin());
+		assertTrue(origin.x() >= 0 && origin.x() + size.x() <= WINDOW.x());
+		assertTrue(origin.y() >= 0 && origin.y() + size.y() <= WINDOW.y());
+	}
+
+	@Test
+	void placementGoesUnderThePointerOrTheWidgetCenteredOnIt() {
+		final Vector2f frame = new Vector2f(100, 20);
+		final Vector2f origin = TooltipManager.placeFrame(new Vector2f(400, 300), new Vector2f(40, 30), frame, WINDOW, 4);
+		assertEquals(420 - 50, origin.x(), 0.6f);
+		assertEquals(300 - 4 - 20, origin.y(), 0.6f);
+	}
+
+	@Test
+	void placementFlipsAboveWhenThereIsNoRoomBelow() {
+		final Vector2f frame = new Vector2f(100, 20);
+		final Vector2f origin = TooltipManager.placeFrame(new Vector2f(400, 10), new Vector2f(40, 30), frame, WINDOW, 4);
+		assertEquals(10 + 30 + 4, origin.y(), 0.6f, "above the anchor");
+	}
+
+	@Test
+	void placementIsClampedInTheWindow() {
+		final Vector2f frame = new Vector2f(100, 20);
+		final Vector2f left = TooltipManager.placeFrame(new Vector2f(0, 300), new Vector2f(10, 30), frame, WINDOW, 4);
+		assertEquals(0, left.x(), 0.01f);
+		final Vector2f right = TooltipManager.placeFrame(new Vector2f(790, 300), new Vector2f(10, 30), frame, WINDOW, 4);
+		assertEquals(WINDOW.x() - 100, right.x(), 0.01f);
+		// no room above nor below: the one with more, kept inside
+		final Vector2f tall = TooltipManager.placeFrame(new Vector2f(400, 280), new Vector2f(10, 40),
+				new Vector2f(100, 590), WINDOW, 4);
+		assertTrue(tall.y() >= 0 && tall.y() + 590 <= WINDOW.y());
+	}
+
+	@Test
+	void theCardAtTheEdgeOfTheWindowStaysInside() {
+		final Button edge = Button.create("Edge").tooltip("A tooltip rather long to be wider than the button it is on");
+		compact(edge);
+		this.windows.setSubWidget(Sizer.horizontal(edge).gap(0));
+		layOut();
+		// the sizer centers it: put the pointer on its left end
+		rest(edge);
+		final Vector2f origin = this.manager.getFrameOrigin();
+		final Vector2f size = this.manager.getFrameSize();
+		assertTrue(origin.x() >= 0 && origin.x() + size.x() <= WINDOW.x() && origin.y() >= 0);
+	}
+
+	@Test
+	void aLongTextWrapsAtTheMaxWidth() {
+		final StringBuilder text = new StringBuilder();
+		for (int iii = 0; iii < 60; iii++) {
+			text.append("word").append(iii).append(' ');
+		}
+		this.first.setPropertyTooltip(text.toString());
+		rest(this.first);
+		final Vector2f size = this.manager.getFrameSize();
+		assertTrue(size.x() <= 322, "wraps at about 320: " + size);
+		assertTrue(size.y() > 40, "on several lines: " + size);
+	}
+
+	@Test
+	void theCardTakesTheInvertedColorsOfTheThemeInBoth() {
+		for (final Theme theme : new Theme[] { Theme.builtin(Theme.LIGHT), Theme.builtin(Theme.DARK) }) {
+			ThemeManager.set(theme);
+			try {
+				rest(this.first);
+				assertTrue(this.manager.isShown());
+				final Color background = this.manager.getFrame().getStyle().color("background", StyleState.NORMAL, Color.RED);
+				assertEquals(theme.color("tooltip"), background, theme.getName());
+				assertEquals(theme.color("onTooltip"), this.manager.getFrame().getStyle().color("text-color", StyleState.NORMAL, Color.RED));
+				point(FAR);
+				tick(0.1f);
+			} finally {
+				ThemeManager.reset();
+			}
+		}
+	}
+
+	// ---- no obstacle ----
+
+	@Test
+	void theCardTakesNoEventAndAClickGoesToWhatIsUnderIt() {
+		// a small button with a tooltip over a big one
+		final Button top = Button.create("Top").tooltip("Over the big one");
+		final Button big = Button.create("Big");
+		big.setPropertyExpand(Vector2b.TRUE);
+		big.setPropertyFill(Vector2b.TRUE);
+		final int[] clicks = new int[1];
+		big.onClick(() -> clicks[0]++);
+		compact(top);
+		this.windows.setSubWidget(Sizer.vertical(top, big).gap(0));
+		layOut();
+		rest(top);
+		assertTrue(this.manager.isShown());
+		final Vector2f spot = this.manager.getFrameOrigin().add(this.manager.getFrameSize().multiply(0.5f));
+		assertTrue(spot.y() < top.getOrigin().y(), "the card is over the big button");
+		assertFalse(this.windows.getWidgetAtPos(spot) == null, "something is under the card");
+		point(spot);
+		press(1, spot);
+		assertEquals(1, clicks[0], "the click reached the widget under the card");
+		assertFalse(this.manager.isShown());
+	}
+}

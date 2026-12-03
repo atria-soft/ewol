@@ -24,6 +24,7 @@ import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.widget.debug.WidgetInspector;
 import org.atriasoft.ewol.widget.meta.PopoverManager;
+import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.gale.backend3d.OpenGL;
@@ -55,6 +56,9 @@ public class Windows extends Widget {
 	protected Widget subWidget;
 
 	protected PopoverManager popoverManager = new PopoverManager();
+
+	/** The tooltips: a layer above everything but the inspector. */
+	protected final TooltipManager tooltipManager = new TooltipManager(this);
 
 	protected NotificationManager notificationManager = null;
 
@@ -204,6 +208,7 @@ public class Windows extends Widget {
 			}
 		}
 		this.popoverManager.onWindowChangeSize(this.size);
+		this.tooltipManager.onWindowChangeSize(this.size);
 		if (this.notificationManager != null) {
 			this.notificationManager.onWindowChangeSize(this.size);
 		}
@@ -221,6 +226,7 @@ public class Windows extends Widget {
 			}
 		}
 		this.popoverManager.onRegenerateDisplay();
+		this.tooltipManager.onRegenerateDisplay();
 		if (this.notificationManager != null) {
 			this.notificationManager.onRegenerateDisplay();
 		}
@@ -417,6 +423,8 @@ public class Windows extends Widget {
 		if (this.notificationManager != null) {
 			this.notificationManager.onDraw(displayProp);
 		}
+		// then the tooltip, over the toasts
+		this.tooltipManager.onDraw(displayProp);
 		// fifth: display widget inspector overlay (above everything)
 		this.widgetInspector.onDraw(displayProp);
 	}
@@ -444,6 +452,14 @@ public class Windows extends Widget {
 	 */
 	public PopoverManager getPopoverManager() {
 		return this.popoverManager;
+	}
+
+	/**
+	 * Get the tooltip manager for this window.
+	 * @return the tooltip manager (never null)
+	 */
+	public TooltipManager getTooltipManager() {
+		return this.tooltipManager;
 	}
 
 	// ========================================================================
