@@ -236,12 +236,12 @@ public class ScrollView extends SingleContainer {
 				Math.min(childSize.y(), Math.max(least.y(), largest.y())));
 
 		// A filling content wider than the area while the vertical bar shows is fitted to the area, so the bar
-		// does not cover it (and the other way round)
+		// does not cover it (and the other way round), never under its least size: what does not fit scrolls
 		if (fill && needsVerticalScrollbar() && this.propertyShowVertical && childSize.x() > contentArea.x()) {
-			childSize = childSize.withX(contentArea.x());
+			childSize = childSize.withX(Math.max(least.x(), contentArea.x()));
 		}
 		if (fill && needsHorizontalScrollbar() && this.propertyShowHorizontal && childSize.y() > contentArea.y()) {
-			childSize = childSize.withY(contentArea.y());
+			childSize = childSize.withY(Math.max(least.y(), contentArea.y()));
 		}
 
 		// Clamp scroll offset

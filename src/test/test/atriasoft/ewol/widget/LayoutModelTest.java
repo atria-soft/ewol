@@ -162,6 +162,18 @@ class LayoutModelTest {
 	}
 
 	@Test
+	void aContentLargerThanTheScrollViewOnBothAxesKeepsItsLeastSize() {
+		final Spacer big = box(300, 400);
+		final Column content = Column.of(big);
+		final ScrollView scroll = new ScrollView();
+		scroll.setSubWidget(content);
+		layout(scroll, new Vector2f(200, 200));
+		// both bars show: the content is never fitted under its least size, what does not fit scrolls
+		assertEquals(400, content.getSize().y(), DELTA, "its whole height");
+		assertEquals(300, content.getSize().x(), DELTA, "its whole width");
+	}
+
+	@Test
 	void theContentOfAWindowFillsItWhenItIsALayoutElseItIsCentered() {
 		final Column column = Column.of(Label.create("a"));
 		final Window windows = new Window().content(column);
