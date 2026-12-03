@@ -89,6 +89,14 @@ class ColorPickerPopupTest {
 	}
 
 	@Test
+	void theOldColorOfThePreviewTellsThatAClickRestoresIt() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final java.lang.reflect.Field one = ColorPickerPopup.class.getDeclaredField("preview");
+		one.setAccessible(true);
+		assertEquals(ColorPickerPopup.TIP_OLD, ((org.atriasoft.ewol.widget.Widget) one.get(probe.popup)).getPropertyTooltip());
+	}
+
+	@Test
 	void aNewPopupHasAUsefulTitleAndNoColorMovedYet() {
 		final Probe probe = new Probe(ORIGINAL);
 		assertEquals("Choose a color", probe.popup.getPropertyLabelTitle());

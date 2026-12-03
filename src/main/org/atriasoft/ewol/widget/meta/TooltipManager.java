@@ -87,14 +87,17 @@ public class TooltipManager {
 		SHOWN
 	}
 
+	/** Nobody: a reference is immutable, this one is shared instead of one allocated per mouse move. */
+	private static final WeakReference<Widget> NONE = new WeakReference<>(null);
+
 	private final Windows windows;
 	private Vector2f windowSize = Vector2f.ZERO;
 
 	private Phase phase = Phase.IDLE;
 	/** The widget whose tooltip is waiting or shown. */
-	private WeakReference<Widget> owner = new WeakReference<>(null);
+	private WeakReference<Widget> owner = NONE;
 	/** A widget whose tooltip a press or a key closed: it does not come back until the pointer left it. */
-	private WeakReference<Widget> suppressed = new WeakReference<>(null);
+	private WeakReference<Widget> suppressed = NONE;
 	/** Shown for the keyboard focus: the pointer has nothing to do with it. */
 	private boolean fromFocus = false;
 	private float elapsed = 0.0f;
@@ -125,21 +128,34 @@ public class TooltipManager {
 	 */
 	public void onHover(final Widget target, final Vector2f position) {
 		final Widget widget = target == null ? null : target.getTooltipOwner();
-		if (widget == null || !widget.canShowTooltip()) {
+		if (widget == null) {
 			// a place without tooltip: the one waiting or shown (not for the focus) goes
-			this.suppressed = new WeakReference<>(null);
+			if (this.suppressed != NONE) {
+				this.suppressed = NONE;
+			}
 			if (this.phase != Phase.IDLE && !this.fromFocus) {
 				hide(true);
 			}
 			return;
 		}
-		if (widget == this.suppressed.get()) {
+		if (!widget.canShowTooltip()) {
+			if (this.phase != Phase.IDLE && !this.fromFocus) {
+				hide(true);
+			}
 			return;
 		}
-		this.suppressed = new WeakReference<>(null);
+		if (this.suppressed != NONE) {
+			if (widget == this.suppressed.get()) {
+				return;
+			}
+			this.suppressed = NONE;
+		}
 		if (this.phase != Phase.IDLE && widget == this.owner.get()) {
 			// the pointer takes over from the keyboard focus: the card goes when the pointer leaves
-			this.fromFocus = false;
+			if (this.fromFocus) {
+				this.fromFocus = false;
+				startTick();
+			}
 			if (this.phase == Phase.PENDING && hasMoved(position)) {
 				this.elapsed = 0.0f;
 				this.pointer = position;
@@ -170,7 +186,7 @@ public class TooltipManager {
 		final Vector2f position = Ewol.getContext().getMousePosition();
 		final Widget closed = this.suppressed.get();
 		if (closed != null && (position == null || !isPointerOn(closed, position))) {
-			this.suppressed = new WeakReference<>(null);
+			this.suppressed = NONE;
 		}
 		if (this.phase != Phase.IDLE && !this.fromFocus) {
 			step(0.0f, position);
@@ -187,6 +203,8 @@ public class TooltipManager {
 			return;
 		}
 		removeFrame();
+		// no clock for a focus: it is checked when the focus or the tree changes
+		stopTick();
 		this.owner = new WeakReference<>(tipOwner);
 		this.fromFocus = true;
 		this.elapsed = 0.0f;
@@ -219,7 +237,7 @@ public class TooltipManager {
 
 	/** The pointer left the window: nothing stays. */
 	public void onPointerLeftWindow() {
-		this.suppressed = new WeakReference<>(null);
+		this.suppressed = NONE;
 		if (this.phase != Phase.IDLE && !this.fromFocus) {
 			hide(false);
 		}
@@ -233,7 +251,7 @@ public class TooltipManager {
 		if (this.phase == Phase.IDLE || widget != this.owner.get()) {
 			return;
 		}
-		if (widget.getPropertyTooltip() == null || !widget.canShowTooltip()) {
+		if (!widget.hasTooltip() || !widget.canShowTooltip()) {
 			hide(false);
 		} else if (this.phase == Phase.SHOWN) {
 			// the same widget with another text: the card is made again
@@ -250,6 +268,28 @@ public class TooltipManager {
 		if (this.phase != Phase.IDLE && widget == this.owner.get()) {
 			hide(false);
 		}
+	}
+
+	/**
+	 * The tree changed (a widget hidden, disabled, destroyed or taken out of its parent): a waiting or shown
+	 * tooltip is checked again, so that one for the focus does not stay up over a part that is gone.
+	 */
+	public void onTreeChanged() {
+		if (this.phase == Phase.IDLE) {
+			return;
+		}
+		final Widget widget = this.owner.get();
+		if (widget == null || !widget.hasTooltip() || !widget.canShowTooltip()
+				|| this.fromFocus && !isFocused(widget)) {
+			hide(false);
+		}
+	}
+
+	/** Whether the widget with the keyboard focus is this one, or a widget in it. */
+	private static boolean isFocused(final Widget widget) {
+		final WidgetManager manager = Ewol.getContext().getWidgetManager();
+		final Widget focused = manager == null ? null : manager.focusGet();
+		return focused != null && focused.getTooltipOwner() == widget;
 	}
 
 	/**
@@ -353,15 +393,18 @@ public class TooltipManager {
 			return;
 		}
 		final Widget widget = this.owner.get();
-		if (widget == null || !widget.canShowTooltip() || widget.getPropertyTooltip() == null) {
+		if (widget == null || !widget.canShowTooltip() || !widget.hasTooltip()) {
 			hide(false);
 			return;
 		}
 		if (this.fromFocus) {
+			if (!isFocused(widget)) {
+				hide(false);
+			}
 			return;
 		}
 		if (pointerNow == null || !isPointerOn(widget, pointerNow)) {
-			this.suppressed = new WeakReference<>(null);
+			this.suppressed = NONE;
 			hide(true);
 			return;
 		}
@@ -383,10 +426,15 @@ public class TooltipManager {
 				|| Math.abs(position.y() - this.pointer.y()) > MOVE_TOLERANCE;
 	}
 
-	/** Whether what is under the pointer is the widget, or a widget in it, with no other tooltip in between. */
-	private boolean isPointerOn(final Widget widget, final Vector2f position) {
-		final Widget hit = this.windows.getWidgetAtPos(position);
-		return hit != null && hit.getTooltipOwner() == widget;
+	/**
+	 * Whether the pointer is inside the widget. A widget that something covers is not told here: a press
+	 * closes the tooltip, and the next move over what covers it replaces it.
+	 */
+	private static boolean isPointerOn(final Widget widget, final Vector2f position) {
+		final Vector2f origin = widget.getOrigin();
+		final Vector2f size = widget.getSize();
+		return position.x() >= origin.x() && position.y() >= origin.y() && position.x() <= origin.x() + size.x()
+				&& position.y() <= origin.y() + size.y();
 	}
 
 	// ========================================================================
@@ -395,54 +443,68 @@ public class TooltipManager {
 
 	private void show() {
 		final Widget widget = this.owner.get();
-		final String text = widget == null ? null : widget.getPropertyTooltip();
-		if (text == null || !widget.canShowTooltip()) {
+		if (widget == null || !widget.hasTooltip() || !widget.canShowTooltip()) {
 			hide(false);
 			return;
 		}
 		removeFrame();
-		this.frame = buildFrame(text);
+		this.frame = buildFrame(widget.getPropertyTooltipTitle(), widget.getPropertyTooltip());
 		layOut(widget);
 		this.phase = Phase.SHOWN;
 		this.warmRemaining = 0.0f;
 		this.elapsed = 0.0f;
-		startTick();
+		if (!this.fromFocus) {
+			startTick();
+		}
 		markGlobalRedraw();
-		LOGGER.debug("Tooltip shown: {}", text);
+		LOGGER.debug("Tooltip shown: {}", widget.getPropertyTooltip());
 	}
 
 	/**
-	 * Build the card of a text: a box of the style {@code Tooltip} with a label of the style
-	 * {@code Tooltip.text}. The text is plain, translated when the application has a translation of it, and
-	 * wrapped at the {@code max-width} of the style.
+	 * Build the card: a box of the style {@code Tooltip} with a label of the style {@code Tooltip.text}. The
+	 * texts are plain, translated when the application has a translation of them, wrapped at the
+	 * {@code max-width} of the style; the title, if any, is a bold line above the text.
 	 */
-	private static Box buildFrame(final String text) {
+	private static Box buildFrame(final String title, final String text) {
 		final Box box = new QuietBox();
 		box.setPropertyStyle(STYLE);
 		final float maxWidth = box.getStyle().number("max-width", StyleState.NORMAL, DEFAULT_MAX_WIDTH);
 		// the width of the text: the card's, less its border and padding (the margin holds the shadow, outside)
-		final float inside = box.getBorderInsideAggregation().toVector2f().x();
+		final float width = Math.max(16.0f, maxWidth - box.getBorderInsideAggregation().toVector2f().x());
 		final Label label = new QuietLabel();
 		label.setPropertyAutoTranslate(false);
 		label.setPropertyStyle(TEXT_STYLE);
-		label.setPropertyValue(wrap(ETranslate.get(text), Math.max(16.0f, maxWidth - inside)));
+		final StringBuilder markup = new StringBuilder();
+		if (title != null) {
+			markup.append(wrap(ETranslate.get(title), width, true));
+		}
+		if (text != null) {
+			if (title != null) {
+				markup.append("<br/>");
+			}
+			markup.append(wrap(ETranslate.get(text), width, false));
+		}
+		label.setPropertyValue(markup.toString());
 		box.setSubWidget(label);
 		return box;
 	}
 
 	/**
 	 * The markup of a plain text wrapped at a width: the lines are cut at the spaces (a label measures a text
-	 * in one line), an explicit line feed starts a new line.
-	 * @param text the plain text
+	 * in one line), a word wider than the width is cut where it stops fitting, a line feed ("\n", "\r\n" or
+	 * "\r") starts a new line.
+	 * @param raw the plain text
 	 * @param maxWidth the width of the widest line, in pixels
+	 * @param bold true to measure and write the lines in bold
 	 * @return the markup to give to a label of the style {@link #TEXT_STYLE}
 	 */
-	private static String wrap(final String text, final float maxWidth) {
+	static String wrap(final String raw, final float maxWidth, final boolean bold) {
+		final String text = raw.replace("\r\n", "\n").replace('\r', '\n');
 		final Label probe = new QuietLabel();
 		probe.setPropertyAutoTranslate(false);
 		probe.setPropertyStyle(TEXT_STYLE);
-		if (text.indexOf('\n') < 0 && widthOf(probe, text) <= maxWidth) {
-			return Label.escape(text);
+		if (text.indexOf('\n') < 0 && widthOf(probe, text, bold) <= maxWidth) {
+			return line(text, bold);
 		}
 		final StringBuilder out = new StringBuilder();
 		final String[] paragraphs = text.split("\n", -1);
@@ -450,23 +512,57 @@ public class TooltipManager {
 			if (iii > 0) {
 				out.append("<br/>");
 			}
-			String line = "";
+			String current = "";
 			for (final String word : paragraphs[iii].split(" +")) {
-				final String candidate = line.isEmpty() ? word : line + " " + word;
-				if (!line.isEmpty() && widthOf(probe, candidate) > maxWidth) {
-					out.append(Label.escape(line)).append("<br/>");
-					line = word;
-				} else {
-					line = candidate;
+				if (word.isEmpty()) {
+					continue;
+				}
+				final String candidate = current.isEmpty() ? word : current + " " + word;
+				if (widthOf(probe, candidate, bold) <= maxWidth) {
+					current = candidate;
+					continue;
+				}
+				if (!current.isEmpty()) {
+					out.append(line(current, bold)).append("<br/>");
+				}
+				// the word alone: cut where it stops fitting, as many times as needed
+				current = word;
+				while (current.codePointCount(0, current.length()) > 1 && widthOf(probe, current, bold) > maxWidth) {
+					final int cut = fittingPrefix(probe, current, maxWidth, bold);
+					out.append(line(current.substring(0, cut), bold)).append("<br/>");
+					current = current.substring(cut);
 				}
 			}
-			out.append(Label.escape(line));
+			out.append(line(current, bold));
 		}
 		return out.toString();
 	}
 
-	private static float widthOf(final Label probe, final String plain) {
-		probe.setPropertyValue(Label.escape(plain));
+	/** The length of the longest start of a word that fits the width, one character at least. */
+	private static int fittingPrefix(final Label probe, final String word, final float maxWidth, final boolean bold) {
+		final int first = word.offsetByCodePoints(0, 1);
+		int cut = first;
+		int next = first;
+		while (next < word.length()) {
+			next = word.offsetByCodePoints(next, 1);
+			if (widthOf(probe, word.substring(0, next), bold) > maxWidth) {
+				break;
+			}
+			cut = next;
+		}
+		return cut;
+	}
+
+	/** A plain line as markup. */
+	private static String line(final String plain, final boolean bold) {
+		if (plain.isEmpty()) {
+			return "";
+		}
+		return bold ? "<b>" + Label.escape(plain) + "</b>" : Label.escape(plain);
+	}
+
+	private static float widthOf(final Label probe, final String plain, final boolean bold) {
+		probe.setPropertyValue(line(plain, bold));
 		probe.calculateMinMaxSize();
 		return probe.getCalculateMinSize().x();
 	}

@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -120,6 +121,26 @@ class FileChooserTest {
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("level.mapFactory")), chosen);
 		connection.close();
+	}
+
+	private static Button buttonOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
+		final java.lang.reflect.Field one = FileChooser.class.getDeclaredField(field);
+		one.setAccessible(true);
+		return (Button) one.get(chooser);
+	}
+
+	@Test
+	void theIconOnlyButtonsOfTheToolBarHaveTheirTooltip() throws ReflectiveOperationException {
+		final FileChooser chooser = FileChooser.open();
+		assertEquals(FileChooser.TIP_BACK, buttonOf(chooser, "backButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_FORWARD, buttonOf(chooser, "forwardButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_UP, buttonOf(chooser, "upButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_NEW_FOLDER, buttonOf(chooser, "newFolderButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_HIDDEN, buttonOf(chooser, "hiddenButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_PREVIEW, buttonOf(chooser, "previewButton").getPropertyTooltip());
+		// the buttons with a word on them need none
+		assertEquals(null, buttonOf(chooser, "cancelButton").getPropertyTooltip());
+		assertEquals(null, buttonOf(chooser, "validateButton").getPropertyTooltip());
 	}
 
 	private static Entry entryOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {

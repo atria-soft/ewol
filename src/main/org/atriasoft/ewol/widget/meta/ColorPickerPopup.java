@@ -67,7 +67,7 @@ public class ColorPickerPopup extends Dialog {
 	/** The number of cells of the palette of the theme: the keys {@code swatch-1}... of {@code ColorPicker.swatches}. */
 	private static final int PALETTE_SIZE = 10;
 	/** The tooltip of the preview: its old half (at the left) gives the color back. */
-	static final String TIP_OLD = "Click the old color to restore it";
+	public static final String TIP_OLD = "Click the old color to restore it";
 
 	// ========================================================================
 	// Signals

@@ -312,12 +312,13 @@ public class SelectPopup extends Widget {
 			return true;
 		}
 		// If inside popup, find the target widget and forward the event
-		if (inside) {
-			final Widget target = this.popupBox.getWidgetAtPos(pos);
-			if (target != null && target != this && target != this.popupBox) {
-				// Forward event - no parent set on popupBox so no bubbling back
-				return target.systemEventInput(event);
-			}
+		final Widget target = inside ? this.popupBox.getWidgetAtPos(pos) : null;
+		final boolean forward = target != null && target != this && target != this.popupBox;
+		// the widget the pointer is on (not the popup that got the event) gives the tooltip
+		notifyTooltipPointer(event, forward ? target : null);
+		if (forward) {
+			// Forward event - no parent set on popupBox so no bubbling back
+			return target.systemEventInput(event);
 		}
 		return false;
 	}

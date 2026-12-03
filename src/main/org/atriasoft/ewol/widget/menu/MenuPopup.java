@@ -386,6 +386,13 @@ public class MenuPopup extends Widget {
 
 		// Handle hover: manage hover state centrally to ensure proper enter/leave across items
 		if (event.event().inputId() == 0) {
+			if (inside) {
+				final Widget under = this.popupBox.getWidgetAtPos(pos);
+				// the widget the pointer is on (not the popup that got the event) gives the tooltip
+				notifyTooltipPointer(event, under == this || under == this.popupBox ? null : under);
+			} else {
+				notifyTooltipPointer(event, null);
+			}
 			updateHover(inside ? pos : null);
 			// When outside popup, forward hover to parent MenuBar for walk-through
 			if (!inside && this.menuBar != null) {

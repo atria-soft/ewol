@@ -21,6 +21,9 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.menu.MenuPopup;
+import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -451,6 +454,114 @@ class TooltipTest {
 			} finally {
 				ThemeManager.reset();
 			}
+		}
+	}
+
+
+	// ---- inside the popups ----
+
+	@Test
+	void aTooltipOnAMenuItemShows() {
+		final MenuItem item = MenuItem.create("Open").tooltip("Open a file");
+		final MenuPopup menu = MenuPopup.create().item(item).item("Close", () -> {
+		}).anchorAt(new Vector2f(300, 300));
+		menu.show(this.windows);
+		this.windows.onChangeSize();
+		this.windows.systemRegenerateDisplay();
+		rest(item);
+		assertTrue(this.manager.isShown(), "the menu forwards the event of the pointer to its item");
+		assertSame(item, this.manager.getOwner());
+		// the pointer goes to another item, with no tooltip
+		point(FAR);
+		assertFalse(this.manager.isShown());
+	}
+
+	@Test
+	void aTooltipOnAButtonInAPopoverShows() {
+		final Button inside = Button.create("Inside").tooltip("In a popover");
+		compact(inside);
+		Popover.create().content(inside).anchor(new Vector2f(300, 300), new Vector2f(50, 20)).show();
+		this.windows.onChangeSize();
+		this.windows.systemRegenerateDisplay();
+		rest(inside);
+		assertTrue(this.manager.isShown());
+		assertSame(inside, this.manager.getOwner());
+	}
+
+	// ---- the focus ----
+
+	@Test
+	void aFocusTooltipGoesWithThePanelThatHoldsItAndNeedsNoClock() {
+		final Button inPanel = Button.create("In panel").tooltip("Focus tip");
+		compact(inPanel);
+		final Sizer panel = Sizer.vertical(inPanel);
+		final Sizer root = Sizer.horizontal(panel, this.plain).gap(10);
+		this.windows.setSubWidget(root);
+		layOut();
+		inPanel.keepFocusFromKeyboard();
+		assertTrue(this.manager.isShown());
+		tick(2.0f);
+		assertTrue(this.manager.isShown(), "it stays while the focus stays");
+		root.subWidgetRemove(panel);
+		assertFalse(this.manager.isShown(), "its panel is gone");
+	}
+
+	@Test
+	void aFocusTooltipGoesWhenItsPanelIsHidden() {
+		final Button inPanel = Button.create("In panel").tooltip("Focus tip");
+		final Sizer panel = Sizer.vertical(inPanel);
+		this.windows.setSubWidget(Sizer.horizontal(panel, this.plain));
+		layOut();
+		inPanel.keepFocusFromKeyboard();
+		assertTrue(this.manager.isShown());
+		panel.setPropertyHide(true);
+		assertFalse(this.manager.isShown());
+	}
+
+	// ---- the title, the wrapping ----
+
+	private String markup() {
+		return ((Label) this.manager.getFrame().getSubWidget()).getPropertyValue();
+	}
+
+	@Test
+	void aTitleIsABoldLineOverTheTextAndBothAreEscaped() {
+		this.first.setPropertyTooltip("Save & quit", "Writes <all> the files");
+		assertEquals("Save & quit", this.first.getPropertyTooltipTitle());
+		assertEquals("Writes <all> the files", this.first.getPropertyTooltip());
+		rest(this.first);
+		assertEquals("<b>Save &amp; quit</b><br/>Writes &lt;all&gt; the files", markup());
+	}
+
+	@Test
+	void aTitleAloneIsBold() {
+		this.first.setPropertyTooltip("Only a title", null);
+		assertTrue(this.first.hasTooltip());
+		rest(this.first);
+		assertEquals("<b>Only a title</b>", markup());
+		this.first.setPropertyTooltip(null, null);
+		assertFalse(this.manager.isShown());
+		assertFalse(this.first.hasTooltip());
+	}
+
+	@Test
+	void aWordWiderThanTheCardIsCut() {
+		this.first.setPropertyTooltip("W".repeat(120));
+		rest(this.first);
+		assertTrue(markup().contains("<br/>"), markup());
+		assertTrue(this.manager.getFrameSize().x() <= 322, "the card does not overflow: " + this.manager.getFrameSize());
+		// nothing is lost
+		assertEquals(120, markup().replace("<br/>", "").length());
+	}
+
+	@Test
+	void aLineFeedStartsALineWhateverItsForm() {
+		for (final String separator : new String[] { "\n", "\r\n", "\r" }) {
+			this.first.setPropertyTooltip("one" + separator + "two");
+			rest(this.first);
+			assertEquals("one<br/>two", markup(), "separator " + separator.replace("\r", "\\r").replace("\n", "\\n"));
+			point(FAR);
+			tick(1.0f);
 		}
 	}
 

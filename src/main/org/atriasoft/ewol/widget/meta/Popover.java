@@ -489,11 +489,12 @@ public class Popover extends Widget {
 			return true;
 		}
 		// If inside popup, forward event to the popup box children
-		if (insidePopup) {
-			final Widget target = this.popupBox.getWidgetAtPos(pos);
-			if (target != null && target != this && target != this.popupBox) {
-				return target.systemEventInput(event);
-			}
+		final Widget target = insidePopup ? this.popupBox.getWidgetAtPos(pos) : null;
+		final boolean forward = target != null && target != this && target != this.popupBox;
+		// the widget the pointer is on (not the popover that got the event) gives the tooltip
+		notifyTooltipPointer(event, forward ? target : null);
+		if (forward) {
+			return target.systemEventInput(event);
 		}
 		return false;
 	}

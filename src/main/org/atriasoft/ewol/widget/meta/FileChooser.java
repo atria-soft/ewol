@@ -100,12 +100,12 @@ public class FileChooser extends Dialog {
 	private static boolean rememberedAscending = true;
 
 	// The tooltips of the icon-only buttons of the toolbar (plain text, translated when shown)
-	static final String TIP_BACK = "Back";
-	static final String TIP_FORWARD = "Forward";
-	static final String TIP_UP = "Parent folder";
-	static final String TIP_NEW_FOLDER = "New folder";
-	static final String TIP_HIDDEN = "Show hidden files";
-	static final String TIP_PREVIEW = "Show preview";
+	public static final String TIP_BACK = "Back";
+	public static final String TIP_FORWARD = "Forward";
+	public static final String TIP_UP = "Parent folder";
+	public static final String TIP_NEW_FOLDER = "New folder";
+	public static final String TIP_HIDDEN = "Show hidden files";
+	public static final String TIP_PREVIEW = "Show preview";
 
 	// ========================================================================
 	// Signals
