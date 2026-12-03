@@ -150,6 +150,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `SplitPane` | `separator`, `separator-hover`, `separator-drag`, `separator-line` and `separator-line-active` (the width of the line drawn in the middle of the separator, at rest and under the mouse; the whole separator by default) |
 | `MenuBar`, `MenuItem`, `MenuSeparator`, `ShortcutBadge` | `background`, `border-color` / `text-color`, `badge-*` / `line-color` |
 | `MenuItem` | + `height` (of a row, 28 by default), `border-radius` (of the hover), `shortcut-style` (`text`: "Ctrl+N" in `badge-text-color`, `keys`: one key cap per key, the default) |
+| `Tooltip` (the card of `widget.tooltip(...)`, a box style), `Tooltip.text` (its text) | the box keys (`background` is the palette `tooltip`, `text-color` the `onTooltip`: inverted, so the dark theme gets a light card); + `max-width` (pixels at which the text wraps, 320); `Tooltip.text`: `font-size` (12), `text-color` |
 | `Dialog` (the veil) | `background`; `shadow-*` are those of the frame, drawn over the veil (none with a skin) |
 | `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
 | `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
@@ -163,7 +164,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
 `SelectPopup.frame`, `NumberInput.entry|down|up`, `Dialog` (the veil),
-`Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`,
+`Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `MenuPopup.frame`,
 `FileChooser.tool|preview|thumbnail|previewName|error`.
 
 ### The built-in look

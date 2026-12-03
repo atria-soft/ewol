@@ -12,6 +12,7 @@ All widgets inherit from `Widget` and share these layout properties:
 | min-size | `setPropertyMinSize(Dimension2f)` | `.minSize(d)` / `.minSizePixel(x,y)` | Minimum size |
 | max-size | `setPropertyMaxSize(Dimension2f)` | `.maxSize(d)` / `.maxSizePixel(x,y)` | Maximum size |
 | focus | `setPropertyCanFocus(boolean)` | `.canFocus(b)` | Enable focus |
+| tooltip | `setPropertyTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
 
 ### Gravity Values
 
@@ -956,3 +957,34 @@ dialog's first widget) opens nothing. ewol has no Tab traversal of its own yet.
   area, so it never blocks the window under it.
 - A `Widget` gets `onDescendantFocusChange(widget, focused)` for the focus change of any widget below it.
 
+### Tooltip
+
+`widget.tooltip("Show hidden files")` (or `setPropertyTooltip(text)`, XML attribute `tooltip`; `getPropertyTooltip()`;
+null or empty removes it) gives any widget a tooltip. The widget keeps the text and nothing else: the card is built
+when it is shown, by the `TooltipManager` of the window (`windows.getTooltipManager()`), in a layer of its own above
+the popups, the popovers and the toasts. The text is plain (`<` is a `<`), goes through `ETranslate` when shown, and
+wraps at the `max-width` of the style (320 px). A widget inside one that has a tooltip (the icon of an icon-only
+button) gives the one of its parent; the nearest wins.
+
+```java
+Button.icon("arrow-back", () -> goBack()).tooltip("Back");  // an icon-only button
+Sizer.vertical(...).tooltip("Everything here is saved");  // any widget
+```
+
+- **Shows** after 0.6 s of the pointer resting on the widget (a move of more than 2 px starts the delay again).
+  After one was shown, the next widget with a tooltip shows its card at once (warm mode), until 0.5 s pass with
+  none. A focus given on behalf of the keyboard (`keepFocusFromKeyboard()`) shows it at once, and losing that
+  focus closes it; a focus given by code or a click shows nothing.
+- **Closes** when the pointer leaves the widget (or what covers it), on a mouse press, the wheel, any key (and the
+  key goes on, Escape included), when the widget is hidden, disabled, removed or destroyed, and when the window
+  is left. After a press or a key it does not come back until the pointer left the widget. A disabled widget
+  shows none.
+- **Place**: under a small widget (up to 160 x 80 px) centered on it, else under the pointer; above when there is
+  no room below; always inside the window (`TooltipManager.placeFrame`).
+- It takes no focus and no event: it is not in `getWidgetAtPos`, a click goes to what is under it.
+- **Look**: styles `Tooltip` (the card: the inverted `tooltip` / `onTooltip` colors of the palette, radius,
+  padding 6 / 8, a short shadow) and `Tooltip.text` (the font, 12), see doc/THEMES.md.
+- The labels of ewol's own tooltips (FileChooser's tool bar, the color picker's old color) are constants of their
+  class (`FileChooser.TIP_*`, `ColorPickerPopup.TIP_OLD`), in English, to be translated.
+- Unlike a `PopoverTrigger`, which shows any content with an arrow, it is for a line or two of text with no
+  setup: one manager, no per-widget object.

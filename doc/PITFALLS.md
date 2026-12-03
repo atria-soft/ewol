@@ -45,6 +45,8 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A layout container lays each child out once, in its own share.** `ContainerN.onChangeSize()` gives every child the whole container (right for `Layer`): a subclass that places its children itself must not call it first (`Sizer` did; its `ScrollView` clamped its offset to that taller viewport, and the scroll jumped by the footer's height at each relayout). `SizerTest` checks it.
 
+- **A widget made for an overlay layer asks the window for a layout.** `Label.setPropertyValue` and `Container.setSubWidget` call `requestUpdateSize()`, which comes back as `Windows.onChangeSize()` and the layer's `onWindowChangeSize`: a layer that rebuilds its widgets there loops for ever (the tooltip did, hundreds of cards a second). Place what exists in `onWindowChangeSize`, build only when showing, and for widgets that are not in the tree override `requestUpdateSize()` to do nothing (`TooltipManager`'s cards).
+
 - **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use `Windows.popUpWidgetPush()` for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
 
 ### Widget reuse
