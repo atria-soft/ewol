@@ -58,6 +58,9 @@ public class ETranslate {
 	private static String globalMajor = "etranslate";
 	private static final Map<String, String> globalTranslate = new HashMap<>();
 	private static boolean globalTranslateLoadad = false;
+	/** The language the loaded texts are in: the language asked for, or the default one when no file has it. */
+	private static String globalLanguageLoaded = "EN";
+	private static int globalRevision = 0;
 
 	static {
 		// the translations of ewol: available without any context (a test, a tool)
@@ -133,6 +136,7 @@ public class ETranslate {
 		if (instance == null || !instance.contains("_T{")) {
 			return instance;
 		}
+		ETranslate.detectIfNeeded();
 		ETranslate.loadTranslation();
 		final Matcher matcher = MARKER.matcher(instance);
 		return matcher.replaceAll(mr -> {
@@ -156,6 +160,28 @@ public class ETranslate {
 	}
 
 	/**
+	 * The language the texts are really in: the language asked for when one of the translation files has it,
+	 * the default language else (a German machine with no {@code DE.json} reads English).
+	 * @return The 2/3 char defining the language, upper-case
+	 */
+	public static synchronized String getLanguageLoaded() {
+		ETranslate.detectIfNeeded();
+		ETranslate.loadTranslation();
+		return ETranslate.globalLanguageLoaded;
+	}
+
+	/**
+	 * A number that changes each time the texts change (a language, a path, a default language): a cache of
+	 * something built from the texts (formats, measured widths) is valid while it is the same.
+	 * @return The revision
+	 */
+	public static synchronized int getRevision() {
+		ETranslate.detectIfNeeded();
+		ETranslate.loadTranslation();
+		return ETranslate.globalRevision;
+	}
+
+	/**
 	 * Get the language used for the keys that the current language does not have
 	 * @return The 2/3 char defining the language
 	 */
@@ -164,11 +190,12 @@ public class ETranslate {
 	}
 
 	/**
-	 * The locale of the language, to write dates and numbers the way the language does.
+	 * The locale of the language the texts are in ({@link #getLanguageLoaded()}), to write dates and numbers the
+	 * way the texts do: never a mix of English words and German months.
 	 * @return The locale ({@code Locale.FRENCH} for "FR")
 	 */
 	public static synchronized Locale getLocale() {
-		return Locale.forLanguageTag(getLanguage().toLowerCase(Locale.ROOT));
+		return Locale.forLanguageTag(getLanguageLoaded().toLowerCase(Locale.ROOT));
 	}
 
 	/**
@@ -220,7 +247,7 @@ public class ETranslate {
 		final Object[] all = new Object[args.length + 1];
 		all[0] = count;
 		System.arraycopy(args, 0, all, 1, args.length);
-		final String lang = getLanguage();
+		final String lang = getLanguageLoaded();
 		final boolean singular = "FR".equals(lang) || "PT".equals(lang) ? count == 0L || count == 1L : count == 1L;
 		if (singular && has(base + ".one")) {
 			return tr(base + ".one", all);
@@ -305,10 +332,11 @@ public class ETranslate {
 		LOGGER.info("Change language translation: '{}'", lang);
 	}
 
-	private static void loadTranslationFile(final Uri uri) {
+	/** @return true when the file exists (even if it can not be read) */
+	private static boolean loadTranslationFile(final Uri uri) {
 		if (!uri.exist()) {
 			LOGGER.debug("No translation file '{}'", uri);
-			return;
+			return false;
 		}
 		try {
 			final JsonNode root = JsonHelper.parse(uri);
@@ -316,20 +344,28 @@ public class ETranslate {
 		} catch (final Exception e) {
 			LOGGER.error("Can not read the translation file '{}'", uri, e);
 		}
-	}
-
-	private static void loadLanguage(final String lang, final boolean major) {
-		for (final Map.Entry<String, Uri> it : ETranslate.globalListPath.entrySet()) {
-			if (it.getKey().equals(ETranslate.globalMajor) != major) {
-				continue;
-			}
-			final Uri base = it.getValue();
-			loadTranslationFile(base.withPath(base.getPath() + "/" + lang + ".json"));
-		}
+		return true;
 	}
 
 	/**
-	 * Load the files: the default language, then the language, each time the libraries then the major one.
+	 * Load the files of a set of translations: the default language, then the language.
+	 * @return true when the file of the language (not the default one) exists
+	 */
+	private static boolean loadLibrary(final Uri base) {
+		boolean found = false;
+		final boolean same = ETranslate.globalLanguage.equals(ETranslate.globalLanguageDefault);
+		loadTranslationFile(base.withPath(base.getPath() + "/" + ETranslate.globalLanguageDefault + ".json"));
+		if (!same) {
+			found = loadTranslationFile(base.withPath(base.getPath() + "/" + ETranslate.globalLanguage + ".json"));
+		}
+		return found;
+	}
+
+	/**
+	 * Load the files, a set of translations after the other in the order they were added, the major one last:
+	 * in each, the default language, then the language. So the texts of an application win over the ones of ewol
+	 * in every language (an application that defines a key of ewol in English only shows its English text to a
+	 * French user: define it in each language supported).
 	 */
 	private static void loadTranslation() {
 		if (ETranslate.globalTranslateLoadad) {
@@ -337,13 +373,18 @@ public class ETranslate {
 		}
 		ETranslate.globalTranslate.clear();
 		LOGGER.debug("Load Translation MAJOR='{}' LANG='{}' default={}", ETranslate.globalMajor, ETranslate.globalLanguage, ETranslate.globalLanguageDefault);
-		final String[] languages = ETranslate.globalLanguage.equals(ETranslate.globalLanguageDefault)
-				? new String[] { ETranslate.globalLanguageDefault }
-				: new String[] { ETranslate.globalLanguageDefault, ETranslate.globalLanguage };
-		for (final String lang : languages) {
-			loadLanguage(lang, false);
-			loadLanguage(lang, true);
+		boolean found = ETranslate.globalLanguage.equals(ETranslate.globalLanguageDefault);
+		for (final Map.Entry<String, Uri> it : ETranslate.globalListPath.entrySet()) {
+			if (!it.getKey().equals(ETranslate.globalMajor)) {
+				found |= loadLibrary(it.getValue());
+			}
 		}
+		final Uri major = ETranslate.globalListPath.get(ETranslate.globalMajor);
+		if (major != null) {
+			found |= loadLibrary(major);
+		}
+		ETranslate.globalLanguageLoaded = found ? ETranslate.globalLanguage : ETranslate.globalLanguageDefault;
+		ETranslate.globalRevision++;
 		ETranslate.globalTranslateLoadad = true;
 	}
 

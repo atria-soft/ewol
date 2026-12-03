@@ -142,6 +142,44 @@ class ETranslateTest {
 	}
 
 	@Test
+	void anApplicationTextOfEwolWinsInEveryLanguage(@TempDir final Path dir) throws IOException {
+		writeBundle(dir, "EN", "{ \"ewol.common.cancel\": \"Abort\" }");
+		ETranslate.addPath("test", new Uri("FILE", dir.toString()));
+		ETranslate.setLanguage("FR");
+		// the application knows English only: its text wins over the French one of ewol
+		assertEquals("Abort", ETranslate.tr("ewol.common.cancel"));
+		writeBundle(dir, "FR", "{ \"ewol.common.cancel\": \"Abandonner\" }");
+		ETranslate.addPath("test", new Uri("FILE", dir.toString()));
+		assertEquals("Abandonner", ETranslate.tr("ewol.common.cancel"));
+		assertEquals("Sélectionner", ETranslate.tr("ewol.common.select"));
+	}
+
+	@Test
+	void theLocaleFollowsTheLanguageReallyLoaded(@TempDir final Path dir) throws IOException {
+		ETranslate.setLanguage("DE");
+		assertEquals("DE", ETranslate.getLanguage());
+		assertEquals("EN", ETranslate.getLanguageLoaded());
+		assertEquals(Locale.ENGLISH, ETranslate.getLocale());
+		// a file of the application is enough to have the language
+		writeBundle(dir, "DE", "{ \"test.hello\": \"Hallo\" }");
+		ETranslate.addPath("test", new Uri("FILE", dir.toString()));
+		assertEquals("DE", ETranslate.getLanguageLoaded());
+		assertEquals(Locale.GERMAN, ETranslate.getLocale());
+		assertEquals("Hallo", ETranslate.tr("test.hello"));
+		assertEquals("Cancel", ETranslate.tr("ewol.common.cancel"));
+	}
+
+	@Test
+	void getDetectsTheLanguageOnFirstUse() throws ReflectiveOperationException {
+		System.setProperty(ETranslate.LANGUAGE_PROPERTY, "fr");
+		ETranslate.setLanguage(null);
+		final java.lang.reflect.Field language = ETranslate.class.getDeclaredField("globalLanguage");
+		language.setAccessible(true);
+		language.set(null, "");
+		assertEquals("Annuler", ETranslate.get("_T{ewol.common.cancel}"));
+	}
+
+	@Test
 	void markersAreReplacedInsideATextAndAKeyWithoutTextStaysReadable() {
 		ETranslate.setLanguage("FR");
 		assertEquals("Annuler ou Sélectionner", ETranslate.get("_T{ewol.common.cancel} ou _T{ewol.common.select}"));
