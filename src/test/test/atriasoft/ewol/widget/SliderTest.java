@@ -89,6 +89,26 @@ class SliderTest {
 	}
 
 	@Test
+	void aValueGivenByTheUserIsNotReplacedByAnOlderRequestWhenTheRangeGrows() {
+		slider.range(0, 100).value(90);
+		slider.max(20);
+		assertEquals(20.0f, slider.getPropertyValue(), 0.001f);
+		// the user pushes it past its end: the value is clamped, and neither that push nor the 90 asked for before
+		// comes back when the range grows
+		key(KeyKeyboard.RIGHT);
+		assertEquals(20.0f, slider.getPropertyValue(), 0.001f);
+		slider.max(100);
+		assertEquals(20.0f, slider.getPropertyValue(), 0.001f, "no silent jump");
+		key(KeyKeyboard.LEFT);
+		final float moved = slider.getPropertyValue();
+		assertTrue(moved < 20.0f);
+		// the value the user left (inside the range when given) is the one a range narrowed then widened gives back
+		slider.max(10);
+		slider.max(100);
+		assertEquals(moved, slider.getPropertyValue(), 0.001f);
+	}
+
+	@Test
 	void testSignalNotNull() {
 		assertNotNull(slider.signalValue, "signalValue should not be null");
 	}

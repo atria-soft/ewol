@@ -136,23 +136,23 @@ public class Slider extends Widget {
 		switch (event.type()) {
 			case LEFT:
 			case DOWN:
-				setPropertyValue(this.propertyValue - keyStep());
+				setUserValue(this.propertyValue - keyStep());
 				return true;
 			case RIGHT:
 			case UP:
-				setPropertyValue(this.propertyValue + keyStep());
+				setUserValue(this.propertyValue + keyStep());
 				return true;
 			case PAGE_DOWN:
-				setPropertyValue(this.propertyValue - page);
+				setUserValue(this.propertyValue - page);
 				return true;
 			case PAGE_UP:
-				setPropertyValue(this.propertyValue + page);
+				setUserValue(this.propertyValue + page);
 				return true;
 			case START:
-				setPropertyValue(this.propertyMinimum);
+				setUserValue(this.propertyMinimum);
 				return true;
 			case END:
-				setPropertyValue(this.propertyMaximum);
+				setUserValue(this.propertyMaximum);
 				return true;
 			default:
 				return false;
@@ -176,7 +176,7 @@ public class Slider extends Widget {
 				if (input.specialKey() != null && input.specialKey().getShift()) {
 					stepValue *= 10.0f;
 				}
-				setPropertyValue(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
+				setUserValue(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
 			}
 			return true;
 		}
@@ -276,9 +276,28 @@ public class Slider extends Widget {
 		return this.propertyValue;
 	}
 
+	/**
+	 * Set the value from the code: the value asked for is kept, so a range or a step set afterwards applies it again
+	 * ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
+	 * @param propertyValue The value (null: 0)
+	 */
 	public void setPropertyValue(final Float propertyValue) {
+		this.requestedValue = propertyValue != null ? propertyValue : 0.0f;
+		applyValue(this.requestedValue);
+	}
+
+	/**
+	 * A value the user gave (keys, wheel, pointer): clamped to the range, then kept as it is: a range set later does
+	 * not go back to a value asked for before.
+	 */
+	private void setUserValue(final float value) {
+		applyValue(value);
+		this.requestedValue = this.propertyValue;
+	}
+
+	private void applyValue(final float value) {
 		final float oldValue = this.propertyValue;
-		updateValue(propertyValue != null ? propertyValue : 0.0f);
+		updateValue(value);
 		if (oldValue != this.propertyValue) {
 			this.signalValue.emit(this.propertyValue);
 		}
@@ -448,12 +467,11 @@ public class Slider extends Widget {
 	}
 
 	/**
-	 * Update the value, clamping it to min/max and applying step. The value asked for is kept: a range or a step
-	 * set afterwards applies it again ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
+	 * Update the value, clamping it to min/max and applying step (no signal). The value asked for through the code is
+	 * kept apart ({@link #setPropertyValue(Float)}): a range or a step set afterwards applies it again.
 	 * @param requested The new value to set
 	 */
 	protected void updateValue(final float requested) {
-		this.requestedValue = requested;
 		float newValue = FMath.clamp(requested, this.propertyMinimum, this.propertyMaximum);
 		if (this.propertyStep != 0.0f) {
 			final float steps = Math.round((newValue - this.propertyMinimum) / this.propertyStep);
@@ -490,7 +508,7 @@ public class Slider extends Widget {
 					this.isDragging = true;
 					markToRedraw();
 					grabEvents();
-					setPropertyValue(calculateValueFromPosition(relPos));
+					setUserValue(calculateValueFromPosition(relPos));
 					return true;
 				}
 				break;
@@ -498,7 +516,7 @@ public class Slider extends Widget {
 			case move:
 				if (this.isDragging) {
 					keepFocus();
-					setPropertyValue(calculateValueFromPosition(relPos));
+					setUserValue(calculateValueFromPosition(relPos));
 					return true;
 				}
 				break;
@@ -509,7 +527,7 @@ public class Slider extends Widget {
 					this.isDragging = false;
 					markToRedraw();
 					unGrabEvents();
-					setPropertyValue(calculateValueFromPosition(relPos));
+					setUserValue(calculateValueFromPosition(relPos));
 					return true;
 				}
 				break;
