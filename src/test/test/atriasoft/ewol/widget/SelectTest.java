@@ -335,6 +335,20 @@ class SelectTest {
 	}
 
 	@Test
+	void theIndexWaitingForItsItemIsToldWhenSelectedAndDroppedByTheFirstList() {
+		final List<Integer> told = new ArrayList<>();
+		final Select select = Select.create().selectedIndex(1);
+		select.onSelectionChanged((final Integer index) -> told.add(index));
+		select.items("x", "y");
+		assertEquals(List.of(1), told, "the selection made when the items arrive is told");
+		// a list too short for the index drops it: a later list does not select it
+		final Select tooShort = Select.create().selectedIndex(3).items("x");
+		assertEquals(-1, tooShort.getPropertySelectedIndex());
+		tooShort.items("a", "b", "c", "d");
+		assertEquals(-1, tooShort.getPropertySelectedIndex());
+	}
+
+	@Test
 	void newItemsWithoutTheSelectedIndexSelectTheFirst() {
 		final Select select = Select.create().items("x", "y", "z").selectedIndex(2);
 		select.items("a");

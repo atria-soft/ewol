@@ -165,7 +165,10 @@ public class Select extends Box {
 		if (items != null) {
 			this.items.addAll(items);
 		}
-		if (!applyPendingSelectedIndex() && this.propertySelectedIndex >= this.items.size()) {
+		final boolean pendingApplied = applyPendingSelectedIndex();
+		// the index waiting for its item is for the first list given: it fits or it is dropped
+		this.pendingSelectedIndex = -1;
+		if (!pendingApplied && this.propertySelectedIndex >= this.items.size()) {
 			// Reset selection if out of bounds
 			this.propertySelectedIndex = this.items.isEmpty() ? -1 : 0;
 		}
@@ -175,15 +178,20 @@ public class Select extends Box {
 
 	/**
 	 * Select the index asked for before its item existed ({@code selectedIndex(1)} before {@code items(...)}), once
-	 * there is such an item.
+	 * there is such an item: the selection changes then, and {@link #signalSelectionChanged} says so.
 	 * @return true if it was selected
 	 */
 	private boolean applyPendingSelectedIndex() {
 		if (this.pendingSelectedIndex < 0 || this.pendingSelectedIndex >= this.items.size()) {
 			return false;
 		}
+		final int previous = this.propertySelectedIndex;
 		this.propertySelectedIndex = this.pendingSelectedIndex;
 		this.pendingSelectedIndex = -1;
+		if (previous != this.propertySelectedIndex) {
+			updateDisplayLabel();
+			this.signalSelectionChanged.emit(this.propertySelectedIndex);
+		}
 		return true;
 	}
 
