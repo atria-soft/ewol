@@ -1,7 +1,0 @@
-{
-	"entry-shaper":"THEME:shape/SpinEntry.json?lib=ewol",
-	"up-shaper":"THEME:shape/SpinUp.json?lib=ewol",
-	"up-data":"<Label>+</Label>",
-	"down-shaper":"THEME:shape/SpinDown.json?lib=ewol",
-	"down-data":"<Label>-</Label>",
-}

@@ -24,7 +24,6 @@ public class PopUp extends Box {
 	 * Constructor
 	 */
 	public PopUp() {
-		//super(new Uri("THEME", "shape/PopUp.json", "ewol"));
 		this.propertyMinSize = new Dimension2f(new Vector2f(80, 80), Distance.POURCENT);
 		this.propertyExpand = Vector2b.FALSE;
 	}

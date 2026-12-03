@@ -1,9 +1,6 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
@@ -32,8 +29,6 @@ public class WidgetScrolled extends Widget {
 	}
 
 	public static final int CALCULATE_SIMULTANEOUS_FINGER = 5;
-	protected Uri propertyShapeVert = new Uri("THEME", "shape/WidgetScrolled.json", "ewol");
-	protected Uri propertyShapeHori = new Uri("THEME", "shape/WidgetScrolled.json", "ewol");
 
 	protected CompositingDrawing compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
@@ -66,51 +61,12 @@ public class WidgetScrolled extends Widget {
 	private final Vector2f[] fingerMoveStartPos = new Vector2f[CALCULATE_SIMULTANEOUS_FINGER];
 
 	/**
-	 * Scroll Widget main constructor to be inherited from an other widget (this is not a stand-alone widget)
-	 * @param _shaperName Shaper name if the scrolled widget.
-	 */
-	public WidgetScrolled() {
-		onChangePropertyShapeVert();
-		onChangePropertyShapeHori();
-	}
-
-	@JsonProperty("shape-hori")
-	@JacksonXmlProperty(isAttribute = true, localName = "shape-hori")
-	public Uri getPropertyShapeHori() {
-		return this.propertyShapeHori;
-	}
-
-	@JsonProperty("shape-vert")
-	@JacksonXmlProperty(isAttribute = true, localName = "shape-vert")
-	public Uri getPropertyShapeVert() {
-		return this.propertyShapeVert;
-	}
-
-	/**
 	 * Get the single finger capabilities
 	 * @return true The single finger mode is active
 	 * @return false The To finger mode is active
 	 */
 	public boolean getSingleFinger() {
 		return this.singleFingerMode;
-	}
-
-	protected void onChangePropertyShapeHori() {
-		//		if (this.shaperH == null) {
-		//			this.shaperH = new GuiShape(this.propertyShapeHori);
-		//		} else {
-		//			this.shaperH.setSource(this.propertyShapeHori);
-		//		}
-		markToRedraw();
-	}
-
-	protected void onChangePropertyShapeVert() {
-		//		if (this.shaperV == null) {
-		//			this.shaperV = new GuiShape(this.propertyShapeVert);
-		//		} else {
-		//			this.shaperV.setSource(this.propertyShapeVert);
-		//		}
-		markToRedraw();
 	}
 
 	@Override
@@ -563,22 +519,6 @@ public class WidgetScrolled extends Widget {
 	 */
 	protected void setMaxSize(final Vector2f localSize) {
 		this.maxSize = localSize;
-	}
-
-	public void setPropertyShapeHori(final Uri value) {
-		if (this.propertyShapeHori.equals(value)) {
-			return;
-		}
-		this.propertyShapeHori = value;
-		onChangePropertyShapeHori();
-	}
-
-	public void setPropertyShapeVert(final Uri value) {
-		if (this.propertyShapeVert.equals(value)) {
-			return;
-		}
-		this.propertyShapeVert = value;
-		onChangePropertyShapeVert();
 	}
 
 	/**
