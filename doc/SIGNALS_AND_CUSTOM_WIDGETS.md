@@ -115,8 +115,11 @@ Every concrete widget therefore overrides the fluent methods it inherits (`Widge
 
 ```bash
 python3 ewol/tools/gen-fluent.py                                  # the widgets of ewol
-python3 ewol/tools/gen-fluent.py myapp/src/main --also ewol/src/main   # the widgets of an application
 ```
+
+An application does not need it: its widgets inherit the fluent methods of ewol and a chain only loses the type
+at the application class. Run `python3 ewol/tools/gen-fluent.py myapp/src/main --also ewol/src/main` for a class of an
+application only when a chain on it fails to compile without it.
 
 Run it after adding a widget class, or a fluent method (public, non-static, returns its own class) to a base
 class. The test `FluentTypingTest` walks the widget classes of ewol by reflection and fails when an override is
