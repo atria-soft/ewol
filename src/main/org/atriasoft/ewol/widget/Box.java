@@ -4,10 +4,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.theme.Style;
@@ -508,10 +510,9 @@ public class Box extends SingleContainer {
 	 * @param borderWidth the border width
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T borderWidth(final DimensionInsets borderWidth) {
+	public Box borderWidth(final DimensionInsets borderWidth) {
 		setBorderWidth(borderWidth);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -519,10 +520,9 @@ public class Box extends SingleContainer {
 	 * @param borderRadius the border radius
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T cornerRadius(final DimensionBorderRadius borderRadius) {
+	public Box cornerRadius(final DimensionBorderRadius borderRadius) {
 		setCornerRadius(borderRadius);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -530,10 +530,9 @@ public class Box extends SingleContainer {
 	 * @param color the border color
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T borderColor(final Color color) {
+	public Box borderColor(final Color color) {
 		setBorderColor(color);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -541,10 +540,9 @@ public class Box extends SingleContainer {
 	 * @param color the background color
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T background(final Color color) {
+	public Box background(final Color color) {
 		setBackground(color);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -552,10 +550,9 @@ public class Box extends SingleContainer {
 	 * @param margin the margin
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T margin(final DimensionInsets margin) {
+	public Box margin(final DimensionInsets margin) {
 		setMargin(margin);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -563,10 +560,9 @@ public class Box extends SingleContainer {
 	 * @param padding the padding
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T padding(final DimensionInsets padding) {
+	public Box padding(final DimensionInsets padding) {
 		setPadding(padding);
-		return (T) this;
+		return this;
 	}
 
 	// Pixel shortcuts: they go through the setters above, so a value given here wins over the
@@ -578,11 +574,10 @@ public class Box extends SingleContainer {
 	 * @param color the border color
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T border(final float width, final Color color) {
+	public Box border(final float width, final Color color) {
 		setBorderWidth(new DimensionInsets(width));
 		setBorderColor(color);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -590,10 +585,9 @@ public class Box extends SingleContainer {
 	 * @param radius the radius in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T cornerRadius(final float radius) {
+	public Box cornerRadius(final float radius) {
 		setCornerRadius(new DimensionBorderRadius(radius));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -601,10 +595,9 @@ public class Box extends SingleContainer {
 	 * @param padding the padding in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T padding(final float padding) {
+	public Box padding(final float padding) {
 		setPadding(new DimensionInsets(padding));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -613,10 +606,9 @@ public class Box extends SingleContainer {
 	 * @param horizontal the left and right padding in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T padding(final float vertical, final float horizontal) {
+	public Box padding(final float vertical, final float horizontal) {
 		setPadding(new DimensionInsets(vertical, horizontal));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -627,10 +619,9 @@ public class Box extends SingleContainer {
 	 * @param left the left padding in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T padding(final float top, final float right, final float bottom, final float left) {
+	public Box padding(final float top, final float right, final float bottom, final float left) {
 		setPadding(new DimensionInsets(top, right, bottom, left));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -638,10 +629,9 @@ public class Box extends SingleContainer {
 	 * @param margin the margin in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T margin(final float margin) {
+	public Box margin(final float margin) {
 		setMargin(new DimensionInsets(margin));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -650,10 +640,9 @@ public class Box extends SingleContainer {
 	 * @param horizontal the left and right margin in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T margin(final float vertical, final float horizontal) {
+	public Box margin(final float vertical, final float horizontal) {
 		setMargin(new DimensionInsets(vertical, horizontal));
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -664,9 +653,168 @@ public class Box extends SingleContainer {
 	 * @param left the left margin in pixels
 	 * @return this box for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T margin(final float top, final float right, final float bottom, final float left) {
+	public Box margin(final float top, final float right, final float bottom, final float left) {
 		setMargin(new DimensionInsets(top, right, bottom, left));
-		return (T) this;
+		return this;
 	}
+
+	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
+	// from SingleContainer
+	@Override
+	public Box child(final Widget widget) {
+		super.child(widget);
+		return this;
+	}
+
+	// from Widget
+	@Override
+	public Box tooltip(final String text) {
+		super.tooltip(text);
+		return this;
+	}
+
+	@Override
+	public Box tooltip(final String title, final String text) {
+		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Box expand(final boolean x, final boolean y) {
+		super.expand(x, y);
+		return this;
+	}
+
+	@Override
+	public Box expandX(final boolean expand) {
+		super.expandX(expand);
+		return this;
+	}
+
+	@Override
+	public Box expandY(final boolean expand) {
+		super.expandY(expand);
+		return this;
+	}
+
+	@Override
+	public Box fill(final boolean x, final boolean y) {
+		super.fill(x, y);
+		return this;
+	}
+
+	@Override
+	public Box fillX(final boolean fill) {
+		super.fillX(fill);
+		return this;
+	}
+
+	@Override
+	public Box fillY(final boolean fill) {
+		super.fillY(fill);
+		return this;
+	}
+
+	@Override
+	public Box expandIfFree(final boolean x, final boolean y) {
+		super.expandIfFree(x, y);
+		return this;
+	}
+
+	@Override
+	public Box expandIfFreeX(final boolean expand) {
+		super.expandIfFreeX(expand);
+		return this;
+	}
+
+	@Override
+	public Box expandIfFreeY(final boolean expand) {
+		super.expandIfFreeY(expand);
+		return this;
+	}
+
+	@Override
+	public Box gravity(final Gravity gravity) {
+		super.gravity(gravity);
+		return this;
+	}
+
+	@Override
+	public Box visible(final boolean visible) {
+		super.visible(visible);
+		return this;
+	}
+
+	@Override
+	public Box minSize(final Dimension2f size) {
+		super.minSize(size);
+		return this;
+	}
+
+	@Override
+	public Box minSizePixel(final float x, final float y) {
+		super.minSizePixel(x, y);
+		return this;
+	}
+
+	@Override
+	public Box minSizePixelX(final float x) {
+		super.minSizePixelX(x);
+		return this;
+	}
+
+	@Override
+	public Box minSizePixelY(final float y) {
+		super.minSizePixelY(y);
+		return this;
+	}
+
+	@Override
+	public Box maxSize(final Dimension2f size) {
+		super.maxSize(size);
+		return this;
+	}
+
+	@Override
+	public Box maxSizePixel(final float x, final float y) {
+		super.maxSizePixel(x, y);
+		return this;
+	}
+
+	@Override
+	public Box maxSizePixelX(final float x) {
+		super.maxSizePixelX(x);
+		return this;
+	}
+
+	@Override
+	public Box maxSizePixelY(final float y) {
+		super.maxSizePixelY(y);
+		return this;
+	}
+
+	@Override
+	public Box focusable(final boolean canFocus) {
+		super.focusable(canFocus);
+		return this;
+	}
+
+	@Override
+	public Box tabStop(final boolean tabStop) {
+		super.tabStop(tabStop);
+		return this;
+	}
+
+	@Override
+	public Box style(final String styleName) {
+		super.style(styleName);
+		return this;
+	}
+
+	@Override
+	public Box disabled(final boolean disabled) {
+		super.disabled(disabled);
+		return this;
+	}
+	// END fluent overrides
 }

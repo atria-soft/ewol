@@ -900,10 +900,9 @@ public class Widget extends EwolObject {
 	 * @param text the text, null or empty to remove it
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T tooltip(final String text) {
+	public Widget tooltip(final String text) {
 		setTooltip(text);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -912,10 +911,9 @@ public class Widget extends EwolObject {
 	 * @param text the text under it, null or empty for none
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T tooltip(final String title, final String text) {
+	public Widget tooltip(final String title, final String text) {
 		setTooltip(title, text);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -1715,10 +1713,9 @@ public class Widget extends EwolObject {
 	 * @param y expand vertically
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expand(final boolean x, final boolean y) {
+	public Widget expand(final boolean x, final boolean y) {
 		setExpand(new Vector2b(x, y));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1726,10 +1723,9 @@ public class Widget extends EwolObject {
 	 * @param expand true to expand horizontally
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expandX(final boolean expand) {
+	public Widget expandX(final boolean expand) {
 		setExpand(new Vector2b(expand, this.propertyExpand.y()));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1737,10 +1733,9 @@ public class Widget extends EwolObject {
 	 * @param expand true to expand vertically
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expandY(final boolean expand) {
+	public Widget expandY(final boolean expand) {
 		setExpand(new Vector2b(this.propertyExpand.x(), expand));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1749,10 +1744,9 @@ public class Widget extends EwolObject {
 	 * @param y fill vertically
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T fill(final boolean x, final boolean y) {
+	public Widget fill(final boolean x, final boolean y) {
 		setFill(new Vector2b(x, y));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1760,10 +1754,9 @@ public class Widget extends EwolObject {
 	 * @param fill true to fill horizontally
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T fillX(final boolean fill) {
+	public Widget fillX(final boolean fill) {
 		setFill(new Vector2b(fill, this.propertyFill.y()));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1771,10 +1764,9 @@ public class Widget extends EwolObject {
 	 * @param fill true to fill vertically
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T fillY(final boolean fill) {
+	public Widget fillY(final boolean fill) {
 		setFill(new Vector2b(this.propertyFill.x(), fill));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1785,10 +1777,9 @@ public class Widget extends EwolObject {
 	 * @param y expand vertically if free space
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expandIfFree(final boolean x, final boolean y) {
+	public Widget expandIfFree(final boolean x, final boolean y) {
 		setExpandIfFree(new Vector2b(x, y));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1796,10 +1787,9 @@ public class Widget extends EwolObject {
 	 * @param expand true to expand horizontally if free space
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expandIfFreeX(final boolean expand) {
+	public Widget expandIfFreeX(final boolean expand) {
 		setExpandIfFree(new Vector2b(expand, this.propertyExpandIfFree.y()));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1807,10 +1797,9 @@ public class Widget extends EwolObject {
 	 * @param expand true to expand vertically if free space
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T expandIfFreeY(final boolean expand) {
+	public Widget expandIfFreeY(final boolean expand) {
 		setExpandIfFree(new Vector2b(this.propertyExpandIfFree.x(), expand));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1818,10 +1807,9 @@ public class Widget extends EwolObject {
 	 * @param gravity the gravity
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T gravity(final Gravity gravity) {
+	public Widget gravity(final Gravity gravity) {
 		setGravity(gravity);
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1829,10 +1817,9 @@ public class Widget extends EwolObject {
 	 * @param visible true to show, false to hide
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T visible(final boolean visible) {
+	public Widget visible(final boolean visible) {
 		setVisible(visible);
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1840,10 +1827,9 @@ public class Widget extends EwolObject {
 	 * @param size the minimum size
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T minSize(final Dimension2f size) {
+	public Widget minSize(final Dimension2f size) {
 		setMinSize(size);
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1852,10 +1838,9 @@ public class Widget extends EwolObject {
 	 * @param y minimum height in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T minSizePixel(final float x, final float y) {
+	public Widget minSizePixel(final float x, final float y) {
 		setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1863,11 +1848,10 @@ public class Widget extends EwolObject {
 	 * @param x minimum width in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T minSizePixelX(final float x) {
+	public Widget minSizePixelX(final float x) {
 		final Vector2f current = this.propertyMinSize.getPixel();
 		setMinSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1875,11 +1859,10 @@ public class Widget extends EwolObject {
 	 * @param y minimum height in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T minSizePixelY(final float y) {
+	public Widget minSizePixelY(final float y) {
 		final Vector2f current = this.propertyMinSize.getPixel();
 		setMinSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1887,10 +1870,9 @@ public class Widget extends EwolObject {
 	 * @param size the maximum size
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T maxSize(final Dimension2f size) {
+	public Widget maxSize(final Dimension2f size) {
 		setMaxSize(size);
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1899,10 +1881,9 @@ public class Widget extends EwolObject {
 	 * @param y maximum height in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T maxSizePixel(final float x, final float y) {
+	public Widget maxSizePixel(final float x, final float y) {
 		setMaxSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1910,11 +1891,10 @@ public class Widget extends EwolObject {
 	 * @param x maximum width in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T maxSizePixelX(final float x) {
+	public Widget maxSizePixelX(final float x) {
 		final Vector2f current = this.propertyMaxSize.getPixel();
 		setMaxSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1922,11 +1902,10 @@ public class Widget extends EwolObject {
 	 * @param y maximum height in pixels
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T maxSizePixelY(final float y) {
+	public Widget maxSizePixelY(final float y) {
 		final Vector2f current = this.propertyMaxSize.getPixel();
 		setMaxSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
-		return (T) this;
+		return this;
 	}
 	
 	/**
@@ -1934,10 +1913,9 @@ public class Widget extends EwolObject {
 	 * @param canFocus true to enable focus
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T focusable(final boolean canFocus) {
+	public Widget focusable(final boolean canFocus) {
 		setFocusable(canFocus);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -1945,10 +1923,9 @@ public class Widget extends EwolObject {
 	 * @param tabStop true to stop on it
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T tabStop(final boolean tabStop) {
+	public Widget tabStop(final boolean tabStop) {
 		setTabStop(tabStop);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -1956,10 +1933,9 @@ public class Widget extends EwolObject {
 	 * @param styleName the style name, null for the style of the widget's class
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T style(final String styleName) {
+	public Widget style(final String styleName) {
 		setStyleName(styleName);
-		return (T) this;
+		return this;
 	}
 
 	/**
@@ -1967,9 +1943,8 @@ public class Widget extends EwolObject {
 	 * @param disabled true to disable
 	 * @return this widget for chaining
 	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Widget> T disabled(final boolean disabled) {
+	public Widget disabled(final boolean disabled) {
 		setDisabled(disabled);
-		return (T) this;
+		return this;
 	}
 }
