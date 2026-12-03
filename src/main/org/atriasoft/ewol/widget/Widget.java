@@ -1155,42 +1155,29 @@ public class Widget extends EwolObject {
 	 */
 	public boolean onEventShortCut(
 			final KeySpecial special,
-			Character unicodeValue,
+			final Character unicodeValue,
 			final KeyKeyboard kbMove,
 			final boolean isDown) {
-		unicodeValue = Character.toLowerCase(unicodeValue);
-		//LOGGER.trace("check shortcut...." + special + " " + unicodeValue + " " + kbMove + " " + (isDown ? "DOWN" : "UP") + " nb shortcut:" + this.localShortcut.size());
+		// a key that types no character comes with 0, or null
 		// Remove the up event of the shortcut...
 		if (!isDown) {
 			for (int iii = this.localShortcut.size() - 1; iii >= 0; iii--) {
-				if (!this.localShortcut.get(iii).isActive) {
-					continue;
-				}
-				if ((this.localShortcut.get(iii).keyboardMoveValue() == KeyKeyboard.UNKNOWN
-						&& this.localShortcut.get(iii).unicodeValue() == unicodeValue)
-						|| (this.localShortcut.get(iii).keyboardMoveValue() == kbMove
-								&& this.localShortcut.get(iii).unicodeValue() == 0)) {
+				final EventShortCut shortcut = this.localShortcut.get(iii);
+				if (shortcut.isActive && shortcut.isKey(unicodeValue, kbMove)) {
 					// In this case we grap the event in case of an error can occured ...
-					this.localShortcut.get(iii).isActive = false;
+					shortcut.isActive = false;
 					LOGGER.trace("detect up of a shortcut");
 					return true;
 				}
 			}
 		}
-		//LOGGER.info("Try to indexOf generic shortcut ...");
 		for (int iii = this.localShortcut.size() - 1; iii >= 0; iii--) {
-			if (this.localShortcut.get(iii).specialKey().getShift() == special.getShift()
-					&& this.localShortcut.get(iii).specialKey().getCtrl() == special.getCtrl()
-					&& this.localShortcut.get(iii).specialKey().getAlt() == special.getAlt()
-					&& this.localShortcut.get(iii).specialKey().getMeta() == special.getMeta()
-					&& ((this.localShortcut.get(iii).keyboardMoveValue() == KeyKeyboard.UNKNOWN
-							&& this.localShortcut.get(iii).unicodeValue() == unicodeValue)
-							|| (this.localShortcut.get(iii).keyboardMoveValue() == kbMove
-									&& this.localShortcut.get(iii).unicodeValue() == 0))) {
+			final EventShortCut shortcut = this.localShortcut.get(iii);
+			if (shortcut.matches(special, unicodeValue, kbMove)) {
 				if (isDown) {
-					this.localShortcut.get(iii).isActive = true;
-					LOGGER.trace("Generate shortCut: {}", this.localShortcut.get(iii).message());
-					this.signalShortcut.emit(this.localShortcut.get(iii).message());
+					shortcut.isActive = true;
+					LOGGER.trace("Generate shortCut: {}", shortcut.message());
+					this.signalShortcut.emit(shortcut.message());
 				}
 				return true;
 			}
@@ -1478,97 +1465,19 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * add a specific shortcut with his description
+	 * add a specific shortcut with his description: its parts joined by {@code +}, in any case ({@code ctrl+s},
+	 * {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code ctrl+alt+delete}; see {@link EventShortCut#parse(String, String)}).
 	 * @param descriptiveString Description string of the shortcut
-	 * @param message massage to generate (or shortcut name)
+	 * @param sendMessage massage to generate (empty: the description itself)
 	 */
 	protected void shortCutAdd(final String descriptiveString, final String sendMessage) {
-		if (descriptiveString.length() == 0) {
-			LOGGER.error("try to add shortcut with no descriptive string");
+		final EventShortCut shortcut = EventShortCut.parse(
+				sendMessage == null || sendMessage.isEmpty() ? descriptiveString : sendMessage, descriptiveString);
+		if (shortcut == null) {
+			LOGGER.error("[{}] not a shortcut: '{}'", getId(), descriptiveString);
 			return;
 		}
-		String message; //!< data link with the event
-		final KeySpecial specialKey = new KeySpecial(); //!< special board key
-		Character unicodeValue = null; //!< 0 if not used
-		KeyKeyboard keyboardMoveValue = KeyKeyboard.UNKNOWN; //!< ewol::EVENTKBMOVETYPENONE if not used
-		if (sendMessage.length() == 0) {
-			message = descriptiveString;
-		} else {
-			message = sendMessage;
-		}
-		// parsing of the string:
-		//"ctrl+shift+alt+metatmpElement.+s"
-		if (descriptiveString.contains("ctrl")) {
-			specialKey.setCtrlLeft(true);
-		}
-		if (descriptiveString.contains("shift")) {
-			specialKey.setShiftLeft(true);
-		}
-		if (descriptiveString.contains("alt")) {
-			specialKey.setAltLeft(true);
-		}
-		if (descriptiveString.contains("meta")) {
-			specialKey.setMetaLeft(true);
-		}
-		if (descriptiveString.contains("F12")) {
-			keyboardMoveValue = KeyKeyboard.F12;
-		} else if (descriptiveString.contains("F11")) {
-			keyboardMoveValue = KeyKeyboard.F11;
-		} else if (descriptiveString.contains("F10")) {
-			keyboardMoveValue = KeyKeyboard.F10;
-		} else if (descriptiveString.contains("F9")) {
-			keyboardMoveValue = KeyKeyboard.F9;
-		} else if (descriptiveString.contains("F8")) {
-			keyboardMoveValue = KeyKeyboard.F8;
-		} else if (descriptiveString.contains("F7")) {
-			keyboardMoveValue = KeyKeyboard.F7;
-		} else if (descriptiveString.contains("F6")) {
-			keyboardMoveValue = KeyKeyboard.F6;
-		} else if (descriptiveString.contains("F5")) {
-			keyboardMoveValue = KeyKeyboard.F5;
-		} else if (descriptiveString.contains("F4")) {
-			keyboardMoveValue = KeyKeyboard.F4;
-		} else if (descriptiveString.contains("F3")) {
-			keyboardMoveValue = KeyKeyboard.F3;
-		} else if (descriptiveString.contains("F2")) {
-			keyboardMoveValue = KeyKeyboard.F2;
-		} else if (descriptiveString.contains("F1")) {
-			keyboardMoveValue = KeyKeyboard.F1;
-		} else if (descriptiveString.contains("LEFT")) {
-			keyboardMoveValue = KeyKeyboard.LEFT;
-		} else if (descriptiveString.contains("RIGHT")) {
-			keyboardMoveValue = KeyKeyboard.RIGHT;
-		} else if (descriptiveString.contains("UP")) {
-			keyboardMoveValue = KeyKeyboard.UP;
-		} else if (descriptiveString.contains("DOWN")) {
-			keyboardMoveValue = KeyKeyboard.DOWN;
-		} else if (descriptiveString.contains("PAGEUP")) {
-			keyboardMoveValue = KeyKeyboard.PAGE_UP;
-		} else if (descriptiveString.contains("PAGEDOWN")) {
-			keyboardMoveValue = KeyKeyboard.PAGE_DOWN;
-		} else if (descriptiveString.contains("START")) {
-			keyboardMoveValue = KeyKeyboard.START;
-		} else if (descriptiveString.contains("END")) {
-			keyboardMoveValue = KeyKeyboard.END;
-		} else if (descriptiveString.contains("PRINT")) {
-			keyboardMoveValue = KeyKeyboard.PRINT;
-		} else if (descriptiveString.contains("ARRETDEFIL")) {
-			keyboardMoveValue = KeyKeyboard.STOP_DEFIL;
-		} else if (descriptiveString.contains("WAIT")) {
-			keyboardMoveValue = KeyKeyboard.WAIT;
-		} else if (descriptiveString.contains("INSERT")) {
-			keyboardMoveValue = KeyKeyboard.INSERT;
-		} else if (descriptiveString.contains("CAPLOCK")) {
-			keyboardMoveValue = KeyKeyboard.CAP_LOCK;
-		} else if (descriptiveString.contains("CONTEXTMENU")) {
-			keyboardMoveValue = KeyKeyboard.CONTEXT_MENU;
-		} else if (descriptiveString.contains("NUMLOCK")) {
-			keyboardMoveValue = KeyKeyboard.NUM_LOCK;
-		} else {
-			unicodeValue = descriptiveString.charAt(descriptiveString.length() - 1);
-		}
-		// add it on the List ...
-		this.localShortcut.add(new EventShortCut(message, specialKey, unicodeValue, keyboardMoveValue, true));
+		this.localShortcut.add(shortcut);
 	}
 
 	/**
