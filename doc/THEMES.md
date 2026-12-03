@@ -154,10 +154,15 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
 | `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
 | `NumberInput` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus; the `invalid` state (a typed number out of the range, not a number) gives the ring its color |
+| `ColorPicker.plane` (the saturation/value square) | `border-color`, `border-width`, `border-radius` (the `focused` state is the keyboard focus), `min-width`, `min-height` (of the square), `cursor-radius` (of the ring, also the room around the square), `cursor-color` (the ring), `cursor-halo` (the dark lines on its sides) |
+| `ColorPicker.strip` (the hue and alpha strips) | `border-color`, `border-width`, `border-radius`, `bar-height`, `cursor-radius`, `cursor-color`, `cursor-halo` |
+| `ColorPicker.preview` (old \| new), `ColorPicker.well` (the color inside a `ColorPicker` button) | `border-color`, `border-width`, `border-radius`, `divider-color` (between the halves), `hover-color` (over the old half under the mouse), `min-width`, `min-height` |
+| `ColorPicker.checker` | `checker-light`, `checker-dark`, `checker-size`: the checkerboard under a transparent color (palette `checkerLight`, `checkerDark`) |
+| `ColorPicker.swatches` | `swatch-1`... `swatch-10` (the palette: text, accents and surface of the theme), `size` (height of a cell), `gap`, `border-color`, `border-radius`, `empty-color` (a free cell of the recent colors), `hover-color`, `selected-color` |
 
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
-`SelectPopup.frame`, `NumberInput.entry|down|up`, `ColorPicker.preview`, `Dialog` (the veil),
+`SelectPopup.frame`, `NumberInput.entry|down|up`, `Dialog` (the veil),
 `Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `MenuBar.button`, `MenuPopup.frame`,
 `FileChooser.tool|preview|thumbnail|previewName|error`.
 

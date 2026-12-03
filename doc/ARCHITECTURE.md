@@ -19,7 +19,6 @@ EwolObject                    -- Base object with signals, naming, parent tracki
     Windows                   -- Top-level window (has subWidget + popUp stack + NotificationManager)
     Label                     -- Text display
     Slider                    -- Value slider with range (cached track + dynamic cursor)
-    ColorGradient             -- HSL color gradient for color selection
     ImageDisplay              -- Image display widget
     Icon                      -- SVG icon display with color customization
     SplitPane                 -- Resizable split panel (two children)
@@ -37,7 +36,8 @@ EwolObject                    -- Base object with signals, naming, parent tracki
     TreeCellRenderer          -- Functional interface for rendering a cell
     TreeColumnAction<T>       -- Record for column action signals
   meta/
-    ColorPickerPopup          -- Color picker dialog (extends PopUp, pure Java)
+    ColorPickerPopup          -- Color picker dialog (extends Dialog, pure Java)
+    colorpicker/              -- Its parts: ColorPlane, ColorStrip, ColorPreview, ColorSwatches, ColorField, HsvColor, ColorHex, RecentColors
     FileChooser               -- File browser dialog (extends PopUp, pure Java)
     SelectPopup               -- Selection popup (frame + SelectList)
     SelectList                -- The rows of a select: one widget drawing the visible rows

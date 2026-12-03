@@ -58,7 +58,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **Layer order in `Windows.systemDraw()`** (bottom to top): Main widget → Popup stack → Popover layer → Toast notifications. New overlay layers must be drawn in the correct order.
 
-- **Split static and dynamic rendering.** For widgets with expensive backgrounds (gradients, track shapes), split into a cached background `CompositingGC` (regenerated only on resize) and a lightweight cursor/fill overlay (regenerated every frame). See `ColorGradient` (gradient + cursor) and `Slider` (track + cursor/fill) for the pattern.
+- **Split static and dynamic rendering.** For widgets with expensive backgrounds (gradients, track shapes), split into a cached background `CompositingGC` (regenerated only on resize) and a lightweight cursor/fill overlay (regenerated every frame). See `ColorPlane` (gradient + cursor) and `Slider` (track + cursor/fill) for the pattern.
 
 - **Cache resource data.** `Uri.getAllDataString()` has no internal cache — it reads from classpath every call. Cache the result in a field (see `Tick.cachedSvgData`).
 

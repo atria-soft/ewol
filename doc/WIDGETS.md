@@ -328,58 +328,53 @@ minimum/maximum. **Wheel**: one step per notch (Shift: ten), only while the slid
 (the value goes up) and 4 for a notch down, everywhere (`ScrollView`, `WidgetScrolled`, `NumberInput`). The
 focused cursor has a ring (`focus-ring-color` of the `focused` state of the style).
 
-### ColorGradient
+### ColorPicker and ColorPickerPopup
 
-HSL color gradient for visual color selection. Horizontal axis = Hue (0-360), Vertical axis = Lightness (white top, black bottom). Rendering is split into a cached gradient background (regenerated only on resize) and a lightweight cursor overlay.
+`ColorPicker` is the button that shows a color (over a checkerboard, so that a transparent color shows) and opens a
+`ColorPickerPopup` on a click. The popup is a dialog built like the picker of a design tool:
 
-```java
-// Factory
-ColorGradient.create()
-ColorGradient.create(Color.CORAL)
-
-// Setter API
-gradient.setFromColor(color);     // position cursor from RGB color
-gradient.setHue(0.5f);            // 0.0-1.0
-gradient.setLightness(0.5f);      // 0.0-1.0
-gradient.setAlpha(200);           // 0-255
-Color c = gradient.getCurrentColor();
-
-// Signals
-gradient.signalColorChanged   // Signal<Color> — emitted during drag and click
-gradient.signalDragEnd        // SignalEmpty — emitted when drag ends (mouse up/leave)
-gradient.isDragging()         // true while user is dragging
-```
-
-### ColorPickerPopup
-
-Full color picker dialog (extends `PopUp`). Built entirely in pure Java — no XML layout.
+- a **saturation/value square** (saturation to the right, value upward) with a ring cursor that shows on light
+  and dark colors, a **hue strip** and an **alpha strip** over a checkerboard; dragged with the mouse, moved with the
+  arrows when focused (1 % or 1 degree or 1/255; shift: 10 times more). Smooth gradients (vertex colors, no banding).
+  The model is hue, saturation, value and alpha (`HsvColor`): dragging to a grey or a black keeps the hue.
+- the **old and the new color** side by side (a click on the old one goes back to it);
+- the **hex field** (`#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, `#` optional; `#RGB` and `#RRGGBB` keep the current
+  alpha): it is not rewritten while typing, shows the `invalid` state while the text is not a color, and takes its
+  normal form (`#RRGGBB`, `#RRGGBBAA` when not opaque) when it loses the focus; and the **R, G, B, A fields**
+  (0-255, up and down step by 1, shift 10; a text above 255 is invalid until it is fixed);
+- the **palette of the theme** (10 cells, the keys `swatch-1`... of the style `ColorPicker.swatches`) and the **recent
+  colors** (`RecentColors`: the 10 colors chosen with Select, kept in memory for the session).
 
 ```java
-// Factory
-ColorPickerPopup.create()
-ColorPickerPopup.create(Color.CORAL)
+ColorPicker.create(Color.CORAL).onColorChanged(c -> ...)     // the swatch button
 
-// Fluent API
-ColorPickerPopup.create(Color.CORAL)
-    .title("Pick a color")
-    .selectLabel("OK")
-    .cancelLabel("Cancel")
-    .onColorChanged(color -> ...)     // live color updates during interaction
-    .onValidate(color -> ...)         // user confirmed selection
-    .onCancel(() -> ...)              // user cancelled
-
-// Show as popup
+ColorPickerPopup.create(Color.CORAL)                          // the dialog alone
+    .title("Pick a color")                                    // default "Choose a color"
+    .selectLabel("OK").cancelLabel("Cancel")
+    .onColorChanged(color -> ...)     // live: every change, to preview it
+    .onValidate(color -> ...)         // Select (or Enter)
+    .onCancel(() -> ...)              // Cancel, Escape, the close button
 windows.popUpWidgetPush(picker);
 
-// Signals
-picker.signalColorChanged   // Signal<Color>
-picker.signalValidate       // Signal<Color>
-picker.signalCancel          // SignalEmpty
+// Signals: signalColorChanged (Signal<Color>), signalValidate (Signal<Color>), signalCancel (SignalEmpty)
+picker.pick(color);          // as if the user chose it (emits signalColorChanged)
+picker.getCurrentColor();    // the color now; getOriginalColor(): the one it was opened on
 ```
 
-**Keyboard:** Escape cancels, Enter selects (also from the hex field); the footer is Cancel then Select (primary).
+**Cancel gives the color back.** The popup emits the live colors as the user works, so that a scene can preview
+them. On a cancel (Cancel, Escape, the close button) it emits `signalColorChanged` once more with the original
+color if the color had moved, then `signalCancel`: a listener that applied the live colors is back to what it was
+without doing anything. `ColorPicker` does it for its own value (it takes the original color back and emits
+`signalColorChanged` with it). A listener that wants a different undo uses `signalCancel`. The emitted colors are
+rounded to 8 bits per channel (a hex code can say them); the original color is given back as it was.
 
-**Internal structure:** ColorGradient (HSL) + 4 Sliders (RGBA 0-255) + hex Entry + preview Spacers (current/original) + Select/Cancel buttons.
+**Keyboard:** Escape cancels, Enter selects (also from the hex and channel fields, which are put in their normal
+form first); the footer is Cancel then Select (primary).
+
+**Parts** (package `widget.meta.colorpicker`, usable alone): `ColorPlane`, `ColorStrip` (`hue()`, `alpha()`) and
+`ColorPreview` work on an `HsvColor` (`setModel`, `signalChanged`); `ColorSwatches` (`themePalette(n)`, `colors(n)`,
+`signalPick`); `ColorField` (an `Entry` with the `invalid` state and a commit signal); `ColorHex.parse/format`;
+`RecentColors.push/get`. The old `ColorGradient` (HSL, saturation forced to 1) is gone.
 
 ### Select (Dropdown / ComboBox)
 
