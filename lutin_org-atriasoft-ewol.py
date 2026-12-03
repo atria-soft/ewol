@@ -105,7 +105,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/widget/menu/ShortcutFormatter.java',
 	    'src/org/atriasoft/ewol/widget/meta/ColorPickerPopup.java',
 	    'src/org/atriasoft/ewol/widget/meta/FileChooser.java',
-	    'src/org/atriasoft/ewol/widget/meta/NumberInputBase.java',
 	    'src/org/atriasoft/ewol/widget/meta/Popover.java',
 	    'src/org/atriasoft/ewol/widget/meta/PopoverManager.java',
 	    'src/org/atriasoft/ewol/widget/meta/PopoverPosition.java',
