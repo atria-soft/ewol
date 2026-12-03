@@ -1,0 +1,350 @@
+# ewol API conventions (target of the 2026-12 cleanup)
+
+This is the API ewol is being moved to, lot by lot. It aims at one thing: a developer, or an AI, who writes the
+obvious code gets a correct interface on the first try. Where the code still differs from this page, this page
+wins, and the difference is a lot that is not done yet (see "Lots" at the end).
+
+## Decisions (2026-12-03)
+
+| Topic | Decision |
+|---|---|
+| Class names | The full rename table below, without deprecated aliases. Downstream (ege, dementia, the editors) is migrated in the same lot. |
+| Accessors | `getX()` / `setX()` / `isX()` plus a fluent `x(value)` that returns the concrete type. No `setPropertyX`. Positive booleans. |
+| Layout | One model: `grow(weight)`, `stretch()`, `align(...)`. Nothing grows by default except lists and scroll views. Every container honours `align`. |
+| Units | Logical pixels (float) by default, scaled by one global UI scale. Percent stays, relative to the **parent**. Physical units (cm, mm, inch) go. |
+| Events | Only `onX(...)`. A listener lives as long as its widget. `subscribe(...)` returns a `Subscription` to disconnect. The `signalX` fields become internal. |
+| Setters | A setter never emits. `onChange` reports a user action only. Call order never loses a value. |
+| Overlays | `show()` / `close(result)` / `onClose` on every overlay. `Dialog.button(label, action)` closes after the action. `Dialog.confirm/alert/prompt`. Size to content, capped at 80 %. |
+| New pieces | `ListView<T>`, `Form`, a top-down `Grid` with column weights, working keyboard shortcuts (menus and `Window.shortcut`), `Ewol.runLater` / `Ewol.every` with a UI-thread check in debug. |
+| XML | Widget XML is removed (`WidgetDeserializer`, `Composer`). Java fluent is the only way. |
+| Public surface | Dead classes are removed. Internals stop being public. A `module-info` exports `widget`, `theme`, `event` and `compositing`. |
+| Y axis | Y stays up (OpenGL), stated in big letters in the `Widget` javadoc, with a helper to convert from the top. |
+| Delivery | One lot per topic. Each lot migrates downstream, passes the full suite and the downstream builds, is reviewed, then pushed. |
+
+## Units
+
+- **`float` logical pixels everywhere**: `minWidth(120)`, `gap(8)`, `padding(12)`. A logical pixel is a screen
+  pixel times the UI scale.
+- **The UI scale** (`Ewol.setUiScale(1.25f)`, 1 by default) grows or shrinks the whole interface at once: texts,
+  paddings, icons. A game offers it as a "GUI size" option. Sizes in the code never change.
+- **Percent of the parent**: `widthPercent(50)`, `heightPercent(30)`. It resolves against the slot the parent hands
+  out, never the window. It is useful for game HUDs and split screens.
+- **No physical units.** cm, mm and inch were read as pixels, and screens rarely give their true density anyway.
+- `Dimension2f` and `Distance` leave the widget API (they stay inside ewol, or in etk for other users).
+
+## The "first try" example
+
+Target: a window with a form (a field and a checkbox), a list, a confirm dialog and buttons.
+
+### With the current API: it compiles, every trap avoided by hand
+
+```java
+public final class UsersWindow extends Windows {                  // Windows() is protected: subclass it
+	private final Entry name = Entry.create().placeholder("Name");
+	private final CheckBox admin = CheckBox.create("Administrator");
+	private final TreeNode<String> root = new TreeNode<>("", "root");  // no list widget: a flat tree
+	private final TreeView list = TreeView.create().rootNode(this.root).showRoot(false).showHeaders(false)
+			.column("Name", 300, TreeView.defaultLabelRenderer());
+
+	public UsersWindow() {
+		setPropertyTitle("Users");
+		this.name.expand(true, false);                            // not inside a chain: expand() returns Widget (F2)
+		this.list.expand(true, true);                             // else 0 x 0 (F5)
+		final Button add = Button.primary("Add", this::addUser);
+		add.expand(false, false);                                 // a Button expands both ways (F3)
+		final Button delete = Button.danger("Delete", this::confirmDelete);
+		delete.expand(false, false);
+		setSubWidget(Sizer.vertical(
+				Sizer.horizontal(Label.create("Name"), this.name).gap(8),
+				this.admin, this.list,
+				Sizer.horizontal(Spacer.flex(), add, delete).gap(8)
+		).gap(8).padding(12).expand(true, true).fill(true, true));
+	}
+	private void addUser() {                                      // no onValueChange: it would die at GC (F1)
+		final String text = this.name.getPropertyValue();
+		this.root.addChild(new TreeNode<>(text, this.admin.isChecked() ? text + " (admin)" : text));
+		this.list.markToRedraw();                                 // the model notifies nobody (F18)
+	}
+	private void confirmDelete() {
+		final Dialog dialog = Dialog.create().title("Delete the user?")
+				.content(Label.create("This cannot be undone.")).dialogSize(320, 140, 320, 140); // else 80 % x 80 %
+		final Button yes = Button.danger("Delete", () -> { removeSelected(); dialog.destroy(); }); // dialog first
+		dialog.footer(Button.create("Cancel", dialog::cancel)).footer(yes).defaultButton(yes);     // footer AND default
+		popUpWidgetPush(dialog);
+	}
+}
+// + main(): Ewol.init(); Uri.setApplication(...); Ewol.run(new App(), args);
+// + App implements EwolApplication: onCreate { context.setSize(...); Configs.getConfigFonts().set("FreeSherif", 12);
+//   context.setWindows(new UsersWindow()); } and five empty overrides.
+```
+
+About 45 lines with the boilerplate. It holds eight non-obvious rules: F1, F2, F3, F5, F6 ×3 and F18. An AI misses at least half of them on a first try.
+
+### With the target API
+
+```java
+public static void main(final String[] args) {
+	Ewol.run(args, app -> app.show(Window.create("Users").size(800, 600).content(usersScreen())));
+}
+
+static Widget usersScreen() {
+	final TextField name = TextField.create().placeholder("Name");
+	final CheckBox admin = CheckBox.create("Administrator");
+	final ListView<String> users = ListView.<String>create().grow();
+	return Column.of(
+			Form.create().row("Name", name).row(admin),
+			users,
+			Row.of(Spacer.flex(),
+					Button.primary("Add", () -> users.add(name.getText() + (admin.isChecked() ? " (admin)" : ""))),
+					Button.danger("Delete", () -> Dialog.confirm("Delete the user?", "This cannot be undone.")
+							.confirmButton("Delete", ButtonVariant.DANGER)
+							.onConfirm(() -> users.remove(users.getSelectedItem()))
+							.show()))
+	).gap(8).padding(12);
+}
+```
+
+That is 20 lines. Every listener lives as long as its widget, and every chain keeps its type. A list grows by itself, buttons keep their size, and the dialog sizes to its content and closes when its button runs.
+
+---
+
+## Conventions
+
+### Naming
+- English and whole words, no abbreviations (`Grid`, not `Gird`; `decimals`, not `mantis`). Use the names an AI already knows from Swing, JavaFX, Android and Flutter: `Window`, `Row`, `Column`, `Stack`, `Grid`, `TextField`, `NumberField`, `ListView`, `Image`, `Popup`, `Dialog`.
+- **One concept, one name**, the same everywhere: Java getter and setter, fluent method, XML attribute and theme key (kebab-case of the same words: `placeholder` ↔ `placeholder`, `closeOnOutsideClick` ↔ `close-on-outside-click`).
+- JavaBean accessors: `getX()`, `setX()`, `isX()` for booleans. No `Property` infix. The fluent method is `x(value)` and returns the concrete type.
+- Positive booleans: `visible`, `enabled`, `focusable`, `checked`. Never a negative pair (`hide` / `disabled`) next to a positive one (`enabled`) on the same object.
+- Factories are static and named by what they build (`Button.primary(...)`, `Label.title(...)`). No instance method shares a name with a static factory.
+- An abbreviation or a French word in a public name is a bug (`POURCENT`, `scrool`, `Elemnent`, `Custum`).
+
+### One layout model
+- A parent hands out **slots**. A child says three things, the same in every container:
+  - `grow(weight)` along the parent's axis (0 by default for **every** widget, `Button` included; `Spacer.flex()` = `grow(1)`).
+  - `stretch()` across the axis (default: no stretch for controls, stretch for lists and scroll views).
+  - `align(Alignment)` in its slot, honoured by every container.
+- Container properties: `gap`, `padding` (float px), `align` for the group. Nothing else.
+- Size: `minWidth/minHeight/maxWidth/maxHeight/width/height(float px)`. No `Dimension2f` or `Vector2b` in the public API, no `expandIfFree`, no `lockExpand`, no implicit upward propagation.
+- Scrollable widgets grow by default; a widget with content laid out at 0×0 logs a warning in debug.
+- Coordinates in application code: y-down from the top left, or y-up documented in big letters. One rule, stated in the `Widget` javadoc.
+
+### One way to wire events
+- Only `onX(listener)` methods on widgets. The listener lives as long as the widget, with no `Connection` to keep. An `onX` that returns `this` adds a listener; a `subscribe(...)` returns a `Subscription` for anyone who wants to disconnect.
+- Vocabulary:
+  - `onClick(Runnable)`
+  - `onChange(Consumer<V>)`: the value changed **through the user**, never through a setter
+  - `onSubmit(Consumer<V>)`: Enter or validation
+  - `onSelect(Consumer<T>)` and `onActivate(Consumer<T>)`: lists and trees
+  - `onClose(Consumer<R>)`: every closing path
+  - `onFocus/onBlur`, `onHoverEnter/onHoverLeave`
+- Global signals (theme, timer) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly.
+- Setters never emit. A single typed value per input: `getValue()/setValue()/value(v)` (`String` for `TextField`, `boolean` for `CheckBox`, `double` for `Slider`/`NumberField`, `T` for `Select<T>`/`RadioGroup<T>`).
+
+### Children and overlays
+- Single child: `content(w)` / `getContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `getChildren()`.
+- Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`.
+- Compound widgets are `final` and built by composition: no inherited `setSubWidget`/`add` that breaks them.
+- Every overlay (`Dialog`, `Popup`, `Popover`, `Menu`, `FileChooser`, `ColorPickerDialog`, `Toast`) has:
+  - `show()` (the current window) and `show(Window)`
+  - `close()` / `close(result)`
+  - `onClose(...)`
+- Dialogs: `button(label, action)` closes after the action; `primaryButton(...)` = add + default; `cancelButton(...)`. Size to content, capped at 80%. Ready-made `Dialog.confirm/alert/prompt`.
+
+### Fail loud, one way to build
+- A widget built before the context throws an `IllegalStateException` with the fix in the message.
+- An unknown XML attribute or tag, or an unknown style key, throws in debug and logs once in production.
+- All widget calls happen on the UI thread; `Ewol.runLater(Runnable)` and `Ewol.every(Duration, Runnable)` come from elsewhere. In debug, an assertion checks the thread.
+- Java fluent is the only way: widget XML is removed.
+- The internals are not public: managers, `system*`, `calculateMinMaxSize`, `setSize`, `setOrigin`, `onChangeSize`. A `module-info` exports `widget`, `theme`, `event` and `compositing` only.
+
+---
+
+## Rename map (old → new)
+
+
+### Classes
+| Old | New | Note |
+|---|---|---|
+| `Windows` | `Window` | `Window.create(title)`, public constructor |
+| `Gird` | `Grid` | top-down, column weights |
+| `Sizer` (`Sizer.vertical/horizontal`) | `Column` / `Row` (keep `LinearLayout` as the base) | |
+| `Layer` | `Stack` | |
+| `ContainerN` | `MultiContainer` (internal base) | |
+| `Container` | `SingleContainer` (internal base) | |
+| `ContainerToggle` | `Switcher` | |
+| `Entry` | `TextField` | |
+| `NumberInput` | `NumberField` | double API, `decimals` |
+| `Tick` | `CheckMark` (internal to `CheckBox`) | |
+| `RadioIndicator` | `RadioMark` (internal) | |
+| `ImageDisplay` | `Image` | XML tag already `Image` |
+| `LabelOnSVG` | `SvgLabel` | |
+| `PopUp` | `Popup` | |
+| `ColorPickerPopup` | `ColorPickerDialog` | it is a `Dialog` |
+| `Composer` | `XmlLayout` | |
+| `WidgetScrolled` | `ScrollableWidget` | |
+| `WidgetList` | `AbstractCellList` (+ new `ListView<T>`) | |
+| `FieldSet` | `Section` | `checkable`, `checked` |
+| `DialogSkin` | (fold into a theme) | |
+| `Worker` | remove | |
+| `EwolContext.setWindows` | `Ewol.show(Window)` / `app.show(...)` | |
+
+### `Widget` (common)
+| Old | New |
+|---|---|
+| `setPropertyX` / `getPropertyX` / `isPropertyX` | `setX` / `getX` / `isX` |
+| `expand(x, y)`, `expandX`, `expandY`, `setPropertyExpand(Vector2b)` | `grow()` / `grow(weight)`, `growX`, `growY` |
+| `fill(x, y)`, `fillX`, `fillY` | `stretch()`, `stretchX`, `stretchY` |
+| `expandIfFree(..)` | remove (use `grow`) |
+| `gravity(Gravity)` | `align(Alignment)` |
+| `hide(boolean)`, `getPropertyHide` | `visible(boolean)`, `isVisible` |
+| `disabled(boolean)` / `getPropertyDisabled` | keep `disabled`, or `enabled(boolean)` / `isEnabled`; one pair only |
+| `canFocus(boolean)` / `setPropertyCanFocus` | `focusable(boolean)` |
+| `tabStop(boolean)` | `tabStop(boolean)` (implies `focusable`) |
+| `minSize(Dimension2f)`, `minSizePixel(x,y)`, `minSizePixelX/Y` | `minSize(w, h)`, `minWidth(w)`, `minHeight(h)` |
+| `maxSize*` | `maxSize(w, h)`, `maxWidth`, `maxHeight` |
+| `setNoMinSize` / `setNoMaxSize` | `clearMinSize` / `clearMaxSize` |
+| `keepFocus()` | `requestFocus()` |
+| `keepFocusFromKeyboard()` | `requestFocus(FocusCause.KEYBOARD)` |
+| `setFocus()` / `rmFocus()` | internal / `releaseFocus()` |
+| `markToRedraw()` | `requestRedraw()` |
+| `markToRedrawTree()` | `requestRedrawTree()` |
+| `requestUpdateSize()` | `requestLayout()` |
+| `needRedraw()` | `consumeRedraw()` (and a non-destructive `isRedrawNeeded()`) |
+| `calculateMinMaxSize()` / `getCalculateMinSize()` / `getCalculateMaxSize()` | `measure()` / `getMeasuredMinSize()` / `getMeasuredMaxSize()` (internal) |
+| `onChangeSize()` | `onLayout()` (internal) |
+| `setSize` / `setOrigin` / `setOffset` | internal |
+| `setMouseLimit(n)` / `getMouseLimit` | `maxClickCount(n)` |
+| `shortCutAdd(..)` (protected) + `signalShortcut` | `shortcut(String, Runnable)` (public) |
+| `getWindows()` | `getWindow()` (walks the parents) |
+| `destroy()` / `autoDestroy()` | `dispose()` (one public), internal `onDispose` |
+| `getSubObjectNamed` / `EwolObject.getObjectNamed` | `findById(String)` |
+| `setName` / `getName` | `id(String)` / `getId()` (and rename the int id to `getUid`) |
+| `getStatusResource` / `setStatusResource`, `getStatic` | remove |
+
+### Containers and children
+| Old | New |
+|---|---|
+| `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` |
+| `getSubWidget()` | `getContent()` |
+| `subWidgetAdd/AddBack/AddEnd`, `Sizer.add`, `Layer.add`, `FieldSet.add` | `add(Widget...)` (returns `this`) |
+| `subWidgetAddFront/AddStart` | `insert(0, w)` |
+| `subWidgetRemove(w)` / `subWidgetUnLink(w)` | `remove(w)` |
+| `subWidgetRemoveAll()` / `subWidgetRemoveAllDelayed()` | `clear()` |
+| `subWidgetReplace(a, b)` | `replace(a, b)` |
+| `getSubWidgets()` / `setSubWidgets(list)` | `getChildren()` / `setChildren(list)` |
+| `Sizer.border(Dimension2f)`, `Sizer.padding(float)`, `getPropertyBorderSize` | `padding(float)` |
+| `Sizer.setPropertyMode(DisplayMode)` | `Row` / `Column` (or `orientation(Orientation)`) |
+| `ContainerN.lockExpand(x, y)` | remove |
+| `Gird.add(col, row, w)`, `subWidgetAdd(col, row, w)` | `Grid.add(w, row, col)` (row first) |
+| `Gird.setColNumber/setColSize/setRowSize/rowSize` | `columns(weights...)`, `rowHeight` |
+| `Gird.setGravityButtom/gravityBottom/gravityTop` | remove (top-down) |
+| `SplitPane.first/second/left/right/top/bottom/setFirstWidget/setSecondWidget` | `first(w)` / `second(w)` |
+| `RadioGroup.addRadio/addRadioWidget` | `add(label)` / `add(widget)` (and the inherited `add` belongs to the group) |
+| `Windows.popUpWidgetPush(w)` / `pushPopup(w)` | `dialog.show()` / `window.showPopup(w)` |
+| `Windows.popUpWidgetPop()` | `window.closeTopPopup()` (runs `onClose`) |
+| `Windows.popUpCount()` / `isPopUp` | `getPopupCount()` / `isPopup` |
+| `Windows.getNotification()` / `getNotificationManager()` | `notifications()` (never null) |
+| `Windows.sysDraw()` | internal |
+
+### Events and signals
+| Old | New |
+|---|---|
+| `signalX` public non-final fields (37) | internal, or `final`; the public API is `onX` |
+| `Button.signalEnter` / `signalLeave` | `onHoverEnter` / `onHoverLeave` |
+| `Entry.signalEnter` / `onEnter` | `onSubmit` |
+| `Entry.signalModify` / `onModify` | `onChange` |
+| `Label/Icon/ImageDisplay/LabelOnSVG.onPressed` / `signalPressed` | `onClick` |
+| `MenuItem.onSelect` | `onClick` |
+| `CheckBox/RadioButton/Slider/NumberInput.onValueChange` | `onChange` |
+| `NumberInput.onDoubleValueChange` / `signalValueDouble` | `onChange(Consumer<Double>)` (single) |
+| `ColorPicker/ColorPickerPopup.onColorChanged` | `onChange` |
+| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)` |
+| `SplitPane.onSplitChange` / `signalSplitChanged` | `onChange` |
+| `FieldSet.onActivate/onDeactivate` | `Section.onCheckedChange(Consumer<Boolean>)` |
+| `TreeView.onSelect/onActivate/onExpand/onCollapse/onColumnAction` | keep (already consistent) |
+| `Dialog.onCancel(action)` (replaces the closing) / `setCancelAction` | `cancelAction(action)` |
+| `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
+| `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<Result>)` everywhere |
+| `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<V>)` (`V` = `Color`, `Path`, `List<Path>`) |
+| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` |
+| `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals |
+
+### Widget properties
+| Old | New |
+|---|---|
+| `Label.setPropertyValue` / `text` | `setText` / `text` (plain) + `markup(String)` |
+| `Label.setPropertyFontSize(int)` / `fontSize` | `fontSize(float)` (state the unit) |
+| `Label.isPropertyAutoTranslate` | `isAutoTranslate` |
+| `Entry.setPropertyValue` / `value` | `setText` / `text` |
+| `Entry.setPropertyTextWhenNothing` | `setPlaceholder` |
+| `Entry.setPropertyMaxCharacter` / `maxCharacters` | `setMaxLength` / `maxLength` |
+| `Entry.isPropertyPassword` | `isPassword` |
+| `Entry.enterPassesOn(boolean)` / `setEnterPassesOn` | `submitPassesToDialog(boolean)` |
+| `CheckBox.setPropertyValue(Boolean)` / `getPropertyValue()` | `setChecked(boolean)` / `isChecked()` |
+| `CheckBox.setPropertyLabel` | `setText` |
+| `RadioButton.selected` / `isSelected` / `setPropertyValue` | `checked` / `isChecked` / `setChecked` |
+| `FieldSet.setEnabled/isEnabled` | `Section.setChecked/isChecked` |
+| `FieldSet.setPropertyTitle` | `setTitle` |
+| `MenuItem.enabled(boolean)` / `isItemEnabled` | remove; use the `Widget` flag |
+| `Slider.setPropertyMinimum/Maximum` / `min` / `max` | `setMin` / `setMax`, `range(min, max)` |
+| `NumberInput.mantis(n)` / `setPropertyMantis` | `decimals(n)` |
+| `NumberInput.getValueAsDouble` / `getPropertyValue (long)` | `getValue()` (double) |
+| `ProgressBar.setPropertyColorOn/Off/Border`, `colorOn/colorOff` | `fillColor` / `trackColor` / `borderColor` |
+| `ProgressBar.value(0..1)` / `percent(0..100)` | `progress(0..1)` only |
+| `Box.setPropertyColor` / `color(..)` / `background(..)` | `background(Color)` only |
+| `Box.border(width, color)` / `borderWidth(DimensionInsets)` / `borderColor` | `border(width, color)`, `borderWidth(float)`, `borderColor(Color)` |
+| `Box.radius(float)` / `borderRadius(DimensionBorderRadius)` | `cornerRadius(float...)` |
+| `Icon.fill(Color)` / `setPropertyFillColor` | `tint(Color)` |
+| `Icon.background(Color)` / `setPropertyBackgroundColor` | `secondaryTint(Color)` |
+| `Icon.size(Dimension2f)` / `setPropertyIconSize` | `iconSize(float)` |
+| `Icon.icon(name)` / `source(Uri)` | `Icon.named(name)` / `Icon.from(Uri)` |
+| `ImageDisplay.setPropertySource` (XML `src`) | `source` / `src` → one name |
+| `ImageDisplay.setCustumSource` | `setSource(BufferedImage)` |
+| `ImageDisplay.isPropertyKeepRatio` (XML `ratio`) | `isKeepAspectRatio` (XML `keep-aspect-ratio`) |
+| `ImageDisplay.setPropertyPosStart/Stop` (XML `part-start/stop`) | `cropStart/cropEnd` |
+| `PopUp.setPropertyCloseOutEvent` / `closeOnOutside` (XML `out-click-remove`) | `closeOnOutsideClick` everywhere |
+| `Dialog.setDialogSize(4 floats)` / `dialogSize` | `minSize` / `maxSize` of the frame; `size(w, h)` |
+| `Dialog.setDialogSizePercent` / `dialogSizePercent` | `sizePercent(w, h)` |
+| `Dialog.addFooterWidget` / `footer` | `button(...)`, `addFooter(w)` |
+| `Dialog.setDefaultButton` / `defaultButton` | `primaryButton(label, action)` |
+| `ColorPickerPopup.selectLabel`, `FileChooser.validateLabel`, `setPropertyLabelSelect/Validate` | `confirmLabel` |
+| `FileChooser.setPropertyLabelTitle` / `getPropertyLabelTitle` | `setTitle` |
+| `TreeView.setShowAlternateRowBackground` / `alternateRowBackground` | `stripedRows` |
+| `Windows.setPropertyTitle` / `title` | `setTitle` / `title` |
+| `Windows.focusFirstOnTab` | `tabFromNothing(boolean)` |
+| `Windows.setPropertyColorConfiguration` (XML `file-color`) | remove (theme) |
+| `Spacer.color` / `setPropertyColor` | `background` |
+
+### Constants, enums, typos, context
+| Old | New |
+|---|---|
+| `Distance.POURCENT` / `UNKNOW` | `PERCENT` / `UNKNOWN` |
+| `WidgetScrolled.ScrollingMode.scroolModeNormal/Center/Game` | `ScrollMode.NORMAL/CENTER/GAME` |
+| `originScrooled`, `scroollingMode`, `subExpend`, `gavityButtom` | `scrollOrigin`, `scrollMode`, `childrenGrow`, (removed) |
+| `WidgetList.clearOObjectList`, `addComposeElemnent` & co. | `clearObjects`, `addComposeElement` |
+| `TextBase.disableAlignement` | `disableAlignment` |
+| `EwolContext.inputEventTransfertWidget`, `EVENTINPUTTYPETRANSFERT` | `transferInput`, `TRANSFER` |
+| `EwolContext.getEObjectManager()` | `getObjectManager()` (internal) |
+| `EwolContext.setInitImage` (no-op) | remove |
+| `CompositingText/TextBase.drawD/drawMT` | `drawDepth` / `drawMatrix` (or internal) |
+| `CompositingDrawing` (setPos/rectangle) + `CompositingGC` (addRectangle/setPaintFillColor) | one painter API |
+| `EventInput.inputId()` (1, 3, 4, 5) | `button()` → `MouseButton.LEFT/RIGHT/WHEEL_UP/WHEEL_DOWN` |
+| `StyleState.HOVER…` (int) | `EnumSet<StyleState>` |
+| Style keys `"background"`… | `StyleKey.BACKGROUND`… |
+| `EwolApplication` (6 methods, 5 mandatory) | `default` no-ops; `Ewol.run(args, ctx -> …)` |
+
+---
+
+
+## Lots
+
+0. Bugs that no decision changes (lost listeners, reparenting, `expandIfFree`, the NPE before the context, menu
+   shortcuts, call-order losses, accented capitals, bold text measure).
+1. Names (classes, typos, constants).
+2. Accessors (`setPropertyX` → `setX`/`x()`, self-typed fluent API).
+3. Layout and units.
+4. Events and setters.
+5. Overlays and dialogs.
+6. New pieces (`ListView`, `Form`, `Grid`, shortcuts, threads).
+7. Public surface and XML removal.
+8. Docs: one guide, rewritten for the first try, checked by a cold-start test.
