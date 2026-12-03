@@ -18,8 +18,13 @@ import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.ewol.widget.meta.filechooser.TypeAhead;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +59,9 @@ public class Select extends Box {
 	// Placeholder text when no selection
 	protected String propertyPlaceholder = "";
 
+	// The letters typed on the closed select
+	private final TypeAhead typeAhead = new TypeAhead();
+
 	// Popup open state
 	protected boolean popupOpen = false;
 
@@ -81,7 +89,6 @@ public class Select extends Box {
 
 		// Display label for selected item
 		this.displayLabel = new Label();
-		this.displayLabel.setPropertyFontSize(12);
 		this.displayLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.displayLabel.setPropertyFill(Vector2b.TRUE);
 		this.displayLabel.setPropertyGravity(Gravity.LEFT);
@@ -303,6 +310,76 @@ public class Select extends Box {
 	}
 
 	/**
+	 * Keyboard on the closed select (while the popup is open, it has the focus): Space, Enter,
+	 * Alt+Up or Alt+Down open the list; Up, Down, Home and End change the value at once (and emit
+	 * {@link #signalSelectionChanged}); letters jump to the next item that starts with them.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down || this.items.isEmpty()) {
+			return super.onEventEntry(event);
+		}
+		final KeySpecial special = event.specialKey();
+		final boolean ctrl = special != null && special.getCtrl();
+		final boolean alt = special != null && special.getAlt();
+		final int count = this.items.size();
+		final int current = this.propertySelectedIndex;
+		switch (event.type()) {
+			case UP:
+			case DOWN:
+				if (alt) {
+					openSelectPopup();
+				} else if (event.type() == KeyKeyboard.DOWN) {
+					changeSelection(current < 0 ? 0 : current + 1);
+				} else {
+					changeSelection(current < 0 ? count - 1 : current - 1);
+				}
+				return true;
+			case START:
+				changeSelection(0);
+				return true;
+			case END:
+				changeSelection(count - 1);
+				return true;
+			case CHARACTER:
+				break;
+			default:
+				return super.onEventEntry(event);
+		}
+		final Character typed = event.getChar();
+		if (typed == null || ctrl || alt) {
+			return super.onEventEntry(event);
+		}
+		final char value = typed;
+		if (value == ' ' || value == '\n' || value == '\r') {
+			openSelectPopup();
+			return true;
+		}
+		if (Character.isISOControl(value) || !Character.isDefined(value)) {
+			return super.onEventEntry(event);
+		}
+		final TypeAhead.Query query = this.typeAhead.type(value, System.nanoTime());
+		final int found = SelectListModel.find(this.items, query.prefix(), query.next() ? current + 1 : Math.max(0, current));
+		if (found >= 0) {
+			changeSelection(found);
+		}
+		return true;
+	}
+
+	/**
+	 * The user changes the value without opening the list: the new row is kept inside the items
+	 * (the first and the last are the ends, no wrap), and the signal says so when it differs.
+	 */
+	private void changeSelection(final int index) {
+		final int target = Math.max(0, Math.min(index, this.items.size() - 1));
+		if (target == this.propertySelectedIndex) {
+			return;
+		}
+		setPropertySelectedIndex(target);
+		this.signalSelectionChanged.emit(target);
+	}
+
+	/**
 	 * Opens the selection popup.
 	 */
 	protected void openSelectPopup() {
@@ -346,6 +423,8 @@ public class Select extends Box {
 	private static void onCallbackPopupClosed(final Select self) {
 		self.popupOpen = false;
 		self.updateArrowIcon();
+		// the keyboard goes back to the select (the popup had the focus)
+		self.keepFocus();
 	}
 
 	// ========================================================================

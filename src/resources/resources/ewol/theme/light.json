@@ -284,15 +284,20 @@
 			"shadow-blur": "@shadow-blur",
 			"shadow-offset": "@shadow-offset",
 		},
-		"SelectPopup.item": {
-			"extends": "Button.flat",
-			"text-color": "@text",
-			"border-width": 0,
+		// The rows of a select list (SelectList, in the SelectPopup.frame): drawn by the list itself
+		"SelectList": {
+			"extends": "WidgetScrolled",
+			"text": "@text",
+			// the highlighted row (the keyboard and the mouse move it)
+			"hover": "@hover",
+			// the row of the current value, with its check mark
+			"selected": "@selection",
+			"selected-text": "@primaryText",
+			"check": "@primaryText",
+			"row-height": 32,
+			// the rows shown before the list scrolls
+			"max-rows": 8,
 			"border-radius": "@radius-small",
-			"padding": [4, 10],
-			"states": {
-				"checked": { "background": "@selection", "text-color": "@primaryText" },
-			},
 		},
 		"Tick": {
 			// The box of a CheckBox; the check mark takes "check-color".

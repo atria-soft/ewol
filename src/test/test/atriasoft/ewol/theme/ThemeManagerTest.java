@@ -208,7 +208,7 @@ class ThemeManagerTest {
 			final Theme theme = Theme.builtin(themeName);
 			for (final String name : new String[] { "Windows", "Label", "Button", "Button.icon", "Button.primary",
 					"Button.secondary", "Button.flat", "Button.danger", "Entry", "Select", "Select.arrow",
-					"SelectPopup.frame", "SelectPopup.item", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
+					"SelectPopup.frame", "SelectList", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
 					"ColorPicker.preview", "FieldSet", "FieldSet.title", "ScrollView", "WidgetScrolled", "WidgetList",
 					"ListFileSystem", "TreeView", "TreeFileSystem", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
 					"Dialog.title", "Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",

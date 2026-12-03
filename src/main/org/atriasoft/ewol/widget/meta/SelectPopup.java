@@ -15,17 +15,14 @@ import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Box;
-import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,15 +30,17 @@ import org.slf4j.LoggerFactory;
 /**
  * SelectPopup is a popup widget displaying a scrollable list of items for selection.
  *
- * <p>Used by the Select widget to display the dropdown list.</p>
- * <p>The popup positions itself below or above the anchor widget depending on available space.</p>
+ * <p>Used by the Select widget to display the dropdown list. The list is one widget that draws
+ * only its visible rows ({@link SelectList}): it shows at most {@code max-rows} rows of its theme
+ * style, scrolls to the current value when it opens, and is driven by the keyboard (the popup has
+ * the focus). Escape or a click outside closes it without a choice.</p>
+ * <p>The popup positions itself below or above the anchor widget depending on available space,
+ * and is at least as wide as the anchor.</p>
  */
 public class SelectPopup extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectPopup.class);
 
-	// Look: the theme's "SelectPopup.frame" (the box) and "SelectPopup.item" (each item, a flat
-	// button: hover from its style, the selected item in its "checked" state) styles
-	private static final float POPUP_MAX_HEIGHT = 300.0f;
+	// Look: the theme's "SelectPopup.frame" (the box) and "SelectList" (the rows) styles
 	private static final float POPUP_MIN_WIDTH = 120.0f;
 	/** The room between the popup and the select it opens from. */
 	private static final float POPUP_GAP = 2.0f;
@@ -60,17 +59,14 @@ public class SelectPopup extends Widget {
 
 	// UI components - internal popup box
 	protected Box popupBox;
-	protected Sizer itemsContainer;
-	protected ScrollView scrollView;
-	protected final List<Button> itemButtons = new ArrayList<>();
-
-	// Keep references to signal connections to prevent GC
-	protected final List<org.atriasoft.esignal.Connection> signalConnections = new ArrayList<>();
+	protected SelectList list;
 
 	// Computed popup position and size
 	protected Vector2f popupOrigin = Vector2f.ZERO;
 	protected Vector2f popupSize = Vector2f.ZERO;
 
+	/** The popup is closed: it answers nothing more (a second click, a key repeated). */
+	private boolean closed = false;
 
 	/**
 	 * Default constructor.
@@ -85,25 +81,17 @@ public class SelectPopup extends Widget {
 		// Create popup box with border
 		this.popupBox = new Box();
 		this.popupBox.setPropertyExpand(Vector2b.FALSE);
-		// the list takes the whole box (sized by onChangeSize to the height of the items)
+		// the list takes the whole box (sized by onChangeSize to the height of the rows)
 		this.popupBox.setPropertyFill(Vector2b.TRUE);
 		this.popupBox.setPropertyStyle("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
-		// Create items container
-		this.itemsContainer = Sizer.vertical();
-		this.itemsContainer.setPropertyExpand(Vector2b.TRUE);
-		this.itemsContainer.setPropertyFill(Vector2b.TRUE);
-
-		// Wrap in ScrollView for scrollable list
-		this.scrollView = ScrollView.create();
-		this.scrollView.setPropertyExpand(Vector2b.TRUE);
-		this.scrollView.setPropertyFill(Vector2b.TRUE);
-		this.scrollView.setPropertyShowHorizontal(false);
-		this.scrollView.setPropertyShowVertical(true);
-		this.scrollView.setSubWidget(this.itemsContainer);
-
-		this.popupBox.setSubWidget(this.scrollView);
+		this.list = new SelectList();
+		this.list.setPropertyExpand(Vector2b.TRUE);
+		this.list.setPropertyFill(Vector2b.TRUE);
+		this.list.signalChoose.connectAuto(this, SelectPopup::onItemChosen);
+		this.list.signalCancel.connectAuto(this, SelectPopup::closePopup);
+		this.popupBox.setSubWidget(this.list);
 	}
 
 	/**
@@ -111,9 +99,8 @@ public class SelectPopup extends Widget {
 	 */
 	public SelectPopup(final List<String> items, final int selectedIndex) {
 		this();
-		setItems(items);
 		this.selectedIndex = selectedIndex;
-		updateItemsDisplay();
+		setItems(items);
 	}
 
 	/**
@@ -138,72 +125,40 @@ public class SelectPopup extends Widget {
 	}
 
 	/**
-	 * Update the items display.
+	 * @return the list that draws the rows (its model holds the highlight)
+	 */
+	public SelectList getList() {
+		return this.list;
+	}
+
+	/**
+	 * Give the items and the current value to the list.
 	 */
 	protected void updateItemsDisplay() {
-		if (this.itemsContainer == null) {
-			return;
-		}
-
-		// Clear existing
-		this.itemsContainer.subWidgetRemoveAll();
-		this.itemButtons.clear();
-		this.signalConnections.clear();
-
-		// Create buttons for each item
-		for (int i = 0; i < this.items.size(); i++) {
-			final int index = i;
-			final String item = this.items.get(i);
-
-			final Button itemButton = new Button();
-			itemButton.setPropertyExpand(Vector2b.TRUE_FALSE);
-			itemButton.setPropertyFill(Vector2b.TRUE);
-			itemButton.setPropertyStyle("SelectPopup.item");
-			itemButton.setPropertyChecked(index == this.selectedIndex);
-
-			// Create label for item
-			final Label label = new Label(item);
-			label.setPropertyFontSize(12);
-			label.setPropertyExpand(Vector2b.TRUE_FALSE);
-			label.setPropertyFill(Vector2b.TRUE);
-			label.setPropertyGravity(Gravity.LEFT);
-			itemButton.setSubWidget(label);
-
-			// Connect click handler - store connections to prevent GC
-			this.signalConnections.add(itemButton.signalClick.connect(() -> onItemClicked(index)));
-			this.signalConnections.add(itemButton.signalEnter.connect(() -> onItemHover(index, true)));
-			this.signalConnections.add(itemButton.signalLeave.connect(() -> onItemHover(index, false)));
-
-			this.itemButtons.add(itemButton);
-			this.itemsContainer.subWidgetAdd(itemButton);
-		}
-
+		this.list.setContent(this.items, this.selectedIndex);
 		markToRedraw();
 	}
 
 	/**
-	 * Handle item click.
+	 * Handle the choice of a row (a click, Enter or Space).
 	 */
-	protected void onItemClicked(final int index) {
-		LOGGER.info("Item clicked: {} ({})", index, this.items.get(index));
+	protected void onItemChosen(final Integer index) {
+		if (this.closed || index == null || index < 0 || index >= this.items.size()) {
+			return;
+		}
+		LOGGER.debug("Item chosen: {} ({})", index, this.items.get(index));
 		this.signalSelectionChanged.emit(index);
 		closePopup();
-	}
-
-	/**
-	 * Handle item hover.
-	 */
-	protected void onItemHover(final int index, final boolean hovering) {
-		// the hover look comes from the item's style (Button hover state)
-		if (index >= 0 && index < this.itemButtons.size()) {
-			this.itemButtons.get(index).markToRedraw();
-		}
 	}
 
 	/**
 	 * Close the popup and emit closed signal.
 	 */
 	protected void closePopup() {
+		if (this.closed) {
+			return;
+		}
+		this.closed = true;
 		this.signalClosed.emit();
 		autoDestroy();
 	}
@@ -272,14 +227,12 @@ public class SelectPopup extends Widget {
 		this.popupBox.calculateMinMaxSize();
 		final Vector2f popupMinSize = this.popupBox.getCalculateMinSize();
 
-		// Popup width: at least anchor width or content width
-		float popupWidth = Math.max(minWidth, popupMinSize.x());
+		// Popup width: at least the anchor width, or the widest item (but in the window)
+		float popupWidth = Math.min(Math.max(minWidth, popupMinSize.x()), Math.max(minWidth, this.size.x()));
 
-		// Popup height: the height of the items (the list scrolls past the max), with the frame around them
+		// Popup height: the rows shown (the list scrolls past its max-rows), with the frame around them
 		final float framing = this.popupBox.getBorderAggregation().toVector2f().y();
-		float popupHeight = Math.min(
-				Math.max(popupMinSize.y(), this.itemsContainer.getCalculateMinSize().y() + framing),
-				POPUP_MAX_HEIGHT + framing);
+		float popupHeight = Math.max(popupMinSize.y(), this.list.getCalculateMinSize().y() + framing);
 
 		// Determine if popup should appear below or above the anchor
 		// In ewol, Y=0 is at the bottom, Y increases upward
@@ -347,7 +300,7 @@ public class SelectPopup extends Widget {
 		final Vector2f pos = event.event().pos();
 		final boolean inside = isInsidePopup(pos);
 
-		if (onEventInput( event.event())) {
+		if (onEventInput(event.event())) {
 			return true;
 		}
 		// If inside popup, find the target widget and forward the event
@@ -371,6 +324,24 @@ public class SelectPopup extends Widget {
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * The popup has the focus: the keys go to the list (arrows, Home/End, Page up/down, Enter,
+	 * Space, Escape, letters). Alt+Up and Alt+Down close it, as they open the select.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (this.closed) {
+			return false;
+		}
+		final KeySpecial special = event.specialKey();
+		if (special != null && special.getAlt() && event.status() == KeyStatus.down
+				&& (event.type() == KeyKeyboard.UP || event.type() == KeyKeyboard.DOWN)) {
+			closePopup();
+			return true;
+		}
+		return this.list.onKey(event);
 	}
 
 	// ========================================================================
