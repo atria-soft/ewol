@@ -57,7 +57,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | File | Content |
 |------|---------|
 | `doc/ARCHITECTURE.md` | Class hierarchy, key packages, source file structure |
-| `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Windows, Sizer, Label, Button, Entry, NumberInput, CheckBox, RadioButton/RadioGroup, FieldSet, Slider, ColorGradient, ColorPickerPopup, Select, ScrollView, SplitPane, ImageDisplay, Icon, ProgressBar, Container, Box, PopUp, Dialog, Spacer, TreeView, FileChooser, Toast, Menu system (context menu, menu bar) |
+| `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Windows, Sizer, Label, Button, Entry, NumberInput, CheckBox, RadioButton/RadioGroup, FieldSet, Slider, ColorGradient, ColorPickerPopup, Select, ScrollView, SplitPane, ImageDisplay, Icon, ProgressBar, Container, Box, PopUp, Dialog, Spacer, TreeView, WidgetList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger; the keyboard of each |
 | `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
 | `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, dimension/distance types, URI system, keyboard shortcuts |
 | `doc/PITFALLS.md` | Full detail (with code) of the pitfalls below |

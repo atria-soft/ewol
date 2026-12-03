@@ -138,11 +138,11 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Entry` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `Tick` / `RadioIndicator` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
 | `FieldSet` (its title: `FieldSet.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
-| `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color` |
+| `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius` |
 | `ScrollView`, `WidgetScrolled` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
-| `WidgetList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` |
-| `TreeView` | `text`, `background1`, `background2`, `selected`, `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover` |
+| `WidgetList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
+| `TreeView` | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state), `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover` |
 | `FileList` (the file chooser's list) | `background`, `text`, `text-muted`, `header-text`, `header-text-hover`, `header-line`, `hover`, `selected` (its `focused` state when the list has the focus), `row-height`, `header-height`, `border-radius` (of the hover and selection), `empty-icon`, `icon-folder`, `icon-file`, `icon-text`, `icon-image`, `icon-code`, `icon-document`, `icon-archive`, `icon-audio`, `icon-video` (palette `folder`, `fileImage`, `fileCode`, `fileDocument`, `fileArchive`, `fileAudio`, `fileVideo`) |
 | `SelectList` (the rows of a `Select`'s list, in the `SelectPopup.frame`) | `text`, `hover` (the highlighted row), `selected` and `selected-text` (the row of the current value), `check` (its check mark), `row-height` (32), `max-rows` (rows shown before it scrolls, 8), `border-radius` (of the rows), `font-size` (0: the system's), and the scrollbar keys of `WidgetScrolled` |
 | `PlacesList` (its sidebar) | `background`, `border-radius`, `text`, `title`, `icon`, `hover`, `selected`, `selected-text`, `row-height`, `row-radius` |

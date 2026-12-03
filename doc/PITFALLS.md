@@ -29,6 +29,10 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`Entry` used to delete its selected text on Enter** (the selection was removed before Enter was looked at): a save dialog that opens with the base name selected validated `.emap`. Enter validates the value as it is.
 
+- **A managed popover receives no mouse event** (`getWidgetAtPos` returns `null`), so a `leave` of the trigger onto it is never followed by another event: waiting for one keeps it open forever. `PopoverTrigger` polls the pointer (`EwolContext.getMousePosition()`) while the popover is open. An unmanaged popover that closes on neither an outside click nor a leave must not return `this` for the whole window: it would block everything under it.
+
+- **The wheel reaches the parents before the widget under the mouse** (`systemEventInput` goes up first): a widget that takes the wheel only when it has the focus (`Slider`, `NumberInput`) overrides `systemEventInput`, handles it before `super`, and consumes the release too. Gale sends `inputId` 5 for a notch up and 4 for a notch down.
+
 - **`inputId == 0` means cursor movement** (no button pressed). Use this to detect hover enter/leave.
 
 ### Layout and positioning

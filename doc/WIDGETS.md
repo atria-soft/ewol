@@ -321,6 +321,13 @@ s.setPropertyValue(50f);
 s.signalValue.connect(v -> ...);   // Signal<Float>
 ```
 
+**Keyboard** (when it has the focus; a held key repeats): Left/Down decrease and Right/Up increase by a
+step (a hundredth of the range without a step), PageDown/PageUp by a tenth of the range, Home/End go to the
+minimum/maximum. **Wheel**: one step per notch (Shift: ten), only while the slider has the focus, so that a
+`ScrollView` around it keeps scrolling when the mouse passes over it. Gale sends `inputId` 5 for a notch up
+(the value goes up) and 4 for a notch down, everywhere (`ScrollView`, `WidgetScrolled`, `NumberInput`). The
+focused cursor has a ring (`focus-ring-color` of the `focused` state of the style).
+
 ### ColorGradient
 
 HSL color gradient for visual color selection. Horizontal axis = Hue (0-360), Vertical axis = Lightness (white top, black bottom). Rendering is split into a cached gradient background (regenerated only on resize) and a lightweight cursor overlay.
@@ -675,7 +682,13 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 };
 ```
 
-**Signals:** `signalSelect` (node selected), `signalExpand` (node expanded), `signalCollapse` (node collapsed), `signalColumnAction` (column clicked).
+**Signals:** `signalSelect` (node selected), `signalExpand` (node expanded), `signalCollapse` (node collapsed), `signalColumnAction` (column clicked), `signalActivate` (Enter on the selected node, or a double click on a node; `onActivate(callback)`).
+
+**Keyboard** (when it has the focus; a held key repeats the moves, not Enter): Up/Down move the selection (Up
+from nothing selects the last row), Home/End the first/last row, PageUp/PageDown by a page, Left collapses the
+selected node or goes to its parent, Right expands it or goes to its first child, Enter toggles a node that has
+children and emits `signalActivate`. The selected row is scrolled into view, and drawn with the `selected`
+color of the `focused` state while the tree has the focus.
 
 **Indent guide lines:** Vertical gray lines at each indent level for expanded folders with more siblings below. Turn blue on hover. Single-click scrolls to the next sibling at that depth. Double-click toggles expand/collapse of the folder at that depth.
 
@@ -685,6 +698,16 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 - Chevrons use `setPos()` + `addVertex()` (NOT `drawQuad()` which has a color bug)
 - Per-cell text clipping bounded by viewport top to prevent bleeding into fixed header
 - Column resize via drag on header borders
+
+### WidgetList
+
+Base class of the lists drawn by matrix (`getMatrixSize`, `getData`), such as `EntityListWidget` of the map editor; the selection
+is the subclass's, handled in `onItemEvent`. **Keyboard** (when it has the focus; a held key repeats the moves,
+not Enter): Up/Down, Home/End, PageUp/PageDown select a row **as a click on it would** (a `pressSingle` with
+`inputId` 1 sent to `onItemEvent`), Enter validates the selected row as a double click (`pressDouble`), and
+the row is scrolled into view. A subclass that keeps its selection overrides `getSelectedRow()` (the keyboard
+starts from it; the default is the last row a click or a key used). The `selected`
+color of the style is stronger in the `focused` state.
 
 ### FileChooser
 
@@ -889,10 +912,30 @@ MenuBar.create()
   their menu is open; the bar itself is transparent in the built-in themes, it takes the color of what it lies on)
 - **Walk-through**: hovering between `MenuBar` buttons while a menu is open switches the dropdown automatically
 - **Escape key** closes the popup
+- **Keyboard**: Up/Down move the highlight (a hovered row; separators and disabled items are skipped, it wraps
+  around), Home/End go to the first/last item, Enter or Space activate the highlighted item (not on repeat),
+  Escape closes. In a `MenuBar`, Left/Right close the open menu and open the previous/next one with its first
+  item highlighted. The mouse and the keyboard share the highlight. There is no submenu in ewol.
 - **Click outside** closes the popup
 - **Icon alignment**: if any item in a menu has an icon, all items reserve icon space for alignment
 - **Disabled items**: grayed out, no hover highlight, clicks ignored
 - Uses `Supplier<MenuPopup>` factory to create fresh widgets each time (avoids widget reuse corruption)
 
 **Architecture:** `MenuPopup` follows the `SelectPopup` pattern: full-window overlay that claims all events via `getWidgetAtPos()` returning `this`, routes hover events to internal items via `updateHover()`, and closes on outside click or Escape. Rendering is clipped to the popup zone via `displayProp.withLimit()`. `onRegenerateDisplay()` always propagates to children (no `needRedraw()` gate) so that hover state changes on `MenuItem` are rendered immediately.
+
+### Popover and PopoverTrigger
+
+A `Popover` shows content with an arrow next to an anchor, in its own layer (above the popups, below the toasts),
+without a relayout of the window. `PopoverTrigger.create(child).popoverContent(() -> new Label("tip"))` is a
+transparent container around `child` that opens one: after `hoverDelay` (0.2 s) of mouse on the child, or at
+once when the child gets the keyboard focus while the mouse is elsewhere (it closes when the child loses it).
+
+- **It closes** when the mouse has left both the child and the popover for 0.15 s (a managed popover receives no
+  mouse event, so the trigger watches the pointer position, `EwolContext.getMousePosition()`), and on Escape
+  (the window offers Escape to the popover on top before any widget; the popover does not open again until the
+  mouse left the trigger).
+- `Popover.create()...show()` alone (unmanaged): `closeOnOutside(true)` (the default) or `closeOnHoverLeave(true)`
+  make it see all the events of the window (a click outside closes it); a popover with neither only takes its own
+  area, so it never blocks the window under it.
+- A `Widget` gets `onDescendantFocusChange(widget, focused)` for the focus change of any widget below it.
 
