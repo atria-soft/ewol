@@ -406,7 +406,7 @@
 			"background2": "mix(@surface, @text, 0.025)",
 			"selected": "@selectionStrong",
 		},
-		// Also read through the legacy color file color/ListFileSystem.json (eMapFactory)
+		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
 		"ListFileSystem": { "extends": "WidgetList" },
 		"TreeView": {
 			"extends": "WidgetScrolled",

@@ -96,7 +96,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/widget/Label.java',
 	    'src/org/atriasoft/ewol/widget/LabelOnSVG.java',
 	    'src/org/atriasoft/ewol/widget/Layer.java',
-	    'src/org/atriasoft/ewol/widget/ListFileSystem.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuBar.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuItem.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuPopup.java',
