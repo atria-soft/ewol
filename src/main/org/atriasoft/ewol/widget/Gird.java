@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.object.EwolObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -313,6 +314,8 @@ public class Gird extends Widget {
 		prop.row = rowId;
 		prop.col = colId;
 		prop.widget = newWidget;
+		// a key reaches it through its parents, a disabled or hidden grid hides it from Tab
+		newWidget.setParent(this);
 
 		// need to find the correct position :
 		for (int iii = 0; iii < this.subWidget.size(); iii++) {
@@ -330,6 +333,10 @@ public class Gird extends Widget {
 				return;
 			} else {
 				// The cell is taken: the new widget replaces the old one.
+				final Widget previous = this.subWidget.get(iii).widget;
+				if (previous != null && previous != newWidget) {
+					previous.removeParent();
+				}
 				this.subWidget.get(iii).widget = newWidget;
 				return;
 			}
@@ -352,7 +359,7 @@ public class Gird extends Widget {
 		// try to find it ...
 		for (int iii = 0; iii < this.subWidget.size(); iii++) {
 			if (this.subWidget.get(iii).row == rowId && this.subWidget.get(iii).col == colId) {
-				this.subWidget.remove(iii);
+				unParent(this.subWidget.remove(iii));
 				return;
 			}
 		}
@@ -366,7 +373,7 @@ public class Gird extends Widget {
 	public void subWidgetRemove(final Widget newWidget) {
 		for (int iii = 0; iii < this.subWidget.size(); iii++) {
 			if (newWidget == this.subWidget.get(iii).widget) {
-				this.subWidget.remove(iii);
+				unParent(this.subWidget.remove(iii));
 				return;
 			}
 		}
@@ -377,7 +384,9 @@ public class Gird extends Widget {
 	 * remove all sub element from the widget.
 	 */
 	public void subWidgetRemoveAll() {
-		final int errorControl = this.subWidget.size();
+		for (final GirdProperties it : this.subWidget) {
+			unParent(it);
+		}
 		this.subWidget.clear();
 	}
 
@@ -394,7 +403,7 @@ public class Gird extends Widget {
 		// try to find it ...
 		for (int iii = 0; iii < this.subWidget.size(); iii++) {
 			if (this.subWidget.get(iii).row == rowId && this.subWidget.get(iii).col == colId) {
-				this.subWidget.remove(iii);
+				unParent(this.subWidget.remove(iii));
 				return;
 			}
 		}
@@ -411,9 +420,27 @@ public class Gird extends Widget {
 		}
 		for (int iii = 0; iii < this.subWidget.size(); iii++) {
 			if (newWidget == this.subWidget.get(iii).widget) {
-				this.subWidget.remove(iii);
+				unParent(this.subWidget.remove(iii));
 				return;
 			}
+		}
+	}
+
+	/** A child destroyed leaves its cell (it has the grid as parent: it asks it). */
+	@Override
+	public void requestDestroyFromChild(final EwolObject child) {
+		for (int iii = this.subWidget.size() - 1; iii >= 0; iii--) {
+			if (this.subWidget.get(iii).widget == child) {
+				unParent(this.subWidget.remove(iii));
+				markToRedraw();
+			}
+		}
+	}
+
+	/** A widget taken out of the grid is no child of it any more. */
+	private void unParent(final GirdProperties removed) {
+		if (removed != null && removed.widget != null) {
+			removed.widget.removeParent();
 		}
 	}
 

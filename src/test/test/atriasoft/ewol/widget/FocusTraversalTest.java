@@ -23,6 +23,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.Gird;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberInput;
 import org.atriasoft.ewol.widget.ScrollView;
@@ -412,6 +413,19 @@ class FocusTraversalTest {
 		shiftTab();
 		assertSame(buttons.get(29), focused());
 		assertTrue(isShownIn(scroll, buttons.get(29)));
+	}
+
+	@Test
+	void aStopInAGirdIsReached() {
+		final Button first = Button.create("first");
+		final Button inGird = Button.create("in the grid");
+		final Gird gird = Gird.create(2).add(0, 0, new Label("name")).add(1, 0, inGird);
+		this.windows.setSubWidget(Sizer.vertical(first, gird));
+		first.keepFocus();
+		tab();
+		assertSame(inGird, focused());
+		gird.setPropertyDisabled(true);
+		assertTrue(inGird.isDisabled(), "a widget in a disabled grid is disabled: it has the grid as parent");
 	}
 
 	@Test
