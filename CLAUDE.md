@@ -82,7 +82,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - Children use absolute coordinates: call `parent.onChangeSize()` after `setOrigin()`; but it is heavy, use a fast path for per-frame moves. → doc/PITFALLS.md#layout-and-positioning
 - The popup stack triggers `onChangeSize()` on all widgets: not for lightweight overlays (use a dedicated layer). → doc/PITFALLS.md#layout-and-positioning
 - Never reuse a Widget instance across show/dismiss cycles; use a `Supplier<Widget>` factory. → doc/PITFALLS.md#widget-reuse
-- `systemDrawWidget()` sets the viewport outside push/pop: clip overlays with `displayProp.withLimit()`; layer order is main, popups, popovers, toasts. → doc/PITFALLS.md#rendering
+- `systemDrawWidget()` sets the viewport outside push/pop: clip overlays with `displayProp.withLimit()`; layer order is main, popups, popovers, toasts, tooltip. → doc/PITFALLS.md#rendering
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
 - `Container(Widget)` constructor does NOT call `setParent()`: use `setSubWidget()`. → doc/PITFALLS.md#container

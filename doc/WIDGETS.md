@@ -969,12 +969,22 @@ button) gives the one of its parent; the nearest wins.
 ```java
 Button.icon("arrow-back", () -> goBack()).tooltip("Back");  // an icon-only button
 Sizer.vertical(...).tooltip("Everything here is saved");  // any widget
+Button.icon("save", () -> save()).tooltip("Save", "Writes the project to disk");  // a bold title, then the text
 ```
+
+`tooltip(title, text)` (or `setPropertyTooltip(title, text)`, XML attribute `tooltip-title`) shows the title as a
+bold first line over the text; both are plain texts, escaped, translated and wrapped. A title alone is shown in bold,
+`hasTooltip()` tells whether a widget has either. A word wider than the card is cut where it stops fitting, and a
+line feed is `\n`, `\r\n` or `\r`.
 
 - **Shows** after 0.6 s of the pointer resting on the widget (a move of more than 2 px starts the delay again).
   After one was shown, the next widget with a tooltip shows its card at once (warm mode), until 0.5 s pass with
   none. A focus given on behalf of the keyboard (`keepFocusFromKeyboard()`) shows it at once, and losing that
-  focus closes it; a focus given by code or a click shows nothing.
+  focus closes it (so does a panel that holds the widget being hidden, disabled or taken out of its parent); a focus
+  given by code or a click shows nothing.
+- **Popups**: the tooltips of the widgets in a `Popover`, a `MenuPopup` (its items) and a `SelectPopup` work: these
+  layers forward the pointer to the widget under it and tell the manager (`Widget.notifyTooltipPointer`). A custom
+  layer that forwards events the same way calls it too.
 - **Closes** when the pointer leaves the widget (or what covers it), on a mouse press, the wheel, any key (and the
   key goes on, Escape included), when the widget is hidden, disabled, removed or destroyed, and when the window
   is left. After a press or a key it does not come back until the pointer left the widget. A disabled widget
