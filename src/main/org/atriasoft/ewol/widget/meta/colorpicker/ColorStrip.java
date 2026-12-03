@@ -101,11 +101,11 @@ public class ColorStrip extends ColorControl {
 		final float width = bar[2] - bar[0];
 		if (this.kind == Kind.HUE) {
 			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - 1.0f), null, null,
-					false, (xxx, yyy) -> HsvColor.hueColor(360.0f * (xxx - x0) / width));
+					false, (final float xxx, final float yyy) -> HsvColor.hueColor(360.0f * (xxx - x0) / width));
 		} else {
 			final Color base = new HsvColor(this.model.hue(), this.model.saturation(), this.model.value(), 1.0f).toColor();
 			ColorPaint.fill(gc, bar[0], bar[1], bar[2], bar[3], Math.max(0.0f, radius(style, state) - 1.0f), null, null,
-					false, (xxx, yyy) -> new Color(base.r(), base.g(), base.b(), (xxx - x0) / width));
+					false, (final float xxx, final float yyy) -> new Color(base.r(), base.g(), base.b(), (xxx - x0) / width));
 		}
 	}
 

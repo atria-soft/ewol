@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget.meta.colorpicker;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
@@ -79,6 +80,9 @@ public class ColorSwatches extends Widget {
 	 * @param color the color of the picker: the cell of this color is ringed; null for none
 	 */
 	public void setSelected(final Color color) {
+		if (Objects.equals(this.selected, color)) {
+			return;
+		}
 		this.selected = color;
 		markToRedraw();
 	}
@@ -188,7 +192,7 @@ public class ColorSwatches extends Widget {
 						Math.max(0.0f, radius - 1.0f));
 			}
 			ColorPaint.fill(this.fill, left + 1.0f, bottom + 1.0f, right - 1.0f, bottom + height - 1.0f,
-					Math.max(0.0f, radius - 1.0f), null, null, true, (xxx, yyy) -> color);
+					Math.max(0.0f, radius - 1.0f), null, null, true, (final float xxx, final float yyy) -> color);
 			final boolean isSelected = this.selected != null && HsvColor.same8(this.selected, color);
 			ColorPaint.frame(this.top, left, bottom, right, bottom + height, isSelected ? 2.0f : 1.0f, radius,
 					isSelected ? selectedColor : border);

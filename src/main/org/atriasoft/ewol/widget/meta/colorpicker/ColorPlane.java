@@ -65,7 +65,7 @@ public class ColorPlane extends ColorControl {
 		final float width = x1 - x0;
 		final float height = y1 - y0;
 		ColorPaint.fill(gc, x0, y0, x1, y1, Math.max(0.0f, radius - border), null, null, false,
-				(xxx, yyy) -> new HsvColor(hue, (xxx - x0) / width, (yyy - y0) / height, 1.0f).toColor());
+				(final float xxx, final float yyy) -> new HsvColor(hue, (xxx - x0) / width, (yyy - y0) / height, 1.0f).toColor());
 	}
 
 	@Override

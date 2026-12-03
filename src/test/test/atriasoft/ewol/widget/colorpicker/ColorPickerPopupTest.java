@@ -201,6 +201,14 @@ class ColorPickerPopupTest {
 	}
 
 	@Test
+	void selectingWithoutChangeDoesNotPushTheOriginalInTheRecents() {
+		final Probe probe = new Probe(ORIGINAL);
+		probe.popup.select();
+		assertEquals(List.of(ORIGINAL), probe.validated);
+		assertTrue(RecentColors.get().isEmpty());
+	}
+
+	@Test
 	void aCancelledColorIsNotRemembered() {
 		final Probe probe = new Probe(ORIGINAL);
 		probe.popup.pick(RED);
@@ -239,39 +247,73 @@ class ColorPickerPopupTest {
 	}
 
 	@Test
-	void theHexFieldShowsWhenItIsInvalidAndNormalizesOnCommit() throws ReflectiveOperationException {
+	void theHexFieldAppliesAtSixAndEightDigitsWhileTyping() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
 		hex.setPropertyValue("");
-		probe.type(hex, "#12");
-		assertTrue(hex.isInvalid());
-		assertTrue((hex.getStyleState() & StyleState.INVALID) != 0);
-		// the color did not move on an invalid text
+		probe.type(hex, "#FF000");
+		// five digits: nothing moved, nothing told, nothing shown invalid
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
-		probe.type(hex, "3");
-		// #123 is a color (#112233)
+		assertTrue(probe.changed.isEmpty());
 		assertFalse(hex.isInvalid());
+		probe.type(hex, "0");
+		assertEquals(1, probe.changed.size());
+		probe.type(hex, "8");
+		// seven digits: still the six-digit color, not invalid yet
+		assertEquals(RED, probe.popup.getCurrentColor());
+		assertFalse(hex.isInvalid());
+		probe.type(hex, "0");
+		assertEquals(2, probe.changed.size());
+		assertEquals(128, HsvColor.to8(probe.popup.getCurrentColor().a()));
+	}
+
+	@Test
+	void theShortHexCodesApplyAtTheCommit() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final ColorField hex = probe.field("hexField");
+		hex.setPropertyValue("");
+		probe.type(hex, "#123");
+		assertFalse(hex.isInvalid());
+		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
+		hex.signalCommit.emit();
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 255), probe.popup.getCurrentColor());
-		// #1234 is #RGBA, on the way to something else while typing: it applies at the commit only
-		probe.type(hex, "4");
-		assertFalse(hex.isInvalid());
+		assertEquals("#112233", hex.getPropertyValue());
+		// #RGBA
+		hex.setPropertyValue("");
+		probe.type(hex, "#1234");
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 255), probe.popup.getCurrentColor());
 		hex.signalCommit.emit();
 		assertEquals("#11223344", hex.getPropertyValue());
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 0x44), probe.popup.getCurrentColor());
+	}
+
+	@Test
+	void theHexFieldIsInvalidOnlyWhenTheTextCannotBecomeACode() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final ColorField hex = probe.field("hexField");
 		hex.setPropertyValue("");
-		probe.type(hex, "#123");
-		assertEquals("#123", hex.getPropertyValue());
-		// losing the focus puts it in its normal form
-		hex.signalCommit.emit();
-		assertEquals("#112233", hex.getPropertyValue());
-		// an invalid text goes back to the color at the commit
-		hex.setPropertyValue("");
-		probe.type(hex, "zz");
+		probe.type(hex, "#12");
+		// too short, but it can still grow
+		assertFalse(hex.isInvalid());
+		probe.type(hex, "z");
 		assertTrue(hex.isInvalid());
+		assertTrue((hex.getStyleState() & StyleState.INVALID) != 0);
+		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
+		// the commit gives back the color's code
 		hex.signalCommit.emit();
 		assertFalse(hex.isInvalid());
-		assertEquals("#112233", hex.getPropertyValue());
+		assertEquals("#2E7D32", hex.getPropertyValue());
+		// a too short text is refused at the commit, and the color did not move
+		hex.setPropertyValue("");
+		probe.type(hex, "12");
+		hex.signalCommit.emit();
+		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
+		assertEquals("#2E7D32", hex.getPropertyValue());
+		// more than eight digits (the eighth already gave a color)
+		hex.setPropertyValue("");
+		hex.maxCharacters(20);
+		probe.type(hex, "#123456789");
+		assertTrue(hex.isInvalid());
 	}
 
 	@Test
@@ -298,25 +340,32 @@ class ColorPickerPopupTest {
 		assertEquals("10", red.getPropertyValue());
 		red.setPropertyValue("");
 		probe.type(red, "200");
+		// typed, not committed: the color has not moved (no intermediate 2, 20)
+		assertTrue(probe.changed.isEmpty());
+		assertEquals(HsvColor.rgb8(10, 20, 30, 255), probe.popup.getCurrentColor());
+		red.signalCommit.emit();
 		assertEquals(HsvColor.rgb8(200, 20, 30, 255), probe.popup.getCurrentColor());
-		// above 255: invalid, the color stays what the last valid text gave ("30")
+		assertEquals(1, probe.changed.size());
+		// above 255: invalid while typing, refused at the commit
 		red.setPropertyValue("");
 		probe.type(red, "300");
 		assertTrue(red.isInvalid());
-		assertEquals(HsvColor.rgb8(30, 20, 30, 255), probe.popup.getCurrentColor());
+		assertEquals(HsvColor.rgb8(200, 20, 30, 255), probe.popup.getCurrentColor());
 		red.signalCommit.emit();
 		assertFalse(red.isInvalid());
-		assertEquals("30", red.getPropertyValue());
-		// up and down step, kept in 0-255
+		assertEquals("200", red.getPropertyValue());
+		assertEquals(1, probe.changed.size());
+		// up and down step now, kept in 0-255
 		red.signalStep.emit(10);
-		assertEquals(40, HsvColor.to8(probe.popup.getCurrentColor().r()));
-		assertEquals("40", red.getPropertyValue());
+		assertEquals(210, HsvColor.to8(probe.popup.getCurrentColor().r()));
+		assertEquals("210", red.getPropertyValue());
 		red.signalStep.emit(300);
 		assertEquals(255, HsvColor.to8(probe.popup.getCurrentColor().r()));
 		red.signalStep.emit(-1000);
 		assertEquals(0, HsvColor.to8(probe.popup.getCurrentColor().r()));
 		alpha.setPropertyValue("");
 		probe.type(alpha, "64");
+		alpha.signalCommit.emit();
 		assertEquals(64, HsvColor.to8(probe.popup.getCurrentColor().a()));
 	}
 
@@ -371,7 +420,8 @@ class ColorPickerPopupTest {
 		popup.pick(RED);
 		popup.select();
 		assertEquals(RED, picker.getPropertyValue());
-		assertEquals(RED, told.get(told.size() - 1));
+		// told once, by the live change: the selection of the same color does not say it again
+		assertEquals(List.of(RED), told);
 		assertTrue(connection.isConnected());
 	}
 

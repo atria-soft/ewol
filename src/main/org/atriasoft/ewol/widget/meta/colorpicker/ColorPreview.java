@@ -161,11 +161,11 @@ public class ColorPreview extends Widget {
 		ColorPaint.checker(this.under, x0, y0, x1, y1, inner);
 		final float[] cuts = old == null ? null : new float[] { mid };
 		ColorPaint.fill(this.fill, x0, y0, x1, y1, inner, cuts, null, true,
-				(xxx, yyy) -> old != null && xxx < mid ? old : newOpaque);
+				(final float xxx, final float yyy) -> old != null && xxx < mid ? old : newOpaque);
 		if (this.hoverOld) {
 			final Color hover = style.color("hover-color", state, new Color(1.0f, 1.0f, 1.0f, 0.25f));
 			final Color none = new Color(0.0f, 0.0f, 0.0f, 0.0f);
-			ColorPaint.fill(this.top, x0, y0, x1, y1, inner, cuts, null, true, (xxx, yyy) -> xxx < mid ? hover : none);
+			ColorPaint.fill(this.top, x0, y0, x1, y1, inner, cuts, null, true, (final float xxx, final float yyy) -> xxx < mid ? hover : none);
 		}
 		if (old != null) {
 			final Color divider = style.color("divider-color", state, new Color(0.0f, 0.0f, 0.0f, 0.2f));
@@ -189,5 +189,4 @@ public class ColorPreview extends Widget {
 		this.fill.draw();
 		this.top.draw();
 	}
-
 }

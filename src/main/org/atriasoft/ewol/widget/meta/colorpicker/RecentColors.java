@@ -32,7 +32,7 @@ public final class RecentColors {
 			return;
 		}
 		final Color rounded = HsvColor.quantize(color);
-		COLORS.removeIf(known -> HsvColor.same8(known, rounded));
+		COLORS.removeIf((final Color known) -> HsvColor.same8(known, rounded));
 		COLORS.add(0, rounded);
 		while (COLORS.size() > MAX) {
 			COLORS.remove(COLORS.size() - 1);

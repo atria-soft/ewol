@@ -40,6 +40,8 @@ public class ColorPicker extends Box {
 	protected ColorPreview colorPreview;
 	/** The color when the popup was opened, which a cancel gives back. */
 	private Color valueBeforePopup = null;
+	/** The last color told to the listeners of {@link #signalColorChanged} by the popup. */
+	private Color lastEmitted = null;
 
 	/**
 	 * Default constructor.
@@ -135,6 +137,7 @@ public class ColorPicker extends Box {
 	 */
 	protected ColorPickerPopup createPopup() {
 		this.valueBeforePopup = this.propertyValue;
+		this.lastEmitted = this.propertyValue;
 		final ColorPickerPopup popup = ColorPickerPopup.create(this.propertyValue);
 		popup.signalColorChanged.connectAuto(this, ColorPicker::onCallbackColorChanged);
 		popup.signalValidate.connectAuto(this, ColorPicker::onCallbackColorValidate);
@@ -145,12 +148,17 @@ public class ColorPicker extends Box {
 	// Static callback methods for signal connections (avoid lambda GC issues)
 	private static void onCallbackColorChanged(final ColorPicker self, final Color color) {
 		self.setPropertyValue(color);
+		self.lastEmitted = color;
 		self.signalColorChanged.emit(color);
 	}
 
+	/** The selection: the listeners already have the color if the live changes gave it, they are told only if not. */
 	private static void onCallbackColorValidate(final ColorPicker self, final Color color) {
 		self.setPropertyValue(color);
-		self.signalColorChanged.emit(color);
+		if (!color.equals(self.lastEmitted)) {
+			self.lastEmitted = color;
+			self.signalColorChanged.emit(color);
+		}
 	}
 
 	/** The popup is cancelled: the picker has the color it had when the popup opened, and says so. */
@@ -158,6 +166,7 @@ public class ColorPicker extends Box {
 		final Color before = self.valueBeforePopup;
 		if (before != null && !before.equals(self.propertyValue)) {
 			self.setPropertyValue(before);
+			self.lastEmitted = before;
 			self.signalColorChanged.emit(before);
 		}
 	}

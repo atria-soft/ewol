@@ -159,7 +159,7 @@ final class ColorPaint {
 		for (int iii = 0; iii < countY; iii++) {
 			cutsY[iii] = y0 + iii * cell;
 		}
-		fill(gc, x0, y0, x1, y1, radius, cutsX, cutsY, true, (xxx, yyy) -> {
+		fill(gc, x0, y0, x1, y1, radius, cutsX, cutsY, true, (final float xxx, final float yyy) -> {
 			final int cellX = (int) Math.floor((xxx - x0) / cell);
 			final int cellY = (int) Math.floor((yyy - y0) / cell);
 			return ((cellX + cellY) & 1) == 0 ? light : dark;

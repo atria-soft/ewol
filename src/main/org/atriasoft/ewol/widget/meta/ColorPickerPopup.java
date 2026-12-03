@@ -128,6 +128,10 @@ public class ColorPickerPopup extends Dialog {
 			this.field.maxCharacters(3);
 		}
 
+		/**
+		 * Typing: the digits only, and the invalid state once the number can no longer be valid. The color
+		 * moves at the commit, so that the intermediate values (the 2 of 255) do not drift the hue.
+		 */
 		static void onModify(final Channel self, final String text) {
 			String digits = text.replaceAll("[^0-9]", "");
 			if (digits.length() > 3) {
@@ -136,20 +140,15 @@ public class ColorPickerPopup extends Dialog {
 			if (!digits.equals(text)) {
 				self.field.setPropertyValue(digits);
 			}
-			if (digits.isEmpty()) {
-				self.field.setInvalid(false);
-				return;
-			}
-			final int value = Integer.parseInt(digits);
-			if (value > 255) {
-				self.field.setInvalid(true);
-				return;
-			}
-			self.field.setInvalid(false);
-			self.popup.setChannel(self.index, value, self.field);
+			self.field.setInvalid(!digits.isEmpty() && Integer.parseInt(digits) > 255);
 		}
 
+		/** Enter, focus lost: a valid number is the channel, anything else gives back the color's value. */
 		static void onCommit(final Channel self) {
+			final String digits = self.field.getPropertyValue().replaceAll("[^0-9]", "");
+			if (!digits.isEmpty() && digits.length() <= 3 && Integer.parseInt(digits) <= 255) {
+				self.popup.setChannel(self.index, Integer.parseInt(digits), null);
+			}
 			self.field.setInvalid(false);
 			self.field.setPropertyValue(Integer.toString(self.popup.channelValue(self.index)));
 		}
@@ -310,19 +309,22 @@ public class ColorPickerPopup extends Dialog {
 		}
 	}
 
+	/**
+	 * Typing in the hex field: the color follows at 6 and 8 digits only (3 and 4 digits are on the way to
+	 * something else, they apply at the commit). The field shows the invalid state as soon as the text cannot
+	 * become a code any more (too many digits, a character that is not hex).
+	 */
 	static void onHexModify(final ColorPickerPopup self, final String text) {
-		final Color parsed = ColorHex.parse(text);
-		if (parsed == null) {
-			self.hexField.setInvalid(!text.trim().isEmpty());
+		final String trimmed = text.trim();
+		final String digits = trimmed.startsWith("#") ? trimmed.substring(1) : trimmed;
+		if (digits.length() > 8 || !digits.matches("[0-9A-Fa-f]*")) {
+			self.hexField.setInvalid(true);
 			return;
 		}
 		self.hexField.setInvalid(false);
-		final String digits = text.trim().startsWith("#") ? text.trim().substring(1) : text.trim();
-		if (digits.length() == 4) {
-			// #RGBA is on the way to #RRGGBB or #RRGGBBAA: it applies when the field is done
-			return;
+		if (digits.length() == 6 || digits.length() == 8) {
+			self.applyHex(text, self.hexField);
 		}
-		self.applyHex(text, self.hexField);
 	}
 
 	/**
@@ -455,7 +457,9 @@ public class ColorPickerPopup extends Dialog {
 			return;
 		}
 		this.finished = true;
-		RecentColors.push(this.currentColor);
+		if (this.touched) {
+			RecentColors.push(this.currentColor);
+		}
 		this.signalValidate.emit(this.currentColor);
 		autoDestroy();
 	}
