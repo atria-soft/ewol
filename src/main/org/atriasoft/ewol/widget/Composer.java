@@ -493,7 +493,15 @@ public class Composer extends Container {
 			autoDestroy();
 		}
 	}
-	
+
+	/** The content moved to another parent: the composer is empty, not destroyed (only a destroyed content ends it). */
+	@Override
+	protected void detachChild(final Widget child) {
+		super.requestDestroyFromChild(child);
+		markToRedraw();
+		requestUpdateSize();
+	}
+
 	@Override
 	public void requestUpdateSize() {
 		if (this.subWidget != null) {

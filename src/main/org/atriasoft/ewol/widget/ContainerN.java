@@ -248,6 +248,8 @@ public class ContainerN extends Widget {
 			LOGGER.error("[{}] {{}} Try to add An empty Widget", getId(), getClass().getCanonicalName());
 			return -1;
 		}
+		// a child added again moves to the end (one from another parent leaves it in setParent)
+		this.subWidget.removeIf(elem -> elem == newWidget);
 		newWidget.setParent(this);
 		this.subWidget.add(newWidget);
 		markToRedraw();
@@ -281,9 +283,9 @@ public class ContainerN extends Widget {
 			LOGGER.error("[{}] {{}} Try to add start An empty Widget", getId(), getClass().getCanonicalName());
 			return -1;
 		}
-		if (newWidget != null) {
-			newWidget.setParent(this);
-		}
+		// a child added again moves to the start (one from another parent leaves it in setParent)
+		this.subWidget.removeIf(elem -> elem == newWidget);
+		newWidget.setParent(this);
 		this.subWidget.add(0, newWidget);
 		markToRedraw();
 		requestUpdateSize();
@@ -339,6 +341,10 @@ public class ContainerN extends Widget {
 	 */
 	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
 		boolean haveChange = false;
+		if (newWidget != null && newWidget != oldWidget && this.subWidget.contains(oldWidget)) {
+			// a child of this container that replaces another moves to its place (it is not there twice)
+			this.subWidget.removeIf(elem -> elem == newWidget);
+		}
 		final ListIterator<Widget> it = this.subWidget.listIterator();
 		while (it.hasNext()) {
 			final Widget elem = it.next();

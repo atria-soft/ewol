@@ -1030,10 +1030,31 @@ public class Widget extends EwolObject {
 		tooltipTreeChanged();
 	}
 
+	/**
+	 * Set the parent of this widget. A widget is in one place only: added to another parent, it first leaves the
+	 * one it had ({@link #detachChild(Widget)}), as a widget moved from one container to another.
+	 * @param newParent The widget that holds this one now.
+	 */
 	@Override
 	public void setParent(final EwolObject newParent) {
+		final Widget previous = getParentWidget();
+		if (previous != null && previous != newParent) {
+			previous.detachChild(this);
+		}
 		super.setParent(newParent);
 		this.detached = false;
+	}
+
+	/**
+	 * Take a child out of this widget without destroying anything: the child moves to another parent. The
+	 * containers of ewol take it out of their children in {@link #requestDestroyFromChild(EwolObject)}, which this
+	 * calls; a widget for which the leaving child must not mean more (its own end) overrides this.
+	 * @param child The child that leaves.
+	 */
+	protected void detachChild(final Widget child) {
+		requestDestroyFromChild(child);
+		markToRedraw();
+		requestUpdateSize();
 	}
 
 	/**

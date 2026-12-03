@@ -30,10 +30,15 @@ public class Container extends Widget {
 	public Container() {}
 	
 	/**
-	 * Constructor with his child
+	 * Constructor with his child: the child gets this container as parent (and leaves the one it had).
+	 * @param subWidget the child, null for none
 	 */
 	public Container(final Widget subWidget) {
-		this.subWidget = subWidget;
+		if (subWidget != null) {
+			// not setSubWidget(): an overridable method must not run before the subclass is built
+			this.subWidget = subWidget;
+			subWidget.setParent(this);
+		}
 	}
 
 	@Override
