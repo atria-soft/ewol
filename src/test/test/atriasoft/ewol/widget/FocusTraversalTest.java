@@ -91,7 +91,7 @@ class FocusTraversalTest {
 
 		GameView(final boolean consume) {
 			this.consume = consume;
-			setPropertyCanFocus(true);
+			setFocusable(true);
 		}
 
 		@Override
@@ -125,7 +125,7 @@ class FocusTraversalTest {
 		protected void onLostFocus() {
 			super.onLostFocus();
 			for (final Widget widget : this.disabledOnCommit) {
-				widget.setPropertyDisabled(true);
+				widget.setDisabled(true);
 			}
 		}
 	}
@@ -174,7 +174,7 @@ class FocusTraversalTest {
 	}
 
 	private static void minSize(final Widget widget, final float x, final float y) {
-		widget.setPropertyMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		widget.setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
 	}
 
 	/** Whether a widget lies in the part of a scroll view that shows (no horizontal bar: the whole height). */
@@ -235,12 +235,12 @@ class FocusTraversalTest {
 		final Button first = Button.create("first");
 		final Button disabled = Button.create("disabled").disabled(true);
 		final Button hidden = Button.create("hidden");
-		hidden.setPropertyHide(true);
+		hidden.setVisible(false);
 		final Button inDisabled = Button.create("in a disabled box");
 		final Column disabledBox = Column.of(inDisabled).disabled(true);
 		final Button inHidden = Button.create("in a hidden box");
 		final Column hiddenBox = Column.of(inHidden);
-		hiddenBox.setPropertyHide(true);
+		hiddenBox.setVisible(false);
 		final Button notAStop = Button.create("not a stop").tabStop(false);
 		final Button last = Button.create("last");
 		this.windows.setSubWidget(
@@ -256,7 +256,7 @@ class FocusTraversalTest {
 		shiftTab();
 		assertSame(last, focused());
 		// a widget shown again is a stop again
-		hidden.setPropertyHide(false);
+		hidden.setVisible(true);
 		shiftTab();
 		assertSame(hidden, focused());
 	}
@@ -337,7 +337,7 @@ class FocusTraversalTest {
 		final Dialog again = Dialog.create().title("Again").content(Column.of(TextField.create()))
 				.footer(Button.create("OK"));
 		this.windows.popUpWidgetPush(again);
-		field.setPropertyDisabled(true);
+		field.setDisabled(true);
 		tab();
 		this.windows.popUpWidgetPop();
 		assertNull(focused());
@@ -349,13 +349,13 @@ class FocusTraversalTest {
 		final Button two = Button.create("two");
 		this.windows.setSubWidget(Row.of(one, two));
 		// off by default: the window keeps Tab, nothing focused stays so
-		assertFalse(this.windows.getPropertyFocusFirstOnTab());
+		assertFalse(this.windows.isTabFromNothing());
 		tab();
 		assertSame(this.windows, focused());
 		manager().focusClear();
 		tab();
 		assertNull(focused());
-		this.windows.focusFirstOnTab(true);
+		this.windows.tabFromNothing(true);
 		tab();
 		assertSame(one, focused(), "from nothing: the first stop");
 		manager().focusRelease();
@@ -375,7 +375,7 @@ class FocusTraversalTest {
 		tab();
 		assertSame(next, focused());
 		// everything else disabled: the field keeps the focus, never nobody
-		locked.setPropertyDisabled(false);
+		locked.setDisabled(false);
 		entry.disabledOnCommit.add(next);
 		entry.keepFocus();
 		tab();
@@ -393,9 +393,9 @@ class FocusTraversalTest {
 			column.subWidgetAdd(button);
 		}
 		final ScrollView scroll = new ScrollView();
-		scroll.setPropertyShowHorizontal(false);
-		scroll.setPropertyExpand(Vector2b.TRUE);
-		scroll.setPropertyFill(Vector2b.TRUE);
+		scroll.setShowHorizontal(false);
+		scroll.setExpand(Vector2b.TRUE);
+		scroll.setFill(Vector2b.TRUE);
 		scroll.setSubWidget(column);
 		final Column panel = Column.of(scroll);
 		this.windows.setSubWidget(panel);
@@ -440,20 +440,20 @@ class FocusTraversalTest {
 		tab();
 		assertSame(after, focused(), "one stop for the whole group");
 		// one checked: that one
-		group.setPropertySelectedIndex(1);
+		group.setSelectedIndex(1);
 		shiftTab();
 		assertSame(radios.get(1).getIndicator(), focused());
 		arrow(KeyKeyboard.DOWN);
 		assertSame(radios.get(2).getIndicator(), focused());
-		assertEquals(2, group.getPropertySelectedIndex(), "the arrow checks it");
+		assertEquals(2, group.getSelectedIndex(), "the arrow checks it");
 		arrow(KeyKeyboard.DOWN);
 		assertSame(radios.get(0).getIndicator(), focused(), "around the group");
 		arrow(KeyKeyboard.UP);
 		assertSame(radios.get(2).getIndicator(), focused());
-		radios.get(1).getIndicator().setPropertyDisabled(true);
+		radios.get(1).getIndicator().setDisabled(true);
 		arrow(KeyKeyboard.LEFT);
 		assertSame(radios.get(0).getIndicator(), focused(), "a disabled radio is passed over");
-		assertEquals(0, group.getPropertySelectedIndex());
+		assertEquals(0, group.getSelectedIndex());
 		tab();
 		assertSame(after, focused());
 		shiftTab();
@@ -485,7 +485,7 @@ class FocusTraversalTest {
 		first.keepFocus();
 		tab();
 		assertSame(inGird, focused());
-		gird.setPropertyDisabled(true);
+		gird.setDisabled(true);
 		assertTrue(inGird.isDisabled(), "a widget in a disabled grid is disabled: it has the grid as parent");
 	}
 
@@ -635,19 +635,19 @@ class FocusTraversalTest {
 			Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, typed, KeyStatus.down);
 			Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, typed, KeyStatus.up);
 		}
-		assertTrue(pathEntry.getPropertyValue().endsWith("/ma"), pathEntry.getPropertyValue());
+		assertTrue(pathEntry.getText().endsWith("/ma"), pathEntry.getText());
 		tab();
-		assertTrue(pathEntry.getPropertyValue().endsWith("/maps/"), pathEntry.getPropertyValue());
+		assertTrue(pathEntry.getText().endsWith("/maps/"), pathEntry.getText());
 		assertSame(pathEntry, focused(), "the completion took Tab");
 		// nothing more to complete: Tab moves the focus on
 		tab();
-		assertTrue(pathEntry.getPropertyValue().endsWith("/maps/"), pathEntry.getPropertyValue());
+		assertTrue(pathEntry.getText().endsWith("/maps/"), pathEntry.getText());
 		assertTrue(focused() != pathEntry && isIn(chooser, focused()), "the focus moved on");
 		// Shift+Tab never completes: it goes back
 		pathEntry.keepFocus();
-		pathEntry.setPropertyValue(dir.resolve("ma").toString());
+		pathEntry.setText(dir.resolve("ma").toString());
 		shiftTab();
-		assertTrue(pathEntry.getPropertyValue().endsWith("/ma"), pathEntry.getPropertyValue());
+		assertTrue(pathEntry.getText().endsWith("/ma"), pathEntry.getText());
 		assertTrue(focused() != pathEntry && isIn(chooser, focused()), "the focus moved back");
 	}
 }

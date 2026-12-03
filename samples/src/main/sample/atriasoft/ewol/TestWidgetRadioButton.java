@@ -13,8 +13,8 @@ public class TestWidgetRadioButton implements TestWidgetInterface {
 				.addRadio("Option <b>B</b> (bold)")
 				.addRadio("Option C")
 				.selectedIndex(0);
-		group.setPropertyExpand(Vector2b.TRUE);
-		group.setPropertyFill(Vector2b.TRUE);
+		group.setExpand(Vector2b.TRUE);
+		group.setFill(Vector2b.TRUE);
 		return group;
 	}
 

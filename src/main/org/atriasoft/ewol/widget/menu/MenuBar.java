@@ -103,9 +103,9 @@ public class MenuBar extends LinearLayout {
 
 	public MenuBar() {
 		super(DisplayMode.HORIZONTAL);
-		setPropertyExpand(Vector2b.TRUE_FALSE);
-		setPropertyFill(Vector2b.TRUE);
-		setPropertyGravity(Gravity.LEFT);
+		setExpand(Vector2b.TRUE_FALSE);
+		setFill(Vector2b.TRUE);
+		setGravity(Gravity.LEFT);
 	}
 
 	// ========================================================================
@@ -126,17 +126,17 @@ public class MenuBar extends LinearLayout {
 		final MenuEntry entry = new MenuEntry(label, menuFactory);
 
 		final Button btn = new Button();
-		btn.setPropertyExpand(Vector2b.FALSE);
-		btn.setPropertyFill(Vector2b.FALSE);
-		btn.setPropertyStyle("MenuBar.button");
+		btn.setExpand(Vector2b.FALSE);
+		btn.setFill(Vector2b.FALSE);
+		btn.setStyleName("MenuBar.button");
 		// the menus are opened by the pointer and moved through with the arrows: Tab goes over the bar
-		btn.setPropertyTabStop(false);
+		btn.setTabStop(false);
 
 		final Label labelWidget = new Label(label);
-		labelWidget.setPropertyFontSize(12);
-		labelWidget.setPropertyFill(Vector2b.FALSE);
-		labelWidget.setPropertyExpand(Vector2b.FALSE);
-		labelWidget.setPropertyGravity(Gravity.CENTER);
+		labelWidget.setFontSize(12);
+		labelWidget.setFill(Vector2b.FALSE);
+		labelWidget.setExpand(Vector2b.FALSE);
+		labelWidget.setGravity(Gravity.CENTER);
 		btn.setSubWidget(labelWidget);
 
 		entry.button = btn;
@@ -301,10 +301,10 @@ public class MenuBar extends LinearLayout {
 		menu.anchorBelow(entry.button);
 		menu.setMenuBar(this);
 		final Button btn = entry.button;
-		btn.setPropertyChecked(true);
+		btn.setChecked(true);
 		this.connections.add(menu.signalClosed.connect(() -> {
 			if (this.activeButton == btn) {
-				btn.setPropertyChecked(false);
+				btn.setChecked(false);
 			}
 			this.activeMenu = null;
 			this.activeButton = null;

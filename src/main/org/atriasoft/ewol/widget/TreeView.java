@@ -220,11 +220,11 @@ public class TreeView extends ScrollableWidget {
 
 	@JsonProperty("show-alternate-row-background")
 	@JacksonXmlProperty(isAttribute = true, localName = "show-alternate-row-background")
-	public boolean isShowAlternateRowBackground() {
+	public boolean isStripedRows() {
 		return this.showAlternateRowBackground;
 	}
 
-	public void setShowAlternateRowBackground(final boolean show) {
+	public void setStripedRows(final boolean show) {
 		if (this.showAlternateRowBackground == show) {
 			return;
 		}
@@ -1327,8 +1327,8 @@ public class TreeView extends ScrollableWidget {
 		return this;
 	}
 
-	public TreeView alternateRowBackground(final boolean show) {
-		setShowAlternateRowBackground(show);
+	public TreeView stripedRows(final boolean show) {
+		setStripedRows(show);
 		return this;
 	}
 

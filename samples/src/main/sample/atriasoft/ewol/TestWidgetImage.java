@@ -17,15 +17,15 @@ public class TestWidgetImage implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		this.testWidget = new Image();
-		this.testWidget.setPropertySource(new Uri("DATA", "mireA.png"));
-		this.testWidget.setPropertyExpand(Vector2b.TRUE);
-		this.testWidget.setPropertyFill(Vector2b.TRUE);
-		this.testWidget.setPropertyMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+		this.testWidget.setSource(new Uri("DATA", "mireA.png"));
+		this.testWidget.setExpand(Vector2b.TRUE);
+		this.testWidget.setFill(Vector2b.TRUE);
+		this.testWidget.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
 
 		this.buttonAspectRatio = Button.createLabelButton("keep aspect ratio");
-		this.buttonAspectRatio.setPropertyExpand(Vector2b.FALSE);
-		this.buttonAspectRatio.setPropertyFill(Vector2b.FALSE);
-		this.buttonAspectRatio.setPropertyMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+		this.buttonAspectRatio.setExpand(Vector2b.FALSE);
+		this.buttonAspectRatio.setFill(Vector2b.FALSE);
+		this.buttonAspectRatio.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
 		////////////// addButton(this.buttonAspectRatio);
 		this.buttonAspectRatio.signalClick.connectAuto(this, TestWidgetImage::eventButtonChangeKeepRatio);
 		return this.testWidget;
@@ -48,16 +48,16 @@ public class TestWidgetImage implements TestWidgetInterface {
 
 	public static void eventButtonChangeImage(final TestWidgetImage self, final Boolean value) {
 		if (value) {
-			self.testWidget.setPropertySource(new Uri("DATA", "mireC.png"));
+			self.testWidget.setSource(new Uri("DATA", "mireC.png"));
 		} else {
-			self.testWidget.setPropertySource(new Uri("DATA", "mireA.png"));
+			self.testWidget.setSource(new Uri("DATA", "mireA.png"));
 		}
 	}
 
 	public static void eventButtonChangeKeepRatio(final TestWidgetImage self) {
-		final var state = self.testWidget.isPropertyKeepRatio();
-		self.testWidget.setPropertyKeepRatio(!state);
-		// self.buttonAspectRatio.setPropertyValue(state ? "fkeep aspect ratio" :
+		final var state = self.testWidget.isKeepAspectRatio();
+		self.testWidget.setKeepAspectRatio(!state);
+		// self.buttonAspectRatio.setText(state ? "fkeep aspect ratio" :
 		// "un-keep aspect ratio");
 	}
 

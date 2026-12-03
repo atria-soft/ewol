@@ -112,7 +112,7 @@ abstract class ShowcasePage {
 	static LinearLayout field(final String label, final Widget widget) {
 		final Label text = new Label(label);
 		text.expand(false, false).fill(false, true).gravity(Gravity.LEFT);
-		text.setPropertyMinSize(new Dimension2f(new Vector2f(150, 0), Distance.PIXEL));
+		text.setMinSize(new Dimension2f(new Vector2f(150, 0), Distance.PIXEL));
 		widget.expand(true, false).fill(true, false);
 		return row(text, widget);
 	}

@@ -89,14 +89,14 @@ public class Popover extends Widget {
 	public Popover() {
 		this.propertyCanFocus = true;
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.TRUE);
-		setPropertyFill(Vector2b.TRUE);
+		setExpand(Vector2b.TRUE);
+		setFill(Vector2b.TRUE);
 
 		this.popupBox = new Box();
-		this.popupBox.setPropertyExpand(Vector2b.FALSE);
-		this.popupBox.setPropertyFill(Vector2b.FALSE);
+		this.popupBox.setExpand(Vector2b.FALSE);
+		this.popupBox.setFill(Vector2b.FALSE);
 		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
-		this.popupBox.setPropertyStyle("Popover.frame");
+		this.popupBox.setStyleName("Popover.frame");
 	}
 
 	// ========================================================================
@@ -194,7 +194,7 @@ public class Popover extends Widget {
 	 * @return the margin in pixels
 	 */
 	private Insets frameMargin() {
-		return this.popupBox.getPropertyMargin().getPixel();
+		return this.popupBox.getMargin().getPixel();
 	}
 
 	/**
@@ -356,7 +356,7 @@ public class Popover extends Widget {
 		final float maxY = Math.max(this.popupOrigin.y() + this.popupSize.y(),
 				Math.max(this.arrowTip.y(), Math.max(this.arrowBase1.y(), this.arrowBase2.y())));
 		// with the room of the border of the arrow, past its tip
-		final float pad = ARROW_TIP_BORDER * this.popupBox.getPropertyBorderWidth().getPixel().top();
+		final float pad = ARROW_TIP_BORDER * this.popupBox.getBorderWidth().getPixel().top();
 		this.hitBoxOrigin = new Vector2f(minX - pad, minY - pad);
 		this.hitBoxSize = new Vector2f(maxX - minX + 2.0f * pad, maxY - minY + 2.0f * pad);
 	}
@@ -397,8 +397,8 @@ public class Popover extends Widget {
 		this.arrowDraw.clear();
 		// Its border first, the frame's: a slightly larger triangle under the fill, so that the arrow
 		// stands out of a surface of the same color, like the frame does
-		final Color borderColor = this.popupBox.getPropertyBorderColor();
-		final float borderWidth = this.popupBox.getPropertyBorderWidth().getPixel().top();
+		final Color borderColor = this.popupBox.getBorderColor();
+		final float borderWidth = this.popupBox.getBorderWidth().getPixel().top();
 		if (borderColor != null && borderColor.a() > 0.0f && borderWidth > 0.0f) {
 			final Vector2f baseMiddle = this.arrowBase1.add(this.arrowBase2).multiply(0.5f);
 			final Vector2f outward = this.arrowTip.less(baseMiddle).normalize();
@@ -414,7 +414,7 @@ public class Popover extends Widget {
 					.less(this.hitBoxOrigin));
 			this.arrowDraw.addVertex();
 		}
-		this.arrowDraw.setColor(this.popupBox.getPropertyColor());
+		this.arrowDraw.setColor(this.popupBox.getBackground());
 		this.arrowDraw.setPos(this.arrowTip.less(this.hitBoxOrigin));
 		this.arrowDraw.addVertex();
 		this.arrowDraw.setPos(this.arrowBase1.less(this.hitBoxOrigin));
@@ -660,7 +660,7 @@ public class Popover extends Widget {
 		return this;
 	}
 
-	public Popover closeOnOutside(final boolean close) {
+	public Popover closeOnOutsideClick(final boolean close) {
 		this.closeOnOutsideClick = close;
 		return this;
 	}
@@ -694,27 +694,27 @@ public class Popover extends Widget {
 	}
 
 	public Popover color(final Color color) {
-		this.popupBox.setPropertyColor(color);
+		this.popupBox.setBackground(color);
 		return this;
 	}
 
 	public Popover borderColor(final Color color) {
-		this.popupBox.setPropertyBorderColor(color);
+		this.popupBox.setBorderColor(color);
 		return this;
 	}
 
 	public Popover borderWidth(final DimensionInsets width) {
-		this.popupBox.setPropertyBorderWidth(width);
+		this.popupBox.setBorderWidth(width);
 		return this;
 	}
 
 	public Popover borderRadius(final DimensionBorderRadius radius) {
-		this.popupBox.setPropertyBorderRadius(radius);
+		this.popupBox.setCornerRadius(radius);
 		return this;
 	}
 
 	public Popover padding(final DimensionInsets padding) {
-		this.popupBox.setPropertyPadding(padding);
+		this.popupBox.setPadding(padding);
 		return this;
 	}
 }

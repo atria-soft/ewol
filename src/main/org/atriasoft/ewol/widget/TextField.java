@@ -164,23 +164,23 @@ public class TextField extends Box {
 		ClipBoard.set(clipboardID, tmpData);
 	}
 	
-	public int getPropertyMaxCharacter() {
+	public int getMaxLength() {
 		return this.propertyMaxCharacter;
 	}
 
-	public String getPropertyRegex() {
+	public String getRegex() {
 		return this.propertyRegex;
 	}
 
-	public String getPropertyTextWhenNothing() {
+	public String getPlaceholder() {
 		return this.propertyTextWhenNothing;
 	}
 
-	public String getPropertyValue() {
+	public String getText() {
 		return this.propertyValue;
 	}
 
-	public boolean isPropertyPassword() {
+	public boolean isPassword() {
 		return this.propertyPassword;
 	}
 
@@ -661,7 +661,7 @@ public class TextField extends Box {
 
 	@JsonProperty("max")
 	@JacksonXmlProperty(isAttribute = true, localName = "max")
-	public void setPropertyMaxCharacter(final int propertyMaxCharacter) {
+	public void setMaxLength(final int propertyMaxCharacter) {
 		if (this.propertyMaxCharacter == propertyMaxCharacter) {
 			return;
 		}
@@ -671,7 +671,7 @@ public class TextField extends Box {
 
 	@JsonProperty("password")
 	@JacksonXmlProperty(isAttribute = true, localName = "password")
-	public void setPropertyPassword(final boolean propertyPassword) {
+	public void setPassword(final boolean propertyPassword) {
 		if (this.propertyPassword == propertyPassword) {
 			return;
 		}
@@ -681,7 +681,7 @@ public class TextField extends Box {
 
 	@JsonProperty("regex")
 	@JacksonXmlProperty(isAttribute = true, localName = "regex")
-	public void setPropertyRegex(final String propertyRegex) {
+	public void setRegex(final String propertyRegex) {
 		if (this.propertyRegex.equals(propertyRegex)) {
 			return;
 		}
@@ -691,7 +691,7 @@ public class TextField extends Box {
 
 	@JsonProperty("empty-text")
 	@JacksonXmlProperty(isAttribute = true, localName = "empty-text")
-	public void setPropertyTextWhenNothing(final String propertyTextWhenNothing) {
+	public void setPlaceholder(final String propertyTextWhenNothing) {
 		if (propertyTextWhenNothing == null) {
 			if (this.propertyTextWhenNothing == null) {
 				return;
@@ -705,7 +705,7 @@ public class TextField extends Box {
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public void setPropertyValue(final String propertyValue) {
+	public void setText(final String propertyValue) {
 		final String newValue = propertyValue != null ? propertyValue : "";
 		if (this.propertyValue.equals(newValue)) {
 			return;
@@ -825,8 +825,8 @@ public class TextField extends Box {
 	 * @param value the text value
 	 * @return this entry for chaining
 	 */
-	public TextField value(final String value) {
-		setPropertyValue(value);
+	public TextField text(final String value) {
+		setText(value);
 		return this;
 	}
 
@@ -836,7 +836,7 @@ public class TextField extends Box {
 	 * @return this entry for chaining
 	 */
 	public TextField placeholder(final String text) {
-		setPropertyTextWhenNothing(text);
+		setPlaceholder(text);
 		return this;
 	}
 
@@ -846,7 +846,7 @@ public class TextField extends Box {
 	 * @return this entry for chaining
 	 */
 	public TextField password(final boolean password) {
-		setPropertyPassword(password);
+		setPassword(password);
 		return this;
 	}
 
@@ -855,8 +855,8 @@ public class TextField extends Box {
 	 * @param max the maximum number of characters
 	 * @return this entry for chaining
 	 */
-	public TextField maxCharacters(final int max) {
-		setPropertyMaxCharacter(max);
+	public TextField maxLength(final int max) {
+		setMaxLength(max);
 		return this;
 	}
 
@@ -866,7 +866,7 @@ public class TextField extends Box {
 	 * @return this entry for chaining
 	 */
 	public TextField regex(final String regex) {
-		setPropertyRegex(regex);
+		setRegex(regex);
 		return this;
 	}
 
@@ -901,17 +901,17 @@ public class TextField extends Box {
 	 * validated its value. On by default; off keeps Enter for the entry alone.
 	 * @param passesOn true to let Enter go on
 	 */
-	public void setEnterPassesOn(final boolean passesOn) {
+	public void setSubmitPassesToDialog(final boolean passesOn) {
 		this.enterPassesOn = passesOn;
 	}
 
 	/**
-	 * Fluent form of {@link #setEnterPassesOn(boolean)}.
+	 * Fluent form of {@link #setSubmitPassesToDialog(boolean)}.
 	 * @param passesOn true to let Enter go on
 	 * @return this entry for chaining
 	 */
-	public TextField enterPassesOn(final boolean passesOn) {
-		setEnterPassesOn(passesOn);
+	public TextField submitPassesToDialog(final boolean passesOn) {
+		setSubmitPassesToDialog(passesOn);
 		return this;
 	}
 

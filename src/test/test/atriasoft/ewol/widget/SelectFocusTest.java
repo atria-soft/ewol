@@ -110,7 +110,7 @@ class SelectFocusTest {
 		assertEquals(1, probe.windows.popUpCount());
 		assertSame(probe.select, probe.focused());
 		assertTrue(probe.signals.isEmpty());
-		assertEquals(1, probe.select.getPropertySelectedIndex());
+		assertEquals(1, probe.select.getSelectedIndex());
 		// Down then Enter: the next item, one signal
 		probe.open();
 		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));

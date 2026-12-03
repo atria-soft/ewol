@@ -209,7 +209,7 @@ public class WidgetManager {
 	 * shortcuts, then the widget that has the focus and the widgets around it, had the key first: a widget that wants
 	 * Tab (an entry that completes) takes it there. The focus moves only from a tab stop (a field, a button, a list)
 	 * or from a pop-up of the window itself (a dialog just opened): a game view, or the window, that has the focus
-	 * keeps Tab, nothing moves. From nothing, or from the window itself, only with {@link Window#focusFirstOnTab},
+	 * keeps Tab, nothing moves. From nothing, or from the window itself, only with {@link Window#tabFromNothing},
 	 * which a form application turns on: Tab then goes to the first stop. Control, Alt or Meta held: left to the
 	 * application (Ctrl+Tab). A held key repeats it.
 	 * @param event the key nobody used
@@ -230,7 +230,7 @@ public class WidgetManager {
 		}
 		final Widget current = focusGet();
 		final boolean fromForm = current != null && (current.isTabStop() || windows.isPopUp(current));
-		final boolean fromNothing = (current == null || current == windows) && windows.getPropertyFocusFirstOnTab();
+		final boolean fromNothing = (current == null || current == windows) && windows.isTabFromNothing();
 		if (!fromForm && !fromNothing) {
 			return false;
 		}

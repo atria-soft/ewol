@@ -48,19 +48,19 @@ class ThemeTemplatesTest {
 	void thePanelIsACardOfTheTheme() {
 		final Spacer content = new Spacer();
 		final Box panel = Box.panel(content);
-		assertEquals("Panel", panel.getPropertyStyle());
-		assertEquals(ThemeManager.color("surface", null), panel.getPropertyColor());
-		assertEquals(ThemeManager.color("border", null), panel.getPropertyBorderColor());
-		assertEquals(new DimensionInsets(1), panel.getPropertyBorderWidth());
-		assertEquals(new DimensionInsets(16), panel.getPropertyPadding());
-		assertTrue(panel.getPropertyBorderRadius().getPixel().topLeft() > 0.0f);
+		assertEquals("Panel", panel.getStyleName());
+		assertEquals(ThemeManager.color("surface", null), panel.getBackground());
+		assertEquals(ThemeManager.color("border", null), panel.getBorderColor());
+		assertEquals(new DimensionInsets(1), panel.getBorderWidth());
+		assertEquals(new DimensionInsets(16), panel.getPadding());
+		assertTrue(panel.getCornerRadius().getPixel().topLeft() > 0.0f);
 		assertSame(content, panel.getSubWidget());
 		// The dark theme brings its own surface to the same style.
 		ThemeManager.set(Theme.DARK);
-		assertEquals(ThemeManager.color("surface", null), panel.getPropertyColor());
+		assertEquals(ThemeManager.color("surface", null), panel.getBackground());
 		// A value set on the panel wins.
 		panel.padding(4);
-		assertEquals(new DimensionInsets(4), panel.getPropertyPadding());
+		assertEquals(new DimensionInsets(4), panel.getPadding());
 	}
 
 	@Test
@@ -71,17 +71,17 @@ class ThemeTemplatesTest {
 		assertTrue(heading.y() > text.y(), "heading " + heading + " text " + text);
 		assertTrue(title.y() > heading.y(), "title " + title + " heading " + heading);
 		assertTrue(title.x() > heading.x() && heading.x() > text.x());
-		assertEquals("Label.muted", Label.muted("x").getPropertyStyle());
+		assertEquals("Label.muted", Label.muted("x").getStyleName());
 	}
 
 	@Test
 	void aFontSizeSetOnTheLabelWinsOverTheStyle() {
 		final Vector2f plain12 = minSize(new Label("Hello").fontSize(12));
 		final Label title = Label.title("Hello");
-		title.setPropertyFontSize(12);
+		title.setFontSize(12);
 		assertEquals(plain12.y(), minSize(title).y(), 0.01f);
 		// Back to the theme's: larger again.
-		title.setPropertyFontSize(0);
+		title.setFontSize(0);
 		assertTrue(minSize(title).y() > plain12.y());
 	}
 

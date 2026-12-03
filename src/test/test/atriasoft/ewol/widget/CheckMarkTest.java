@@ -31,10 +31,10 @@ class CheckMarkTest {
 
 	@Test
 	void testSetValue() {
-		tick.setPropertyValue(true);
+		tick.setChecked(true);
 		assertTrue(tick.isChecked(), "CheckMark should be checked after setting value to true");
 
-		tick.setPropertyValue(false);
+		tick.setChecked(false);
 		assertFalse(tick.isChecked(), "CheckMark should be unchecked after setting value to false");
 	}
 
@@ -50,15 +50,6 @@ class CheckMarkTest {
 	}
 
 	@Test
-	void testNullValueHandling() {
-		tick.setPropertyValue(true);
-		assertTrue(tick.isChecked(), "Should be checked");
-
-		tick.setPropertyValue(null);
-		assertFalse(tick.isChecked(), "Null should be treated as false");
-	}
-
-	@Test
 	void testSignalsNotNull() {
 		assertNotNull(tick.signalClick, "signalClick should not be null");
 		assertNotNull(tick.signalDown, "signalDown should not be null");
@@ -67,11 +58,11 @@ class CheckMarkTest {
 	}
 
 	@Test
-	void testGetPropertyValue() {
-		tick.setPropertyValue(true);
-		assertEquals(Boolean.TRUE, tick.getPropertyValue(), "getPropertyValue should return true");
+	void testIsChecked() {
+		tick.setChecked(true);
+		assertTrue(tick.isChecked(), "isChecked should return true");
 
-		tick.setPropertyValue(false);
-		assertEquals(Boolean.FALSE, tick.getPropertyValue(), "getPropertyValue should return false");
+		tick.setChecked(false);
+		assertFalse(tick.isChecked(), "isChecked should return false");
 	}
 }

@@ -78,11 +78,11 @@ class SelectTest {
 		final List<Integer> signals = new ArrayList<>();
 		final Select select = select(1, signals);
 		assertTrue(key(select, KeyKeyboard.DOWN));
-		assertEquals(2, select.getPropertySelectedIndex());
+		assertEquals(2, select.getSelectedIndex());
 		assertEquals("Banana", select.getSelectedValue());
 		assertTrue(key(select, KeyKeyboard.UP));
 		assertTrue(key(select, KeyKeyboard.UP));
-		assertEquals(0, select.getPropertySelectedIndex());
+		assertEquals(0, select.getSelectedIndex());
 		assertEquals(List.of(2, 1, 0), signals);
 	}
 
@@ -91,14 +91,14 @@ class SelectTest {
 		final List<Integer> signals = new ArrayList<>();
 		final Select select = select(0, signals);
 		assertTrue(key(select, KeyKeyboard.UP));
-		assertEquals(0, select.getPropertySelectedIndex());
+		assertEquals(0, select.getSelectedIndex());
 		assertTrue(signals.isEmpty());
 		key(select, KeyKeyboard.END);
-		assertEquals(4, select.getPropertySelectedIndex());
+		assertEquals(4, select.getSelectedIndex());
 		key(select, KeyKeyboard.DOWN);
 		assertEquals(List.of(4), signals);
 		key(select, KeyKeyboard.START);
-		assertEquals(0, select.getPropertySelectedIndex());
+		assertEquals(0, select.getSelectedIndex());
 		assertEquals(List.of(4, 0), signals);
 	}
 
@@ -106,22 +106,22 @@ class SelectTest {
 	void withNoValueDownTakesTheFirstItemAndUpTheLast() {
 		final Select down = select(-1, new ArrayList<>());
 		key(down, KeyKeyboard.DOWN);
-		assertEquals(0, down.getPropertySelectedIndex());
+		assertEquals(0, down.getSelectedIndex());
 		final Select up = select(-1, new ArrayList<>());
 		key(up, KeyKeyboard.UP);
-		assertEquals(4, up.getPropertySelectedIndex());
+		assertEquals(4, up.getSelectedIndex());
 	}
 
 	@Test
 	void spaceAndAltDownOpenTheList() {
 		final CountingSelect select = new CountingSelect();
 		select.setItems(FRUITS);
-		select.setPropertySelectedIndex(1);
+		select.setSelectedIndex(1);
 		assertTrue(typed(select, ' '));
 		assertTrue(key(select, KeyKeyboard.DOWN, null, true));
 		assertTrue(key(select, KeyKeyboard.UP, null, true));
 		assertEquals(3, select.opened);
-		assertEquals(1, select.getPropertySelectedIndex(), "opening changes nothing");
+		assertEquals(1, select.getSelectedIndex(), "opening changes nothing");
 	}
 
 	@Test
@@ -318,20 +318,20 @@ class SelectTest {
 	void anIndexSetBeforeTheItemsIsSelectedWhenTheyArrive() {
 		// it was clamped to the empty list: -1, and the item asked for was never selected
 		final Select before = Select.create().selectedIndex(1).items("x", "y", "z");
-		assertEquals(1, before.getPropertySelectedIndex());
+		assertEquals(1, before.getSelectedIndex());
 		assertEquals("y", before.getSelectedValue());
-		assertEquals(1, Select.create().items("x", "y", "z").selectedIndex(1).getPropertySelectedIndex());
-		assertEquals(1, Select.create().selectedIndex(1).items(List.of("x", "y")).getPropertySelectedIndex());
+		assertEquals(1, Select.create().items("x", "y", "z").selectedIndex(1).getSelectedIndex());
+		assertEquals(1, Select.create().selectedIndex(1).items(List.of("x", "y")).getSelectedIndex());
 		// added one by one: selected once its item exists
 		final Select added = Select.create().selectedIndex(1).item("x");
-		assertEquals(-1, added.getPropertySelectedIndex());
+		assertEquals(-1, added.getSelectedIndex());
 		added.item("y");
-		assertEquals(1, added.getPropertySelectedIndex());
+		assertEquals(1, added.getSelectedIndex());
 		// a selection made afterwards wins over the index waiting for its item
 		final Select overridden = Select.create().selectedIndex(2);
-		overridden.setPropertySelectedIndex(-1);
+		overridden.setSelectedIndex(-1);
 		overridden.items("x", "y", "z");
-		assertEquals(-1, overridden.getPropertySelectedIndex());
+		assertEquals(-1, overridden.getSelectedIndex());
 	}
 
 	@Test
@@ -343,16 +343,16 @@ class SelectTest {
 		assertEquals(List.of(1), told, "the selection made when the items arrive is told");
 		// a list too short for the index drops it: a later list does not select it
 		final Select tooShort = Select.create().selectedIndex(3).items("x");
-		assertEquals(-1, tooShort.getPropertySelectedIndex());
+		assertEquals(-1, tooShort.getSelectedIndex());
 		tooShort.items("a", "b", "c", "d");
-		assertEquals(-1, tooShort.getPropertySelectedIndex());
+		assertEquals(-1, tooShort.getSelectedIndex());
 	}
 
 	@Test
 	void newItemsWithoutTheSelectedIndexSelectTheFirst() {
 		final Select select = Select.create().items("x", "y", "z").selectedIndex(2);
 		select.items("a");
-		assertEquals(0, select.getPropertySelectedIndex());
+		assertEquals(0, select.getSelectedIndex());
 		assertEquals("a", select.getSelectedValue());
 	}
 }

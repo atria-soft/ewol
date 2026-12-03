@@ -69,14 +69,14 @@ public class CheckBox extends SingleContainer {
 	public CheckBox(final String basicLabel) {
 		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
-		subs.setPropertyLockExpand(Vector2b.TRUE);
-		subs.setPropertyGravity(Gravity.CENTER);
+		subs.setLockExpand(Vector2b.TRUE);
+		subs.setGravity(Gravity.CENTER);
 		setSubWidget(subs);
 
 		this.tick = new CheckMark();
-		this.tick.setPropertyExpand(Vector2b.FALSE_TRUE);
-		this.tick.setPropertyFill(Vector2b.FALSE);
-		this.tick.setPropertyGravity(Gravity.CENTER);
+		this.tick.setExpand(Vector2b.FALSE_TRUE);
+		this.tick.setFill(Vector2b.FALSE);
+		this.tick.setGravity(Gravity.CENTER);
 		subs.subWidgetAdd(this.tick);
 		this.tick.signalClick.connectAuto(this, CheckBox::eventTickClick);
 		this.tick.signalUp.connectAuto(this, CheckBox::eventTickUp);
@@ -84,9 +84,9 @@ public class CheckBox extends SingleContainer {
 		this.tick.signalValue.connectAuto(this, CheckBox::eventTickValue);
 
 		this.label = new Label(basicLabel);
-		this.label.setPropertyExpand(Vector2b.TRUE);
-		this.label.setPropertyFill(Vector2b.FALSE);
-		this.label.setPropertyGravity(Gravity.LEFT);
+		this.label.setExpand(Vector2b.TRUE);
+		this.label.setFill(Vector2b.FALSE);
+		this.label.setGravity(Gravity.LEFT);
 		subs.subWidgetAdd(this.label);
 		this.label.signalPressed.connectAuto(this, CheckBox::eventLabelClick);
 		applyGap();
@@ -94,7 +94,7 @@ public class CheckBox extends SingleContainer {
 
 	/** The space between the indicator and its content: the {@code gap} of the style (a metric of the theme). */
 	private void applyGap() {
-		this.layout.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
+		this.layout.setGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
 	}
 
 	@Override
@@ -106,45 +106,37 @@ public class CheckBox extends SingleContainer {
 
 	@JsonProperty("label")
 	@JacksonXmlProperty(isAttribute = true, localName = "label")
-	public String getPropertyLabel() {
-		return this.label.getPropertyValue();
+	public String getText() {
+		return this.label.getText();
 	}
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public Boolean getPropertyValue() {
-		return this.tick.getPropertyValue();
+	public boolean isChecked() {
+		return this.tick.isChecked();
 	}
 
 	/**
 	 * Set the label text.
 	 * @param value The new label text
 	 */
-	public void setPropertyLabel(final String value) {
-		this.label.setPropertyValue(value);
+	public void setText(final String value) {
+		this.label.setText(value);
 	}
 
 	/**
 	 * Set the checkbox state.
 	 * @param value true for checked, false for unchecked
 	 */
-	public void setPropertyValue(final Boolean value) {
-		this.tick.setPropertyValue(value);
+	public void setChecked(final boolean value) {
+		this.tick.setChecked(value);
 	}
 
 	/**
 	 * Toggle the checkbox state.
 	 */
 	public void toggle() {
-		setPropertyValue(!getPropertyValue());
-	}
-
-	/**
-	 * Check if the checkbox is checked.
-	 * @return true if checked
-	 */
-	public boolean isChecked() {
-		return Boolean.TRUE.equals(getPropertyValue());
+		setChecked(!isChecked());
 	}
 
 	// ========================================================================
@@ -165,8 +157,8 @@ public class CheckBox extends SingleContainer {
 	 * @param label the label text
 	 * @return this checkbox for chaining
 	 */
-	public CheckBox label(final String label) {
-		setPropertyLabel(label);
+	public CheckBox text(final String label) {
+		setText(label);
 		return this;
 	}
 
@@ -176,7 +168,7 @@ public class CheckBox extends SingleContainer {
 	 * @return this checkbox for chaining
 	 */
 	public CheckBox checked(final boolean checked) {
-		setPropertyValue(checked);
+		setChecked(checked);
 		return this;
 	}
 

@@ -49,7 +49,7 @@ class MenuShortcutTest {
 		final List<String> seen = new ArrayList<>();
 
 		KeyRecorder() {
-			setPropertyCanFocus(true);
+			setFocusable(true);
 		}
 
 		@Override
@@ -122,10 +122,10 @@ class MenuShortcutTest {
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
 		press(new KeySpecial(), KeyKeyboard.F5, (char) 0);
 		assertEquals(List.of("save", "reload"), this.ran);
-		assertEquals("", this.entry.getPropertyValue());
+		assertEquals("", this.entry.getText());
 		// a letter without Control is the field's
 		press(new KeySpecial(), KeyKeyboard.CHARACTER, 'n');
-		assertEquals("n", this.entry.getPropertyValue());
+		assertEquals("n", this.entry.getText());
 		assertEquals(List.of("save", "reload"), this.ran);
 	}
 
@@ -153,10 +153,10 @@ class MenuShortcutTest {
 
 	@Test
 	void aHiddenOrDisabledBarRunsNothing() {
-		this.bar.setPropertyDisabled(true);
+		this.bar.setDisabled(true);
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
-		this.bar.setPropertyDisabled(false);
-		this.bar.setPropertyHide(true);
+		this.bar.setDisabled(false);
+		this.bar.setVisible(false);
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
 		assertEquals(List.of(), this.ran);
 	}
@@ -196,7 +196,7 @@ class MenuShortcutTest {
 		}
 		Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.up);
 		assertEquals(List.of("save"), this.ran);
-		assertEquals("", this.entry.getPropertyValue());
+		assertEquals("", this.entry.getText());
 	}
 
 	@Test
@@ -231,7 +231,7 @@ class MenuShortcutTest {
 		press(ctrlShift, KeyKeyboard.CHARACTER, 'Z');
 		press(ctrl(), KeyKeyboard.CHARACTER, 'c');
 		assertEquals(List.of(), this.ran, "the Undo of the document is not run while a field has the focus");
-		assertEquals("", this.entry.getPropertyValue());
+		assertEquals("", this.entry.getText());
 		Ewol.getContext().getWidgetManager().focusClear();
 		press(ctrl(), KeyKeyboard.CHARACTER, 'z');
 		assertEquals(List.of("undo"), this.ran);

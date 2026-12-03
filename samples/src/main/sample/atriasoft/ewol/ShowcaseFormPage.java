@@ -34,7 +34,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 	void fill(final List<Widget> sections) {
 		final TextField name = TextField.create().placeholder(tr("showcase.form.name.placeholder"));
 		// 12.50, from -10.00 to 99.99, 0.25 per step: a number of two decimals is a long scaled by 100.
-		final NumberField price = NumberField.create().mantis(2).range(-1000, 9999).value(1250).increment(25);
+		final NumberField price = NumberField.create().decimals(2).range(-1000, 9999).value(1250).increment(25);
 		final NumberField count = NumberField.create().range(0, 20).value(3);
 		final Select city = Select.create(CITIES).placeholder(tr("showcase.form.city.placeholder"));
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
@@ -46,11 +46,11 @@ final class ShowcaseFormPage extends ShowcasePage {
 		final Slider volume = Slider.create().range(0, 100).step(1.0f).value(40.0f);
 		final Button submit = Button.primary(tr("showcase.form.submit"), () -> {
 			final String cityText = city.getSelectedValue() == null ? "-" : city.getSelectedValue();
-			info(tr("showcase.form.submitted"), tr("showcase.form.values", name.getPropertyValue(),
-					NumberField.format(price.getPropertyValue(), 2), count.getPropertyValue(), cityText,
+			info(tr("showcase.form.submitted"), tr("showcase.form.values", name.getText(),
+					NumberField.format(price.getValue(), 2), count.getValue(), cityText,
 					news.isChecked() ? tr("showcase.form.yes") : tr("showcase.form.no"),
-					size.getPropertySelectedIndex() < 0 ? "-" : sizes[size.getPropertySelectedIndex()],
-					Math.round(volume.getPropertyValue())));
+					size.getSelectedIndex() < 0 ? "-" : sizes[size.getSelectedIndex()],
+					Math.round(volume.getValue())));
 		});
 		submit.expand(false, false).fill(false, false);
 		sections.add(section(tr("showcase.form.section"),

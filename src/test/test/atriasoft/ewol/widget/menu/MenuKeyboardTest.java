@@ -178,17 +178,17 @@ class MenuKeyboardTest {
 		final Button file = (Button) bar.getSubWidgets().get(0);
 		final Button edit = (Button) bar.getSubWidgets().get(1);
 		file.signalClick.emit();
-		assertTrue(file.getPropertyChecked());
-		assertFalse(edit.getPropertyChecked());
+		assertTrue(file.isChecked());
+		assertFalse(edit.isChecked());
 		// Right: the next menu, its first item highlighted
 		assertTrue(send(key(KeyKeyboard.RIGHT)));
-		assertFalse(file.getPropertyChecked());
-		assertTrue(edit.getPropertyChecked());
+		assertFalse(file.isChecked());
+		assertTrue(edit.isChecked());
 		assertTrue(send(key(KeyKeyboard.DOWN)));
 		assertTrue(send(character('\r', false)));
 		assertEquals(List.of("copy"), this.actions, "the first item was highlighted, Down went to the second");
 		// the menu closed on the activation
-		assertFalse(edit.getPropertyChecked());
+		assertFalse(edit.isChecked());
 	}
 
 	@Test
@@ -199,10 +199,10 @@ class MenuKeyboardTest {
 		final Button file = (Button) bar.getSubWidgets().get(0);
 		final Button edit = (Button) bar.getSubWidgets().get(1);
 		edit.signalClick.emit();
-		assertTrue(edit.getPropertyChecked());
+		assertTrue(edit.isChecked());
 		send(key(KeyKeyboard.RIGHT));
-		assertTrue(file.getPropertyChecked());
+		assertTrue(file.isChecked());
 		send(key(KeyKeyboard.LEFT));
-		assertTrue(edit.getPropertyChecked());
+		assertTrue(edit.isChecked());
 	}
 }

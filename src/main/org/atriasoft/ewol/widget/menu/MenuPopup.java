@@ -83,18 +83,18 @@ public class MenuPopup extends Widget {
 		this.propertyCanFocus = true;
 		setKeyboardRepeat(true);
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.TRUE);
-		setPropertyFill(Vector2b.TRUE);
+		setExpand(Vector2b.TRUE);
+		setFill(Vector2b.TRUE);
 
 		this.popupBox = new Box();
-		this.popupBox.setPropertyExpand(Vector2b.FALSE);
-		this.popupBox.setPropertyFill(Vector2b.FALSE);
+		this.popupBox.setExpand(Vector2b.FALSE);
+		this.popupBox.setFill(Vector2b.FALSE);
 		// frame look: the theme's "MenuPopup.frame" style
-		this.popupBox.setPropertyStyle("MenuPopup.frame");
+		this.popupBox.setStyleName("MenuPopup.frame");
 
 		this.itemsContainer = Column.create();
-		this.itemsContainer.setPropertyExpand(Vector2b.TRUE);
-		this.itemsContainer.setPropertyFill(Vector2b.TRUE);
+		this.itemsContainer.setExpand(Vector2b.TRUE);
+		this.itemsContainer.setFill(Vector2b.TRUE);
 
 		this.popupBox.setSubWidget(this.itemsContainer);
 	}
@@ -195,8 +195,8 @@ public class MenuPopup extends Widget {
 	}
 
 	private MenuPopup addWidget(final Widget widget) {
-		widget.setPropertyExpand(Vector2b.TRUE_FALSE);
-		widget.setPropertyFill(Vector2b.TRUE);
+		widget.setExpand(Vector2b.TRUE_FALSE);
+		widget.setFill(Vector2b.TRUE);
 		this.menuWidgets.add(widget);
 		this.itemsContainer.subWidgetAdd(widget);
 		return this;
@@ -299,7 +299,7 @@ public class MenuPopup extends Widget {
 		float popupHeight = Math.min(popupMinSize.y(), POPUP_MAX_HEIGHT);
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor.
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		final float anchorX = this.anchorOrigin.x() - margin.left();
 
 		// Determine position relative to anchor
@@ -633,7 +633,7 @@ public class MenuPopup extends Widget {
 	 *         margin that keeps room for its shadow)
 	 */
 	public Vector2f getFrameOrigin() {
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		return this.popupOrigin.add(margin.left(), margin.bottom());
 	}
 
@@ -641,7 +641,7 @@ public class MenuPopup extends Widget {
 	 * @return the size of the frame of the menu (its box without the margin of its shadow)
 	 */
 	public Vector2f getFrameSize() {
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
 	}
 

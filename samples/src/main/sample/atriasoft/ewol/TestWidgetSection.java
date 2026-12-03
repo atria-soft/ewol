@@ -16,8 +16,8 @@ public class TestWidgetSection implements TestWidgetInterface {
 		final Section fieldSet = Section.create("General Settings")
 				.add(Label.create("Option A").expand(true, false))
 				.add(CheckBox.create("Enable feature").expand(true, false));
-		fieldSet.setPropertyExpand(Vector2b.TRUE_FALSE);
-		fieldSet.setPropertyFill(Vector2b.TRUE_FALSE);
+		fieldSet.setExpand(Vector2b.TRUE_FALSE);
+		fieldSet.setFill(Vector2b.TRUE_FALSE);
 		return fieldSet;
 	}
 

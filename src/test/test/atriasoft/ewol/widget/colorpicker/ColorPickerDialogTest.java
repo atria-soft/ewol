@@ -93,18 +93,18 @@ class ColorPickerDialogTest {
 		final Probe probe = new Probe(ORIGINAL);
 		final java.lang.reflect.Field one = ColorPickerDialog.class.getDeclaredField("preview");
 		one.setAccessible(true);
-		assertEquals(ColorPickerDialog.TIP_OLD, ((org.atriasoft.ewol.widget.Widget) one.get(probe.popup)).getPropertyTooltip());
+		assertEquals(ColorPickerDialog.TIP_OLD, ((org.atriasoft.ewol.widget.Widget) one.get(probe.popup)).getTooltip());
 	}
 
 	@Test
 	void aNewPopupHasAUsefulTitleAndNoColorMovedYet() {
 		final Probe probe = new Probe(ORIGINAL);
-		assertEquals("Choose a color", probe.popup.getPropertyLabelTitle());
+		assertEquals("Choose a color", probe.popup.getTitle());
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
 		assertEquals(ORIGINAL, probe.popup.getOriginalColor());
 		assertTrue(probe.changed.isEmpty());
 		// the title can be changed
-		assertEquals("Body color", probe.popup.title("Body color").getPropertyLabelTitle());
+		assertEquals("Body color", probe.popup.title("Body color").getTitle());
 	}
 
 	@Test
@@ -213,7 +213,7 @@ class ColorPickerDialogTest {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
 		hex.keepFocus();
-		hex.setPropertyValue("#0000FF");
+		hex.setText("#0000FF");
 		assertTrue(hex.systemEventEntry(enter()));
 		assertEquals(List.of(BLUE), probe.validated);
 		assertEquals(BLUE, probe.popup.getCurrentColor());
@@ -224,10 +224,10 @@ class ColorPickerDialogTest {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
 		hex.keepFocus();
-		hex.setPropertyValue("#12");
+		hex.setText("#12");
 		assertTrue(hex.systemEventEntry(enter()));
 		assertTrue(probe.validated.isEmpty());
-		assertEquals(ColorHex.format(ORIGINAL), hex.getPropertyValue());
+		assertEquals(ColorHex.format(ORIGINAL), hex.getText());
 		// the corrected code is valid: the next Enter selects
 		assertTrue(hex.systemEventEntry(enter()));
 		assertEquals(List.of(ORIGINAL), probe.validated);
@@ -244,12 +244,12 @@ class ColorPickerDialogTest {
 		final ColorField red = (ColorField) fieldOfChannel.get(channels.get(0));
 		red.keepFocus();
 		// 300 is not a channel: it is put back, nothing is selected
-		red.setPropertyValue("300");
+		red.setText("300");
 		assertTrue(red.systemEventEntry(enter()));
 		assertTrue(probe.validated.isEmpty());
-		assertEquals("46", red.getPropertyValue());
+		assertEquals("46", red.getText());
 		// 255 is: it is applied, then selected once
-		red.setPropertyValue("255");
+		red.setText("255");
 		assertTrue(red.systemEventEntry(enter()));
 		assertEquals(1, probe.validated.size());
 		assertEquals(255, HsvColor.to8(probe.validated.get(0).r()));
@@ -258,7 +258,7 @@ class ColorPickerDialogTest {
 		final List<?> otherChannels = (List<?>) channelsField.get(other.popup);
 		final ColorField otherRed = (ColorField) fieldOfChannel.get(otherChannels.get(0));
 		otherRed.keepFocus();
-		otherRed.setPropertyValue(" 255");
+		otherRed.setText(" 255");
 		assertTrue(otherRed.systemEventEntry(enter()));
 		assertEquals(1, other.validated.size());
 	}
@@ -296,16 +296,16 @@ class ColorPickerDialogTest {
 	void theHexFieldIsNotRewrittenWhileTyping() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		assertEquals("#2E7D32", hex.getPropertyValue());
-		hex.setPropertyValue("");
+		assertEquals("#2E7D32", hex.getText());
+		hex.setText("");
 		probe.type(hex, "#FF0000");
 		// a full #RRGGBB is a color: the popup follows, the text stays as typed
 		assertEquals(RED, probe.popup.getCurrentColor());
-		assertEquals("#FF0000", hex.getPropertyValue());
+		assertEquals("#FF0000", hex.getText());
 		assertFalse(hex.isInvalid());
 		// the alpha can be typed after: the field does not add "FF" under the fingers
 		probe.type(hex, "80");
-		assertEquals("#FF000080", hex.getPropertyValue());
+		assertEquals("#FF000080", hex.getText());
 		assertEquals(128, HsvColor.to8(probe.popup.getCurrentColor().a()));
 	}
 
@@ -313,7 +313,7 @@ class ColorPickerDialogTest {
 	void theHexFieldAppliesAtSixAndEightDigitsWhileTyping() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		hex.setPropertyValue("");
+		hex.setText("");
 		probe.type(hex, "#FF000");
 		// five digits: nothing moved, nothing told, nothing shown invalid
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
@@ -334,19 +334,19 @@ class ColorPickerDialogTest {
 	void theShortHexCodesApplyAtTheCommit() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		hex.setPropertyValue("");
+		hex.setText("");
 		probe.type(hex, "#123");
 		assertFalse(hex.isInvalid());
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
 		hex.signalCommit.emit();
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 255), probe.popup.getCurrentColor());
-		assertEquals("#112233", hex.getPropertyValue());
+		assertEquals("#112233", hex.getText());
 		// #RGBA
-		hex.setPropertyValue("");
+		hex.setText("");
 		probe.type(hex, "#1234");
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 255), probe.popup.getCurrentColor());
 		hex.signalCommit.emit();
-		assertEquals("#11223344", hex.getPropertyValue());
+		assertEquals("#11223344", hex.getText());
 		assertEquals(HsvColor.rgb8(0x11, 0x22, 0x33, 0x44), probe.popup.getCurrentColor());
 	}
 
@@ -354,7 +354,7 @@ class ColorPickerDialogTest {
 	void theHexFieldIsInvalidOnlyWhenTheTextCannotBecomeACode() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		hex.setPropertyValue("");
+		hex.setText("");
 		probe.type(hex, "#12");
 		// too short, but it can still grow
 		assertFalse(hex.isInvalid());
@@ -365,16 +365,16 @@ class ColorPickerDialogTest {
 		// the commit gives back the color's code
 		hex.signalCommit.emit();
 		assertFalse(hex.isInvalid());
-		assertEquals("#2E7D32", hex.getPropertyValue());
+		assertEquals("#2E7D32", hex.getText());
 		// a too short text is refused at the commit, and the color did not move
-		hex.setPropertyValue("");
+		hex.setText("");
 		probe.type(hex, "12");
 		hex.signalCommit.emit();
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
-		assertEquals("#2E7D32", hex.getPropertyValue());
+		assertEquals("#2E7D32", hex.getText());
 		// more than eight digits (the eighth already gave a color)
-		hex.setPropertyValue("");
-		hex.maxCharacters(20);
+		hex.setText("");
+		hex.maxLength(20);
 		probe.type(hex, "#123456789");
 		assertTrue(hex.isInvalid());
 	}
@@ -383,8 +383,8 @@ class ColorPickerDialogTest {
 	void aHexWithoutAlphaKeepsTheAlpha() throws ReflectiveOperationException {
 		final Probe probe = new Probe(HsvColor.rgb8(1, 2, 3, 100));
 		final ColorField hex = probe.field("hexField");
-		assertEquals("#01020364", hex.getPropertyValue());
-		hex.setPropertyValue("");
+		assertEquals("#01020364", hex.getText());
+		hex.setText("");
 		probe.type(hex, "ff0000");
 		assertEquals(HsvColor.rgb8(255, 0, 0, 100), probe.popup.getCurrentColor());
 	}
@@ -400,8 +400,8 @@ class ColorPickerDialogTest {
 		fieldOf.setAccessible(true);
 		final ColorField red = (ColorField) fieldOf.get(channels.get(0));
 		final ColorField alpha = (ColorField) fieldOf.get(channels.get(3));
-		assertEquals("10", red.getPropertyValue());
-		red.setPropertyValue("");
+		assertEquals("10", red.getText());
+		red.setText("");
 		probe.type(red, "200");
 		// typed, not committed: the color has not moved (no intermediate 2, 20)
 		assertTrue(probe.changed.isEmpty());
@@ -410,23 +410,23 @@ class ColorPickerDialogTest {
 		assertEquals(HsvColor.rgb8(200, 20, 30, 255), probe.popup.getCurrentColor());
 		assertEquals(1, probe.changed.size());
 		// above 255: invalid while typing, refused at the commit
-		red.setPropertyValue("");
+		red.setText("");
 		probe.type(red, "300");
 		assertTrue(red.isInvalid());
 		assertEquals(HsvColor.rgb8(200, 20, 30, 255), probe.popup.getCurrentColor());
 		red.signalCommit.emit();
 		assertFalse(red.isInvalid());
-		assertEquals("200", red.getPropertyValue());
+		assertEquals("200", red.getText());
 		assertEquals(1, probe.changed.size());
 		// up and down step now, kept in 0-255
 		red.signalStep.emit(10);
 		assertEquals(210, HsvColor.to8(probe.popup.getCurrentColor().r()));
-		assertEquals("210", red.getPropertyValue());
+		assertEquals("210", red.getText());
 		red.signalStep.emit(300);
 		assertEquals(255, HsvColor.to8(probe.popup.getCurrentColor().r()));
 		red.signalStep.emit(-1000);
 		assertEquals(0, HsvColor.to8(probe.popup.getCurrentColor().r()));
-		alpha.setPropertyValue("");
+		alpha.setText("");
 		probe.type(alpha, "64");
 		alpha.signalCommit.emit();
 		assertEquals(64, HsvColor.to8(probe.popup.getCurrentColor().a()));
@@ -459,15 +459,15 @@ class ColorPickerDialogTest {
 	@Test
 	void theButtonHasTheColorItHadAfterACancel() {
 		final OpenPicker picker = new OpenPicker();
-		picker.setPropertyValue(ORIGINAL);
+		picker.setValue(ORIGINAL);
 		final List<Color> told = new ArrayList<>();
 		final Connection connection = picker.signalColorChanged.connect(told::add);
 		final ColorPickerDialog popup = picker.open();
 		popup.pick(RED);
 		popup.pick(BLUE);
-		assertEquals(BLUE, picker.getPropertyValue());
+		assertEquals(BLUE, picker.getValue());
 		popup.cancel();
-		assertEquals(ORIGINAL, picker.getPropertyValue());
+		assertEquals(ORIGINAL, picker.getValue());
 		// the listeners saw the live colors and then the original one
 		assertEquals(List.of(RED, BLUE, ORIGINAL), told);
 		assertTrue(connection.isConnected());
@@ -476,13 +476,13 @@ class ColorPickerDialogTest {
 	@Test
 	void theButtonKeepsTheSelectedColor() {
 		final OpenPicker picker = new OpenPicker();
-		picker.setPropertyValue(ORIGINAL);
+		picker.setValue(ORIGINAL);
 		final List<Color> told = new ArrayList<>();
 		final Connection connection = picker.signalColorChanged.connect(told::add);
 		final ColorPickerDialog popup = picker.open();
 		popup.pick(RED);
 		popup.select();
-		assertEquals(RED, picker.getPropertyValue());
+		assertEquals(RED, picker.getValue());
 		// told once, by the live change: the selection of the same color does not say it again
 		assertEquals(List.of(RED), told);
 		assertTrue(connection.isConnected());
@@ -492,10 +492,10 @@ class ColorPickerDialogTest {
 	void theButtonRestoresEvenIfThePopupSaidNothing() {
 		// a popup that is cancelled after the button was changed by another way
 		final OpenPicker picker = new OpenPicker();
-		picker.setPropertyValue(ORIGINAL);
+		picker.setValue(ORIGINAL);
 		final ColorPickerDialog popup = picker.open();
-		picker.setPropertyValue(BLUE);
+		picker.setValue(BLUE);
 		popup.cancel();
-		assertEquals(ORIGINAL, picker.getPropertyValue());
+		assertEquals(ORIGINAL, picker.getValue());
 	}
 }

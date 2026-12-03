@@ -15,57 +15,57 @@ public class MainWindow extends Window {
 	
 	public MainWindow() {
 		//! [ewol_sample_HW_windows_title]
-		setPropertyTitle("Simple sample test");
+		setTitle("Simple sample test");
 		//EwolObject.getContext().getFontDefault().setName("FreeSans");
 		LinearLayout sizerMain = new LinearLayout(DisplayMode.VERTICAL);
-		sizerMain.setPropertyExpand(Vector2b.TRUE);
-		sizerMain.setPropertyFill(Vector2b.TRUE);
+		sizerMain.setExpand(Vector2b.TRUE);
+		sizerMain.setFill(Vector2b.TRUE);
 		setSubWidget(sizerMain);
 		
 		LinearLayout sizerHori1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		sizerHori1.setPropertyExpand(Vector2b.TRUE);
-		sizerHori1.setPropertyFill(Vector2b.TRUE);
+		sizerHori1.setExpand(Vector2b.TRUE);
+		sizerHori1.setFill(Vector2b.TRUE);
 		sizerMain.subWidgetAdd(sizerHori1);
 		
 		LinearLayout sizerHori2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		sizerHori2.setPropertyExpand(Vector2b.TRUE);
-		sizerHori2.setPropertyFill(Vector2b.TRUE);
+		sizerHori2.setExpand(Vector2b.TRUE);
+		sizerHori2.setFill(Vector2b.TRUE);
 		sizerMain.subWidgetAdd(sizerHori2);
 		
 		{
 			Spacer simpleSpacer = new Spacer();
-			simpleSpacer.setPropertyMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
-			simpleSpacer.setPropertyColor(Color.ALICE_BLUE);
-			simpleSpacer.setPropertyExpand(Vector2b.TRUE);
-			simpleSpacer.setPropertyFill(Vector2b.TRUE);
+			simpleSpacer.setMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
+			simpleSpacer.setBackground(Color.ALICE_BLUE);
+			simpleSpacer.setExpand(Vector2b.TRUE);
+			simpleSpacer.setFill(Vector2b.TRUE);
 			sizerHori1.subWidgetAdd(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
-			simpleSpacer.setPropertyColor(Color.DARK_GREEN);
-			simpleSpacer.setPropertyExpand(Vector2b.TRUE);
-			simpleSpacer.setPropertyFill(Vector2b.TRUE);
+			simpleSpacer.setBackground(Color.DARK_GREEN);
+			simpleSpacer.setExpand(Vector2b.TRUE);
+			simpleSpacer.setFill(Vector2b.TRUE);
 			sizerHori1.subWidgetAdd(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
-			simpleSpacer.setPropertyColor(Color.CHOCOLATE);
-			simpleSpacer.setPropertyExpand(Vector2b.TRUE);
-			simpleSpacer.setPropertyFill(Vector2b.TRUE);
+			simpleSpacer.setBackground(Color.CHOCOLATE);
+			simpleSpacer.setExpand(Vector2b.TRUE);
+			simpleSpacer.setFill(Vector2b.TRUE);
 			sizerHori1.subWidgetAdd(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
-			simpleSpacer.setPropertyColor(Color.GREEN_YELLOW);
-			simpleSpacer.setPropertyExpand(Vector2b.TRUE);
-			simpleSpacer.setPropertyFill(Vector2b.TRUE);
+			simpleSpacer.setBackground(Color.GREEN_YELLOW);
+			simpleSpacer.setExpand(Vector2b.TRUE);
+			simpleSpacer.setFill(Vector2b.TRUE);
 			sizerHori2.subWidgetAdd(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
-			simpleSpacer.setPropertyColor(Color.PINK);
-			simpleSpacer.setPropertyExpand(Vector2b.TRUE);
-			simpleSpacer.setPropertyFill(Vector2b.TRUE);
+			simpleSpacer.setBackground(Color.PINK);
+			simpleSpacer.setExpand(Vector2b.TRUE);
+			simpleSpacer.setFill(Vector2b.TRUE);
 			sizerHori2.subWidgetAdd(simpleSpacer);
 		}
 	}

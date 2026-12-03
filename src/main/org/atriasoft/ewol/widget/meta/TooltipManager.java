@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The tooltips of a window: one small card at a time, in a layer of its own above the popups, the popovers and
- * the toasts. A widget gets one with {@code widget.tooltip("text")} (see {@link Widget#setPropertyTooltip}); it
+ * the toasts. A widget gets one with {@code widget.tooltip("text")} (see {@link Widget#setTooltip}); it
  * only keeps the text, the card is built when it is shown.
  *
  * <p>The behaviour is the one of a desktop:</p>
@@ -343,7 +343,7 @@ public class TooltipManager {
 		if (this.frame == null) {
 			return Vector2f.ZERO;
 		}
-		final Insets margin = this.frame.getPropertyMargin().getPixel();
+		final Insets margin = this.frame.getMargin().getPixel();
 		return this.frame.getOrigin().add(margin.left(), margin.bottom());
 	}
 
@@ -352,7 +352,7 @@ public class TooltipManager {
 		if (this.frame == null) {
 			return Vector2f.ZERO;
 		}
-		final Insets margin = this.frame.getPropertyMargin().getPixel();
+		final Insets margin = this.frame.getMargin().getPixel();
 		return Vector2f.max(Vector2f.ZERO, this.frame.getSize().less(margin.toVector2f()));
 	}
 
@@ -448,7 +448,7 @@ public class TooltipManager {
 			return;
 		}
 		removeFrame();
-		this.frame = buildFrame(widget.getPropertyTooltipTitle(), widget.getPropertyTooltip());
+		this.frame = buildFrame(widget.getTooltipTitle(), widget.getTooltip());
 		layOut(widget);
 		this.phase = Phase.SHOWN;
 		this.warmRemaining = 0.0f;
@@ -457,7 +457,7 @@ public class TooltipManager {
 			startTick();
 		}
 		markGlobalRedraw();
-		LOGGER.debug("Tooltip shown: {}", widget.getPropertyTooltip());
+		LOGGER.debug("Tooltip shown: {}", widget.getTooltip());
 	}
 
 	/**
@@ -467,13 +467,13 @@ public class TooltipManager {
 	 */
 	private static Box buildFrame(final String title, final String text) {
 		final Box box = new QuietBox();
-		box.setPropertyStyle(STYLE);
+		box.setStyleName(STYLE);
 		final float maxWidth = box.getStyle().number("max-width", StyleState.NORMAL, DEFAULT_MAX_WIDTH);
 		// the width of the text: the card's, less its border and padding (the margin holds the shadow, outside)
 		final float width = Math.max(16.0f, maxWidth - box.getBorderInsideAggregation().toVector2f().x());
 		final Label label = new QuietLabel();
-		label.setPropertyAutoTranslate(false);
-		label.setPropertyStyle(TEXT_STYLE);
+		label.setAutoTranslate(false);
+		label.setStyleName(TEXT_STYLE);
 		final StringBuilder markup = new StringBuilder();
 		if (title != null) {
 			markup.append(wrap(ETranslate.get(title), width, true));
@@ -484,7 +484,7 @@ public class TooltipManager {
 			}
 			markup.append(wrap(ETranslate.get(text), width, false));
 		}
-		label.setPropertyValue(markup.toString());
+		label.setText(markup.toString());
 		box.setSubWidget(label);
 		return box;
 	}
@@ -501,8 +501,8 @@ public class TooltipManager {
 	static String wrap(final String raw, final float maxWidth, final boolean bold) {
 		final String text = raw.replace("\r\n", "\n").replace('\r', '\n');
 		final Label probe = new QuietLabel();
-		probe.setPropertyAutoTranslate(false);
-		probe.setPropertyStyle(TEXT_STYLE);
+		probe.setAutoTranslate(false);
+		probe.setStyleName(TEXT_STYLE);
 		if (text.indexOf('\n') < 0 && widthOf(probe, text, bold) <= maxWidth) {
 			return line(text, bold);
 		}
@@ -562,7 +562,7 @@ public class TooltipManager {
 	}
 
 	private static float widthOf(final Label probe, final String plain, final boolean bold) {
-		probe.setPropertyValue(line(plain, bold));
+		probe.setText(line(plain, bold));
 		probe.calculateMinMaxSize();
 		return probe.getCalculateMinSize().x();
 	}
@@ -570,7 +570,7 @@ public class TooltipManager {
 	/** Size the card and place it. */
 	private void layOut(final Widget widget) {
 		final Box box = this.frame;
-		final Insets margin = box.getPropertyMargin().getPixel();
+		final Insets margin = box.getMargin().getPixel();
 		box.calculateMinMaxSize();
 		final Vector2f boxSize = box.getCalculateMinSize();
 		final Vector2f frameSize = Vector2f.max(Vector2f.ZERO, boxSize.less(margin.toVector2f()));

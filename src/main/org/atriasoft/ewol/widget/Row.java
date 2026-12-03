@@ -9,7 +9,7 @@ import org.atriasoft.etk.Dimension2f;
 
 /**
  * A {@link LinearLayout} that starts horizontal: its children are laid out left to right. The orientation is only the
- * initial one: {@link #setPropertyMode(DisplayMode)} still changes it at runtime.
+ * initial one: {@link #setMode(DisplayMode)} still changes it at runtime.
  */
 public class Row extends LinearLayout {
 

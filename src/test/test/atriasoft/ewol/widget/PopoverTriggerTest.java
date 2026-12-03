@@ -279,7 +279,7 @@ class PopoverTriggerTest {
 	@Test
 	void anUnmanagedPopoverThatStaysOpenDoesNotBlockTheWindow() {
 		final Popover popover = Popover.create().content(new Label("x"))
-				.anchor(new Vector2f(100, 500), new Vector2f(100, 30)).closeOnOutside(false).closeOnHoverLeave(false);
+				.anchor(new Vector2f(100, 500), new Vector2f(100, 30)).closeOnOutsideClick(false).closeOnHoverLeave(false);
 		layOut(popover);
 		assertNull(popover.getWidgetAtPos(FAR), "the popover captures the whole window");
 		assertSame(popover, popover.getWidgetAtPos(new Vector2f(150, 515)));

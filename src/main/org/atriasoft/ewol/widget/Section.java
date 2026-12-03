@@ -75,7 +75,7 @@ public class Section extends Box {
 	// ========================================================================
 
 	private static void onTickValueChanged(final Section self, final Boolean value) {
-		self.contentSizer.setPropertyHide(!value);
+		self.contentSizer.setVisible(value);
 		if (value) {
 			self.signalActivate.emit();
 		} else {
@@ -91,16 +91,16 @@ public class Section extends Box {
 		// The frame (border, radius, padding, margin) comes from the theme ("Section" style).
 
 		this.titleLabel = Label.create(title).expand(true, false).gravity(Gravity.LEFT);
-		this.titleLabel.setPropertyStyle(TITLE_STYLE);
+		this.titleLabel.setStyleName(TITLE_STYLE);
 
 		this.headerSizer = Row.create().expand(true, false).fill(true, false);
-		this.headerSizer.setPropertyLockExpand(Vector2b.TRUE);
+		this.headerSizer.setLockExpand(Vector2b.TRUE);
 		this.headerSizer.subWidgetAdd(this.titleLabel);
 
 		this.contentSizer = Column.create().expand(true, true).fill(true, true);
 
 		this.mainSizer = Column.create().expand(true, true).fill(true, true);
-		this.mainSizer.setPropertyLockExpand(Vector2b.TRUE);
+		this.mainSizer.setLockExpand(Vector2b.TRUE);
 		this.mainSizer.subWidgetAdd(this.headerSizer);
 		this.mainSizer.subWidgetAdd(this.contentSizer);
 
@@ -119,7 +119,7 @@ public class Section extends Box {
 	@Override
 	public void calculateMinMaxSize() {
 		// The room under the title comes from the theme (it may change with it)
-		this.mainSizer.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, 0.0f));
+		this.mainSizer.setGap(getStyle().number("gap", StyleState.NORMAL, 0.0f));
 		super.calculateMinMaxSize();
 	}
 
@@ -135,7 +135,7 @@ public class Section extends Box {
 			return;
 		}
 		// Recompute positions exactly as Box does
-		final Insets localMargin = getPropertyMargin().size();
+		final Insets localMargin = getMargin().size();
 		Vector2f renderSize = calculateSizeRendering();
 		this.overPositionStart = calculateOriginRendering(renderSize).add(localMargin.getOrigin());
 		renderSize = renderSize.less(localMargin.toVector2f());
@@ -148,18 +148,18 @@ public class Section extends Box {
 		this.vectorialDraw.clear();
 
 		// Draw fill (if any)
-		if (getPropertyColor().a() != 0) {
-			this.vectorialDraw.setPaintFillColor(getPropertyColor());
+		if (getBackground().a() != 0) {
+			this.vectorialDraw.setPaintFillColor(getBackground());
 			// Fill uses the shifted top Y (at header center)
 			final float borderTopY = computeBorderTopY();
 			final Vector2f fillStop = this.overPositionStop.withY(borderTopY);
 			this.vectorialDraw.setPos(this.overPositionStart);
-			this.vectorialDraw.rectangleRadius(fillStop, getPropertyBorderWidth().getPixel(),
-					getPropertyBorderRadius().getPixel());
+			this.vectorialDraw.rectangleRadius(fillStop, getBorderWidth().getPixel(),
+					getCornerRadius().getPixel());
 		}
 
 		// Draw border with gap at header
-		final Insets thickness = getPropertyBorderWidth().getPixel();
+		final Insets thickness = getBorderWidth().getPixel();
 		if (!thickness.isZero()) {
 			drawBorderWithGap(thickness);
 		}
@@ -186,7 +186,7 @@ public class Section extends Box {
 	 * - Top border is split into two segments with a gap for the header
 	 */
 	private void drawBorderWithGap(final Insets thickness) {
-		final BorderRadius radius = getPropertyBorderRadius().getPixel();
+		final BorderRadius radius = getCornerRadius().getPixel();
 		final float borderTopY = computeBorderTopY();
 
 		// The border rectangle: bottom at overPositionStart, top at borderTopY
@@ -195,7 +195,7 @@ public class Section extends Box {
 		final float destY = borderTopY;
 
 		this.vectorialDraw.setPos(this.overPositionStart);
-		this.vectorialDraw.setDrawingColor(getPropertyBorderColor());
+		this.vectorialDraw.setDrawingColor(getBorderColor());
 
 		// Corner centers
 		final Vector3f centerBottomLeft = posStart.add(radius.bottomLeft(), radius.bottomLeft(), 0);
@@ -296,16 +296,16 @@ public class Section extends Box {
 	 * Set the title text.
 	 * @param title the new title
 	 */
-	public void setPropertyTitle(final String title) {
-		this.titleLabel.setPropertyValue(title);
+	public void setTitle(final String title) {
+		this.titleLabel.setText(title);
 	}
 
 	/**
 	 * Get the title text.
 	 * @return the current title
 	 */
-	public String getPropertyTitle() {
-		return this.titleLabel.getPropertyValue();
+	public String getTitle() {
+		return this.titleLabel.getText();
 	}
 
 	/**
@@ -313,9 +313,9 @@ public class Section extends Box {
 	 * No-op if the Section has no tick.
 	 * @param enabled true to enable (check), false to disable (uncheck)
 	 */
-	public void setEnabled(final boolean enabled) {
+	public void setChecked(final boolean enabled) {
 		if (this.tick != null) {
-			this.tick.setPropertyValue(enabled);
+			this.tick.setChecked(enabled);
 		}
 	}
 
@@ -323,7 +323,7 @@ public class Section extends Box {
 	 * Get the enabled state.
 	 * @return true if enabled or if no tick is present
 	 */
-	public boolean isEnabled() {
+	public boolean isChecked() {
 		if (this.tick != null) {
 			return this.tick.isChecked();
 		}
@@ -368,9 +368,9 @@ public class Section extends Box {
 			return this;
 		}
 		this.tick = CheckMark.create().checked(true);
-		this.tick.setPropertyExpand(Vector2b.FALSE);
-		this.tick.setPropertyFill(Vector2b.FALSE_TRUE);
-		this.tick.setPropertyGravity(Gravity.CENTER);
+		this.tick.setExpand(Vector2b.FALSE);
+		this.tick.setFill(Vector2b.FALSE_TRUE);
+		this.tick.setGravity(Gravity.CENTER);
 		this.tick.signalValue.connectAuto(this, Section::onTickValueChanged);
 		rebuildHeader();
 		return this;
@@ -384,8 +384,8 @@ public class Section extends Box {
 	 */
 	public Section checked(final boolean checked) {
 		if (this.tick != null) {
-			this.tick.setPropertyValue(checked);
-			this.contentSizer.setPropertyHide(!checked);
+			this.tick.setChecked(checked);
+			this.contentSizer.setVisible(checked);
 		}
 		return this;
 	}
@@ -396,7 +396,7 @@ public class Section extends Box {
 	 * @return this Section for chaining
 	 */
 	public Section title(final String title) {
-		setPropertyTitle(title);
+		setTitle(title);
 		return this;
 	}
 

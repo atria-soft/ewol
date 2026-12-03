@@ -106,11 +106,11 @@ public class Window extends Widget {
 		}
 	}
 	
-	public Uri getPropertyColorConfiguration() {
+	public Uri getColorConfiguration() {
 		return this.propertyColorConfiguration;
 	}
 	
-	public String getPropertyTitle() {
+	public String getTitle() {
 		return this.propertyTitle;
 	}
 	
@@ -293,7 +293,7 @@ public class Window extends Widget {
 	 */
 	@JsonProperty("focus-first-on-tab")
 	@JacksonXmlProperty(isAttribute = true, localName = "focus-first-on-tab")
-	public boolean getPropertyFocusFirstOnTab() {
+	public boolean isTabFromNothing() {
 		return this.propertyFocusFirstOnTab;
 	}
 
@@ -302,7 +302,7 @@ public class Window extends Widget {
 	 * default: the window, or the view of a game, gets Tab as any other key; a form application turns it on.
 	 * @param focusFirst true to give the focus to the first stop
 	 */
-	public void setPropertyFocusFirstOnTab(final boolean focusFirst) {
+	public void setTabFromNothing(final boolean focusFirst) {
 		this.propertyFocusFirstOnTab = focusFirst;
 	}
 
@@ -351,7 +351,7 @@ public class Window extends Widget {
 			final Character unicodeValue,
 			final KeyKeyboard kbMove,
 			final boolean isDown) {
-		if (widget == null || widget.getPropertyHide() || widget.getPropertyDisabled()) {
+		if (widget == null || !widget.isVisible() || widget.isSelfDisabled()) {
 			return false;
 		}
 		if (widget.onEventWindowShortCut(special, unicodeValue, kbMove, isDown)) {
@@ -480,7 +480,7 @@ public class Window extends Widget {
 		}
 	}
 	
-	public void setPropertyColorConfiguration(final Uri propertyColorConfiguration) {
+	public void setColorConfiguration(final Uri propertyColorConfiguration) {
 		if (this.propertyColorConfiguration == null ? propertyColorConfiguration == null
 				: this.propertyColorConfiguration.equals(propertyColorConfiguration)) {
 			return;
@@ -489,7 +489,7 @@ public class Window extends Widget {
 		onChangePropertyColor();
 	}
 	
-	public void setPropertyTitle(final String propertyTitle) {
+	public void setTitle(final String propertyTitle) {
 		if (this.propertyTitle.contentEquals(propertyTitle)) {
 			return;
 		}
@@ -671,12 +671,12 @@ public class Window extends Widget {
 
 	/**
 	 * Fluent method to make Tab, while nothing has the focus (or the window itself), give it to the first tab stop
-	 * ({@link #setPropertyFocusFirstOnTab}).
+	 * ({@link #setTabFromNothing}).
 	 * @param focusFirst true for a form application
 	 * @return this window for chaining
 	 */
-	public Window focusFirstOnTab(final boolean focusFirst) {
-		setPropertyFocusFirstOnTab(focusFirst);
+	public Window tabFromNothing(final boolean focusFirst) {
+		setTabFromNothing(focusFirst);
 		return this;
 	}
 
@@ -686,7 +686,7 @@ public class Window extends Widget {
 	 * @return this windows for chaining
 	 */
 	public Window title(final String title) {
-		setPropertyTitle(title);
+		setTitle(title);
 		return this;
 	}
 

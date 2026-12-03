@@ -230,11 +230,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("maximum")
 	@JacksonXmlProperty(isAttribute = true, localName = "maximum")
-	public Float getPropertyMaximum() {
+	public Float getMax() {
 		return this.propertyMaximum;
 	}
 
-	public void setPropertyMaximum(final Float propertyMaximum) {
+	public void setMax(final Float propertyMaximum) {
 		if (Objects.equals(this.propertyMaximum, propertyMaximum)) {
 			return;
 		}
@@ -244,11 +244,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("minimum")
 	@JacksonXmlProperty(isAttribute = true, localName = "minimum")
-	public Float getPropertyMinimum() {
+	public Float getMin() {
 		return this.propertyMinimum;
 	}
 
-	public void setPropertyMinimum(final Float propertyMinimum) {
+	public void setMin(final Float propertyMinimum) {
 		if (Objects.equals(this.propertyMinimum, propertyMinimum)) {
 			return;
 		}
@@ -258,11 +258,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("step")
 	@JacksonXmlProperty(isAttribute = true, localName = "step")
-	public Float getPropertyStep() {
+	public Float getStep() {
 		return this.propertyStep;
 	}
 
-	public void setPropertyStep(final Float propertyStep) {
+	public void setStep(final Float propertyStep) {
 		if (Objects.equals(this.propertyStep, propertyStep)) {
 			return;
 		}
@@ -272,7 +272,7 @@ public class Slider extends Widget {
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public Float getPropertyValue() {
+	public Float getValue() {
 		return this.propertyValue;
 	}
 
@@ -281,7 +281,7 @@ public class Slider extends Widget {
 	 * ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
 	 * @param propertyValue The value (null: 0)
 	 */
-	public void setPropertyValue(final Float propertyValue) {
+	public void setValue(final Float propertyValue) {
 		this.requestedValue = propertyValue != null ? propertyValue : 0.0f;
 		applyValue(this.requestedValue);
 	}
@@ -309,11 +309,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("track-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "track-color")
-	public Color getPropertyTrackColor() {
+	public Color getTrackColor() {
 		return resolveColor(this.propertyTrackColor, "track-color", Color.GRAY);
 	}
 
-	public void setPropertyTrackColor(final Color color) {
+	public void setTrackColor(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyTrackColor == next) {
 			return;
@@ -325,11 +325,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("fill-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
-	public Color getPropertyFillColor() {
+	public Color getFillColor() {
 		return resolveColor(this.propertyFillColor, "fill-color", Color.BLUE);
 	}
 
-	public void setPropertyFillColor(final Color color) {
+	public void setFillColor(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyFillColor == next) {
 			return;
@@ -340,11 +340,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("cursor-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "cursor-color")
-	public Color getPropertyCursorColor() {
+	public Color getCursorColor() {
 		return resolveColor(this.propertyCursorColor, "cursor-color", Color.WHITE);
 	}
 
-	public void setPropertyCursorColor(final Color color) {
+	public void setCursorColor(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyCursorColor == next) {
 			return;
@@ -355,11 +355,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("cursor-border-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "cursor-border-color")
-	public Color getPropertyCursorBorderColor() {
+	public Color getCursorBorderColor() {
 		return resolveColor(this.propertyCursorBorderColor, "cursor-border-color", Color.BLUE);
 	}
 
-	public void setPropertyCursorBorderColor(final Color color) {
+	public void setCursorBorderColor(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyCursorBorderColor == next) {
 			return;
@@ -370,11 +370,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("marker-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "marker-color")
-	public Color getPropertyMarkerColor() {
+	public Color getMarkerColor() {
 		return resolveColor(this.propertyMarkerColor, "marker-color", Color.GRAY);
 	}
 
-	public void setPropertyMarkerColor(final Color color) {
+	public void setMarkerColor(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyMarkerColor == next) {
 			return;
@@ -386,11 +386,11 @@ public class Slider extends Widget {
 
 	@JsonProperty("marker-radius")
 	@JacksonXmlProperty(isAttribute = true, localName = "marker-radius")
-	public float getPropertyMarkerRadius() {
+	public float getMarkerRadius() {
 		return this.propertyMarkerRadius;
 	}
 
-	public void setPropertyMarkerRadius(final float radius) {
+	public void setMarkerRadius(final float radius) {
 		if (this.propertyMarkerRadius == radius) {
 			return;
 		}
@@ -446,7 +446,7 @@ public class Slider extends Widget {
 		if (this.markers.isEmpty() || this.propertyMaximum == this.propertyMinimum) {
 			return;
 		}
-		this.trackBackground.setPaintFillColor(getPropertyMarkerColor());
+		this.trackBackground.setPaintFillColor(getMarkerColor());
 		final float trackCenterY = trackY + this.propertyTrackHeight * 0.5f;
 		final float range = this.propertyMaximum - this.propertyMinimum;
 		for (final Float markerValue : this.markers) {
@@ -468,7 +468,7 @@ public class Slider extends Widget {
 
 	/**
 	 * Update the value, clamping it to min/max and applying step (no signal). The value asked for through the code is
-	 * kept apart ({@link #setPropertyValue(Float)}): a range or a step set afterwards applies it again.
+	 * kept apart ({@link #setValue(Float)}): a range or a step set afterwards applies it again.
 	 * @param requested The new value to set
 	 */
 	protected void updateValue(final float requested) {
@@ -586,8 +586,8 @@ public class Slider extends Widget {
 		this.overPositionStop = this.overPositionStart.add(this.overPositionSize);
 
 		// Only regenerate the track background if the size or its colors changed (theme, state)
-		final Color trackColor = getPropertyTrackColor();
-		final Color markerColor = getPropertyMarkerColor();
+		final Color trackColor = getTrackColor();
+		final Color markerColor = getMarkerColor();
 		if (this.size.x() != this.cachedSizeX || this.size.y() != this.cachedSizeY
 				|| !trackColor.equals(this.cachedTrackColor) || !markerColor.equals(this.cachedMarkerColor)) {
 			regenerateTrackBackground(trackStartX, trackY, trackWidth);
@@ -607,7 +607,7 @@ public class Slider extends Widget {
 		final float trackRadius = this.propertyTrackHeight * 0.5f;
 
 		// Draw track background (unfilled portion)
-		this.trackBackground.setPaintFillColor(getPropertyTrackColor());
+		this.trackBackground.setPaintFillColor(getTrackColor());
 		this.trackBackground.addRectangle(this.overPositionStart, this.overPositionStop, new Insets(0),
 				new BorderRadius(trackRadius));
 
@@ -633,7 +633,7 @@ public class Slider extends Widget {
 		if (ratio > 0.0f) {
 			final float filledWidth = trackWidth * ratio;
 			final Vector2f fillStop = new Vector2f(trackStartX + filledWidth, trackY + this.propertyTrackHeight);
-			this.cursorOverlay.setPaintFillColor(getPropertyFillColor());
+			this.cursorOverlay.setPaintFillColor(getFillColor());
 			this.cursorOverlay.addRectangle(this.overPositionStart, fillStop, new Insets(0),
 					new BorderRadius(trackRadius, 0, 0, trackRadius));
 		}
@@ -657,13 +657,13 @@ public class Slider extends Widget {
 		}
 
 		// Cursor border
-		this.cursorOverlay.setPaintFillColor(getPropertyCursorBorderColor());
+		this.cursorOverlay.setPaintFillColor(getCursorBorderColor());
 		this.cursorOverlay.addRectangle(cursorStart, cursorStop, new Insets(0), new BorderRadius(cursorRadius));
 
 		final float borderWidth = this.propertyCursorHeight * 0.15f;
 		final Vector2f innerStart = cursorStart.add(borderWidth, borderWidth);
 		final Vector2f innerStop = cursorStop.less(borderWidth, borderWidth);
-		this.cursorOverlay.setPaintFillColor(getPropertyCursorColor());
+		this.cursorOverlay.setPaintFillColor(getCursorColor());
 		this.cursorOverlay.addRectangle(innerStart, innerStop, new Insets(0),
 				new BorderRadius(cursorRadius - borderWidth));
 
@@ -688,7 +688,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider min(final float min) {
-		setPropertyMinimum(min);
+		setMin(min);
 		return this;
 	}
 
@@ -698,7 +698,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider max(final float max) {
-		setPropertyMaximum(max);
+		setMax(max);
 		return this;
 	}
 
@@ -708,7 +708,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider value(final float value) {
-		setPropertyValue(value);
+		setValue(value);
 		return this;
 	}
 
@@ -718,7 +718,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider step(final float step) {
-		setPropertyStep(step);
+		setStep(step);
 		return this;
 	}
 
@@ -729,8 +729,8 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider range(final float min, final float max) {
-		setPropertyMinimum(min);
-		setPropertyMaximum(max);
+		setMin(min);
+		setMax(max);
 		return this;
 	}
 
@@ -750,7 +750,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider trackColor(final Color color) {
-		setPropertyTrackColor(color);
+		setTrackColor(color);
 		return this;
 	}
 
@@ -760,7 +760,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider fillColor(final Color color) {
-		setPropertyFillColor(color);
+		setFillColor(color);
 		return this;
 	}
 
@@ -770,7 +770,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider cursorColor(final Color color) {
-		setPropertyCursorColor(color);
+		setCursorColor(color);
 		return this;
 	}
 
@@ -780,7 +780,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider cursorBorderColor(final Color color) {
-		setPropertyCursorBorderColor(color);
+		setCursorBorderColor(color);
 		return this;
 	}
 
@@ -790,7 +790,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider markerColor(final Color color) {
-		setPropertyMarkerColor(color);
+		setMarkerColor(color);
 		return this;
 	}
 
@@ -800,7 +800,7 @@ public class Slider extends Widget {
 	 * @return this slider for chaining
 	 */
 	public Slider markerRadius(final float radius) {
-		setPropertyMarkerRadius(radius);
+		setMarkerRadius(radius);
 		return this;
 	}
 

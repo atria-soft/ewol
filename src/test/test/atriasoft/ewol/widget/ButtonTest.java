@@ -53,10 +53,10 @@ class ButtonTest {
 	void testCreateWithAction() {
 		final int[] clicks = { 0 };
 		final Button save = Button.create("Save", () -> clicks[0]++);
-		assertEquals("Save", ((Label) save.getSubWidget()).getPropertyValue());
+		assertEquals("Save", ((Label) save.getSubWidget()).getText());
 		save.signalClick.emit();
 		assertEquals(1, clicks[0], "the action runs on a click");
-		assertNull(save.getPropertyStyle(), "the plain button has no variant");
+		assertNull(save.getStyleName(), "the plain button has no variant");
 	}
 
 	@Test
@@ -72,9 +72,9 @@ class ButtonTest {
 	@Test
 	void testPrimaryAndDangerVariants() {
 		final Button ok = Button.primary("OK", () -> {});
-		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getPropertyStyle());
+		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getStyleName());
 		final Button del = Button.danger("Delete", () -> {});
-		assertEquals(ButtonVariant.DANGER.styleName(), del.getPropertyStyle());
+		assertEquals(ButtonVariant.DANGER.styleName(), del.getStyleName());
 		assertTrue(del.getSubWidget() instanceof Label);
 	}
 

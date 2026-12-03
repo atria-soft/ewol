@@ -48,14 +48,14 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 		final Dialog dialog = dialog(tr("showcase.dialogs.form.title"), content, 50, 40);
 		final Button cancel = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);
 		final Button ok = footerButton(tr("showcase.common.ok"), () -> {
-			info(tr("showcase.dialogs.saved"), tr("showcase.dialogs.values", name.getPropertyValue(),
-					age.getPropertyValue(), news.isChecked() ? tr("showcase.form.yes") : tr("showcase.form.no")));
+			info(tr("showcase.dialogs.saved"), tr("showcase.dialogs.values", name.getText(),
+					age.getValue(), news.isChecked() ? tr("showcase.form.yes") : tr("showcase.form.no")));
 			windows().popUpWidgetPop();
 		}, ButtonVariant.PRIMARY);
 		dialog.footer(cancel).footer(ok).defaultButton(ok);
 		// Escape and Cancel: leave at once, or ask when there is something to lose.
 		dialog.onCancel(() -> {
-			if (name.getPropertyValue().isEmpty()) {
+			if (name.getText().isEmpty()) {
 				windows().popUpWidgetPop();
 				return;
 			}
@@ -78,7 +78,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 		final Dialog dialog = dialog(tr("showcase.dialogs.number.title"), content, 50, 34);
 		final Button cancel = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);
 		final Button ok = footerButton(tr("showcase.common.ok"), () -> {
-			info(tr("showcase.dialogs.saved"), tr("showcase.dialogs.quantity.value", quantity.getPropertyValue()));
+			info(tr("showcase.dialogs.saved"), tr("showcase.dialogs.quantity.value", quantity.getValue()));
 			windows().popUpWidgetPop();
 		}, ButtonVariant.PRIMARY);
 		dialog.footer(cancel).footer(ok).defaultButton(ok);

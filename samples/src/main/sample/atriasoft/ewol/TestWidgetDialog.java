@@ -37,7 +37,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 	private static void onOpenButtonClick(final TestWidgetDialog self) {
 		LOGGER.info("Opening Dialog popup...");
 
-		self.nameEntry = TextField.create().value("").placeholder("Enter your name...");
+		self.nameEntry = TextField.create().text("").placeholder("Enter your name...");
 		self.nameEntry.expand(true, false).fill(true, false);
 
 		final Label volumeLabel = Label.create("50");
@@ -88,8 +88,8 @@ public class TestWidgetDialog implements TestWidgetInterface {
 
 	private static void onOkClicked(final TestWidgetDialog self) {
 		LOGGER.info("Dialog OK clicked - name={}, volume={}, enabled={}",
-				self.nameEntry.getPropertyValue(),
-				self.volumeSlider.getPropertyValue(),
+				self.nameEntry.getText(),
+				self.volumeSlider.getValue(),
 				self.enableCheck.isChecked());
 		self.currentDialog.destroy();
 		self.currentDialog = null;

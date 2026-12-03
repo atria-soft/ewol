@@ -62,31 +62,31 @@ class BuiltInTranslationTest {
 	}
 
 	private static String textOf(final Button button) {
-		return ((Label) button.getSubWidget()).getPropertyValue();
+		return ((Label) button.getSubWidget()).getText();
 	}
 
 	@Test
 	void aFileChooserBuiltInFrenchShowsFrenchLabels() throws ReflectiveOperationException {
 		ETranslate.setLanguage("FR");
 		final FileChooser save = FileChooser.save();
-		assertEquals("Enregistrer le fichier", save.getPropertyLabelTitle());
-		assertEquals("Enregistrer le fichier", save.getPropertyTitle());
-		assertEquals("Enregistrer", save.getPropertyLabelValidate());
-		assertEquals("Annuler", save.getPropertyLabelCancel());
+		assertEquals("Enregistrer le fichier", save.getTitle());
+		assertEquals("Enregistrer le fichier", save.getTitle());
+		assertEquals("Enregistrer", save.getConfirmLabel());
+		assertEquals("Annuler", save.getCancelLabel());
 		assertEquals("Enregistrer", textOf((Button) field(save, "validateButton")));
 		assertEquals("Annuler", textOf((Button) field(save, "cancelButton")));
-		assertEquals("Nom", ((Label) field(save, "nameLabel")).getPropertyValue());
-		assertEquals("Nom du fichier", ((TextField) field(save, "nameEntry")).getPropertyTextWhenNothing());
-		assertEquals("Rechercher dans ce dossier", ((TextField) field(save, "searchEntry")).getPropertyTextWhenNothing());
-		assertEquals("Saisir un chemin", ((TextField) field(save, "pathEntry")).getPropertyTextWhenNothing());
-		assertEquals("Ouvrir un fichier", FileChooser.open().getPropertyLabelTitle());
-		assertEquals("Ouvrir", FileChooser.open().getPropertyLabelValidate());
-		assertEquals("Sélectionner un dossier", FileChooser.openFolder().getPropertyLabelTitle());
-		assertEquals("Sélectionner", FileChooser.openFolder().getPropertyLabelValidate());
+		assertEquals("Nom", ((Label) field(save, "nameLabel")).getText());
+		assertEquals("Nom du fichier", ((TextField) field(save, "nameEntry")).getPlaceholder());
+		assertEquals("Rechercher dans ce dossier", ((TextField) field(save, "searchEntry")).getPlaceholder());
+		assertEquals("Saisir un chemin", ((TextField) field(save, "pathEntry")).getPlaceholder());
+		assertEquals("Ouvrir un fichier", FileChooser.open().getTitle());
+		assertEquals("Ouvrir", FileChooser.open().getConfirmLabel());
+		assertEquals("Sélectionner un dossier", FileChooser.openFolder().getTitle());
+		assertEquals("Sélectionner", FileChooser.openFolder().getConfirmLabel());
 		// a label set by the application is kept as it is
-		assertEquals("Exporter", FileChooser.save().validateLabel("Exporter").getPropertyLabelValidate());
+		assertEquals("Exporter", FileChooser.save().confirmLabel("Exporter").getConfirmLabel());
 		// the tooltips are keys, translated when shown
-		assertEquals("Précédent", ETranslate.get(((Widget) field(save, "backButton")).getPropertyTooltip()));
+		assertEquals("Précédent", ETranslate.get(((Widget) field(save, "backButton")).getTooltip()));
 		assertEquals("Dossier parent", ETranslate.get(FileChooser.TIP_UP));
 		assertEquals("Nouveau dossier", ETranslate.get(FileChooser.TIP_NEW_FOLDER));
 		assertEquals("Afficher les fichiers cachés", ETranslate.get(FileChooser.TIP_HIDDEN));
@@ -97,10 +97,10 @@ class BuiltInTranslationTest {
 	void theSameFileChooserInEnglishKeepsItsWords() throws ReflectiveOperationException {
 		ETranslate.setLanguage("EN");
 		final FileChooser save = FileChooser.save();
-		assertEquals("Save File", save.getPropertyLabelTitle());
+		assertEquals("Save File", save.getTitle());
 		assertEquals("Save", textOf((Button) field(save, "validateButton")));
 		assertEquals("Cancel", textOf((Button) field(save, "cancelButton")));
-		assertEquals("Search this folder", ((TextField) field(save, "searchEntry")).getPropertyTextWhenNothing());
+		assertEquals("Search this folder", ((TextField) field(save, "searchEntry")).getPlaceholder());
 		assertEquals("Back", ETranslate.get(FileChooser.TIP_BACK));
 	}
 
@@ -244,25 +244,25 @@ class BuiltInTranslationTest {
 	void aColorPickerBuiltInFrenchShowsFrenchLabels() throws ReflectiveOperationException {
 		ETranslate.setLanguage("FR");
 		final ColorPickerDialog popup = new ColorPickerDialog(Color.WHITE);
-		assertEquals("Choisir une couleur", popup.getPropertyLabelTitle());
-		assertEquals("Choisir une couleur", popup.getPropertyTitle());
-		assertEquals("Sélectionner", popup.getPropertyLabelSelect());
-		assertEquals("Annuler", popup.getPropertyLabelCancel());
+		assertEquals("Choisir une couleur", popup.getTitle());
+		assertEquals("Choisir une couleur", popup.getTitle());
+		assertEquals("Sélectionner", popup.getConfirmLabel());
+		assertEquals("Annuler", popup.getCancelLabel());
 		assertEquals("Sélectionner", textOf((Button) field(popup, "selectButton")));
 		assertEquals("Annuler", textOf((Button) field(popup, "cancelButton")));
 		assertEquals("Cliquez sur l'ancienne couleur pour la rétablir", ETranslate.get(ColorPickerDialog.TIP_OLD));
 		final Widget preview = (Widget) field(popup, "preview");
-		assertEquals(ColorPickerDialog.TIP_OLD, preview.getPropertyTooltip());
+		assertEquals(ColorPickerDialog.TIP_OLD, preview.getTooltip());
 		ETranslate.setLanguage("EN");
-		assertEquals("Choose a color", new ColorPickerDialog(Color.WHITE).getPropertyLabelTitle());
+		assertEquals("Choose a color", new ColorPickerDialog(Color.WHITE).getTitle());
 		assertEquals("Click the old color to restore it", ETranslate.get(ColorPickerDialog.TIP_OLD));
 	}
 
 	@Test
 	void aDialogHasATitleInTheLanguage() {
 		ETranslate.setLanguage("FR");
-		assertEquals("Dialogue", new Dialog().getPropertyTitle());
+		assertEquals("Dialogue", new Dialog().getTitle());
 		ETranslate.setLanguage("EN");
-		assertEquals("Dialog", new Dialog().getPropertyTitle());
+		assertEquals("Dialog", new Dialog().getTitle());
 	}
 }

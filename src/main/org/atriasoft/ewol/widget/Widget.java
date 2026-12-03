@@ -391,59 +391,53 @@ public class Widget extends EwolObject {
 
 	@JsonProperty("focus")
 	@JacksonXmlProperty(isAttribute = true, localName = "focus")
-	public boolean getPropertyCanFocus() {
+	public boolean isFocusable() {
 		return this.propertyCanFocus;
-	}
-
-	/**
-	 * Whether Tab and Shift+Tab stop on this widget ({@link #isTabStop()}).
-	 * @return the property
-	 */
-	@JsonProperty("tab-stop")
-	@JacksonXmlProperty(isAttribute = true, localName = "tab-stop")
-	public boolean getPropertyTabStop() {
-		return this.propertyTabStop;
 	}
 
 	@JsonProperty("expand")
 	@JacksonXmlProperty(isAttribute = true, localName = "expand")
-	public Vector2b getPropertyExpand() {
+	public Vector2b getExpand() {
 		return this.propertyExpand;
 	}
 
 	@JsonProperty("expand-free")
 	@JacksonXmlProperty(isAttribute = true, localName = "expand-free")
-	public Vector2b getPropertyExpandIfFree() {
+	public Vector2b getExpandIfFree() {
 		return this.propertyExpandIfFree;
 	}
 
 	@JsonProperty("fill")
 	@JacksonXmlProperty(isAttribute = true, localName = "fill")
-	public Vector2b getPropertyFill() {
+	public Vector2b getFill() {
 		return this.propertyFill;
 	}
 
 	@JsonProperty("gravity")
 	@JacksonXmlProperty(isAttribute = true, localName = "gravity")
-	public Gravity getPropertyGravity() {
+	public Gravity getGravity() {
 		return this.propertyGravity;
 	}
 
-	@JsonProperty("hide")
-	@JacksonXmlProperty(isAttribute = true, localName = "hide")
-	public boolean getPropertyHide() {
-		return this.propertyHide;
+	/**
+	 * Whether the widget is shown (the flag of the widget itself: a hidden parent hides it too).
+	 * @return true when shown
+	 */
+	@JsonProperty("visible")
+	@JacksonXmlProperty(isAttribute = true, localName = "visible")
+	public boolean isVisible() {
+		return !this.propertyHide;
 	}
 
 	@JsonProperty("max-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "max-size")
-	public Dimension2f getPropertyMaxSize() {
+	public Dimension2f getMaxSize() {
 		return this.propertyMaxSize;
 	}
 
 	@JsonProperty("min-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "min-size")
-	public Dimension2f getPropertyMinSize() {
+	public Dimension2f getMinSize() {
 		return this.propertyMinSize;
 	}
 
@@ -523,7 +517,7 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Whether this widget is a tab stop that can take the focus ({@link #setPropertyTabStop}, {@link #setPropertyCanFocus}):
+	 * Whether this widget is a tab stop that can take the focus ({@link #setTabStop}, {@link #setFocusable}):
 	 * Tab moves the focus from it, and to it when it is shown and enabled ({@link #collectTabStops}).
 	 * @return true for a tab stop
 	 */
@@ -614,7 +608,7 @@ public class Widget extends EwolObject {
 	 */
 	@JsonProperty("style")
 	@JacksonXmlProperty(isAttribute = true, localName = "style")
-	public String getPropertyStyle() {
+	public String getStyleName() {
 		return this.propertyStyle;
 	}
 
@@ -625,7 +619,7 @@ public class Widget extends EwolObject {
 	 * widget itself still win over the style.
 	 * @param styleName the name, null for the style of the widget's class
 	 */
-	public void setPropertyStyle(final String styleName) {
+	public void setStyleName(final String styleName) {
 		if (this.propertyStyle == null ? styleName == null : this.propertyStyle.equals(styleName)) {
 			return;
 		}
@@ -649,7 +643,7 @@ public class Widget extends EwolObject {
 
 	/**
 	 * The style of the current theme this widget takes: the one named by
-	 * {@link #getPropertyStyle()}, else its implicit one
+	 * {@link #getStyleName()}, else its implicit one
 	 * ({@link #getImplicitStyleName()}) if the theme has it, else the first of
 	 * its class and its superclasses that the theme defines, by simple name and
 	 * among the classes of ewol only ("Button" for a {@code Button}, "Box" for
@@ -852,7 +846,7 @@ public class Widget extends EwolObject {
 	 */
 	@JsonProperty("tooltip")
 	@JacksonXmlProperty(isAttribute = true, localName = "tooltip")
-	public String getPropertyTooltip() {
+	public String getTooltip() {
 		return this.propertyTooltip;
 	}
 
@@ -861,7 +855,7 @@ public class Widget extends EwolObject {
 	 */
 	@JsonProperty("tooltip-title")
 	@JacksonXmlProperty(isAttribute = true, localName = "tooltip-title")
-	public String getPropertyTooltipTitle() {
+	public String getTooltipTitle() {
 		return this.propertyTooltipTitle;
 	}
 
@@ -877,8 +871,8 @@ public class Widget extends EwolObject {
 	 * The text is plain (a '&lt;' is a '&lt;') and goes through the translation of the application.
 	 * @param text the text, null or empty to remove the tooltip
 	 */
-	public void setPropertyTooltip(final String text) {
-		setPropertyTooltip(null, text);
+	public void setTooltip(final String text) {
+		setTooltip(null, text);
 	}
 
 	/**
@@ -886,7 +880,7 @@ public class Widget extends EwolObject {
 	 * @param title the title, null or empty for none
 	 * @param text the text, null or empty for none (a title alone is shown in bold); both empty remove the tooltip
 	 */
-	public void setPropertyTooltip(final String title, final String text) {
+	public void setTooltip(final String title, final String text) {
 		final String newTitle = title == null || title.isEmpty() ? null : title;
 		final String newText = text == null || text.isEmpty() ? null : text;
 		if (Objects.equals(this.propertyTooltip, newText) && Objects.equals(this.propertyTooltipTitle, newTitle)) {
@@ -908,7 +902,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T tooltip(final String text) {
-		setPropertyTooltip(text);
+		setTooltip(text);
 		return (T) this;
 	}
 
@@ -920,7 +914,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T tooltip(final String title, final String text) {
-		setPropertyTooltip(title, text);
+		setTooltip(title, text);
 		return (T) this;
 	}
 
@@ -1063,7 +1057,7 @@ public class Widget extends EwolObject {
 	 */
 	@JsonProperty("disabled")
 	@JacksonXmlProperty(isAttribute = true, localName = "disabled")
-	public boolean getPropertyDisabled() {
+	public boolean isSelfDisabled() {
 		return this.propertyDisabled;
 	}
 
@@ -1072,7 +1066,7 @@ public class Widget extends EwolObject {
 	 * so are the widgets in it.
 	 * @param disabled true to disable
 	 */
-	public void setPropertyDisabled(final boolean disabled) {
+	public void setDisabled(final boolean disabled) {
 		if (this.propertyDisabled == disabled) {
 			return;
 		}
@@ -1338,14 +1332,14 @@ public class Widget extends EwolObject {
 	 * User set No maximum size.
 	 */
 	public void setNoMaxSize() {
-		setPropertyMaxSize(new Dimension2f(Vector2f.MAX_VALUE, Distance.PIXEL));
+		setMaxSize(new Dimension2f(Vector2f.MAX_VALUE, Distance.PIXEL));
 	}
 
 	/**
 	 * User set No minimum size.
 	 */
 	public void setNoMinSize() {
-		setPropertyMinSize(new Dimension2f(Vector2f.ZERO, Distance.PIXEL));
+		setMinSize(new Dimension2f(Vector2f.ZERO, Distance.PIXEL));
 	}
 
 	/**
@@ -1370,7 +1364,7 @@ public class Widget extends EwolObject {
 		this.origin = pos;
 	}
 
-	public void setPropertyCanFocus(final boolean canFocus) {
+	public void setFocusable(final boolean canFocus) {
 		if (this.propertyCanFocus == canFocus) {
 			return;
 		}
@@ -1388,11 +1382,13 @@ public class Widget extends EwolObject {
 	 * boxes, lists... of ewol are tab stops; a widget of an application that takes the focus is not, unless it asks.
 	 * @param tabStop true to stop on it
 	 */
-	public void setPropertyTabStop(final boolean tabStop) {
+	@JsonProperty("tab-stop")
+	@JacksonXmlProperty(isAttribute = true, localName = "tab-stop")
+	public void setTabStop(final boolean tabStop) {
 		this.propertyTabStop = tabStop;
 	}
 
-	public void setPropertyExpand(final Vector2b value) {
+	public void setExpand(final Vector2b value) {
 		if (this.propertyExpand.equals(value)) {
 			return;
 		}
@@ -1401,7 +1397,7 @@ public class Widget extends EwolObject {
 		requestUpdateSize();
 	}
 
-	public void setPropertyExpandIfFree(final Vector2b value) {
+	public void setExpandIfFree(final Vector2b value) {
 		if (this.propertyExpandIfFree.equals(value)) {
 			return;
 		}
@@ -1410,7 +1406,7 @@ public class Widget extends EwolObject {
 		requestUpdateSize();
 	}
 
-	public void setPropertyFill(final Vector2b value) {
+	public void setFill(final Vector2b value) {
 		if (this.propertyFill.equals(value)) {
 			return;
 		}
@@ -1419,7 +1415,7 @@ public class Widget extends EwolObject {
 		requestUpdateSize();
 	}
 
-	public void setPropertyGravity(final Gravity gravity) {
+	public void setGravity(final Gravity gravity) {
 		if (this.propertyGravity.equals(gravity)) {
 			return;
 		}
@@ -1428,17 +1424,21 @@ public class Widget extends EwolObject {
 		requestUpdateSize();
 	}
 
-	public void setPropertyHide(final boolean value) {
-		if (this.propertyHide == value) {
+	/**
+	 * Show or hide the widget.
+	 * @param visible true to show it, false to hide it
+	 */
+	public void setVisible(final boolean visible) {
+		if (this.propertyHide == !visible) {
 			return;
 		}
-		this.propertyHide = value;
+		this.propertyHide = !visible;
 		markToRedraw();
 		requestUpdateSize();
 		tooltipTreeChanged();
 	}
 
-	public void setPropertyMaxSize(final Dimension2f value) {
+	public void setMaxSize(final Dimension2f value) {
 		if (this.propertyMaxSize.equals(value)) {
 			return;
 		}
@@ -1446,7 +1446,7 @@ public class Widget extends EwolObject {
 		onUpdateMinMaxSize();
 	}
 
-	public void setPropertyMinSize(final Dimension2f value) {
+	public void setMinSize(final Dimension2f value) {
 		if (this.propertyMinSize.equals(value)) {
 			return;
 		}
@@ -1717,7 +1717,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expand(final boolean x, final boolean y) {
-		setPropertyExpand(new Vector2b(x, y));
+		setExpand(new Vector2b(x, y));
 		return (T) this;
 	}
 	
@@ -1728,7 +1728,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expandX(final boolean expand) {
-		setPropertyExpand(new Vector2b(expand, this.propertyExpand.y()));
+		setExpand(new Vector2b(expand, this.propertyExpand.y()));
 		return (T) this;
 	}
 	
@@ -1739,7 +1739,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expandY(final boolean expand) {
-		setPropertyExpand(new Vector2b(this.propertyExpand.x(), expand));
+		setExpand(new Vector2b(this.propertyExpand.x(), expand));
 		return (T) this;
 	}
 	
@@ -1751,7 +1751,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T fill(final boolean x, final boolean y) {
-		setPropertyFill(new Vector2b(x, y));
+		setFill(new Vector2b(x, y));
 		return (T) this;
 	}
 	
@@ -1762,7 +1762,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T fillX(final boolean fill) {
-		setPropertyFill(new Vector2b(fill, this.propertyFill.y()));
+		setFill(new Vector2b(fill, this.propertyFill.y()));
 		return (T) this;
 	}
 	
@@ -1773,7 +1773,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T fillY(final boolean fill) {
-		setPropertyFill(new Vector2b(this.propertyFill.x(), fill));
+		setFill(new Vector2b(this.propertyFill.x(), fill));
 		return (T) this;
 	}
 	
@@ -1787,7 +1787,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expandIfFree(final boolean x, final boolean y) {
-		setPropertyExpandIfFree(new Vector2b(x, y));
+		setExpandIfFree(new Vector2b(x, y));
 		return (T) this;
 	}
 	
@@ -1798,7 +1798,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expandIfFreeX(final boolean expand) {
-		setPropertyExpandIfFree(new Vector2b(expand, this.propertyExpandIfFree.y()));
+		setExpandIfFree(new Vector2b(expand, this.propertyExpandIfFree.y()));
 		return (T) this;
 	}
 	
@@ -1809,7 +1809,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T expandIfFreeY(final boolean expand) {
-		setPropertyExpandIfFree(new Vector2b(this.propertyExpandIfFree.x(), expand));
+		setExpandIfFree(new Vector2b(this.propertyExpandIfFree.x(), expand));
 		return (T) this;
 	}
 	
@@ -1820,18 +1820,18 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T gravity(final Gravity gravity) {
-		setPropertyGravity(gravity);
+		setGravity(gravity);
 		return (T) this;
 	}
 	
 	/**
-	 * Fluent method to hide the widget.
-	 * @param hidden true to hide
+	 * Fluent method to show or hide the widget.
+	 * @param visible true to show, false to hide
 	 * @return this widget for chaining
 	 */
 	@SuppressWarnings("unchecked")
-	public <T extends Widget> T hide(final boolean hidden) {
-		setPropertyHide(hidden);
+	public <T extends Widget> T visible(final boolean visible) {
+		setVisible(visible);
 		return (T) this;
 	}
 	
@@ -1842,7 +1842,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T minSize(final Dimension2f size) {
-		setPropertyMinSize(size);
+		setMinSize(size);
 		return (T) this;
 	}
 	
@@ -1854,7 +1854,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T minSizePixel(final float x, final float y) {
-		setPropertyMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1866,7 +1866,7 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T minSizePixelX(final float x) {
 		final Vector2f current = this.propertyMinSize.getPixel();
-		setPropertyMinSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
+		setMinSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1878,7 +1878,7 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T minSizePixelY(final float y) {
 		final Vector2f current = this.propertyMinSize.getPixel();
-		setPropertyMinSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
+		setMinSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1889,7 +1889,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T maxSize(final Dimension2f size) {
-		setPropertyMaxSize(size);
+		setMaxSize(size);
 		return (T) this;
 	}
 	
@@ -1901,7 +1901,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T maxSizePixel(final float x, final float y) {
-		setPropertyMaxSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		setMaxSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1913,7 +1913,7 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T maxSizePixelX(final float x) {
 		final Vector2f current = this.propertyMaxSize.getPixel();
-		setPropertyMaxSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
+		setMaxSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1925,7 +1925,7 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T maxSizePixelY(final float y) {
 		final Vector2f current = this.propertyMaxSize.getPixel();
-		setPropertyMaxSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
+		setMaxSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
 		return (T) this;
 	}
 	
@@ -1935,19 +1935,19 @@ public class Widget extends EwolObject {
 	 * @return this widget for chaining
 	 */
 	@SuppressWarnings("unchecked")
-	public <T extends Widget> T canFocus(final boolean canFocus) {
-		setPropertyCanFocus(canFocus);
+	public <T extends Widget> T focusable(final boolean canFocus) {
+		setFocusable(canFocus);
 		return (T) this;
 	}
 
 	/**
-	 * Fluent method to make Tab and Shift+Tab stop on this widget, or not ({@link #setPropertyTabStop}).
+	 * Fluent method to make Tab and Shift+Tab stop on this widget, or not ({@link #setTabStop}).
 	 * @param tabStop true to stop on it
 	 * @return this widget for chaining
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T tabStop(final boolean tabStop) {
-		setPropertyTabStop(tabStop);
+		setTabStop(tabStop);
 		return (T) this;
 	}
 
@@ -1958,7 +1958,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T style(final String styleName) {
-		setPropertyStyle(styleName);
+		setStyleName(styleName);
 		return (T) this;
 	}
 
@@ -1969,7 +1969,7 @@ public class Widget extends EwolObject {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T disabled(final boolean disabled) {
-		setPropertyDisabled(disabled);
+		setDisabled(disabled);
 		return (T) this;
 	}
 }

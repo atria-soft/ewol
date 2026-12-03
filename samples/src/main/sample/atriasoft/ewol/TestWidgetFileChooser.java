@@ -28,13 +28,13 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 	private LinearLayout root;
 
 	private void show(final FileChooser chooser) {
-		chooser.onValidateAll(this::chosen).onCancel(() -> this.result.setPropertyValue("Canceled"));
+		chooser.onValidateAll(this::chosen).onCancel(() -> this.result.setText("Canceled"));
 		chooser.show(this.root.getWindows());
 	}
 
 	private void chosen(final List<Path> paths) {
 		LOGGER.info("Chosen: {}", paths);
-		this.result.setPropertyValue(paths.size() == 1 ? paths.get(0).toString() : paths.size() + " files: " + paths);
+		this.result.setText(paths.size() == 1 ? paths.get(0).toString() : paths.size() + " files: " + paths);
 	}
 
 	@Override

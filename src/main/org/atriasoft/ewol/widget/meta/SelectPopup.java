@@ -75,20 +75,20 @@ public class SelectPopup extends Widget {
 		this.propertyCanFocus = true;
 		setMouseLimit(1);
 		// This widget fills the whole window
-		setPropertyExpand(Vector2b.TRUE);
-		setPropertyFill(Vector2b.TRUE);
+		setExpand(Vector2b.TRUE);
+		setFill(Vector2b.TRUE);
 
 		// Create popup box with border
 		this.popupBox = new Box();
-		this.popupBox.setPropertyExpand(Vector2b.FALSE);
+		this.popupBox.setExpand(Vector2b.FALSE);
 		// the list takes the whole box (sized by onChangeSize to the height of the rows)
-		this.popupBox.setPropertyFill(Vector2b.TRUE);
-		this.popupBox.setPropertyStyle("SelectPopup.frame");
+		this.popupBox.setFill(Vector2b.TRUE);
+		this.popupBox.setStyleName("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
 		this.list = new SelectList();
-		this.list.setPropertyExpand(Vector2b.TRUE);
-		this.list.setPropertyFill(Vector2b.TRUE);
+		this.list.setExpand(Vector2b.TRUE);
+		this.list.setFill(Vector2b.TRUE);
 		this.list.signalChoose.connectAuto(this, SelectPopup::onItemChosen);
 		this.list.signalCancel.connectAuto(this, SelectPopup::closePopup);
 		this.popupBox.setSubWidget(this.list);
@@ -182,7 +182,7 @@ public class SelectPopup extends Widget {
 	 *         margin that keeps room for its shadow)
 	 */
 	public Vector2f getFrameOrigin() {
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		return this.popupOrigin.add(margin.left(), margin.bottom());
 	}
 
@@ -190,7 +190,7 @@ public class SelectPopup extends Widget {
 	 * @return the size of the frame of the list (its box without the margin of its shadow)
 	 */
 	public Vector2f getFrameSize() {
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
 	}
 
@@ -222,13 +222,13 @@ public class SelectPopup extends Widget {
 
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor, and is at least as wide as the anchor.
-		final Insets margin = this.popupBox.getPropertyMargin().getPixel();
+		final Insets margin = this.popupBox.getMargin().getPixel();
 		final float marginWidth = margin.left() + margin.right();
 		final float frameWidth = Math.max(POPUP_MIN_WIDTH, this.anchorSize.x());
 		final float minWidth = frameWidth + marginWidth;
 		// the min size of a box is the one of its content: the frame (border, padding) comes around it
 		final float inside = this.popupBox.getBorderInsideAggregation().toVector2f().x();
-		this.popupBox.setPropertyMinSize(new Dimension2f(new Vector2f(frameWidth - inside, 0), Distance.PIXEL));
+		this.popupBox.setMinSize(new Dimension2f(new Vector2f(frameWidth - inside, 0), Distance.PIXEL));
 
 		// Calculate popup box min size
 		this.popupBox.calculateMinMaxSize();

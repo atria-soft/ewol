@@ -80,8 +80,8 @@ class TooltipTest {
 
 	/** A button of its own size: a small widget. */
 	private static void compact(final Button button) {
-		button.setPropertyExpand(Vector2b.FALSE);
-		button.setPropertyFill(Vector2b.FALSE);
+		button.setExpand(Vector2b.FALSE);
+		button.setFill(Vector2b.FALSE);
 	}
 
 	/** Lay the window out and draw it once, as the context does (a box knows where it is inside after that). */
@@ -125,14 +125,14 @@ class TooltipTest {
 	@Test
 	void theTooltipIsAPropertyThatNullOrEmptyRemoves() {
 		final Button button = new Button();
-		assertNull(button.getPropertyTooltip());
+		assertNull(button.getTooltip());
 		assertSame(button, button.tooltip("Save"));
-		assertEquals("Save", button.getPropertyTooltip());
-		button.setPropertyTooltip("");
-		assertNull(button.getPropertyTooltip());
-		button.setPropertyTooltip("Again");
-		button.setPropertyTooltip(null);
-		assertNull(button.getPropertyTooltip());
+		assertEquals("Save", button.getTooltip());
+		button.setTooltip("");
+		assertNull(button.getTooltip());
+		button.setTooltip("Again");
+		button.setTooltip(null);
+		assertNull(button.getTooltip());
 	}
 
 	@Test
@@ -188,7 +188,7 @@ class TooltipTest {
 		final Button holder = Button.create("Holder");
 		final Label inside = Label.create("Inside");
 		holder.setSubWidget(inside);
-		holder.setPropertyTooltip("Of the holder");
+		holder.setTooltip("Of the holder");
 		assertSame(holder, inside.getTooltipOwner());
 		assertNull(this.plain.getTooltipOwner());
 	}
@@ -309,14 +309,14 @@ class TooltipTest {
 	@Test
 	void disablingTheWidgetClosesIt() {
 		rest(this.first);
-		this.first.setPropertyDisabled(true);
+		this.first.setDisabled(true);
 		assertFalse(this.manager.isShown());
 	}
 
 	@Test
 	void hidingTheWidgetClosesIt() {
 		rest(this.first);
-		this.first.setPropertyHide(true);
+		this.first.setVisible(false);
 		assertFalse(this.manager.isShown());
 	}
 
@@ -330,7 +330,7 @@ class TooltipTest {
 
 	@Test
 	void aDisabledWidgetShowsNone() {
-		this.first.setPropertyDisabled(true);
+		this.first.setDisabled(true);
 		rest(this.first);
 		assertFalse(this.manager.isShown());
 		assertFalse(this.manager.isPending());
@@ -339,10 +339,10 @@ class TooltipTest {
 	@Test
 	void removingTheTextClosesItAndChangingItFollows() {
 		rest(this.first);
-		this.first.setPropertyTooltip("Another text");
+		this.first.setTooltip("Another text");
 		assertTrue(this.manager.isShown());
 		assertSame(this.first, this.manager.getOwner());
-		this.first.setPropertyTooltip(null);
+		this.first.setTooltip(null);
 		assertFalse(this.manager.isShown());
 	}
 
@@ -433,7 +433,7 @@ class TooltipTest {
 		for (int iii = 0; iii < 60; iii++) {
 			text.append("word").append(iii).append(' ');
 		}
-		this.first.setPropertyTooltip(text.toString());
+		this.first.setTooltip(text.toString());
 		rest(this.first);
 		final Vector2f size = this.manager.getFrameSize();
 		assertTrue(size.x() <= 322, "wraps at about 320: " + size);
@@ -515,39 +515,39 @@ class TooltipTest {
 		layOut();
 		inPanel.keepFocusFromKeyboard();
 		assertTrue(this.manager.isShown());
-		panel.setPropertyHide(true);
+		panel.setVisible(false);
 		assertFalse(this.manager.isShown());
 	}
 
 	// ---- the title, the wrapping ----
 
 	private String markup() {
-		return ((Label) this.manager.getFrame().getSubWidget()).getPropertyValue();
+		return ((Label) this.manager.getFrame().getSubWidget()).getText();
 	}
 
 	@Test
 	void aTitleIsABoldLineOverTheTextAndBothAreEscaped() {
-		this.first.setPropertyTooltip("Save & quit", "Writes <all> the files");
-		assertEquals("Save & quit", this.first.getPropertyTooltipTitle());
-		assertEquals("Writes <all> the files", this.first.getPropertyTooltip());
+		this.first.setTooltip("Save & quit", "Writes <all> the files");
+		assertEquals("Save & quit", this.first.getTooltipTitle());
+		assertEquals("Writes <all> the files", this.first.getTooltip());
 		rest(this.first);
 		assertEquals("<b>Save &amp; quit</b><br/>Writes &lt;all&gt; the files", markup());
 	}
 
 	@Test
 	void aTitleAloneIsBold() {
-		this.first.setPropertyTooltip("Only a title", null);
+		this.first.setTooltip("Only a title", null);
 		assertTrue(this.first.hasTooltip());
 		rest(this.first);
 		assertEquals("<b>Only a title</b>", markup());
-		this.first.setPropertyTooltip(null, null);
+		this.first.setTooltip(null, null);
 		assertFalse(this.manager.isShown());
 		assertFalse(this.first.hasTooltip());
 	}
 
 	@Test
 	void aWordWiderThanTheCardIsCut() {
-		this.first.setPropertyTooltip("W".repeat(120));
+		this.first.setTooltip("W".repeat(120));
 		rest(this.first);
 		assertTrue(markup().contains("<br/>"), markup());
 		assertTrue(this.manager.getFrameSize().x() <= 322, "the card does not overflow: " + this.manager.getFrameSize());
@@ -558,7 +558,7 @@ class TooltipTest {
 	@Test
 	void aLineFeedStartsALineWhateverItsForm() {
 		for (final String separator : new String[] { "\n", "\r\n", "\r" }) {
-			this.first.setPropertyTooltip("one" + separator + "two");
+			this.first.setTooltip("one" + separator + "two");
 			rest(this.first);
 			assertEquals("one<br/>two", markup(), "separator " + separator.replace("\r", "\\r").replace("\n", "\\n"));
 			point(FAR);
@@ -573,8 +573,8 @@ class TooltipTest {
 		// a small button with a tooltip over a big one
 		final Button top = Button.create("Top").tooltip("Over the big one");
 		final Button big = Button.create("Big");
-		big.setPropertyExpand(Vector2b.TRUE);
-		big.setPropertyFill(Vector2b.TRUE);
+		big.setExpand(Vector2b.TRUE);
+		big.setFill(Vector2b.TRUE);
 		final int[] clicks = new int[1];
 		big.onClick(() -> clicks[0]++);
 		compact(top);

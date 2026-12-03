@@ -57,7 +57,7 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 
 	private static Button variant(final String text, final ButtonVariant variant, final boolean disabled) {
 		final Button button = Button.create(text, () -> info(tr("showcase.buttons.clicked"), text)).variant(variant);
-		button.setPropertyDisabled(disabled);
+		button.setDisabled(disabled);
 		return button;
 	}
 
@@ -71,7 +71,7 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 	/** A button that keeps its "checked" state: the look of a selected item or a toggle. */
 	private static Button toggle() {
 		final Button button = Button.create(tr("showcase.buttons.toggle")).checked(true);
-		button.onClick(() -> button.checked(!button.getPropertyChecked()));
+		button.onClick(() -> button.checked(!button.isChecked()));
 		button.expand(false, false).fill(false, false);
 		return button;
 	}

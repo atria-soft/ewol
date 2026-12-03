@@ -340,7 +340,7 @@ public class PopoverTrigger extends SingleContainer {
 		final Popover popover = Popover.create()
 				.content(this.popoverContentFactory.get())
 				.position(this.preferredPosition)
-				.closeOnOutside(false)
+				.closeOnOutsideClick(false)
 				.closeOnHoverLeave(false)
 				.managed(true);
 

@@ -49,8 +49,8 @@ public class RadioButton extends SingleContainer {
 
 	protected static void eventContentClick(final RadioButton self) {
 		self.signalClick.emit();
-		if (!self.indicator.isSelected()) {
-			self.indicator.setPropertyValue(true);
+		if (!self.indicator.isChecked()) {
+			self.indicator.setChecked(true);
 		}
 	}
 
@@ -87,14 +87,14 @@ public class RadioButton extends SingleContainer {
 	public RadioButton(final Widget contentWidget) {
 		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
-		subs.setPropertyLockExpand(Vector2b.TRUE);
-		subs.setPropertyGravity(Gravity.CENTER);
+		subs.setLockExpand(Vector2b.TRUE);
+		subs.setGravity(Gravity.CENTER);
 		setSubWidget(subs);
 
 		this.indicator = new RadioMark();
-		this.indicator.setPropertyExpand(Vector2b.FALSE_TRUE);
-		this.indicator.setPropertyFill(Vector2b.FALSE);
-		this.indicator.setPropertyGravity(Gravity.CENTER);
+		this.indicator.setExpand(Vector2b.FALSE_TRUE);
+		this.indicator.setFill(Vector2b.FALSE);
+		this.indicator.setGravity(Gravity.CENTER);
 		subs.subWidgetAdd(this.indicator);
 		this.indicator.signalClick.connectAuto(this, RadioButton::eventIndicatorClick);
 		this.indicator.signalUp.connectAuto(this, RadioButton::eventIndicatorUp);
@@ -103,9 +103,9 @@ public class RadioButton extends SingleContainer {
 
 		if (contentWidget != null) {
 			this.content = contentWidget;
-			this.content.setPropertyExpand(Vector2b.TRUE);
-			this.content.setPropertyFill(Vector2b.FALSE);
-			this.content.setPropertyGravity(Gravity.LEFT);
+			this.content.setExpand(Vector2b.TRUE);
+			this.content.setFill(Vector2b.FALSE);
+			this.content.setGravity(Gravity.LEFT);
 			subs.subWidgetAdd(this.content);
 			if (this.content instanceof Label) {
 				((Label) this.content).signalPressed.connectAuto(this, RadioButton::eventContentClick);
@@ -118,7 +118,7 @@ public class RadioButton extends SingleContainer {
 
 	/** The space between the indicator and its content: the {@code gap} of the style (a metric of the theme). */
 	private void applyGap() {
-		this.layout.setPropertyGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
+		this.layout.setGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));
 	}
 
 	@Override
@@ -132,16 +132,12 @@ public class RadioButton extends SingleContainer {
 		return new Label(text);
 	}
 
-	public Boolean getPropertyValue() {
-		return this.indicator.getPropertyValue();
+	public boolean isChecked() {
+		return this.indicator.isChecked();
 	}
 
-	public void setPropertyValue(final Boolean value) {
-		this.indicator.setPropertyValue(value);
-	}
-
-	public boolean isSelected() {
-		return this.indicator.isSelected();
+	public void setChecked(final boolean value) {
+		this.indicator.setChecked(value);
 	}
 
 	/**
@@ -176,8 +172,8 @@ public class RadioButton extends SingleContainer {
 		return new RadioButton(content);
 	}
 
-	public RadioButton selected(final boolean selected) {
-		setPropertyValue(selected);
+	public RadioButton checked(final boolean selected) {
+		setChecked(selected);
 		return this;
 	}
 

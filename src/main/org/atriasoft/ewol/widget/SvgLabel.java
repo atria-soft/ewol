@@ -41,7 +41,7 @@ public class SvgLabel extends Widget {
 			this.colorDefaultBgText = this.colorProperty.request("background");
 		}
 		setMouseLimit(1);
-		setPropertyCanFocus(false);
+		setFocusable(false);
 	}
 
 	/**
@@ -55,8 +55,8 @@ public class SvgLabel extends Widget {
 			this.colorDefaultBgText = this.colorProperty.request("background");
 		}
 		setMouseLimit(1);
-		setPropertyCanFocus(false);
-		setPropertyValue(newLabel);
+		setFocusable(false);
+		setText(newLabel);
 	}
 
 	@Override
@@ -77,15 +77,15 @@ public class SvgLabel extends Widget {
 				this.minSize, tmpMax);
 	}
 
-	public int getPropertyFontSize() {
+	public int getFontSize() {
 		return this.propertyFontSize;
 	}
 
-	public String getPropertyValue() {
+	public String getText() {
 		return this.propertyValue;
 	}
 
-	public boolean isPropertyAutoTranslate() {
+	public boolean isAutoTranslate() {
 		return this.propertyAutoTranslate;
 	}
 
@@ -170,7 +170,7 @@ public class SvgLabel extends Widget {
 
 	@JsonProperty("auto-translate")
 	@JacksonXmlProperty(isAttribute = true, localName = "auto-translate")
-	public void setPropertyAutoTranslate(final boolean propertyAutoTranslate) {
+	public void setAutoTranslate(final boolean propertyAutoTranslate) {
 		if (this.propertyAutoTranslate == propertyAutoTranslate) {
 			return;
 		}
@@ -186,7 +186,7 @@ public class SvgLabel extends Widget {
 
 	@JsonProperty("font-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "font-size")
-	public void setPropertyFontSize(final int propertyFontSize) {
+	public void setFontSize(final int propertyFontSize) {
 		if (this.propertyFontSize == propertyFontSize) {
 			return;
 		}
@@ -197,7 +197,7 @@ public class SvgLabel extends Widget {
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public void setPropertyValue(final String propertyValue) {
+	public void setText(final String propertyValue) {
 		if (this.propertyValue.equals(propertyValue)) {
 			return;
 		}
@@ -238,7 +238,7 @@ public class SvgLabel extends Widget {
 	 * @return this label for chaining
 	 */
 	public SvgLabel text(final String text) {
-		setPropertyValue(text);
+		setText(text);
 		return this;
 	}
 
@@ -248,7 +248,7 @@ public class SvgLabel extends Widget {
 	 * @return this label for chaining
 	 */
 	public SvgLabel fontSize(final int size) {
-		setPropertyFontSize(size);
+		setFontSize(size);
 		return this;
 	}
 

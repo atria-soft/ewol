@@ -8,8 +8,8 @@ public class TestWidgetTextField implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var testWidget = new TextField();
-		testWidget.setPropertyExpand(Vector2b.FALSE);
-		testWidget.setPropertyFill(Vector2b.FALSE);
+		testWidget.setExpand(Vector2b.FALSE);
+		testWidget.setFill(Vector2b.FALSE);
 
 		return testWidget;
 	}

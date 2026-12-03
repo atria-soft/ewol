@@ -93,7 +93,7 @@ public class MultiContainer extends Widget {
 
 	@JsonProperty("lock")
 	@JacksonXmlProperty(isAttribute = true, localName = "lock")
-	public Vector2b getPropertyLockExpand() {
+	public Vector2b getLockExpand() {
 		return this.propertyLockExpand;
 	}
 
@@ -214,7 +214,7 @@ public class MultiContainer extends Widget {
 		}
 	}
 
-	public void setPropertyLockExpand(final Vector2b propertyLockExpand) {
+	public void setLockExpand(final Vector2b propertyLockExpand) {
 		if (propertyLockExpand.equals(this.propertyLockExpand)) {
 			return;
 		}
@@ -424,7 +424,7 @@ public class MultiContainer extends Widget {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends MultiContainer> T lockExpand(final boolean x, final boolean y) {
-		setPropertyLockExpand(new Vector2b(x, y));
+		setLockExpand(new Vector2b(x, y));
 		return (T) this;
 	}
 

@@ -9,9 +9,9 @@ public class TestWidgetCheckBox implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var testWidget = new CheckBox("<b>Hello, how Are</b> You?<br/>second-life?");
-		// this.testWidget.setPropertySource(new Uri("DATA", "mireA.png"));
-		testWidget.setPropertyExpand(Vector2b.TRUE);
-		testWidget.setPropertyFill(Vector2b.TRUE);
+		// this.testWidget.setSource(new Uri("DATA", "mireA.png"));
+		testWidget.setExpand(Vector2b.TRUE);
+		testWidget.setFill(Vector2b.TRUE);
 		return testWidget;
 	}
 

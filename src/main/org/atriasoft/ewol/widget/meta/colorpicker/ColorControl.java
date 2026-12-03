@@ -46,7 +46,7 @@ public abstract class ColorControl extends Widget {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setMouseLimit(1);
-		setPropertyStyle(styleName);
+		setStyleName(styleName);
 	}
 
 	/**

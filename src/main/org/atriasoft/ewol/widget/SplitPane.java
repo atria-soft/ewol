@@ -393,11 +393,11 @@ public class SplitPane extends Widget {
 
 	@JsonProperty("orientation")
 	@JacksonXmlProperty(isAttribute = true, localName = "orientation")
-	public Orientation getPropertyOrientation() {
+	public Orientation getOrientation() {
 		return this.propertyOrientation;
 	}
 
-	public void setPropertyOrientation(final Orientation orientation) {
+	public void setOrientation(final Orientation orientation) {
 		if (this.propertyOrientation == orientation) {
 			return;
 		}
@@ -408,11 +408,11 @@ public class SplitPane extends Widget {
 
 	@JsonProperty("split-position")
 	@JacksonXmlProperty(isAttribute = true, localName = "split-position")
-	public float getPropertySplitPosition() {
+	public float getSplitPosition() {
 		return this.propertySplitPosition;
 	}
 
-	public void setPropertySplitPosition(final float position) {
+	public void setSplitPosition(final float position) {
 		final float clamped = FMath.avg(0.0f, position, 1.0f);
 		if (Math.abs(this.propertySplitPosition - clamped) < 0.001f) {
 			return;
@@ -425,11 +425,11 @@ public class SplitPane extends Widget {
 
 	@JsonProperty("separator-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "separator-size")
-	public float getPropertySeparatorSize() {
+	public float getSeparatorSize() {
 		return this.propertySeparatorSize;
 	}
 
-	public void setPropertySeparatorSize(final float size) {
+	public void setSeparatorSize(final float size) {
 		if (this.propertySeparatorSize == size) {
 			return;
 		}
@@ -440,11 +440,11 @@ public class SplitPane extends Widget {
 
 	@JsonProperty("min-first-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "min-first-size")
-	public float getPropertyMinFirstSize() {
+	public float getMinFirstSize() {
 		return this.propertyMinFirstSize;
 	}
 
-	public void setPropertyMinFirstSize(final float size) {
+	public void setMinFirstSize(final float size) {
 		if (this.propertyMinFirstSize == size) {
 			return;
 		}
@@ -453,11 +453,11 @@ public class SplitPane extends Widget {
 
 	@JsonProperty("min-second-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "min-second-size")
-	public float getPropertyMinSecondSize() {
+	public float getMinSecondSize() {
 		return this.propertyMinSecondSize;
 	}
 
-	public void setPropertyMinSecondSize(final float size) {
+	public void setMinSecondSize(final float size) {
 		if (this.propertyMinSecondSize == size) {
 			return;
 		}
@@ -579,7 +579,7 @@ public class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane orientation(final Orientation orientation) {
-		setPropertyOrientation(orientation);
+		setOrientation(orientation);
 		return this;
 	}
 
@@ -589,7 +589,7 @@ public class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane splitPosition(final float position) {
-		setPropertySplitPosition(position);
+		setSplitPosition(position);
 		return this;
 	}
 
@@ -599,7 +599,7 @@ public class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane separatorSize(final float size) {
-		setPropertySeparatorSize(size);
+		setSeparatorSize(size);
 		return this;
 	}
 
@@ -610,8 +610,8 @@ public class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane minSizes(final float minFirst, final float minSecond) {
-		setPropertyMinFirstSize(minFirst);
-		setPropertyMinSecondSize(minSecond);
+		setMinFirstSize(minFirst);
+		setMinSecondSize(minSecond);
 		return this;
 	}
 

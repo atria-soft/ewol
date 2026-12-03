@@ -67,45 +67,45 @@ class ThemeManagerTest {
 	void themeValuesFollowTheSwitch() {
 		final Button button = new Button();
 		final Theme light = ThemeManager.get();
-		assertEquals(light.color("surface"), button.getPropertyColor());
+		assertEquals(light.color("surface"), button.getBackground());
 		ThemeManager.set(Theme.DARK);
 		final Theme dark = ThemeManager.get();
-		assertEquals(dark.color("surface"), button.getPropertyColor());
-		assertEquals(dark.color("borderControl"), button.getPropertyBorderColor());
+		assertEquals(dark.color("surface"), button.getBackground());
+		assertEquals(dark.color("borderControl"), button.getBorderColor());
 	}
 
 	@Test
 	void explicitValuesWinBeforeAndAfterTheSwitch() {
 		final Button button = new Button();
 		final DimensionInsets padding = new DimensionInsets(9);
-		button.setPropertyColor(Color.RED);
-		button.setPropertyPadding(padding);
+		button.setBackground(Color.RED);
+		button.setPadding(padding);
 		ThemeManager.set(Theme.DARK);
-		assertEquals(Color.RED, button.getPropertyColor());
-		assertEquals(padding, button.getPropertyPadding());
+		assertEquals(Color.RED, button.getBackground());
+		assertEquals(padding, button.getPadding());
 		// Not set: the theme's.
-		assertEquals(ThemeManager.get().color("borderControl"), button.getPropertyBorderColor());
+		assertEquals(ThemeManager.get().color("borderControl"), button.getBorderColor());
 		ThemeManager.set(Theme.LIGHT);
-		assertEquals(Color.RED, button.getPropertyColor());
+		assertEquals(Color.RED, button.getBackground());
 	}
 
 	@Test
 	void anExplicitValueEqualToTheNeutralOneIsStillExplicit() {
 		final Button button = new Button();
-		button.setPropertyColor(Color.NONE);
-		button.setPropertyBorderWidth(DimensionInsets.ZERO);
-		assertEquals(Color.NONE, button.getPropertyColor());
-		assertEquals(DimensionInsets.ZERO, button.getPropertyBorderWidth());
+		button.setBackground(Color.NONE);
+		button.setBorderWidth(DimensionInsets.ZERO);
+		assertEquals(Color.NONE, button.getBackground());
+		assertEquals(DimensionInsets.ZERO, button.getBorderWidth());
 		ThemeManager.set(Theme.DARK);
-		assertEquals(Color.NONE, button.getPropertyColor());
+		assertEquals(Color.NONE, button.getBackground());
 	}
 
 	@Test
 	void nullGivesThePropertyBackToTheTheme() {
 		final Button button = new Button();
-		button.setPropertyColor(Color.RED);
-		button.setPropertyColor(null);
-		assertEquals(ThemeManager.get().color("surface"), button.getPropertyColor());
+		button.setBackground(Color.RED);
+		button.setBackground(null);
+		assertEquals(ThemeManager.get().color("surface"), button.getBackground());
 	}
 
 	@Test
@@ -113,21 +113,21 @@ class ThemeManagerTest {
 		final PaintedBox box = new PaintedBox();
 		// The field reads like before: Color.NONE.
 		box.paint(Color.NONE);
-		assertEquals(Color.NONE, box.getPropertyColor());
+		assertEquals(Color.NONE, box.getBackground());
 		box.paint(Color.GREEN);
 		ThemeManager.set(Theme.DARK);
-		assertEquals(Color.GREEN, box.getPropertyColor());
+		assertEquals(Color.GREEN, box.getBackground());
 	}
 
 	@Test
 	void variantsAndClassStyles() {
 		final Button button = new Button().variant(ButtonVariant.PRIMARY);
-		assertEquals("Button.primary", button.getPropertyStyle());
-		assertEquals(ThemeManager.get().color("primary"), button.getPropertyColor());
+		assertEquals("Button.primary", button.getStyleName());
+		assertEquals(ThemeManager.get().color("primary"), button.getBackground());
 		final MyButton mine = new MyButton();
-		assertEquals(ThemeManager.get().color("surface"), mine.getPropertyColor());
+		assertEquals(ThemeManager.get().color("surface"), mine.getBackground());
 		final Box box = new Box();
-		assertEquals(Color.NONE, box.getPropertyColor());
+		assertEquals(Color.NONE, box.getBackground());
 	}
 
 	@Test
@@ -138,42 +138,42 @@ class ThemeManagerTest {
 				.set("padding", 10, 24)
 				.set(StyleState.HOVER, "background", "@success"));
 		final Button button = new Button().style("cta");
-		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPropertyPadding());
-		assertEquals(12.0f, button.getPropertyBorderRadius().getPixel().topLeft());
-		assertEquals(ThemeManager.get().color("primary"), button.getPropertyColor());
+		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPadding());
+		assertEquals(12.0f, button.getCornerRadius().getPixel().topLeft());
+		assertEquals(ThemeManager.get().color("primary"), button.getBackground());
 		ThemeManager.set(Theme.parse("{ \"extends\": \"dark\", \"palette\": { \"primary\": \"#7C3AED\" } }"));
-		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPropertyPadding());
-		assertEquals(new Color(0x7C, 0x3A, 0xED, 0xFF), button.getPropertyColor());
+		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPadding());
+		assertEquals(new Color(0x7C, 0x3A, 0xED, 0xFF), button.getBackground());
 		assertEquals(ThemeManager.get().color("success"),
 				ThemeManager.style("cta").color("background", StyleState.HOVER));
 		ThemeManager.removeStyle("cta");
 		// Gone: the name now resolves to nothing, its parent is not implied.
-		assertEquals(Color.NONE, button.getPropertyColor());
+		assertEquals(Color.NONE, button.getBackground());
 	}
 
 	@Test
 	void labelsTakeTheTextColorOfTheirButton() {
 		final Button button = Button.createLabelButton("ok");
 		final Label label = (Label) button.getSubWidget();
-		assertEquals(ThemeManager.get().color("text"), label.getPropertyTextColor());
-		button.setPropertyVariant(ButtonVariant.PRIMARY);
-		assertEquals(ThemeManager.get().color("onPrimary"), label.getPropertyTextColor());
-		button.setPropertyDisabled(true);
+		assertEquals(ThemeManager.get().color("text"), label.getTextColor());
+		button.setVariant(ButtonVariant.PRIMARY);
+		assertEquals(ThemeManager.get().color("onPrimary"), label.getTextColor());
+		button.setDisabled(true);
 		assertTrue(label.isDisabled());
 		// the disabled text of its variant (a dimmed text on a dimmed primary)
 		assertEquals(ThemeManager.style("Button.primary").color("text-color", StyleState.DISABLED),
-				label.getPropertyTextColor());
-		label.setPropertyTextColor(Color.ORANGE);
-		assertEquals(Color.ORANGE, label.getPropertyTextColor());
+				label.getTextColor());
+		label.setTextColor(Color.ORANGE);
+		assertEquals(Color.ORANGE, label.getTextColor());
 	}
 
 	@Test
 	void disabledWidgetsAreDrawnDisabled() {
 		final Button button = new Button();
 		assertFalse(button.isDisabled());
-		button.setPropertyDisabled(true);
+		button.setDisabled(true);
 		assertTrue((button.getStyleState() & StyleState.DISABLED) != 0);
-		assertEquals(ThemeManager.get().color("disabled"), button.getPropertyColor());
+		assertEquals(ThemeManager.get().color("disabled"), button.getBackground());
 	}
 
 	@Test
@@ -226,14 +226,14 @@ class ThemeManagerTest {
 		assertEquals(ThemeManager.style("Button.flat").color("background", StyleState.PRESSED),
 				ThemeManager.style("MenuBar.button").color("background", StyleState.PRESSED));
 		final Button button = new Button();
-		button.setPropertyStyle("MenuBar.button");
-		assertEquals(0.0f, button.getPropertyColor().a());
+		button.setStyleName("MenuBar.button");
+		assertEquals(0.0f, button.getBackground().a());
 		// the item of an open menu: a neutral pill, as under the mouse
-		button.setPropertyChecked(true);
-		assertEquals(ThemeManager.get().color("hover"), button.getPropertyColor());
+		button.setChecked(true);
+		assertEquals(ThemeManager.get().color("hover"), button.getBackground());
 		// "Dialog.content" does not take the overlay of "Dialog".
 		final Box content = new Box();
-		content.setPropertyStyle("Dialog.content");
-		assertEquals(ThemeManager.get().color("surface"), content.getPropertyColor());
+		content.setStyleName("Dialog.content");
+		assertEquals(ThemeManager.get().color("surface"), content.getBackground());
 	}
 }

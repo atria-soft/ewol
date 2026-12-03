@@ -9,7 +9,7 @@ import org.atriasoft.etk.Dimension2f;
 
 /**
  * A {@link LinearLayout} that starts vertical: its children are laid out top to bottom. The orientation is only the
- * initial one: {@link #setPropertyMode(DisplayMode)} still changes it at runtime.
+ * initial one: {@link #setMode(DisplayMode)} still changes it at runtime.
  */
 public class Column extends LinearLayout {
 

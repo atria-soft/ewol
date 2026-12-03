@@ -85,11 +85,11 @@ public class Icon extends Widget {
 	
 	@JsonProperty("src")
 	@JacksonXmlProperty(isAttribute = true, localName = "src")
-	public Uri getPropertySource() {
+	public Uri getSource() {
 		return this.propertySource;
 	}
 	
-	public void setPropertySource(final Uri source) {
+	public void setSource(final Uri source) {
 		if (this.propertySource != null && this.propertySource.equals(source)) {
 			return;
 		}
@@ -103,11 +103,11 @@ public class Icon extends Widget {
 	
 	@JsonProperty("icon")
 	@JacksonXmlProperty(isAttribute = true, localName = "icon")
-	public String getPropertyIcon() {
+	public String getIcon() {
 		return this.propertyIcon;
 	}
 	
-	public void setPropertyIcon(final String iconName) {
+	public void setIcon(final String iconName) {
 		if (this.propertyIcon != null && this.propertyIcon.equals(iconName)) {
 			return;
 		}
@@ -125,7 +125,7 @@ public class Icon extends Widget {
 	
 	@JsonProperty("fill-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
-	public Color getPropertyFillColor() {
+	public Color getTint() {
 		if (Unset.isSet(this.propertyFillColor)) {
 			return this.propertyFillColor;
 		}
@@ -137,7 +137,7 @@ public class Icon extends Widget {
 	 * Set the fill color (it replaces black in the SVG); it wins over the theme.
 	 * @param color the color, null to take the text color around the icon again
 	 */
-	public void setPropertyFillColor(final Color color) {
+	public void setTint(final Color color) {
 		final Color next = color == null ? Unset.COLOR : color;
 		if (this.propertyFillColor == next) {
 			return;
@@ -149,11 +149,11 @@ public class Icon extends Widget {
 	
 	@JsonProperty("background-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "background-color")
-	public Color getPropertyBackgroundColor() {
+	public Color getSecondaryTint() {
 		return this.propertyBackgroundColor;
 	}
 	
-	public void setPropertyBackgroundColor(final Color color) {
+	public void setSecondaryTint(final Color color) {
 		if (this.propertyBackgroundColor.equals(color)) {
 			return;
 		}
@@ -164,11 +164,11 @@ public class Icon extends Widget {
 	
 	@JsonProperty("icon-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "icon-size")
-	public Dimension2f getPropertyIconSize() {
+	public Dimension2f getIconSize() {
 		return this.propertyIconSize;
 	}
 	
-	public void setPropertyIconSize(final Dimension2f size) {
+	public void setIconSize(final Dimension2f size) {
 		if (this.propertyIconSize.equals(size)) {
 			return;
 		}
@@ -268,7 +268,7 @@ public class Icon extends Widget {
 		}
 		
 		// Apply colors if not cached (the fill follows the theme and the state of the widgets around)
-		final Color fill = getPropertyFillColor();
+		final Color fill = getTint();
 		if (this.cachedColoredSvgData == null || !fill.equals(this.coloredWith)) {
 			this.cachedColoredSvgData = applyColors(this.cachedSvgData, fill);
 			this.coloredWith = fill;
@@ -316,7 +316,7 @@ public class Icon extends Widget {
 	 */
 	public static Icon create(final String iconName) {
 		final Icon icon = new Icon();
-		icon.setPropertySource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
+		icon.setSource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
 		return icon;
 	}
 	
@@ -327,7 +327,7 @@ public class Icon extends Widget {
 	 */
 	public static Icon create(final Uri source) {
 		final Icon icon = new Icon();
-		icon.setPropertySource(source);
+		icon.setSource(source);
 		return icon;
 	}
 	
@@ -337,7 +337,7 @@ public class Icon extends Widget {
 	 * @return This icon for chaining
 	 */
 	public Icon icon(final String iconName) {
-		setPropertySource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
+		setSource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
 		return this;
 	}
 	
@@ -347,7 +347,7 @@ public class Icon extends Widget {
 	 * @return This icon for chaining
 	 */
 	public Icon source(final Uri source) {
-		setPropertySource(source);
+		setSource(source);
 		return this;
 	}
 	
@@ -356,8 +356,8 @@ public class Icon extends Widget {
 	 * @param color Fill color
 	 * @return This icon for chaining
 	 */
-	public Icon fill(final Color color) {
-		setPropertyFillColor(color);
+	public Icon tint(final Color color) {
+		setTint(color);
 		return this;
 	}
 	
@@ -366,8 +366,8 @@ public class Icon extends Widget {
 	 * @param color Background color
 	 * @return This icon for chaining
 	 */
-	public Icon background(final Color color) {
-		setPropertyBackgroundColor(color);
+	public Icon secondaryTint(final Color color) {
+		setSecondaryTint(color);
 		return this;
 	}
 	
@@ -378,8 +378,8 @@ public class Icon extends Widget {
 	 * @return This icon for chaining
 	 */
 	public Icon color(final Color fillColor, final Color backgroundColor) {
-		setPropertyFillColor(fillColor);
-		setPropertyBackgroundColor(backgroundColor);
+		setTint(fillColor);
+		setSecondaryTint(backgroundColor);
 		return this;
 	}
 	
@@ -388,8 +388,8 @@ public class Icon extends Widget {
 	 * @param size Icon size
 	 * @return This icon for chaining
 	 */
-	public Icon size(final Dimension2f size) {
-		setPropertyIconSize(size);
+	public Icon iconSize(final Dimension2f size) {
+		setIconSize(size);
 		return this;
 	}
 	

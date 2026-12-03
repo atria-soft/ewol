@@ -24,8 +24,8 @@ public class TestWidgetSectionCheckable implements TestWidgetInterface {
 				.add(Slider.create().range(0.1f, 2.0f).value(0.5f).expand(true, false).fill(true, false))
 				.onActivate(() -> LOGGER.info("Section activated"))
 				.onDeactivate(() -> LOGGER.info("Section deactivated"));
-		fieldSet.setPropertyExpand(Vector2b.TRUE_FALSE);
-		fieldSet.setPropertyFill(Vector2b.TRUE_FALSE);
+		fieldSet.setExpand(Vector2b.TRUE_FALSE);
+		fieldSet.setFill(Vector2b.TRUE_FALSE);
 		return fieldSet;
 	}
 

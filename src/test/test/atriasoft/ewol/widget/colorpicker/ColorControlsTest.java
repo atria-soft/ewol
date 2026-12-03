@@ -156,8 +156,8 @@ class ColorControlsTest {
 
 	@Test
 	void theSquareAndTheStripsCanTakeTheFocus() {
-		assertTrue(ColorPlane.create().getPropertyCanFocus());
-		assertTrue(ColorStrip.hue().getPropertyCanFocus());
+		assertTrue(ColorPlane.create().isFocusable());
+		assertTrue(ColorStrip.hue().isFocusable());
 	}
 
 	@Test

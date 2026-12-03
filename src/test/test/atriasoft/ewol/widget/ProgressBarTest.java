@@ -26,47 +26,43 @@ class ProgressBarTest {
 
 	@Test
 	void testDefaultValues() {
-		assertEquals(0.0f, progressBar.getPropertyValue(), 0.001f, "Default value should be 0");
-		assertEquals(0.0f, progressBar.getPercent(), 0.001f, "Default percent should be 0");
+		assertEquals(0.0f, progressBar.getProgress(), 0.001f, "Default value should be 0");
 	}
 
 	@Test
 	void testSetValue() {
-		progressBar.setPropertyValue(0.5f);
-		assertEquals(0.5f, progressBar.getPropertyValue(), 0.001f, "Value should be 0.5");
-		assertEquals(50.0f, progressBar.getPercent(), 0.001f, "Percent should be 50");
+		progressBar.setProgress(0.5f);
+		assertEquals(0.5f, progressBar.getProgress(), 0.001f, "Value should be 0.5");
 	}
 
 	@Test
 	void testValueClamping() {
-		progressBar.setPropertyValue(1.5f);
-		assertEquals(1.0f, progressBar.getPropertyValue(), 0.001f, "Value should be clamped to 1.0");
+		progressBar.setProgress(1.5f);
+		assertEquals(1.0f, progressBar.getProgress(), 0.001f, "Value should be clamped to 1.0");
 
-		progressBar.setPropertyValue(-0.5f);
-		assertEquals(0.0f, progressBar.getPropertyValue(), 0.001f, "Value should be clamped to 0.0");
+		progressBar.setProgress(-0.5f);
+		assertEquals(0.0f, progressBar.getProgress(), 0.001f, "Value should be clamped to 0.0");
 	}
 
 	@Test
-	void testSetPercent() {
-		progressBar.setPercent(75.0f);
-		assertEquals(0.75f, progressBar.getPropertyValue(), 0.001f, "Value should be 0.75");
-		assertEquals(75.0f, progressBar.getPercent(), 0.001f, "Percent should be 75");
+	void testSetProgress() {
+		progressBar.setProgress(0.75f);
+		assertEquals(0.75f, progressBar.getProgress(), 0.001f, "Value should be 0.75");
 	}
 
 	@Test
-	void testPercentClamping() {
-		progressBar.setPercent(150.0f);
-		assertEquals(1.0f, progressBar.getPropertyValue(), 0.001f, "Value should be clamped to 1.0");
-		assertEquals(100.0f, progressBar.getPercent(), 0.001f, "Percent should be 100");
+	void testProgressClampingAbove() {
+		progressBar.setProgress(1.5f);
+		assertEquals(1.0f, progressBar.getProgress(), 0.001f, "Value should be clamped to 1.0");
 	}
 
 	@Test
 	void testColorProperties() {
-		progressBar.setPropertyColorOn(Color.BLUE);
-		assertEquals(Color.BLUE, progressBar.getPropertyColorOn(), "Color on should be BLUE");
+		progressBar.setFillColor(Color.BLUE);
+		assertEquals(Color.BLUE, progressBar.getFillColor(), "Color on should be BLUE");
 
-		progressBar.setPropertyColorOff(Color.RED);
-		assertEquals(Color.RED, progressBar.getPropertyColorOff(), "Color off should be RED");
+		progressBar.setTrackColor(Color.RED);
+		assertEquals(Color.RED, progressBar.getTrackColor(), "Color off should be RED");
 	}
 
 	@Test

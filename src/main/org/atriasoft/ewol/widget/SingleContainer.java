@@ -167,7 +167,7 @@ public class SingleContainer extends Widget {
 		}
 		Vector2f origin = this.origin.add(this.offset);
 		final Vector2f minSize = this.subWidget.getCalculateMinSize();
-		final Vector2b expand = this.subWidget.getPropertyExpand();
+		final Vector2b expand = this.subWidget.getExpand();
 		origin = origin.add(this.propertyGravity.gravityGenerateDelta(minSize.less(this.size)));
 		this.subWidget.setOrigin(origin);
 		this.subWidget.setSize(this.size);

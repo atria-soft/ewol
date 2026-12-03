@@ -44,11 +44,11 @@ public class Button extends Box {
 	public static Button createLabelButton(final String label) {
 		final Button out = new Button();
 		final Label labelWidget = new Label();
-		labelWidget.setPropertyFontSize(12);
-		labelWidget.setPropertyFill(Vector2b.FALSE);
-		labelWidget.setPropertyExpand(Vector2b.FALSE);
-		labelWidget.setPropertyGravity(Gravity.CENTER);
-		labelWidget.setPropertyValue(label);
+		labelWidget.setFontSize(12);
+		labelWidget.setFill(Vector2b.FALSE);
+		labelWidget.setExpand(Vector2b.FALSE);
+		labelWidget.setGravity(Gravity.CENTER);
+		labelWidget.setText(label);
 		out.setSubWidget(labelWidget);
 		return out;
 	}
@@ -90,22 +90,22 @@ public class Button extends Box {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.TRUE);
-		setPropertyFill(Vector2b.TRUE);
+		setExpand(Vector2b.TRUE);
+		setFill(Vector2b.TRUE);
 		// Colors, border, padding and margin come from the theme ("Button" style).
 	}
 
 	/**
 	 * @deprecated The look of a button comes from the theme: choose a variant
 	 *             ({@link #variant(ButtonVariant)}) or a style
-	 *             ({@link #setPropertyStyle(String)}). Kept so that a layout with a
+	 *             ({@link #setStyleName(String)}). Kept so that a layout with a
 	 *             "config" attribute still loads; the value is not used.
 	 * @return the value set, null by default
 	 */
 	@Deprecated
 	@JsonProperty("config")
 	@JacksonXmlProperty(isAttribute = true, localName = "config")
-	public Uri getPropertyConfig() {
+	public Uri getConfig() {
 		return this.propertyConfig;
 	}
 
@@ -113,7 +113,7 @@ public class Button extends Box {
 	 * A button that holds only an icon takes the compact style
 	 * {@code "Button.icon"} (a small square padding) when no style is chosen;
 	 * with a variant it keeps the variant's look and the compact padding (see
-	 * {@link #getPropertyPadding()}).
+	 * {@link #getPadding()}).
 	 */
 	@Override
 	protected String getImplicitStyleName() {
@@ -129,7 +129,7 @@ public class Button extends Box {
 	 * @return the padding
 	 */
 	@Override
-	public DimensionInsets getPropertyPadding() {
+	public DimensionInsets getPadding() {
 		if (!Unset.isSet(this.propertyPadding) && this.subWidget instanceof Icon && takesVariantStyle()) {
 			final DimensionInsets compact = ThemeManager.style(Button.ICON_STYLE).insets("padding",
 					StyleState.NORMAL, null);
@@ -137,12 +137,12 @@ public class Button extends Box {
 				return compact;
 			}
 		}
-		return super.getPropertyPadding();
+		return super.getPadding();
 	}
 
 	/** Whether the style of the button is the default one or a variant's. */
 	private boolean takesVariantStyle() {
-		final String style = getPropertyStyle();
+		final String style = getStyleName();
 		if (style == null) {
 			return true;
 		}
@@ -286,11 +286,11 @@ public class Button extends Box {
 	}
 
 	/**
-	 * @deprecated The look of a button comes from the theme: see {@link #getPropertyConfig()}.
+	 * @deprecated The look of a button comes from the theme: see {@link #getConfig()}.
 	 * @param propertyConfig ignored, kept
 	 */
 	@Deprecated
-	public void setPropertyConfig(final Uri propertyConfig) {
+	public void setConfig(final Uri propertyConfig) {
 		this.propertyConfig = propertyConfig;
 	}
 
@@ -298,8 +298,8 @@ public class Button extends Box {
 	 * Choose the variant of the button (a style of the theme).
 	 * @param variant the variant
 	 */
-	public void setPropertyVariant(final ButtonVariant variant) {
-		setPropertyStyle(variant == null ? null : variant.styleName());
+	public void setVariant(final ButtonVariant variant) {
+		setStyleName(variant == null ? null : variant.styleName());
 	}
 
 	/**
@@ -308,7 +308,7 @@ public class Button extends Box {
 	 * @return this button for chaining
 	 */
 	public Button variant(final ButtonVariant variant) {
-		setPropertyVariant(variant);
+		setVariant(variant);
 		return this;
 	}
 
@@ -317,7 +317,7 @@ public class Button extends Box {
 	 */
 	@JsonProperty("checked")
 	@JacksonXmlProperty(isAttribute = true, localName = "checked")
-	public boolean getPropertyChecked() {
+	public boolean isChecked() {
 		return this.propertyChecked;
 	}
 
@@ -326,7 +326,7 @@ public class Button extends Box {
 	 * a pressed toggle): its style takes its "checked" state. Clicks are not changed.
 	 * @param checked true to show it checked
 	 */
-	public void setPropertyChecked(final boolean checked) {
+	public void setChecked(final boolean checked) {
 		if (this.propertyChecked == checked) {
 			return;
 		}
@@ -340,7 +340,7 @@ public class Button extends Box {
 	 * @return this button for chaining
 	 */
 	public Button checked(final boolean checked) {
-		setPropertyChecked(checked);
+		setChecked(checked);
 		return this;
 	}
 
@@ -414,10 +414,10 @@ public class Button extends Box {
 	 */
 	public Button label(final String label) {
 		final Label labelWidget = new Label(label);
-		labelWidget.setPropertyFontSize(12);
-		labelWidget.setPropertyFill(Vector2b.FALSE);
-		labelWidget.setPropertyExpand(Vector2b.FALSE);
-		labelWidget.setPropertyGravity(Gravity.CENTER);
+		labelWidget.setFontSize(12);
+		labelWidget.setFill(Vector2b.FALSE);
+		labelWidget.setExpand(Vector2b.FALSE);
+		labelWidget.setGravity(Gravity.CENTER);
 		setSubWidget(labelWidget);
 		return this;
 	}

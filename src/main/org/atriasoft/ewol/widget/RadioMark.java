@@ -51,9 +51,9 @@ public class RadioMark extends Box {
 		this.propertyTabStop = true;
 		markToRedraw();
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.FALSE);
-		setPropertyFill(Vector2b.TRUE);
-		setPropertyMinSize(new Dimension2f(new Vector2f(16f, 16f)));
+		setExpand(Vector2b.FALSE);
+		setFill(Vector2b.TRUE);
+		setMinSize(new Dimension2f(new Vector2f(16f, 16f)));
 		// The ring and the dot take their colors from the theme ("RadioMark" style:
 		// ring-color, ring-fill, dot-color; "checked" state when selected).
 	}
@@ -85,22 +85,17 @@ public class RadioMark extends Box {
 		LOGGER.trace("min size = {}", this.minSize);
 	}
 
-	public Boolean getPropertyValue() {
+	public boolean isChecked() {
 		return this.propertyValue;
 	}
 
-	public void setPropertyValue(final Boolean value) {
-		final boolean newValue = value != null && value;
-		if (this.propertyValue == newValue) {
+	public void setChecked(final boolean checked) {
+		if (this.propertyValue == checked) {
 			return;
 		}
-		this.propertyValue = newValue;
+		this.propertyValue = checked;
 		this.signalValue.emit(this.propertyValue);
 		markToRedraw();
-	}
-
-	public boolean isSelected() {
-		return this.propertyValue;
 	}
 
 	@Override
@@ -139,7 +134,7 @@ public class RadioMark extends Box {
 			this.signalClick.emit();
 			// Radio: always set to true (deselection is managed by RadioGroup)
 			if (!this.propertyValue) {
-				setPropertyValue(true);
+				setChecked(true);
 			}
 			return true;
 		}
@@ -235,7 +230,7 @@ public class RadioMark extends Box {
 	}
 
 	public RadioMark checked(final boolean checked) {
-		setPropertyValue(checked);
+		setChecked(checked);
 		return this;
 	}
 

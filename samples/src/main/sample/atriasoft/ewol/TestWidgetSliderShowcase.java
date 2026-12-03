@@ -18,9 +18,9 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.range(0, 100)
 				.value(50)
 				.step(1)
-				.onValueChange(v -> valueLabel.setPropertyValue("Value: " + String.format("%.1f", v)));
-		defaultSlider.setPropertyExpand(new Vector2b(true, false));
-		defaultSlider.setPropertyFill(new Vector2b(true, false));
+				.onValueChange(v -> valueLabel.setText("Value: " + String.format("%.1f", v)));
+		defaultSlider.setExpand(new Vector2b(true, false));
+		defaultSlider.setFill(new Vector2b(true, false));
 
 		// Green themed slider
 		final var greenSlider = Slider.create()
@@ -28,8 +28,8 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.value(30)
 				.fillColor(new Color(0x4C, 0xAF, 0x50, 0xFF))
 				.cursorColor(new Color(0x38, 0x8E, 0x3C, 0xFF));
-		greenSlider.setPropertyExpand(new Vector2b(true, false));
-		greenSlider.setPropertyFill(new Vector2b(true, false));
+		greenSlider.setExpand(new Vector2b(true, false));
+		greenSlider.setFill(new Vector2b(true, false));
 
 		// Orange themed slider
 		final var orangeSlider = Slider.create()
@@ -37,8 +37,8 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.value(70)
 				.fillColor(new Color(0xFF, 0x98, 0x00, 0xFF))
 				.cursorColor(new Color(0xF5, 0x7C, 0x00, 0xFF));
-		orangeSlider.setPropertyExpand(new Vector2b(true, false));
-		orangeSlider.setPropertyFill(new Vector2b(true, false));
+		orangeSlider.setExpand(new Vector2b(true, false));
+		orangeSlider.setFill(new Vector2b(true, false));
 
 		// Music player style slider with chapter markers (simulating MP3 chapters)
 		final var musicSlider = Slider.create()
@@ -50,12 +50,12 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.markerColor(Color.WHITE)
 				.markerRadius(4.0f)
 				.markers(0, 20, 160, 180, 240); // Chapter markers at 0s, 45s, 2min, 3min, 4min
-		musicSlider.setPropertyExpand(new Vector2b(true, false));
-		musicSlider.setPropertyFill(new Vector2b(true, false));
+		musicSlider.setExpand(new Vector2b(true, false));
+		musicSlider.setFill(new Vector2b(true, false));
 
 		final var container = Column.create();
-		container.setPropertyExpand(Vector2b.TRUE);
-		container.setPropertyFill(Vector2b.TRUE);
+		container.setExpand(Vector2b.TRUE);
+		container.setFill(Vector2b.TRUE);
 		container.add(valueLabel, defaultSlider, greenSlider, orangeSlider, musicSlider);
 
 		return container;

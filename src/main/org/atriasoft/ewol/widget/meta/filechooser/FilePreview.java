@@ -95,18 +95,18 @@ public class FilePreview extends Box {
 	 * @param list the list whose icon colors the pane takes
 	 */
 	public FilePreview(final FileList list) {
-		setPropertyStyle("FileChooser.preview");
+		setStyleName("FileChooser.preview");
 		this.picture = new ThumbnailView(list, new Vector2f(THUMB_WIDTH, THUMB_HEIGHT));
-		this.picture.setPropertyExpand(Vector2b.TRUE);
-		this.picture.setPropertyFill(Vector2b.FALSE);
-		this.picture.setPropertyGravity(Gravity.CENTER);
+		this.picture.setExpand(Vector2b.TRUE);
+		this.picture.setFill(Vector2b.FALSE);
+		this.picture.setGravity(Gravity.CENTER);
 		final Box frame = new Box();
-		frame.setPropertyStyle("FileChooser.thumbnail");
-		frame.setPropertyExpand(Vector2b.TRUE_FALSE);
-		frame.setPropertyFill(Vector2b.TRUE_FALSE);
+		frame.setStyleName("FileChooser.thumbnail");
+		frame.setExpand(Vector2b.TRUE_FALSE);
+		frame.setFill(Vector2b.TRUE_FALSE);
 		frame.setSubWidget(this.picture);
 		this.name = new Label("");
-		this.name.setPropertyStyle("FileChooser.previewName");
+		this.name.setStyleName("FileChooser.previewName");
 		this.kind = Label.muted("");
 		this.sizeValue = new Label("");
 		this.sizeRow = row(ETranslate.tr("ewol.filechooser.preview.size"), this.sizeValue);
@@ -117,35 +117,35 @@ public class FilePreview extends Box {
 		this.containsValue = new Label("");
 		this.containsRow = row(ETranslate.tr("ewol.filechooser.preview.contains"), this.containsValue);
 		final Column details = Column.of(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
-		details.setPropertyExpand(Vector2b.TRUE_FALSE);
-		details.setPropertyFill(Vector2b.TRUE_FALSE);
+		details.setExpand(Vector2b.TRUE_FALSE);
+		details.setFill(Vector2b.TRUE_FALSE);
 		final Column column = Column.of(frame, this.name, this.kind, Spacer.create().minSizePixelY(6), details,
 				Spacer.flex()).gap(4);
-		column.setPropertyExpand(Vector2b.TRUE);
-		column.setPropertyFill(Vector2b.TRUE);
+		column.setExpand(Vector2b.TRUE);
+		column.setFill(Vector2b.TRUE);
 		setSubWidget(column);
-		setPropertyExpand(Vector2b.FALSE_TRUE);
-		setPropertyFill(Vector2b.TRUE);
-		setPropertyMinSize(new Dimension2f(new Vector2f(240, 100), Distance.PIXEL));
-		setPropertyMaxSize(new Dimension2f(new Vector2f(240, 100000), Distance.PIXEL));
+		setExpand(Vector2b.FALSE_TRUE);
+		setFill(Vector2b.TRUE);
+		setMinSize(new Dimension2f(new Vector2f(240, 100), Distance.PIXEL));
+		setMaxSize(new Dimension2f(new Vector2f(240, 100000), Distance.PIXEL));
 	}
 
 	private static LinearLayout row(final String label, final Label value) {
-		value.setPropertyGravity(Gravity.RIGHT);
+		value.setGravity(Gravity.RIGHT);
 		final Row out = Row.of(Label.muted(label), Spacer.flex(), value).gap(8);
-		out.setPropertyExpand(Vector2b.TRUE_FALSE);
-		out.setPropertyFill(Vector2b.TRUE_FALSE);
-		out.setPropertyHide(true);
+		out.setExpand(Vector2b.TRUE_FALSE);
+		out.setFill(Vector2b.TRUE_FALSE);
+		out.setVisible(false);
 		return out;
 	}
 
 	private static void setRow(final LinearLayout row, final Label value, final String text) {
 		if (text == null) {
-			row.setPropertyHide(true);
+			row.setVisible(false);
 			return;
 		}
-		value.setPropertyValue(text);
-		row.setPropertyHide(false);
+		value.setText(text);
+		row.setVisible(true);
 	}
 
 	private static String key(final FileEntry entry) {
@@ -172,14 +172,14 @@ public class FilePreview extends Box {
 		if (entry == null) {
 			final Path fileName = folder.getFileName();
 			this.picture.showIcon(FileKind.FOLDER);
-			this.name.setPropertyValue(FileFormat.middleEllipsis(fileName == null ? folder.toString() : fileName.toString(), 26));
-			this.kind.setPropertyValue(FileKind.FOLDER.describe(""));
+			this.name.setText(FileFormat.middleEllipsis(fileName == null ? folder.toString() : fileName.toString(), 26));
+			this.kind.setText(FileKind.FOLDER.describe(""));
 			showRows(null, null);
 			setRow(this.containsRow, this.containsValue, ETranslate.trn("ewol.filechooser.preview.items", items));
 			return;
 		}
-		this.name.setPropertyValue(FileFormat.middleEllipsis(entry.name(), 26));
-		this.kind.setPropertyValue(entry.kind().describe(entry.name()));
+		this.name.setText(FileFormat.middleEllipsis(entry.name(), 26));
+		this.kind.setText(entry.kind().describe(entry.name()));
 		Thumbnails.Result cached = null;
 		if (Thumbnails.accepts(entry)) {
 			cached = CACHE.get(key(entry));

@@ -143,7 +143,7 @@ public class ColorPickerDialog extends Dialog {
 		Channel(final ColorPickerDialog popup, final int index) {
 			this.popup = popup;
 			this.index = index;
-			this.field.maxCharacters(3);
+			this.field.maxLength(3);
 		}
 
 		/**
@@ -156,19 +156,19 @@ public class ColorPickerDialog extends Dialog {
 				digits = digits.substring(0, 3);
 			}
 			if (!digits.equals(text)) {
-				self.field.setPropertyValue(digits);
+				self.field.setText(digits);
 			}
 			self.field.setInvalid(!digits.isEmpty() && Integer.parseInt(digits) > 255);
 		}
 
 		/** Enter, focus lost: a valid number is the channel, anything else gives back the color's value. */
 		static void onCommit(final Channel self) {
-			final String digits = self.field.getPropertyValue().replaceAll("[^0-9]", "");
+			final String digits = self.field.getText().replaceAll("[^0-9]", "");
 			if (!digits.isEmpty() && digits.length() <= 3 && Integer.parseInt(digits) <= 255) {
 				self.popup.setChannel(self.index, Integer.parseInt(digits), null);
 			}
 			self.field.setInvalid(false);
-			self.field.setPropertyValue(Integer.toString(self.popup.channelValue(self.index)));
+			self.field.setText(Integer.toString(self.popup.channelValue(self.index)));
 		}
 
 		static void onStep(final Channel self, final Integer delta) {
@@ -179,7 +179,7 @@ public class ColorPickerDialog extends Dialog {
 		/** Enter commits; a number that had to be corrected stays on screen, else the default button selects. */
 		static void onEnter(final Channel self, final String text) {
 			// the same test as onCommit: the digits of the text are the number
-			final String digits = self.field.getPropertyValue().replaceAll("[^0-9]", "");
+			final String digits = self.field.getText().replaceAll("[^0-9]", "");
 			final boolean clean = !digits.isEmpty() && digits.length() <= 3 && Integer.parseInt(digits) <= 255;
 			onCommit(self);
 			if (!clean) {
@@ -193,13 +193,13 @@ public class ColorPickerDialog extends Dialog {
 	// ========================================================================
 
 	public ColorPickerDialog() {
-		setPropertyTitle(this.propertyLabelTitle);
+		super.setTitle(this.propertyLabelTitle);
 		setDialogSize(400, 400, 400, 640);
 
 		for (int iii = 0; iii < 4; iii++) {
 			this.channels.add(new Channel(this, iii));
 		}
-		this.hexField.maxCharacters(9);
+		this.hexField.maxLength(9);
 
 		this.cancelButton = fixed(Button.create(this.propertyLabelCancel, this::cancel));
 		this.selectButton = fixed(Button.primary(this.propertyLabelSelect, this::select));
@@ -234,7 +234,7 @@ public class ColorPickerDialog extends Dialog {
 
 	public ColorPickerDialog(final Color initialColor) {
 		this();
-		setPropertyValue(initialColor);
+		setValue(initialColor);
 	}
 
 	// ========================================================================
@@ -246,9 +246,9 @@ public class ColorPickerDialog extends Dialog {
 	 * @return the button, at its own size
 	 */
 	private static Button fixed(final Button button) {
-		button.setPropertyExpand(Vector2b.FALSE);
-		button.setPropertyFill(Vector2b.FALSE);
-		button.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		button.setExpand(Vector2b.FALSE);
+		button.setFill(Vector2b.FALSE);
+		button.setMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
 		return button;
 	}
 
@@ -266,7 +266,7 @@ public class ColorPickerDialog extends Dialog {
 		// the old and the new color, and the hex code
 		this.preview.expand(true, false).fill(true, true);
 		this.preview.minSizePixel(80, 36);
-		this.preview.setPropertyTooltip(TIP_OLD);
+		this.preview.setTooltip(TIP_OLD);
 		final Row oldNew = Row.of(caption(ETranslate.tr("ewol.colorpicker.old")).expand(true, false).fill(true, false),
 				caption(ETranslate.tr("ewol.colorpicker.new")).expand(true, false).fill(true, false)).gap(0);
 		oldNew.expand(true, false).fill(true, false);
@@ -387,11 +387,11 @@ public class ColorPickerDialog extends Dialog {
 
 	/** The hex field is done (focus lost, Enter): its text is the color, in its normal form. */
 	static void commitHex(final ColorPickerDialog self) {
-		if (ColorHex.parse(self.hexField.getPropertyValue()) != null) {
-			self.applyHex(self.hexField.getPropertyValue(), self.hexField);
+		if (ColorHex.parse(self.hexField.getText()) != null) {
+			self.applyHex(self.hexField.getText(), self.hexField);
 		}
 		self.hexField.setInvalid(false);
-		self.hexField.setPropertyValue(ColorHex.format(self.currentColor));
+		self.hexField.setText(ColorHex.format(self.currentColor));
 	}
 
 	/**
@@ -399,7 +399,7 @@ public class ColorPickerDialog extends Dialog {
 	 * screen, else Enter goes on to the default button, which selects the color.
 	 */
 	static void onHexEnter(final ColorPickerDialog self, final String text) {
-		final boolean valid = ColorHex.parse(self.hexField.getPropertyValue()) != null;
+		final boolean valid = ColorHex.parse(self.hexField.getText()) != null;
 		commitHex(self);
 		if (!valid) {
 			self.hexField.consumeEnter();
@@ -471,12 +471,12 @@ public class ColorPickerDialog extends Dialog {
 		this.recentSwatches.setSelected(this.currentColor);
 		if (except != this.hexField) {
 			this.hexField.setInvalid(false);
-			this.hexField.setPropertyValue(ColorHex.format(this.currentColor));
+			this.hexField.setText(ColorHex.format(this.currentColor));
 		}
 		for (final Channel channel : this.channels) {
 			if (except != channel.field) {
 				channel.field.setInvalid(false);
-				channel.field.setPropertyValue(Integer.toString(channelValue(channel.index)));
+				channel.field.setText(Integer.toString(channelValue(channel.index)));
 			}
 		}
 	}
@@ -541,7 +541,7 @@ public class ColorPickerDialog extends Dialog {
 		return this.currentColor;
 	}
 
-	public Color getPropertyValue() {
+	public Color getValue() {
 		return this.currentColor;
 	}
 
@@ -550,7 +550,7 @@ public class ColorPickerDialog extends Dialog {
 	 * one: the "old" half of the preview, and what a cancel gives back.
 	 * @param value the color
 	 */
-	public void setPropertyValue(final Color value) {
+	public void setValue(final Color value) {
 		if (value == null) {
 			return;
 		}
@@ -584,23 +584,23 @@ public class ColorPickerDialog extends Dialog {
 		this.preview.setOldColor(color);
 	}
 
-	public String getPropertyLabelTitle() {
+	public String getTitle() {
 		return this.propertyLabelTitle;
 	}
 
-	public void setPropertyLabelTitle(final String title) {
+	public void setTitle(final String title) {
 		if (this.propertyLabelTitle.equals(title)) {
 			return;
 		}
 		this.propertyLabelTitle = title;
-		setPropertyTitle(this.propertyLabelTitle);
+		super.setTitle(this.propertyLabelTitle);
 	}
 
-	public String getPropertyLabelSelect() {
+	public String getConfirmLabel() {
 		return this.propertyLabelSelect;
 	}
 
-	public void setPropertyLabelSelect(final String label) {
+	public void setConfirmLabel(final String label) {
 		if (this.propertyLabelSelect.equals(label)) {
 			return;
 		}
@@ -608,11 +608,11 @@ public class ColorPickerDialog extends Dialog {
 		this.selectButton.label(label);
 	}
 
-	public String getPropertyLabelCancel() {
+	public String getCancelLabel() {
 		return this.propertyLabelCancel;
 	}
 
-	public void setPropertyLabelCancel(final String label) {
+	public void setCancelLabel(final String label) {
 		if (this.propertyLabelCancel.equals(label)) {
 			return;
 		}
@@ -642,22 +642,22 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	public ColorPickerDialog value(final Color color) {
-		setPropertyValue(color);
+		setValue(color);
 		return this;
 	}
 
 	public ColorPickerDialog title(final String title) {
-		setPropertyLabelTitle(title);
+		setTitle(title);
 		return this;
 	}
 
-	public ColorPickerDialog selectLabel(final String label) {
-		setPropertyLabelSelect(label);
+	public ColorPickerDialog confirmLabel(final String label) {
+		setConfirmLabel(label);
 		return this;
 	}
 
 	public ColorPickerDialog cancelLabel(final String label) {
-		setPropertyLabelCancel(label);
+		setCancelLabel(label);
 		return this;
 	}
 

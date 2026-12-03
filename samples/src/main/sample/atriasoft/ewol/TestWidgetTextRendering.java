@@ -12,38 +12,38 @@ public class TestWidgetTextRendering implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final Column content = Column.create();
-		content.setPropertyExpand(Vector2b.TRUE);
-		content.setPropertyFill(Vector2b.TRUE);
+		content.setExpand(Vector2b.TRUE);
+		content.setFill(Vector2b.TRUE);
 
 		final int[] sizes = {8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48};
 
 		for (final int size : sizes) {
 			// Regular
 			final Label regular = new Label("Regular " + size + "px: The quick brown fox jumps over the lazy dog");
-			regular.setPropertyFontSize(size);
-			regular.setPropertyExpand(Vector2b.TRUE_FALSE);
-			regular.setPropertyFill(Vector2b.TRUE);
+			regular.setFontSize(size);
+			regular.setExpand(Vector2b.TRUE_FALSE);
+			regular.setFill(Vector2b.TRUE);
 			content.subWidgetAdd(regular);
 
 			// Bold
 			final Label bold = new Label("<b>Bold " + size + "px: The quick brown fox jumps over the lazy dog</b>");
-			bold.setPropertyFontSize(size);
-			bold.setPropertyExpand(Vector2b.TRUE_FALSE);
-			bold.setPropertyFill(Vector2b.TRUE);
+			bold.setFontSize(size);
+			bold.setExpand(Vector2b.TRUE_FALSE);
+			bold.setFill(Vector2b.TRUE);
 			content.subWidgetAdd(bold);
 
 			// Italic
 			final Label italic = new Label("<i>Italic " + size + "px: The quick brown fox jumps over the lazy dog</i>");
-			italic.setPropertyFontSize(size);
-			italic.setPropertyExpand(Vector2b.TRUE_FALSE);
-			italic.setPropertyFill(Vector2b.TRUE);
+			italic.setFontSize(size);
+			italic.setExpand(Vector2b.TRUE_FALSE);
+			italic.setFill(Vector2b.TRUE);
 			content.subWidgetAdd(italic);
 
 			// Bold + Italic
 			final Label boldItalic = new Label("<b><i>Bold Italic " + size + "px: The quick brown fox</i></b>");
-			boldItalic.setPropertyFontSize(size);
-			boldItalic.setPropertyExpand(Vector2b.TRUE_FALSE);
-			boldItalic.setPropertyFill(Vector2b.TRUE);
+			boldItalic.setFontSize(size);
+			boldItalic.setExpand(Vector2b.TRUE_FALSE);
+			boldItalic.setFill(Vector2b.TRUE);
 			content.subWidgetAdd(boldItalic);
 		}
 
@@ -51,8 +51,8 @@ public class TestWidgetTextRendering implements TestWidgetInterface {
 				.content(content)
 				.showVertical(true)
 				.showHorizontal(false);
-		scrollView.setPropertyExpand(Vector2b.TRUE);
-		scrollView.setPropertyFill(Vector2b.TRUE);
+		scrollView.setExpand(Vector2b.TRUE);
+		scrollView.setFill(Vector2b.TRUE);
 		return scrollView;
 	}
 

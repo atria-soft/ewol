@@ -27,25 +27,25 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setPropertyExpand(Vector2b.TRUE);
-		mainSizer.setPropertyFill(Vector2b.TRUE);
+		mainSizer.setExpand(Vector2b.TRUE);
+		mainSizer.setFill(Vector2b.TRUE);
 
 		// Title
 		final Label titleLabel = new Label("<b>Context Menu Demo</b>");
-		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		titleLabel.setFill(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// ============================================================
 		// Section 1: Context Menu via button
 		// ============================================================
 		final Label contextLabel = new Label("Context Menu (via button click):");
-		contextLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
+		contextLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(contextLabel);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row1.setPropertyFill(Vector2b.TRUE);
+		row1.setExpand(Vector2b.TRUE_FALSE);
+		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		row1.subWidgetAdd(Button.create("Show Context Menu").onClick(() -> {
@@ -68,7 +68,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		// Section 2: Right-click area
 		// ============================================================
 		final Label rightClickLabel = new Label("Right-click area (right-click on the area below):");
-		rightClickLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
+		rightClickLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(rightClickLabel);
 
 		final Widget rightClickArea = new Widget() {
@@ -97,20 +97,20 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 			}
 		};
 		rightClickArea.setMouseLimit(3);
-		rightClickArea.setPropertyExpand(Vector2b.TRUE);
-		rightClickArea.setPropertyFill(Vector2b.TRUE);
+		rightClickArea.setExpand(Vector2b.TRUE);
+		rightClickArea.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(rightClickArea);
 
 		// ============================================================
 		// Section 3: Disabled items demo
 		// ============================================================
 		final Label disabledLabel = new Label("Disabled items demo:");
-		disabledLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
+		disabledLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(disabledLabel);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row2.setPropertyFill(Vector2b.TRUE);
+		row2.setExpand(Vector2b.TRUE_FALSE);
+		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(Button.create("Mixed Enabled/Disabled").onClick(() -> {

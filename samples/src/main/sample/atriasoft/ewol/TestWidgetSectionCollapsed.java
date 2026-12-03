@@ -23,8 +23,8 @@ public class TestWidgetSectionCollapsed implements TestWidgetInterface {
 				.add(Slider.create().range(0, 100).value(50).expand(true, false).fill(true, false))
 				.onActivate(() -> LOGGER.info("Advanced section opened"))
 				.onDeactivate(() -> LOGGER.info("Advanced section closed"));
-		fieldSet.setPropertyExpand(Vector2b.TRUE_FALSE);
-		fieldSet.setPropertyFill(Vector2b.TRUE_FALSE);
+		fieldSet.setExpand(Vector2b.TRUE_FALSE);
+		fieldSet.setFill(Vector2b.TRUE_FALSE);
 		return fieldSet;
 	}
 

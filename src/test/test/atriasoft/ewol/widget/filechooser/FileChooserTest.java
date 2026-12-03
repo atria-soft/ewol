@@ -37,34 +37,34 @@ class FileChooserTest {
 
 	@Test
 	void theLegacyApiStays() {
-		final FileChooser chooser = FileChooser.create().title("Open Project").validateLabel("Open")
+		final FileChooser chooser = FileChooser.create().title("Open Project").confirmLabel("Open")
 				.filterExtension(".mapFactory");
-		assertEquals("Open Project", chooser.getPropertyLabelTitle());
-		assertEquals("Open Project", chooser.getPropertyTitle());
-		assertEquals("Open", chooser.getPropertyLabelValidate());
-		assertEquals(".mapFactory", chooser.getPropertyFilterExtension());
+		assertEquals("Open Project", chooser.getTitle());
+		assertEquals("Open Project", chooser.getTitle());
+		assertEquals("Open", chooser.getConfirmLabel());
+		assertEquals(".mapFactory", chooser.getFilterExtension());
 		assertEquals(FileChooser.Mode.OPEN, chooser.getMode());
 		chooser.directoryOnly(true);
-		assertTrue(chooser.isPropertyDirectoryOnly());
+		assertTrue(chooser.isDirectoryOnly());
 		assertEquals(FileChooser.Mode.OPEN_FOLDER, chooser.getMode());
-		chooser.setPropertyDirectoryOnly(false);
-		assertFalse(chooser.isPropertyDirectoryOnly());
+		chooser.setDirectoryOnly(false);
+		assertFalse(chooser.isDirectoryOnly());
 		assertEquals(FileChooser.Mode.OPEN, chooser.getMode());
 		chooser.cancelLabel("Close");
-		assertEquals("Close", chooser.getPropertyLabelCancel());
+		assertEquals("Close", chooser.getCancelLabel());
 	}
 
 	@Test
 	void eachModeHasItsWords() {
-		assertEquals("Open File", FileChooser.open().getPropertyLabelTitle());
-		assertEquals("Open", FileChooser.open().getPropertyLabelValidate());
-		assertEquals("Select Folder", FileChooser.openFolder().getPropertyLabelTitle());
-		assertEquals("Select", FileChooser.openFolder().getPropertyLabelValidate());
-		assertEquals("Save File", FileChooser.save().getPropertyLabelTitle());
-		assertEquals("Save", FileChooser.save().getPropertyLabelValidate());
+		assertEquals("Open File", FileChooser.open().getTitle());
+		assertEquals("Open", FileChooser.open().getConfirmLabel());
+		assertEquals("Select Folder", FileChooser.openFolder().getTitle());
+		assertEquals("Select", FileChooser.openFolder().getConfirmLabel());
+		assertEquals("Save File", FileChooser.save().getTitle());
+		assertEquals("Save", FileChooser.save().getConfirmLabel());
 		// a label set by the application survives a change of mode
-		assertEquals("Export", FileChooser.save().validateLabel("Export").mode(FileChooser.Mode.SAVE)
-				.getPropertyLabelValidate());
+		assertEquals("Export", FileChooser.save().confirmLabel("Export").mode(FileChooser.Mode.SAVE)
+				.getConfirmLabel());
 	}
 
 	@Test
@@ -72,11 +72,11 @@ class FileChooserTest {
 		Files.createDirectories(dir.resolve("maps"));
 		Files.writeString(dir.resolve("maps/valley.emap"), "x");
 		final FileChooser chooser = FileChooser.save().path(dir.resolve("maps")).file("valley.emap");
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertEquals(dir.resolve("maps/valley.emap").toString(), chooser.getFullPath());
 		chooser.onGetFocus();
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
-		assertEquals("valley.emap", chooser.getPropertyFile());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
+		assertEquals("valley.emap", chooser.getFile());
 		chooser.showHidden(true);
 		assertTrue(chooser.isShowHidden());
 		chooser.showHidden(false);
@@ -94,7 +94,7 @@ class FileChooserTest {
 		final List<Path> chosen = new ArrayList<>();
 		final Connection connection = chooser.signalValidatePaths.connect(chosen::addAll);
 		chooser.goUp();
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		// the folder left is not selected: Select gives the folder shown, not "valley"
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("maps")), chosen);
@@ -107,10 +107,10 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.open().path(dir.resolve("maps/valley"));
 		chooser.onGetFocus();
 		chooser.goUp();
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		// the folder left is selected, to find one's way: Open goes back in
 		chooser.validate();
-		assertEquals(dir.resolve("maps/valley").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps/valley").toString(), chooser.getPath());
 	}
 
 	@Test
@@ -133,15 +133,15 @@ class FileChooserTest {
 	@Test
 	void theIconOnlyButtonsOfTheToolBarHaveTheirTooltip() throws ReflectiveOperationException {
 		final FileChooser chooser = FileChooser.open();
-		assertEquals(FileChooser.TIP_BACK, buttonOf(chooser, "backButton").getPropertyTooltip());
-		assertEquals(FileChooser.TIP_FORWARD, buttonOf(chooser, "forwardButton").getPropertyTooltip());
-		assertEquals(FileChooser.TIP_UP, buttonOf(chooser, "upButton").getPropertyTooltip());
-		assertEquals(FileChooser.TIP_NEW_FOLDER, buttonOf(chooser, "newFolderButton").getPropertyTooltip());
-		assertEquals(FileChooser.TIP_HIDDEN, buttonOf(chooser, "hiddenButton").getPropertyTooltip());
-		assertEquals(FileChooser.TIP_PREVIEW, buttonOf(chooser, "previewButton").getPropertyTooltip());
+		assertEquals(FileChooser.TIP_BACK, buttonOf(chooser, "backButton").getTooltip());
+		assertEquals(FileChooser.TIP_FORWARD, buttonOf(chooser, "forwardButton").getTooltip());
+		assertEquals(FileChooser.TIP_UP, buttonOf(chooser, "upButton").getTooltip());
+		assertEquals(FileChooser.TIP_NEW_FOLDER, buttonOf(chooser, "newFolderButton").getTooltip());
+		assertEquals(FileChooser.TIP_HIDDEN, buttonOf(chooser, "hiddenButton").getTooltip());
+		assertEquals(FileChooser.TIP_PREVIEW, buttonOf(chooser, "previewButton").getTooltip());
 		// the buttons with a word on them need none
-		assertEquals(null, buttonOf(chooser, "cancelButton").getPropertyTooltip());
-		assertEquals(null, buttonOf(chooser, "validateButton").getPropertyTooltip());
+		assertEquals(null, buttonOf(chooser, "cancelButton").getTooltip());
+		assertEquals(null, buttonOf(chooser, "validateButton").getTooltip());
 	}
 
 	private static TextField entryOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
@@ -164,10 +164,10 @@ class FileChooserTest {
 		final TextField name = entryOf(chooser, "nameEntry");
 		name.keepFocus();
 		// the entry only passes Enter on: the field has no wiring of its own, the default button validates
-		name.setEnterPassesOn(false);
+		name.setSubmitPassesToDialog(false);
 		assertTrue(enter(name));
 		assertTrue(chosen.isEmpty());
-		name.setEnterPassesOn(true);
+		name.setSubmitPassesToDialog(true);
 		assertTrue(enter(name));
 		assertEquals(List.of(dir.resolve("level.emap")), chosen);
 		validated.close();
@@ -185,15 +185,15 @@ class FileChooserTest {
 		final TextField path = entryOf(chooser, "pathEntry");
 		// a folder: the chooser goes there, nothing is saved
 		start.invoke(chooser);
-		path.setPropertyValue(dir.resolve("maps").toString());
+		path.setText(dir.resolve("maps").toString());
 		assertTrue(enter(path));
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertTrue(chosen.isEmpty());
 		// a folder that does not exist: an error, nothing is saved
 		start.invoke(chooser);
-		path.setPropertyValue(dir.resolve("nope").toString());
+		path.setText(dir.resolve("nope").toString());
 		assertTrue(enter(path));
-		assertEquals(dir.resolve("maps").toString(), chooser.getPropertyPath());
+		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertTrue(chosen.isEmpty());
 		validated.close();
 	}
@@ -208,11 +208,11 @@ class FileChooserTest {
 		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
 		final TextField search = entryOf(chooser, "searchEntry");
 		search.keepFocus();
-		search.setPropertyValue("lev");
+		search.setText("lev");
 		search.signalModify.emit("lev");
 		assertTrue(enter(search));
 		assertTrue(chosen.isEmpty());
-		assertEquals(dir.toString(), chooser.getPropertyPath());
+		assertEquals(dir.toString(), chooser.getPath());
 		validated.close();
 	}
 
@@ -246,11 +246,11 @@ class FileChooserTest {
 	@Test
 	void aNullPathIsRefusedAndTheDefaultFolderStays() {
 		final FileChooser chooser = FileChooser.create();
-		final String defaultFolder = chooser.getPropertyPath();
+		final String defaultFolder = chooser.getPath();
 		assertThrows(IllegalArgumentException.class, () -> chooser.path((String) null));
 		assertThrows(IllegalArgumentException.class, () -> chooser.path((Path) null));
 		// without a path: the last folder chosen during the run, else the home folder
-		assertEquals(defaultFolder, chooser.getPropertyPath());
-		assertEquals(FileChooser.create().getPropertyPath(), chooser.getPropertyPath());
+		assertEquals(defaultFolder, chooser.getPath());
+		assertEquals(FileChooser.create().getPath(), chooser.getPath());
 	}
 }

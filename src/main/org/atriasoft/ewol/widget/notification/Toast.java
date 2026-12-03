@@ -73,47 +73,47 @@ public class Toast {
 
 		// Title label (bold), in the text color of the toast's style
 		final Label titleLabel = new Label("<b>" + escapeXml(title) + "</b>");
-		titleLabel.setPropertyFontSize(config.getTitleFontSize());
-		titleLabel.setPropertyAutoTranslate(false);
-		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyGravity(Gravity.LEFT);
+		titleLabel.setFontSize(config.getTitleFontSize());
+		titleLabel.setAutoTranslate(false);
+		titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		titleLabel.setFill(Vector2b.TRUE_FALSE);
+		titleLabel.setGravity(Gravity.LEFT);
 
 		// Description label, in the text color of the style "Toast.description" (else the toast's)
 		final Label descriptionLabel = new Label(escapeXml(description));
-		descriptionLabel.setPropertyStyle(DESCRIPTION_STYLE);
-		descriptionLabel.setPropertyFontSize(config.getDescriptionFontSize());
-		descriptionLabel.setPropertyAutoTranslate(false);
-		descriptionLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		descriptionLabel.setPropertyFill(Vector2b.TRUE_FALSE);
-		descriptionLabel.setPropertyGravity(Gravity.LEFT);
+		descriptionLabel.setStyleName(DESCRIPTION_STYLE);
+		descriptionLabel.setFontSize(config.getDescriptionFontSize());
+		descriptionLabel.setAutoTranslate(false);
+		descriptionLabel.setExpand(Vector2b.TRUE_FALSE);
+		descriptionLabel.setFill(Vector2b.TRUE_FALSE);
+		descriptionLabel.setGravity(Gravity.LEFT);
 
 		// The icon of the type, in its accent color (the "accent-color" of the type's style)
 		final Icon typeIcon = new AccentIcon(type);
 		typeIcon.icon(type.iconName());
-		typeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(TYPE_ICON_SIZE, TYPE_ICON_SIZE), Distance.PIXEL));
-		typeIcon.setPropertyExpand(Vector2b.FALSE);
-		typeIcon.setPropertyFill(Vector2b.FALSE);
-		typeIcon.setPropertyGravity(Gravity.TOP);
+		typeIcon.setIconSize(new Dimension2f(new Vector2f(TYPE_ICON_SIZE, TYPE_ICON_SIZE), Distance.PIXEL));
+		typeIcon.setExpand(Vector2b.FALSE);
+		typeIcon.setFill(Vector2b.FALSE);
+		typeIcon.setGravity(Gravity.TOP);
 
 		// Close icon, in the text color of the style "Toast.close" (else the toast's)
 		final Icon closeIcon = Icon.create("close")
-				.background(Color.NONE);
-		closeIcon.setPropertyStyle(CLOSE_STYLE);
-		closeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
-		closeIcon.setPropertyMinSize(new Dimension2f(
+				.secondaryTint(Color.NONE);
+		closeIcon.setStyleName(CLOSE_STYLE);
+		closeIcon.setIconSize(new Dimension2f(new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
+		closeIcon.setMinSize(new Dimension2f(
 				new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
-		closeIcon.setPropertyExpand(Vector2b.FALSE);
-		closeIcon.setPropertyGravity(Gravity.TOP);
+		closeIcon.setExpand(Vector2b.FALSE);
+		closeIcon.setGravity(Gravity.TOP);
 		this.closeConnection = closeIcon.signalPressed.connect(this::onCloseClicked);
 
 		// Text column: vertical sizer with title + description
 		final Column textColumn = Column.create()
 				.add(titleLabel)
 				.add(descriptionLabel);
-		textColumn.setPropertyExpand(Vector2b.TRUE_FALSE);
-		textColumn.setPropertyFill(Vector2b.TRUE_FALSE);
-		textColumn.setPropertyGravity(Gravity.TOP_LEFT);
+		textColumn.setExpand(Vector2b.TRUE_FALSE);
+		textColumn.setFill(Vector2b.TRUE_FALSE);
+		textColumn.setGravity(Gravity.TOP_LEFT);
 
 		// Main horizontal layout: type icon, text column, close icon
 		final Row mainRow = Row.create()
@@ -121,25 +121,25 @@ public class Toast {
 				.add(textColumn)
 				.add(closeIcon)
 				.gap(ROW_GAP);
-		mainRow.setPropertyExpand(Vector2b.TRUE_FALSE);
-		mainRow.setPropertyFill(Vector2b.TRUE_FALSE);
-		mainRow.setPropertyGravity(Gravity.TOP_LEFT);
+		mainRow.setExpand(Vector2b.TRUE_FALSE);
+		mainRow.setFill(Vector2b.TRUE_FALSE);
+		mainRow.setGravity(Gravity.TOP_LEFT);
 
 		// Root box: the theme's "Toast.info", "Toast.warning", "Toast.error" styles (a raised card, its
 		// margin keeps room for its shadow); the frame metrics of the config win over them.
 		this.rootBox = new Box();
-		this.rootBox.setPropertyStyle(type.styleName());
-		this.rootBox.setPropertyBorderWidth(new DimensionInsets(config.getBorderWidth()));
-		this.rootBox.setPropertyBorderRadius(new DimensionBorderRadius(config.getBorderRadius()));
-		this.rootBox.setPropertyPadding(new DimensionInsets(config.getPadding()));
-		this.rootBox.setPropertyExpand(Vector2b.FALSE);
-		this.rootBox.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.rootBox.setStyleName(type.styleName());
+		this.rootBox.setBorderWidth(new DimensionInsets(config.getBorderWidth()));
+		this.rootBox.setCornerRadius(new DimensionBorderRadius(config.getBorderRadius()));
+		this.rootBox.setPadding(new DimensionInsets(config.getPadding()));
+		this.rootBox.setExpand(Vector2b.FALSE);
+		this.rootBox.setFill(Vector2b.TRUE_FALSE);
 		// The min size of a box is the one of its content: the frame (border, padding) is the
 		// configured width, the margin comes around it.
 		final float contentWidth = Math.max(0.0f,
 				config.getWidth() - 2.0f * (config.getPadding() + config.getBorderWidth()));
-		this.rootBox.setPropertyMinSize(new Dimension2f(new Vector2f(contentWidth, 0), Distance.PIXEL));
-		this.rootBox.setPropertyMaxSize(new Dimension2f(new Vector2f(contentWidth, Float.MAX_VALUE), Distance.PIXEL));
+		this.rootBox.setMinSize(new Dimension2f(new Vector2f(contentWidth, 0), Distance.PIXEL));
+		this.rootBox.setMaxSize(new Dimension2f(new Vector2f(contentWidth, Float.MAX_VALUE), Distance.PIXEL));
 		this.rootBox.setSubWidget(mainRow);
 	}
 
@@ -147,7 +147,7 @@ public class Toast {
 	 * @return the room kept around the frame of the toast for its shadow (the margin of its box)
 	 */
 	public Insets getShadowMargin() {
-		return this.rootBox.getPropertyMargin().getPixel();
+		return this.rootBox.getMargin().getPixel();
 	}
 
 	/**

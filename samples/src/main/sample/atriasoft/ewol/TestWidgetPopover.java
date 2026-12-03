@@ -31,23 +31,23 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setPropertyExpand(Vector2b.TRUE);
-		mainSizer.setPropertyFill(Vector2b.TRUE);
+		mainSizer.setExpand(Vector2b.TRUE);
+		mainSizer.setFill(Vector2b.TRUE);
 
 		// Title
 		final Label titleLabel = new Label("<b>Popover Widget Demo</b>");
-		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		titleLabel.setFill(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Row 1: Position modes (with click counters)
 		final Label row1Label = new Label("Position modes (click count in label):");
-		row1Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row1Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row1.setPropertyFill(Vector2b.TRUE);
+		row1.setExpand(Vector2b.TRUE_FALSE);
+		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		// Buttons ordered so each direction has space to display its popover
@@ -64,12 +64,12 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Row 2: Rich content (with click counters)
 		final Label row2Label = new Label("Rich content (click count in label):");
-		row2Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row2Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row2.setPropertyFill(Vector2b.TRUE);
+		row2.setExpand(Vector2b.TRUE_FALSE);
+		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(createCounterButton("Image", 5,
@@ -81,12 +81,12 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Row 3: Hover triggers (popover on mouse hover with delay)
 		final Label row3Label = new Label("Hover triggers (200ms delay):");
-		row3Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row3Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
 		final LinearLayout row3 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row3.setPropertyFill(Vector2b.TRUE);
+		row3.setExpand(Vector2b.TRUE_FALSE);
+		row3.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
 
 		row3.subWidgetAdd(PopoverTrigger.create(new Label("Hover me!"))
@@ -101,18 +101,18 @@ public class TestWidgetPopover implements TestWidgetInterface {
 				.position(PopoverPosition.TOP));
 
 		row3.subWidgetAdd(PopoverTrigger.create(
-				Icon.create("settings").fill(Color.GRAY))
+				Icon.create("settings").tint(Color.GRAY))
 				.popoverContent(() -> new Label("Settings icon"))
 				.hoverDelay(0.3f));
 
 		// Row 4: Follow-mouse hover (popover follows cursor)
 		final Label row4Label = new Label("Follow mouse (popover tracks cursor):");
-		row4Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row4Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
 		final LinearLayout row4 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row4.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row4.setPropertyFill(Vector2b.TRUE);
+		row4.setExpand(Vector2b.TRUE_FALSE);
+		row4.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
 
 		row4.subWidgetAdd(PopoverTrigger.create(new Label("Follow me!"))
@@ -141,7 +141,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		button.onClick(() -> {
 			this.clickCounters[counterIndex]++;
 			final Label label = (Label) button.getSubWidget();
-			label.setPropertyValue(name + " (" + this.clickCounters[counterIndex] + ")");
+			label.setText(name + " (" + this.clickCounters[counterIndex] + ")");
 			action.accept(button);
 		});
 		return button;
@@ -163,9 +163,9 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Image
 		final Image img = new Image();
-		img.setPropertySource(new Uri("DATA", "mireA.png"));
-		img.setPropertyMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
-		img.setPropertyExpand(Vector2b.FALSE);
+		img.setSource(new Uri("DATA", "mireA.png"));
+		img.setMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
+		img.setExpand(Vector2b.FALSE);
 		content.subWidgetAdd(img);
 
 		// Decorated text
@@ -176,9 +176,9 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Icons row
 		final Row iconRow = Row.create();
-		iconRow.subWidgetAdd(Icon.create("home").fill(new Color(0x21, 0x96, 0xF3, 0xFF)));
-		iconRow.subWidgetAdd(Icon.create("settings").fill(Color.GRAY));
-		iconRow.subWidgetAdd(Icon.create("search").fill(new Color(0xF4, 0x43, 0x36, 0xFF)));
+		iconRow.subWidgetAdd(Icon.create("home").tint(new Color(0x21, 0x96, 0xF3, 0xFF)));
+		iconRow.subWidgetAdd(Icon.create("settings").tint(Color.GRAY));
+		iconRow.subWidgetAdd(Icon.create("search").tint(new Color(0xF4, 0x43, 0x36, 0xFF)));
 		content.subWidgetAdd(iconRow);
 
 		Popover.showAt(anchor.getOrigin(), anchor.getSize(), content, PopoverPosition.AUTO);
@@ -207,7 +207,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Header row with icon + title
 		final Row headerRow = Row.create();
-		headerRow.subWidgetAdd(Icon.create("account").fill(new Color(0x1A, 0x23, 0x7E, 0xFF)));
+		headerRow.subWidgetAdd(Icon.create("account").tint(new Color(0x1A, 0x23, 0x7E, 0xFF)));
 		headerRow.subWidgetAdd(new Label("<b>User Profile</b>"));
 		content.subWidgetAdd(headerRow);
 

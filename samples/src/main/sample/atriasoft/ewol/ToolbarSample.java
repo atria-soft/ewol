@@ -26,10 +26,10 @@ final class ToolbarSample {
 		final String[] icons = { "home", "edit", "search", "settings", "save" };
 		for (int iii = 0; iii < icons.length; iii++) {
 			final Button button = Button.icon(icons[iii], () -> {});
-			((Icon) button.getSubWidget()).setPropertyIconSize(new Dimension2f(new Vector2f(24, 24)));
-			button.setPropertyMaxSize(new Dimension2f(new Vector2f(30, 30)));
+			((Icon) button.getSubWidget()).setIconSize(new Dimension2f(new Vector2f(24, 24)));
+			button.setMaxSize(new Dimension2f(new Vector2f(30, 30)));
 			if (iii < icons.length - 1) {
-				button.setPropertyColor(iii == 1 ? ToolbarSample.TOOLBAR_SELECTED : ToolbarSample.TOOLBAR_GREY);
+				button.setBackground(iii == 1 ? ToolbarSample.TOOLBAR_SELECTED : ToolbarSample.TOOLBAR_GREY);
 			}
 			bar.add(button);
 		}

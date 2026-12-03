@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import java.awt.image.BufferedImage;
@@ -56,7 +57,7 @@ public class Image extends Widget {
 			this.minSize = new Vector2f(tmp.x(), tmp.y());
 			this.maxSize = this.minSize;
 		} else {
-			final Vector2i imageSizeReal = getPropertyMinSize().getPixeli();//.compositing.getRealSize();
+			final Vector2i imageSizeReal = getMinSize().getPixeli();//.compositing.getRealSize();
 			LOGGER.trace("Real Size = {}", imageSizeReal);
 			final Vector2f min1 = this.propertyMinSize.getPixel().add(imageBorder.x(), imageBorder.y());
 			this.minSize = new Vector2f(imageBorder.x() + imageSizeReal.x(), imageBorder.y() + imageSizeReal.y());
@@ -76,49 +77,49 @@ public class Image extends Widget {
 	
 	@JsonProperty("image-border")
 	@JacksonXmlProperty(isAttribute = true, localName = "image-border")
-	public Dimension2f getPropertyBorder() {
+	public Dimension2f getBorder() {
 		return this.propertyBorder;
 	}
 	
 	@JsonProperty("image-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "image-size")
-	public Dimension2f getPropertyImageSize() {
+	public Dimension2f getImageSize() {
 		return this.propertyImageSize;
 	}
 	
 	@JsonProperty("part-start")
 	@JacksonXmlProperty(isAttribute = true, localName = "part-start")
-	public Vector2f getPropertyPosStart() {
+	public Vector2f getCropStart() {
 		return this.propertyPosStart;
 	}
 	
 	@JsonProperty("part-stop")
 	@JacksonXmlProperty(isAttribute = true, localName = "part-stop")
-	public Vector2f getPropertyPosStop() {
+	public Vector2f getCropEnd() {
 		return this.propertyPosStop;
 	}
 	
 	@JsonProperty("src")
 	@JacksonXmlProperty(isAttribute = true, localName = "src")
-	public Uri getPropertySource() {
+	public Uri getSource() {
 		return this.propertySource;
 	}
 	
 	@JsonProperty("ratio")
 	@JacksonXmlProperty(isAttribute = true, localName = "ratio")
-	public boolean isPropertyKeepRatio() {
+	public boolean isKeepAspectRatio() {
 		return this.propertyKeepRatio;
 	}
 	
 	@JsonProperty("smooth")
 	@JacksonXmlProperty(isAttribute = true, localName = "smooth")
-	public boolean isPropertySmooth() {
+	public boolean isSmooth() {
 		return this.propertySmooth;
 	}
 	
 	@JsonProperty("use-theme-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "use-theme-color")
-	public boolean isPropertyUseThemeColor() {
+	public boolean isUseThemeColor() {
 		return this.propertyUseThemeColor;
 	}
 	
@@ -212,22 +213,23 @@ public class Image extends Widget {
 	 */
 	public void set(final Uri uri, final Dimension2f border) {
 		LOGGER.trace("Set Image: {} border={}", uri, border);
-		setPropertyBorder(border);
-		setPropertySource(uri);
+		setBorder(border);
+		setSource(uri);
 	}
 	
 	/**
 	 * Set an image with direct elements
 	 * @param image Image to set in the display
 	 */
-	public void setCustomSource(final BufferedImage image) {
+	@JsonIgnore
+	public void setSource(final BufferedImage image) {
 		// TODO : Better interfacing of all element internal ==> this is a temporary prototype
 		this.compositing.setSource(image);
 		markToRedraw();
 		requestUpdateSize();
 	}
 	
-	public void setPropertyBorder(final Dimension2f propertyBorder) {
+	public void setBorder(final Dimension2f propertyBorder) {
 		if (this.propertyBorder.equals(propertyBorder)) {
 			return;
 		}
@@ -236,7 +238,7 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setPropertyImageSize(final Dimension2f propertyImageSize) {
+	public void setImageSize(final Dimension2f propertyImageSize) {
 		if (this.propertyImageSize.equals(propertyImageSize)) {
 			return;
 		}
@@ -247,7 +249,7 @@ public class Image extends Widget {
 		this.compositing.setSource(this.propertySource, propertyImageSize.getPixeli());
 	}
 	
-	public void setPropertyKeepRatio(final boolean propertyKeepRatio) {
+	public void setKeepAspectRatio(final boolean propertyKeepRatio) {
 		if (this.propertyKeepRatio == propertyKeepRatio) {
 			return;
 		}
@@ -256,7 +258,7 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setPropertyPosStart(final Vector2f propertyPosStart) {
+	public void setCropStart(final Vector2f propertyPosStart) {
 		if (this.propertyPosStart.equals(propertyPosStart)) {
 			return;
 		}
@@ -265,7 +267,7 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setPropertyPosStop(final Vector2f propertyPosStop) {
+	public void setCropEnd(final Vector2f propertyPosStop) {
 		if (this.propertyPosStop.equals(propertyPosStop)) {
 			return;
 		}
@@ -274,7 +276,7 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setPropertySmooth(final boolean propertySmooth) {
+	public void setSmooth(final boolean propertySmooth) {
 		if (this.propertySmooth == propertySmooth) {
 			return;
 		}
@@ -282,7 +284,7 @@ public class Image extends Widget {
 		markToRedraw();
 	}
 	
-	public void setPropertySource(final Uri propertySource) {
+	public void setSource(final Uri propertySource) {
 		if (this.propertySource != null && this.propertySource.equals(propertySource)) {
 			return;
 		}
@@ -293,7 +295,7 @@ public class Image extends Widget {
 		this.compositing.setSource(propertySource, this.propertyImageSize.getPixeli());
 	}
 	
-	public void setPropertyUseThemeColor(final boolean propertyUseThemeColor) {
+	public void setUseThemeColor(final boolean propertyUseThemeColor) {
 		if (this.propertyUseThemeColor == propertyUseThemeColor) {
 			return;
 		}
@@ -320,7 +322,7 @@ public class Image extends Widget {
 	 */
 	public static Image create(final Uri source) {
 		final Image image = new Image();
-		image.setPropertySource(source);
+		image.setSource(source);
 		return image;
 	}
 
@@ -330,7 +332,7 @@ public class Image extends Widget {
 	 * @return this image for chaining
 	 */
 	public Image source(final Uri source) {
-		setPropertySource(source);
+		setSource(source);
 		return this;
 	}
 
@@ -340,7 +342,7 @@ public class Image extends Widget {
 	 * @return this image for chaining
 	 */
 	public Image imageSize(final Dimension2f size) {
-		setPropertyImageSize(size);
+		setImageSize(size);
 		return this;
 	}
 
@@ -350,7 +352,7 @@ public class Image extends Widget {
 	 * @return this image for chaining
 	 */
 	public Image border(final Dimension2f border) {
-		setPropertyBorder(border);
+		setBorder(border);
 		return this;
 	}
 
@@ -359,8 +361,8 @@ public class Image extends Widget {
 	 * @param keepRatio true to keep aspect ratio
 	 * @return this image for chaining
 	 */
-	public Image keepRatio(final boolean keepRatio) {
-		setPropertyKeepRatio(keepRatio);
+	public Image keepAspectRatio(final boolean keepRatio) {
+		setKeepAspectRatio(keepRatio);
 		return this;
 	}
 
@@ -370,7 +372,7 @@ public class Image extends Widget {
 	 * @return this image for chaining
 	 */
 	public Image smooth(final boolean smooth) {
-		setPropertySmooth(smooth);
+		setSmooth(smooth);
 		return this;
 	}
 

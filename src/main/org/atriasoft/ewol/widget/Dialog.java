@@ -142,44 +142,44 @@ public class Dialog extends Popup {
 		// Override Popup defaults: Popup sets minSize=80% and expand=FALSE,
 		// but Dialog needs to fill the entire window for the overlay effect.
 		this.propertyMinSize = new Dimension2f(new Vector2f(100, 100), Distance.POURCENT);
-		setPropertyExpand(Vector2b.TRUE);
-		setPropertyFill(Vector2b.TRUE);
+		setExpand(Vector2b.TRUE);
+		setFill(Vector2b.TRUE);
 
 		// The overlay, the frame, its bars and the close button take their look
 		// from the theme, unless a skin is set (setSkin).
 
 		// Title label (its font from the theme's "Dialog.title" label style)
 		this.titleLabel = new Label(this.propertyTitle);
-		this.titleLabel.setPropertyStyle(TITLE_STYLE);
-		this.titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		this.titleLabel.setStyleName(TITLE_STYLE);
+		this.titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		this.titleLabel.setFill(Vector2b.TRUE_FALSE);
 
 		// Close button (X)
 		final Icon closeIcon = Icon.create("close");
 		this.closeIcon = closeIcon;
-		closeIcon.setPropertyIconSize(new Dimension2f(new Vector2f(16, 16), Distance.PIXEL));
-		closeIcon.setPropertyExpand(Vector2b.FALSE);
+		closeIcon.setIconSize(new Dimension2f(new Vector2f(16, 16), Distance.PIXEL));
+		closeIcon.setExpand(Vector2b.FALSE);
 		this.closeButton = new Button();
-		this.closeButton.setPropertyExpand(Vector2b.FALSE);
-		this.closeButton.setPropertyFill(Vector2b.FALSE);
-		this.closeButton.setPropertyStyle("Dialog.close");
+		this.closeButton.setExpand(Vector2b.FALSE);
+		this.closeButton.setFill(Vector2b.FALSE);
+		this.closeButton.setStyleName("Dialog.close");
 		// Escape closes too: Tab goes from the content to the footer, not to the title bar
-		this.closeButton.setPropertyTabStop(false);
+		this.closeButton.setTabStop(false);
 		this.closeButton.setSubWidget(closeIcon);
 		this.closeButton.signalClick.connectAuto(this, Dialog::onCloseClicked);
 
 		// Content area
 		this.contentBox = new Box();
-		this.contentBox.setPropertyStyle("Dialog.content");
-		this.contentBox.setPropertyExpand(Vector2b.TRUE);
-		this.contentBox.setPropertyFill(Vector2b.TRUE);
+		this.contentBox.setStyleName("Dialog.content");
+		this.contentBox.setExpand(Vector2b.TRUE);
+		this.contentBox.setFill(Vector2b.TRUE);
 
 		// Footer sizer: the buttons at the right end (those that do not expand), the "gap" of the
 		// theme's "Dialog.footer" style between them
 		this.footerSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
-		this.footerSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.footerSizer.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.footerSizer.setPropertyGravity(Gravity.RIGHT);
+		this.footerSizer.setExpand(Vector2b.TRUE_FALSE);
+		this.footerSizer.setFill(Vector2b.TRUE_FALSE);
+		this.footerSizer.setGravity(Gravity.RIGHT);
 
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
@@ -187,7 +187,7 @@ public class Dialog extends Popup {
 		// Set as the Popup's content
 		setSubWidget(this.dialogBox);
 
-		setPropertyCanFocus(true);
+		setFocusable(true);
 		if (defaultSkin != null) {
 			setSkin(defaultSkin);
 		}
@@ -202,25 +202,25 @@ public class Dialog extends Popup {
 		this.skin = skin;
 		// A skin keeps the look it was made for: a plain frame (no rounded surface, no shadow) and a
 		// plain title; without one, the frame and the title of the theme.
-		this.dialogBox.setPropertyStyle(skin == null ? FRAME_STYLE : SKINNED_FRAME_STYLE);
-		this.titleLabel.setPropertyStyle(skin == null ? TITLE_STYLE : null);
+		this.dialogBox.setStyleName(skin == null ? FRAME_STYLE : SKINNED_FRAME_STYLE);
+		this.titleLabel.setStyleName(skin == null ? TITLE_STYLE : null);
 		// ... and the measures it was drawn with; null gives them back to the theme
-		this.titleBar.setPropertyPadding(skin == null ? null : SKIN_BAR_PADDING);
-		this.titleBar.setPropertyBorderRadius(skin == null ? null : SKIN_HEADER_RADIUS);
-		this.contentBox.setPropertyPadding(skin == null ? null : SKIN_CONTENT_PADDING);
-		this.footerBox.setPropertyPadding(skin == null ? null : SKIN_BAR_PADDING);
-		this.footerBox.setPropertyBorderRadius(skin == null ? null : SKIN_FOOTER_RADIUS);
-		this.closeButton.setPropertyPadding(skin == null ? null : SKIN_CLOSE_PADDING);
-		this.footerSizer.setPropertyGravity(skin == null ? Gravity.RIGHT : Gravity.CENTER);
+		this.titleBar.setPadding(skin == null ? null : SKIN_BAR_PADDING);
+		this.titleBar.setCornerRadius(skin == null ? null : SKIN_HEADER_RADIUS);
+		this.contentBox.setPadding(skin == null ? null : SKIN_CONTENT_PADDING);
+		this.footerBox.setPadding(skin == null ? null : SKIN_BAR_PADDING);
+		this.footerBox.setCornerRadius(skin == null ? null : SKIN_FOOTER_RADIUS);
+		this.closeButton.setPadding(skin == null ? null : SKIN_CLOSE_PADDING);
+		this.footerSizer.setGravity(skin == null ? Gravity.RIGHT : Gravity.CENTER);
 		// null colours give each part back to the theme
-		setPropertyColor(skin == null ? null : skin.overlay());
-		this.closeIcon.setPropertyFillColor(skin == null ? null : skin.icon());
-		this.closeButton.setPropertyColor(skin == null ? null : skin.headerFooter());
-		this.contentBox.setPropertyColor(skin == null ? null : skin.content());
-		this.contentBox.setPropertyBorderColor(skin == null ? null : skin.border());
-		this.titleBar.setPropertyColor(skin == null ? null : skin.headerFooter());
-		this.footerBox.setPropertyColor(skin == null ? null : skin.headerFooter());
-		this.titleLabel.setPropertyTextColor(skin == null ? null : skin.title());
+		setBackground(skin == null ? null : skin.overlay());
+		this.closeIcon.setTint(skin == null ? null : skin.icon());
+		this.closeButton.setBackground(skin == null ? null : skin.headerFooter());
+		this.contentBox.setBackground(skin == null ? null : skin.content());
+		this.contentBox.setBorderColor(skin == null ? null : skin.border());
+		this.titleBar.setBackground(skin == null ? null : skin.headerFooter());
+		this.footerBox.setBackground(skin == null ? null : skin.headerFooter());
+		this.titleLabel.setTextColor(skin == null ? null : skin.title());
 		markToRedrawTree();
 	}
 
@@ -256,7 +256,7 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * A click on the veil, when {@link #closeOnOutside(boolean)} is set, is a cancel.
+	 * A click on the veil, when {@link #closeOnOutsideClick(boolean)} is set, is a cancel.
 	 */
 	@Override
 	protected void onOutsideClick() {
@@ -266,7 +266,7 @@ public class Dialog extends Popup {
 	@Override
 	public void calculateMinMaxSize() {
 		// The room between the footer's widgets comes from the theme (it may change with it), none with a skin
-		this.footerSizer.setPropertyGap(
+		this.footerSizer.setGap(
 				this.skin != null ? 0.0f : this.footerBox.getStyle().number("gap", StyleState.NORMAL, 0.0f));
 		super.calculateMinMaxSize();
 	}
@@ -299,7 +299,7 @@ public class Dialog extends Popup {
 		final float offset = style.number("shadow-offset", state, 0.0f);
 		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin).less(0, offset);
 		final Vector2f frameStop = frameStart.add(this.dialogBox.getSize());
-		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getPropertyBorderRadius().getPixel().getMax(),
+		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getCornerRadius().getPixel().getMax(),
 				blur, color);
 		this.vectorialDraw.flush();
 	}
@@ -340,18 +340,18 @@ public class Dialog extends Popup {
 	private Box buildTitleBar() {
 		final Box bar = new Box();
 		this.titleBar = bar;
-		bar.setPropertyStyle("Dialog.header");
-		bar.setPropertyExpand(Vector2b.TRUE_FALSE);
-		bar.setPropertyFill(Vector2b.TRUE_FALSE);
+		bar.setStyleName("Dialog.header");
+		bar.setExpand(Vector2b.TRUE_FALSE);
+		bar.setFill(Vector2b.TRUE_FALSE);
 
 		final LinearLayout titleSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
-		titleSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleSizer.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleSizer.setExpand(Vector2b.TRUE_FALSE);
+		titleSizer.setFill(Vector2b.TRUE_FALSE);
 		titleSizer.subWidgetAdd(this.titleLabel);
 
 		// Expanding spacer pushes close icon to the right
 		final Spacer expandSpacer = new Spacer();
-		expandSpacer.setPropertyExpand(Vector2b.TRUE_FALSE);
+		expandSpacer.setExpand(Vector2b.TRUE_FALSE);
 		titleSizer.subWidgetAdd(expandSpacer);
 
 		titleSizer.subWidgetAdd(this.closeButton);
@@ -363,25 +363,25 @@ public class Dialog extends Popup {
 	private Box buildFooterBox() {
 		final Box footer = new Box();
 		this.footerBox = footer;
-		footer.setPropertyStyle("Dialog.footer");
-		footer.setPropertyExpand(Vector2b.TRUE_FALSE);
-		footer.setPropertyFill(Vector2b.TRUE_FALSE);
+		footer.setStyleName("Dialog.footer");
+		footer.setExpand(Vector2b.TRUE_FALSE);
+		footer.setFill(Vector2b.TRUE_FALSE);
 		footer.setSubWidget(this.footerSizer);
 		return footer;
 	}
 
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
-		dialog.setPropertyStyle(FRAME_STYLE);
-		dialog.setPropertyMinSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
-		dialog.setPropertyMaxSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
-		dialog.setPropertyExpand(Vector2b.FALSE);
-		dialog.setPropertyFill(Vector2b.FALSE);
+		dialog.setStyleName(FRAME_STYLE);
+		dialog.setMinSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
+		dialog.setMaxSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
+		dialog.setExpand(Vector2b.FALSE);
+		dialog.setFill(Vector2b.FALSE);
 
 		final LinearLayout mainSizer = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
-		mainSizer.setPropertyExpand(Vector2b.TRUE);
-		mainSizer.setPropertyFill(Vector2b.TRUE);
-		mainSizer.setPropertyLockExpand(Vector2b.TRUE);
+		mainSizer.setExpand(Vector2b.TRUE);
+		mainSizer.setFill(Vector2b.TRUE);
+		mainSizer.setLockExpand(Vector2b.TRUE);
 		dialog.setSubWidget(mainSizer);
 
 		mainSizer.subWidgetAdd(buildTitleBar());
@@ -437,7 +437,7 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * Set what Escape (and a click outside, with {@link #closeOnOutside(boolean)}) does.
+	 * Set what Escape (and a click outside, with {@link #closeOnOutsideClick(boolean)}) does.
 	 * @param action the action, replacing the closing; null to close again
 	 */
 	public void setCancelAction(final Runnable action) {
@@ -466,14 +466,14 @@ public class Dialog extends Popup {
 			return;
 		}
 		this.defaultButton = button;
-		if (previous != null && ButtonVariant.PRIMARY.styleName().equals(previous.getPropertyStyle())) {
-			previous.setPropertyVariant(null);
+		if (previous != null && ButtonVariant.PRIMARY.styleName().equals(previous.getStyleName())) {
+			previous.setVariant(null);
 		}
 		if (button == null) {
 			return;
 		}
-		if (!ButtonVariant.DANGER.styleName().equals(button.getPropertyStyle())) {
-			button.setPropertyVariant(ButtonVariant.PRIMARY);
+		if (!ButtonVariant.DANGER.styleName().equals(button.getStyleName())) {
+			button.setVariant(ButtonVariant.PRIMARY);
 		}
 		moveDefaultButtonLast();
 	}
@@ -501,7 +501,7 @@ public class Dialog extends Popup {
 	 */
 	public boolean activateDefaultButton() {
 		final Button button = this.defaultButton;
-		if (isDestroyed() || button == null || button.isDisabled() || button.getPropertyHide()) {
+		if (isDestroyed() || button == null || button.isDisabled() || !button.isVisible()) {
 			return false;
 		}
 		button.signalClick.emit();
@@ -642,16 +642,16 @@ public class Dialog extends Popup {
 	// Property accessors
 	// ========================================================================
 
-	public String getPropertyTitle() {
+	public String getTitle() {
 		return this.propertyTitle;
 	}
 
-	public void setPropertyTitle(final String title) {
+	public void setTitle(final String title) {
 		if (this.propertyTitle.equals(title)) {
 			return;
 		}
 		this.propertyTitle = title;
-		this.titleLabel.setPropertyValue(this.propertyTitle);
+		this.titleLabel.setText(this.propertyTitle);
 	}
 
 	/**
@@ -663,9 +663,9 @@ public class Dialog extends Popup {
 	 */
 	public void setDialogSize(final float minWidth, final float minHeight,
 	                           final float maxWidth, final float maxHeight) {
-		this.dialogBox.setPropertyMinSize(
+		this.dialogBox.setMinSize(
 				new Dimension2f(new Vector2f(minWidth, minHeight), Distance.PIXEL));
-		this.dialogBox.setPropertyMaxSize(
+		this.dialogBox.setMaxSize(
 				new Dimension2f(new Vector2f(maxWidth, maxHeight), Distance.PIXEL));
 	}
 
@@ -675,9 +675,9 @@ public class Dialog extends Popup {
 	 * @param heightPercent height as percentage (0-100)
 	 */
 	public void setDialogSizePercent(final float widthPercent, final float heightPercent) {
-		this.dialogBox.setPropertyMinSize(
+		this.dialogBox.setMinSize(
 				new Dimension2f(new Vector2f(widthPercent, heightPercent), Distance.POURCENT));
-		this.dialogBox.setPropertyMaxSize(
+		this.dialogBox.setMaxSize(
 				new Dimension2f(new Vector2f(widthPercent, heightPercent), Distance.POURCENT));
 	}
 
@@ -692,7 +692,7 @@ public class Dialog extends Popup {
 	 */
 	protected static Spacer createHorizontalSpacer(final float width) {
 		final Spacer spacer = new Spacer();
-		spacer.setPropertyMinSize(new Dimension2f(new Vector2f(width, 0), Distance.PIXEL));
+		spacer.setMinSize(new Dimension2f(new Vector2f(width, 0), Distance.PIXEL));
 		return spacer;
 	}
 
@@ -703,7 +703,7 @@ public class Dialog extends Popup {
 	 */
 	protected static Spacer createVerticalSpacer(final float height) {
 		final Spacer spacer = new Spacer();
-		spacer.setPropertyMinSize(new Dimension2f(new Vector2f(0, height), Distance.PIXEL));
+		spacer.setMinSize(new Dimension2f(new Vector2f(0, height), Distance.PIXEL));
 		return spacer;
 	}
 
@@ -725,7 +725,7 @@ public class Dialog extends Popup {
 	 * @return this dialog for chaining
 	 */
 	public Dialog title(final String title) {
-		setPropertyTitle(title);
+		setTitle(title);
 		return this;
 	}
 

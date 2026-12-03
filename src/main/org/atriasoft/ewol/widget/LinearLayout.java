@@ -75,8 +75,8 @@ public class LinearLayout extends MultiContainer {
 			final Vector2f tmpSize = it.getCalculateMinSize();
 			LOGGER.trace("[{}] NewMinSize={}", getId(), tmpSize);
 			LOGGER.trace("[{}] {{}}     Get minSize={}", getId(), getClass().getCanonicalName(), tmpSize);
-			final float gap = first || it.getPropertyHide() ? 0.0f : this.propertyGap;
-			if (!it.getPropertyHide()) {
+			final float gap = first || !it.isVisible() ? 0.0f : this.propertyGap;
+			if (it.isVisible()) {
 				first = false;
 			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
@@ -97,13 +97,13 @@ public class LinearLayout extends MultiContainer {
 	
 	@JsonProperty("border")
 	@JacksonXmlProperty(isAttribute = true, localName = "border")
-	public Dimension2f getPropertyBorderSize() {
+	public Dimension2f getBorderSize() {
 		return this.propertyBorderSize;
 	}
 	
 	@JsonProperty("mode")
 	@JacksonXmlProperty(isAttribute = true, localName = "mode")
-	public DisplayMode getPropertyMode() {
+	public DisplayMode getMode() {
 		return this.propertyMode;
 	}
 	
@@ -131,8 +131,8 @@ public class LinearLayout extends MultiContainer {
 				continue;
 			}
 			final Vector2f tmpSize = it.getCalculateMinSize();
-			final float gap = first || it.getPropertyHide() ? 0.0f : this.propertyGap;
-			if (!it.getPropertyHide()) {
+			final float gap = first || !it.isVisible() ? 0.0f : this.propertyGap;
+			if (it.isVisible()) {
 				first = false;
 			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
@@ -261,8 +261,8 @@ public class LinearLayout extends MultiContainer {
 				continue;
 			}
 			final Vector2f size = it.getSize();
-			final float gap = firstUnder || it.getPropertyHide() ? 0.0f : this.propertyGap;
-			if (!it.getPropertyHide()) {
+			final float gap = firstUnder || !it.isVisible() ? 0.0f : this.propertyGap;
+			if (it.isVisible()) {
 				firstUnder = false;
 			}
 			if (this.propertyMode == DisplayMode.VERTICAL) {
@@ -285,14 +285,14 @@ public class LinearLayout extends MultiContainer {
 			if (it == null) {
 				continue;
 			}
-			if (!firstPlaced && !it.getPropertyHide()) {
+			if (!firstPlaced && it.isVisible()) {
 				if (this.propertyMode == DisplayMode.VERTICAL) {
 					tmpOrigin = tmpOrigin.withY(tmpOrigin.y() + this.propertyGap);
 				} else {
 					tmpOrigin = tmpOrigin.withX(tmpOrigin.x() + this.propertyGap);
 				}
 			}
-			if (!it.getPropertyHide()) {
+			if (it.isVisible()) {
 				firstPlaced = false;
 			}
 			Vector2f origin;
@@ -323,7 +323,7 @@ public class LinearLayout extends MultiContainer {
 	
 	@JsonProperty("gap")
 	@JacksonXmlProperty(isAttribute = true, localName = "gap")
-	public float getPropertyGap() {
+	public float getGap() {
 		return this.propertyGap;
 	}
 
@@ -333,7 +333,7 @@ public class LinearLayout extends MultiContainer {
 	 * a gap of 7.5 is 8 (a fractional gap would alternate between 7 and 8 px from one child to the next).
 	 * @param propertyGap the gap in pixels, negative values count as 0
 	 */
-	public void setPropertyGap(final float propertyGap) {
+	public void setGap(final float propertyGap) {
 		final float gap = Math.round(Math.max(0.0f, propertyGap));
 		if (this.propertyGap == gap) {
 			return;
@@ -343,14 +343,14 @@ public class LinearLayout extends MultiContainer {
 		requestUpdateSize();
 	}
 
-	public void setPropertyBorderSize(final Dimension2f propertyBorderSize) {
+	public void setBorderSize(final Dimension2f propertyBorderSize) {
 		if (this.propertyBorderSize.equals(propertyBorderSize)) {
 			return;
 		}
 		this.propertyBorderSize = propertyBorderSize;
 	}
 	
-	public void setPropertyMode(final DisplayMode propertyMode) {
+	public void setMode(final DisplayMode propertyMode) {
 		if (this.propertyMode.equals(propertyMode)) {
 			return;
 		}
@@ -363,11 +363,11 @@ public class LinearLayout extends MultiContainer {
 	
 	/**
 	 * Fluent method to set the space between two consecutive children.
-	 * @param gap the gap in pixels, rounded to whole pixels (see {@link #setPropertyGap(float)})
+	 * @param gap the gap in pixels, rounded to whole pixels (see {@link #setGap(float)})
 	 * @return this sizer for chaining
 	 */
 	public LinearLayout gap(final float gap) {
-		setPropertyGap(gap);
+		setGap(gap);
 		return this;
 	}
 
@@ -377,7 +377,7 @@ public class LinearLayout extends MultiContainer {
 	 * @return this sizer for chaining
 	 */
 	public LinearLayout padding(final float padding) {
-		setPropertyBorderSize(new Dimension2f(new Vector2f(padding, padding), Distance.PIXEL));
+		setBorderSize(new Dimension2f(new Vector2f(padding, padding), Distance.PIXEL));
 		return this;
 	}
 
@@ -387,7 +387,7 @@ public class LinearLayout extends MultiContainer {
 	 * @return this sizer for chaining
 	 */
 	public LinearLayout border(final Dimension2f border) {
-		setPropertyBorderSize(border);
+		setBorderSize(border);
 		return this;
 	}
 	

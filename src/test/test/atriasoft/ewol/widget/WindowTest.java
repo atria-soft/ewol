@@ -24,7 +24,7 @@ class WindowTest {
 	void aWindowIsBuiltWithoutASubclass() {
 		final Label content = Label.create("content");
 		final Window windows = new Window().title("My App").content(content);
-		assertEquals("My App", windows.getPropertyTitle());
+		assertEquals("My App", windows.getTitle());
 		assertEquals(List.<Widget>of(content), windows.getChildWidgets());
 	}
 }

@@ -114,10 +114,6 @@ public class Grid extends Widget {
 		return 0;
 	}
 
-	public Vector2f getPropertyBorderSize() {
-		return this.propertyBorderSize;
-	}
-
 	/**
 	 * get the size view of the lines.
 	 * @return The size of the lines.
@@ -214,14 +210,6 @@ public class Grid extends Widget {
 	}
 
 	/**
-	 * set the current border size of the current element:
-	 * @param newBorderSize The border size to set (0 if not used)
-	 */
-	public void setBorderSize(final Vector2f newBorderSize) {
-		this.propertyBorderSize = newBorderSize;
-	}
-
-	/**
 	 * set the number of colomn
 	 * @param colNumber Nuber of colomn
 	 */
@@ -278,7 +266,7 @@ public class Grid extends Widget {
 		markToRedraw();
 	}
 
-	public void setPropertyBorderSize(final Vector2f propertyBorderSize) {
+	public void setBorderSize(final Vector2f propertyBorderSize) {
 		this.propertyBorderSize = propertyBorderSize;
 		if (this.propertyBorderSize.x() < 0) {
 			LOGGER.error("Try to set a border size <0 on x: {}  == > restore to 0", this.propertyBorderSize.x());
@@ -505,7 +493,7 @@ public class Grid extends Widget {
 	 * @return this gird for chaining
 	 */
 	public Grid border(final Vector2f border) {
-		setPropertyBorderSize(border);
+		setBorderSize(border);
 		return this;
 	}
 

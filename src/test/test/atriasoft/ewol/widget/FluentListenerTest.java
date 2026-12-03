@@ -161,7 +161,7 @@ class FluentListenerTest {
 
 	private static WeakReference<Button> buttonListeningToItself() {
 		final Button button = Button.create("b");
-		button.onClick(() -> button.setPropertyStyle("Button.flat"));
+		button.onClick(() -> button.setStyleName("Button.flat"));
 		return new WeakReference<>(button);
 	}
 

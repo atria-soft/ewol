@@ -30,7 +30,7 @@ public class Popup extends Box {
 
 	@JsonProperty("out-click-remove")
 	@JacksonXmlProperty(isAttribute = true, localName = "out-click-remove")
-	public boolean isPropertyCloseOutEvent() {
+	public boolean isCloseOnOutsideClick() {
 		return this.propertyCloseOutEvent;
 	}
 
@@ -47,7 +47,7 @@ public class Popup extends Box {
 	}
 
 	/**
-	 * Called when the pop-up closes on a click outside of its frame ({@link #closeOnOutside(boolean)}).
+	 * Called when the pop-up closes on a click outside of its frame ({@link #closeOnOutsideClick(boolean)}).
 	 * Default: the pop-up is destroyed.
 	 */
 	protected void onOutsideClick() {
@@ -85,7 +85,7 @@ public class Popup extends Box {
 		return true;
 	}
 
-	public void setPropertyCloseOutEvent(final boolean propertyCloseOutEvent) {
+	public void setCloseOnOutsideClick(final boolean propertyCloseOutEvent) {
 		if (this.propertyCloseOutEvent == propertyCloseOutEvent) {
 			return;
 		}
@@ -109,8 +109,8 @@ public class Popup extends Box {
 	 * @param closeOnOutside true to close when clicking outside
 	 * @return this popup for chaining
 	 */
-	public Popup closeOnOutside(final boolean closeOnOutside) {
-		setPropertyCloseOutEvent(closeOnOutside);
+	public Popup closeOnOutsideClick(final boolean closeOnOutside) {
+		setCloseOnOutsideClick(closeOnOutside);
 		return this;
 	}
 

@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The value is a <b>scaled long</b>: with {@code mantis(2)} the stored value {@code 150} is the number
  * 1.50, shown "1.50" and typed with its decimal point. {@code min}, {@code max} and {@code increment} are
- * scaled the same way. {@link #getPropertyValue()} gives the scaled long, {@link #getValueAsDouble()} the
+ * scaled the same way. {@link #getValue()} gives the scaled long, {@link #getValueAsDouble()} the
  * number.</p>
  *
  * <p>What the user types is applied at once when it is a number inside the range, but the range is only
@@ -48,7 +48,7 @@ import org.slf4j.LoggerFactory;
  * in the {@link StyleState#INVALID} state of the entry until then.</p>
  *
  * Signals emitted (by a change of the user, or of the range that moves the value; not by
- * {@link #setPropertyValue(long)}):
+ * {@link #setValue(long)}):
  * - signalValue: when the value changes (emits Long value, scaled)
  * - signalValueDouble: when the value changes (emits Double value with mantis applied)
  *
@@ -238,7 +238,7 @@ public class NumberField extends LinearLayout {
 	 * Default constructor.
 	 */
 	public NumberField() {
-		setPropertyGravity(Gravity.CENTER);
+		setGravity(Gravity.CENTER);
 		connectGui();
 	}
 
@@ -281,7 +281,7 @@ public class NumberField extends LinearLayout {
 		}
 		this.writingText = true;
 		try {
-			this.numberEntry.setPropertyValue(format(this.propertyValue, this.propertyMantis));
+			this.numberEntry.setText(format(this.propertyValue, this.propertyMantis));
 		} finally {
 			this.writingText = false;
 		}
@@ -313,7 +313,7 @@ public class NumberField extends LinearLayout {
 	}
 
 	private void setStepEnabled(final Button button, final boolean enabled) {
-		if (button == null || button.getPropertyDisabled() == !enabled) {
+		if (button == null || button.isSelfDisabled() == !enabled) {
 			return;
 		}
 		if (!enabled) {
@@ -328,7 +328,7 @@ public class NumberField extends LinearLayout {
 			// a disabled button gets no release
 			button.cancelPress();
 		}
-		button.setPropertyDisabled(!enabled);
+		button.setDisabled(!enabled);
 	}
 
 	/**
@@ -366,41 +366,41 @@ public class NumberField extends LinearLayout {
 
 	@JsonProperty("increment")
 	@JacksonXmlProperty(isAttribute = true, localName = "increment")
-	public long getPropertyIncrement() {
+	public long getIncrement() {
 		return this.propertyIncrement;
 	}
 
 	@JsonProperty("mantis")
 	@JacksonXmlProperty(isAttribute = true, localName = "mantis")
-	public int getPropertyMantis() {
+	public int getDecimals() {
 		return this.propertyMantis;
 	}
 
 	@JsonProperty("max")
 	@JacksonXmlProperty(isAttribute = true, localName = "max")
-	public long getPropertyMax() {
+	public long getMax() {
 		return this.propertyMax;
 	}
 
 	@JsonProperty("min")
 	@JacksonXmlProperty(isAttribute = true, localName = "min")
-	public long getPropertyMin() {
+	public long getMin() {
 		return this.propertyMin;
 	}
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public long getPropertyValue() {
+	public long getValue() {
 		return this.propertyValue;
 	}
 
 	@JsonProperty("spin-mode")
 	@JacksonXmlProperty(isAttribute = true, localName = "spin-mode")
-	public SpinPosition getPropertySpinMode() {
+	public SpinPosition getSpinMode() {
 		return this.propertySpinMode;
 	}
 
-	public void setPropertySpinMode(final SpinPosition propertySpinMode) {
+	public void setSpinMode(final SpinPosition propertySpinMode) {
 		if (this.propertySpinMode == propertySpinMode) {
 			return;
 		}
@@ -425,7 +425,7 @@ public class NumberField extends LinearLayout {
 	 * @return the text of the entry
 	 */
 	public String getText() {
-		return this.numberEntry == null ? "" : this.numberEntry.getPropertyValue();
+		return this.numberEntry == null ? "" : this.numberEntry.getText();
 	}
 
 	// ========================================================================
@@ -764,7 +764,7 @@ public class NumberField extends LinearLayout {
 		updateButtons();
 	}
 
-	public void setPropertyIncrement(final long propertyIncrement) {
+	public void setIncrement(final long propertyIncrement) {
 		if (this.propertyIncrement == propertyIncrement) {
 			return;
 		}
@@ -772,7 +772,7 @@ public class NumberField extends LinearLayout {
 		onChangePropertyIncrement();
 	}
 
-	public void setPropertyMantis(final int propertyMantis) {
+	public void setDecimals(final int propertyMantis) {
 		if (this.propertyMantis == propertyMantis) {
 			return;
 		}
@@ -780,7 +780,7 @@ public class NumberField extends LinearLayout {
 		onChangePropertyMantis();
 	}
 
-	public void setPropertyMax(final long propertyMax) {
+	public void setMax(final long propertyMax) {
 		if (this.propertyMax == propertyMax) {
 			return;
 		}
@@ -788,7 +788,7 @@ public class NumberField extends LinearLayout {
 		onChangePropertyMax();
 	}
 
-	public void setPropertyMin(final long propertyMin) {
+	public void setMin(final long propertyMin) {
 		if (this.propertyMin == propertyMin) {
 			return;
 		}
@@ -796,7 +796,7 @@ public class NumberField extends LinearLayout {
 		onChangePropertyMin();
 	}
 
-	public void setPropertyValue(final long propertyValue) {
+	public void setValue(final long propertyValue) {
 		if (this.propertyValue == propertyValue && !this.draft) {
 			return;
 		}
@@ -816,11 +816,11 @@ public class NumberField extends LinearLayout {
 	 */
 	private static Icon stepIcon(final String name) {
 		final Icon icon = Icon.create(name);
-		icon.setPropertyIconSize(new Dimension2f(new Vector2f(STEP_ICON_SIZE, STEP_ICON_SIZE), Distance.PIXEL));
+		icon.setIconSize(new Dimension2f(new Vector2f(STEP_ICON_SIZE, STEP_ICON_SIZE), Distance.PIXEL));
 		// it takes the whole button (centered in it): the frame of the button then fills the height of the
 		// entry next to it, not the height of the glyph
-		icon.setPropertyExpand(Vector2b.TRUE);
-		icon.setPropertyFill(Vector2b.TRUE);
+		icon.setExpand(Vector2b.TRUE);
+		icon.setFill(Vector2b.TRUE);
 		return icon;
 	}
 
@@ -831,29 +831,29 @@ public class NumberField extends LinearLayout {
 		if (this.widgetEntry == null) {
 			this.numberEntry = new NumberEntry(this);
 			this.widgetEntry = this.numberEntry;
-			this.widgetEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
-			this.widgetEntry.setPropertyFill(Vector2b.TRUE);
-			this.widgetEntry.setPropertyStyle("NumberField.entry");
+			this.widgetEntry.setExpand(Vector2b.TRUE_FALSE);
+			this.widgetEntry.setFill(Vector2b.TRUE);
+			this.widgetEntry.setStyleName("NumberField.entry");
 		}
 		if (this.widgetButtonDown == null) {
 			this.widgetButtonDown = new Button();
-			this.widgetButtonDown.setPropertyStyle("NumberField.down");
-			this.widgetButtonDown.setPropertyExpand(Vector2b.FALSE);
-			this.widgetButtonDown.setPropertyFill(Vector2b.TRUE);
+			this.widgetButtonDown.setStyleName("NumberField.down");
+			this.widgetButtonDown.setExpand(Vector2b.FALSE);
+			this.widgetButtonDown.setFill(Vector2b.TRUE);
 			// as high as the entry (without making the whole input expand)
-			this.widgetButtonDown.setPropertyExpandIfFree(STEP_EXPAND);
+			this.widgetButtonDown.setExpandIfFree(STEP_EXPAND);
 			this.widgetButtonDown.setSubWidget(stepIcon("minus"));
 			// the arrows of the entry step it: Tab goes from one input to the next, not to its buttons
-			this.widgetButtonDown.setPropertyTabStop(false);
+			this.widgetButtonDown.setTabStop(false);
 		}
 		if (this.widgetButtonUp == null) {
 			this.widgetButtonUp = new Button();
-			this.widgetButtonUp.setPropertyStyle("NumberField.up");
-			this.widgetButtonUp.setPropertyExpand(Vector2b.FALSE);
-			this.widgetButtonUp.setPropertyFill(Vector2b.TRUE);
-			this.widgetButtonUp.setPropertyExpandIfFree(STEP_EXPAND);
+			this.widgetButtonUp.setStyleName("NumberField.up");
+			this.widgetButtonUp.setExpand(Vector2b.FALSE);
+			this.widgetButtonUp.setFill(Vector2b.TRUE);
+			this.widgetButtonUp.setExpandIfFree(STEP_EXPAND);
 			this.widgetButtonUp.setSubWidget(stepIcon("plus"));
-			this.widgetButtonUp.setPropertyTabStop(false);
+			this.widgetButtonUp.setTabStop(false);
 		}
 		switch (this.propertySpinMode) {
 			case NONE_NONE:
@@ -929,7 +929,7 @@ public class NumberField extends LinearLayout {
 			if (!(part instanceof final Box box)) {
 				continue;
 			}
-			final Insets margin = box.getPropertyMargin().getPixel();
+			final Insets margin = box.getMargin().getPixel();
 			final Vector2f partStart = box.getOrigin().less(this.origin).add(margin.left(), margin.bottom());
 			final Vector2f partStop = box.getOrigin().less(this.origin).add(box.getSize()).less(margin.right(),
 					margin.top());
@@ -1001,7 +1001,7 @@ public class NumberField extends LinearLayout {
 	 * @return this spin for chaining
 	 */
 	public NumberField value(final long value) {
-		setPropertyValue(value);
+		setValue(value);
 		return this;
 	}
 
@@ -1011,7 +1011,7 @@ public class NumberField extends LinearLayout {
 	 * @return this spin for chaining
 	 */
 	public NumberField min(final long min) {
-		setPropertyMin(min);
+		setMin(min);
 		return this;
 	}
 
@@ -1021,7 +1021,7 @@ public class NumberField extends LinearLayout {
 	 * @return this spin for chaining
 	 */
 	public NumberField max(final long max) {
-		setPropertyMax(max);
+		setMax(max);
 		return this;
 	}
 
@@ -1032,8 +1032,8 @@ public class NumberField extends LinearLayout {
 	 * @return this spin for chaining
 	 */
 	public NumberField range(final long min, final long max) {
-		setPropertyMin(min);
-		setPropertyMax(max);
+		setMin(min);
+		setMax(max);
 		return this;
 	}
 
@@ -1043,7 +1043,7 @@ public class NumberField extends LinearLayout {
 	 * @return this spin for chaining
 	 */
 	public NumberField increment(final long increment) {
-		setPropertyIncrement(increment);
+		setIncrement(increment);
 		return this;
 	}
 
@@ -1052,8 +1052,8 @@ public class NumberField extends LinearLayout {
 	 * @param mantis number of decimal places
 	 * @return this spin for chaining
 	 */
-	public NumberField mantis(final int mantis) {
-		setPropertyMantis(mantis);
+	public NumberField decimals(final int mantis) {
+		setDecimals(mantis);
 		return this;
 	}
 

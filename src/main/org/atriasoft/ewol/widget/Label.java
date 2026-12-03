@@ -53,8 +53,8 @@ public class Label extends Widget {
 	
 	public Label(final String label) {
 		setMouseLimit(1);
-		setPropertyCanFocus(false);
-		setPropertyValue(label);
+		setFocusable(false);
+		setText(label);
 	}
 	
 	@Override
@@ -101,7 +101,7 @@ public class Label extends Widget {
 	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies).
 	 * @return the size, 0 for the one of the theme or the system
 	 */
-	public int getPropertyFontSize() {
+	public int getFontSize() {
 		return this.propertyFontSize;
 	}
 
@@ -131,11 +131,11 @@ public class Label extends Widget {
 		return this.value;
 	}
 	
-	public String getPropertyValue() {
+	public String getText() {
 		return this.propertyValue;
 	}
 	
-	public boolean isPropertyAutoTranslate() {
+	public boolean isAutoTranslate() {
 		return this.propertyAutoTranslate;
 	}
 	
@@ -225,7 +225,7 @@ public class Label extends Widget {
 	
 	@JsonProperty("auto-translate")
 	@JacksonXmlProperty(isAttribute = true, localName = "auto-translate")
-	public void setPropertyAutoTranslate(final boolean propertyAutoTranslate) {
+	public void setAutoTranslate(final boolean propertyAutoTranslate) {
 		if (this.propertyAutoTranslate == propertyAutoTranslate) {
 			return;
 		}
@@ -251,7 +251,7 @@ public class Label extends Widget {
 	 */
 	@JsonProperty("text-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "text-color")
-	public Color getPropertyTextColor() {
+	public Color getTextColor() {
 		return getInheritedTextColor();
 	}
 
@@ -259,7 +259,7 @@ public class Label extends Widget {
 	 * Set the colour of the text (markup colours still win), overriding the theme one.
 	 * @param textColor the colour, null to follow the theme
 	 */
-	public void setPropertyTextColor(final Color textColor) {
+	public void setTextColor(final Color textColor) {
 		final Color next = textColor == null ? Unset.COLOR : textColor;
 		if (this.propertyTextColor == next) {
 			return;
@@ -274,13 +274,13 @@ public class Label extends Widget {
 	 * @return this label for chaining
 	 */
 	public Label textColor(final Color textColor) {
-		setPropertyTextColor(textColor);
+		setTextColor(textColor);
 		return this;
 	}
 
 	@JsonProperty("font-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "font-size")
-	public void setPropertyFontSize(final int propertyFontSize) {
+	public void setFontSize(final int propertyFontSize) {
 		if (this.propertyFontSize == propertyFontSize) {
 			return;
 		}
@@ -291,7 +291,7 @@ public class Label extends Widget {
 	
 	@JsonProperty("value")
 	@JacksonXmlText
-	public void setPropertyValue(final String propertyValue) {
+	public void setText(final String propertyValue) {
 		if (this.propertyValue.equals(propertyValue)) {
 			return;
 		}
@@ -357,7 +357,7 @@ public class Label extends Widget {
 
 	private static Label styled(final String text, final String styleName) {
 		final Label label = new Label(text);
-		label.setPropertyStyle(styleName);
+		label.setStyleName(styleName);
 		return label;
 	}
 
@@ -367,7 +367,7 @@ public class Label extends Widget {
 	 * @return this label for chaining
 	 */
 	public Label text(final String text) {
-		setPropertyValue(text);
+		setText(text);
 		return this;
 	}
 
@@ -377,7 +377,7 @@ public class Label extends Widget {
 	 * @return this label for chaining
 	 */
 	public Label fontSize(final int size) {
-		setPropertyFontSize(size);
+		setFontSize(size);
 		return this;
 	}
 
@@ -387,7 +387,7 @@ public class Label extends Widget {
 	 * @return this label for chaining
 	 */
 	public Label autoTranslate(final boolean autoTranslate) {
-		setPropertyAutoTranslate(autoTranslate);
+		setAutoTranslate(autoTranslate);
 		return this;
 	}
 

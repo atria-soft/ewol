@@ -73,7 +73,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("border-width")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-width")
-	public DimensionInsets getPropertyBorderWidth() {
+	public DimensionInsets getBorderWidth() {
 		return resolveInsets(this.propertyBorderWidth, "border-width");
 	}
 
@@ -81,7 +81,7 @@ public class Box extends SingleContainer {
 	 * Set the border width; it wins over the theme.
 	 * @param propertyBorder the width, null to take the theme's again
 	 */
-	public void setPropertyBorderWidth(final DimensionInsets propertyBorder) {
+	public void setBorderWidth(final DimensionInsets propertyBorder) {
 		final DimensionInsets next = propertyBorder == null ? Unset.INSETS : propertyBorder;
 		if (sameSetting(this.propertyBorderWidth, next)) {
 			return;
@@ -99,7 +99,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("border-radius")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-radius")
-	public DimensionBorderRadius getPropertyBorderRadius() {
+	public DimensionBorderRadius getCornerRadius() {
 		if (Unset.isSet(this.propertyBorderRadius)) {
 			return this.propertyBorderRadius;
 		}
@@ -110,7 +110,7 @@ public class Box extends SingleContainer {
 	 * Set the corner radius; it wins over the theme.
 	 * @param propertyBorderRadius the radius, null to take the theme's again
 	 */
-	public void setPropertyBorderRadius(final DimensionBorderRadius propertyBorderRadius) {
+	public void setCornerRadius(final DimensionBorderRadius propertyBorderRadius) {
 		final DimensionBorderRadius next = propertyBorderRadius == null ? Unset.RADIUS : propertyBorderRadius;
 		if (sameSetting(this.propertyBorderRadius, next)) {
 			return;
@@ -127,7 +127,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("border-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-color")
-	public Color getPropertyBorderColor() {
+	public Color getBorderColor() {
 		return resolveColor(this.propertyBorderColor, "border-color");
 	}
 
@@ -136,7 +136,7 @@ public class Box extends SingleContainer {
 	 * then draws no focus outline of the theme: it owns its frame).
 	 * @param propertyBorderColor the color, null to take the theme's again
 	 */
-	public void setPropertyBorderColor(final Color propertyBorderColor) {
+	public void setBorderColor(final Color propertyBorderColor) {
 		final Color next = propertyBorderColor == null ? Unset.COLOR : propertyBorderColor;
 		if (sameSetting(this.propertyBorderColor, next)) {
 			return;
@@ -153,7 +153,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("color")
 	@JacksonXmlProperty(isAttribute = true, localName = "color")
-	public Color getPropertyColor() {
+	public Color getBackground() {
 		return resolveColor(this.propertyColor, "background");
 	}
 
@@ -163,7 +163,7 @@ public class Box extends SingleContainer {
 	 * it, else take white or near-black (see {@link Widget#getInheritedTextColor()}).
 	 * @param propertyColor the color, null to take the theme's again
 	 */
-	public void setPropertyColor(final Color propertyColor) {
+	public void setBackground(final Color propertyColor) {
 		final Color next = propertyColor == null ? Unset.COLOR : propertyColor;
 		if (sameSetting(this.propertyColor, next)) {
 			return;
@@ -191,7 +191,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("margin")
 	@JacksonXmlProperty(isAttribute = true, localName = "margin")
-	public DimensionInsets getPropertyMargin() {
+	public DimensionInsets getMargin() {
 		return resolveInsets(this.propertyMargin, "margin");
 	}
 
@@ -199,7 +199,7 @@ public class Box extends SingleContainer {
 	 * Set the margin; it wins over the theme.
 	 * @param propertyMargin the margin, null to take the theme's again
 	 */
-	public void setPropertyMargin(final DimensionInsets propertyMargin) {
+	public void setMargin(final DimensionInsets propertyMargin) {
 		final DimensionInsets next = propertyMargin == null ? Unset.INSETS : propertyMargin;
 		if (sameSetting(this.propertyMargin, next)) {
 			return;
@@ -217,7 +217,7 @@ public class Box extends SingleContainer {
 	 */
 	@JsonProperty("padding")
 	@JacksonXmlProperty(isAttribute = true, localName = "padding")
-	public DimensionInsets getPropertyPadding() {
+	public DimensionInsets getPadding() {
 		return resolveInsets(this.propertyPadding, "padding");
 	}
 
@@ -225,7 +225,7 @@ public class Box extends SingleContainer {
 	 * Set the padding; it wins over the theme.
 	 * @param propertyPadding the padding, null to take the theme's again
 	 */
-	public void setPropertyPadding(final DimensionInsets propertyPadding) {
+	public void setPadding(final DimensionInsets propertyPadding) {
 		final DimensionInsets next = propertyPadding == null ? Unset.INSETS : propertyPadding;
 		if (sameSetting(this.propertyPadding, next)) {
 			return;
@@ -273,9 +273,9 @@ public class Box extends SingleContainer {
 	protected void calculateMinMaxSizeChild(Vector2f childMinSize) {
 		super.calculateMinMaxSize();
 		childMinSize = this.minSize.max(childMinSize);
-		final Insets borderSize = getPropertyBorderWidth().getPixel();
-		final Insets padding = getPropertyPadding().getPixel();
-		final Insets margin = getPropertyMargin().getPixel();
+		final Insets borderSize = getBorderWidth().getPixel();
+		final Insets padding = getPadding().getPixel();
+		final Insets margin = getMargin().getPixel();
 		
 		final Vector2f calculatedBoxMinSize = childMinSize.add(margin.toVector2f()).add(padding.toVector2f())
 				.add(borderSize.toVector2f());
@@ -291,15 +291,15 @@ public class Box extends SingleContainer {
 	}
 	
 	public Insets getBorderAggregation() {
-		final Insets localPadding = getPropertyPadding().getPixel();
-		final Insets localMargin = getPropertyMargin().getPixel();
-		final Insets localBorderSize = getPropertyBorderWidth().getPixel();
+		final Insets localPadding = getPadding().getPixel();
+		final Insets localMargin = getMargin().getPixel();
+		final Insets localBorderSize = getBorderWidth().getPixel();
 		return localPadding.add(localMargin).add(localBorderSize);
 	}
 	
 	public Insets getBorderInsideAggregation() {
-		final Insets localPadding = getPropertyPadding().getPixel();
-		final Insets localBorderSize = getPropertyBorderWidth().getPixel();
+		final Insets localPadding = getPadding().getPixel();
+		final Insets localBorderSize = getBorderWidth().getPixel();
 		return localPadding.add(localBorderSize);
 	}
 
@@ -382,7 +382,7 @@ public class Box extends SingleContainer {
 	public void regenerateDisplay() {
 		// Note: super.regenerateDisplay() is called from onRegenerateDisplay() to ensure
 		// children are always regenerated, even when Box itself doesn't need redraw.
-		final Insets localMargin = getPropertyMargin().size();
+		final Insets localMargin = getMargin().size();
 		Vector2f renderSize = calculateSizeRendering();
 		this.overPositionStart = calculateOriginRendering(renderSize);
 		this.overPositionStart = this.overPositionStart.add(localMargin.getOrigin());
@@ -395,12 +395,12 @@ public class Box extends SingleContainer {
 
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
-		final BorderRadius radius = getPropertyBorderRadius().getPixel();
+		final BorderRadius radius = getCornerRadius().getPixel();
 		drawShadow(radius);
-		this.vectorialDraw.setPaintFillColor(getPropertyColor());
-		this.vectorialDraw.setPaintStrokeColor(getPropertyBorderColor());
+		this.vectorialDraw.setPaintFillColor(getBackground());
+		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
 		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop,
-				getPropertyBorderWidth().getPixel(), radius);
+				getBorderWidth().getPixel(), radius);
 		drawOutline(radius);
 		this.vectorialDraw.flush();
 	}
@@ -492,7 +492,7 @@ public class Box extends SingleContainer {
 	 */
 	public static Box panel(final Widget child) {
 		final Box box = new Box();
-		box.setPropertyStyle(PANEL_STYLE);
+		box.setStyleName(PANEL_STYLE);
 		if (child != null) {
 			box.setSubWidget(child);
 		}
@@ -510,7 +510,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T borderWidth(final DimensionInsets borderWidth) {
-		setPropertyBorderWidth(borderWidth);
+		setBorderWidth(borderWidth);
 		return (T) this;
 	}
 
@@ -520,8 +520,8 @@ public class Box extends SingleContainer {
 	 * @return this box for chaining
 	 */
 	@SuppressWarnings("unchecked")
-	public <T extends Box> T borderRadius(final DimensionBorderRadius borderRadius) {
-		setPropertyBorderRadius(borderRadius);
+	public <T extends Box> T cornerRadius(final DimensionBorderRadius borderRadius) {
+		setCornerRadius(borderRadius);
 		return (T) this;
 	}
 
@@ -532,7 +532,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T borderColor(final Color color) {
-		setPropertyBorderColor(color);
+		setBorderColor(color);
 		return (T) this;
 	}
 
@@ -542,8 +542,8 @@ public class Box extends SingleContainer {
 	 * @return this box for chaining
 	 */
 	@SuppressWarnings("unchecked")
-	public <T extends Box> T color(final Color color) {
-		setPropertyColor(color);
+	public <T extends Box> T background(final Color color) {
+		setBackground(color);
 		return (T) this;
 	}
 
@@ -554,7 +554,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T margin(final DimensionInsets margin) {
-		setPropertyMargin(margin);
+		setMargin(margin);
 		return (T) this;
 	}
 
@@ -565,23 +565,12 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T padding(final DimensionInsets padding) {
-		setPropertyPadding(padding);
+		setPadding(padding);
 		return (T) this;
 	}
 
 	// Pixel shortcuts: they go through the setters above, so a value given here wins over the
-	// theme (and null-like "unset" is still done with the setPropertyXxx(null) setters).
-
-	/**
-	 * Fluent method to set the background color (same as {@link #color(Color)}).
-	 * @param color the background color
-	 * @return this box for chaining
-	 */
-	@SuppressWarnings("unchecked")
-	public <T extends Box> T background(final Color color) {
-		setPropertyColor(color);
-		return (T) this;
-	}
+	// theme (and null-like "unset" is still done with the setXxx(null) setters).
 
 	/**
 	 * Fluent method to set the border width and color.
@@ -591,8 +580,8 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T border(final float width, final Color color) {
-		setPropertyBorderWidth(new DimensionInsets(width));
-		setPropertyBorderColor(color);
+		setBorderWidth(new DimensionInsets(width));
+		setBorderColor(color);
 		return (T) this;
 	}
 
@@ -602,8 +591,8 @@ public class Box extends SingleContainer {
 	 * @return this box for chaining
 	 */
 	@SuppressWarnings("unchecked")
-	public <T extends Box> T radius(final float radius) {
-		setPropertyBorderRadius(new DimensionBorderRadius(radius));
+	public <T extends Box> T cornerRadius(final float radius) {
+		setCornerRadius(new DimensionBorderRadius(radius));
 		return (T) this;
 	}
 
@@ -614,7 +603,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T padding(final float padding) {
-		setPropertyPadding(new DimensionInsets(padding));
+		setPadding(new DimensionInsets(padding));
 		return (T) this;
 	}
 
@@ -626,7 +615,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T padding(final float vertical, final float horizontal) {
-		setPropertyPadding(new DimensionInsets(vertical, horizontal));
+		setPadding(new DimensionInsets(vertical, horizontal));
 		return (T) this;
 	}
 
@@ -640,7 +629,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T padding(final float top, final float right, final float bottom, final float left) {
-		setPropertyPadding(new DimensionInsets(top, right, bottom, left));
+		setPadding(new DimensionInsets(top, right, bottom, left));
 		return (T) this;
 	}
 
@@ -651,7 +640,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T margin(final float margin) {
-		setPropertyMargin(new DimensionInsets(margin));
+		setMargin(new DimensionInsets(margin));
 		return (T) this;
 	}
 
@@ -663,7 +652,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T margin(final float vertical, final float horizontal) {
-		setPropertyMargin(new DimensionInsets(vertical, horizontal));
+		setMargin(new DimensionInsets(vertical, horizontal));
 		return (T) this;
 	}
 
@@ -677,7 +666,7 @@ public class Box extends SingleContainer {
 	 */
 	@SuppressWarnings("unchecked")
 	public <T extends Box> T margin(final float top, final float right, final float bottom, final float left) {
-		setPropertyMargin(new DimensionInsets(top, right, bottom, left));
+		setMargin(new DimensionInsets(top, right, bottom, left));
 		return (T) this;
 	}
 }

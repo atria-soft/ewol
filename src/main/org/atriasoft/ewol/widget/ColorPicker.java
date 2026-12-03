@@ -50,27 +50,27 @@ public class ColorPicker extends Box {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.FALSE);
-		setPropertyFill(Vector2b.FALSE);
+		setExpand(Vector2b.FALSE);
+		setFill(Vector2b.FALSE);
 		// The frame comes from the theme ("ColorPicker" style).
-		setPropertyMinSize(new Dimension2f(new Vector2f(40, 30), Distance.PIXEL));
+		setMinSize(new Dimension2f(new Vector2f(40, 30), Distance.PIXEL));
 
 		// Create color preview
 		this.colorPreview = ColorPreview.well();
 		this.colorPreview.setNewColor(this.propertyValue);
-		this.colorPreview.setPropertyExpand(Vector2b.TRUE);
-		this.colorPreview.setPropertyFill(Vector2b.TRUE);
-		this.colorPreview.setPropertyMinSize(new Dimension2f(new Vector2f(30, 20), Distance.PIXEL));
+		this.colorPreview.setExpand(Vector2b.TRUE);
+		this.colorPreview.setFill(Vector2b.TRUE);
+		this.colorPreview.setMinSize(new Dimension2f(new Vector2f(30, 20), Distance.PIXEL));
 		setSubWidget(this.colorPreview);
 	}
 
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public Color getPropertyValue() {
+	public Color getValue() {
 		return this.propertyValue;
 	}
 
-	public void setPropertyValue(final Color value) {
+	public void setValue(final Color value) {
 		if (this.propertyValue.equals(value)) {
 			return;
 		}
@@ -148,14 +148,14 @@ public class ColorPicker extends Box {
 
 	// Static callback methods for signal connections (avoid lambda GC issues)
 	private static void onCallbackColorChanged(final ColorPicker self, final Color color) {
-		self.setPropertyValue(color);
+		self.setValue(color);
 		self.lastEmitted = color;
 		self.signalColorChanged.emit(color);
 	}
 
 	/** The selection: the listeners already have the color if the live changes gave it, they are told only if not. */
 	private static void onCallbackColorValidate(final ColorPicker self, final Color color) {
-		self.setPropertyValue(color);
+		self.setValue(color);
 		if (!color.equals(self.lastEmitted)) {
 			self.lastEmitted = color;
 			self.signalColorChanged.emit(color);
@@ -166,7 +166,7 @@ public class ColorPicker extends Box {
 	private static void onCallbackCancel(final ColorPicker self) {
 		final Color before = self.valueBeforePopup;
 		if (before != null && !before.equals(self.propertyValue)) {
-			self.setPropertyValue(before);
+			self.setValue(before);
 			self.lastEmitted = before;
 			self.signalColorChanged.emit(before);
 		}
@@ -191,7 +191,7 @@ public class ColorPicker extends Box {
 	 */
 	public static ColorPicker create(final Color color) {
 		final ColorPicker picker = new ColorPicker();
-		picker.setPropertyValue(color);
+		picker.setValue(color);
 		return picker;
 	}
 
@@ -201,7 +201,7 @@ public class ColorPicker extends Box {
 	 * @return this picker for chaining
 	 */
 	public ColorPicker value(final Color color) {
-		setPropertyValue(color);
+		setValue(color);
 		return this;
 	}
 

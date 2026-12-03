@@ -26,7 +26,7 @@ final class ShowcasePopoversPage extends ShowcasePage {
 	@Override
 	void fill(final List<Widget> sections) {
 		final Button disabled = Button.create(tr("showcase.popovers.disabled")).tooltip(tr("showcase.popovers.never"));
-		disabled.setPropertyDisabled(true);
+		disabled.setDisabled(true);
 		sections.add(section(tr("showcase.popovers.tooltips"),
 				buttons(Button.icon("settings", () -> {}).tooltip(tr("showcase.popovers.tip.settings")),
 						Button.icon("save", () -> {}).tooltip(tr("showcase.popovers.tip.save.title"),

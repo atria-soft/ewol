@@ -34,10 +34,10 @@ class DialogSkinTest {
 	void aNewDialogFollowsTheTheme() {
 		final Dialog dialog = Dialog.create();
 		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), dialog.getSkin());
-		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getBackground());
 		ThemeManager.set(Theme.DARK);
 		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), dialog.getSkin());
-		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getBackground());
 	}
 
 	@Test
@@ -45,10 +45,10 @@ class DialogSkinTest {
 		Dialog.setDefaultSkin(DialogSkin.DARK);
 		final Dialog dialog = Dialog.create();
 		assertSame(DialogSkin.DARK, dialog.getSkin());
-		assertEquals(DialogSkin.DARK.overlay(), dialog.getPropertyColor());
+		assertEquals(DialogSkin.DARK.overlay(), dialog.getBackground());
 		// A skin wins over a theme switch.
 		ThemeManager.set(Theme.LIGHT);
-		assertEquals(DialogSkin.DARK.overlay(), dialog.getPropertyColor());
+		assertEquals(DialogSkin.DARK.overlay(), dialog.getBackground());
 	}
 
 	@Test
@@ -57,7 +57,7 @@ class DialogSkinTest {
 		assertSame(DialogSkin.DARK, dialog.getSkin());
 		assertEquals(DialogSkin.fromTheme(ThemeManager.get()), Dialog.getDefaultSkin());
 		dialog.setSkin(null);
-		assertEquals(ThemeManager.get().color("overlay"), dialog.getPropertyColor());
+		assertEquals(ThemeManager.get().color("overlay"), dialog.getBackground());
 	}
 
 	@Test
@@ -65,10 +65,10 @@ class DialogSkinTest {
 		// The theme's frame is a raised surface; a skin keeps the plain frame it was made for.
 		final Dialog dialog = Dialog.create();
 		final Box frame = (Box) dialog.getSubWidget();
-		assertEquals("Dialog.frame", frame.getPropertyStyle());
+		assertEquals("Dialog.frame", frame.getStyleName());
 		dialog.setSkin(DialogSkin.DARK);
-		assertEquals("Box", frame.getPropertyStyle());
+		assertEquals("Box", frame.getStyleName());
 		dialog.setSkin(null);
-		assertEquals("Dialog.frame", frame.getPropertyStyle());
+		assertEquals("Dialog.frame", frame.getStyleName());
 	}
 }

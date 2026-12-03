@@ -82,32 +82,32 @@ public class Select extends Box {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.FALSE);
-		setPropertyFill(Vector2b.FALSE);
+		setExpand(Vector2b.FALSE);
+		setFill(Vector2b.FALSE);
 		// Frame and colors come from the theme ("Select" style).
 		// The content (the label is 22 high): with the padding of the theme, as high as a button.
-		setPropertyMinSize(new Dimension2f(new Vector2f(100, 22), Distance.PIXEL));
+		setMinSize(new Dimension2f(new Vector2f(100, 22), Distance.PIXEL));
 
 		// Create horizontal layout
 		this.contentSizer = Row.create();
-		this.contentSizer.setPropertyExpand(Vector2b.TRUE);
-		this.contentSizer.setPropertyFill(Vector2b.TRUE);
+		this.contentSizer.setExpand(Vector2b.TRUE);
+		this.contentSizer.setFill(Vector2b.TRUE);
 
 		// Display label for selected item
 		this.displayLabel = new Label();
-		this.displayLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.displayLabel.setPropertyFill(Vector2b.TRUE);
-		this.displayLabel.setPropertyGravity(Gravity.LEFT);
+		this.displayLabel.setExpand(Vector2b.TRUE_FALSE);
+		this.displayLabel.setFill(Vector2b.TRUE);
+		this.displayLabel.setGravity(Gravity.LEFT);
 		this.contentSizer.subWidgetAdd(this.displayLabel);
 
 		// Arrow icon (chevron down when closed, chevron up when open)
 		this.arrowIcon = Icon.create("chevron-down")
-				.size(new Dimension2f(new Vector2f(16, 16)))
+				.iconSize(new Dimension2f(new Vector2f(16, 16)))
 				.minSize(new Dimension2f(new Vector2f(16, 16)));
-		this.arrowIcon.setPropertyStyle("Select.arrow");
-		this.arrowIcon.setPropertyExpand(Vector2b.FALSE);
-		this.arrowIcon.setPropertyFill(Vector2b.FALSE);
-		this.arrowIcon.setPropertyGravity(Gravity.CENTER);
+		this.arrowIcon.setStyleName("Select.arrow");
+		this.arrowIcon.setExpand(Vector2b.FALSE);
+		this.arrowIcon.setFill(Vector2b.FALSE);
+		this.arrowIcon.setGravity(Gravity.CENTER);
 		this.contentSizer.subWidgetAdd(this.arrowIcon);
 
 		setSubWidget(this.contentSizer);
@@ -136,11 +136,11 @@ public class Select extends Box {
 			return;
 		}
 		if (this.propertySelectedIndex >= 0 && this.propertySelectedIndex < this.items.size()) {
-			this.displayLabel.setPropertyValue(this.items.get(this.propertySelectedIndex));
+			this.displayLabel.setText(this.items.get(this.propertySelectedIndex));
 		} else if (!this.propertyPlaceholder.isEmpty()) {
-			this.displayLabel.setPropertyValue("<i>" + this.propertyPlaceholder + "</i>");
+			this.displayLabel.setText("<i>" + this.propertyPlaceholder + "</i>");
 		} else {
-			this.displayLabel.setPropertyValue("");
+			this.displayLabel.setText("");
 		}
 	}
 
@@ -248,7 +248,7 @@ public class Select extends Box {
 
 	@JsonProperty("selected-index")
 	@JacksonXmlProperty(isAttribute = true, localName = "selected-index")
-	public int getPropertySelectedIndex() {
+	public int getSelectedIndex() {
 		return this.propertySelectedIndex;
 	}
 
@@ -258,7 +258,7 @@ public class Select extends Box {
 	 * (none for an empty list).
 	 * @param index the index of the item, -1 for none
 	 */
-	public void setPropertySelectedIndex(final int index) {
+	public void setSelectedIndex(final int index) {
 		this.pendingSelectedIndex = index >= this.items.size() ? index : -1;
 		final int newIndex = Math.max(-1, Math.min(index, this.items.size() - 1));
 		if (this.propertySelectedIndex == newIndex) {
@@ -287,17 +287,17 @@ public class Select extends Box {
 	public void setSelectedValue(final String value) {
 		final int index = this.items.indexOf(value);
 		if (index >= 0) {
-			setPropertySelectedIndex(index);
+			setSelectedIndex(index);
 		}
 	}
 
 	@JsonProperty("placeholder")
 	@JacksonXmlProperty(isAttribute = true, localName = "placeholder")
-	public String getPropertyPlaceholder() {
+	public String getPlaceholder() {
 		return this.propertyPlaceholder;
 	}
 
-	public void setPropertyPlaceholder(final String placeholder) {
+	public void setPlaceholder(final String placeholder) {
 		if (Objects.equals(this.propertyPlaceholder, placeholder)) {
 			return;
 		}
@@ -413,7 +413,7 @@ public class Select extends Box {
 		if (target == this.propertySelectedIndex) {
 			return;
 		}
-		setPropertySelectedIndex(target);
+		setSelectedIndex(target);
 		this.signalSelectionChanged.emit(target);
 	}
 
@@ -494,7 +494,7 @@ public class Select extends Box {
 	// Static callback for signal connection
 	private static void onCallbackSelectionChanged(final Select self, final Integer index) {
 		if (index != null && index >= 0 && index < self.items.size() && index != self.propertySelectedIndex) {
-			self.setPropertySelectedIndex(index);
+			self.setSelectedIndex(index);
 			self.signalSelectionChanged.emit(index);
 		}
 	}
@@ -601,7 +601,7 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select selectedIndex(final int index) {
-		setPropertySelectedIndex(index);
+		setSelectedIndex(index);
 		return this;
 	}
 
@@ -621,7 +621,7 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select placeholder(final String placeholder) {
-		setPropertyPlaceholder(placeholder);
+		setPlaceholder(placeholder);
 		return this;
 	}
 

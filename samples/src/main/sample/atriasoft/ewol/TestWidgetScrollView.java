@@ -29,11 +29,11 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 				final Box itemBox = new Box();
 				// Create a checkered pattern with different colors
 				if ((row + col) % 2 == 0) {
-					itemBox.setPropertyColor(new Color(0x40, 0x80, 0xC0, 0xFF));
+					itemBox.setBackground(new Color(0x40, 0x80, 0xC0, 0xFF));
 				} else {
-					itemBox.setPropertyColor(new Color(0x80, 0xC0, 0x40, 0xFF));
+					itemBox.setBackground(new Color(0x80, 0xC0, 0x40, 0xFF));
 				}
-				itemBox.setPropertyMinSize(new Dimension2f(new Vector2f(120, 50), Distance.PIXEL));
+				itemBox.setMinSize(new Dimension2f(new Vector2f(120, 50), Distance.PIXEL));
 				itemBox.expand(false, false).fill(false, false);
 
 				final Column cellSizer = Column.create();

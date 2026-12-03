@@ -26,7 +26,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 	@Override
 	void fill(final List<Widget> sections) {
 		final Color start = Color.CORAL;
-		final Box swatch = new Box().background(start).border(1, Color.GRAY).radius(8);
+		final Box swatch = new Box().background(start).border(1, Color.GRAY).cornerRadius(8);
 		swatch.minSizePixel(160, 64);
 		swatch.expand(false, false).fill(false, false);
 		final Label code = new Label(ColorHex.format(start));
@@ -34,7 +34,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final ColorPicker picker = ColorPicker.create(start);
 		picker.onColorChanged(color -> {
 			swatch.background(color);
-			code.setPropertyValue(ColorHex.format(color));
+			code.setText(ColorHex.format(color));
 		});
 		picker.expand(false, false).fill(false, false);
 		sections.add(section(tr("showcase.color.section"),
@@ -45,11 +45,11 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final Label events = Label.muted(tr("showcase.color.events.none"));
 		final Button open = Button.create(tr("showcase.color.open"), () -> {
 			final ColorPickerDialog popup = ColorPickerDialog.create(Color.CORAL);
-			popup.onColorChanged(color -> events.setPropertyValue(
+			popup.onColorChanged(color -> events.setText(
 					tr("showcase.color.events.live", ColorHex.format(color))));
-			popup.onValidate(color -> events.setPropertyValue(
+			popup.onValidate(color -> events.setText(
 					tr("showcase.color.events.validated", ColorHex.format(color))));
-			popup.onCancel(() -> events.setPropertyValue(tr("showcase.color.events.canceled")));
+			popup.onCancel(() -> events.setText(tr("showcase.color.events.canceled")));
 			windows().popUpWidgetPush(popup);
 		});
 		sections.add(section(tr("showcase.color.popup"), buttons(open), events));

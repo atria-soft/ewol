@@ -111,12 +111,12 @@ public class RadioGroup extends LinearLayout {
 			// Deselect all others
 			for (int i = 0; i < this.radioButtons.size(); i++) {
 				if (i != index) {
-					this.radioButtons.get(i).setPropertyValue(false);
+					this.radioButtons.get(i).setChecked(false);
 				}
 			}
 			// Ensure the selected one is selected
 			if (index >= 0 && index < this.radioButtons.size()) {
-				this.radioButtons.get(index).setPropertyValue(true);
+				this.radioButtons.get(index).setChecked(true);
 			}
 			this.selectedIndex = index;
 		} finally {
@@ -125,11 +125,11 @@ public class RadioGroup extends LinearLayout {
 		this.signalSelectionChanged.emit(index);
 	}
 
-	public int getPropertySelectedIndex() {
+	public int getSelectedIndex() {
 		return this.selectedIndex;
 	}
 
-	public void setPropertySelectedIndex(final int index) {
+	public void setSelectedIndex(final int index) {
 		if (index < -1 || index >= this.radioButtons.size()) {
 			return;
 		}
@@ -163,7 +163,7 @@ public class RadioGroup extends LinearLayout {
 		if (!indicators.contains(chosen) || !inside.contains(chosen)) {
 			chosen = null;
 			for (final RadioButton radio : this.radioButtons) {
-				if (radio.isSelected() && inside.contains(radio.getIndicator())) {
+				if (radio.isChecked() && inside.contains(radio.getIndicator())) {
 					chosen = radio.getIndicator();
 					break;
 				}
@@ -251,7 +251,7 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	public RadioGroup selectedIndex(final int index) {
-		setPropertySelectedIndex(index);
+		setSelectedIndex(index);
 		return this;
 	}
 

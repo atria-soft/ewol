@@ -31,14 +31,14 @@ public class Spacer extends Widget {
 
 	}
 
-	public Color getPropertyColor() {
+	public Color getBackground() {
 		return this.propertyColor;
 	}
 
 	@Override
 	public Vector2b canExpand() {
-		if (this.flexible && !getPropertyHide() && getParentWidget() instanceof final LinearLayout sizer) {
-			return sizer.getPropertyMode() == LinearLayout.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
+		if (this.flexible && isVisible() && getParentWidget() instanceof final LinearLayout sizer) {
+			return sizer.getMode() == LinearLayout.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
 		}
 		return super.canExpand();
 	}
@@ -72,7 +72,7 @@ public class Spacer extends Widget {
 		this.vectorialDraw.flush();
 	}
 
-	public void setPropertyColor(final Color propertyColor) {
+	public void setBackground(final Color propertyColor) {
 		if (propertyColor.equals(this.propertyColor)) {
 			return;
 		}
@@ -100,8 +100,8 @@ public class Spacer extends Widget {
 	 */
 	public static Spacer flex() {
 		final Spacer spacer = new Spacer();
-		spacer.setPropertyExpand(Vector2b.TRUE);
-		spacer.setPropertyFill(Vector2b.TRUE);
+		spacer.setExpand(Vector2b.TRUE);
+		spacer.setFill(Vector2b.TRUE);
 		spacer.flexible = true;
 		return spacer;
 	}
@@ -111,8 +111,8 @@ public class Spacer extends Widget {
 	 * @param color the background color
 	 * @return this spacer for chaining
 	 */
-	public Spacer color(final Color color) {
-		setPropertyColor(color);
+	public Spacer background(final Color color) {
+		setBackground(color);
 		return this;
 	}
 }

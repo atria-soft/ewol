@@ -51,9 +51,9 @@ final class ShowcaseListsPage extends ShowcasePage {
 		// The tree of the TestWidgetTreeView sample.
 		final Label treeStatus = Label.muted(tr("showcase.lists.nothing"));
 		final TreeView tree = (TreeView) new TestWidgetTreeView().getWidget();
-		tree.onSelect(node -> treeStatus.setPropertyValue(tr("showcase.lists.selected", node.getLabel())))
+		tree.onSelect(node -> treeStatus.setText(tr("showcase.lists.selected", node.getLabel())))
 				.onActivate(node -> info(tr("showcase.lists.activated"), node.getLabel()));
-		tree.setPropertyMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
+		tree.setMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
 		tree.expand(true, false).fill(true, false);
 		final Widget treeSection = section(tr("showcase.lists.tree"), tree, treeStatus);
 
@@ -63,14 +63,14 @@ final class ShowcaseListsPage extends ShowcasePage {
 		}
 		final Label listStatus = Label.muted(tr("showcase.lists.nothing"));
 		final ShowcaseList list = new ShowcaseList(items,
-				index -> listStatus.setPropertyValue(tr("showcase.lists.selected", items.get(index))),
+				index -> listStatus.setText(tr("showcase.lists.selected", items.get(index))),
 				index -> info(tr("showcase.lists.activated"), items.get(index)));
-		list.setPropertyMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
+		list.setMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
 		list.expand(true, false).fill(true, false);
 		sections.add(row(treeSection, section(tr("showcase.lists.list"), list, listStatus)));
 	}
 
 	private static void picked(final Label status, final String path) {
-		status.setPropertyValue(tr("showcase.lists.menu.picked", path));
+		status.setText(tr("showcase.lists.menu.picked", path));
 	}
 }

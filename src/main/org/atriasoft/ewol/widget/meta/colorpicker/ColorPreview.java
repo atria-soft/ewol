@@ -40,7 +40,7 @@ public class ColorPreview extends Widget {
 	 * @param styleName the theme style, "ColorPicker.preview" or "ColorPicker.well"
 	 */
 	public ColorPreview(final String styleName) {
-		setPropertyStyle(styleName);
+		setStyleName(styleName);
 	}
 
 	/**

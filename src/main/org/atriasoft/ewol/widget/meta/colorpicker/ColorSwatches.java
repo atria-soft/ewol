@@ -46,7 +46,7 @@ public class ColorSwatches extends Widget {
 	private ColorSwatches(final int slots, final boolean themed) {
 		this.slots = slots;
 		this.themed = themed;
-		setPropertyStyle("ColorPicker.swatches");
+		setStyleName("ColorPicker.swatches");
 	}
 
 	/**

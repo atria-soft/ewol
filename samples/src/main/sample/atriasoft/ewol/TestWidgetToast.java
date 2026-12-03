@@ -24,23 +24,23 @@ public class TestWidgetToast implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setPropertyExpand(Vector2b.TRUE);
-		mainSizer.setPropertyFill(Vector2b.TRUE);
+		mainSizer.setExpand(Vector2b.TRUE);
+		mainSizer.setFill(Vector2b.TRUE);
 
 		// Title
 		final var titleLabel = new Label("<b>Toast Notification Demo</b>");
-		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		titleLabel.setFill(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Row 1: Basic toast types
 		final var row1Label = new Label("Basic types:");
-		row1Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row1Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
 		final var row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row1.setPropertyFill(Vector2b.TRUE);
+		row1.setExpand(Vector2b.TRUE_FALSE);
+		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		row1.subWidgetAdd(Button.create("Info Toast").onClick(() -> {
@@ -69,12 +69,12 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 2: Stacking demo
 		final var row2Label = new Label("Stacking (multiple toasts):");
-		row2Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row2Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
 		final var row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row2.setPropertyFill(Vector2b.TRUE);
+		row2.setExpand(Vector2b.TRUE_FALSE);
+		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(Button.create("3 Toasts").onClick(() -> {
@@ -96,12 +96,12 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 3: Position demo
 		final var row3Label = new Label("Positions:");
-		row3Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row3Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
 		final var row3 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row3.setPropertyFill(Vector2b.TRUE);
+		row3.setExpand(Vector2b.TRUE_FALSE);
+		row3.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
 
 		row3.subWidgetAdd(Button.create("Bottom-Left").onClick(() -> {
@@ -129,8 +129,8 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		final var row3b = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3b.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row3b.setPropertyFill(Vector2b.TRUE);
+		row3b.setExpand(Vector2b.TRUE_FALSE);
+		row3b.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3b);
 
 		row3b.subWidgetAdd(Button.create("Top-Left").onClick(() -> {
@@ -159,12 +159,12 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 4: Custom timeout demo
 		final var row4Label = new Label("Timeout override:");
-		row4Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row4Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
 		final var row4 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row4.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row4.setPropertyFill(Vector2b.TRUE);
+		row4.setExpand(Vector2b.TRUE_FALSE);
+		row4.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
 
 		row4.subWidgetAdd(Button.create("1s Timeout").onClick(() -> {
@@ -196,12 +196,12 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 5: Config demo
 		final var row5Label = new Label("Width config:");
-		row5Label.setPropertyExpand(Vector2b.TRUE_FALSE);
+		row5Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row5Label);
 
 		final var row5 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row5.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row5.setPropertyFill(Vector2b.TRUE);
+		row5.setExpand(Vector2b.TRUE_FALSE);
+		row5.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row5);
 
 		row5.subWidgetAdd(Button.create("Narrow (250px)").onClick(() -> {

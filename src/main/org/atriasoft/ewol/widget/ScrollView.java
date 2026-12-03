@@ -85,11 +85,11 @@ public class ScrollView extends SingleContainer {
 
 	@JsonProperty("show-horizontal")
 	@JacksonXmlProperty(isAttribute = true, localName = "show-horizontal")
-	public boolean isPropertyShowHorizontal() {
+	public boolean isShowHorizontal() {
 		return this.propertyShowHorizontal;
 	}
 
-	public void setPropertyShowHorizontal(final boolean value) {
+	public void setShowHorizontal(final boolean value) {
 		if (this.propertyShowHorizontal == value) {
 			return;
 		}
@@ -100,11 +100,11 @@ public class ScrollView extends SingleContainer {
 
 	@JsonProperty("show-vertical")
 	@JacksonXmlProperty(isAttribute = true, localName = "show-vertical")
-	public boolean isPropertyShowVertical() {
+	public boolean isShowVertical() {
 		return this.propertyShowVertical;
 	}
 
-	public void setPropertyShowVertical(final boolean value) {
+	public void setShowVertical(final boolean value) {
 		if (this.propertyShowVertical == value) {
 			return;
 		}
@@ -121,8 +121,8 @@ public class ScrollView extends SingleContainer {
 	public void calculateMinMaxSize() {
 		// Call Widget's calculateMinMaxSize, NOT SingleContainer's
 		// We don't want to inherit the child's min size - that's the whole point of scrolling
-		this.minSize = getPropertyMinSize().getPixel();
-		this.maxSize = getPropertyMaxSize().getPixel();
+		this.minSize = getMinSize().getPixel();
+		this.maxSize = getMaxSize().getPixel();
 
 		// Still calculate child's min/max so it knows its own size
 		if (this.subWidget != null) {
@@ -202,8 +202,8 @@ public class ScrollView extends SingleContainer {
 
 		// Get child's minimum size
 		Vector2f childSize = this.subWidget.getCalculateMinSize();
-		final Vector2b expand = this.subWidget.getPropertyExpand();
-		final Vector2b fill = this.subWidget.getPropertyFill();
+		final Vector2b expand = this.subWidget.getExpand();
+		final Vector2b fill = this.subWidget.getFill();
 
 		// Expand child if needed
 		if (expand.x() && childSize.x() < contentArea.x()) {
@@ -864,7 +864,7 @@ public class ScrollView extends SingleContainer {
 	 * Fluent method to set horizontal scrollbar visibility.
 	 */
 	public ScrollView showHorizontal(final boolean show) {
-		setPropertyShowHorizontal(show);
+		setShowHorizontal(show);
 		return this;
 	}
 
@@ -872,7 +872,7 @@ public class ScrollView extends SingleContainer {
 	 * Fluent method to set vertical scrollbar visibility.
 	 */
 	public ScrollView showVertical(final boolean show) {
-		setPropertyShowVertical(show);
+		setShowVertical(show);
 		return this;
 	}
 

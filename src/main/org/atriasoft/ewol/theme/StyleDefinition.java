@@ -33,7 +33,7 @@ import org.atriasoft.etk.Insets;
  *         .set("border-radius", 12)
  *         .set("padding", 10, 24)
  *         .set(StyleState.HOVER, "background", "mix(@base, @text, 0.15)"));
- * button.setPropertyStyle("call-to-action");
+ * button.setStyleName("call-to-action");
  * </pre>
  * A value is a {@link Color}, a number, a text (a color {@code "#2563EB"},
  * a palette or metric reference {@code "@border-width"}, an expression

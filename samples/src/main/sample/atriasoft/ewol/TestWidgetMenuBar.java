@@ -20,18 +20,18 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setPropertyExpand(Vector2b.TRUE);
-		mainSizer.setPropertyFill(Vector2b.TRUE);
+		mainSizer.setExpand(Vector2b.TRUE);
+		mainSizer.setFill(Vector2b.TRUE);
 
 		// Title
 		final Label titleLabel = new Label("<b>MenuBar Demo</b>");
-		titleLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setPropertyFill(Vector2b.TRUE_FALSE);
+		titleLabel.setExpand(Vector2b.TRUE_FALSE);
+		titleLabel.setFill(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Description
 		final Label descLabel = new Label("Click menu entries to open dropdowns.<br/>Hover between entries while a menu is open to switch.<br/>Press Escape to close.");
-		descLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
+		descLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(descLabel);
 
 		// MenuBar
@@ -70,8 +70,8 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 
 		// Spacer to fill remaining area
 		final Widget spacer = new Widget();
-		spacer.setPropertyExpand(Vector2b.TRUE);
-		spacer.setPropertyFill(Vector2b.TRUE);
+		spacer.setExpand(Vector2b.TRUE);
+		spacer.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(spacer);
 
 		return mainSizer;

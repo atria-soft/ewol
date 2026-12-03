@@ -28,7 +28,7 @@ class TextFieldTest {
 	@BeforeEach
 	void setUp() {
 		this.entry = new TextField();
-		this.entry.setPropertyValue("abc");
+		this.entry.setText("abc");
 	}
 
 	private static KeySpecial keys(final boolean ctrlLeft, final boolean shift, final boolean altLeft,
@@ -49,7 +49,7 @@ class TextFieldTest {
 	void aLetterIsInserted() {
 		type(keys(false, false, false, false), 'd');
 		type(keys(false, true, false, false), 'E');
-		assertEquals("abcdE", this.entry.getPropertyValue());
+		assertEquals("abcdE", this.entry.getText());
 	}
 
 	@Test
@@ -61,7 +61,7 @@ class TextFieldTest {
 		final KeySpecial ctrlRight = new KeySpecial();
 		ctrlRight.setCtrlRight(true);
 		type(ctrlRight, 'z');
-		assertEquals("abc", this.entry.getPropertyValue());
+		assertEquals("abc", this.entry.getText());
 	}
 
 	@Test
@@ -72,7 +72,7 @@ class TextFieldTest {
 		// Windows: AltGr comes with Control.
 		type(keys(true, false, false, true), '@');
 		type(keys(true, true, false, true), '[');
-		assertEquals("abc#€@[", this.entry.getPropertyValue());
+		assertEquals("abc#€@[", this.entry.getText());
 	}
 
 	@Test
@@ -80,7 +80,7 @@ class TextFieldTest {
 		// X11: a real Control+Alt chord; gale hands what AWT typed (the 1 of the key, the control code of T).
 		assertFalse(type(keys(true, false, true, false), '1'));
 		assertFalse(type(keys(true, false, true, false), '\u0014'));
-		assertEquals("abc", this.entry.getPropertyValue());
+		assertEquals("abc", this.entry.getText());
 	}
 
 	@Test
@@ -93,13 +93,13 @@ class TextFieldTest {
 		type(keys(true, false, false, false), '\u001a');
 		type(keys(false, false, false, false), '\uffff');
 		type(keys(true, false, false, true), '\uffff');
-		assertEquals("abc", this.entry.getPropertyValue());
+		assertEquals("abc", this.entry.getText());
 	}
 
 	@Test
 	void backspaceStillErasesWithControl() {
 		type(keys(true, false, false, false), '\b');
-		assertEquals("ab", this.entry.getPropertyValue());
+		assertEquals("ab", this.entry.getText());
 	}
 
 	@Test
@@ -130,9 +130,9 @@ class TextFieldTest {
 		this.entry.onEventShortCut(ctrl, 'a', KeyKeyboard.CHARACTER, true);
 		this.entry.onEventShortCut(ctrl, 'x', KeyKeyboard.CHARACTER, true);
 		this.entry.onEventShortCut(ctrl, 'w', KeyKeyboard.CHARACTER, true);
-		assertEquals("abc", this.entry.getPropertyValue(), "nothing cut nor cleaned");
+		assertEquals("abc", this.entry.getText(), "nothing cut nor cleaned");
 		// Nothing selected by ctrl+a: a letter goes after the text.
 		type(keys(false, false, false, false), 'd');
-		assertEquals("abcd", this.entry.getPropertyValue());
+		assertEquals("abcd", this.entry.getText());
 	}
 }

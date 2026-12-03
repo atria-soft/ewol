@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * widget compares it with the one it was drawn with, takes its style again,
  * is laid out and drawn again (the {@code EwolContext} asks for a new layout
  * of the window on {@link #signalThemeChanged}). The values an application
- * set on a widget ({@code setPropertyColor}...) are not the theme's: they stay.
+ * set on a widget ({@code setBackground}...) are not the theme's: they stay.
  * <p>
  * Threads: {@link #set}, {@link #load}, {@link #defineStyle} and
  * {@link #removeStyle} may be called from any thread. The theme is swapped
@@ -119,7 +119,7 @@ public final class ThemeManager {
 	 * switches; its references resolve against the current theme. A name the
 	 * theme has already ({@code "Button"}) is merged property by property on top
 	 * of the theme's style.
-	 * @param name the name, given to {@code Widget.setPropertyStyle}
+	 * @param name the name, given to {@code Widget.setStyleName}
 	 * @param definition the style
 	 */
 	public static void defineStyle(final String name, final StyleDefinition definition) {

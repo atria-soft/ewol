@@ -26,21 +26,21 @@ class CheckBoxTest {
 	@Test
 	void testDefaultState() {
 		assertFalse(checkBox.isChecked(), "CheckBox should be unchecked by default");
-		assertEquals("Test Label", checkBox.getPropertyLabel(), "Label should match constructor argument");
+		assertEquals("Test Label", checkBox.getText(), "Label should match constructor argument");
 	}
 
 	@Test
 	void testDefaultConstructor() {
 		final CheckBox defaultCheckBox = new CheckBox();
-		assertEquals("No Label", defaultCheckBox.getPropertyLabel(), "Default label should be 'No Label'");
+		assertEquals("No Label", defaultCheckBox.getText(), "Default label should be 'No Label'");
 	}
 
 	@Test
 	void testSetValue() {
-		checkBox.setPropertyValue(true);
+		checkBox.setChecked(true);
 		assertTrue(checkBox.isChecked(), "CheckBox should be checked after setting value to true");
 
-		checkBox.setPropertyValue(false);
+		checkBox.setChecked(false);
 		assertFalse(checkBox.isChecked(), "CheckBox should be unchecked after setting value to false");
 	}
 
@@ -57,8 +57,8 @@ class CheckBoxTest {
 
 	@Test
 	void testSetLabel() {
-		checkBox.setPropertyLabel("New Label");
-		assertEquals("New Label", checkBox.getPropertyLabel(), "Label should be updated");
+		checkBox.setText("New Label");
+		assertEquals("New Label", checkBox.getText(), "Label should be updated");
 	}
 
 	@Test

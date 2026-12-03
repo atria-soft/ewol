@@ -236,80 +236,80 @@ public class Composer extends SingleContainer {
 	}
 	
 	@Override
-	public boolean getPropertyCanFocus() {
+	public boolean isFocusable() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyCanFocus();
+			return this.subWidget.isFocusable();
 		}
-		return super.getPropertyCanFocus();
+		return super.isFocusable();
 	}
 	
 	@Override
-	public Vector2b getPropertyExpand() {
+	public Vector2b getExpand() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyExpand();
+			return this.subWidget.getExpand();
 		}
-		return super.getPropertyExpand();
+		return super.getExpand();
 	}
 	
 	@Override
-	public Vector2b getPropertyExpandIfFree() {
+	public Vector2b getExpandIfFree() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyExpandIfFree();
+			return this.subWidget.getExpandIfFree();
 		}
-		return super.getPropertyExpandIfFree();
+		return super.getExpandIfFree();
 	}
 	
 	@Override
-	public Vector2b getPropertyFill() {
+	public Vector2b getFill() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyFill();
+			return this.subWidget.getFill();
 		}
-		return super.getPropertyFill();
+		return super.getFill();
 	}
 	
 	@Override
-	public Gravity getPropertyGravity() {
+	public Gravity getGravity() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyGravity();
+			return this.subWidget.getGravity();
 		}
-		return super.getPropertyGravity();
+		return super.getGravity();
 	}
 	
 	@Override
-	public boolean getPropertyHide() {
+	public boolean isVisible() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyHide();
+			return this.subWidget.isVisible();
 		}
-		return super.getPropertyHide();
+		return super.isVisible();
 	}
 	
 	@Override
-	public Dimension2f getPropertyMaxSize() {
+	public Dimension2f getMaxSize() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyMaxSize();
+			return this.subWidget.getMaxSize();
 		}
-		return super.getPropertyMaxSize();
+		return super.getMaxSize();
 	}
 	
 	@Override
-	public Dimension2f getPropertyMinSize() {
+	public Dimension2f getMinSize() {
 		
 		if (this.subWidget != null) {
-			return this.subWidget.getPropertyMinSize();
+			return this.subWidget.getMinSize();
 		}
-		return super.getPropertyMinSize();
+		return super.getMinSize();
 	}
 	
 	@JsonProperty("sub-file")
 	@JacksonXmlProperty(isAttribute = true, localName = "sub-file")
-	public Uri getPropertySubFile() {
+	public Uri getSubFile() {
 		return this.propertySubFile;
 	}
 	
@@ -357,7 +357,7 @@ public class Composer extends SingleContainer {
 	
 	@JsonProperty("remove-if-under-remove")
 	@JacksonXmlProperty(isAttribute = true, localName = "remove-if-under-remove")
-	public boolean isPropertyRemoveIfUnderRemove() {
+	public boolean isRemoveIfUnderRemove() {
 		return this.propertyRemoveIfUnderRemove;
 	}
 	
@@ -582,85 +582,85 @@ public class Composer extends SingleContainer {
 	}
 	
 	@Override
-	public void setPropertyCanFocus(final boolean canFocus) {
+	public void setFocusable(final boolean canFocus) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyCanFocus(canFocus);
+			this.subWidget.setFocusable(canFocus);
 			return;
 		}
-		super.setPropertyCanFocus(canFocus);
+		super.setFocusable(canFocus);
 	}
 	
 	@Override
-	public void setPropertyExpand(final Vector2b value) {
+	public void setExpand(final Vector2b value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyExpand(value);
+			this.subWidget.setExpand(value);
 			return;
 		}
-		super.setPropertyExpand(value);
+		super.setExpand(value);
 	}
 	
 	@Override
-	public void setPropertyExpandIfFree(final Vector2b value) {
+	public void setExpandIfFree(final Vector2b value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyExpandIfFree(value);
+			this.subWidget.setExpandIfFree(value);
 			return;
 		}
-		super.setPropertyExpandIfFree(value);
+		super.setExpandIfFree(value);
 	}
 	
 	@Override
-	public void setPropertyFill(final Vector2b value) {
+	public void setFill(final Vector2b value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyFill(value);
+			this.subWidget.setFill(value);
 			return;
 		}
-		super.setPropertyFill(value);
+		super.setFill(value);
 	}
 	
 	@Override
-	public void setPropertyGravity(final Gravity gravity) {
+	public void setGravity(final Gravity gravity) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyGravity(gravity);
+			this.subWidget.setGravity(gravity);
 			return;
 		}
-		super.setPropertyGravity(gravity);
+		super.setGravity(gravity);
 	}
 	
 	@Override
-	public void setPropertyHide(final boolean value) {
+	public void setVisible(final boolean value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyHide(value);
+			this.subWidget.setVisible(value);
 			return;
 		}
-		super.setPropertyHide(value);
+		super.setVisible(value);
 	}
 	
 	@Override
-	public void setPropertyMaxSize(final Dimension2f value) {
+	public void setMaxSize(final Dimension2f value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyMaxSize(value);
+			this.subWidget.setMaxSize(value);
 			return;
 		}
-		super.setPropertyMaxSize(value);
+		super.setMaxSize(value);
 	}
 	
 	@Override
-	public void setPropertyMinSize(final Dimension2f value) {
+	public void setMinSize(final Dimension2f value) {
 		if (this.subWidget != null) {
-			this.subWidget.setPropertyMinSize(value);
+			this.subWidget.setMinSize(value);
 			return;
 		}
-		super.setPropertyMinSize(value);
+		super.setMinSize(value);
 	}
 	
-	public void setPropertyRemoveIfUnderRemove(final boolean propertyRemoveIfUnderRemove) {
+	public void setRemoveIfUnderRemove(final boolean propertyRemoveIfUnderRemove) {
 		if (this.propertyRemoveIfUnderRemove == propertyRemoveIfUnderRemove) {
 			return;
 		}
 		this.propertyRemoveIfUnderRemove = propertyRemoveIfUnderRemove;
 	}
 	
-	public void setPropertySubFile(final Uri propertySubFile) {
+	public void setSubFile(final Uri propertySubFile) {
 		if (this.propertySubFile.equals(propertySubFile)) {
 			return;
 		}

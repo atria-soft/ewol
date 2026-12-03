@@ -62,9 +62,9 @@ public class CheckMark extends Box {
 		this.propertyTabStop = true;
 		markToRedraw();
 		setMouseLimit(1);
-		setPropertyExpand(Vector2b.FALSE);
-		setPropertyFill(Vector2b.TRUE);
-		setPropertyMinSize(new Dimension2f(new Vector2f(16f, 16f)));
+		setExpand(Vector2b.FALSE);
+		setFill(Vector2b.TRUE);
+		setMinSize(new Dimension2f(new Vector2f(16f, 16f)));
 		// Frame and colors come from the theme ("CheckMark" style, "checked" state when ticked).
 	}
 
@@ -98,7 +98,7 @@ public class CheckMark extends Box {
 	
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public Boolean getPropertyValue() {
+	public boolean isChecked() {
 		return this.propertyValue;
 	}
 	
@@ -145,7 +145,7 @@ public class CheckMark extends Box {
 		if (KeyStatus.pressSingle == event.status() && over) {
 			keepFocus();
 			this.signalClick.emit();
-			setPropertyValue(!this.propertyValue);
+			setChecked(!this.propertyValue);
 			return true;
 		}
 		
@@ -214,11 +214,11 @@ public class CheckMark extends Box {
 		this.compositingTick.flush();
 	}
 	
-	public void setPropertyValue(final Boolean propertyValue) {
-		if (Boolean.valueOf(this.propertyValue).equals(propertyValue)) {
+	public void setChecked(final boolean checked) {
+		if (this.propertyValue == checked) {
 			return;
 		}
-		this.propertyValue = propertyValue != null && propertyValue;
+		this.propertyValue = checked;
 		this.signalValue.emit(this.propertyValue);
 		onChangePropertyValue();
 	}
@@ -227,15 +227,7 @@ public class CheckMark extends Box {
 	 * Toggle the tick value.
 	 */
 	public void toggle() {
-		setPropertyValue(!this.propertyValue);
-	}
-	
-	/**
-	 * Check if the tick is currently checked.
-	 * @return true if checked
-	 */
-	public boolean isChecked() {
-		return this.propertyValue;
+		setChecked(!this.propertyValue);
 	}
 	
 	/**
@@ -264,7 +256,7 @@ public class CheckMark extends Box {
 	 * @return this tick for chaining
 	 */
 	public CheckMark checked(final boolean checked) {
-		setPropertyValue(checked);
+		setChecked(checked);
 		return this;
 	}
 	

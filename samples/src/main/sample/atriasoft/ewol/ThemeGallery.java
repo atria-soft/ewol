@@ -94,7 +94,7 @@ public class ThemeGallery extends Window {
 	private final List<Connection> connections = new ArrayList<>();
 
 	public ThemeGallery() {
-		setPropertyTitle("ewol theme gallery");
+		setTitle("ewol theme gallery");
 		// An application style: a call-to-action button made of the primary one.
 		ThemeManager.defineStyle("Gallery.cta", StyleDefinition.create()
 				.extend("Button.primary")
@@ -117,7 +117,7 @@ public class ThemeGallery extends Window {
 		// Both columns take the width of the window: the free width is shared between them.
 		final Row columns = Row.of(left, right).gap(12).expand(true, false).fill(true, true)
 				.gravity(Gravity.TOP_LEFT);
-		columns.setPropertyLockExpand(Vector2b.FALSE);
+		columns.setLockExpand(Vector2b.FALSE);
 
 		final ScrollView scroll = ScrollView.create().content(columns);
 		scroll.expand(true, true).fill(true, true);
@@ -126,7 +126,7 @@ public class ThemeGallery extends Window {
 	}
 
 	private void showThemeName() {
-		this.themeName.setPropertyValue("  Theme: " + ThemeManager.get().getName());
+		this.themeName.setText("  Theme: " + ThemeManager.get().getName());
 	}
 
 	// ------------------------------------------------------------------ sections
@@ -146,9 +146,9 @@ public class ThemeGallery extends Window {
 	private static Section buttons() {
 		final Button override = Button.create("App color");
 		override.background(new Color(0x7C, 0x3A, 0xED, 0xFF)).borderColor(new Color(0x7C, 0x3A, 0xED, 0xFF));
-		((Label) override.getSubWidget()).setPropertyTextColor(Color.WHITE);
+		((Label) override.getSubWidget()).setTextColor(Color.WHITE);
 		final Button cta = Button.create("App style");
-		cta.setPropertyStyle("Gallery.cta");
+		cta.setStyleName("Gallery.cta");
 		return section("Buttons: variants, disabled, checked, application values",
 				variants(false), variants(true), row(Button.create("Checked").checked(true), override, cta), ToolbarSample.create());
 	}
@@ -161,17 +161,17 @@ public class ThemeGallery extends Window {
 
 	private static Button variant(final String text, final ButtonVariant variant, final boolean disabled) {
 		final Button button = Button.create(disabled ? text + " (off)" : text).variant(variant);
-		button.setPropertyDisabled(disabled);
+		button.setDisabled(disabled);
 		return button;
 	}
 
 	private static Section choices() {
 		final CheckBox disabled = CheckBox.create("Disabled, checked").checked(true);
-		disabled.setPropertyDisabled(true);
+		disabled.setDisabled(true);
 		final RadioGroup radios = RadioGroup.horizontal().addRadio("Small").addRadio("Medium").addRadio("Large")
 				.selectedIndex(1);
 		final RadioGroup radiosOff = RadioGroup.horizontal().addRadio("Off A").addRadio("Off B").selectedIndex(0);
-		radiosOff.setPropertyDisabled(true);
+		radiosOff.setDisabled(true);
 		// Aligned like the check boxes above (a group is centered by default).
 		radios.gap(12).gravity(Gravity.LEFT).expand(true, false).fill(true, true);
 		radiosOff.gap(12).gravity(Gravity.LEFT).expand(true, false).fill(true, true);
@@ -181,10 +181,10 @@ public class ThemeGallery extends Window {
 	}
 
 	private static Section inputs() {
-		final TextField disabled = TextField.create().value("Disabled entry");
-		disabled.setPropertyDisabled(true);
+		final TextField disabled = TextField.create().text("Disabled entry");
+		disabled.setDisabled(true);
 		final TextField entry = TextField.create().placeholder("<i>Type here...</i>");
-		final TextField filled = TextField.create().value("Some text");
+		final TextField filled = TextField.create().text("Some text");
 		for (final TextField one : new TextField[] { entry, filled, disabled }) {
 			one.expand(true, false).fill(true, false);
 		}
@@ -197,9 +197,9 @@ public class ThemeGallery extends Window {
 	private static Section values() {
 		final Slider slider = Slider.create().range(0, 100).value(40).step(1.0f).markers(25f, 50f, 75f);
 		final Slider sliderOff = Slider.create().range(0, 100).value(70).step(1.0f);
-		sliderOff.setPropertyDisabled(true);
-		final ProgressBar progress = ProgressBar.create().value(0.65f);
-		progress.setPropertyMinSize(new Dimension2f(new Vector2f(200, 22), Distance.PIXEL));
+		sliderOff.setDisabled(true);
+		final ProgressBar progress = ProgressBar.create().progress(0.65f);
+		progress.setMinSize(new Dimension2f(new Vector2f(200, 22), Distance.PIXEL));
 		for (final Widget one : new Widget[] { slider, sliderOff, progress }) {
 			one.expand(true, false).fill(true, false);
 		}
@@ -231,7 +231,7 @@ public class ThemeGallery extends Window {
 		final Button ok = Button.primary("OK", this::popUpWidgetPop);
 		for (final Button one : new Button[] { cancel, ok }) {
 			one.expand(false, false).fill(false, true);
-			one.setPropertyMinSize(new Dimension2f(new Vector2f(88, 0), Distance.PIXEL));
+			one.setMinSize(new Dimension2f(new Vector2f(88, 0), Distance.PIXEL));
 		}
 		dialog.footer(cancel).footer(ok);
 		popUpWidgetPush(dialog);
@@ -248,15 +248,15 @@ public class ThemeGallery extends Window {
 		root.setExpanded(true);
 		final TreeView tree = TreeView.create().rootNode(root).showRoot(false).showHeaders(true)
 				.column("Name", 220, TreeView.defaultLabelRenderer());
-		tree.setPropertyExpand(Vector2b.TRUE);
-		tree.setPropertyFill(Vector2b.TRUE);
+		tree.setExpand(Vector2b.TRUE);
+		tree.setFill(Vector2b.TRUE);
 		final SplitPane split = SplitPane.horizontal();
-		split.setPropertySplitPosition(0.6f);
+		split.setSplitPosition(0.6f);
 		split.setFirstWidget(tree);
 		split.setSecondWidget(new Label("Split pane"));
-		split.setPropertyExpand(Vector2b.TRUE);
-		split.setPropertyFill(Vector2b.TRUE);
-		split.setPropertyMinSize(new Dimension2f(new Vector2f(360, 120), Distance.PIXEL));
+		split.setExpand(Vector2b.TRUE);
+		split.setFill(Vector2b.TRUE);
+		split.setMinSize(new Dimension2f(new Vector2f(360, 120), Distance.PIXEL));
 		return section("Tree and split pane", split);
 	}
 

@@ -47,7 +47,7 @@ class LinearLayoutTest {
 	}
 
 	private static void minSize(final Widget widget, final float x, final float y) {
-		widget.setPropertyMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		widget.setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
 	}
 
 	/** Lays {@code sizer} out as a window does: its least sizes measured, then placed in {@code size}. */
@@ -62,8 +62,8 @@ class LinearLayoutTest {
 	void eachChildIsLaidOutOnceInItsOwnShare() {
 		final LinearLayout column = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		final SizeProbe top = new SizeProbe();
-		top.setPropertyExpand(Vector2b.TRUE);
-		top.setPropertyFill(Vector2b.TRUE);
+		top.setExpand(Vector2b.TRUE);
+		top.setFill(Vector2b.TRUE);
 		final SizeProbe bottom = new SizeProbe();
 		minSize(bottom, 50, FOOTER);
 		column.subWidgetAdd(top);
@@ -78,9 +78,9 @@ class LinearLayoutTest {
 	void aScrollViewKeepsItsOffsetWhenTheSizerIsLaidOutAgain() {
 		final LinearLayout panel = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		final ScrollView scroll = new ScrollView();
-		scroll.setPropertyShowHorizontal(false);
-		scroll.setPropertyExpand(Vector2b.TRUE);
-		scroll.setPropertyFill(Vector2b.TRUE);
+		scroll.setShowHorizontal(false);
+		scroll.setExpand(Vector2b.TRUE);
+		scroll.setFill(Vector2b.TRUE);
 		final Spacer content = new Spacer();
 		minSize(content, 300, CONTENT);
 		scroll.setSubWidget(content);
@@ -145,7 +145,7 @@ class LinearLayoutTest {
 		layoutTight(one);
 		assertEquals(10, one.getCalculateMinSize().y(), DELTA);
 		final Spacer hidden = box(10, 10);
-		hidden.setPropertyHide(true);
+		hidden.setVisible(false);
 		final Spacer b = box(10, 10);
 		final Spacer top = box(10, 10);
 		final Column column = Column.of(top, hidden, b).gap(4);
@@ -159,8 +159,8 @@ class LinearLayoutTest {
 	void theGapIsTakenOutOfTheSpaceTheExpandingChildGets() {
 		final Spacer fixed = box(10, 20);
 		final SizeProbe grow = new SizeProbe();
-		grow.setPropertyExpand(Vector2b.TRUE);
-		grow.setPropertyFill(Vector2b.TRUE);
+		grow.setExpand(Vector2b.TRUE);
+		grow.setFill(Vector2b.TRUE);
 		final Spacer last = box(10, 30);
 		final Column column = Column.of(fixed, grow, last).gap(7);
 		layout(column, new Vector2f(100, 200));
@@ -169,8 +169,8 @@ class LinearLayoutTest {
 		assertEquals(200 - 20, fixed.getOrigin().y(), DELTA, "the first one is at the top edge");
 		// The same row: the gap comes out of the width.
 		final SizeProbe growX = new SizeProbe();
-		growX.setPropertyExpand(Vector2b.TRUE);
-		growX.setPropertyFill(Vector2b.TRUE);
+		growX.setExpand(Vector2b.TRUE);
+		growX.setFill(Vector2b.TRUE);
 		final Row row = Row.of(box(20, 10), growX, box(30, 10)).gap(7);
 		layout(row, new Vector2f(200, 50));
 		assertEquals(200 - 20 - 30 - 2 * 7, growX.getSize().x(), DELTA);
@@ -202,9 +202,9 @@ class LinearLayoutTest {
 
 	@Test
 	void theGapIsRoundedToWholePixels() {
-		assertEquals(8, Column.create().gap(7.5f).getPropertyGap(), 0.0f);
-		assertEquals(7, Column.create().gap(7.4f).getPropertyGap(), 0.0f);
-		assertEquals(0, Column.create().gap(-3).getPropertyGap(), 0.0f);
+		assertEquals(8, Column.create().gap(7.5f).getGap(), 0.0f);
+		assertEquals(7, Column.create().gap(7.4f).getGap(), 0.0f);
+		assertEquals(0, Column.create().gap(-3).getGap(), 0.0f);
 		final Spacer a = box(10, 10);
 		final Spacer b = box(10, 10);
 		final Spacer c = box(10, 10);

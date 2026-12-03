@@ -136,7 +136,7 @@ class DialogKeyboardTest {
 	void enterFromAFocusedWidgetThatIgnoresItPressesTheDefaultButton() {
 		final Probe probe = new Probe();
 		final Label label = new Label("text");
-		label.setPropertyCanFocus(true);
+		label.setFocusable(true);
 		probe.dialog.content(label);
 		label.keepFocus();
 		assertTrue(label.isFocused());
@@ -147,7 +147,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInAFocusedEntryValidatesItThenPressesTheDefaultButtonOnce() {
 		final Probe probe = new Probe();
-		final TextField entry = TextField.create().value("typed");
+		final TextField entry = TextField.create().text("typed");
 		final List<String> events = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(text -> events.add("enter:" + text)));
 		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
@@ -166,7 +166,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterConsumedByAListenerOfTheEntryDoesNotPressTheDefaultButton() {
 		final Probe probe = new Probe();
-		final TextField entry = TextField.create().value("typed");
+		final TextField entry = TextField.create().text("typed");
 		final List<String> validated = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(text -> {
 			validated.add(text);
@@ -178,7 +178,7 @@ class DialogKeyboardTest {
 		assertEquals(List.of("typed"), validated);
 		assertEquals(0, probe.clicked[0]);
 		// the consumption is for one Enter only
-		final TextField plain = TextField.create().value("other");
+		final TextField plain = TextField.create().text("other");
 		probe.dialog.content(plain);
 		plain.keepFocus();
 		plain.systemEventEntry(enter());
@@ -188,7 +188,7 @@ class DialogKeyboardTest {
 	@Test
 	void anEntryThatKeepsItsEnterDoesNotPressTheDefaultButton() {
 		final Probe probe = new Probe();
-		final TextField entry = TextField.create().value("typed").enterPassesOn(false);
+		final TextField entry = TextField.create().text("typed").submitPassesToDialog(false);
 		final List<String> validated = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(validated::add));
 		probe.dialog.content(entry);
@@ -206,7 +206,7 @@ class DialogKeyboardTest {
 
 		/** What the user does: types a text in the entry. */
 		void type(final String text) {
-			this.widgetEntry.setPropertyValue(text);
+			this.widgetEntry.setText(text);
 			this.widgetEntry.signalModify.emit(text);
 		}
 	}
@@ -224,7 +224,7 @@ class DialogKeyboardTest {
 		input.type("42");
 		assertTrue(input.entry().systemEventEntry(enter()));
 		// the listener of the value saw the committed value before the button action
-		assertEquals(42, input.getPropertyValue());
+		assertEquals(42, input.getValue());
 		assertEquals(List.of("value:42", "click"), events);
 		assertEquals(1, probe.clicked[0]);
 	}
@@ -237,7 +237,7 @@ class DialogKeyboardTest {
 		probe.dialog.content(input);
 		input.entry().keepFocus();
 		assertTrue(input.entry().systemEventEntry(enter()));
-		assertEquals(10, input.getPropertyValue());
+		assertEquals(10, input.getValue());
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -251,7 +251,7 @@ class DialogKeyboardTest {
 		// out of the range: clamped, the button is not pressed
 		input.type("500");
 		assertTrue(input.entry().systemEventEntry(enter()));
-		assertEquals(100, input.getPropertyValue());
+		assertEquals(100, input.getValue());
 		assertEquals("100", input.getText());
 		assertEquals(0, probe.clicked[0]);
 		// not a number: the last value comes back
@@ -273,7 +273,7 @@ class DialogKeyboardTest {
 		input.entry().keepFocus();
 		input.type("2.5");
 		assertTrue(input.entry().systemEventEntry(enter()));
-		assertEquals(3, input.getPropertyValue());
+		assertEquals(3, input.getValue());
 		assertEquals(0, probe.clicked[0]);
 	}
 
@@ -282,7 +282,7 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final int[] cancelled = new int[1];
 		probe.connections.add(probe.cancel.signalClick.connect(() -> cancelled[0]++));
-		probe.cancel.setPropertyCanFocus(true);
+		probe.cancel.setFocusable(true);
 		probe.cancel.keepFocus();
 		assertTrue(probe.cancel.isFocused());
 		assertTrue(probe.cancel.systemEventEntry(enter()));
@@ -293,10 +293,10 @@ class DialogKeyboardTest {
 	@Test
 	void aDisabledOrMissingDefaultButtonTakesNoEnter() {
 		final Probe probe = new Probe();
-		probe.ok.setPropertyDisabled(true);
+		probe.ok.setDisabled(true);
 		probe.dialog.systemEventEntry(enter());
 		assertEquals(0, probe.clicked[0]);
-		probe.ok.setPropertyDisabled(false);
+		probe.ok.setDisabled(false);
 		probe.dialog.setDefaultButton(null);
 		assertNull(probe.dialog.getDefaultButton());
 		probe.dialog.systemEventEntry(enter());
@@ -312,7 +312,7 @@ class DialogKeyboardTest {
 		dialog.footer(ok).defaultButton(ok);
 		dialog.footer(cancel).footer(Button.create("More"));
 		assertSame(ok, dialog.getDefaultButton());
-		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getPropertyStyle());
+		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getStyleName());
 		assertSame(ok, last(dialog));
 		dialog.footer(Button.create("Third"));
 		assertSame(ok, last(dialog));
@@ -321,7 +321,7 @@ class DialogKeyboardTest {
 		dialog.defaultButton(cancel);
 		assertSame(cancel, last(dialog));
 		assertEquals(4, dialog.getFooterWidgets().size());
-		assertFalse(ButtonVariant.PRIMARY.styleName().equals(ok.getPropertyStyle()));
+		assertFalse(ButtonVariant.PRIMARY.styleName().equals(ok.getStyleName()));
 	}
 
 	@Test
@@ -329,7 +329,7 @@ class DialogKeyboardTest {
 		final Dialog dialog = Dialog.create();
 		final Button replace = Button.danger("Replace", () -> {});
 		dialog.footer(replace).defaultButton(replace);
-		assertEquals(ButtonVariant.DANGER.styleName(), replace.getPropertyStyle());
+		assertEquals(ButtonVariant.DANGER.styleName(), replace.getStyleName());
 	}
 
 	private static Widget last(final Dialog dialog) {
@@ -356,8 +356,8 @@ class DialogKeyboardTest {
 		assertFalse(popup.systemEventInput(click(popup, far)));
 		assertEquals(0, outside[0]);
 
-		popup.closeOnOutside(true);
-		assertTrue(popup.isPropertyCloseOutEvent());
+		popup.closeOnOutsideClick(true);
+		assertTrue(popup.isCloseOnOutsideClick());
 		// outside, the pop-up takes the click
 		assertSame(popup, popup.getWidgetAtPos(far));
 		assertTrue(popup.systemEventInput(click(popup, far)));
@@ -385,7 +385,7 @@ class DialogKeyboardTest {
 		assertFalse(probe.dialog.systemEventInput(click(probe.dialog, corner)));
 		assertEquals(0, cancelled[0]);
 
-		probe.dialog.closeOnOutside(true);
+		probe.dialog.closeOnOutsideClick(true);
 		assertSame(probe.dialog, probe.dialog.getWidgetAtPos(corner));
 		assertTrue(probe.dialog.systemEventInput(click(probe.dialog, corner)));
 		assertEquals(1, cancelled[0]);
@@ -401,7 +401,7 @@ class DialogKeyboardTest {
 
 		Counter() {
 			super("counter");
-			setPropertyCanFocus(true);
+			setFocusable(true);
 		}
 
 		@Override

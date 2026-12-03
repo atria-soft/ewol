@@ -9,7 +9,7 @@ public class TestWidgetLabel implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var testWidget = new Label();
-		testWidget.setPropertyValue(
+		testWidget.setText(
 				// Basic text + bold
 				"He<b>llo.</b> "
 				// Font color (foreground)
@@ -44,8 +44,8 @@ public class TestWidgetLabel implements TestWidgetInterface {
 				// Alternative tag names
 				+ "<bold>Alt bold</bold> <italic>Alt italic</italic>"
 		);
-		testWidget.setPropertyExpand(Vector2b.TRUE);
-		testWidget.setPropertyFill(Vector2b.TRUE);
+		testWidget.setExpand(Vector2b.TRUE);
+		testWidget.setFill(Vector2b.TRUE);
 		return testWidget;
 	}
 

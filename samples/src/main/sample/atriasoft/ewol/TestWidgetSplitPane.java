@@ -13,7 +13,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 	public Widget getWidget() {
 		// Create left panel with colored box and label
 		final var leftBox = new Box();
-		leftBox.setPropertyColor(Color.LIGHT_BLUE);
+		leftBox.setBackground(Color.LIGHT_BLUE);
 		leftBox.expand(true, true).fill(true, true);
 		
 		final var leftContent = Column.create().add(Label.create("Left Panel")).add(leftBox).expand(true, true)
@@ -21,7 +21,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		
 		// Create right panel with colored box and label
 		final var rightBox = new Box();
-		rightBox.setPropertyColor(Color.LIGHT_GREEN);
+		rightBox.setBackground(Color.LIGHT_GREEN);
 		rightBox.expand(true, true).fill(true, true);
 		
 		final var rightContent = Column.create().add(Label.create("Right Panel")).add(rightBox).expand(true, true)
@@ -35,7 +35,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		
 		// Create top panel for vertical split
 		final var topBox = new Box();
-		topBox.setPropertyColor(Color.LIGHT_CORAL);
+		topBox.setBackground(Color.LIGHT_CORAL);
 		topBox.expand(true, true).fill(true, true);
 		
 		final var topContent = Column.create().add(Label.create("Top Panel")).add(topBox).expand(true, true).fill(true,

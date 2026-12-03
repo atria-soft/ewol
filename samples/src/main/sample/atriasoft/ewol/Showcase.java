@@ -121,7 +121,7 @@ public class Showcase extends Window {
 
 	public Showcase() {
 		// A form: Tab from nothing goes to the first field.
-		focusFirstOnTab(true);
+		tabFromNothing(true);
 		build();
 	}
 
@@ -140,7 +140,7 @@ public class Showcase extends Window {
 
 	/** Builds the whole window: the texts are translated at construction, so a language switch calls it again. */
 	private void build() {
-		setPropertyTitle(ShowcasePage.tr("showcase.title"));
+		setTitle(ShowcasePage.tr("showcase.title"));
 		this.sideButtons.clear();
 		final Column side = Column.create().gap(4).padding(4);
 		for (int iii = 0; iii < this.pages.size(); iii++) {

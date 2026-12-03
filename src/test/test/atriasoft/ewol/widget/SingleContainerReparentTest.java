@@ -105,7 +105,7 @@ class SingleContainerReparentTest {
 	void theContentMovedOutOfAComposerDoesNotDestroyIt() {
 		final Label label = Label.create("content");
 		final Composer composer = Composer.create();
-		composer.setPropertyRemoveIfUnderRemove(true);
+		composer.setRemoveIfUnderRemove(true);
 		composer.setSubWidget(label);
 		final Column sizer = Column.of(label);
 		assertNull(composer.getSubWidget());
