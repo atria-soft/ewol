@@ -11,59 +11,80 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
- * How the chooser writes a size and a date: short, for people.
+ * How the chooser writes a size and a date: short, for people, in the language of {@link ETranslate}.
  */
 public final class FileFormat {
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
-	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
-	private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", Locale.ENGLISH);
-	private static final String[] UNITS = { "KB", "MB", "GB", "TB" };
+	private static final String[] UNIT_KEYS = { "ewol.size.kb", "ewol.size.mb", "ewol.size.gb", "ewol.size.tb" };
+	/** The language the formatters were made for (the patterns are in the translation, the month names in the locale). */
+	private static String formattersLanguage = null;
+	private static DateTimeFormatter timeFormat;
+	private static DateTimeFormatter dayFormat;
+	private static DateTimeFormatter dateFormat;
+	private static DateTimeFormatter longFormat;
 
 	private FileFormat() {}
 
+	/** Build the formatters of the current language, once per language. */
+	private static synchronized void prepare() {
+		final String language = ETranslate.getLanguage();
+		if (language.equals(formattersLanguage)) {
+			return;
+		}
+		final Locale locale = ETranslate.getLocale();
+		timeFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.time"), locale);
+		dayFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.day"), locale);
+		dateFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.date"), locale);
+		longFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.dateLong"), locale);
+		formattersLanguage = language;
+	}
+
 	/**
-	 * A size: "1 byte", "640 bytes", "2.3 MB", "52 MB" (units of 1024, one decimal under ten).
+	 * A size: "1 byte", "640 bytes", "2.3 MB", "52 MB" (units of 1024, one decimal under ten); the words, the
+	 * decimal separator and the units are the language's ("2,3 Mo").
 	 * @param bytes the size
 	 * @return the text
 	 */
 	public static String size(final long bytes) {
 		if (bytes < 1024L) {
-			return bytes == 1L ? "1 byte" : bytes + " bytes";
+			return bytes == 1L ? ETranslate.tr("ewol.size.byte") : ETranslate.tr("ewol.size.bytes", bytes);
 		}
 		double value = bytes / 1024.0;
 		int unit = 0;
-		while (value >= 1000.0 && unit < UNITS.length - 1) {
+		while (value >= 1000.0 && unit < UNIT_KEYS.length - 1) {
 			value /= 1024.0;
 			unit++;
 		}
 		if (value < 10.0) {
-			return String.format(Locale.ROOT, "%.1f %s", value, UNITS[unit]);
+			return ETranslate.tr(UNIT_KEYS[unit], String.format(ETranslate.getLocale(), "%.1f", value));
 		}
-		return String.format(Locale.ROOT, "%d %s", Math.round(value), UNITS[unit]);
+		return ETranslate.tr(UNIT_KEYS[unit], Long.toString(Math.round(value)));
 	}
 
 	/**
-	 * A date in a list: "Today 09:41", "Yesterday 18:20", "28 Nov" this year, "14 Mar 2025" else.
+	 * A date in a list: "Today 09:41", "Yesterday 18:20", "28 Nov" this year, "14 Mar 2025" else (in French:
+	 * "Aujourd'hui 09:41", "28 nov.").
 	 * @param millis the date, in milliseconds since the epoch
 	 * @param now    the time it is now (in the zone to write the date in)
 	 * @return the text
 	 */
 	public static String date(final long millis, final ZonedDateTime now) {
+		prepare();
 		final ZonedDateTime when = Instant.ofEpochMilli(millis).atZone(now.getZone());
 		final LocalDate day = when.toLocalDate();
 		final LocalDate today = now.toLocalDate();
 		if (day.equals(today)) {
-			return "Today " + TIME.format(when);
+			return ETranslate.tr("ewol.format.today", timeFormat.format(when));
 		}
 		if (day.equals(today.minusDays(1))) {
-			return "Yesterday " + TIME.format(when);
+			return ETranslate.tr("ewol.format.yesterday", timeFormat.format(when));
 		}
 		if (day.getYear() == today.getYear() && !day.isAfter(today)) {
-			return DAY.format(when);
+			return dayFormat.format(when);
 		}
-		return DATE.format(when);
+		return dateFormat.format(when);
 	}
 
 	/**
@@ -73,7 +94,8 @@ public final class FileFormat {
 	 * @return the text
 	 */
 	public static String longDate(final long millis, final ZonedDateTime now) {
-		return LONG.format(Instant.ofEpochMilli(millis).atZone(now.getZone()));
+		prepare();
+		return longFormat.format(Instant.ofEpochMilli(millis).atZone(now.getZone()));
 	}
 
 	/**

@@ -9,12 +9,14 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * What a file is, told by its extension: it chooses the icon of a row and the
  * words of the preview.
  */
 public enum FileKind {
-	FOLDER("folder", "Folder"),
+	FOLDER("folder", "folder"),
 	IMAGE("file-image", "image"),
 	TEXT("file-text", "text"),
 	CODE("file-code", "source"),
@@ -89,18 +91,20 @@ public enum FileKind {
 	}
 
 	/**
-	 * The words that tell what a file is: "Folder", "PNG image", "ZIP archive", "File".
+	 * The words that tell what a file is, in the language of the user: "Folder", "PNG image", "ZIP archive",
+	 * "File" (French: "Dossier", "Image PNG", "Archive ZIP", "Fichier").
 	 * @param name the name of the file
 	 * @return the description
 	 */
 	public String describe(final String name) {
+		final String key = "ewol.filekind." + this.word;
 		if (this == FOLDER) {
-			return this.word;
+			return ETranslate.tr(key);
 		}
 		final String extension = extension(name);
 		if (extension.isEmpty()) {
-			return this == FILE ? "File" : Character.toUpperCase(this.word.charAt(0)) + this.word.substring(1);
+			return ETranslate.tr(key);
 		}
-		return extension.toUpperCase(Locale.ROOT) + " " + this.word;
+		return ETranslate.tr(key + ".ext", extension.toUpperCase(Locale.ROOT));
 	}
 }

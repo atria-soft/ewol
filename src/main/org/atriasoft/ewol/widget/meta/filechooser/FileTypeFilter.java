@@ -11,6 +11,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * A type filter of the file chooser: a name and glob patterns ({@code *.png}, {@code map-??.emap}),
  * matched without case. Folders are never filtered.
@@ -21,14 +23,18 @@ import java.util.regex.Pattern;
  */
 public final class FileTypeFilter {
 	/** Every file. */
-	public static final FileTypeFilter ALL = new FileTypeFilter("All files", List.of("*"));
+	public static final FileTypeFilter ALL = new FileTypeFilter("_T{ewol.filechooser.filter.all}", null, List.of("*"));
 
+	/** The name as given: a text, or one with a marker {@code _T{key}} translated when it is read. */
 	private final String name;
+	/** The word of the name of an extension filter ("PNG"), null for the other filters. */
+	private final String word;
 	private final List<String> patterns;
 	private final List<Pattern> compiled;
 
-	private FileTypeFilter(final String name, final List<String> patterns) {
+	private FileTypeFilter(final String name, final String word, final List<String> patterns) {
 		this.name = name;
+		this.word = word;
 		this.patterns = List.copyOf(patterns);
 		final List<Pattern> out = new ArrayList<>();
 		for (final String pattern : this.patterns) {
@@ -39,15 +45,15 @@ public final class FileTypeFilter {
 
 	/**
 	 * A filter.
-	 * @param name     what the user reads ("Images")
+	 * @param name     what the user reads ("Images"); {@code "_T{myapp.images}"} to translate it
 	 * @param patterns its glob patterns ("*.png", "*.jpg"); none matches every file
 	 * @return the filter
 	 */
 	public static FileTypeFilter of(final String name, final String... patterns) {
 		if (patterns.length == 0) {
-			return new FileTypeFilter(name, List.of("*"));
+			return new FileTypeFilter(name, null, List.of("*"));
 		}
-		return new FileTypeFilter(name, List.of(patterns));
+		return new FileTypeFilter(name, null, List.of(patterns));
 	}
 
 	/**
@@ -62,7 +68,7 @@ public final class FileTypeFilter {
 		}
 		final String bare = extension.startsWith(".") ? extension.substring(1) : extension;
 		final String word = bare.equals(bare.toLowerCase(Locale.ROOT)) ? bare.toUpperCase(Locale.ROOT) : bare;
-		return new FileTypeFilter(word + " files", List.of("*." + bare));
+		return new FileTypeFilter("_T{ewol.filechooser.filter.extension}", word, List.of("*." + bare));
 	}
 
 	private static String globToRegex(final String glob) {
@@ -81,10 +87,14 @@ public final class FileTypeFilter {
 	}
 
 	/**
-	 * @return what the user reads ("Images")
+	 * @return what the user reads ("Images"), in the language of the user for the filters of ewol and for a name
+	 *         with a marker {@code _T{key}}
 	 */
 	public String name() {
-		return this.name;
+		if (this.word != null) {
+			return ETranslate.tr("ewol.filechooser.filter.extension", this.word);
+		}
+		return ETranslate.get(this.name);
 	}
 
 	/**
@@ -119,9 +129,9 @@ public final class FileTypeFilter {
 	 */
 	public String label() {
 		if (acceptsAll()) {
-			return this.name;
+			return name();
 		}
-		return this.name + " (" + String.join(", ", this.patterns) + ")";
+		return name() + " (" + String.join(", ", this.patterns) + ")";
 	}
 
 	/**

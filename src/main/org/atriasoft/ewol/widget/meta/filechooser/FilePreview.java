@@ -17,6 +17,7 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Label;
@@ -105,13 +106,13 @@ public class FilePreview extends Box {
 		this.name.setPropertyStyle("FileChooser.previewName");
 		this.kind = Label.muted("");
 		this.sizeValue = new Label("");
-		this.sizeRow = row("Size", this.sizeValue);
+		this.sizeRow = row(ETranslate.tr("ewol.filechooser.preview.size"), this.sizeValue);
 		this.dimensionsValue = new Label("");
-		this.dimensionsRow = row("Dimensions", this.dimensionsValue);
+		this.dimensionsRow = row(ETranslate.tr("ewol.filechooser.preview.dimensions"), this.dimensionsValue);
 		this.modifiedValue = new Label("");
-		this.modifiedRow = row("Modified", this.modifiedValue);
+		this.modifiedRow = row(ETranslate.tr("ewol.filechooser.preview.modified"), this.modifiedValue);
 		this.containsValue = new Label("");
-		this.containsRow = row("Contains", this.containsValue);
+		this.containsRow = row(ETranslate.tr("ewol.filechooser.preview.contains"), this.containsValue);
 		final Sizer details = Sizer.vertical(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
 		details.setPropertyExpand(Vector2b.TRUE_FALSE);
 		details.setPropertyFill(Vector2b.TRUE_FALSE);
@@ -169,9 +170,9 @@ public class FilePreview extends Box {
 			final Path fileName = folder.getFileName();
 			this.picture.showIcon(FileKind.FOLDER);
 			this.name.setPropertyValue(FileFormat.middleEllipsis(fileName == null ? folder.toString() : fileName.toString(), 26));
-			this.kind.setPropertyValue("Folder");
+			this.kind.setPropertyValue(FileKind.FOLDER.describe(""));
 			showRows(null, null);
-			setRow(this.containsRow, this.containsValue, items == 1 ? "1 item" : items + " items");
+			setRow(this.containsRow, this.containsValue, ETranslate.trn("ewol.filechooser.preview.items", items));
 			return;
 		}
 		this.name.setPropertyValue(FileFormat.middleEllipsis(entry.name(), 26));

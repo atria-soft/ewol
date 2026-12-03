@@ -16,6 +16,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * The entries of a folder, read once per visit: the chooser sorts and filters them in memory.
  *
@@ -50,13 +52,13 @@ public record DirectoryListing(
 				}
 			}
 		} catch (final AccessDeniedException ex) {
-			return new DirectoryListing(folder, List.of(), "You do not have the permission to open this folder.");
+			return new DirectoryListing(folder, List.of(), ETranslate.tr("ewol.filechooser.error.permission"));
 		} catch (final NoSuchFileException ex) {
-			return new DirectoryListing(folder, List.of(), "This folder does not exist any more.");
+			return new DirectoryListing(folder, List.of(), ETranslate.tr("ewol.filechooser.error.gone"));
 		} catch (final NotDirectoryException ex) {
-			return new DirectoryListing(folder, List.of(), "This is not a folder.");
+			return new DirectoryListing(folder, List.of(), ETranslate.tr("ewol.filechooser.error.notFolder"));
 		} catch (final IOException | DirectoryIteratorException ex) {
-			return new DirectoryListing(folder, List.of(), "This folder cannot be read.");
+			return new DirectoryListing(folder, List.of(), ETranslate.tr("ewol.filechooser.error.unreadable"));
 		}
 		return new DirectoryListing(folder, List.copyOf(out), null);
 	}

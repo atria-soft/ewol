@@ -19,6 +19,7 @@ import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
@@ -134,7 +135,7 @@ public class Dialog extends PopUp {
 	// Properties
 	// ========================================================================
 
-	private String propertyTitle = "Dialog";
+	private String propertyTitle = ETranslate.tr("ewol.dialog.title");
 
 	// ========================================================================
 	// Constructor

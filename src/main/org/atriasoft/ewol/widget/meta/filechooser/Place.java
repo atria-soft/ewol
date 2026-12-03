@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * An entry of the sidebar of the file chooser.
  *
@@ -32,32 +34,32 @@ public record Place(
 		Section section) {
 	/** The groups of the sidebar, in their order. */
 	public enum Section {
-		PLACES("Places"),
-		DEVICES("Devices"),
-		BOOKMARKS("Bookmarks"),
-		RECENT("Recent");
+		PLACES("places"),
+		DEVICES("devices"),
+		BOOKMARKS("bookmarks"),
+		RECENT("recent");
 
-		private final String title;
+		private final String key;
 
-		Section(final String title) {
-			this.title = title;
+		Section(final String key) {
+			this.key = key;
 		}
 
 		/**
 		 * @return the title of the group
 		 */
 		public String title() {
-			return this.title;
+			return ETranslate.tr("ewol.filechooser.section." + this.key);
 		}
 	}
 
 	private static final String[][] USER_DIRS = { //
-			{ "DESKTOP", "Desktop", "desktop" }, //
-			{ "DOCUMENTS", "Documents", "documents" }, //
-			{ "DOWNLOAD", "Downloads", "download" }, //
-			{ "PICTURES", "Pictures", "pictures" }, //
-			{ "MUSIC", "Music", "music" }, //
-			{ "VIDEOS", "Videos", "videos" } };
+			{ "DESKTOP", "Desktop", "desktop", "desktop" }, //
+			{ "DOCUMENTS", "Documents", "documents", "documents" }, //
+			{ "DOWNLOAD", "Downloads", "download", "downloads" }, //
+			{ "PICTURES", "Pictures", "pictures", "pictures" }, //
+			{ "MUSIC", "Music", "music", "music" }, //
+			{ "VIDEOS", "Videos", "videos", "videos" } };
 
 	/**
 	 * The places of a home folder: Home, then Desktop, Documents, Downloads, Pictures, Music and
@@ -71,7 +73,7 @@ public record Place(
 		if (home == null || !Files.isDirectory(home)) {
 			return out;
 		}
-		out.add(new Place("Home", "home", home, Section.PLACES));
+		out.add(new Place(ETranslate.tr("ewol.filechooser.place.home"), "home", home, Section.PLACES));
 		final Map<String, Path> userDirs = readUserDirs(home);
 		for (final String[] dir : USER_DIRS) {
 			Path path = userDirs.get(dir[0]);
@@ -79,7 +81,7 @@ public record Place(
 				path = home.resolve(dir[1]);
 			}
 			if (!path.equals(home) && Files.isDirectory(path)) {
-				out.add(new Place(dir[1], dir[2], path, Section.PLACES));
+				out.add(new Place(ETranslate.tr("ewol.filechooser.place." + dir[3]), dir[2], path, Section.PLACES));
 			}
 		}
 		return out;

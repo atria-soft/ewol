@@ -21,6 +21,7 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
@@ -99,13 +100,14 @@ public class FileChooser extends Dialog {
 	private static SortKey rememberedSortKey = SortKey.NAME;
 	private static boolean rememberedAscending = true;
 
-	// The tooltips of the icon-only buttons of the toolbar (plain text, translated when shown)
-	public static final String TIP_BACK = "Back";
-	public static final String TIP_FORWARD = "Forward";
-	public static final String TIP_UP = "Parent folder";
-	public static final String TIP_NEW_FOLDER = "New folder";
-	public static final String TIP_HIDDEN = "Show hidden files";
-	public static final String TIP_PREVIEW = "Show preview";
+	// The tooltips of the icon-only buttons of the toolbar: keys of the translations ({@code _T{key}} markers),
+	// translated when the tooltip is shown (see doc/I18N.md)
+	public static final String TIP_BACK = "_T{ewol.filechooser.tip.back}";
+	public static final String TIP_FORWARD = "_T{ewol.filechooser.tip.forward}";
+	public static final String TIP_UP = "_T{ewol.filechooser.tip.up}";
+	public static final String TIP_NEW_FOLDER = "_T{ewol.filechooser.tip.newFolder}";
+	public static final String TIP_HIDDEN = "_T{ewol.filechooser.tip.hidden}";
+	public static final String TIP_PREVIEW = "_T{ewol.filechooser.tip.preview}";
 
 	// ========================================================================
 	// Signals
@@ -129,7 +131,7 @@ public class FileChooser extends Dialog {
 	private String propertyFile = "";
 	private String propertyLabelTitle = null;
 	private String propertyLabelValidate = null;
-	private String propertyLabelCancel = "Cancel";
+	private String propertyLabelCancel = ETranslate.tr("ewol.common.cancel");
 	private String propertyFilterExtension = null;
 	private final List<FileTypeFilter> filters = new ArrayList<>();
 	private FileTypeFilter currentFilter = FileTypeFilter.ALL;
@@ -186,14 +188,14 @@ public class FileChooser extends Dialog {
 		this.pathBar.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.pathBar.signalNavigate.connectAuto(this, FileChooser::onCrumb);
 		this.pathBar.signalEdit.connectAuto(this, FileChooser::startPathEdit);
-		this.pathEntry = Entry.create().placeholder("Type a path");
+		this.pathEntry = Entry.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.path"));
 		this.pathEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.pathEntry.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.pathEntry.setPropertyHide(true);
 		this.pathEntry.signalEnter.connectAuto(this, FileChooser::onPathEnter);
 		// Enter goes to the folder typed: it does not go on to the default button
 		this.pathEntry.setEnterPassesOn(false);
-		this.searchEntry = Entry.create().placeholder("Search this folder");
+		this.searchEntry = Entry.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.search"));
 		this.searchEntry.setPropertyMinSize(new Dimension2f(new Vector2f(190, 10), Distance.PIXEL));
 		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
 		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
@@ -233,8 +235,8 @@ public class FileChooser extends Dialog {
 		setContentWidget(content);
 
 		// Footer: [Name: ______] [type] ........ [Cancel] [Open]
-		this.nameLabel = new Label("Name");
-		this.nameEntry = Entry.create().placeholder("File name");
+		this.nameLabel = new Label(ETranslate.tr("ewol.filechooser.name"));
+		this.nameEntry = Entry.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.name"));
 		this.nameEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.nameEntry.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.nameEntry.setPropertyMinSize(new Dimension2f(new Vector2f(300, 10), Distance.PIXEL));
@@ -246,7 +248,7 @@ public class FileChooser extends Dialog {
 		this.errorLabel.setPropertyStyle("FileChooser.error");
 		this.errorLabel.setPropertyHide(true);
 		this.cancelButton = Button.create(this.propertyLabelCancel, this::cancel);
-		this.validateButton = Button.primary("Open", this::validate);
+		this.validateButton = Button.primary(ETranslate.tr("ewol.filechooser.button.open"), this::validate);
 		this.validateButton.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
 		for (final Widget fixed : List.of(this.cancelButton, this.validateButton, this.filterSelect, this.nameLabel)) {
 			fixed.setPropertyExpand(Vector2b.FALSE);
@@ -525,7 +527,7 @@ public class FileChooser extends Dialog {
 	}
 
 	public void setPropertyLabelCancel(final String label) {
-		this.propertyLabelCancel = label == null ? "Cancel" : label;
+		this.propertyLabelCancel = label == null ? ETranslate.tr("ewol.common.cancel") : label;
 		this.cancelButton.label(this.propertyLabelCancel);
 	}
 
@@ -630,17 +632,17 @@ public class FileChooser extends Dialog {
 
 	private String defaultTitle() {
 		return switch (this.mode) {
-			case OPEN -> "Open File";
-			case OPEN_FOLDER -> "Select Folder";
-			case SAVE -> "Save File";
+			case OPEN -> ETranslate.tr("ewol.filechooser.title.open");
+			case OPEN_FOLDER -> ETranslate.tr("ewol.filechooser.title.openFolder");
+			case SAVE -> ETranslate.tr("ewol.filechooser.title.save");
 		};
 	}
 
 	private String defaultValidateLabel() {
 		return switch (this.mode) {
-			case OPEN -> "Open";
-			case OPEN_FOLDER -> "Select";
-			case SAVE -> "Save";
+			case OPEN -> ETranslate.tr("ewol.filechooser.button.open");
+			case OPEN_FOLDER -> ETranslate.tr("ewol.common.select");
+			case SAVE -> ETranslate.tr("ewol.filechooser.button.save");
 		};
 	}
 
@@ -877,7 +879,7 @@ public class FileChooser extends Dialog {
 			navigate(target.getParent(), true, target);
 			this.fileList.keepFocus();
 		} else {
-			showError("No folder “" + typed.strip() + "”");
+			showError(ETranslate.tr("ewol.filechooser.error.noFolder", typed.strip()));
 		}
 	}
 
@@ -1033,21 +1035,21 @@ public class FileChooser extends Dialog {
 			return;
 		}
 		final Path parent = target.getParent();
-		final Dialog confirm = Dialog.create().title("Replace “" + target.getFileName() + "”?");
+		final Dialog confirm = Dialog.create().title(ETranslate.tr("ewol.filechooser.replace.title", target.getFileName()));
 		final Sizer message = Sizer.vertical(
-				new Label("A file with this name already exists in “"
-						+ (parent.getFileName() == null ? parent : parent.getFileName()) + "”."),
-				Label.muted("Replacing it overwrites its content.")).gap(6);
+				new Label(ETranslate.tr("ewol.filechooser.replace.message",
+						parent.getFileName() == null ? parent : parent.getFileName())),
+				Label.muted(ETranslate.tr("ewol.filechooser.replace.detail"))).gap(6);
 		message.setPropertyExpand(Vector2b.TRUE_FALSE);
 		message.setPropertyFill(Vector2b.TRUE_FALSE);
 		confirm.setContentWidget(message);
 		// Escape or Cancel gives the focus back to the chooser; Enter replaces
 		confirm.onClose(this::focusMain);
-		final Button replace = fixed(Button.danger("Replace", () -> {
+		final Button replace = fixed(Button.danger(ETranslate.tr("ewol.filechooser.replace.button"), () -> {
 			confirm.destroy();
 			finish(List.of(target));
 		}));
-		confirm.addFooterWidget(fixed(Button.create("Cancel", confirm::cancel)));
+		confirm.addFooterWidget(fixed(Button.create(ETranslate.tr("ewol.common.cancel"), confirm::cancel)));
 		confirm.addFooterWidget(replace);
 		confirm.setDefaultButton(replace);
 		confirm.setDialogSize(420, 170, 520, 220);
@@ -1059,14 +1061,14 @@ public class FileChooser extends Dialog {
 		if (windows == null || this.folder == null) {
 			return;
 		}
-		final Dialog ask = Dialog.create().title("New Folder");
-		final Entry name = Entry.create().value("New folder");
+		final Dialog ask = Dialog.create().title(ETranslate.tr("ewol.filechooser.newFolder.title"));
+		final Entry name = Entry.create().value(ETranslate.tr("ewol.filechooser.newFolder.default"));
 		name.setPropertyExpand(Vector2b.TRUE_FALSE);
 		name.setPropertyFill(Vector2b.TRUE_FALSE);
 		final Label error = new Label("");
 		error.setPropertyStyle("FileChooser.error");
 		error.setPropertyHide(true);
-		final Sizer column = Sizer.vertical(Label.muted("Name of the folder to create in “" + folderName() + "”"),
+		final Sizer column = Sizer.vertical(Label.muted(ETranslate.tr("ewol.filechooser.newFolder.message", folderName())),
 				name, error).gap(8);
 		column.setPropertyExpand(Vector2b.TRUE_FALSE);
 		column.setPropertyFill(Vector2b.TRUE_FALSE);
@@ -1084,8 +1086,8 @@ public class FileChooser extends Dialog {
 		// Escape or Cancel gives the focus back to the chooser; Enter creates (also from the name: it goes on to
 		// the default button)
 		ask.onClose(this::focusMain);
-		final Button createButton = fixed(Button.primary("Create", create));
-		ask.addFooterWidget(fixed(Button.create("Cancel", ask::cancel)));
+		final Button createButton = fixed(Button.primary(ETranslate.tr("ewol.filechooser.newFolder.button"), create));
+		ask.addFooterWidget(fixed(Button.create(ETranslate.tr("ewol.common.cancel"), ask::cancel)));
 		ask.addFooterWidget(createButton);
 		ask.setDefaultButton(createButton);
 		ask.setDialogSize(400, 180, 480, 240);
@@ -1122,9 +1124,9 @@ public class FileChooser extends Dialog {
 		try {
 			Files.createDirectory(created);
 		} catch (final FileAlreadyExistsException ex) {
-			return "“" + typed.strip() + "” already exists";
+			return ETranslate.tr("ewol.filechooser.newFolder.exists", typed.strip());
 		} catch (final IOException | SecurityException ex) {
-			return "The folder cannot be created here";
+			return ETranslate.tr("ewol.filechooser.newFolder.failed");
 		}
 		navigate(this.folder, false, created);
 		return null;

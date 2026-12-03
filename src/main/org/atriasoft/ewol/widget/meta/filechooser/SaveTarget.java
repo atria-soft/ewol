@@ -10,6 +10,8 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * The rules of a name typed in the chooser: where it points, the extension a saved file takes,
  * whether saving it replaces a file, whether a new folder may take it.
@@ -82,16 +84,16 @@ public final class SaveTarget {
 	public static String checkFolderName(final String name) {
 		final String text = name == null ? "" : name.strip();
 		if (text.isEmpty()) {
-			return "Type a name.";
+			return ETranslate.tr("ewol.filechooser.name.empty");
 		}
 		if (".".equals(text) || "..".equals(text)) {
-			return "This name is reserved.";
+			return ETranslate.tr("ewol.filechooser.name.reserved");
 		}
 		if (text.indexOf('/') >= 0 || text.indexOf('\\') >= 0 || text.indexOf('\0') >= 0) {
-			return "A name cannot hold \"/\".";
+			return ETranslate.tr("ewol.filechooser.name.slash");
 		}
 		if (text.length() > 255) {
-			return "This name is too long.";
+			return ETranslate.tr("ewol.filechooser.name.tooLong");
 		}
 		return null;
 	}

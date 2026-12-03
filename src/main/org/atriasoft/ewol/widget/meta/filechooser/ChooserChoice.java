@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 
 /**
@@ -167,7 +168,7 @@ public final class ChooserChoice {
 		}
 		final Path resolved = SaveTarget.resolve(folder, typed, home);
 		if (resolved == null || resolved.getFileName() == null) {
-			return Outcome.error("This name cannot be used");
+			return Outcome.error(ETranslate.tr("ewol.filechooser.error.badName"));
 		}
 		if (Files.isDirectory(resolved)) {
 			return Outcome.openFolder(resolved, true);
@@ -176,8 +177,7 @@ public final class ChooserChoice {
 				extensionFilter));
 		final Path parent = target.getParent();
 		if (parent == null || !Files.isDirectory(parent)) {
-			return Outcome.error("The folder “" + (parent == null ? "" : parent.getFileName())
-					+ "” does not exist");
+			return Outcome.error(ETranslate.tr("ewol.filechooser.error.parentMissing", parent == null ? "" : parent.getFileName()));
 		}
 		if (SaveTarget.replacesAFile(target)) {
 			return Outcome.askReplace(target);

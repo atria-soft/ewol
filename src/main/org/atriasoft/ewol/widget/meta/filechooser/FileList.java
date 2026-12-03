@@ -18,6 +18,7 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -118,6 +119,11 @@ public class FileList extends WidgetScrolled {
 	private float headerHeight = 30.0f;
 	// Columns, from the last layout
 	private float nameRight;
+	/** The widths of the size and date columns: the default ones, or what the words of the language need. */
+	private float sizeWidth = SIZE_COLUMN;
+	private float dateWidth = DATE_COLUMN;
+	/** The language the widths were measured for. */
+	private String measuredLanguage = null;
 	private float sizeRight;
 	private float dateLeft;
 	private boolean showSize;
@@ -448,20 +454,42 @@ public class FileList extends WidgetScrolled {
 		return SortKey.NAME;
 	}
 
+	/**
+	 * Measure the widest text of the size and date columns in the language of the user ("Aujourd'hui 09:41" is
+	 * longer than "Today 09:41"): once per language.
+	 */
+	private void measureColumns() {
+		final String language = ETranslate.getLanguage();
+		if (language.equals(this.measuredLanguage)) {
+			return;
+		}
+		this.measuredLanguage = language;
+		final float arrow = ICON_SIZE;
+		final float headSize = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.size")).x() + arrow;
+		final float headDate = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.modified")).x() + arrow;
+		final float bytes = Math.max(this.text.calculateSize(ETranslate.tr("ewol.size.bytes", "0000")).x(),
+				this.text.calculateSize(ETranslate.tr("ewol.size.mb", "000")).x());
+		final float today = Math.max(this.text.calculateSize(ETranslate.tr("ewol.format.today", "00:00")).x(),
+				this.text.calculateSize(ETranslate.tr("ewol.format.yesterday", "00:00")).x());
+		this.sizeWidth = Math.max(SIZE_COLUMN, Math.max(headSize, bytes) + 4.0f);
+		this.dateWidth = Math.max(DATE_COLUMN, Math.max(headDate, today) + 4.0f);
+	}
+
 	private void layoutColumns() {
+		measureColumns();
 		final boolean scrollable = contentHeight() > this.size.y();
 		final float right = this.size.x() - PAD_X - (scrollable ? SCROLLBAR_WIDTH : 0.0f);
 		final float nameLeft = PAD_X + ICON_SIZE + ICON_GAP;
 		// the date goes first when the names lack room, then the size
 		this.showDate = true;
 		this.showSize = true;
-		this.dateLeft = right - DATE_COLUMN;
+		this.dateLeft = right - this.dateWidth;
 		this.sizeRight = this.dateLeft - COLUMN_GAP;
-		this.nameRight = this.sizeRight - SIZE_COLUMN;
+		this.nameRight = this.sizeRight - this.sizeWidth;
 		if (this.nameRight - nameLeft < MIN_NAME_WIDTH) {
 			this.showDate = false;
 			this.sizeRight = right;
-			this.nameRight = this.sizeRight - SIZE_COLUMN;
+			this.nameRight = this.sizeRight - this.sizeWidth;
 		}
 		if (this.nameRight - nameLeft < MIN_NAME_WIDTH || this.model.isFoldersOnly()) {
 			// (a folder has no size to show)
@@ -748,7 +776,7 @@ public class FileList extends WidgetScrolled {
 			}
 			if (this.showDate) {
 				this.text.setPos(new Vector2f(this.dateLeft, textY));
-				this.text.print(fit(FileFormat.date(entry.modified(), now), DATE_COLUMN));
+				this.text.print(fit(FileFormat.date(entry.modified(), now), this.dateWidth));
 			}
 		}
 	}
@@ -784,12 +812,12 @@ public class FileList extends WidgetScrolled {
 		final Color normal = color(style, state, "header-text", Color.GRAY);
 		final Color hovered = color(style, state, "header-text-hover", normal);
 		final float nameLeft = PAD_X + ICON_SIZE + ICON_GAP;
-		drawHeaderLabel("Name", SortKey.NAME, nameLeft, false, textY, arrowY, normal, hovered);
+		drawHeaderLabel(ETranslate.tr("ewol.filechooser.column.name"), SortKey.NAME, nameLeft, false, textY, arrowY, normal, hovered);
 		if (this.showSize) {
-			drawHeaderLabel("Size", SortKey.SIZE, this.sizeRight, true, textY, arrowY, normal, hovered);
+			drawHeaderLabel(ETranslate.tr("ewol.filechooser.column.size"), SortKey.SIZE, this.sizeRight, true, textY, arrowY, normal, hovered);
 		}
 		if (this.showDate) {
-			drawHeaderLabel("Modified", SortKey.MODIFIED, this.dateLeft, false, textY, arrowY, normal, hovered);
+			drawHeaderLabel(ETranslate.tr("ewol.filechooser.column.modified"), SortKey.MODIFIED, this.dateLeft, false, textY, arrowY, normal, hovered);
 		}
 	}
 
@@ -856,33 +884,33 @@ public class FileList extends WidgetScrolled {
 		switch (emptyReason(this.model, this.error)) {
 			case ERROR:
 				icon = "lock";
-				title = "Cannot open this folder";
+				title = ETranslate.tr("ewol.filechooser.empty.error");
 				detail = this.error;
 				break;
 			case FOLDER_EMPTY:
 				icon = "folder-open";
-				title = "This folder is empty";
+				title = ETranslate.tr("ewol.filechooser.empty.folder");
 				detail = "";
 				break;
 			case NO_MATCH:
 				icon = "search-off";
-				title = "No match for “" + this.model.getQuery() + "”";
-				detail = "Try another name, or clear the filter.";
+				title = ETranslate.tr("ewol.filechooser.empty.noMatch", this.model.getQuery());
+				detail = ETranslate.tr("ewol.filechooser.empty.noMatchDetail");
 				break;
 			case NO_FILE:
 				icon = "folder-open";
-				title = "No file here";
+				title = ETranslate.tr("ewol.filechooser.empty.noFile");
 				detail = "";
 				break;
 			case NO_FOLDER:
 				icon = "folder-open";
-				title = "No folder here";
+				title = ETranslate.tr("ewol.filechooser.empty.noFolder");
 				detail = "";
 				break;
 			default:
 				icon = "search-off";
-				title = "No file of this type here";
-				detail = "Choose another type of file.";
+				title = ETranslate.tr("ewol.filechooser.empty.noFileOfType");
+				detail = ETranslate.tr("ewol.filechooser.empty.noFileOfTypeDetail");
 				break;
 		}
 		this.bigIcons.setAtlas(IconAtlas.get(BIG_ICON_SIZE, BIG_ICONS));

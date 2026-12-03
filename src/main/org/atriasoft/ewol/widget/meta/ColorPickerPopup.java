@@ -15,6 +15,7 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
@@ -61,13 +62,13 @@ import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
  * {@code ColorPicker.swatches}, {@code ColorPicker.checker}.</p>
  */
 public class ColorPickerPopup extends Dialog {
-	/** The title of a new picker. */
-	public static final String DEFAULT_TITLE = "Choose a color";
+	/** The title of a new picker: a key of the translations ({@code _T{key}} marker), translated when it is shown. */
+	public static final String DEFAULT_TITLE = "_T{ewol.colorpicker.title}";
 
 	/** The number of cells of the palette of the theme: the keys {@code swatch-1}... of {@code ColorPicker.swatches}. */
 	private static final int PALETTE_SIZE = 10;
 	/** The tooltip of the preview: its old half (at the left) gives the color back. */
-	public static final String TIP_OLD = "Click the old color to restore it";
+	public static final String TIP_OLD = "_T{ewol.colorpicker.tip.old}";
 
 	// ========================================================================
 	// Signals
@@ -84,9 +85,9 @@ public class ColorPickerPopup extends Dialog {
 	// Properties
 	// ========================================================================
 
-	private String propertyLabelTitle = DEFAULT_TITLE;
-	private String propertyLabelSelect = "Select";
-	private String propertyLabelCancel = "Cancel";
+	private String propertyLabelTitle = ETranslate.get(DEFAULT_TITLE);
+	private String propertyLabelSelect = ETranslate.tr("ewol.common.select");
+	private String propertyLabelCancel = ETranslate.tr("ewol.common.cancel");
 
 	/** The color the picker was opened on: Cancel gives it back. */
 	private Color originalColor = Color.WHITE;
@@ -251,20 +252,21 @@ public class ColorPickerPopup extends Dialog {
 		this.preview.expand(true, false).fill(true, true);
 		this.preview.minSizePixel(80, 36);
 		this.preview.setPropertyTooltip(TIP_OLD);
-		final Sizer oldNew = Sizer.horizontal(caption("Old").expand(true, false).fill(true, false),
-				caption("New").expand(true, false).fill(true, false)).gap(0);
+		final Sizer oldNew = Sizer.horizontal(caption(ETranslate.tr("ewol.colorpicker.old")).expand(true, false).fill(true, false),
+				caption(ETranslate.tr("ewol.colorpicker.new")).expand(true, false).fill(true, false)).gap(0);
 		oldNew.expand(true, false).fill(true, false);
 		final Sizer previewBox = Sizer.vertical(this.preview, oldNew).gap(2);
 		previewBox.expand(true, false).fill(true, false);
 		this.hexField.expand(true, false).fill(true, false);
-		final Sizer hexBox = Sizer.vertical(this.hexField, caption("Hex").expand(true, false).fill(true, false)).gap(2);
+		final Sizer hexBox = Sizer.vertical(this.hexField, caption(ETranslate.tr("ewol.colorpicker.hex")).expand(true, false).fill(true, false)).gap(2);
 		hexBox.expand(false, false).fill(true, false);
 		hexBox.minSizePixel(128, 0);
 		final Sizer previewRow = Sizer.horizontal(previewBox, hexBox).gap(12);
 		previewRow.expand(true, false).fill(true, false);
 
 		// R G B A
-		final String[] names = { "R", "G", "B", "A" };
+		final String[] names = { ETranslate.tr("ewol.colorpicker.red"), ETranslate.tr("ewol.colorpicker.green"),
+				ETranslate.tr("ewol.colorpicker.blue"), ETranslate.tr("ewol.colorpicker.alpha") };
 		final Sizer channelRow = Sizer.horizontal().gap(8);
 		channelRow.expand(true, false).fill(true, false);
 		for (int iii = 0; iii < 4; iii++) {
@@ -279,9 +281,9 @@ public class ColorPickerPopup extends Dialog {
 		// the swatches
 		this.themeSwatches.expand(true, false).fill(true, false);
 		this.recentSwatches.expand(true, false).fill(true, false);
-		final Sizer themeRow = Sizer.horizontal(sideLabel("Theme"), this.themeSwatches).gap(8);
+		final Sizer themeRow = Sizer.horizontal(sideLabel(ETranslate.tr("ewol.colorpicker.theme")), this.themeSwatches).gap(8);
 		themeRow.expand(true, false).fill(true, false);
-		final Sizer recentRow = Sizer.horizontal(sideLabel("Recent"), this.recentSwatches).gap(8);
+		final Sizer recentRow = Sizer.horizontal(sideLabel(ETranslate.tr("ewol.colorpicker.recent")), this.recentSwatches).gap(8);
 		recentRow.expand(true, false).fill(true, false);
 
 		final Sizer content = Sizer.vertical(this.plane, this.hueStrip, this.alphaStrip, previewRow, channelRow, themeRow,

@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etranslate.ETranslate;
+
 /**
  * One segment of the path bar: a folder the user may click.
  *
@@ -34,7 +36,7 @@ public record PathCrumb(
 		Path base;
 		if (home != null && path.startsWith(home.toAbsolutePath().normalize())) {
 			base = home.toAbsolutePath().normalize();
-			out.add(new PathCrumb("Home", base, "home"));
+			out.add(new PathCrumb(ETranslate.tr("ewol.filechooser.place.home"), base, "home"));
 		} else {
 			base = path.getRoot();
 			if (base == null) {
@@ -59,6 +61,6 @@ public record PathCrumb(
 	 */
 	public static String rootLabel(final Path root) {
 		final String text = root.toString();
-		return "/".equals(text) ? "Computer" : text;
+		return "/".equals(text) ? ETranslate.tr("ewol.filechooser.place.computer") : text;
 	}
 }
