@@ -11,12 +11,14 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Windows;
 import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -574,6 +576,39 @@ public class MenuPopup extends Widget {
 		if (item != null && item.isItemEnabled()) {
 			item.signalClick.emit();
 		}
+	}
+
+	/**
+	 * Run the first item that shows this key as its shortcut and may run (enabled, not disabled), as a click does.
+	 * @return the shortcut of the item that ran, null if none did
+	 */
+	EventShortCut activateShortCut(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+		for (final Widget widget : new ArrayList<>(this.menuWidgets)) {
+			if (widget instanceof final MenuItem item && item.isActivable()) {
+				final EventShortCut shortcut = EventShortCut.parse(null, item.getShortcut());
+				if (shortcut != null && shortcut.matches(special, unicodeValue, kbMove)) {
+					item.signalClick.emit();
+					return shortcut;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * An open menu has the focus: the shortcut of one of its items still runs it (the window offers no shortcut while
+	 * a pop-up is open).
+	 */
+	@Override
+	public boolean onEventShortCut(
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (isDown && activateShortCut(special, unicodeValue, kbMove) != null) {
+			return true;
+		}
+		return super.onEventShortCut(special, unicodeValue, kbMove, isDown);
 	}
 
 	private boolean isInsidePopup(final Vector2f pos) {

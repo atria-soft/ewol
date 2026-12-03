@@ -289,7 +289,34 @@ public class EwolContext extends GaleApplication {
 		}
 		window.sysDraw();
 	}
-	
+
+	/**
+	 * Whether a key may be a shortcut of the whole window (a menu item): held with Control, Alt or Meta (AltGr types a
+	 * symbol: no shortcut), or F1 to F12. Another key stays with the widget that has the focus (a letter, Delete, the
+	 * arrows of a text field); an open menu runs its items on every key of theirs.
+	 */
+	private static boolean isWindowShortCutKey(final KeySpecial special, final KeyKeyboard type) {
+		if (type.ordinal() >= KeyKeyboard.F1.ordinal() && type.ordinal() <= KeyKeyboard.F12.ordinal()) {
+			return true;
+		}
+		return special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta());
+	}
+
+	/**
+	 * Offer a key nobody used to the shortcuts of the whole window (the items of a menu bar): the widget that has the
+	 * focus had the first say, with its own shortcuts and its keys. A held key runs an item once.
+	 * @return true if a widget of the window used it
+	 */
+	private boolean offerWindowShortCut(
+			final KeySpecial special,
+			final Character value,
+			final KeyKeyboard type,
+			final boolean isDown,
+			final boolean repeate) {
+		return !repeate && isWindowShortCutKey(special, type)
+				&& this.windowsCurrent.systemEventWindowShortCut(special, value, type, isDown);
+	}
+
 	@Override
 	public void onKeyboard(
 			final KeySpecial special,
@@ -321,6 +348,9 @@ public class EwolContext extends GaleApplication {
 		// get the current focused Widget :
 		final Widget tmpWidget = this.widgetManager.focusGet();
 		if (tmpWidget == null) {
+			if (offerWindowShortCut(special, value, type, isDown, repeate)) {
+				return;
+			}
 			// no Widget: only Tab may give one the focus (Windows.focusFirstOnTab)
 			if (isDown && type == KeyKeyboard.CHARACTER) {
 				this.widgetManager.focusTraversalKey(new EventEntry(special, type, KeyStatus.down, value, repeate));
@@ -341,7 +371,8 @@ public class EwolContext extends GaleApplication {
 					} else {
 						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, special, value);
 					}
-					if (!tmpWidget.systemEventEntry(tmpEntryEvent)) {
+					if (!tmpWidget.systemEventEntry(tmpEntryEvent)
+							&& !offerWindowShortCut(special, value, type, isDown, repeate)) {
 						// Tab and Shift+Tab that nobody used move the focus between the fields of a form
 						this.widgetManager.focusTraversalKey(tmpEntryEvent.event());
 					}
@@ -352,7 +383,9 @@ public class EwolContext extends GaleApplication {
 					} else {
 						tmpEntryEvent = new EntrySystem(type, KeyStatus.up, special, null);
 					}
-					tmpWidget.systemEventEntry(tmpEntryEvent);
+					if (!tmpWidget.systemEventEntry(tmpEntryEvent)) {
+						offerWindowShortCut(special, value, type, isDown, repeate);
+					}
 				}
 			} else {
 				LOGGER.debug("remove Repeate key ...");

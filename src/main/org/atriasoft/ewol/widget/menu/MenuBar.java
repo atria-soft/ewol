@@ -11,11 +11,14 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,6 +57,8 @@ public class MenuBar extends Sizer {
 
 	private final List<MenuEntry> entries = new ArrayList<>();
 	private final List<Connection> connections = new ArrayList<>();
+	/** The shortcut that ran an item: its release is the bar's too (the widget that has the focus saw no press). */
+	private EventShortCut shortcutDown = null;
 
 	private static class MenuEntry {
 		final String label;
@@ -215,6 +220,41 @@ public class MenuBar extends Sizer {
 		if (this.activeMenu != null) {
 			this.activeMenu.highlightFirst();
 		}
+	}
+
+	/**
+	 * The shortcut shown by an item of its menus runs that item, as a click on it does, when the item may run
+	 * (enabled, not disabled) and the bar is shown and enabled. Each menu is built again from its factory to look for
+	 * it: the item is the one the menu would show now (an item disabled since, or added, is seen). The window offers
+	 * the key once the widget that has the focus did not use it, never while a pop-up is open (an open menu runs its
+	 * own items); the release of the key is taken too.
+	 */
+	@Override
+	protected boolean onEventWindowShortCut(
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (!isDown) {
+			if (this.shortcutDown != null && this.shortcutDown.isKey(unicodeValue, kbMove)) {
+				this.shortcutDown = null;
+				return true;
+			}
+			return false;
+		}
+		for (final MenuEntry entry : new ArrayList<>(this.entries)) {
+			final MenuPopup menu = entry.menuFactory.get();
+			if (menu == null) {
+				continue;
+			}
+			// a menu that runs nothing is never shown: nothing holds it
+			final EventShortCut ran = menu.activateShortCut(special, unicodeValue, kbMove);
+			if (ran != null) {
+				this.shortcutDown = ran;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void openMenu(final MenuEntry entry) {

@@ -32,6 +32,7 @@ import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -320,6 +321,48 @@ public class Windows extends Widget {
 	 */
 	public int popUpCount() {
 		return this.popUpWidgetList.size();
+	}
+
+	/**
+	 * Offer a key to the shortcuts of the whole window (the items of a menu bar: {@link Widget#onEventWindowShortCut}),
+	 * once the widget that has the focus did not take it as a shortcut of its own. Not while a pop-up is open: a
+	 * dialog keeps the keys, and an open menu runs its own items. INTERNAL EWOL SYSTEM: called by the context.
+	 * @param special The modifiers held.
+	 * @param unicodeValue The character typed (0 or null for a key that types none).
+	 * @param kbMove The key.
+	 * @param isDown true for a press, false for a release.
+	 * @return true if a widget of the window used the key
+	 */
+	public boolean systemEventWindowShortCut(
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (!this.popUpWidgetList.isEmpty()) {
+			return false;
+		}
+		return offerWindowShortCut(this.subWidget, special, unicodeValue, kbMove, isDown);
+	}
+
+	/** Offer the key to a widget shown and enabled, then to what it holds (its first user ends the walk). */
+	private static boolean offerWindowShortCut(
+			final Widget widget,
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (widget == null || widget.getPropertyHide() || widget.getPropertyDisabled()) {
+			return false;
+		}
+		if (widget.onEventWindowShortCut(special, unicodeValue, kbMove, isDown)) {
+			return true;
+		}
+		for (final Widget child : new ArrayList<>(widget.getChildWidgets())) {
+			if (offerWindowShortCut(child, special, unicodeValue, kbMove, isDown)) {
+				return true;
+			}
+		}
+		return false;
 	}
 	
 	/**

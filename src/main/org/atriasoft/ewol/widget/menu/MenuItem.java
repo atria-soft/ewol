@@ -161,6 +161,16 @@ public class MenuItem extends Widget {
 		return this.itemEnabled;
 	}
 
+	/** The shortcut given to {@link #shortcut(String)}, null for none. */
+	String getShortcut() {
+		return this.shortcut;
+	}
+
+	/** Whether its shortcut may run it: enabled ({@link #enabled(boolean)}) and not disabled (itself or its parents). */
+	boolean isActivable() {
+		return this.itemEnabled && !isDisabled();
+	}
+
 	public String getText() {
 		return this.text;
 	}
