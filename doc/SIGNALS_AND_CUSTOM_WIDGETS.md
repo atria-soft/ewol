@@ -107,6 +107,10 @@ public class MyWidget extends Widget {
 | `onEventInput(EventInput)` | Handle mouse/touch events |
 | `onEventEntry(EventEntry)` | Handle keyboard events |
 | `onGetFocus()` / `onLostFocus()` | Focus state changes |
+| `getChildWidgets()` | The widget holds widgets outside `Container`/`ContainerN`: give them, in layout order, or Tab never reaches them |
+
+A focusable widget of an application is no tab stop: `setPropertyTabStop(true)` makes Tab stop on a form widget
+of its own; a game view stays off and gets Tab (WIDGETS.md, Keyboard focus).
 | `onChangeSize()` | Size has been set by parent |
 
 ### Rendering with Compositing

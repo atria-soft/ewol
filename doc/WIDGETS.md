@@ -13,6 +13,7 @@ All widgets inherit from `Widget` and share these layout properties:
 | max-size | `setPropertyMaxSize(Dimension2f)` | `.maxSize(d)` / `.maxSizePixel(x,y)` | Maximum size |
 | focus | `setPropertyCanFocus(boolean)` | `.canFocus(b)` | Enable focus |
 | tooltip | `setPropertyTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
+| tab-stop | `setPropertyTabStop(boolean)` | `.tabStop(b)` | Tab and Shift+Tab stop on it (see below); on for the fields, buttons, lists of ewol, off for any other widget |
 
 ### Gravity Values
 
@@ -21,6 +22,34 @@ All widgets inherit from `Widget` and share these layout properties:
 ### Vector2b Constants
 
 `Vector2b.TRUE` = (true,true), `Vector2b.FALSE` = (false,false), `Vector2b.TRUE_FALSE` = (true,false), `Vector2b.FALSE_TRUE` = (false,true)
+
+## Keyboard focus: Tab and Shift+Tab
+
+Tab gives the focus to the next **tab stop** and Shift+Tab to the previous one, in the order of the tree (the
+order of the layout), after the last the first. The tab stops are the widgets of ewol that a form is made of:
+`Entry` (and `NumberInput`'s entry, `ColorField`), `Button`, the box of a `CheckBox` (`Tick`), `RadioButton`
+(`RadioIndicator`), `Select`, `Slider`, `ColorPicker`, the colour square and strips (`ColorControl`), `TreeView`,
+`WidgetList`, the file list of `FileChooser`. Skipped: what is hidden, disabled or destroyed, a widget in a hidden
+or disabled one, the step buttons of a `NumberInput` (its arrows step it), the close button of a `Dialog` (Escape
+closes). A widget of an application is **no tab stop** unless it asks (`tabStop(true)`): a game view that takes
+the focus keeps Tab.
+
+- **Scope**: the pop-up on top when there is one (a dialog is modal: Tab never leaves it, a focus left below it
+  goes into it), else the main widget of the window; inside a popover, the popover (`Windows.getFocusScope`).
+- **Who has Tab first**: the window's shortcuts (`onEventShortCut`), then the focused widget and the widgets
+  around it (`systemEventEntry`, the outermost first): a widget that wants Tab (an entry that completes, a
+  multi-line text) uses it in `onEventEntry` and nothing moves. Only a Tab nobody used moves the focus
+  (`WidgetManager.focusTraversalKey`, called by `EwolContext.onKeyboard`).
+- **From where**: only from a tab stop, or from a pop-up of the window itself (a dialog just opened: Tab goes
+  to its first field, Shift+Tab to its last). The window (the focus when nothing asked for it) or a game view
+  that has the focus gets Tab as any other key, a `CHARACTER` `'\t'` with Shift in `KeySpecial`.
+- Control, Alt or Meta held (Ctrl+Tab): left to the application. A held Tab repeats the move.
+- The focus is given on behalf of the keyboard (`focusKeepFromKeyboard`): a `PopoverTrigger` opens its popover.
+- API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isFocusTraversable()`
+  (a tab stop that can take the focus now), `Widget.getChildWidgets()` (the children the traversal walks: a widget
+  that holds widgets outside `Container`/`ContainerN` overrides it, or Tab never reaches them).
+- gale must hand Tab over: AWT keeps Tab and Shift+Tab for its own focus traversal unless the canvas turns it off
+  (`setFocusTraversalKeysEnabled(false)`, see PITFALLS.md).
 
 ## Widget Reference
 
@@ -216,7 +245,8 @@ with none, "1,000": a thousands separator is not read) is `invalid` while typed 
   the limits of a long (no overflow). `-` is disabled at the minimum and `+` at the maximum (the focus stays in
   the input).
 - **Keys** (focus in the input, taken before the widgets around it): Up/Down one increment, Page Up/Down ten,
-  Home/End the minimum/maximum (only when the range has that bound; else they move the text cursor).
+  Home/End the minimum/maximum (only when the range has that bound; else they move the text cursor). Tab goes
+  from the entry to the next widget: the step buttons are no tab stops.
 - **Mouse wheel**: one increment per notch while the input has the focus. An input without the focus does not
   take the wheel, so a ScrollView around keeps scrolling when the pointer only passes over.
 - **Press and hold** on `-`/`+`: after 0.4 s the step repeats (every 0.15 s, then faster down to 0.03 s) until
@@ -632,6 +662,8 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
   closes the list only.
 - The dialog has the focus when pushed, so the keys reach it; a widget inside takes the focus by a click or
   `keepFocus()`. After a nested dialog closes give the focus back (`keepFocus()`), as `FileChooser` does.
+- Tab and Shift+Tab go round the fields and buttons of the dialog on top, never out of it; from the dialog itself
+  Tab goes to its first one. The close button of the title is no tab stop (see Keyboard focus).
 
 **Subclassing:** Override `handleClose()` to customize close behavior (default: emit `signalClose` + `autoDestroy()`).
 
@@ -768,8 +800,8 @@ headless).
 the default button, which validates; the path and search fields have `enterPassesOn(false)`: Enter goes to the folder typed or
 to the first match, and validates nothing); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
-the path bar: type a path (`~/` for home, Tab completes the folder names, Escape leaves; gale's AWT
-backend does not hand Tab to the application yet: AWT keeps it for its focus traversal); Ctrl+F: search;
+the path bar: type a path (`~/` for home, Tab completes the folder names and stays in the field, Escape
+leaves; it needs a gale that hands Tab over, see Keyboard focus); Ctrl+F: search;
 Ctrl+H: hidden files; Escape: cancel. The focus starts in the list (the name field when saving).
 
 **Remembered for the run:** the last folder, five recent folders, hidden files, preview, sort.
@@ -944,7 +976,7 @@ transparent container around `child` that opens one: after `hoverDelay` (0.2 s) 
 once when the child gets a focus given **on behalf of the keyboard** while the mouse is elsewhere
 (`widget.keepFocusFromKeyboard()`, for a Tab traversal or arrows; it closes when the child loses the focus, or
 when the mouse comes and leaves). A focus given by code or a click (`keepFocus()`: a select taking it back, a
-dialog's first widget) opens nothing. ewol has no Tab traversal of its own yet.
+dialog's first widget) opens nothing. Tab and Shift+Tab give the focus on behalf of the keyboard.
 
 - **It closes** when the mouse has left both the child and the popover for 0.15 s (a managed popover receives no
   mouse event, so the trigger watches the pointer position, `EwolContext.getMousePosition()`), when the trigger

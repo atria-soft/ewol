@@ -79,6 +79,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `getWidgetAtPos()` decides who receives events: an overlay returning `this` swallows all mouse events; return `null` to be transparent. → doc/PITFALLS.md#event-system
 - `KeyStatus.leave` fires when leaving the target widget, not the parent: check the mouse is not still inside the parent. → doc/PITFALLS.md#event-system
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` = cursor movement. → doc/PITFALLS.md#event-system
+- Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `Container`/`ContainerN` gives them in `getChildWidgets()`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
 - Children use absolute coordinates: call `parent.onChangeSize()` after `setOrigin()`; but it is heavy, use a fast path for per-frame moves. → doc/PITFALLS.md#layout-and-positioning
 - The popup stack triggers `onChangeSize()` on all widgets: not for lightweight overlays (use a dedicated layer). → doc/PITFALLS.md#layout-and-positioning
 - Never reuse a Widget instance across show/dismiss cycles; use a `Supplier<Widget>` factory. → doc/PITFALLS.md#widget-reuse
