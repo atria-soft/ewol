@@ -5,9 +5,12 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
@@ -42,6 +45,8 @@ public class Windows extends Widget {
 	protected int colorBg = -1;
 
 	protected List<Widget> popUpWidgetList = new ArrayList<>();
+	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
+	private final Map<Widget, WeakReference<Widget>> focusBeforePopUp = new IdentityHashMap<>();
 	
 	@JsonProperty("file-color")
 	@JacksonXmlProperty(isAttribute = true, localName = "file-color")
@@ -305,25 +310,58 @@ public class Windows extends Widget {
 	/**
 	 * A pop-up that leaves must not keep the focus (the keys would go on to a widget nobody sees:
 	 * Enter would press a button of a closed dialog again). When the focus was in it, it goes to
-	 * the pop-up now on top (a dialog that opened this one), else nowhere.
+	 * the pop-up now on top (a dialog that opened this one); with no pop-up left, back to the widget
+	 * that had it when the pop-up was pushed (Tab goes on from there), if it is still in the main
+	 * widget, shown and enabled; else nowhere.
 	 * @param removed the pop-up that was removed
 	 */
 	private void focusAfterRemoval(final Widget removed) {
 		if (removed == null) {
 			return;
 		}
+		final WeakReference<Widget> beforeRef = this.focusBeforePopUp.remove(removed);
 		final WidgetManager manager = getWidgetManager();
-		Widget focused = manager.focusGet();
+		final Widget current = manager.focusGet();
+		// nothing, or the window itself (the focus when nobody asked for it): nobody is to be left
+		final boolean nowhere = current == null || current == this;
+		Widget focused = current;
 		while (focused != null && focused != removed) {
 			focused = focused.getParentWidget();
 		}
-		if (focused == null) {
+		if (!nowhere && focused == null) {
+			// the focus is out of the pop-up (in another one, in the main widget): it stays there
 			return;
 		}
-		manager.focusClear();
 		if (!this.popUpWidgetList.isEmpty()) {
-			this.popUpWidgetList.get(this.popUpWidgetList.size() - 1).keepFocus();
+			if (!nowhere) {
+				manager.focusClear();
+				this.popUpWidgetList.get(this.popUpWidgetList.size() - 1).keepFocus();
+			}
+			return;
 		}
+		if (current != this) {
+			manager.focusClear();
+		}
+		final Widget before = beforeRef == null ? null : beforeRef.get();
+		if (before != null && before.propertyCanFocus && isInMainTree(before) && !before.isDisabled()) {
+			before.keepFocus();
+		}
+	}
+
+	/** Whether a widget is this window, or shown and alive in its main widget (not in a pop-up that left). */
+	private boolean isInMainTree(final Widget widget) {
+		Widget it = widget;
+		while (it != null && it != this) {
+			if (it.propertyHide || it.isDestroyed()) {
+				return false;
+			}
+			final Widget up = it.getParentWidget();
+			if (up == this) {
+				return it == this.subWidget;
+			}
+			it = up;
+		}
+		return it == this;
 	}
 	
 	/**
@@ -336,6 +374,7 @@ public class Windows extends Widget {
 			LOGGER.error("cannot set widget pop-up (null pointer)");
 			return;
 		}
+		this.focusBeforePopUp.put(widget, new WeakReference<>(getWidgetManager().focusGet()));
 		this.popUpWidgetList.add(widget);
 		widget.setParent(this);
 		// force the focus on the basic widget ==> this remove many time the virual keyboard area

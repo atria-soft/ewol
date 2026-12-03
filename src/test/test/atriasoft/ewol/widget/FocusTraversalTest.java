@@ -264,10 +264,41 @@ class FocusTraversalTest {
 		below.keepFocus();
 		tab();
 		assertSame(login, focused());
-		// the dialog closed, the window has no focus: Tab moves nothing
+		// the dialog closed, the focus goes back to the widget that had it before: Tab goes on from there
 		this.windows.popUpWidgetPop();
-		assertNull(focused());
+		assertSame(below, focused());
 		tab();
+		assertInstanceOf(Button.class, focused());
+		assertTrue(focused() != below && isIn(this.windows, focused()));
+	}
+
+	@Test
+	void theFocusGoesBackOnlyWhenTheLastPopUpCloses() {
+		final Entry field = Entry.create();
+		this.windows.setSubWidget(Sizer.vertical(field, Button.create("other")));
+		field.keepFocus();
+		final Entry first = Entry.create();
+		final Dialog outer = Dialog.create().title("Outer").content(Sizer.vertical(first)).footer(Button.create("OK"));
+		this.windows.popUpWidgetPush(outer);
+		first.keepFocus();
+		final Dialog inner = Dialog.create().title("Inner").content(Sizer.vertical(Entry.create()))
+				.footer(Button.create("OK"));
+		this.windows.popUpWidgetPush(inner);
+		tab();
+		assertTrue(isIn(inner, focused()));
+		// a pop-up on a pop-up: the one under it gets the focus, as before
+		this.windows.popUpWidgetPop();
+		assertSame(outer, focused());
+		// the last one: the field of the main widget has it again
+		this.windows.popUpWidgetPop();
+		assertSame(field, focused());
+		// a widget disabled while the dialog was open does not get it back
+		final Dialog again = Dialog.create().title("Again").content(Sizer.vertical(Entry.create()))
+				.footer(Button.create("OK"));
+		this.windows.popUpWidgetPush(again);
+		field.setPropertyDisabled(true);
+		tab();
+		this.windows.popUpWidgetPop();
 		assertNull(focused());
 	}
 
