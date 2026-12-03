@@ -40,7 +40,9 @@ EwolObject                    -- Base object with signals, naming, parent tracki
   meta/
     ColorPickerPopup          -- Color picker dialog (extends PopUp, pure Java)
     FileChooser               -- File browser dialog (extends PopUp, pure Java)
-    SelectPopup               -- Selection popup
+    SelectPopup               -- Selection popup (frame + SelectList)
+    SelectList                -- The rows of a select: one widget drawing the visible rows
+    SelectListModel           -- Items, current value, highlight, type-ahead, visible rows
 ```
 
 ### Key Packages

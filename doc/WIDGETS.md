@@ -400,6 +400,21 @@ sel.setSelectedValue("Green");
 sel.signalSelectionChanged.connect(index -> ...);   // Signal<Integer>
 ```
 
+**Keyboard.** Closed (the select has the focus): Space, Enter or Alt+Up/Alt+Down open the list; Up/Down change the value
+at once, without opening (stopping at the first and the last item), Home/End go to the first/last; letters jump to the
+next item that starts with them (letters typed less than a second apart make a word, the same letter again goes to the
+next one of that letter). Each change emits `signalSelectionChanged`. Open (the list has the focus): Up/Down, Home/End,
+Page up/down move the highlight, Enter or Space choose it (emits `signalSelectionChanged`, closes), Escape or a click
+outside closes without changing the value; letters type-ahead as above. The mouse moves the highlight, a click chooses.
+
+**The list.** `SelectPopup` places a frame (`SelectPopup.frame`, at least as wide as the select, under it or above it when
+there is no room below) around a `SelectList`: one widget that draws only the visible rows (no widget per item, so a
+list of thousands of items costs the rows shown). Rows are 32 px (`row-height`), the highlighted row has the `hover`
+look, the row of the current value the `selected` look and a check mark; at most `max-rows` (8) rows show, then it scrolls
+(wheel, scrollbar, keys). On open it scrolls to the current value and highlights it. The font follows the theme
+(`font-size` of the style, else the system's), like the label of the select. Style keys: see `SelectList` in
+`doc/THEMES.md`. The model (items, current value, highlight, type-ahead, rows visible for a scroll) is `SelectListModel`.
+
 ### ScrollView
 
 Scrollable container with scrollbars.
