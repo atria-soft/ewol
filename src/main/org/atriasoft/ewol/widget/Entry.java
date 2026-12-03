@@ -328,12 +328,13 @@ public class Entry extends Box {
 					// no change, the selection stays.
 					return false;
 				}
-				// remove current selected data ...
-				removeSelected();
 				if (event.getChar() == '\n' || event.getChar() == '\r') {
+					// Enter validates the value as it is: a selected text is not replaced by it
 					this.signalEnter.emit(this.propertyValue);
 					return true;
 				}
+				// remove current selected data ...
+				removeSelected();
 				if (event.getChar() == 0x7F) {
 					// SUPPR :
 					if (this.propertyValue.length() > 0 && this.displayCursorPos < (long) this.propertyValue.length()) {
