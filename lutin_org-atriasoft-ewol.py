@@ -76,7 +76,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/resource/ResourceConfigFile.java',
 	    'src/org/atriasoft/ewol/resource/ResourceFontSvg.java',
 	    'src/org/atriasoft/ewol/resource/ResourceTexturedFont.java',
-	    'src/org/atriasoft/ewol/tools/Message.java',
 	    'src/org/atriasoft/ewol/widget/Box.java',
 	    'src/org/atriasoft/ewol/widget/Button.java',
 	    'src/org/atriasoft/ewol/widget/CheckBox.java',
