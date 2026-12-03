@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
@@ -23,6 +24,8 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.WidgetScrolled;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
@@ -67,9 +70,17 @@ public class FileList extends WidgetScrolled {
 	/** The room between a highlighted row and the sides of the list. */
 	private static final float ROW_INSET = 4.0f;
 	private static final String ELLIPSIS = "…";
+	/** How long the keyboard must stay still for the selection to be settled, in seconds. */
+	public static final float SETTLE_DELAY = 0.15f;
 
 	/** The selected entry changed (the last one clicked or reached by the keyboard); null for none. */
 	public final Signal<FileEntry> signalSelect = new Signal<>();
+	/**
+	 * The selection settled: at once after a click (or a selection made by the code), and once
+	 * the keyboard stopped moving it for {@link #SETTLE_DELAY} seconds. For what costs to do on each
+	 * selection (loading a preview): holding an arrow key crosses the rows without stopping on them.
+	 */
+	public final Signal<FileEntry> signalSettle = new Signal<>();
 	/** An entry is opened: double click or Enter. */
 	public final Signal<FileEntry> signalActivate = new Signal<>();
 	/** Backspace: the user asks for the parent folder. */
@@ -86,6 +97,10 @@ public class FileList extends WidgetScrolled {
 	private int hoverRow = -1;
 	private SortKey hoverColumn = null;
 	private final TypeAhead typeAhead = new TypeAhead();
+	/** The time left before the selection of the keyboard settles, when it waits to. */
+	private float settleWait = 0.0f;
+	private boolean settlePending = false;
+	private Connection settlePeriodic = null;
 
 	// Drawing: rebuilt on regenerate only
 	private final CompositingGC base = new CompositingGC();
@@ -139,6 +154,7 @@ public class FileList extends WidgetScrolled {
 		this.anchor = null;
 		this.hoverRow = -1;
 		this.typeAhead.reset();
+		stopSettle();
 		this.originScrooled = Vector2f.ZERO;
 		changed();
 	}
@@ -161,7 +177,7 @@ public class FileList extends WidgetScrolled {
 	}
 
 	/**
-	 * Show the files alone (a list of files to pick, no folder).
+	 * Show the files alone (a list of files to pick, no folder). Clears the folders-only mode.
 	 * @param filesOnly true to hide the folders
 	 */
 	public void setFilesOnly(final boolean filesOnly) {
@@ -244,9 +260,10 @@ public class FileList extends WidgetScrolled {
 		}
 		changed();
 		this.signalSelect.emit(getCursorEntry());
+		settleNow();
 	}
 
-	private void selectRow(final int index, final boolean extend, final boolean toggle) {
+	private void selectRow(final int index, final boolean extend, final boolean toggle, final boolean keyboard) {
 		if (index < 0 || index >= this.model.size()) {
 			return;
 		}
@@ -271,6 +288,70 @@ public class FileList extends WidgetScrolled {
 		ensureVisible(index);
 		changed();
 		this.signalSelect.emit(getCursorEntry());
+		if (keyboard) {
+			settleLater();
+		} else {
+			settleNow();
+		}
+	}
+
+	/** The selection is final: tell it, and drop the wait of the keyboard. */
+	private void settleNow() {
+		stopSettle();
+		this.signalSettle.emit(getCursorEntry());
+	}
+
+	/** The keyboard moved the selection: tell it once the keyboard is still. */
+	private void settleLater() {
+		this.settleWait = SETTLE_DELAY;
+		this.settlePending = true;
+		if (this.settlePeriodic == null && EwolObject.getObjectManager() != null) {
+			this.settlePeriodic = EwolObject.getObjectManager().periodicCall.connect(this::onSettlePeriodic);
+		}
+	}
+
+	private void stopSettle() {
+		this.settlePending = false;
+		if (this.settlePeriodic != null) {
+			this.settlePeriodic.close();
+			this.settlePeriodic = null;
+		}
+	}
+
+	private void onSettlePeriodic(final EventTime event) {
+		if (this.destroy || !this.settlePending) {
+			stopSettle();
+			return;
+		}
+		settleTick(event.getTimeDeltaCallSecond());
+	}
+
+	/**
+	 * Let time pass for the keyboard selection to settle.
+	 * @param seconds the time since the last call
+	 */
+	protected void settleTick(final float seconds) {
+		if (!this.settlePending) {
+			return;
+		}
+		this.settleWait -= seconds;
+		if (this.settleWait <= 0.0f) {
+			settleNow();
+		}
+	}
+
+	/**
+	 * @return whether a selection of the keyboard waits to settle
+	 */
+	protected boolean isSettling() {
+		return this.settlePending;
+	}
+
+	@Override
+	protected void autoDestroy() {
+		// the periodic call must not outlive the list
+		stopSettle();
+		super.autoDestroy();
 	}
 
 	private void selectAll() {
@@ -280,6 +361,7 @@ public class FileList extends WidgetScrolled {
 		}
 		changed();
 		this.signalSelect.emit(getCursorEntry());
+		settleNow();
 	}
 
 	/** The shown entries changed: keep the selection that is still shown. */
@@ -294,6 +376,7 @@ public class FileList extends WidgetScrolled {
 		changed();
 		if (before != getCursorEntry()) {
 			this.signalSelect.emit(getCursorEntry());
+			settleNow();
 		}
 	}
 
@@ -469,7 +552,7 @@ public class FileList extends WidgetScrolled {
 				return true;
 			}
 			final KeySpecial special = event.specialKey();
-			selectRow(row, special != null && special.getShift(), special != null && special.getCtrl());
+			selectRow(row, special != null && special.getShift(), special != null && special.getCtrl(), false);
 			return true;
 		}
 		if (event.status() == KeyStatus.pressDouble && !inHeader) {
@@ -525,6 +608,7 @@ public class FileList extends WidgetScrolled {
 		if (value == '\n' || value == '\r') {
 			final FileEntry entry = getCursorEntry();
 			if (entry != null) {
+				settleNow();
 				this.signalActivate.emit(entry);
 			}
 			return true;
@@ -541,13 +625,13 @@ public class FileList extends WidgetScrolled {
 			return false;
 		}
 		if (value == ' ' && this.multiSelect && this.cursor != null) {
-			selectRow(current, false, true);
+			selectRow(current, false, true, true);
 			return true;
 		}
 		final TypeAhead.Query query = this.typeAhead.type(value, System.nanoTime());
 		final int found = this.model.find(query.prefix(), query.next() ? current + 1 : Math.max(0, current));
 		if (found >= 0) {
-			selectRow(found, false, false);
+			selectRow(found, false, false, true);
 		}
 		return true;
 	}
@@ -556,7 +640,7 @@ public class FileList extends WidgetScrolled {
 		if (this.model.size() == 0) {
 			return;
 		}
-		selectRow(Math.max(0, Math.min(this.model.size() - 1, index)), extend, false);
+		selectRow(Math.max(0, Math.min(this.model.size() - 1, index)), extend, false, true);
 	}
 
 	// ========================================================================
@@ -724,34 +808,81 @@ public class FileList extends WidgetScrolled {
 		}
 	}
 
+	/** Why the list shows no row. */
+	public enum EmptyReason {
+		/** The folder cannot be read. */
+		ERROR,
+		/** The folder holds nothing. */
+		FOLDER_EMPTY,
+		/** The search text matches no name. */
+		NO_MATCH,
+		/** Only folders here, and the list shows files alone. */
+		NO_FILE,
+		/** Only files here, and the list shows folders alone. */
+		NO_FOLDER,
+		/** The type filter hides every file. */
+		NO_FILE_OF_TYPE
+	}
+
+	/**
+	 * @param model the list shown
+	 * @param error why the folder cannot be read, null when it was read
+	 * @return why the list shows no row (to call when it shows none)
+	 */
+	public static EmptyReason emptyReason(final FileListModel model, final String error) {
+		if (error != null) {
+			return EmptyReason.ERROR;
+		}
+		if (model.isFolderEmpty()) {
+			return EmptyReason.FOLDER_EMPTY;
+		}
+		if (!model.getQuery().isEmpty()) {
+			return EmptyReason.NO_MATCH;
+		}
+		if (model.isFilesOnly() && FileTypeFilter.ALL.equals(model.getFilter())) {
+			return EmptyReason.NO_FILE;
+		}
+		if (model.isFoldersOnly()) {
+			return EmptyReason.NO_FOLDER;
+		}
+		return EmptyReason.NO_FILE_OF_TYPE;
+	}
+
 	private void drawEmptyState(final Style style, final int state) {
 		final String icon;
 		final String title;
 		final String detail;
-		if (this.error != null) {
-			icon = "lock";
-			title = "Cannot open this folder";
-			detail = this.error;
-		} else if (this.model.isFolderEmpty()) {
-			icon = "folder-open";
-			title = "This folder is empty";
-			detail = "";
-		} else if (!this.model.getQuery().isEmpty()) {
-			icon = "search-off";
-			title = "No match for “" + this.model.getQuery() + "”";
-			detail = "Try another name, or clear the filter.";
-		} else if (this.model.isFilesOnly()) {
-			icon = "folder-open";
-			title = "No file here";
-			detail = "";
-		} else if (this.model.isFoldersOnly()) {
-			icon = "folder-open";
-			title = "No folder here";
-			detail = "";
-		} else {
-			icon = "search-off";
-			title = "No file of this type here";
-			detail = "Choose another type of file.";
+		switch (emptyReason(this.model, this.error)) {
+			case ERROR:
+				icon = "lock";
+				title = "Cannot open this folder";
+				detail = this.error;
+				break;
+			case FOLDER_EMPTY:
+				icon = "folder-open";
+				title = "This folder is empty";
+				detail = "";
+				break;
+			case NO_MATCH:
+				icon = "search-off";
+				title = "No match for “" + this.model.getQuery() + "”";
+				detail = "Try another name, or clear the filter.";
+				break;
+			case NO_FILE:
+				icon = "folder-open";
+				title = "No file here";
+				detail = "";
+				break;
+			case NO_FOLDER:
+				icon = "folder-open";
+				title = "No folder here";
+				detail = "";
+				break;
+			default:
+				icon = "search-off";
+				title = "No file of this type here";
+				detail = "Choose another type of file.";
+				break;
 		}
 		this.bigIcons.setAtlas(IconAtlas.get(BIG_ICON_SIZE, BIG_ICONS));
 		final float textHeight = this.text.calculateSize("Ay").y();

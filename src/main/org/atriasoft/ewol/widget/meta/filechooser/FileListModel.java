@@ -113,12 +113,16 @@ public class FileListModel {
 	}
 
 	/**
-	 * Show the folders alone (to choose a folder).
+	 * Show the folders alone (to choose a folder). Exclusive with {@link #setFilesOnly}: setting
+	 * one clears the other.
 	 * @param foldersOnly true to hide the files
 	 */
 	public void setFoldersOnly(final boolean foldersOnly) {
-		if (this.foldersOnly != foldersOnly) {
+		if (this.foldersOnly != foldersOnly || (foldersOnly && this.filesOnly)) {
 			this.foldersOnly = foldersOnly;
+			if (foldersOnly) {
+				this.filesOnly = false;
+			}
 			refresh();
 		}
 	}
@@ -128,12 +132,16 @@ public class FileListModel {
 	}
 
 	/**
-	 * Show the files alone (a list of files to pick, no folder to enter).
+	 * Show the files alone (a list of files to pick, no folder to enter). Exclusive with
+	 * {@link #setFoldersOnly}: setting one clears the other.
 	 * @param filesOnly true to hide the folders
 	 */
 	public void setFilesOnly(final boolean filesOnly) {
-		if (this.filesOnly != filesOnly) {
+		if (this.filesOnly != filesOnly || (filesOnly && this.foldersOnly)) {
 			this.filesOnly = filesOnly;
+			if (filesOnly) {
+				this.foldersOnly = false;
+			}
 			refresh();
 		}
 	}

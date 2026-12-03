@@ -16,6 +16,7 @@ import java.util.List;
 import org.atriasoft.ewol.widget.meta.filechooser.DirectoryListing;
 import org.atriasoft.ewol.widget.meta.filechooser.FileEntry;
 import org.atriasoft.ewol.widget.meta.filechooser.FileKind;
+import org.atriasoft.ewol.widget.meta.filechooser.FileList;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
 import org.atriasoft.ewol.widget.meta.filechooser.FileTypeFilter;
@@ -126,6 +127,60 @@ class FileListModelTest {
 		assertEquals(List.of("Map2.emap", "map10.emap", "notes.txt"), names(model));
 		model.setFilesOnly(false);
 		assertEquals(List.of("Alpha", "zeta", "Map2.emap", "map10.emap", "notes.txt"), names(model));
+	}
+
+	@Test
+	void filesOnlyAndFoldersOnlyExcludeEachOther() {
+		final FileListModel model = sample();
+		model.setFoldersOnly(true);
+		assertEquals(List.of("Alpha", "zeta"), names(model));
+		model.setFilesOnly(true);
+		assertTrue(model.isFilesOnly());
+		assertFalse(model.isFoldersOnly());
+		assertEquals(List.of("Map2.emap", "map10.emap", "notes.txt"), names(model));
+		model.setFoldersOnly(true);
+		assertTrue(model.isFoldersOnly());
+		assertFalse(model.isFilesOnly());
+		assertEquals(List.of("Alpha", "zeta"), names(model));
+		model.setFoldersOnly(false);
+		assertEquals(5, model.size());
+	}
+
+	@Test
+	void filesOnlyKeepsTheSearchAndTheTypeFilter() {
+		final FileListModel model = sample();
+		model.setFilesOnly(true);
+		model.setQuery("map");
+		assertEquals(List.of("Map2.emap", "map10.emap"), names(model));
+		model.setQuery("a");
+		assertEquals(List.of("Map2.emap", "map10.emap"), names(model));
+		model.setQuery("");
+		model.setFilter(FileTypeFilter.of("Text", "*.txt"));
+		assertEquals(List.of("notes.txt"), names(model));
+		model.setShowHidden(true);
+		assertEquals(List.of("notes.txt"), names(model));
+	}
+
+	@Test
+	void theEmptyStateTellsWhyNothingIsShown() {
+		final FileListModel model = sample();
+		model.setFilesOnly(true);
+		assertEquals(FileList.EmptyReason.ERROR, FileList.emptyReason(model, "denied"));
+		model.setQuery("zzz");
+		assertEquals(FileList.EmptyReason.NO_MATCH, FileList.emptyReason(model, null));
+		model.setQuery("");
+		model.setFilter(FileTypeFilter.of("Pictures", "*.png"));
+		// a type filter hides the files: the type is the reason, not the lack of files
+		assertEquals(FileList.EmptyReason.NO_FILE_OF_TYPE, FileList.emptyReason(model, null));
+		model.setFilter(FileTypeFilter.ALL);
+		model.setEntries(List.of(folder("Alpha", 3)));
+		assertEquals(FileList.EmptyReason.NO_FILE, FileList.emptyReason(model, null));
+		model.setFilesOnly(false);
+		model.setFoldersOnly(true);
+		model.setEntries(List.of(file("notes.txt", 200, 7)));
+		assertEquals(FileList.EmptyReason.NO_FOLDER, FileList.emptyReason(model, null));
+		model.setEntries(List.of());
+		assertEquals(FileList.EmptyReason.FOLDER_EMPTY, FileList.emptyReason(model, null));
 	}
 
 	@Test
