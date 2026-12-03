@@ -65,10 +65,10 @@ application chose (not a variant) decides its own padding.
 Styles of the theme with a factory, so that a screen reads in a few lines (both themes have them):
 
 ```java
-Sizer.vertical(
+Column.of(
         Label.title("Settings"),                       // Label.title: 20, bold
         Label.muted("Changes apply at once"),          // Label.muted: the muted text color
-        Box.panel(Sizer.vertical(                      // Panel: a card (surface, 1 px border, radius, padding 16)
+        Box.panel(Column.of(                      // Panel: a card (surface, 1 px border, radius, padding 16)
                 Label.heading("Appearance"),           // Label.heading: 15, bold
                 Button.primary("Save", () -> save()),  // Button.primary
                 Button.danger("Reset", () -> reset())  // Button.danger
@@ -131,20 +131,20 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 
 | Style | Keys |
 |-------|------|
-| `Windows` | `background`, `text-color` |
+| `Window` | `background`, `text-color` |
 | `Label` (`Label.muted`, `Label.title`, `Label.heading`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
-| `Box` and every box (`Button*`, `Entry`, `Select`, `Tick`, `FieldSet`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
-| `Entry` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
-| `Tick` / `RadioIndicator` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
-| `FieldSet` (its title: `FieldSet.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
+| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
+| `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
+| `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
+| `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius` |
-| `ScrollView`, `WidgetScrolled` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
-| `WidgetList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
+| `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
+| `AbstractCellList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
 | `TreeView` | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state), `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover` |
 | `FileList` (the file chooser's list) | `background`, `text`, `text-muted`, `header-text`, `header-text-hover`, `header-line`, `hover`, `selected` (its `focused` state when the list has the focus), `row-height`, `header-height`, `border-radius` (of the hover and selection), `empty-icon`, `icon-folder`, `icon-file`, `icon-text`, `icon-image`, `icon-code`, `icon-document`, `icon-archive`, `icon-audio`, `icon-video` (palette `folder`, `fileImage`, `fileCode`, `fileDocument`, `fileArchive`, `fileAudio`, `fileVideo`) |
-| `SelectList` (the rows of a `Select`'s list, in the `SelectPopup.frame`) | `text`, `hover` (the highlighted row), `selected` and `selected-text` (the row of the current value), `check` (its check mark), `row-height` (32), `max-rows` (rows shown before it scrolls, 8), `border-radius` (of the rows), `font-size` (0: the system's), and the scrollbar keys of `WidgetScrolled` |
+| `SelectList` (the rows of a `Select`'s list, in the `SelectPopup.frame`) | `text`, `hover` (the highlighted row), `selected` and `selected-text` (the row of the current value), `check` (its check mark), `row-height` (32), `max-rows` (rows shown before it scrolls, 8), `border-radius` (of the rows), `font-size` (0: the system's), and the scrollbar keys of `ScrollableWidget` |
 | `PlacesList` (its sidebar) | `background`, `border-radius`, `text`, `title`, `icon`, `hover`, `selected`, `selected-text`, `row-height`, `row-radius` |
 | `PathBar` (its path) | `background`, `border-color`, `border-width`, `border-radius`, `text` (the folder shown), `text-muted`, `separator`, `hover`, `height` |
 | `SplitPane` | `separator`, `separator-hover`, `separator-drag`, `separator-line` and `separator-line-active` (the width of the line drawn in the middle of the separator, at rest and under the mouse; the whole separator by default) |
@@ -154,7 +154,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Dialog` (the veil) | `background`; `shadow-*` are those of the frame, drawn over the veil (none with a skin) |
 | `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
 | `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
-| `NumberInput` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus; the `invalid` state (a typed number out of the range, not a number) gives the ring its color |
+| `NumberField` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus; the `invalid` state (a typed number out of the range, not a number) gives the ring its color |
 | `ColorPicker.plane` (the saturation/value square) | `border-color`, `border-width`, `border-radius` (the `focused` state is the keyboard focus), `min-width`, `min-height` (of the square), `cursor-radius` (of the ring, also the room around the square), `cursor-color` (the ring), `cursor-halo` (the dark lines on its sides) |
 | `ColorPicker.strip` (the hue and alpha strips) | `border-color`, `border-width`, `border-radius`, `bar-height`, `cursor-radius`, `cursor-color`, `cursor-halo` |
 | `ColorPicker.preview` (old \| new), `ColorPicker.well` (the color inside a `ColorPicker` button) | `border-color`, `border-width`, `border-radius`, `divider-color` (between the halves), `hover-color` (over the old half under the mouse), `min-width`, `min-height` |
@@ -163,7 +163,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
-`SelectPopup.frame`, `NumberInput.entry|down|up`, `Dialog` (the veil),
+`SelectPopup.frame`, `NumberField.entry|down|up`, `Dialog` (the veil),
 `Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `MenuPopup.frame`,
 `FileChooser.tool|preview|thumbnail|previewName|error`.
 

@@ -6,7 +6,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`getWidgetAtPos()` controls who receives events.** If an overlay widget returns `this` for the entire window, it intercepts ALL mouse events and the widget tree below receives nothing. For overlay layers that should be transparent to events (e.g. managed popovers), return `null` from `getWidgetAtPos()`.
 
-- **`InputManager` sends `KeyStatus.leave` when the mouse exits the *target widget* bounds, not the parent.** If a `Container` wraps a `Label`, leaving the `Label` triggers a `leave` event even if the mouse is still inside the `Container`. Always check if the mouse is still inside the parent before closing on `leave`:
+- **`InputManager` sends `KeyStatus.leave` when the mouse exits the *target widget* bounds, not the parent.** If a `SingleContainer` wraps a `Label`, leaving the `Label` triggers a `leave` event even if the mouse is still inside the `SingleContainer`. Always check if the mouse is still inside the parent before closing on `leave`:
   ```java
   if (event.status() == KeyStatus.leave) {
       final Vector2f relPos = relativePosition(event.pos());
@@ -17,27 +17,27 @@ Problems encountered during development — read these to avoid repeating the sa
   }
   ```
 
-- **`systemEventInput()` bubbles up from child to parent.** Override `systemEventInput()` (not `onEventInput()`) to observe events passing through a Container without consuming them. Call `super.systemEventInput(event)` to let the child handle normally.
+- **`systemEventInput()` bubbles up from child to parent.** Override `systemEventInput()` (not `onEventInput()`) to observe events passing through a SingleContainer without consuming them. Call `super.systemEventInput(event)` to let the child handle normally.
 
-- **A key reaches the focused widget through its parents, the outermost first** (`Widget.systemEventEntry` asks the parent before itself). A container that overrides `onEventEntry` therefore sees a key before the widget that has the focus and takes it from it: Enter would never reach an `Entry` that validates. For a key that the focused widget should have first (`Dialog` and Enter), override `systemEventEntry` and offer it bottom-up before `super`.
+- **A key reaches the focused widget through its parents, the outermost first** (`Widget.systemEventEntry` asks the parent before itself). A container that overrides `onEventEntry` therefore sees a key before the widget that has the focus and takes it from it: Enter would never reach an `TextField` that validates. For a key that the focused widget should have first (`Dialog` and Enter), override `systemEventEntry` and offer it bottom-up before `super`.
 
-- **Enter in an `Entry` goes on to the dialog's default button, once the entry validated.** `Entry` emits `signalEnter` and returns "not taken" (unless `consumeEnter()` was called by a listener, or `enterPassesOn(false)`), so `Dialog` presses the default button after it. Never wire `signalEnter` to the action of the default button (the action would run twice: `FileChooser` and `ColorPickerPopup` used to); a field whose value had to be corrected (`NumberInput` out of range, a bad hex code) calls `consumeEnter()` so that the user sees the correction before confirming.
+- **Enter in an `TextField` goes on to the dialog's default button, once the entry validated.** `TextField` emits `signalEnter` and returns "not taken" (unless `consumeEnter()` was called by a listener, or `enterPassesOn(false)`), so `Dialog` presses the default button after it. Never wire `signalEnter` to the action of the default button (the action would run twice: `FileChooser` and `ColorPickerDialog` used to); a field whose value had to be corrected (`NumberField` out of range, a bad hex code) calls `consumeEnter()` so that the user sees the correction before confirming.
 
 - **A key held down arrives as `KeyStatus.down` with `EventEntry.repeat() == true`.** A widget that acts once (a dialog's Enter and Escape, a button) must ignore the repeats, or holding Enter confirms the dialog the first press opened; text editing and list navigation keep them.
 
 - **Tab never reached the application**: AWT keeps Tab and Shift+Tab (Control held or not) for its own focus traversal, its keyboard focus manager consumes them before the key listener of gale's canvas. gale must turn it off on the canvas (`setFocusTraversalKeysEnabled(false)`); dementia works around it by emptying the default traversal keys of the whole JVM (`Dementia.releaseFocusTraversalKeys`). Tab then arrives as a `CHARACTER` `'\t'`.
 
-- **Tab moves the focus only when nobody used it, and only from a tab stop** (or from a pop-up itself, a dialog just opened). A focusable widget is no tab stop by default (`propertyTabStop`): a game view that has the focus and leaves Tab unused gets it, the focus does not jump to a button of the HUD. A form widget of an application asks for it (`tabStop(true)`). A widget that holds widgets outside `Container`/`ContainerN` must give them in `getChildWidgets()` and be their parent (`setParent(this)`): the traversal walks down the children and up the parents, a stop whose parents never reach the scope is passed over. A widget whose children make one stop (a `RadioGroup`) overrides `collectTabStops`. Nothing focused (or the window itself): Tab moves nothing unless the window has `focusFirstOnTab(true)`; a closed dialog gives the focus back to the widget that had it before. `FocusTraversalTest` checks the order, the wrap, the dialog scope and the focus given back, the skipped widgets, a stop disabled by the commit of the field, the scroll, the radio group, the entry that keeps Tab and the game view.
+- **Tab moves the focus only when nobody used it, and only from a tab stop** (or from a pop-up itself, a dialog just opened). A focusable widget is no tab stop by default (`propertyTabStop`): a game view that has the focus and leaves Tab unused gets it, the focus does not jump to a button of the HUD. A form widget of an application asks for it (`tabStop(true)`). A widget that holds widgets outside `SingleContainer`/`MultiContainer` must give them in `getChildWidgets()` and be their parent (`setParent(this)`): the traversal walks down the children and up the parents, a stop whose parents never reach the scope is passed over. A widget whose children make one stop (a `RadioGroup`) overrides `collectTabStops`. Nothing focused (or the window itself): Tab moves nothing unless the window has `focusFirstOnTab(true)`; a closed dialog gives the focus back to the widget that had it before. `FocusTraversalTest` checks the order, the wrap, the dialog scope and the focus given back, the skipped widgets, a stop disabled by the commit of the field, the scroll, the radio group, the entry that keeps Tab and the game view.
 
-- **A removed pop-up must not keep the focus.** `WidgetManager.focusGet()` only holds a weak reference: after a dialog is destroyed, the keys still reached it (Enter pressed its button a second time). `Windows` now gives the focus to the pop-up on top when the one that had it leaves (`focusClear()` when none). A widget that is destroyed also takes no key (`isDestroyed()`), and `Dialog.handleClose()` runs once.
+- **A removed pop-up must not keep the focus.** `WidgetManager.focusGet()` only holds a weak reference: after a dialog is destroyed, the keys still reached it (Enter pressed its button a second time). `Window` now gives the focus to the pop-up on top when the one that had it leaves (`focusClear()` when none). A widget that is destroyed also takes no key (`isDestroyed()`), and `Dialog.handleClose()` runs once.
 
-- **A pop-up outside click is lost unless the pop-up answers `getWidgetAtPos`.** `Container.getWidgetAtPos` gives the content whatever the position, a sizer gives `null` outside its children, so a click on the veil around a dialog box has no target and no `onEventInput` runs. `PopUp` returns `this` for a position outside its frame when `closeOnOutside` is on.
+- **A pop-up outside click is lost unless the pop-up answers `getWidgetAtPos`.** `SingleContainer.getWidgetAtPos` gives the content whatever the position, a sizer gives `null` outside its children, so a click on the veil around a dialog box has no target and no `onEventInput` runs. `Popup` returns `this` for a position outside its frame when `closeOnOutside` is on.
 
-- **`Entry` used to delete its selected text on Enter** (the selection was removed before Enter was looked at): a save dialog that opens with the base name selected validated `.emap`. Enter validates the value as it is.
+- **`TextField` used to delete its selected text on Enter** (the selection was removed before Enter was looked at): a save dialog that opens with the base name selected validated `.emap`. Enter validates the value as it is.
 
 - **A managed popover receives no mouse event** (`getWidgetAtPos` returns `null`), so a `leave` of the trigger onto it is never followed by another event: waiting for one keeps it open forever. `PopoverTrigger` polls the pointer (`EwolContext.getMousePosition()`) while the popover is open. An unmanaged popover that closes on neither an outside click nor a leave must not return `this` for the whole window: it would block everything under it.
 
-- **The wheel reaches the parents before the widget under the mouse** (`systemEventInput` goes up first): a widget that takes the wheel only when it has the focus (`Slider`, `NumberInput`) overrides `systemEventInput`, handles it before `super`, and consumes the release too. Gale sends `inputId` 5 for a notch up and 4 for a notch down.
+- **The wheel reaches the parents before the widget under the mouse** (`systemEventInput` goes up first): a widget that takes the wheel only when it has the focus (`Slider`, `NumberField`) overrides `systemEventInput`, handles it before `super`, and consumes the release too. Gale sends `inputId` 5 for a notch up and 4 for a notch down.
 
 - **`inputId == 0` means cursor movement** (no button pressed). Use this to detect hover enter/leave.
 
@@ -47,11 +47,11 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`onChangeSize()` is heavy** — it triggers full layout recalculation (`calculateMinMaxSize()` etc.). For per-frame position updates (e.g. follow-mouse), create a fast path that only recalculates the position, arrow, and hit-box without full relayout. See `Popover.relocateToAnchor()`.
 
-- **A layout container lays each child out once, in its own share.** `ContainerN.onChangeSize()` gives every child the whole container (right for `Layer`): a subclass that places its children itself must not call it first (`Sizer` did; its `ScrollView` clamped its offset to that taller viewport, and the scroll jumped by the footer's height at each relayout). `SizerTest` checks it.
+- **A layout container lays each child out once, in its own share.** `MultiContainer.onChangeSize()` gives every child the whole container (right for `Stack`): a subclass that places its children itself must not call it first (`LinearLayout` did; its `ScrollView` clamped its offset to that taller viewport, and the scroll jumped by the footer's height at each relayout). `LinearLayoutTest` checks it.
 
-- **A widget made for an overlay layer asks the window for a layout.** `Label.setPropertyValue` and `Container.setSubWidget` call `requestUpdateSize()`, which comes back as `Windows.onChangeSize()` and the layer's `onWindowChangeSize`: a layer that rebuilds its widgets there loops for ever (the tooltip did, hundreds of cards a second). Place what exists in `onWindowChangeSize`, build only when showing, and for widgets that are not in the tree override `requestUpdateSize()` to do nothing (`TooltipManager`'s cards).
+- **A widget made for an overlay layer asks the window for a layout.** `Label.setPropertyValue` and `SingleContainer.setSubWidget` call `requestUpdateSize()`, which comes back as `Window.onChangeSize()` and the layer's `onWindowChangeSize`: a layer that rebuilds its widgets there loops for ever (the tooltip did, hundreds of cards a second). Place what exists in `onWindowChangeSize`, build only when showing, and for widgets that are not in the tree override `requestUpdateSize()` to do nothing (`TooltipManager`'s cards).
 
-- **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use `Windows.popUpWidgetPush()` for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
+- **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use `Window.popUpWidgetPush()` for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
 
 ### Widget reuse
 
@@ -64,11 +64,11 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`systemDrawWidget()` sets `OpenGL.setViewPort()` OUTSIDE push/pop** — the viewport persists after the method returns. When drawing overlay widgets, use `displayProp.withLimit()` to clip to the widget zone (see `SelectPopup` pattern).
 
-- **Layer order in `Windows.systemDraw()`** (bottom to top): Main widget → Popup stack → Popover layer → Toast notifications → Tooltip. New overlay layers must be drawn in the correct order.
+- **Layer order in `Window.systemDraw()`** (bottom to top): Main widget → Popup stack → Popover layer → Toast notifications → Tooltip. New overlay layers must be drawn in the correct order.
 
 - **Split static and dynamic rendering.** For widgets with expensive backgrounds (gradients, track shapes), split into a cached background `CompositingGC` (regenerated only on resize) and a lightweight cursor/fill overlay (regenerated every frame). See `ColorPlane` (gradient + cursor) and `Slider` (track + cursor/fill) for the pattern.
 
-- **Cache resource data.** `Uri.getAllDataString()` has no internal cache — it reads from classpath every call. Cache the result in a field (see `Tick.cachedSvgData`).
+- **Cache resource data.** `Uri.getAllDataString()` has no internal cache — it reads from classpath every call. Cache the result in a field (see `CheckMark.cachedSvgData`).
 
 ### Resources (gale `create()`/`keep()`/`release()`)
 
@@ -77,8 +77,8 @@ Problems encountered during development — read these to avoid repeating the sa
 - **Compositings own their resources** (vertex array, program, texture, font) through `own(...)`. `Compositing.release()` frees them at once when the layer is drawn no more (a replaced layer, a HUD rebuilt); it draws nothing afterwards. Widgets use `Widget.own(...)` (color files...).
 - **Factories with a cache keep the shared resource** (`keepExisting(name, Type.class)`, which throws `IllegalStateException` on a name of another type): one `release()` per `create()`. Do not call `new ResourceColorFile(...)`: it registers a duplicate, use `ResourceColorFile.create(...)`.
 
-### Container
+### SingleContainer
 
-- **A widget is in one place.** Any container that takes a widget (`setSubWidget`, `subWidgetAdd`, the `Container(Widget)` constructor, which sets the parent) takes it out of the container it was in (`Widget.setParent` → `detachChild`): build a new widget for a second place, never share one. A `null` child is refused (`IllegalArgumentException`); `setSubWidget(null)` empties the container.
+- **A widget is in one place.** Any container that takes a widget (`setSubWidget`, `subWidgetAdd`, the `SingleContainer(Widget)` constructor, which sets the parent) takes it out of the container it was in (`Widget.setParent` → `detachChild`): build a new widget for a second place, never share one. A `null` child is refused (`IllegalArgumentException`); `setSubWidget(null)` empties the container.
 - **Do not loop over a live child list while adding its widgets elsewhere.** `getSubWidgets()` and `getChildWidgets()` of a sizer are its own list: each widget added to another container leaves it during the loop (a `ConcurrentModificationException`, or every other widget skipped). Copy it first, `for (final Widget child : new ArrayList<>(sizer.getSubWidgets()))`; `setSubWidgets(list)` copies the list it is given itself.
 - **Listen through the fluent `onX(...)`, or keep the `Connection`.** A signal holds the `Connection` of `connect(...)` weakly: a dropped one loses its listener at the next GC, in silence. The fluent `onX` keep their listener as long as the widget (`keepConnection`), closed when it is destroyed (doc/SIGNALS_AND_CUSTOM_WIDGETS.md).

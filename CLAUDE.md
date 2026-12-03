@@ -32,11 +32,11 @@ public class MyApp implements EwolApplication {
 }
 
 // 3. Main window
-public class MyWindows extends Windows {
+public class MyWindows extends Window {
     public MyWindows() {
         setPropertyTitle("My Application");
         setSubWidget(
-            Sizer.vertical(                       // children in the factory, 8 px between them
+            Column.of(                       // children in the factory, 8 px between them
                 Label.title("Hello World!"),      // theme templates: Label.title|heading|muted, Box.panel(child)
                 Box.panel(Label.muted("A card of the theme")),
                 Spacer.flex(),                    // pushes the next one to the end
@@ -57,7 +57,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | File | Content |
 |------|---------|
 | `doc/ARCHITECTURE.md` | Class hierarchy, key packages, source file structure |
-| `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Windows, Sizer, Label, Button, Entry, NumberInput, CheckBox, RadioButton/RadioGroup, FieldSet, Slider, ColorPicker/ColorPickerPopup, Select, ScrollView, SplitPane, ImageDisplay, Icon, ProgressBar, Container, Box, PopUp, Dialog, Spacer, TreeView, WidgetList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
+| `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Window, Row/Column/LinearLayout, Label, Button, TextField, NumberField, CheckBox, RadioButton/RadioGroup, Section, Slider, ColorPicker/ColorPickerDialog, Select, ScrollView, SplitPane, Image, Icon, ProgressBar, SingleContainer, Box, Popup, Dialog, Spacer, TreeView, AbstractCellList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
 | `doc/I18N.md` | Translations: `ETranslate` keys and `_T{key}` markers, English and French files, the language (`-Dewol.lang=fr`), adding a language, an application's own strings, the keys of ewol |
 | `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
 | `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, dimension/distance types, URI system, keyboard shortcuts |
@@ -80,13 +80,13 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `getWidgetAtPos()` decides who receives events: an overlay returning `this` swallows all mouse events; return `null` to be transparent. → doc/PITFALLS.md#event-system
 - `KeyStatus.leave` fires when leaving the target widget, not the parent: check the mouse is not still inside the parent. → doc/PITFALLS.md#event-system
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` = cursor movement. → doc/PITFALLS.md#event-system
-- Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `Container`/`ContainerN` gives them in `getChildWidgets()` and is their parent; from nothing only with `Windows.focusFirstOnTab(true)`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
+- Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildWidgets()` and is their parent; from nothing only with `Window.focusFirstOnTab(true)`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
 - Children use absolute coordinates: call `parent.onChangeSize()` after `setOrigin()`; but it is heavy, use a fast path for per-frame moves. → doc/PITFALLS.md#layout-and-positioning
 - The popup stack triggers `onChangeSize()` on all widgets: not for lightweight overlays (use a dedicated layer). → doc/PITFALLS.md#layout-and-positioning
 - Never reuse a Widget instance across show/dismiss cycles; use a `Supplier<Widget>` factory. → doc/PITFALLS.md#widget-reuse
 - `systemDrawWidget()` sets the viewport outside push/pop: clip overlays with `displayProp.withLimit()`; layer order is main, popups, popovers, toasts, tooltip. → doc/PITFALLS.md#rendering
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
-- A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through the fluent `onX(...)` (kept as long as the widget) or keep the `Connection` of a `connect(...)` (held weakly: dropped, the listener goes at the next GC). → doc/PITFALLS.md#container
+- A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through the fluent `onX(...)` (kept as long as the widget) or keep the `Connection` of a `connect(...)` (held weakly: dropped, the listener goes at the next GC). → doc/PITFALLS.md#singlecontainer
 - Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md
 - A text the user reads is never a literal in a widget: give it a key in `translate/ewol/EN.json` and `FR.json` and use `ETranslate.tr(key)`; a label that fits in English may not in French, so size from the text, not a fixed width. → doc/I18N.md

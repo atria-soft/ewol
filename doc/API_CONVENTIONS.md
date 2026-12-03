@@ -340,7 +340,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 
 0. Bugs that no decision changes (lost listeners, reparenting, `expandIfFree`, the NPE before the context, menu
    shortcuts, call-order losses, accented capitals, bold text measure).
-1. Names (classes, typos, constants).
+1. Names (classes, typos, constants). Done (2026-12-03): the class renames, `Sizer` as `LinearLayout` with `Row` / `Column`, the typos and theme keys.
 2. Accessors (`setPropertyX` → `setX`/`x()`, self-typed fluent API).
 3. Layout and units.
 4. Events and setters.

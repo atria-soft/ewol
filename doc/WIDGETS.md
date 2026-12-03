@@ -35,16 +35,16 @@ All widgets inherit from `Widget` and share these layout properties:
 
 Tab gives the focus to the next **tab stop** and Shift+Tab to the previous one, in the order of the tree (the
 order of the layout), after the last the first. The tab stops are the widgets of ewol that a form is made of:
-`Entry` (and `NumberInput`'s entry, `ColorField`), `Button`, the box of a `CheckBox` (`Tick`), a `RadioGroup` (one
+`TextField` (and `NumberField`'s entry, `ColorField`), `Button`, the box of a `CheckBox` (`CheckMark`), a `RadioGroup` (one
 stop: the radio that has the focus, else the one checked, else the first; the arrows move in the group), a lone
-`RadioButton` (`RadioIndicator`), `Select`, `Slider`, `ColorPicker`, the colour square and strips (`ColorControl`),
-`TreeView`, `WidgetList`, the file list of `FileChooser`. Skipped: what is hidden, disabled or destroyed, a widget
-in a hidden or disabled one, the step buttons of a `NumberInput` (its arrows step it), the close button of a
+`RadioButton` (`RadioMark`), `Select`, `Slider`, `ColorPicker`, the colour square and strips (`ColorControl`),
+`TreeView`, `AbstractCellList`, the file list of `FileChooser`. Skipped: what is hidden, disabled or destroyed, a widget
+in a hidden or disabled one, the step buttons of a `NumberField` (its arrows step it), the close button of a
 `Dialog` (Escape closes), the buttons of a `MenuBar` (the pointer opens a menu, the arrows walk the bar). A widget
 of an application is **no tab stop** unless it asks (`tabStop(true)`): a game view that takes the focus keeps Tab.
 
 - **Scope**: the pop-up on top when there is one (a dialog is modal: Tab never leaves it, a focus left below it
-  goes into it), else the main widget of the window; inside a popover, the popover (`Windows.getFocusScope`).
+  goes into it), else the main widget of the window; inside a popover, the popover (`Window.getFocusScope`).
 - **Who has Tab first**: the window's shortcuts (`onEventShortCut`), then the focused widget and the widgets
   around it (`systemEventEntry`, the outermost first): a widget that wants Tab (an entry that completes, a
   multi-line text) uses it in `onEventEntry` and nothing moves. Only a Tab nobody used moves the focus
@@ -52,7 +52,7 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 - **From where**: only from a tab stop, or from a pop-up of the window itself (a dialog just opened: Tab goes
   to its first field, Shift+Tab to its last). The window (the focus when nothing asked for it), nothing, or a
   game view that has the focus gets Tab as any other key, a `CHARACTER` `'\t'` with Shift in `KeySpecial`.
-  A form application turns on `Windows.focusFirstOnTab(true)` (off by default, games keep Tab): from the window
+  A form application turns on `Window.focusFirstOnTab(true)` (off by default, games keep Tab): from the window
   or from nothing, Tab then goes to the first stop and Shift+Tab to the last.
 - **Where it lands**: on behalf of the keyboard (`focusKeepFromKeyboard`): a `PopoverTrigger` opens its popover,
   each `ScrollView` around the stop scrolls the least that shows it (`scrollToShow`). A stop that the field left
@@ -65,14 +65,14 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 - API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isTabStop()`,
   `Widget.collectTabStops(List)` (the stops of a widget in the order of the tree: a widget whose children make a
   single stop overrides it, as `RadioGroup`), `Widget.getChildWidgets()` (the children the traversal walks: a
-  widget that holds widgets outside `Container`/`ContainerN` overrides it and sets itself as their parent, or Tab
+  widget that holds widgets outside `SingleContainer`/`MultiContainer` overrides it and sets itself as their parent, or Tab
   never reaches them).
 - gale must hand Tab over: AWT keeps Tab and Shift+Tab for its own focus traversal unless the canvas turns it off
   (`setFocusTraversalKeysEnabled(false)`, see PITFALLS.md).
 
 ## Widget Reference
 
-### Windows
+### Window
 
 Top-level window. Set it via `context.setWindows(myWindows)`. Built (as every widget) once the context exists:
 in `EwolApplication.onCreate(...)` or later, never in `main()` nor in a static field (an `IllegalStateException`
@@ -80,27 +80,29 @@ says so).
 
 ```java
 // Setter API
-Windows w = new Windows();
+Window w = new Window();
 w.setPropertyTitle("My App");
 w.setSubWidget(mainLayout);          // Set main content
 w.popUpWidgetPush(popupWidget);      // Show popup on top
 
 // Fluent API
-new Windows().title("My App").content(mainLayout);
-new Windows().focusFirstOnTab(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
+new Window().title("My App").content(mainLayout);
+new Window().focusFirstOnTab(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
 ```
 
-### Sizer (Layout)
+### Row, Column and LinearLayout (Layout)
 
-Linear layout container. Main layout widget.
+`LinearLayout` is the linear layout container, the main layout widget; its orientation is the `DisplayMode` property,
+changeable at runtime. `Row` (horizontal) and `Column` (vertical) are the two subclasses that fix the initial
+orientation and carry the factories.
 
 ```java
 // Factory methods
-Sizer.horizontal()    // horizontal layout
-Sizer.vertical()      // vertical layout
+Row.create()       // horizontal layout
+Column.create()    // vertical layout
 
 // Fluent API
-Sizer.vertical()
+Column.create()
     .expand(true, true)
     .fill(true, true)
     .border(new Dimension2f(new Vector2f(5, 5), Distance.PIXEL))
@@ -108,15 +110,15 @@ Sizer.vertical()
     .add(widget2, widget3)   // varargs
 
 // Shorter: children in the factory, a gap between them, a padding around them
-Sizer.vertical(title, form, buttons)   // Sizer.horizontal(...) too
+Column.of(title, form, buttons)   // Row.of(...) too
     .gap(8)                            // 8 px (rounded to whole pixels) between two children, none before the first or after the last
     .padding(12);                      // 12 px around the children (the "border" property, same on both axes)
 
 // Push items apart: a flexible spacer takes the free space along the sizer's own axis
-Sizer.horizontal(Label.title("Files"), Spacer.flex(), Button.icon("settings", () -> openSettings()));
+Row.of(Label.title("Files"), Spacer.flex(), Button.icon("settings", () -> openSettings()));
 
 // Setter API
-Sizer s = new Sizer(DisplayMode.VERTICAL);
+LinearLayout s = new LinearLayout(DisplayMode.VERTICAL);
 s.subWidgetAdd(widget);
 s.subWidgetRemove(widget);
 s.subWidgetRemoveAll();
@@ -190,13 +192,13 @@ holding only an `Icon` takes the compact style `Button.icon` by itself (its padd
 On a background the application set (`setPropertyColor`), its label or icon stays readable
 (doc/THEMES.md). The `config` property (a shape file) is deprecated and ignored.
 
-### Entry (Text Input)
+### TextField (Text Input)
 
 Editable text field with cursor, selection, clipboard support.
 
 ```java
 // Fluent API
-Entry.create()
+TextField.create()
     .value("initial text")
     .placeholder("<i>Type here...</i>")
     .password(true)
@@ -206,7 +208,7 @@ Entry.create()
     .onEnter(text -> System.out.println("Enter: " + text))
 
 // Setter API
-Entry e = new Entry();
+TextField e = new TextField();
 e.setPropertyValue("text");
 e.setPropertyTextWhenNothing("<i>placeholder</i>");
 e.setPropertyPassword(true);
@@ -225,7 +227,7 @@ the job of the Enter itself, or had to correct the value (so the user sees it fi
 `entry.consumeEnter()` while it runs: the key stops there and the button is not pressed (the next Enter,
 the value being clean, goes on). `entry.enterPassesOn(false)` / `setEnterPassesOn(false)` keeps the Enter for
 the entry alone. Do not wire `signalEnter` to the action of the default button: it would run twice.
-`NumberInput` and the fields of `ColorPickerPopup` consume the Enter when the value was corrected.
+`NumberField` and the fields of `ColorPickerDialog` consume the Enter when the value was corrected.
 A multi-line text widget keeps Enter for the new line.
 
 Shortcuts `ctrl+a` (select all), `ctrl+c`, `ctrl+x`, `ctrl+v` and `ctrl+w` (clean) are caught but do
@@ -235,16 +237,16 @@ the focus.
 Connect `signalShortcut` to `onCallbackShortCut` once `ClipBoard` works.
 
 Text typed: a printable character typed without Control, or with Control and AltGr (X11 hands AltGr
-without Control, Windows with it). gale hands a letter typed with Control alone as the letter (Ctrl+Z
+without Control, Window with it). gale hands a letter typed with Control alone as the letter (Ctrl+Z
 comes as `z`): the entry takes it for a shortcut and inserts nothing; Control with the left Alt too.
 A key that inserts nothing leaves the selection as it is.
 
-### NumberInput
+### NumberField
 
 An entry and its two step buttons (`-` and `+`, spin modes in `SpinPosition`) for a number.
 
 ```java
-NumberInput.create()
+NumberField.create()
     .range(25, 400).value(100).increment(25).mantis(2)   // 0.25 .. 4.00, shows "1.00"
     .onValueChange(v -> ...)                             // Long, the scaled value
     .onDoubleValueChange(d -> ...);                      // Double, 1.0
@@ -257,7 +259,7 @@ input.keepFocus();                                       // the focus goes to it
 all multiplied by 10^mantis (`.mantis(2).value(150)` is 1.50). The entry shows the decimals ("1.00", "-0.05")
 and takes a decimal point or comma when typed ("2.5" gives 250). A text with more decimals than `mantis` ("2.5"
 with none, "1,000": a thousands separator is not read) is `invalid` while typed and rounded on commit.
-`NumberInput.format(value, mantis)` and `NumberInput.parse(text, mantis)` do the conversion.
+`NumberField.format(value, mantis)` and `NumberField.parse(text, mantis)` do the conversion.
 
 - **Typing**: a text that is a number inside the range is applied at once (signals emitted). Anything else
   (out of the range, too many decimals, "-", "abc", empty) is not applied and puts the entry in the `invalid` style state (red
@@ -280,8 +282,8 @@ with none, "1,000": a thousands separator is not read) is `invalid` while typed 
   the button is released, the pointer leaves it or the limit is reached; the click that follows a hold is not a
   step. The repeat runs on `ObjectManager.periodicCall`, connected only while a button is held.
 
-Styles: `NumberInput` (the ring of the whole input: `focused` and `invalid` states), `NumberInput.entry`,
-`NumberInput.down`, `NumberInput.up` (see THEMES.md).
+Styles: `NumberField` (the ring of the whole input: `focused` and `invalid` states), `NumberField.entry`,
+`NumberField.down`, `NumberField.up` (see THEMES.md).
 
 ### CheckBox
 
@@ -307,7 +309,7 @@ cb.signalValue.connect(value -> ...);   // Signal<Boolean>
 
 ### RadioButton / RadioGroup
 
-Exclusive selection radio buttons. A `RadioButton` combines a circular `RadioIndicator` with an arbitrary content widget. A `RadioGroup` manages exclusive selection among multiple `RadioButton` children.
+Exclusive selection radio buttons. A `RadioButton` combines a circular `RadioMark` with an arbitrary content widget. A `RadioGroup` manages exclusive selection among multiple `RadioButton` children.
 
 ```java
 // Simple text radio group
@@ -332,22 +334,22 @@ group.getSelected();                // RadioButton or null
 
 **Signals:** `RadioGroup.signalSelectionChanged` (`Signal<Integer>` — selected index), `RadioButton.signalValue` (`Signal<Boolean>`), `RadioButton.signalClick` (`SignalEmpty`).
 
-**RadioIndicator:** Internal circular indicator widget (extends `Box`). Draws an empty circle when unselected, filled dot when selected. Unlike `Tick`, clicking always sets to `true` (deselection managed by `RadioGroup`).
+**RadioMark:** Internal circular indicator widget (extends `Box`). Draws an empty circle when unselected, filled dot when selected. Unlike `CheckMark`, clicking always sets to `true` (deselection managed by `RadioGroup`).
 
 **Keyboard:** a `RadioGroup` is one tab stop (the radio checked, else the first one). Up/Left and Down/Right, while a
 radio of the group has the focus, check the previous/next radio and move the focus to it, around the group, past
 the hidden or disabled ones.
 
-### FieldSet
+### Section
 
 Grouping container with a legend title, optional icon, and optional checkbox to enable/disable the section. Equivalent to HTML `<fieldset>`.
 
 ```java
 // Factory
-FieldSet.create("General Settings")
+Section.create("General Settings")
 
 // Fluent API
-FieldSet.create("Lighting")
+Section.create("Lighting")
     .icon("light")
     .checkable(true)
     .checked(false)
@@ -357,15 +359,15 @@ FieldSet.create("Lighting")
     .onDeactivate(() -> disableLighting())
 
 // Setter API
-FieldSet fs = new FieldSet("title");
+Section fs = new Section("title");
 fs.setPropertyTitle("New Title");
 fs.setEnabled(true);             // check/uncheck tick (no-op if no tick)
 fs.isEnabled();                  // true if no tick
 ```
 
-**Header order:** [Tick] [Icon] Title (left to right).
+**Header order:** [CheckMark] [Icon] Title (left to right).
 
-**Look:** the theme draws a section as a card, its title (style `FieldSet.title`, bold) inside it above the content (`"legend": false`); `"legend": true` puts the title in the border, the classic `<fieldset>`. The `gap` of the style is the room between the title and the content.
+**Look:** the theme draws a section as a card, its title (style `Section.title`, bold) inside it above the content (`"legend": false`); `"legend": true` puts the title in the border, the classic `<fieldset>`. The `gap` of the style is the room between the title and the content.
 
 **Signals:** `signalActivate` (section enabled), `signalDeactivate` (section disabled).
 
@@ -400,13 +402,13 @@ s.signalValue.connect(v -> ...);   // Signal<Float>
 step (a hundredth of the range without a step), PageDown/PageUp by a tenth of the range, Home/End go to the
 minimum/maximum. **Wheel**: one step per notch (Shift: ten), only while the slider has the focus, so that a
 `ScrollView` around it keeps scrolling when the mouse passes over it. Gale sends `inputId` 5 for a notch up
-(the value goes up) and 4 for a notch down, everywhere (`ScrollView`, `WidgetScrolled`, `NumberInput`). The
+(the value goes up) and 4 for a notch down, everywhere (`ScrollView`, `ScrollableWidget`, `NumberField`). The
 focused cursor has a ring (`focus-ring-color` of the `focused` state of the style).
 
-### ColorPicker and ColorPickerPopup
+### ColorPicker and ColorPickerDialog
 
 `ColorPicker` is the button that shows a color (over a checkerboard, so that a transparent color shows) and opens a
-`ColorPickerPopup` on a click. The popup is a dialog built like the picker of a design tool:
+`ColorPickerDialog` on a click. The popup is a dialog built like the picker of a design tool:
 
 - a **saturation/value square** (saturation to the right, value upward) with a ring cursor that shows on light
   and dark colors, a **hue strip** and an **alpha strip** over a checkerboard; dragged with the mouse, moved with the
@@ -423,7 +425,7 @@ focused cursor has a ring (`focus-ring-color` of the `focused` state of the styl
 ```java
 ColorPicker.create(Color.CORAL).onColorChanged(c -> ...)     // the swatch button
 
-ColorPickerPopup.create(Color.CORAL)                          // the dialog alone
+ColorPickerDialog.create(Color.CORAL)                          // the dialog alone
     .title("Pick a color")                                    // default "Choose a color"
     .selectLabel("OK").cancelLabel("Cancel")
     .onColorChanged(color -> ...)     // live: every change, to preview it
@@ -449,7 +451,7 @@ color and the Enter stops there); the footer is Cancel then Select (primary).
 
 **Parts** (package `widget.meta.colorpicker`, usable alone): `ColorPlane`, `ColorStrip` (`hue()`, `alpha()`) and
 `ColorPreview` work on an `HsvColor` (`setModel`, `signalChanged`); `ColorSwatches` (`themePalette(n)`, `colors(n)`,
-`signalPick`); `ColorField` (an `Entry` with the `invalid` state and a commit signal); `ColorHex.parse/format`;
+`signalPick`); `ColorField` (an `TextField` with the `invalid` state and a commit signal); `ColorHex.parse/format`;
 `RecentColors.push/get`. The old `ColorGradient` (HSL, saturation forced to 1) is gone.
 
 ### Select (Dropdown / ComboBox)
@@ -538,12 +540,12 @@ SplitPane.vertical()
 splitPane.signalSplitChanged.connect(ratio -> ...);  // Signal<Float>
 ```
 
-### ImageDisplay
+### Image
 
 Display images (PNG, JPG, etc.).
 
 ```java
-ImageDisplay img = new ImageDisplay();
+Image img = new Image();
 img.setPropertySource(new Uri("DATA", "images/photo.png", "my-app"));
 img.setPropertyImageSize(new Dimension2f(new Vector2f(200, 200)));
 img.setPropertyKeepRatio(true);
@@ -579,12 +581,12 @@ pb.setPropertyColorOff(Color.NONE);
 pb.setPropertyColorBorder(Color.BLACK); // null gives a color back to the theme
 ```
 
-### Container
+### SingleContainer
 
 Single-child container.
 
 ```java
-Container c = new Container();
+SingleContainer c = new SingleContainer();
 c.setSubWidget(child);         // set child
 c.subWidgetRemove();           // remove child (setSubWidget(null) does the same)
 
@@ -593,14 +595,14 @@ container.child(widget);
 ```
 
 **A widget is in one place.** Added to a container (`setSubWidget`, `subWidgetAdd`, a constructor such as
-`new Box(child)`, `Sizer.vertical(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
+`new Box(child)`, `Column.of(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
 the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
-`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Gird` cell, `Windows.popUpWidgetPush`);
+`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Grid` cell, `Window.popUpWidgetPush`);
 `setSubWidget(null)` empties a single-child container.
 
 ### Box
 
-Container with visual properties (background color, border, padding, margin, border radius). A value left unset
+A container with visual properties (background color, border, padding, margin, border radius). A value left unset
 (or set to `null`) comes from the theme (style `Box`, or the box's own style); the getters return the effective value.
 
 ```java
@@ -619,15 +621,15 @@ box.padding(6, 12);            // vertical, horizontal
 box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes the same three forms)
 
 // A card of the theme (style Panel: surface, 1 px frame, radius, padding 16)
-Box.panel(Sizer.vertical(Label.heading("Account"), Label.muted("Signed in")).gap(4));
+Box.panel(Column.of(Label.heading("Account"), Label.muted("Signed in")).gap(4));
 ```
 
-### PopUp
+### Popup
 
-Popup overlay. Push it onto the Windows pop-up stack.
+Popup overlay. Push it onto the Window pop-up stack.
 
 ```java
-PopUp popup = new PopUp();
+Popup popup = new Popup();
 popup.setSubWidget(contentWidget);
 popup.setPropertyCloseOutEvent(true);  // close on outside click (fluent: popup.closeOnOutside(true))
 windows.popUpWidgetPush(popup);        // show
@@ -637,12 +639,12 @@ windows.popUpWidgetPop();              // hide top popup
 `closeOnOutside(true)` closes the pop-up on a click (first button, pressed and released) outside of its frame;
 a click inside, or the press alone, does nothing. Outside its frame the pop-up takes the click (without it,
 `getWidgetAtPos` gives nobody and the click is lost). Override `isInsideFrame(pos)` to say what the frame is
-and `onOutsideClick()` to change what happens (default `autoDestroy()`). `PopUp` stays the bare overlay (also
-the `PopUp` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
+and `onOutsideClick()` to change what happens (default `autoDestroy()`). `Popup` stays the bare overlay (also
+the `Popup` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
 
 ### Dialog
 
-Structured popup with title bar (close button), content area, and footer button bar. Extends `PopUp`.
+Structured popup with title bar (close button), content area, and footer button bar. Extends `Popup`.
 Colours follow the theme (styles `Dialog` for the veil, `Dialog.frame`, `Dialog.header`, `Dialog.content`,
 `Dialog.footer`, `Dialog.close`), and the content labels take its text color. A `DialogSkin` (`LIGHT`, `DARK`,
 `DialogSkin.fromTheme(theme)`) wins over the theme: `dialog.skin(DialogSkin.DARK)` dresses one dialog,
@@ -684,7 +686,7 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 | Key | Effect |
 |-----|--------|
 | Escape | `cancel()`: runs the action of `onCancel(Runnable)` if one is set, else `handleClose()` (emits `signalClose`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
-| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `Entry` validates its value and `signalEnter` fires, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `enterPassesOn(false)`. |
+| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `TextField` validates its value and `signalEnter` fires, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `enterPassesOn(false)`. |
 
 - `defaultButton(Button)` / `setDefaultButton` / `getDefaultButton()`: the main action. The button gets the
   `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of the footer, at the
@@ -697,7 +699,7 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 - `getFooterWidgets()` lists the footer in order.
 - Escape and Enter are a real press only (a held key, `EventEntry.repeat()`, is left to the widgets), are offered once to the
   focused widget chain first (a widget that uses Escape keeps the dialog open), and a destroyed dialog takes none. When a dialog
-  closes, `Windows` gives the focus to the dialog below it. A `Select` list is a pop-up of the stack above the dialog: Escape in it
+  closes, `Window` gives the focus to the dialog below it. A `Select` list is a pop-up of the stack above the dialog: Escape in it
   closes the list only.
 - The dialog has the focus when pushed, so the keys reach it; a widget inside takes the focus by a click or
   `keepFocus()`. After a nested dialog closes give the focus back (`keepFocus()`), as `FileChooser` does.
@@ -729,12 +731,12 @@ public class MyDialog extends Dialog {
 ### Spacer
 
 Empty space widget for layout spacing. `Spacer.flex()` is a flexible one: it takes the free space of its
-`Sizer` along the sizer's axis (a spacer in a row grows in width only), which pushes the other children apart.
+`LinearLayout` along its axis (a spacer in a row grows in width only), which pushes the other children apart.
 Give a fixed one a size with `minSizePixel(w, h)`.
 
 ### TreeView
 
-Generic tree view widget with configurable columns. Extends `WidgetScrolled`. Draws everything via `CompositingGC` + `CompositingText` (no child widgets per row). Features: expand/collapse chevrons, column headers with resize, selection highlight, vertical indent guide lines with hover/click.
+Generic tree view widget with configurable columns. Extends `ScrollableWidget`. Draws everything via `CompositingGC` + `CompositingText` (no child widgets per row). Features: expand/collapse chevrons, column headers with resize, selection highlight, vertical indent guide lines with hover/click.
 
 ```java
 // Fluent API
@@ -780,7 +782,7 @@ color of the `focused` state while the tree has the focus.
 - Per-cell text clipping bounded by viewport top to prevent bleeding into fixed header
 - Column resize via drag on header borders
 
-### WidgetList
+### AbstractCellList
 
 Base class of the lists drawn by matrix (`getMatrixSize`, `getData`), such as `EntityListWidget` of the map editor; the selection
 is the subclass's, handled in `onItemEvent`. **Keyboard** (when it has the focus; a held key repeats the moves,
@@ -864,7 +866,7 @@ Make a new dialog each time (it is destroyed when it closes). The model (`FileLi
 Toast notifications display temporary messages on top of the UI. Three types: `INFO`, `WARNING`, `ERROR`, each shown by an icon in its accent color (blue, amber, red) on a raised surface with a soft shadow; the title and the description stay in the text colors. Decoupled from the popup system.
 
 ```java
-// Simple usage (from any widget with access to Windows)
+// Simple usage (from any widget with access to Window)
 getWindows().getNotification().info("Title", "Description");
 getWindows().getNotification().warning("Title", "Description");
 getWindows().getNotification().error("Title", "Description");
@@ -893,7 +895,7 @@ getWindows().getNotification().getConfig()
 myWindows.setNotificationManager(new MyCustomNotificationManager());
 ```
 
-**Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Windows.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Windows.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
+**Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Window.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
 - `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)
@@ -921,7 +923,7 @@ Context menus, dropdown menus, and menu bars. Located in `org.atriasoft.ewol.wid
 @Override
 public boolean onEventInput(final EventInput event) {
     if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
-        final Windows windows = Ewol.getContext().getWindows();
+        final Window windows = Ewol.getContext().getWindows();
         if (windows != null) {
             MenuPopup.create()
                 .item("Cut", null, "ctrl+x", () -> cut())
@@ -994,7 +996,7 @@ nothing.
 | `.disabledItem(text, icon)` | Add disabled item with icon |
 | `.anchorAt(Vector2f)` | Position popup at absolute coordinates |
 | `.anchorBelow(Widget)` | Position popup below a widget (for dropdowns) |
-| `.show(Windows)` | Push popup onto the popup stack |
+| `.show(Window)` | Push popup onto the popup stack |
 | `.close()` | Close and remove from popup stack |
 
 **MenuItem fluent API:**
@@ -1055,7 +1057,7 @@ button) gives the one of its parent; the nearest wins.
 
 ```java
 Button.icon("arrow-back", () -> goBack()).tooltip("Back");  // an icon-only button
-Sizer.vertical(...).tooltip("Everything here is saved");  // any widget
+Column.of(...).tooltip("Everything here is saved");  // any widget
 Button.icon("save", () -> save()).tooltip("Save", "Writes the project to disk");  // a bold title, then the text
 ```
 
@@ -1082,7 +1084,7 @@ line feed is `\n`, `\r\n` or `\r`.
 - **Look**: styles `Tooltip` (the card: the inverted `tooltip` / `onTooltip` colors of the palette, radius,
   padding 6 / 8, a short shadow) and `Tooltip.text` (the font, 12), see doc/THEMES.md.
 - The labels of ewol's own tooltips (FileChooser's tool bar, the color picker's old color) are constants of their
-  class (`FileChooser.TIP_*`, `ColorPickerPopup.TIP_OLD`): `_T{key}` markers, translated when the tooltip is shown
+  class (`FileChooser.TIP_*`, `ColorPickerDialog.TIP_OLD`): `_T{key}` markers, translated when the tooltip is shown
   (doc/I18N.md).
 - Unlike a `PopoverTrigger`, which shows any content with an arrow, it is for a line or two of text with no
   setup: one manager, no per-widget object.
