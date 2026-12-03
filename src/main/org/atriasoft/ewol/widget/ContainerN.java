@@ -224,11 +224,15 @@ public class ContainerN extends Widget {
 	}
 
 	public void setSubWidgets(final List<Widget> listData) {
+		// a copy first: the list may be the live children of this container or of another one, which the moves below
+		// change (each widget taken here leaves the container it was in)
+		final List<Widget> widgets = new ArrayList<>(listData);
 		// Clean all previous widget
 		subWidgetRemoveAll();
 		// add separately all widgets
-		for (final Widget elem : listData) {
-			if (elem == null) {
+		for (final Widget elem : widgets) {
+			if (elem == null || this.subWidget.contains(elem)) {
+				// a widget is in one place: listed twice, it is added once
 				continue;
 			}
 			elem.setParent(this);

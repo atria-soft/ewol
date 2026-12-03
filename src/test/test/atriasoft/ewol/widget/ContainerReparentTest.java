@@ -9,6 +9,8 @@ import java.util.List;
 
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Composer;
+import org.atriasoft.ewol.widget.ContainerToggle;
+import org.atriasoft.ewol.widget.Gird;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.SplitPane;
@@ -108,5 +110,64 @@ class ContainerReparentTest {
 		assertNull(composer.getSubWidget());
 		assertFalse(composer.isDestroyed());
 		assertEquals(List.<Widget>of(label), sizer.getSubWidgets());
+	}
+
+	@Test
+	void theLiveChildrenOfAnotherSizerCanBeGivenToSetSubWidgets() {
+		final Label one = Label.create("one");
+		final Label two = Label.create("two");
+		final Sizer first = Sizer.horizontal(one, two);
+		final Sizer second = Sizer.horizontal();
+		// the list changes while the widgets move: it is copied first
+		second.setSubWidgets(first.getSubWidgets());
+		assertEquals(List.<Widget>of(one, two), second.getSubWidgets());
+		assertEquals(List.of(), first.getSubWidgets());
+		// its own children given back: kept, not emptied by the clear before
+		second.setSubWidgets(second.getSubWidgets());
+		assertEquals(List.<Widget>of(one, two), second.getSubWidgets());
+		// listed twice: added once
+		second.setSubWidgets(List.of(one, one));
+		assertEquals(List.<Widget>of(one), second.getSubWidgets());
+	}
+
+	@Test
+	void aWidgetMovedToTheOtherSideOfASplitPaneLeavesTheFirstSide() {
+		final Label label = Label.create("side");
+		final SplitPane split = new SplitPane();
+		split.setFirstWidget(label);
+		split.setSecondWidget(label);
+		assertNull(split.getFirstWidget());
+		assertSame(label, split.getSecondWidget());
+		split.setFirstWidget(label);
+		assertSame(label, split.getFirstWidget());
+		assertNull(split.getSecondWidget());
+		// still its parent: taken by a sizer, it leaves the pane
+		Sizer.horizontal(label);
+		assertNull(split.getFirstWidget());
+	}
+
+	@Test
+	void aWidgetMovedToAnotherSlotOfAToggleLeavesTheFirstSlot() {
+		final Label label = Label.create("slot");
+		final ContainerToggle toggle = new ContainerToggle();
+		toggle.setSubWidget(label, 0);
+		toggle.setSubWidget(label, 1);
+		assertNull(toggle.getSubWidgets()[0]);
+		assertSame(label, toggle.getSubWidgets()[1]);
+		Sizer.horizontal(label);
+		assertNull(toggle.getSubWidgets()[1], "still its parent: taken by a sizer, it leaves the toggle");
+	}
+
+	@Test
+	void aWidgetMovedToAnotherCellOfAGirdLeavesTheFirstCell() {
+		final Label label = Label.create("cell");
+		final Label other = Label.create("other");
+		final Gird gird = new Gird();
+		gird.subWidgetAdd(0, 0, label);
+		gird.subWidgetAdd(1, 0, other);
+		gird.subWidgetAdd(1, 1, label);
+		assertEquals(List.<Widget>of(other, label), gird.getChildWidgets());
+		Sizer.horizontal(label);
+		assertEquals(List.<Widget>of(other), gird.getChildWidgets(), "still its parent: taken by a sizer, it leaves the grid");
 	}
 }

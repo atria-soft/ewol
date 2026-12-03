@@ -310,6 +310,8 @@ public class Gird extends Widget {
 		if (newWidget == null) {
 			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
 		}
+		// moved from another cell of this grid: it is in one place
+		this.subWidget.removeIf(cell -> cell.widget == newWidget && (cell.row != rowId || cell.col != colId));
 		final GirdProperties prop = new GirdProperties();
 		prop.row = rowId;
 		prop.col = colId;

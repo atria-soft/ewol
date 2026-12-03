@@ -510,7 +510,11 @@ public class SplitPane extends Widget {
 	}
 
 	public void setFirstWidget(final Widget widget) {
-		if (this.firstWidget != null) {
+		if (widget != null && widget == this.secondWidget) {
+			// moved from the other side: it is in one place
+			this.secondWidget = null;
+		}
+		if (this.firstWidget != null && this.firstWidget != widget) {
 			this.firstWidget.removeParent();
 		}
 		this.firstWidget = widget;
@@ -526,7 +530,11 @@ public class SplitPane extends Widget {
 	}
 
 	public void setSecondWidget(final Widget widget) {
-		if (this.secondWidget != null) {
+		if (widget != null && widget == this.firstWidget) {
+			// moved from the other side: it is in one place
+			this.firstWidget = null;
+		}
+		if (this.secondWidget != null && this.secondWidget != widget) {
 			this.secondWidget.removeParent();
 		}
 		this.secondWidget = widget;

@@ -177,7 +177,17 @@ public class ContainerToggle extends Widget {
 	 * @param newWidget The widget to add.
 	 */
 	public void setSubWidget(final Widget newWidget, final int idWidget) {
-		subWidgetRemove(idWidget);
+		if (newWidget != null) {
+			// moved from another slot of this toggle: it is in one place
+			for (int iii = 0; iii < this.subWidget.length; iii++) {
+				if (iii != idWidget && this.subWidget[iii] == newWidget) {
+					this.subWidget[iii] = null;
+				}
+			}
+		}
+		if (this.subWidget[idWidget] != newWidget) {
+			subWidgetRemove(idWidget);
+		}
 		this.subWidget[idWidget] = newWidget;
 		if (this.subWidget[idWidget] != null) {
 			LOGGER.trace("Add widget: {}", idWidget);
