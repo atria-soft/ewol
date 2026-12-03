@@ -48,6 +48,7 @@ public class Popover extends Widget {
 	private boolean closeOnOutsideClick = true;
 	private boolean closeOnHoverLeave = false;
 	private boolean managedByParent = false;
+	private boolean closedByKey = false;
 	// How far the tip of the arrow is from the frame, as wide at its base (12: read at a glance
 	// next to the 8 px corners of the frame)
 	private float arrowSize = 12.0f;
@@ -470,7 +471,13 @@ public class Popover extends Widget {
 		if (this.managedByParent) {
 			return null;
 		}
-		return this;
+		// Only a popover that closes on a click outside, or when the mouse leaves, has to see the
+		// events of the whole window. Without them it takes just its own area: a popover that stays
+		// open must not block the window under it.
+		if (this.closeOnOutsideClick || this.closeOnHoverLeave) {
+			return this;
+		}
+		return isInsideHitBox(pos) || isInsideAnchor(pos) ? this : null;
 	}
 
 	@Override
@@ -550,7 +557,7 @@ public class Popover extends Widget {
 	 * Check if position is inside the extended hover zone
 	 * (popup + arrow + anchor + margin).
 	 */
-	private boolean isInsideHoverZone(final Vector2f pos) {
+	boolean isInsideHoverZone(final Vector2f pos) {
 		return pos.x() >= this.hoverZoneOrigin.x()
 				&& pos.x() <= this.hoverZoneOrigin.x() + this.hoverZoneSize.x()
 				&& pos.y() >= this.hoverZoneOrigin.y()
@@ -560,6 +567,22 @@ public class Popover extends Widget {
 	// ========================================================================
 	// Lifecycle
 	// ========================================================================
+
+	/**
+	 * Close the popover because the user asked it with the keyboard (Escape). A trigger then does not
+	 * open it again while the mouse stays on it.
+	 */
+	public void closeByKey() {
+		this.closedByKey = true;
+		closePopup();
+	}
+
+	/**
+	 * @return true when the popover was closed with {@link #closeByKey()}
+	 */
+	public boolean isClosedByKey() {
+		return this.closedByKey;
+	}
 
 	/**
 	 * Close the popover and remove from the popover layer.

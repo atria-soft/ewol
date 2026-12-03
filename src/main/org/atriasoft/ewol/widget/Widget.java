@@ -872,6 +872,22 @@ public class Widget extends EwolObject {
 		return false;
 	}
 
+	private void notifyFocusChange(final boolean focused) {
+		Widget up = getParentWidget();
+		while (up != null) {
+			up.onDescendantFocusChange(this, focused);
+			up = up.getParentWidget();
+		}
+	}
+
+	/**
+	 * A widget under this one got or lost the focus (called for each widget above it, the nearest
+	 * first). For a container that reacts to the focus of its content (PopoverTrigger).
+	 * @param widget the widget that got or lost the focus
+	 * @param focused true when it got the focus
+	 */
+	protected void onDescendantFocusChange(final Widget widget, final boolean focused) {}
+
 	/**
 	 * Event of the focus has been grabed by the current widget
 	 */
@@ -920,6 +936,7 @@ public class Widget extends EwolObject {
 			if (this.hasFocus) {
 				this.hasFocus = false;
 				onLostFocus();
+				notifyFocusChange(false);
 			}
 			return true;
 		}
@@ -946,6 +963,7 @@ public class Widget extends EwolObject {
 			if (!this.hasFocus) {
 				this.hasFocus = true;
 				onGetFocus();
+				notifyFocusChange(true);
 			}
 			LOGGER.trace("set focus (stop) ret true");
 			return true;

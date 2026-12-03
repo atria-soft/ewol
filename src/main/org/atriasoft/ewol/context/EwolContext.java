@@ -149,6 +149,15 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
+	 * The last position of the mouse, for the widgets that do not receive its events (a popover
+	 * above the widgets, that has to close when the mouse leaves it).
+	 * @return the position in window coordinates, null before the mouse moved
+	 */
+	public Vector2f getMousePosition() {
+		return this.input.getMousePosition();
+	}
+	
+	/**
 	 * This fonction lock the pointer properties to move in relative instead
 	 *        of absolute
 	 * @param widget The widget that lock the pointer events

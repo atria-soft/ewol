@@ -18,6 +18,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.ResourceColorFile;
@@ -26,6 +27,8 @@ import org.atriasoft.ewol.widget.meta.PopoverManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.gale.backend3d.OpenGL;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -416,6 +419,19 @@ public class Windows extends Widget {
 		}
 		// fifth: display widget inspector overlay (above everything)
 		this.widgetInspector.onDraw(displayProp);
+	}
+
+	/**
+	 * Escape closes the popover on top, before any other widget uses it: a popover is the topmost
+	 * transient layer. The window is the first of the chain of a key, so it sees it first.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down && !event.repeat()
+				&& event.getChar() != null && event.getChar() == (char) 0x1B) {
+			return this.popoverManager.closeTopmostByKey();
+		}
+		return super.onEventEntry(event);
 	}
 
 	// ========================================================================

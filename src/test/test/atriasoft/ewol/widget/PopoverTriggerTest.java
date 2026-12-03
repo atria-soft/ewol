@@ -1,0 +1,214 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.PopoverManager;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
+import org.atriasoft.ewol.widget.meta.PopoverTrigger;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * The popover of a trigger: it opens on hover or on the keyboard focus, closes when the pointer left
+ * both the trigger and the popover (the popover receives no mouse event), and on Escape. An unmanaged
+ * popover that stays open does not block the window.
+ */
+class PopoverTriggerTest {
+	private static final Vector2f WINDOW = new Vector2f(800, 600);
+	private static final Vector2f ON_TRIGGER = new Vector2f(150, 515);
+	/** In the gap under the trigger, where the arrow of the popover is. */
+	private static final Vector2f ON_POPOVER = new Vector2f(150, 492);
+	private static final Vector2f FAR = new Vector2f(700, 50);
+	private static long clockNanos = System.nanoTime() + 1_000_000_000_000L;
+
+	private Windows windows;
+	private PopoverManager manager;
+	private PopoverTrigger trigger;
+	private Button button;
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	@BeforeEach
+	void setUp() {
+		this.windows = new Windows() {
+		};
+		Ewol.getContext().setWindows(this.windows);
+		this.windows.setSize(WINDOW);
+		this.windows.onChangeSize();
+		this.manager = this.windows.getPopoverManager();
+		this.button = Button.create("Hover me");
+		this.trigger = PopoverTrigger.create(this.button).popoverContent(() -> new Label("tip"))
+				.position(PopoverPosition.AUTO).hoverDelay(0.2f);
+		this.trigger.setOrigin(new Vector2f(100, 500));
+		this.trigger.setSize(new Vector2f(100, 30));
+		// let the pointer position be known before the first tick
+		point(FAR);
+		tick(0.0f);
+	}
+
+	private static void point(final Vector2f pos) {
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 0, pos, KeyStatus.move);
+	}
+
+	/** Make the periodic call of the objects run for that long. */
+	private static void tick(final float seconds) {
+		clockNanos += (long) (seconds * 1e9f);
+		Ewol.getContext().onPeriod(Clock.systemUTC(), clockNanos);
+	}
+
+	private void mouse(final KeyStatus status, final Vector2f pos) {
+		this.trigger.systemEventInput(new InputSystem(KeyType.mouse, status, 0, pos, this.button, 0, new KeySpecial()));
+	}
+
+	private void hoverTheTrigger() {
+		point(ON_TRIGGER);
+		mouse(KeyStatus.move, ON_TRIGGER);
+		tick(0.3f);
+	}
+
+	private static EntrySystem escape() {
+		return new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B);
+	}
+
+	private static void layOut(final Widget popover) {
+		popover.calculateMinMaxSize();
+		popover.setSize(WINDOW);
+		popover.onChangeSize();
+	}
+
+	@Test
+	void hoveringTheTriggerOpensThePopover() {
+		assertFalse(this.manager.hasActivePopovers());
+		hoverTheTrigger();
+		assertTrue(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void thePopoverStaysWhileThePointerIsOnIt() {
+		hoverTheTrigger();
+		// the mouse goes from the trigger onto the popover: the trigger sees a leave inside the popover
+		point(ON_POPOVER);
+		mouse(KeyStatus.leave, ON_POPOVER);
+		tick(0.1f);
+		tick(0.5f);
+		assertTrue(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void thePopoverClosesAfterAGraceWhenThePointerLeavesBoth() {
+		hoverTheTrigger();
+		point(ON_POPOVER);
+		mouse(KeyStatus.leave, ON_POPOVER);
+		tick(0.5f);
+		assertTrue(this.manager.hasActivePopovers());
+		// no event reaches the trigger any more, the pointer goes away
+		point(FAR);
+		tick(0.05f);
+		assertTrue(this.manager.hasActivePopovers(), "a short while is allowed");
+		tick(0.2f);
+		assertFalse(this.manager.hasActivePopovers(), "the popover stayed open forever");
+	}
+
+	@Test
+	void backOnThePopoverInTimeKeepsIt() {
+		hoverTheTrigger();
+		point(ON_POPOVER);
+		mouse(KeyStatus.leave, ON_POPOVER);
+		point(FAR);
+		tick(0.1f);
+		point(ON_POPOVER);
+		tick(0.1f);
+		point(FAR);
+		tick(0.1f);
+		assertTrue(this.manager.hasActivePopovers(), "the grace restarts");
+	}
+
+	@Test
+	void leavingTheTriggerForTheOutsideClosesAfterTheGrace() {
+		hoverTheTrigger();
+		point(FAR);
+		mouse(KeyStatus.leave, FAR);
+		assertTrue(this.manager.hasActivePopovers());
+		tick(0.3f);
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void escapeClosesThePopoverAndItDoesNotComeBackUntilTheMouseLeft() {
+		hoverTheTrigger();
+		assertTrue(this.manager.hasActivePopovers());
+		assertTrue(this.windows.systemEventEntry(escape()));
+		assertFalse(this.manager.hasActivePopovers());
+		// still on the trigger
+		mouse(KeyStatus.move, ON_TRIGGER);
+		tick(0.5f);
+		assertFalse(this.manager.hasActivePopovers());
+		// out and in again
+		point(FAR);
+		mouse(KeyStatus.leave, FAR);
+		point(ON_TRIGGER);
+		mouse(KeyStatus.move, ON_TRIGGER);
+		tick(0.3f);
+		assertTrue(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void escapeWithoutPopoverIsLeftToTheOthers() {
+		assertFalse(this.windows.systemEventEntry(escape()));
+	}
+
+	@Test
+	void theKeyboardFocusOnTheTriggerOpensThePopoverAndLosingItClosesIt() {
+		this.button.keepFocus();
+		assertTrue(this.manager.hasActivePopovers());
+		// the mouse is elsewhere: only the focus holds it
+		point(FAR);
+		tick(1.0f);
+		assertTrue(this.manager.hasActivePopovers());
+		final Entry other = Entry.create();
+		other.keepFocus();
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void anUnmanagedPopoverThatStaysOpenDoesNotBlockTheWindow() {
+		final Popover popover = Popover.create().content(new Label("x"))
+				.anchor(new Vector2f(100, 500), new Vector2f(100, 30)).closeOnOutside(false).closeOnHoverLeave(false);
+		layOut(popover);
+		assertNull(popover.getWidgetAtPos(FAR), "the popover captures the whole window");
+		assertSame(popover, popover.getWidgetAtPos(new Vector2f(150, 515)));
+	}
+
+	@Test
+	void aPopoverThatClosesOnAnOutsideClickSeesTheWholeWindow() {
+		final Popover popover = Popover.create().content(new Label("x"))
+				.anchor(new Vector2f(100, 500), new Vector2f(100, 30));
+		layOut(popover);
+		assertSame(popover, popover.getWidgetAtPos(FAR));
+	}
+}

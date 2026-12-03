@@ -66,6 +66,18 @@ public class PopoverManager {
 		}
 	}
 
+	/**
+	 * Close the popover on top (Escape).
+	 * @return true when a popover was closed
+	 */
+	public boolean closeTopmostByKey() {
+		if (this.activePopovers.isEmpty()) {
+			return false;
+		}
+		this.activePopovers.get(this.activePopovers.size() - 1).closeByKey();
+		return true;
+	}
+
 	public boolean hasActivePopovers() {
 		return !this.activePopovers.isEmpty();
 	}

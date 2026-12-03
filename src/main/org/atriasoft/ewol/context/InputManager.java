@@ -45,6 +45,9 @@ class InputManager {
 	// Different from grabWidget which is for FPS-style cursor lock.
 	private WeakReference<Widget> eventGrabWidget = null;
 	private KeySpecial specialKey;
+	// the last position of the mouse (null before its first move): a widget that does not receive the
+	// mouse events (a popover over the widgets) polls it
+	private volatile Vector2f lastMousePosition = null;
 
 	public InputManager(final EwolContext context) {
 		this.context = context;
@@ -184,8 +187,18 @@ class InputManager {
 		return realInputId;
 	}
 
+	/**
+	 * @return the last position of the mouse, null before it moved
+	 */
+	public Vector2f getMousePosition() {
+		return this.lastMousePosition;
+	}
+
 	// note if id<0  == > the it was finger event ...
 	public void motion(final KeyType type, final int pointerID, final Vector2f pos) {
+		if (type == KeyType.mouse && pointerID == 0) {
+			this.lastMousePosition = pos;
+		}
 		//LOGGER.debug("motion event : " + type + " " + pointerID + " " + pos);
 		if (InputManager.MAX_MANAGE_INPUT <= pointerID) {
 			// reject pointer  == > out of IDs...

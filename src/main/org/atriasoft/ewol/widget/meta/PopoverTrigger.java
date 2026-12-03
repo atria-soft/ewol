@@ -7,6 +7,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
@@ -24,6 +25,10 @@ import org.slf4j.LoggerFactory;
  * <p>PopoverTrigger extends {@link Container} so it is invisible in the
  * widget tree — the child widget is laid out exactly as if PopoverTrigger
  * were not there. Events pass through to the child normally.</p>
+ *
+ * <p>The popover opens when the mouse rests on the child, or at once when the child gets the keyboard
+ * focus (while the mouse is not on it). It closes when the mouse has left both the child and the
+ * popover for a short while, when the child loses the focus that opened it, or on Escape.</p>
  *
  * <p>Usage (programmatic):</p>
  * <pre>
@@ -58,6 +63,16 @@ public class PopoverTrigger extends Container {
 
 	// Timer
 	private Connection periodicConnection;
+
+	// Once the popover is open, the pointer is polled: the popover receives no mouse event, so
+	// nothing else tells that the mouse left both the trigger and the popover.
+	private Connection watchConnection;
+	private float idleElapsed = 0.0f;
+	/** How long the pointer may be outside the trigger and the popover before it closes. */
+	static final float CLOSE_GRACE_SECONDS = 0.15f;
+
+	// The popover was opened by the keyboard focus on the content: it stays open as long as it has it
+	private boolean focusHeld = false;
 
 	// Active popover
 	private Popover currentPopover;
@@ -126,9 +141,11 @@ public class PopoverTrigger extends Container {
 				if (over) {
 					return;
 				}
-				// Moving into the popover content area? Keep the popover open.
-				if (this.currentPopover != null && isInsidePopoverHitBox(event.pos())) {
-					LOGGER.debug("PopoverTrigger[{}]: mouse LEAVE trigger but inside popover", getId());
+				// An open popover is closed by the pointer watch, after a short delay: the mouse
+				// may be on its way to the popover.
+				if (this.currentPopover != null) {
+					LOGGER.debug("PopoverTrigger[{}]: mouse LEAVE trigger, popover open", getId());
+					startWatch();
 					return;
 				}
 				LOGGER.debug("PopoverTrigger[{}]: mouse LEAVE", getId());
@@ -142,28 +159,22 @@ public class PopoverTrigger extends Container {
 		if (event.inputId() == 0) {
 			this.lastMousePos = event.pos();
 			if (over && !this.mouseHover) {
-				LOGGER.info("PopoverTrigger[{}]: mouse ENTER, starting {}s timer", getId(), this.hoverDelaySeconds);
+				LOGGER.debug("PopoverTrigger[{}]: mouse ENTER, starting {}s timer", getId(), this.hoverDelaySeconds);
 				this.mouseHover = true;
 				startHoverTimer();
 			} else if (!over && this.mouseHover) {
 				LOGGER.debug("PopoverTrigger[{}]: mouse EXIT (no longer inside)", getId());
-				this.mouseHover = false;
-				cancelHover();
+				if (this.currentPopover != null) {
+					startWatch();
+				} else {
+					this.mouseHover = false;
+					cancelHover();
+				}
 			} else if (over && this.followMouseEnabled && this.currentPopover != null) {
 				// Follow-mouse mode: fast relocation without full relayout
 				this.currentPopover.relocateToAnchor(event.pos());
 			}
 		}
-	}
-
-	/**
-	 * Check if the position is inside the current popover's hit box.
-	 */
-	private boolean isInsidePopoverHitBox(final Vector2f pos) {
-		if (this.currentPopover == null) {
-			return false;
-		}
-		return this.currentPopover.isInsideHitBox(pos);
 	}
 
 	private boolean isInsideTrigger(final Vector2f relPos) {
@@ -200,7 +211,79 @@ public class PopoverTrigger extends Container {
 
 	private void cancelHover() {
 		stopPeriodicCall();
-		closePopover();
+		// the focus on the content keeps it open
+		if (!this.focusHeld) {
+			closePopover();
+		}
+	}
+
+	// ========================================================================
+	// Pointer watch — closes the open popover when the mouse left it
+	// ========================================================================
+
+	private void startWatch() {
+		this.idleElapsed = 0.0f;
+		if (this.watchConnection == null || !this.watchConnection.isConnected()) {
+			this.watchConnection = EwolObject.getObjectManager().periodicCall.connect(this::onWatchCall);
+		}
+	}
+
+	private void stopWatch() {
+		if (this.watchConnection != null) {
+			this.watchConnection.close();
+			this.watchConnection = null;
+		}
+	}
+
+	private void onWatchCall(final EventTime event) {
+		final Vector2f pointer = Ewol.getContext().getMousePosition();
+		if (pointer != null) {
+			watchPointer(pointer, event.getTimeDeltaCallSecond());
+		}
+	}
+
+	/**
+	 * One step of the pointer watch: the popover closes once the pointer has been outside both the
+	 * trigger and the popover for {@link #CLOSE_GRACE_SECONDS}, unless the content has the focus.
+	 * @param pointer the position of the mouse in the window
+	 * @param deltaSeconds the time since the previous step
+	 */
+	void watchPointer(final Vector2f pointer, final float deltaSeconds) {
+		if (this.currentPopover == null) {
+			stopWatch();
+			return;
+		}
+		if (this.focusHeld || isInsideTrigger(relativePosition(pointer))
+				|| this.currentPopover.isInsideHoverZone(pointer)) {
+			this.idleElapsed = 0.0f;
+			return;
+		}
+		this.idleElapsed += deltaSeconds;
+		if (this.idleElapsed >= CLOSE_GRACE_SECONDS) {
+			LOGGER.debug("PopoverTrigger[{}]: pointer left the trigger and the popover, closing", getId());
+			this.mouseHover = false;
+			closePopover();
+		}
+	}
+
+	// ========================================================================
+	// Keyboard focus — the popover opens when the content gets it
+	// ========================================================================
+
+	@Override
+	protected void onDescendantFocusChange(final Widget widget, final boolean focused) {
+		if (focused) {
+			// With the mouse on the trigger, the hover delay decides (a click focuses the content too)
+			if (!this.mouseHover && this.currentPopover == null && this.popoverContentFactory != null) {
+				showPopover();
+				this.focusHeld = this.currentPopover != null;
+			}
+		} else if (this.focusHeld) {
+			this.focusHeld = false;
+			if (!this.mouseHover) {
+				closePopover();
+			}
+		}
 	}
 
 	// ========================================================================
@@ -239,6 +322,7 @@ public class PopoverTrigger extends Container {
 		this.currentPopover = popover;
 		this.dismissConnection = popover.signalDismissed.connect(this::onPopoverDismissed);
 		popover.show();
+		startWatch();
 		LOGGER.debug("Popover shown for trigger {}", getId());
 	}
 
@@ -250,8 +334,15 @@ public class PopoverTrigger extends Container {
 	}
 
 	private void onPopoverDismissed() {
+		// Closed with Escape while the mouse is still on the trigger: it does not open again until
+		// the mouse left it
+		final boolean byKey = this.currentPopover != null && this.currentPopover.isClosedByKey();
 		this.currentPopover = null;
-		this.mouseHover = false;
+		this.focusHeld = false;
+		if (!byKey) {
+			this.mouseHover = false;
+		}
+		stopWatch();
 		if (this.dismissConnection != null) {
 			this.dismissConnection.close();
 			this.dismissConnection = null;
