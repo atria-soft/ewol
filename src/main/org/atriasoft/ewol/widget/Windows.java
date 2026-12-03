@@ -82,7 +82,11 @@ public class Windows extends Widget {
 		}
 	};
 
-	protected Windows() {
+	/**
+	 * A window, filled with {@link #content(Widget)} ({@code new Windows().title("App").content(layout)}), or a
+	 * subclass that builds its screen in its constructor.
+	 */
+	public Windows() {
 		this.propertyCanFocus = true;
 		onChangePropertyColor();
 	}
