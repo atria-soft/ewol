@@ -16,6 +16,9 @@ import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
@@ -62,8 +65,17 @@ import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
  * {@code ColorPicker.swatches}, {@code ColorPicker.checker}.</p>
  */
 public class ColorPickerPopup extends Dialog {
-	/** The title of a new picker: a key of the translations ({@code _T{key}} marker), translated when it is shown. */
-	public static final String DEFAULT_TITLE = "_T{ewol.colorpicker.title}";
+	/** The title of a new picker, in English (what it always was); {@link #defaultTitle()} is the one in the language. */
+	public static final String DEFAULT_TITLE = "Choose a color";
+	/** The key of the title of a new picker, as a marker ({@code _T{key}}) for what translates it when shown. */
+	public static final String DEFAULT_TITLE_KEY = "_T{ewol.colorpicker.title}";
+
+	/**
+	 * @return the title of a new picker, in the language of the user ({@link #DEFAULT_TITLE} in English)
+	 */
+	public static String defaultTitle() {
+		return ETranslate.get(DEFAULT_TITLE_KEY);
+	}
 
 	/** The number of cells of the palette of the theme: the keys {@code swatch-1}... of {@code ColorPicker.swatches}. */
 	private static final int PALETTE_SIZE = 10;
@@ -85,7 +97,7 @@ public class ColorPickerPopup extends Dialog {
 	// Properties
 	// ========================================================================
 
-	private String propertyLabelTitle = ETranslate.get(DEFAULT_TITLE);
+	private String propertyLabelTitle = defaultTitle();
 	private String propertyLabelSelect = ETranslate.tr("ewol.common.select");
 	private String propertyLabelCancel = ETranslate.tr("ewol.common.cancel");
 
@@ -284,7 +296,7 @@ public class ColorPickerPopup extends Dialog {
 		// both labels get the room of the longer one, so that the two rows of swatches line up in any language
 		final String themeText = ETranslate.tr("ewol.colorpicker.theme");
 		final String recentText = ETranslate.tr("ewol.colorpicker.recent");
-		final float labelWidth = Math.max(52.0f, 9.0f * Math.max(themeText.length(), recentText.length()));
+		final float labelWidth = Math.max(52.0f, Math.max(labelWidth(themeText), labelWidth(recentText)));
 		final Sizer themeRow = Sizer.horizontal(sideLabel(themeText, labelWidth), this.themeSwatches).gap(8);
 		themeRow.expand(true, false).fill(true, false);
 		final Sizer recentRow = Sizer.horizontal(sideLabel(recentText, labelWidth), this.recentSwatches).gap(8);
@@ -294,6 +306,17 @@ public class ColorPickerPopup extends Dialog {
 				recentRow).gap(8);
 		content.expand(true, true).fill(true, true);
 		return content;
+	}
+
+	/**
+	 * The width a muted label needs for a text: measured with the font it is drawn with (the style's font size),
+	 * plus the 6 px that a label adds around its text (see {@code Label.calculateMinMaxSize}).
+	 */
+	private static float labelWidth(final String text) {
+		final CompositingText measure = new CompositingText();
+		final float size = ThemeManager.style(Label.MUTED_STYLE).number("font-size", StyleState.NORMAL, 0.0f);
+		measure.setFontSize(size > 0.0f ? Math.round(size) : 0);
+		return (float) Math.ceil(measure.calculateSize(text).x()) + 6.0f;
 	}
 
 	private static Label sideLabel(final String text, final float width) {
