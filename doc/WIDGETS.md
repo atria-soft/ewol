@@ -687,7 +687,7 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 **Keyboard** (when it has the focus; a held key repeats the moves, not Enter): Up/Down move the selection (Up
 from nothing selects the last row), Home/End the first/last row, PageUp/PageDown by a page, Left collapses the
 selected node or goes to its parent, Right expands it or goes to its first child, Enter toggles a node that has
-children and emits `signalActivate`. The selected row is scrolled into view, and drawn with the `selected`
+children and emits `signalActivate` (not taken when it would do nothing: no selection, a leaf nobody listens to). The selected row is scrolled into view, and drawn with the `selected`
 color of the `focused` state while the tree has the focus.
 
 **Indent guide lines:** Vertical gray lines at each indent level for expanded folders with more siblings below. Turn blue on hover. Single-click scrolls to the next sibling at that depth. Double-click toggles expand/collapse of the folder at that depth.
@@ -704,8 +704,9 @@ color of the `focused` state while the tree has the focus.
 Base class of the lists drawn by matrix (`getMatrixSize`, `getData`), such as `EntityListWidget` of the map editor; the selection
 is the subclass's, handled in `onItemEvent`. **Keyboard** (when it has the focus; a held key repeats the moves,
 not Enter): Up/Down, Home/End, PageUp/PageDown select a row **as a click on it would** (a `pressSingle` with
-`inputId` 1 sent to `onItemEvent`), Enter validates the selected row as a double click (`pressDouble`), and
-the row is scrolled into view. A subclass that keeps its selection overrides `getSelectedRow()` (the keyboard
+`inputId` 1 sent to `onItemEvent`), Enter validates the selected row as a double click (`pressDouble`; it is not taken, so a dialog's default button
+fires, when no row is selected or the subclass ignores it), and the row is scrolled into view; a click on a row
+gives the list the focus. A subclass that keeps its selection overrides `getSelectedRow()` (the keyboard
 starts from it; the default is the last row a click or a key used). The `selected`
 color of the style is stronger in the `focused` state.
 
@@ -928,12 +929,17 @@ MenuBar.create()
 A `Popover` shows content with an arrow next to an anchor, in its own layer (above the popups, below the toasts),
 without a relayout of the window. `PopoverTrigger.create(child).popoverContent(() -> new Label("tip"))` is a
 transparent container around `child` that opens one: after `hoverDelay` (0.2 s) of mouse on the child, or at
-once when the child gets the keyboard focus while the mouse is elsewhere (it closes when the child loses it).
+once when the child gets a focus given **on behalf of the keyboard** while the mouse is elsewhere
+(`widget.keepFocusFromKeyboard()`, for a Tab traversal or arrows; it closes when the child loses the focus, or
+when the mouse comes and leaves). A focus given by code or a click (`keepFocus()`: a select taking it back, a
+dialog's first widget) opens nothing. ewol has no Tab traversal of its own yet.
 
 - **It closes** when the mouse has left both the child and the popover for 0.15 s (a managed popover receives no
-  mouse event, so the trigger watches the pointer position, `EwolContext.getMousePosition()`), and on Escape
-  (the window offers Escape to the popover on top before any widget; the popover does not open again until the
-  mouse left the trigger).
+  mouse event, so the trigger watches the pointer position, `EwolContext.getMousePosition()`), when the trigger
+  is removed from its parent or destroyed, and on Escape. Escape reaches the window only through the focused
+  widget (`EwolContext.onKeyboard` drops a key when nothing has the focus). A tooltip (a popover of a trigger)
+  closes on Escape and **the key goes on** (the dialog, menu or entry the user is in gets it); a popover shown by
+  the application takes it. The trigger does not open again until the mouse left it.
 - `Popover.create()...show()` alone (unmanaged): `closeOnOutside(true)` (the default) or `closeOnHoverLeave(true)`
   make it see all the events of the window (a click outside closes it); a popover with neither only takes its own
   area, so it never blocks the window under it.
