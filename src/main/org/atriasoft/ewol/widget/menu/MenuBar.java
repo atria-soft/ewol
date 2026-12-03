@@ -1,7 +1,10 @@
 package org.atriasoft.ewol.widget.menu;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import org.atriasoft.esignal.Connection;
@@ -57,17 +60,43 @@ public class MenuBar extends Sizer {
 
 	private final List<MenuEntry> entries = new ArrayList<>();
 	private final List<Connection> connections = new ArrayList<>();
-	/** The shortcut that ran an item: its release is the bar's too (the widget that has the focus saw no press). */
-	private EventShortCut shortcutDown = null;
 
 	private static class MenuEntry {
 		final String label;
 		final Supplier<MenuPopup> menuFactory;
 		Button button;
+		/** The shortcuts seen in the builds of its menu, by their text in lower case; null before the first build. */
+		Map<String, EventShortCut> knownShortcuts = null;
 
 		MenuEntry(final String label, final Supplier<MenuPopup> menuFactory) {
 			this.label = label;
 			this.menuFactory = menuFactory;
+		}
+
+		/** Keep the shortcuts its menu shows now, with the ones seen before. */
+		void learn(final MenuPopup menu) {
+			if (this.knownShortcuts == null) {
+				this.knownShortcuts = new HashMap<>();
+			}
+			for (final String text : menu.shortcutTexts()) {
+				final String key = text.trim().toLowerCase(Locale.ROOT);
+				if (!this.knownShortcuts.containsKey(key)) {
+					final EventShortCut shortcut = EventShortCut.parse(null, text);
+					if (shortcut != null) {
+						this.knownShortcuts.put(key, shortcut);
+					}
+				}
+			}
+		}
+
+		/** Whether its menu was seen showing this key. */
+		boolean knows(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+			for (final EventShortCut shortcut : this.knownShortcuts.values()) {
+				if (shortcut.matches(special, unicodeValue, kbMove)) {
+					return true;
+				}
+			}
+			return false;
 		}
 	}
 
@@ -224,10 +253,13 @@ public class MenuBar extends Sizer {
 
 	/**
 	 * The shortcut shown by an item of its menus runs that item, as a click on it does, when the item may run
-	 * (enabled, not disabled) and the bar is shown and enabled. Each menu is built again from its factory to look for
-	 * it: the item is the one the menu would show now (an item disabled since, or added, is seen). The window offers
-	 * the key once the widget that has the focus did not use it, never while a pop-up is open (an open menu runs its
-	 * own items); the release of the key is taken too.
+	 * (enabled, not disabled) and the bar is shown and enabled. A menu is built from its factory only for a key it is
+	 * known to show (the shortcuts seen in each build of it are kept: when it opens, at the first key offered, at
+	 * each run), then built again to run the item as the menu would show it now (an item disabled since is not run).
+	 * An item that comes and goes (Undo) is known once seen: give it its shortcut when disabled too
+	 * ({@code MenuItem.create("Undo").shortcut("ctrl+z").enabled(false)}). The window offers the press once the widget
+	 * that has the focus did not use it, never while a pop-up is open (an open menu runs its own items); the context
+	 * takes the repeats and the release of the key.
 	 */
 	@Override
 	protected boolean onEventWindowShortCut(
@@ -236,21 +268,20 @@ public class MenuBar extends Sizer {
 			final KeyKeyboard kbMove,
 			final boolean isDown) {
 		if (!isDown) {
-			if (this.shortcutDown != null && this.shortcutDown.isKey(unicodeValue, kbMove)) {
-				this.shortcutDown = null;
-				return true;
-			}
 			return false;
 		}
 		for (final MenuEntry entry : new ArrayList<>(this.entries)) {
+			if (entry.knownShortcuts != null && !entry.knows(special, unicodeValue, kbMove)) {
+				continue;
+			}
+			// never built yet (its shortcuts are learnt), or a key it shows: the menu as it is now
 			final MenuPopup menu = entry.menuFactory.get();
 			if (menu == null) {
 				continue;
 			}
+			entry.learn(menu);
 			// a menu that runs nothing is never shown: nothing holds it
-			final EventShortCut ran = menu.activateShortCut(special, unicodeValue, kbMove);
-			if (ran != null) {
-				this.shortcutDown = ran;
+			if (menu.activateShortCut(special, unicodeValue, kbMove) != null) {
 				return true;
 			}
 		}
@@ -265,6 +296,7 @@ public class MenuBar extends Sizer {
 		}
 
 		final MenuPopup menu = entry.menuFactory.get();
+		entry.learn(menu);
 		menu.anchorBelow(entry.button);
 		menu.setMenuBar(this);
 		final Button btn = entry.button;

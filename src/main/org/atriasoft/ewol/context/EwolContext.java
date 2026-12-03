@@ -64,6 +64,9 @@ public class EwolContext extends GaleApplication {
 	private final WidgetManager widgetManager = new WidgetManager(); // !< global widget manager
 	
 	private Windows windowsCurrent = null; // !< current displayed windows
+	/** The key whose press ran a shortcut of the window (a menu item), until its release; null for none. */
+	private KeyKeyboard windowShortCutType = null;
+	private Character windowShortCutValue = null;
 	
 	/**
 	 * @param application The application run in this context.
@@ -296,15 +299,36 @@ public class EwolContext extends GaleApplication {
 	 * arrows of a text field); an open menu runs its items on every key of theirs.
 	 */
 	private static boolean isWindowShortCutKey(final KeySpecial special, final KeyKeyboard type) {
+		switch (type) {
+			case SHIFT_LEFT, SHIFT_RIGHT, CTRL_LEFT, CTRL_RIGHT, ALT_LEFT, ALT_RIGHT, META_LEFT, META_RIGHT, CAP_LOCK,
+					NUM_LOCK:
+				// a modifier pressed alone comes with its own flag set (Control with ctrl): never a shortcut
+				return false;
+			default:
+				break;
+		}
 		if (type.ordinal() >= KeyKeyboard.F1.ordinal() && type.ordinal() <= KeyKeyboard.F12.ordinal()) {
 			return true;
 		}
 		return special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta());
 	}
 
+	/** Whether a key is the one whose press ran a shortcut of the window (the same key, whatever the case). */
+	private boolean isWindowShortCutHeld(final KeyKeyboard type, final Character value) {
+		if (type != this.windowShortCutType) {
+			return false;
+		}
+		if (type != KeyKeyboard.CHARACTER) {
+			return true;
+		}
+		return value != null && this.windowShortCutValue != null
+				&& Character.toLowerCase(value) == Character.toLowerCase(this.windowShortCutValue);
+	}
+
 	/**
-	 * Offer a key nobody used to the shortcuts of the whole window (the items of a menu bar): the widget that has the
-	 * focus had the first say, with its own shortcuts and its keys. A held key runs an item once.
+	 * Offer the press of a key nobody used to the shortcuts of the whole window (the items of a menu bar): the widget
+	 * that has the focus had the first say, with its own shortcuts and its keys. A held key runs an item once: its
+	 * repeats and its release are then taken by the context.
 	 * @return true if a widget of the window used it
 	 */
 	private boolean offerWindowShortCut(
@@ -313,8 +337,13 @@ public class EwolContext extends GaleApplication {
 			final KeyKeyboard type,
 			final boolean isDown,
 			final boolean repeate) {
-		return !repeate && isWindowShortCutKey(special, type)
-				&& this.windowsCurrent.systemEventWindowShortCut(special, value, type, isDown);
+		if (!isDown || repeate || !isWindowShortCutKey(special, type)
+				|| !this.windowsCurrent.systemEventWindowShortCut(special, value, type, true)) {
+			return false;
+		}
+		this.windowShortCutType = type;
+		this.windowShortCutValue = value;
+		return true;
 	}
 
 	@Override
@@ -337,6 +366,20 @@ public class EwolContext extends GaleApplication {
 		}
 		final boolean repeate = (state == KeyStatus.downRepeat);
 		final boolean isDown = (state == KeyStatus.downRepeat) || (state == KeyStatus.down);
+		if (this.windowShortCutType != null && isWindowShortCutHeld(type, value)) {
+			if (!isDown || repeate) {
+				// the key whose press ran a shortcut of the window: its repeats and its release are taken too,
+				// whatever the modifiers are now (Control let go first) and a pop-up the shortcut opened or not (Ctrl+O)
+				if (!isDown) {
+					this.windowShortCutType = null;
+					this.windowShortCutValue = null;
+				}
+				return;
+			}
+			// pressed again: its release was lost (the window lost the focus), the press is a new one
+			this.windowShortCutType = null;
+			this.windowShortCutValue = null;
+		}
 		if (isDown) {
 			// a key closes the tooltip (and the key goes on)
 			this.windowsCurrent.getTooltipManager().dismiss();
@@ -555,6 +598,9 @@ public class EwolContext extends GaleApplication {
 		this.widgetManager.focusRelease();
 		// set the new pointer as windows system
 		this.windowsCurrent = windows;
+		// a key held over the previous window is not the new one's
+		this.windowShortCutType = null;
+		this.windowShortCutValue = null;
 		// set the new default focus:
 		this.widgetManager.focusSetDefault(windows);
 		// display the title of the Windows:

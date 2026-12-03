@@ -1188,13 +1188,15 @@ public class Widget extends EwolObject {
 	/**
 	 * A key offered to the shortcuts of the whole window: the widget that has the focus did not use it (neither as a
 	 * shortcut of its own nor as a key), or nothing has the focus. A {@code MenuBar} runs here the item of its menus
-	 * that shows the key. Only the keys held with Control, Alt or Meta, and F1 to F12, come here (the others belong to
-	 * the widgets), never repeated, never while a pop-up is open. Return true for a key used: the walk stops.
-	 * INTERNAL EWOL SYSTEM: {@link Windows} offers it to its widgets shown and enabled, a widget before what it holds.
+	 * that shows the key. Only the presses of keys held with Control, Alt or Meta, and of F1 to F12, come here (the
+	 * others belong to the widgets; a modifier pressed alone never comes), never repeated, never while a pop-up is
+	 * open; the context takes the repeats and the release of a key used here. Return true for a key used: the walk
+	 * stops. INTERNAL EWOL SYSTEM: {@link Windows} offers it to its widgets shown and enabled, a widget before what it
+	 * holds.
 	 * @param special The modifiers held.
 	 * @param unicodeValue The character typed (0 or null for a key that types none).
 	 * @param kbMove The key.
-	 * @param isDown true for a press, false for a release.
+	 * @param isDown true (only presses are offered).
 	 * @return true if the key was used
 	 */
 	protected boolean onEventWindowShortCut(

@@ -578,6 +578,17 @@ public class MenuPopup extends Widget {
 		}
 	}
 
+	/** The shortcuts shown by its items (enabled or not), as written. */
+	List<String> shortcutTexts() {
+		final List<String> out = new ArrayList<>();
+		for (final Widget widget : this.menuWidgets) {
+			if (widget instanceof final MenuItem item && item.getShortcut() != null) {
+				out.add(item.getShortcut());
+			}
+		}
+		return out;
+	}
+
 	/**
 	 * Run the first item that shows this key as its shortcut and may run (enabled, not disabled), as a click does.
 	 * @return the shortcut of the item that ran, null if none did
