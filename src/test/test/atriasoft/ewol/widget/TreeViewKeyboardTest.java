@@ -153,9 +153,15 @@ class TreeViewKeyboardTest {
 	}
 
 	@Test
-	void enterWithoutSelectionDoesNothing() {
-		enter(false);
+	void enterWithoutSelectionOrWithNothingToDoIsLeftToTheDialog() {
+		assertFalse(enter(false));
 		assertTrue(this.events.isEmpty());
+		this.tree.setSelectedNode(this.beta);
+		for (final Connection connection : this.connections) {
+			connection.close();
+		}
+		this.events.clear();
+		assertFalse(enter(false), "a leaf nobody listens to: not taken");
 	}
 
 	@Test

@@ -819,6 +819,8 @@ public class TreeView extends WidgetScrolled {
 			}
 
 			final TreeNode<?> clickedNode = this.visibleRows.get(rowIndex);
+			// a click gives the tree the focus: the keys go to it, and the selection is drawn stronger
+			keepFocus();
 			final int depth = clickedNode.getDepth()
 					- (this.showRoot ? 0 : 1);
 
@@ -993,10 +995,15 @@ public class TreeView extends WidgetScrolled {
 				break;
 		}
 		// Enter
-		if (event.repeat() || this.selectedNode == null) {
+		// Not taken when it would do nothing (nothing selected, a leaf nobody listens to): the dialog
+		// around the tree then presses its default button
+		final TreeNode<?> node = this.selectedNode;
+		if (node == null || !node.hasChildren() && this.signalActivate.size() == 0) {
+			return false;
+		}
+		if (event.repeat()) {
 			return true;
 		}
-		final TreeNode<?> node = this.selectedNode;
 		if (node.hasChildren()) {
 			setExpanded(node, !node.isExpanded());
 		}

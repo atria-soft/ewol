@@ -49,6 +49,8 @@ public class WidgetList extends WidgetScrolled {
 
 	/** The row selected through {@link #onItemEvent} (mouse or keyboard), -1 for none. */
 	private int cursorRow = -1;
+	/** The number of rows when cursorRow was set: another count is another content, the row is lost. */
+	private int cursorRowCount = 0;
 	// function call to display the list :
 	
 	public WidgetList() {
@@ -266,10 +268,10 @@ public class WidgetList extends WidgetScrolled {
 		if (isUsed && event.inputId() == 1
 				&& (event.status() == KeyStatus.pressSingle || event.status() == KeyStatus.pressDouble)) {
 			this.cursorRow = pos.y();
-		}
-		if (isUsed) {
-			// TODO : this generate bugs ... I did not understand why ..
-			//WidgetManager::focusKeep(this);
+			this.cursorRowCount = getMatrixSize().y();
+			// a click on a row gives the list the focus: the keys go to it, and its selection is drawn
+			// with the stronger color of the focused state
+			keepFocus();
 		}
 		return isUsed;
 	}
@@ -285,6 +287,9 @@ public class WidgetList extends WidgetScrolled {
 	 * @return the row, -1 for none
 	 */
 	protected int getSelectedRow() {
+		if (getMatrixSize().y() != this.cursorRowCount) {
+			this.cursorRow = -1;
+		}
 		return this.cursorRow < getMatrixSize().y() ? this.cursorRow : -1;
 	}
 
@@ -320,10 +325,12 @@ public class WidgetList extends WidgetScrolled {
 				if (!enter) {
 					return false;
 				}
-				if (!event.repeat() && current >= 0 && current < count) {
-					sendRowEvent(current, KeyStatus.pressDouble);
+				// Not taken without a row, or when the subclass ignores the double click: the dialog
+				// around the list then presses its default button
+				if (current < 0 || current >= count) {
+					return false;
 				}
-				return true;
+				return event.repeat() || sendRowEvent(current, KeyStatus.pressDouble);
 			default:
 				return false;
 		}
@@ -338,14 +345,15 @@ public class WidgetList extends WidgetScrolled {
 		final int row = Math.max(0, Math.min(getMatrixSize().y() - 1, wanted));
 		sendRowEvent(row, KeyStatus.pressSingle);
 		this.cursorRow = row;
+		this.cursorRowCount = getMatrixSize().y();
 		ensureRowVisible(row);
 		markToRedraw();
 		return true;
 	}
 
-	private void sendRowEvent(final int row, final KeyStatus status) {
+	private boolean sendRowEvent(final int row, final KeyStatus status) {
 		final EventInput click = new EventInput(KeyType.mouse, status, 1, this.origin, new KeySpecial());
-		onItemEvent(click, new Vector2i(0, row), Vector2f.ZERO);
+		return onItemEvent(click, new Vector2i(0, row), Vector2f.ZERO);
 	}
 
 	/**

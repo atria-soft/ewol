@@ -7,14 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.WidgetList;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +36,8 @@ class WidgetListKeyboardTest {
 	private static final class ProbeList extends WidgetList {
 		final List<String> events = new ArrayList<>();
 		int selected = -1;
+		int rows = ROWS;
+		boolean ignoreDouble = false;
 
 		ProbeList() {
 			setSize(new Vector2f(200, 100));
@@ -42,11 +48,14 @@ class WidgetListKeyboardTest {
 
 		@Override
 		protected Vector2i getMatrixSize() {
-			return new Vector2i(1, ROWS);
+			return new Vector2i(1, this.rows);
 		}
 
 		@Override
 		protected boolean onItemEvent(final EventInput event, final Vector2i pos, final Vector2f mousePosition) {
+			if (this.ignoreDouble && event.status() == KeyStatus.pressDouble) {
+				return false;
+			}
 			if (event.inputId() == 1 && (event.status() == KeyStatus.pressSingle
 					|| event.status() == KeyStatus.pressDouble)) {
 				this.events.add(event.status() + " " + pos.y());
@@ -118,7 +127,7 @@ class WidgetListKeyboardTest {
 
 	@Test
 	void enterIsADoubleClickOnTheSelectedRowButNotOnRepeat() {
-		assertTrue(enter(false), "the key is used even with nothing selected");
+		assertFalse(enter(false), "nothing selected: the key is not taken");
 		assertTrue(this.list.events.isEmpty());
 		key(KeyKeyboard.DOWN);
 		key(KeyKeyboard.DOWN);
@@ -144,6 +153,47 @@ class WidgetListKeyboardTest {
 		assertEquals(0.0f, this.list.scrollY(), 0.01f);
 		key(KeyKeyboard.DOWN);
 		assertEquals(20.0f, this.list.scrollY(), 0.01f);
+	}
+
+	@Test
+	void enterIsLeftToTheDialogWhenThereIsNoRowOrTheListIgnoresTheDoubleClick() {
+		assertFalse(enter(false), "no row: not taken");
+		this.list.ignoreDouble = true;
+		key(KeyKeyboard.DOWN);
+		assertFalse(enter(false), "the list does nothing with it: not taken");
+	}
+
+	@Test
+	void enterInAListOfADialogPressesTheDefaultButton() {
+		final Dialog dialog = Dialog.create();
+		final Button ok = Button.create("OK");
+		final int[] clicked = new int[1];
+		final Connection connection = ok.signalClick.connect(() -> clicked[0]++);
+		this.list.ignoreDouble = true;
+		dialog.content(this.list).footer(ok).defaultButton(ok);
+		this.list.keepFocus();
+		key(KeyKeyboard.DOWN);
+		assertTrue(this.list.systemEventEntry(
+				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', false)));
+		assertEquals(1, clicked[0]);
+		assertTrue(connection.isConnected());
+	}
+
+	@Test
+	void aClickOnARowGivesTheListTheFocus() {
+		assertFalse(this.list.isFocused());
+		this.list.onEventInput(new EventInput(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(10, 90),
+				new KeySpecial()));
+		assertTrue(this.list.isFocused());
+	}
+
+	@Test
+	void theKeyboardStartsAgainWhenTheContentChanges() {
+		key(KeyKeyboard.END);
+		assertEquals(ROWS - 1, this.list.selected);
+		this.list.rows = 3;
+		key(KeyKeyboard.DOWN);
+		assertEquals(0, this.list.selected, "the old row is lost with the old content");
 	}
 
 	@Test

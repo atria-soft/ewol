@@ -411,7 +411,7 @@
 			},
 		},
 		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
-		"ListFileSystem": { "extends": "WidgetList" },
+		"ListFileSystem": { "extends": "WidgetList", "selected": "@selectionStrong" },
 		"TreeView": {
 			"extends": "WidgetScrolled",
 			"text": "@text",
