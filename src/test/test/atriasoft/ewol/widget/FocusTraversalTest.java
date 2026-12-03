@@ -36,6 +36,8 @@ import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Windows;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.menu.MenuBar;
+import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -457,6 +459,20 @@ class FocusTraversalTest {
 		assertSame(radios.get(0).getIndicator(), focused());
 		shiftTab();
 		assertSame(before, focused());
+	}
+
+	@Test
+	void theButtonsOfAMenuBarAreNoStops() {
+		final MenuBar bar = MenuBar.create().menu("File", () -> MenuPopup.create().item("New", () -> {}))
+				.menu("Edit", () -> MenuPopup.create().item("Copy", () -> {}));
+		final Entry entry = Entry.create();
+		final Button button = Button.create("button");
+		this.windows.setSubWidget(Sizer.vertical(bar, entry, button));
+		entry.keepFocus();
+		tab();
+		assertSame(button, focused());
+		tab();
+		assertSame(entry, focused(), "the bar is passed over");
 	}
 
 	@Test

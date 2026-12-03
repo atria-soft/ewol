@@ -94,6 +94,8 @@ public class MenuBar extends Sizer {
 		btn.setPropertyExpand(Vector2b.FALSE);
 		btn.setPropertyFill(Vector2b.FALSE);
 		btn.setPropertyStyle("MenuBar.button");
+		// the menus are opened by the pointer and moved through with the arrows: Tab goes over the bar
+		btn.setPropertyTabStop(false);
 
 		final Label labelWidget = new Label(label);
 		labelWidget.setPropertyFontSize(12);
