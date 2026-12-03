@@ -59,6 +59,7 @@ public class Tick extends Box {
 	 */
 	public Tick() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		markToRedraw();
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.FALSE);

@@ -93,6 +93,7 @@ public class Button extends Box {
 	 */
 	public Button() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.TRUE);
 		setPropertyFill(Vector2b.TRUE);

@@ -165,6 +165,8 @@ public class Dialog extends PopUp {
 		this.closeButton.setPropertyExpand(Vector2b.FALSE);
 		this.closeButton.setPropertyFill(Vector2b.FALSE);
 		this.closeButton.setPropertyStyle("Dialog.close");
+		// Escape closes too: Tab goes from the content to the footer, not to the title bar
+		this.closeButton.setPropertyTabStop(false);
 		this.closeButton.setSubWidget(closeIcon);
 		this.closeButton.signalClick.connectAuto(this, Dialog::onCloseClicked);
 

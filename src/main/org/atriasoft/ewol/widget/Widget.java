@@ -11,6 +11,7 @@ import java.util.Objects;
 
 import org.atriasoft.esignal.Signal;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
@@ -99,6 +100,11 @@ public class Widget extends EwolObject {
 	protected Vector2f offset = Vector2f.ZERO;
 	protected Vector2f origin = Vector2f.ZERO;
 	protected boolean propertyCanFocus = false;
+	/**
+	 * Tab and Shift+Tab stop on this widget (a field, a button, a list): see {@link #isFocusTraversable()}. Off by
+	 * default, so that a widget of an application that takes the focus (a game view) never loses Tab to a traversal.
+	 */
+	protected boolean propertyTabStop = false;
 	protected Vector2b propertyExpand = Vector2b.FALSE;
 	protected Vector2b propertyExpandIfFree = Vector2b.FALSE;
 	protected Vector2b propertyFill = Vector2b.FALSE;
@@ -353,6 +359,16 @@ public class Widget extends EwolObject {
 		return this.propertyCanFocus;
 	}
 
+	/**
+	 * Whether Tab and Shift+Tab stop on this widget ({@link #isFocusTraversable()}).
+	 * @return the property
+	 */
+	@JsonProperty("tab-stop")
+	@JacksonXmlProperty(isAttribute = true, localName = "tab-stop")
+	public boolean getPropertyTabStop() {
+		return this.propertyTabStop;
+	}
+
 	@JsonProperty("expand")
 	@JacksonXmlProperty(isAttribute = true, localName = "expand")
 	public Vector2b getPropertyExpand() {
@@ -468,6 +484,23 @@ public class Widget extends EwolObject {
 	 */
 	public boolean isFocused() {
 		return this.hasFocus;
+	}
+
+	/**
+	 * Whether Tab or Shift+Tab can give this widget the focus now ({@link WidgetManager#focusNext()}): a tab stop
+	 * ({@link #setPropertyTabStop}) that can take the focus, alive, shown and enabled, its parents too.
+	 * @return true when the keyboard traversal stops on it
+	 */
+	public boolean isFocusTraversable() {
+		if (!this.propertyTabStop || !this.propertyCanFocus || isDestroyed() || isDisabled()) {
+			return false;
+		}
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget()) {
+			if (widget.propertyHide) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -656,6 +689,18 @@ public class Widget extends EwolObject {
 			return null;
 		}
 		return this.parent.get() instanceof final Widget widget ? widget : null;
+	}
+
+	/**
+	 * The widgets directly in this one, in the order of the tree (the order of the layout): the keyboard traversal
+	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link Container}, {@link ContainerN} and the
+	 * other widgets that hold widgets give theirs, and a widget of an application that holds some must too, or Tab
+	 * never reaches them.
+	 * @return the children, never null
+	 */
+	@JsonIgnore
+	public List<Widget> getChildWidgets() {
+		return List.of();
 	}
 
 	/**
@@ -1256,6 +1301,15 @@ public class Widget extends EwolObject {
 		if (this.hasFocus) {
 			rmFocus();
 		}
+	}
+
+	/**
+	 * Make Tab and Shift+Tab stop on this widget, or not ({@link #isFocusTraversable()}). The fields, buttons, check
+	 * boxes, lists... of ewol are tab stops; a widget of an application that takes the focus is not, unless it asks.
+	 * @param tabStop true to stop on it
+	 */
+	public void setPropertyTabStop(final boolean tabStop) {
+		this.propertyTabStop = tabStop;
 	}
 
 	public void setPropertyExpand(final Vector2b value) {
@@ -1879,6 +1933,17 @@ public class Widget extends EwolObject {
 	@SuppressWarnings("unchecked")
 	public <T extends Widget> T canFocus(final boolean canFocus) {
 		setPropertyCanFocus(canFocus);
+		return (T) this;
+	}
+
+	/**
+	 * Fluent method to make Tab and Shift+Tab stop on this widget, or not ({@link #setPropertyTabStop}).
+	 * @param tabStop true to stop on it
+	 * @return this widget for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Widget> T tabStop(final boolean tabStop) {
+		setPropertyTabStop(tabStop);
 		return (T) this;
 	}
 

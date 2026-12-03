@@ -1,7 +1,14 @@
 package org.atriasoft.ewol.widget;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -108,6 +115,98 @@ public class WidgetManager {
 	 */
 	public boolean isKeyboardFocusChange() {
 		return this.keyboardFocusChange;
+	}
+
+	/**
+	 * Give the focus to the next tab stop of the scope of the window ({@link Windows#getFocusScope}: the pop-up on
+	 * top, else the main widget), in the order of the tree, after the last one the first: Tab. From a widget outside
+	 * of the scope, or the pop-up itself, the first one. The widget gets it on behalf of the keyboard
+	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens.
+	 * @return true when a widget has the focus from it (the one that had it, when it is the only tab stop)
+	 */
+	public boolean focusNext() {
+		return focusMove(true);
+	}
+
+	/**
+	 * Give the focus to the previous tab stop of the scope of the window, before the first one the last: Shift+Tab
+	 * ({@link #focusNext()}).
+	 * @return true when a widget has the focus from it
+	 */
+	public boolean focusPrevious() {
+		return focusMove(false);
+	}
+
+	private boolean focusMove(final boolean forward) {
+		final Windows windows = Ewol.getContext().getWindows();
+		if (windows == null) {
+			return false;
+		}
+		final Widget current = focusGet();
+		final Widget scope = windows.getFocusScope(current);
+		if (scope == null || scope.isDisabled()) {
+			return false;
+		}
+		final List<Widget> stops = new ArrayList<>();
+		collectTabStops(scope, stops);
+		if (stops.isEmpty()) {
+			return false;
+		}
+		final int index = stops.indexOf(current);
+		final int size = stops.size();
+		final int next;
+		if (index < 0) {
+			next = forward ? 0 : size - 1;
+		} else {
+			next = forward ? (index + 1) % size : (index - 1 + size) % size;
+		}
+		final Widget target = stops.get(next);
+		focusKeepFromKeyboard(target);
+		return focusGet() == target;
+	}
+
+	/** The tab stops of a tree, in its order; a hidden or disabled widget hides or disables what is in it too. */
+	private static void collectTabStops(final Widget widget, final List<Widget> out) {
+		if (widget == null || widget.propertyHide || widget.propertyDisabled || widget.isDestroyed()) {
+			return;
+		}
+		if (widget.propertyTabStop && widget.propertyCanFocus) {
+			out.add(widget);
+		}
+		for (final Widget child : widget.getChildWidgets()) {
+			collectTabStops(child, out);
+		}
+	}
+
+	/**
+	 * Tab and Shift+Tab that nobody used move the focus ({@link #focusNext()}, {@link #focusPrevious()}). The window's
+	 * shortcuts, then the widget that has the focus and the widgets around it, had the key first: a widget that wants
+	 * Tab (an entry that completes) takes it there. The focus moves only from a tab stop (a field, a button, a list)
+	 * or from a pop-up of the window itself (a dialog just opened): a game view, or the window, that has the focus
+	 * keeps Tab, nothing moves. Control, Alt or Meta held: left to the application (Ctrl+Tab). A held key repeats it.
+	 * @param event the key nobody used
+	 * @return true when the key moved the focus
+	 */
+	public boolean focusTraversalKey(final EventEntry event) {
+		if (event.type() != KeyKeyboard.CHARACTER || event.status() != KeyStatus.down || event.getChar() == null
+				|| event.getChar() != '\t') {
+			return false;
+		}
+		final KeySpecial special = event.specialKey();
+		if (special != null && (special.getCtrl() || special.getAlt() || special.getAltGr() || special.getMeta())) {
+			return false;
+		}
+		final Widget current = focusGet();
+		if (current == null) {
+			return false;
+		}
+		final Windows windows = Ewol.getContext().getWindows();
+		final boolean fromTabStop = current.propertyTabStop && current.propertyCanFocus;
+		if (!fromTabStop && (windows == null || !windows.isPopUp(current))) {
+			return false;
+		}
+		final boolean backward = special != null && special.getShift();
+		return backward ? focusPrevious() : focusNext();
 	}
 
 	/**

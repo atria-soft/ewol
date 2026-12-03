@@ -333,7 +333,10 @@ public class EwolContext extends GaleApplication {
 					} else {
 						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, special, value);
 					}
-					tmpWidget.systemEventEntry(tmpEntryEvent);
+					if (!tmpWidget.systemEventEntry(tmpEntryEvent)) {
+						// Tab and Shift+Tab that nobody used move the focus between the fields of a form
+						this.widgetManager.focusTraversalKey(tmpEntryEvent.event());
+					}
 				} else { // THREADKEYBORADMOVE
 					final EntrySystem tmpEntryEvent;
 					if (isDown) {

@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.atriasoft.etk.math.Vector2b;
@@ -75,6 +77,11 @@ public class Container extends Widget {
 	@JsonIgnore
 	public Widget getSubWidget() {
 		return this.subWidget;
+	}
+
+	@Override
+	public List<Widget> getChildWidgets() {
+		return this.subWidget == null ? List.of() : List.of(this.subWidget);
 	}
 
 	/**

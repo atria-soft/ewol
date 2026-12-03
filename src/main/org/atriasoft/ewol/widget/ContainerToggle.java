@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
@@ -85,6 +87,13 @@ public class ContainerToggle extends Widget {
 	@JacksonXmlElementWrapper(useWrapping = false)
 	public Widget[] getSubWidgets() {
 		return this.subWidget;
+	}
+
+	/** Only the widget shown: the other one is not drawn, Tab must not reach it. */
+	@Override
+	public List<Widget> getChildWidgets() {
+		final Widget shown = this.subWidget[this.idWidgetDisplayed];
+		return shown == null ? List.of() : List.of(shown);
 	}
 	
 	public Padding onChangeSizePadded(final Padding padding) {

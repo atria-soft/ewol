@@ -125,6 +125,7 @@ public class FileList extends WidgetScrolled {
 
 	public FileList() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
 		setScrollingSize(60.0f);
 		setKeyboardRepeat(true);

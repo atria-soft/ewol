@@ -58,6 +58,7 @@ public class WidgetList extends WidgetScrolled {
 		this.paddingSizeY = 2;
 		this.nbVisibleRaw = 0;
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		setKeyboardRepeat(true);
 		this.limitScrolling = new Vector2f(1.0f, 0.5f);
 		addComposeElemnent("drawing", new CompositingGC());

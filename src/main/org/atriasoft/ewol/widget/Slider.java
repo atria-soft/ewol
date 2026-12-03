@@ -186,6 +186,7 @@ public class Slider extends Widget {
 	 */
 	public Slider() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		setKeyboardRepeat(true);
 		markToRedraw();
 		setMouseLimit(1);

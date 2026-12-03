@@ -843,6 +843,8 @@ public class NumberInput extends Sizer {
 			// as high as the entry (without making the whole input expand)
 			this.widgetButtonDown.setPropertyExpandIfFree(STEP_EXPAND);
 			this.widgetButtonDown.setSubWidget(stepIcon("minus"));
+			// the arrows of the entry step it: Tab goes from one input to the next, not to its buttons
+			this.widgetButtonDown.setPropertyTabStop(false);
 		}
 		if (this.widgetButtonUp == null) {
 			this.widgetButtonUp = new Button();
@@ -851,6 +853,7 @@ public class NumberInput extends Sizer {
 			this.widgetButtonUp.setPropertyFill(Vector2b.TRUE);
 			this.widgetButtonUp.setPropertyExpandIfFree(STEP_EXPAND);
 			this.widgetButtonUp.setSubWidget(stepIcon("plus"));
+			this.widgetButtonUp.setPropertyTabStop(false);
 		}
 		switch (this.propertySpinMode) {
 			case NONE_NONE:

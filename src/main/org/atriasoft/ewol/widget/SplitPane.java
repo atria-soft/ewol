@@ -482,6 +482,11 @@ public class SplitPane extends Widget {
 		return List.of();
 	}
 
+	@Override
+	public List<Widget> getChildWidgets() {
+		return getSubWidgets();
+	}
+
 	/**
 	 * Set the sub-widgets from XML parsing.
 	 * The first widget in the list becomes the first widget,

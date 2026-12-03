@@ -48,6 +48,7 @@ public class RadioIndicator extends Box {
 	 */
 	public RadioIndicator() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		markToRedraw();
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.FALSE);

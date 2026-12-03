@@ -103,6 +103,7 @@ public class Entry extends Box {
 	 */
 	public Entry() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		//onChangePropertyShaper();
 
 		this.regex = Pattern.compile(this.propertyRegex);

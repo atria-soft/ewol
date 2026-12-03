@@ -126,6 +126,17 @@ public class Gird extends Widget {
 	}
 
 	@Override
+	public List<Widget> getChildWidgets() {
+		final List<Widget> out = new ArrayList<>();
+		for (final GirdProperties it : this.subWidget) {
+			if (it.widget != null) {
+				out.add(it.widget);
+			}
+		}
+		return out;
+	}
+
+	@Override
 	public Widget getWidgetAtPos(final Vector2f pos) {
 		if (this.propertyHide) {
 			return null;

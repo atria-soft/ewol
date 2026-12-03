@@ -119,6 +119,11 @@ public class ContainerN extends Widget {
 		return this.subWidget;
 	}
 
+	@Override
+	public List<Widget> getChildWidgets() {
+		return this.subWidget;
+	}
+
 	/**
 	 * Jackson XML deserialization: capture any unknown element as a child widget.
 	 * Widget types (Sizer, Label, etc.) appear as XML elements whose names are the

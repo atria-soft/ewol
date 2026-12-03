@@ -123,6 +123,7 @@ public class TreeView extends WidgetScrolled {
 		this.compositingDrawing = new CompositingGC();
 		this.compositingText = new CompositingText();
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		this.limitScrolling = new Vector2f(1.0f, 1.0f);
 		setScrollingSize(80);
 		setMouseLimit(2);

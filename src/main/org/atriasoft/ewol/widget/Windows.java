@@ -233,6 +233,56 @@ public class Windows extends Widget {
 		this.widgetInspector.onRegenerateDisplay();
 	}
 	
+	/** The main widget, then the pop-ups, the one on top last. */
+	@Override
+	public List<Widget> getChildWidgets() {
+		final List<Widget> out = new ArrayList<>();
+		if (this.subWidget != null) {
+			out.add(this.subWidget);
+		}
+		for (final Widget it : this.popUpWidgetList) {
+			if (it != null) {
+				out.add(it);
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * The part of the window Tab and Shift+Tab move the focus in ({@link WidgetManager#focusNext()}), for the widget
+	 * that has the focus: the pop-up on top when there is one (a dialog is modal: Tab never leaves it), else the main
+	 * widget. A widget outside of the tree of the window while a popover is shown is in a popover (its content is
+	 * drawn on a layer of its own): the scope is that content.
+	 * @param focused the widget that has the focus, null for none
+	 * @return the root of the scope, null when the window is empty
+	 */
+	public Widget getFocusScope(final Widget focused) {
+		Widget root = focused;
+		while (root != null && root != this) {
+			final Widget up = root.getParentWidget();
+			if (up == null) {
+				break;
+			}
+			root = up;
+		}
+		if (root != null && root != this && this.popoverManager.hasActivePopovers()) {
+			return root;
+		}
+		if (!this.popUpWidgetList.isEmpty()) {
+			return this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+		}
+		return this.subWidget;
+	}
+
+	/**
+	 * Whether a widget is one of the pop-ups of this window (a dialog, a menu), not a widget in one.
+	 * @param widget the widget
+	 * @return true for a pop-up
+	 */
+	public boolean isPopUp(final Widget widget) {
+		return widget != null && this.popUpWidgetList.contains(widget);
+	}
+
 	/**
 	 * Get the number of pop-up
 	 * @return Count of pop-up

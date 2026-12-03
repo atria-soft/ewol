@@ -48,6 +48,7 @@ public class ColorPicker extends Box {
 	 */
 	public ColorPicker() {
 		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.FALSE);
 		setPropertyFill(Vector2b.FALSE);
