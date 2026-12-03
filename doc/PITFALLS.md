@@ -43,6 +43,18 @@ Problems encountered during development — read these to avoid repeating the sa
 
 ### Layout and positioning
 
+- **A widget has no room: it is 0x0, or it stays small.** The model is one: `grow(weight)` takes the free space along the parent's axis, `stretch()` fills across it, `align(...)` places it in its slot, and **nothing propagates up** (a `Column` of growing children does not grow itself; the old `expand` propagation, `expandIfFree` and `lockExpand` are gone). A `Button` or a `Label` has `grow(0)` and no stretch: it is at its natural size. Fix: give the widget `grow()` or `stretch()`, and the container that must fill its parent `grow()` or `stretch()` too. With `-Dewol.debug=true` (or `-ea`) a widget laid out at 0x0 while it has content logs one warning, with where it was created. Details: doc/WIDGETS.md.
+
+- **A widget sits at the wrong place in its slot.** `align(...)` is the child's; the container's own `align` places the group when nothing grows and is the default of its children (`Row` LEFT, `Column` TOP_LEFT, `Grid` LEFT, `Box`/`Stack`/`Window`/`Dialog`/`Popup` CENTER). There is no `gravity` any more. Fix: set `align(Alignment.X)` on the child, or on the container.
+
+- **A `ScrollView`, list or tree that is 0x0.** It used to need `expand(true, true)`; it now grows and stretches by default, with a natural size of its content up to 100 logical px. If one is 0x0, its parent hands it no room (a `Row` with no width of its own, a parent that does not grow): see the entry above.
+
+- **A `Grid` form is upside down, or its columns do not share the width.** The old `Gird` went bottom-up and took `add(col, row, w)`. `Grid` goes top-down: `add(w, row, column)` or `addRow(...)`, row 0 at the top. The free width goes to the columns by weight, none by default: `columns(0, 1)` makes the second column take it, and its widgets need `stretch()` to fill the cell.
+
+- **A size is too small or too large at another UI scale.** A size in pixels of the screen was mixed with a logical one. Every public size is a `float` in logical pixels, multiplied by `Ewol.setUiScale`; inside a custom widget the layout works in pixels of the screen, so a length of your own goes through `px(logical)` (doc/SIGNALS_AND_CUSTOM_WIDGETS.md). `widthPercent` / `heightPercent` are a percent of the slot the parent hands out, never of the window.
+
+- **A text 63.7 px wide is cut by a pixel.** Sizes are rounded up to whole pixels (64), never down; a custom `calculateMinMaxSize` that truncates loses the last glyph.
+
 - **Widget children use absolute coordinates.** Calling `setOrigin()` on a parent Box without calling `onChangeSize()` moves the box background but NOT its children. Always call `parent.onChangeSize()` after `setOrigin()` to propagate position changes to children.
 
 - **`onChangeSize()` is heavy** — it triggers full layout recalculation (`calculateMinMaxSize()` etc.). For per-frame position updates (e.g. follow-mouse), create a fast path that only recalculates the position, arrow, and hit-box without full relayout. See `Popover.relocateToAnchor()`.

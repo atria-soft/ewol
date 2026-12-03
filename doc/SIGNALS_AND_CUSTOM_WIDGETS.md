@@ -63,7 +63,7 @@ public class MyWidget extends Widget {
     public void calculateMinMaxSize() {
         super.calculateMinMaxSize();
         // Set minimum size based on content
-        this.minSize = Vector2f.max(this.minSize, new Vector2f(100, 30));
+        this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
     }
 
     @Override
@@ -109,8 +109,8 @@ public class MyWidget extends Widget {
 
 ### Fluent methods keep the type of the widget
 
-A chain such as `MyWidget.create().expand(true, false).onHit(...)` needs `expand` to return `MyWidget`, not `Widget`.
-Every concrete widget therefore overrides the fluent methods it inherits (`Widget.expand`, `Box.padding`,
+A chain such as `MyWidget.create().grow().onHit(...)` needs `grow` to return `MyWidget`, not `Widget`.
+Every concrete widget therefore overrides the fluent methods it inherits (`Widget.grow`, `Box.padding`,
 `LinearLayout.gap`...) and returns itself. The overrides are generated, in a block at the end of the class:
 
 ```bash
@@ -129,7 +129,7 @@ missing. The same rule for your own fluent methods: a method that returns `this`
 
 | Method | When to Override |
 |--------|-----------------|
-| `calculateMinMaxSize()` | Set min/max size based on content |
+| `calculateMinMaxSize()` | Set min/max size based on content (pixels of the screen, use `px(...)`) |
 | `onRegenerateDisplay()` | Rebuild rendering data (compositing). Check `needRedraw()` first |
 | `onDraw()` | Draw compositing objects to screen |
 | `onEventInput(EventInput)` | Handle mouse/touch events |
@@ -187,19 +187,33 @@ icons.flush();
 
 ## Common Patterns
 
-### Dimension and Distance Types
+### Sizes in a custom widget
+
+The layout works in **pixels of the screen**; the application and the theme speak **logical pixels**, which the UI
+scale (`Ewol.setUiScale`) turns into pixels. A widget converts the lengths it draws with.
 
 ```java
-// Dimension2f: size with distance unit
-new Dimension2f(new Vector2f(100, 50), Distance.PIXEL)
-new Dimension2f(new Vector2f(3, 2), Distance.CENTIMETER)
-new Dimension2f(new Vector2f(80, 80), Distance.POURCENT)
-Dimension2f.ZERO
-
-// DimensionInsets: uniform or per-side insets
-new DimensionInsets(4)           // uniform 4px
-new DimensionInsets(4, 8, 4, 8) // top, right, bottom, left
+@Override
+public void calculateMinMaxSize() {
+    super.calculateMinMaxSize();
+    // minSize / maxSize are in pixels of the screen: px(logical) applies the UI scale
+    this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
+}
 ```
+
+- `protected static Widget.px(float logical)`: any length of your own (a margin, a line width, a font size) goes
+  through it before it is measured or drawn.
+- `getAskedMinSize()` / `getAskedMaxSize()` (pixels of the screen): the sizes the application asked for
+  (`width`, `minWidth`, `maxWidth`...). A text that wraps reads the asked maximum width to know where to break.
+  The layout applies them anyway.
+- `getContentAlign()`: where to place the content inside the widget's own area (a label's text): its `align`, else
+  the one its parent gives its children.
+- **A custom container** places its children with `child.layoutInSlot(slotOrigin, slotSize, fillX, fillY, inherited)`:
+  `fillX` / `fillY` say whether the child takes the whole slot on that axis (`child.fillsSlot()` for a container
+  without an axis, or its grow and stretch along and across your own axis), `inherited` is `getChildAlign()`. Override
+  `getDefaultChildAlign()` to set what your container gives its children when it has no `align` (`CENTER` by default).
+- The y axis goes up (OpenGL), the origin of a widget is its bottom left corner. `Alignment` names read on the
+  screen: `TOP` is the top.
 
 ### URI System
 

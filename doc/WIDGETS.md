@@ -8,20 +8,96 @@ working example of each widget below.
 
 ## Widget Properties (common to all widgets)
 
-All widgets inherit from `Widget` and share these layout properties:
+All widgets inherit from `Widget` and share these properties.
+
+### The layout model
+
+One model, the same in every container. A parent hands each child a **slot**; the child says three things:
 
 | Property | Setter | Fluent | Description |
 |----------|--------|--------|-------------|
-| expand | `setExpand(Vector2b)` | `.expand(x, y)` | Request expand when space available |
-| fill | `setFill(Vector2b)` | `.fill(x, y)` | Fill available space |
-| expand-if-free | `setExpandIfFree(Vector2b)` | `.expandIfFree(x, y)` | In a sizer, along its axis: take the free space only when no sibling expands (they share it, as expanders do); across the axis: fill the sizer's width (height) as expand does |
-| gravity | `setGravity(Gravity)` | `.gravity(g)` | Alignment within parent |
+| grow | `setGrow(float)` | `.grow()` / `.grow(weight)` | Takes a share of the free space **along the parent's axis**, by weight. 0 by default for every widget, `Button` included: a button is at its natural size. `Spacer.flex()` is `grow(1)` |
+| stretch | `setStretch(boolean)` | `.stretch()` / `.stretch(b)` | Fills the slot **across** the axis. Off for controls (`Button`, `Label`, `TextField`, `NumberField`, `RadioGroup`...); on for layouts (`LinearLayout`, `Row`, `Column`, `MenuBar`, `Stack`, `Grid`, `SplitPane`, `Switcher`, `Section`, `ScrollView`) and for lists and trees |
+| align | `setAlign(Alignment)` | `.align(a)` | Where it sits in its slot when the slot is larger than the widget |
+
+- **A container's own `align`** places its group of children when nothing grows, and is the default `align` of its
+  children. Defaults: `Row` LEFT (on the left, vertically centered), `Column` TOP_LEFT, `Grid` LEFT (a cell: left,
+  vertically centered, a label next to an entry), `ScrollView` TOP_LEFT, `Box`, `Stack`, `SingleContainer`, `Window`,
+  `Dialog` and `Popup` CENTER.
+- **Containers without an axis** (the content of a `Window`, a `Box`, a `Stack`, a `Grid` cell, the content of a
+  `ScrollView` or `Dialog`): `grow` and `stretch` both mean "fill the slot".
+- **Container properties**: `gap` and `padding` (floats, logical pixels) and `align`.
+- **Lists, trees, scroll views and split panes grow and stretch by default**: they share out the room they have, never 0x0.
+- **Nothing propagates up.** A container grows only when it is told to: a `Column` of growing children is not
+  growing itself. (`expand` propagation, `expandIfFree` and `lockExpand` are gone.)
+- The free space is shared by weight, no child goes over its max size, and what is left is placed by the container's
+  `align`. Sizes are rounded up to whole pixels (a text 63.7 px wide gets 64).
+
+```java
+Row.of(Label.create("Name"), TextField.create().grow(), Button.create("Go"));  // the field takes the free width
+Column.of(header, ScrollView.create().content(list), footer);                // the scroll view takes the free height
+Column.of(a, b).align(Alignment.CENTER);                                     // nothing grows: the group is centered
+```
+
+### Sizes and units
+
+Every public size is a `float` in **logical pixels**:
+
+| Property | Fluent | Description |
+|----------|--------|-------------|
+| min width / height | `.minSize(w, h)`, `.minWidth(w)`, `.minHeight(h)`, `.clearMinSize()` | The least size; 0 = unset |
+| max width / height | `.maxSize(w, h)`, `.maxWidth(w)`, `.maxHeight(h)`, `.clearMaxSize()` | The largest size; `Float.MAX_VALUE` by default |
+| width / height | `.width(w)`, `.height(h)` | A fixed size: it wins over the content and over min and max; 0 = unset |
+| width / height percent | `.widthPercent(p)`, `.heightPercent(p)` | A percent of the slot the **parent** hands out (a row: its width; a box: its inside), never of the window |
+
+The least size wins over the largest. `gap`, `padding`, borders, corner radii, icon and image sizes and font sizes
+are logical pixels too.
+
+**The UI scale.** `Ewol.setUiScale(float)` (1 by default, clamped to 0.25 .. 8) multiplies every logical size of the
+application **and of the theme**: sizes, gaps, paddings, borders, radii, fonts, icons. Changing it at runtime lays
+the window out again and redraws it. A game offers it as a "GUI size" option. The layout and the drawing work in
+pixels of the screen, so a 3D view that calls `OpenGL.setViewPort` with its widget's origin and size stays right.
+
+`Dimension2f`, `DimensionInsets`, `DimensionBorderRadius`, `Distance` and `Vector2b` left the widget API; the physical
+units (mm, cm, in, pt, %) are gone from widgets.
+
+**Debug.** With `-Dewol.debug=true` (or `-ea`), a widget laid out at 0x0 while it has content logs one warning, with
+the place where it was created. That is the sign of a parent that hands it no room: give it `grow()` or `stretch()`.
+
+### Other properties
+
+| Property | Setter | Fluent | Description |
+|----------|--------|--------|-------------|
 | visible | `setVisible(boolean)` / `isVisible()` | `.visible(b)` | Shown by default; `false` hides it (its size is taken out of the layout) |
-| min-size | `setMinSize(Dimension2f)` | `.minSize(d)` / `.minSizePixel(x,y)` | Minimum size |
-| max-size | `setMaxSize(Dimension2f)` | `.maxSize(d)` / `.maxSizePixel(x,y)` | Maximum size |
 | focusable | `setFocusable(boolean)` / `isFocusable()` | `.focusable(b)` | May take the focus |
 | tooltip | `setTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
 | tab-stop | `setTabStop(boolean)` | `.tabStop(b)` | Tab and Shift+Tab stop on it (see below); on for the fields, buttons, lists of ewol, off for any other widget |
+
+### XML attributes (Composer)
+
+`grow="1"`, `stretch="true"`, `align="center|top-left|..."`, `min-width`, `min-height`, `max-width`, `max-height`,
+`width`, `height`, `width-percent`, `height-percent`, `padding`, `gap`. The old `expand`, `fill`, `gravity`, `lock`,
+`min-size` and `max-size` attributes are no longer read, and an unknown attribute of a container fails the load.
+
+### Migrating an old call site
+
+A migration tool, `tools/migrate-layout/migrate-layout.sh`, rewrites the call sites and lists the ones it cannot
+decide (downstream pending). By hand:
+
+| Old | New |
+|---|---|
+| `expand` on the parent's axis | `grow()` |
+| `fill` across (or expand + fill across) | `stretch()` |
+| expand / fill in a parent without an axis | `grow()` or `stretch()` |
+| `gravity(Gravity.X)` | `align(Alignment.X)` |
+| `setMinSize(new Dimension2f(new Vector2f(w, h)))` | `minSize(w, h)` |
+| `minSizePixelX(w)` | `minWidth(w)` |
+| a percent `Dimension2f` | `widthPercent` / `heightPercent` (now of the parent's slot) |
+| `lockExpand` | nothing |
+| `Grid.add(col, row, w)` | `add(w, row, col)`; rows now go top-down |
+| `Box.padding(DimensionInsets)` | `padding(float...)` or `setPadding(Insets)` |
+| `Icon.iconSize(Dimension2f)` | `iconSize(float)` |
+| `minSize` on a `Box` (and `Button`, `Select`, `TextField`...): the inside | the whole box: add the padding, border and margin to keep the old size |
 
 ### Accessors and fluent chains
 
@@ -29,8 +105,8 @@ Every property has JavaBean accessors, `getX()` / `setX(v)` / `isX()` for a bool
 and one fluent method `x(v)` that returns the concrete type of the widget, so a chain never loses it:
 
 ```java
-Button.create("OK").expand(true, false).onClick(() -> save());           // Button all along
-TextField.create().text("x").fill(true, false).onModify(v -> check(v)); // TextField all along
+Button.create("OK").grow().onClick(() -> save());                       // Button all along
+TextField.create().text("x").stretch().onModify(v -> check(v));          // TextField all along
 label.setText("two");  label.getText();   button.setVisible(false);  button.isVisible();
 ```
 
@@ -39,13 +115,10 @@ Booleans are positive: `visible(false)` hides, `focusable(false)` takes the focu
 the widgets that hold it, `isSelfDisabled()` the flag of the widget alone. `getStyle()` is the resolved `Style`,
 `getStyleName()` / `setStyleName(name)` / `style(name)` the name an application gave.
 
-### Gravity Values
+### Alignment values
 
-`Gravity.CENTER`, `Gravity.LEFT`, `Gravity.RIGHT`, `Gravity.TOP`, `Gravity.BOTTOM`, `Gravity.TOP_LEFT`, `Gravity.TOP_RIGHT`, `Gravity.BOTTOM_LEFT`, `Gravity.BOTTOM_RIGHT`
-
-### Vector2b Constants
-
-`Vector2b.TRUE` = (true,true), `Vector2b.FALSE` = (false,false), `Vector2b.TRUE_FALSE` = (true,false), `Vector2b.FALSE_TRUE` = (false,true)
+`Alignment.CENTER`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT`. The names
+read on the screen (`TOP` is the top of the slot) although the y axis goes up. In XML: `align="top-left"`.
 
 ## Keyboard focus: Tab and Shift+Tab
 
@@ -110,7 +183,10 @@ new Window().tabFromNothing(true);  // a form: Tab from nothing goes to the firs
 
 `LinearLayout` is the linear layout container, the main layout widget; its orientation is the `DisplayMode` property,
 changeable at runtime. `Row` (horizontal) and `Column` (vertical) are the two subclasses that fix the initial
-orientation and carry the factories.
+orientation and carry the factories. A layout stretches across its parent's axis by default. Children are at their
+natural size, `grow(weight)` shares the free space along the axis, `stretch()` fills across. Without growth, a
+row puts its children on the left, vertically centered, a column at the top left (`align(...)` changes it). The
+class javadoc of `LinearLayout` is the reference.
 
 ```java
 // Factory methods
@@ -119,19 +195,22 @@ Column.create()    // vertical layout
 
 // Fluent API
 Column.create()
-    .expand(true, true)
-    .fill(true, true)
-    .border(new Dimension2f(new Vector2f(5, 5), Distance.PIXEL))
+    .gap(8)
+    .padding(5)
     .add(widget1)
     .add(widget2, widget3)   // varargs
 
 // Shorter: children in the factory, a gap between them, a padding around them
 Column.of(title, form, buttons)   // Row.of(...) too
-    .gap(8)                            // 8 px (rounded to whole pixels) between two children, none before the first or after the last
-    .padding(12);                      // 12 px around the children (the "border" property, same on both axes)
+    .gap(8)                            // 8 logical px (rounded to whole pixels) between two children, none before the first or after the last
+    .padding(12);                      // 12 logical px around the children
 
-// Push items apart: a flexible spacer takes the free space along the sizer's own axis
+// Push items apart: a flexible spacer takes the free space along the layout's own axis
 Row.of(Label.title("Files"), Spacer.flex(), Button.icon("settings", () -> openSettings()));
+
+// A child grows along the axis, stretches across it; the layout's align places the group when nothing grows
+Column.of(Label.create("Name"), TextField.create().stretch(), list.grow()).gap(8);
+Row.of(a, b).align(Alignment.CENTER);   // a and b centered in the row
 
 // Setter API
 LinearLayout s = new LinearLayout(DisplayMode.VERTICAL);
@@ -156,13 +235,13 @@ Label.create("Hello <b>World</b>")
 // Fluent API
 new Label("text")
     .text("new text")
-    .fontSize(14)             // 0 = system default
+    .fontSize(14)             // logical px (times the UI scale); 0 = the theme's
     .autoTranslate(false)     // disable translation of the _T{key} markers (doc/I18N.md)
     .onPressed(() -> ...)     // click callback
 
 // Setter API
 label.setText("text");
-label.setFontSize(14);   // wins over the font size of the theme's style
+label.setFontSize(14);   // logical px; wins over the font size of the theme's style
 
 // Ready-made styles of the theme (doc/THEMES.md): larger and bold, or quiet
 Label.title("Settings");         // style Label.title
@@ -203,7 +282,7 @@ b.checked(true);                   // "checked" state: selected item, open menu,
 b.setDisabled(true);       // drawn disabled, clicks ignored
 ```
 
-The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). A button
+A button is at its natural size (`grow(0)`, no stretch): give it `grow()` or `stretch()` to widen it. The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). A button
 holding only an `Icon` takes the compact style `Button.icon` by itself (its padding with a variant too).
 On a background the application set (`setBackground`), its label or icon stays readable
 (doc/THEMES.md). The `config` property (a shape file) is deprecated and ignored.
@@ -513,7 +592,31 @@ look, the row of the current value the `selected` look and a check mark; at most
 (`font-size` of the style, else the system's), like the label of the select. Style keys: see `SelectList` in
 `doc/THEMES.md`. The model (items, current value, highlight, type-ahead, rows visible for a scroll) is `SelectListModel`.
 
+### Grid
+
+A grid of cells, **rows from the top**, columns from the left. Each column is as wide as its widest cell (or
+`columnWidth(column, w)`); the free width goes to the columns by weight (`columns(float... weights)`, none by default:
+the columns keep their width and the group sits by the grid's `align`). Each row is as high as its highest cell (or
+`rowHeight(h)`). A cell is the slot of its widget: the widget fills it when it grows or stretches, else it keeps its
+natural size and sits by its alignment (by default left, vertically centered: a label next to an entry). `gap` and
+`padding` are logical pixels; the grid stretches across its parent's axis like every layout.
+
+```java
+// A form: a fixed label column, a field column that takes the free width
+Grid.create().columns(0, 1).gap(8)
+    .addRow(Label.create("Name"), TextField.create().stretch())
+    .addRow(Label.create("Email"), TextField.create().stretch());
+
+grid.add(widget, row, column);        // one cell, row first, row 0 at the top
+grid.removeAt(row, column);  grid.getAt(row, column);
+grid.gap(columnGap, rowGap);
+```
+
 ### ScrollView
+
+Scrollable container with scrollbars. It grows and stretches by default (never 0x0); its natural size is its
+content's, up to 100 logical px on each axis, then it scrolls. Its content is placed at the top left. Lists and trees
+(`ScrollableWidget`) have the same defaults.
 
 Scrollable container with scrollbars.
 
@@ -545,10 +648,11 @@ Resizable split panel with two child widgets and a draggable separator.
 SplitPane.horizontal()      // left | right
 SplitPane.vertical()        // top / bottom
 
+// Grows and stretches by default, like a list: it shares out the room it has
 // Fluent API
 SplitPane.vertical()
     .splitPosition(0.3f)          // 0.0 to 1.0
-    .minSizes(100f, 50f)          // min first, min second
+    .minSizes(100f, 50f)          // min first, min second, logical px
     .first(topWidget)
     .second(bottomWidget)
 
@@ -563,7 +667,7 @@ Display images (PNG, JPG, etc.).
 ```java
 Image img = new Image();
 img.setSource(new Uri("DATA", "images/photo.png", "my-app"));
-img.setImageSize(new Dimension2f(new Vector2f(200, 200)));
+img.setImageSize(200, 200);          // logical px (fluent: imageSize(w, h), border(float))
 img.setKeepAspectRatio(true);
 img.setSmooth(true);
 img.signalPressed.connect(() -> ...);
@@ -581,7 +685,7 @@ Icon.create("Home")          // loads icon by name
 Icon.create("Search")
     .tint(Color.RED)              // replaces black in SVG
     .secondaryTint(Color.TRANSPARENT)  // replaces white in SVG
-    .size(new Dimension2f(new Vector2f(32, 32)))
+    .iconSize(32)                 // logical px
     .onPressed(() -> ...)
 ```
 
@@ -619,19 +723,19 @@ the first. Added again to the same sizer it moves to its new place. A `null` chi
 ### Box
 
 A container with visual properties (background color, border, padding, margin, border radius). A value left unset
-(or set to `null`) comes from the theme (style `Box`, or the box's own style); the getters return the effective value.
+(or set to `null`, which gives it back to the theme) comes from the theme (style `Box`, or the box's own style); the getters return the effective value.
 
 ```java
 Box box = new Box();
 box.setBackground(Color.WHITE);
 box.setBorderColor(Color.BLACK);
-box.setBorderWidth(new DimensionInsets(2));
-box.setCornerRadius(new DimensionBorderRadius(5));
-box.setPadding(new DimensionInsets(4));
-box.setMargin(new DimensionInsets(2));
+box.setBorderWidth(new Insets(2));
+box.setCornerRadius(new BorderRadius(5));
+box.setPadding(new Insets(4));
+box.setMargin(new Insets(2));
 box.setSubWidget(child);
 
-// The same, in pixels (floats), through the same setters: an application value still wins over the theme
+// The same, in logical pixels (floats), through the same setters: an application value still wins over the theme
 new Box().background(Color.WHITE).border(2, Color.BLACK).cornerRadius(5).padding(4).margin(2);
 box.padding(6, 12);            // vertical, horizontal
 box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes the same three forms)
@@ -639,6 +743,10 @@ box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes th
 // A card of the theme (style Panel: surface, 1 px frame, radius, padding 16)
 Box.panel(Column.of(Label.heading("Account"), Label.muted("Signed in")).gap(4));
 ```
+
+The least size of a box (`minSize`, `minWidth`, `width`...) is the size of the **whole** box, padding, border and
+margin included, like for every widget. A subclass that draws its own content gives the natural size of that
+content with `setLeastInside(w, h)` (protected, logical px): the theme's padding and border come around it.
 
 ### Popup
 
@@ -656,7 +764,7 @@ windows.popUpWidgetPop();              // hide top popup
 a click inside, or the press alone, does nothing. Outside its frame the pop-up takes the click (without it,
 `getWidgetAtPos` gives nobody and the click is lost). Override `isInsideFrame(pos)` to say what the frame is
 and `onOutsideClick()` to change what happens (default `autoDestroy()`). `Popup` stays the bare overlay (also
-the `Popup` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
+the `Popup` tag of the XML layouts); its content is centered, and `widthPercent` / `heightPercent` are a percent of the window; `Dialog` is its subclass and adds the structure and the keyboard.
 
 ### Dialog
 
@@ -667,7 +775,7 @@ Colours follow the theme (styles `Dialog` for the veil, `Dialog.frame`, `Dialog.
 `Dialog.setDefaultSkin(...)` every new one; `null` gives them back to the theme. `getSkin()` returns the
 colours in use. Without a skin the frame is a raised surface with a shadow over the veil, the title bold
 (`Dialog.title`), the footer widgets at its right end with the `gap` of `Dialog.footer` between them (a
-button that does not expand keeps its width); a skinned dialog keeps its plain frame, plain title and the
+button keeps its natural width); a skinned dialog keeps its plain frame, plain title and the
 measures it was made with, whatever the theme.
 
 ```java
@@ -680,7 +788,7 @@ Dialog.create()
     .defaultButton(okButton)      // ...the primary one last, at the right: Enter presses it
     .onCancel(() -> ...)          // what Escape does (replaces the closing)
     .closeOnOutsideClick(true)    // a click on the veil cancels (default: no)
-    .dialogSizePercent(50, 50)    // default: 80%x80%
+    .dialogSizePercent(50, 50)    // percent of the window; default: 80%x80%
     .onClose(() -> ...)           // callback of signalClose (close button X, Escape without onCancel)
 
 // Show as popup
@@ -692,7 +800,7 @@ d.setTitle("Title");
 d.setContentWidget(widget);
 d.addFooterWidget(button);
 d.setDialogSizePercent(50, 50);
-d.setDialogSize(400, 300, 800, 600);  // pixel min/max
+d.setDialogSize(400, 300, 800, 600);  // logical px, min/max
 ```
 
 **Signals:** `signalClose` (emitted when close button clicked).
@@ -748,7 +856,7 @@ public class MyDialog extends Dialog {
 
 Empty space widget for layout spacing. `Spacer.flex()` is a flexible one: it takes the free space of its
 `LinearLayout` along its axis (a spacer in a row grows in width only), which pushes the other children apart.
-Give a fixed one a size with `minSizePixel(w, h)`.
+`Spacer.of(size)` is a fixed one; or give any spacer a size with `minSize(w, h)` (logical px).
 
 ### TreeView
 
@@ -891,11 +999,11 @@ getWindows().getNotification().error("Title", "Description");
 getWindows().getNotification()
     .showToast(ToastType.ERROR, "Critical", "Database connection lost")
     .overrideTimeout(15.0f)       // custom timeout (seconds; the default is 2 s, see timeoutSeconds)
-    .overridePosition(Gravity.TOP_LEFT);
+    .overridePosition(Alignment.TOP_LEFT);
 
 // Global configuration (set once, applies to all toasts)
 getWindows().getNotification().getConfig()
-    .position(Gravity.BOTTOM_RIGHT)   // default position
+    .position(Alignment.BOTTOM_RIGHT)   // default position
     .width(350f)                      // toast width in pixels
     .timeoutSeconds(5.0f)             // auto-dismiss delay: 2 s by default, 0 or less keeps the toast until closed
     .maxVisibleToasts(5)              // max stacked toasts

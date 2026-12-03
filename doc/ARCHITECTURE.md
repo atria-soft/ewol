@@ -13,7 +13,7 @@ EwolObject                    -- Base object with signals, naming, parent tracki
           Dialog              -- Structured dialog (title bar + content + footer buttons)
         Section              -- Grouping container with border, legend, optional icon and checkbox
         Select                -- Dropdown / ComboBox
-      ScrollView              -- Scrollable single-child container with scrollbars
+      ScrollView              -- Scrollable single-child container with scrollbars (grows and stretches by default)
     MultiContainer                -- Multiple children container
       LinearLayout                   -- Linear layout (HORIZONTAL or VERTICAL, a runtime property)
         Row                          -- LinearLayout that starts horizontal (Row.create / Row.of)
@@ -28,7 +28,9 @@ EwolObject                    -- Base object with signals, naming, parent tracki
     RadioButton               -- Radio button (RadioMark + arbitrary Widget composite)
     RadioGroup                -- Exclusive selection group of RadioButtons (extends LinearLayout)
     ProgressBar               -- Progress indicator (0.0 to 1.0)
-    Spacer                    -- Empty space widget
+    Spacer                    -- Empty space widget (flex() = grow(1), of(size))
+    Grid                      -- Rows from the top, columns by weight (extends Widget)
+    Stack                     -- Children on top of each other (MultiContainer)
     CheckMark                      -- Toggle indicator (cached SVG, used internally by CheckBox)
     RadioMark            -- Circular radio indicator (used internally by RadioButton)
     ScrollableWidget            -- Base for scrollable widgets (scroll management, scrollbars)
@@ -50,8 +52,8 @@ EwolObject                    -- Base object with signals, naming, parent tracki
 
 | Package | Description |
 |---------|-------------|
-| `org.atriasoft.ewol` | Main entry point (`Ewol`), `Gravity`, `Padding`, `DrawProperty` |
-| `org.atriasoft.ewol.widget` | All widgets |
+| `org.atriasoft.ewol` | Main entry point (`Ewol`: `init`, `run`, `setUiScale`, `isDebug`), `Padding`, `DrawProperty` |
+| `org.atriasoft.ewol.widget` | All widgets, and `Alignment` (where a widget sits in its slot; replaces the `Gravity` classes) |
 | `org.atriasoft.ewol.widget.meta` | Composite widgets (`FileChooser`, `SelectPopup`, `ColorPickerDialog`) — all pure Java, no XML |
 | `org.atriasoft.ewol.widget.menu` | Menu system (`MenuPopup`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
@@ -67,8 +69,7 @@ EwolObject                    -- Base object with signals, naming, parent tracki
 ```
 ewol/
   src/main/org/atriasoft/ewol/
-    Ewol.java                    -- Main entry point: init(), run()
-    Gravity.java                 -- Layout gravity enum
+    Ewol.java                    -- Main entry point: init(), run(), UI scale, debug flag
     DrawProperty.java            -- Drawing clipping properties
     Padding.java                 -- Padding record
     context/

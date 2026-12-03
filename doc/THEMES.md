@@ -6,6 +6,11 @@ The look of the widgets (colors, borders, radius, padding) comes from the curren
 (`background`, `border-color`, `text-color`...) with **states** (`hover`, `pressed`, `checked`, `focused`,
 `disabled`). Two themes are built in: `light` (the default) and `dark`, in `resources/ewol/theme/*.json`.
 
+**Unit.** Every length of a theme (`padding`, `margin`, `border-width`, `border-radius`, `gap`, `outline-width`,
+`outline-offset`, `shadow-blur`, `shadow-offset`, `font-size`, the metrics) is in **logical pixels**, multiplied by
+the UI scale (`Ewol.setUiScale`, doc/WIDGETS.md). `Style.insets(...)` and `Style.radius(...)` return `Insets` and
+`BorderRadius` in logical pixels.
+
 ## Use
 
 ```java

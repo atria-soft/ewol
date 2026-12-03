@@ -10,8 +10,8 @@ wins, and the difference is a lot that is not done yet (see "Lots" at the end).
 |---|---|
 | Class names | The full rename table below, without deprecated aliases. Downstream (ege, dementia, the editors) is migrated in the same lot. |
 | Accessors | `getX()` / `setX()` / `isX()` plus a fluent `x(value)` that returns the concrete type. No `setPropertyX`. Positive booleans. |
-| Layout | One model: `grow(weight)`, `stretch()`, `align(...)`. Nothing grows by default except lists and scroll views. Every container honours `align`. |
-| Units | Logical pixels (float) by default, scaled by one global UI scale. Percent stays, relative to the **parent**. Physical units (cm, mm, inch) go. |
+| Layout | One model: `grow(weight)`, `stretch()`, `align(...)`. Nothing grows by default except lists, trees, scroll views and split panes. Every container honours `align`. Done (lot 3, ewol). |
+| Units | Logical pixels (float) by default, scaled by one global UI scale. Percent stays, relative to the **parent**. Physical units (cm, mm, inch) go. Done (lot 3, ewol). |
 | Events | Only `onX(...)`. A listener lives as long as its widget. `subscribe(...)` returns a `Subscription` to disconnect. The `signalX` fields become internal. |
 | Setters | A setter never emits. `onChange` reports a user action only. Call order never loses a value. |
 | Overlays | `show()` / `close(result)` / `onClose` on every overlay. `Dialog.button(label, action)` closes after the action. `Dialog.confirm/alert/prompt`. Size to content, capped at 80 %. |
@@ -30,7 +30,8 @@ wins, and the difference is a lot that is not done yet (see "Lots" at the end).
 - **Percent of the parent**: `widthPercent(50)`, `heightPercent(30)`. It resolves against the slot the parent hands
   out, never the window. It is useful for game HUDs and split screens.
 - **No physical units.** cm, mm and inch were read as pixels, and screens rarely give their true density anyway.
-- `Dimension2f` and `Distance` leave the widget API (they stay inside ewol, or in etk for other users).
+- `Dimension2f`, `DimensionInsets`, `DimensionBorderRadius`, `Distance` and `Vector2b` have left the widget API. Font sizes (`Label.setFontSize`, the theme `font-size`) are logical pixels too, and so is every length of a theme (doc/THEMES.md).
+- Inside a widget the layout works in pixels of the screen: `Widget.px(logical)` converts (doc/SIGNALS_AND_CUSTOM_WIDGETS.md).
 
 ## The "first try" example
 
@@ -121,11 +122,12 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 ### One layout model
 - A parent hands out **slots**. A child says three things, the same in every container:
   - `grow(weight)` along the parent's axis (0 by default for **every** widget, `Button` included; `Spacer.flex()` = `grow(1)`).
-  - `stretch()` across the axis (default: no stretch for controls, stretch for lists and scroll views).
-  - `align(Alignment)` in its slot, honoured by every container.
+  - `stretch()` across the axis (off for controls; on for layouts, lists, trees, scroll views and split panes).
+  - `align(Alignment)` in its slot, honoured by every container. A container's own `align` places its group when nothing grows and is the default of its children (`Row` LEFT, `Column` TOP_LEFT, `Grid` LEFT, `ScrollView` TOP_LEFT, the single-child containers CENTER).
+  - In a container without an axis (`Window`, `Box`, `Stack`, a `Grid` cell, `Dialog`), `grow` or `stretch` means: fill the slot.
 - Container properties: `gap`, `padding` (float px), `align` for the group. Nothing else.
 - Size: `minWidth/minHeight/maxWidth/maxHeight/width/height(float logical px)`, plus `widthPercent/heightPercent` of the parent (see Units). No `Dimension2f` or `Vector2b` in the public API, no `expandIfFree`, no `lockExpand`, no implicit upward propagation.
-- Scrollable widgets grow by default; a widget with content laid out at 0×0 logs a warning in debug.
+- Scrollable widgets and split panes grow by default; a widget with content laid out at 0×0 logs a warning in debug (`-Dewol.debug=true` or `-ea`). Sizes are rounded up to whole pixels.
 - Coordinates in application code: y-down from the top left, or y-up documented in big letters. One rule, stated in the `Widget` javadoc.
 
 ### One way to wire events
@@ -192,8 +194,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | Old | New |
 |---|---|
 | `setPropertyX` / `getPropertyX` / `isPropertyX` | `setX` / `getX` / `isX` |
-| `expand(x, y)`, `expandX`, `expandY`, `setPropertyExpand(Vector2b)` | `grow()` / `grow(weight)`, `growX`, `growY` |
-| `fill(x, y)`, `fillX`, `fillY` | `stretch()`, `stretchX`, `stretchY` |
+| `expand(x, y)`, `expandX`, `expandY`, `setPropertyExpand(Vector2b)` | `grow()` / `grow(weight)` (on the parent's axis; no per-axis variant) |
+| `fill(x, y)`, `fillX`, `fillY` | `stretch()` (across the axis; no per-axis variant) |
 | `expandIfFree(..)` | remove (use `grow`) |
 | `gravity(Gravity)` | `align(Alignment)` |
 | `hide(boolean)`, `getPropertyHide` | `visible(boolean)`, `isVisible` |
@@ -342,7 +344,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
    shortcuts, call-order losses, accented capitals, bold text measure).
 1. Names (classes, typos, constants). Done (2026-12-03): the class renames, `Sizer` as `LinearLayout` with `Row` / `Column`, the typos and theme keys.
 2. Accessors (`setPropertyX` → `setX`/`x()`, self-typed fluent API). Done (2026-12-03), downstream migrated: the accessors and the pure renames of "Widget properties", covariant fluent overrides generated by `tools/gen-fluent.py`; the lines that change a type or a behaviour (`Label.markup`, `fontSize(float)`, `MenuItem.enabled`, the `NumberField` double API, `Dimension2f` setters) go with their lot.
-3. Layout and units.
+3. Layout and units. Lot 3: ewol done (2026-12-03), downstream pending: the model, the units and the UI scale, `Alignment` (replaces the `Gravity` classes), the top-down `Grid`, the XML attributes; a migration tool (`tools/migrate-layout`) rewrites the call sites. The old-to-new table is in doc/WIDGETS.md.
 4. Events and setters.
 5. Overlays and dialogs.
 6. New pieces (`ListView`, `Form`, `Grid`, shortcuts, threads).

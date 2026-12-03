@@ -41,7 +41,7 @@ public class MyWindows extends Window {
                 Box.panel(Label.muted("A card of the theme")),
                 Spacer.flex(),                    // pushes the next one to the end
                 Button.primary("Click me", () -> System.out.println("Clicked!"))
-            ).gap(8).padding(12).expand(true, true).fill(true, true)
+            ).gap(8).padding(12)         // a Column fills the window by itself
         );
     }
 }
@@ -57,10 +57,10 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | File | Content |
 |------|---------|
 | `doc/ARCHITECTURE.md` | Class hierarchy, key packages, source file structure |
-| `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Window, Row/Column/LinearLayout, Label, Button, TextField, NumberField, CheckBox, RadioButton/RadioGroup, Section, Slider, ColorPicker/ColorPickerDialog, Select, ScrollView, SplitPane, Image, Icon, ProgressBar, SingleContainer, Box, Popup, Dialog, Spacer, TreeView, AbstractCellList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
+| `doc/WIDGETS.md` | Widget properties (the layout model `grow` / `stretch` / `align`, sizes in logical px, the UI scale, percent, XML attributes) and the reference widget by widget: Window, Row/Column/LinearLayout, Grid, Label, Button, TextField, NumberField, CheckBox, RadioButton/RadioGroup, Section, Slider, ColorPicker/ColorPickerDialog, Select, ScrollView, SplitPane, Image, Icon, ProgressBar, SingleContainer, Box, Popup, Dialog, Spacer, TreeView, AbstractCellList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
 | `doc/I18N.md` | Translations: `ETranslate` keys and `_T{key}` markers, English and French files, the language (`-Dewol.lang=fr`), adding a language, an application's own strings, the keys of ewol |
 | `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
-| `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, dimension/distance types, URI system, keyboard shortcuts |
+| `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, sizes in a custom widget (`px`, `layoutInSlot`), URI system, keyboard shortcuts |
 | `doc/PITFALLS.md` | Full detail (with code) of the pitfalls below |
 
 ## Dependencies
@@ -68,7 +68,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | Library | Purpose |
 |---------|---------|
 | `gale` | Windowing wrapper, OpenGL rendering, input events |
-| `etk` | Core utilities (Vector2f, Color, Dimension2f, Uri, etc.) |
+| `etk` | Core utilities (Vector2f, Color, Insets, Uri, etc.) |
 | `esignal` | Signal/slot event system (weak pointer based) |
 | `aknot` | Annotation system for properties (@AknotAttribute, @AknotSignal, etc.) |
 | `esvg` | SVG rendering |
@@ -81,6 +81,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `KeyStatus.leave` fires when leaving the target widget, not the parent: check the mouse is not still inside the parent. → doc/PITFALLS.md#event-system
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` = cursor movement. → doc/PITFALLS.md#event-system
 - Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildWidgets()` and is their parent; from nothing only with `Window.tabFromNothing(true)`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
+- Layout: a child says `grow(weight)` along its parent's axis, `stretch()` across it, `align(Alignment)` in its slot; nothing propagates up (a container grows only when told to), and a widget laid out at 0x0 logs a warning in debug. Every public size is a float in logical px, scaled by `Ewol.setUiScale`. → doc/WIDGETS.md, doc/PITFALLS.md#layout-and-positioning
 - Children use absolute coordinates: call `parent.onChangeSize()` after `setOrigin()`; but it is heavy, use a fast path for per-frame moves. → doc/PITFALLS.md#layout-and-positioning
 - The popup stack triggers `onChangeSize()` on all widgets: not for lightweight overlays (use a dedicated layer). → doc/PITFALLS.md#layout-and-positioning
 - Never reuse a Widget instance across show/dismiss cycles; use a `Supplier<Widget>` factory. → doc/PITFALLS.md#widget-reuse
