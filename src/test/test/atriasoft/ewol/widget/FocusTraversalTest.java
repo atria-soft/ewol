@@ -26,6 +26,8 @@ import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Gird;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.RadioButton;
+import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Tick;
@@ -160,6 +162,12 @@ class FocusTraversalTest {
 			}
 		}
 		return false;
+	}
+
+	private static void arrow(final KeyKeyboard type) {
+		// gale sends a move key with the character 0
+		Ewol.getContext().onKeyboard(new KeySpecial(), type, (char) 0, KeyStatus.down);
+		Ewol.getContext().onKeyboard(new KeySpecial(), type, (char) 0, KeyStatus.up);
 	}
 
 	private static void minSize(final Widget widget, final float x, final float y) {
@@ -413,6 +421,42 @@ class FocusTraversalTest {
 		shiftTab();
 		assertSame(buttons.get(29), focused());
 		assertTrue(isShownIn(scroll, buttons.get(29)));
+	}
+
+	@Test
+	void aRadioGroupIsOneStopAndTheArrowsMoveInIt() {
+		final Button before = Button.create("before");
+		final RadioGroup group = RadioGroup.vertical().addRadio("small").addRadio("medium").addRadio("large");
+		final Button after = Button.create("after");
+		this.windows.setSubWidget(Sizer.vertical(before, group, after));
+		final List<RadioButton> radios = group.getRadioButtons();
+		// none checked: the first one
+		before.keepFocus();
+		tab();
+		assertSame(radios.get(0).getIndicator(), focused());
+		tab();
+		assertSame(after, focused(), "one stop for the whole group");
+		// one checked: that one
+		group.setPropertySelectedIndex(1);
+		shiftTab();
+		assertSame(radios.get(1).getIndicator(), focused());
+		arrow(KeyKeyboard.DOWN);
+		assertSame(radios.get(2).getIndicator(), focused());
+		assertEquals(2, group.getPropertySelectedIndex(), "the arrow checks it");
+		arrow(KeyKeyboard.DOWN);
+		assertSame(radios.get(0).getIndicator(), focused(), "around the group");
+		arrow(KeyKeyboard.UP);
+		assertSame(radios.get(2).getIndicator(), focused());
+		radios.get(1).getIndicator().setPropertyDisabled(true);
+		arrow(KeyKeyboard.LEFT);
+		assertSame(radios.get(0).getIndicator(), focused(), "a disabled radio is passed over");
+		assertEquals(0, group.getPropertySelectedIndex());
+		tab();
+		assertSame(after, focused());
+		shiftTab();
+		assertSame(radios.get(0).getIndicator(), focused());
+		shiftTab();
+		assertSame(before, focused());
 	}
 
 	@Test

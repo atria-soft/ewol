@@ -6,6 +6,9 @@ import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
+import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 
 /**
  * RadioGroup manages a group of {@link RadioButton} widgets with exclusive selection.
@@ -25,6 +28,9 @@ import org.atriasoft.esignal.Signal;
  *
  * Signals emitted:
  * - signalSelectionChanged: when the selected index changes (emits the new index)
+ *
+ * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
+ * or next radio and check it, around the group.</p>
  */
 public class RadioGroup extends Sizer {
 
@@ -139,6 +145,89 @@ public class RadioGroup extends Sizer {
 			return this.radioButtons.get(this.selectedIndex);
 		}
 		return null;
+	}
+
+	/**
+	 * The group is one tab stop: the radio that has the focus, else the one checked, else the first one Tab can
+	 * reach. The other stops in it (a field in the content of a radio) stay stops.
+	 */
+	@Override
+	protected void collectTabStops(final List<Widget> out) {
+		final List<Widget> inside = new ArrayList<>();
+		super.collectTabStops(inside);
+		final List<Widget> indicators = new ArrayList<>();
+		for (final RadioButton radio : this.radioButtons) {
+			indicators.add(radio.getIndicator());
+		}
+		Widget chosen = getWidgetManager().focusGet();
+		if (!indicators.contains(chosen) || !inside.contains(chosen)) {
+			chosen = null;
+			for (final RadioButton radio : this.radioButtons) {
+				if (radio.isSelected() && inside.contains(radio.getIndicator())) {
+					chosen = radio.getIndicator();
+					break;
+				}
+			}
+		}
+		for (final Widget stop : inside) {
+			if (chosen == null && indicators.contains(stop)) {
+				chosen = stop;
+			}
+			if (stop == chosen || !indicators.contains(stop)) {
+				out.add(stop);
+			}
+		}
+	}
+
+	/**
+	 * The arrows, while a radio of the group has the focus: Up or Left check the previous radio and give it the focus,
+	 * Down or Right the next one, around the group, past the ones hidden or disabled. A held arrow repeats.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return super.onEventEntry(event);
+		}
+		final int step = switch (event.type()) {
+			case UP, LEFT -> -1;
+			case DOWN, RIGHT -> 1;
+			default -> 0;
+		};
+		final KeySpecial special = event.specialKey();
+		if (step == 0 || special != null && (special.getCtrl() || special.getAlt() || special.getMeta())) {
+			return super.onEventEntry(event);
+		}
+		final Widget focused = getWidgetManager().focusGet();
+		int index = -1;
+		for (int iii = 0; iii < this.radioButtons.size(); iii++) {
+			if (this.radioButtons.get(iii).getIndicator() == focused) {
+				index = iii;
+			}
+		}
+		if (index < 0) {
+			return super.onEventEntry(event);
+		}
+		final int size = this.radioButtons.size();
+		for (int iii = 1; iii < size; iii++) {
+			final int next = Math.floorMod(index + step * iii, size);
+			final RadioIndicator indicator = this.radioButtons.get(next).getIndicator();
+			if (indicator.isDisabled() || !isShownInGroup(indicator)) {
+				continue;
+			}
+			selectIndex(next);
+			indicator.keepFocusFromKeyboard();
+			return true;
+		}
+		return true;
+	}
+
+	private boolean isShownInGroup(final Widget widget) {
+		for (Widget it = widget; it != null && it != this; it = it.getParentWidget()) {
+			if (it.propertyHide) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
