@@ -106,6 +106,19 @@ class FocusTraversalTest {
 		}
 	}
 
+	/** An entry whose commit, when it loses the focus, disables some widgets (a form that locks what is done). */
+	private static final class CommittingEntry extends Entry {
+		final List<Widget> disabledOnCommit = new ArrayList<>();
+
+		@Override
+		protected void onLostFocus() {
+			super.onLostFocus();
+			for (final Widget widget : this.disabledOnCommit) {
+				widget.setPropertyDisabled(true);
+			}
+		}
+	}
+
 	@BeforeAll
 	static void setUpClass() {
 		EwolTestContext.init();
@@ -321,6 +334,24 @@ class FocusTraversalTest {
 		assertSame(this.windows, focused());
 		shiftTab();
 		assertSame(two, focused(), "from the window: Shift+Tab, the last one");
+	}
+
+	@Test
+	void aStopDisabledByTheCommitOfTheFieldIsPassedOver() {
+		final CommittingEntry entry = new CommittingEntry();
+		final Button locked = Button.create("locked");
+		final Button next = Button.create("next");
+		this.windows.setSubWidget(Sizer.vertical(entry, locked, next));
+		entry.disabledOnCommit.add(locked);
+		entry.keepFocus();
+		tab();
+		assertSame(next, focused());
+		// everything else disabled: the field keeps the focus, never nobody
+		locked.setPropertyDisabled(false);
+		entry.disabledOnCommit.add(next);
+		entry.keepFocus();
+		tab();
+		assertSame(entry, focused());
 	}
 
 	@Test

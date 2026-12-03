@@ -121,7 +121,8 @@ public class WidgetManager {
 	 * Give the focus to the next tab stop of the scope of the window ({@link Windows#getFocusScope}: the pop-up on
 	 * top, else the main widget), in the order of the tree, after the last one the first: Tab. From a widget outside
 	 * of the scope, or the pop-up itself, the first one. The widget gets it on behalf of the keyboard
-	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens.
+	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens. A stop that the field left
+	 * disables (its commit) is passed over: the next one takes it.
 	 * @return true when a widget has the focus from it (the one that had it, when it is the only tab stop)
 	 */
 	public boolean focusNext() {
@@ -152,17 +153,45 @@ public class WidgetManager {
 		if (stops.isEmpty()) {
 			return false;
 		}
-		final int index = stops.indexOf(current);
 		final int size = stops.size();
-		final int next;
-		if (index < 0) {
-			next = forward ? 0 : size - 1;
-		} else {
-			next = forward ? (index + 1) % size : (index - 1 + size) % size;
+		final int index = stops.indexOf(current);
+		// From outside of the list, the first one forward is at 0 and backward at size - 1.
+		final int from = index >= 0 ? index : forward ? -1 : size;
+		for (int step = 1; step <= size; step++) {
+			final Widget target = stops.get(Math.floorMod(from + (forward ? step : -step), size));
+			// the commit of the field that loses the focus may have disabled, hidden or removed it
+			if (!isShownIn(target, scope)) {
+				continue;
+			}
+			focusKeepFromKeyboard(target);
+			if (focusGet() == target) {
+				return true;
+			}
 		}
-		final Widget target = stops.get(next);
-		focusKeepFromKeyboard(target);
-		return focusGet() == target;
+		// Tab never leaves the focus nowhere: back to the one that had it, else the default focus, else the window
+		if (focusGet() == null && current != null) {
+			focusKeep(current);
+		}
+		if (focusGet() == null) {
+			focusRelease();
+		}
+		if (focusGet() == null) {
+			focusKeep(windows);
+		}
+		return false;
+	}
+
+	/** Whether a widget is still in the scope, alive and shown (a disabled one is refused by {@link #focusKeep}). */
+	private static boolean isShownIn(final Widget widget, final Widget scope) {
+		for (Widget it = widget; it != null; it = it.getParentWidget()) {
+			if (it.propertyHide || it.isDestroyed()) {
+				return false;
+			}
+			if (it == scope) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
