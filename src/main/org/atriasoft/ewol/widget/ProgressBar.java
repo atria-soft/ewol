@@ -4,10 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
@@ -41,7 +39,7 @@ public class ProgressBar extends Widget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		final Vector2f tmpMin = this.propertyMinSize.getPixel();
+		final Vector2f tmpMin = getAskedMinSize();
 		this.minSize = new Vector2f(
 				Math.max(tmpMin.x(), 40.0f),
 				Math.max(tmpMin.y(), ProgressBar.DOT_RADIUS * 2.0f));
@@ -206,116 +204,110 @@ public class ProgressBar extends Widget {
 	}
 
 	@Override
-	public ProgressBar expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ProgressBar expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ProgressBar expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ProgressBar fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ProgressBar fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ProgressBar fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ProgressBar expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ProgressBar expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ProgressBar expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ProgressBar gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ProgressBar visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ProgressBar minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ProgressBar grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ProgressBar minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ProgressBar grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ProgressBar minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ProgressBar stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ProgressBar minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ProgressBar stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ProgressBar maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ProgressBar align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ProgressBar maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ProgressBar minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ProgressBar maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ProgressBar minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ProgressBar maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ProgressBar minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ProgressBar maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ProgressBar maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ProgressBar maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ProgressBar width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ProgressBar height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ProgressBar widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ProgressBar heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ProgressBar clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ProgressBar clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

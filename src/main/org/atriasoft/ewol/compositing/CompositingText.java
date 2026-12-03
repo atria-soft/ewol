@@ -15,6 +15,7 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.resource.font.GlyphProperty;
@@ -33,6 +34,8 @@ public class CompositingText extends TextBase {
 	protected String currentFontName = "";
 	protected int currentFontSize = -2; // -1 is to perform first initialization
 	private int fontChangeCount = 0;
+	/** The UI scale the font was loaded for: it is loaded again at its first use after a change of the scale. */
+	private float loadedScale = 1.0f;
 
 	public CompositingText() {
 		this("");
@@ -213,8 +216,20 @@ public class CompositingText extends TextBase {
 		this.vbo.flush();
 	}
 
+	/**
+	 * The UI scale changed since the font was loaded: load it again at the new size (the size of a font is in logical
+	 * pixels, its glyphs in pixels of the screen). It only swaps the font: this runs in the middle of a measure or of a
+	 * print, whose position, colour, clipping and measure bounds must stay as they are.
+	 */
+	private void followUiScale() {
+		if (this.loadedScale != Ewol.getUiScale() && this.currentFontSize != -2) {
+			reloadFont(this.currentFontName, this.currentFontSize, false);
+		}
+	}
+
 	@Override
 	public GlyphProperty getGlyphPointer(final Character charcode) {
+		followUiScale();
 		if (this.font == null) {
 			LOGGER.warn("no font...");
 			return null;
@@ -234,6 +249,7 @@ public class CompositingText extends TextBase {
 
 	@Override
 	public float getHeight() {
+		followUiScale();
 		if (this.font == null) {
 			LOGGER.warn("no font...");
 			return 10.0f;
@@ -243,6 +259,7 @@ public class CompositingText extends TextBase {
 
 	@Override
 	public float getSize() {
+		followUiScale();
 		if (this.font == null) {
 			LOGGER.warn("no font...");
 			return 1.0f;
@@ -397,12 +414,29 @@ public class CompositingText extends TextBase {
 		this.previousCharcode = charcode;
 	}
 
+	/**
+	 * Use a font. Its size is in logical pixels, like every size of ewol: the glyphs are made at that size times the UI
+	 * scale ({@code Ewol.setUiScale}), so that the text stays sharp at any scale.
+	 * @param inputFontName the name of the font, empty for the one of the configuration
+	 * @param inputFontSize the size in logical pixels, 0 for the one of the configuration
+	 */
 	@Override
 	public void setFont(final String inputFontName, final int inputFontSize) {
-		if (inputFontName.equals(this.currentFontName) && inputFontSize == this.currentFontSize) {
+		if (inputFontName.equals(this.currentFontName) && inputFontSize == this.currentFontSize
+				&& this.loadedScale == Ewol.getUiScale()) {
 			return;
 		}
+		reloadFont(inputFontName, inputFontSize, true);
+	}
 
+	/**
+	 * Load the font at its size times the UI scale.
+	 * @param inputFontName the name of the font, empty for the one of the configuration
+	 * @param inputFontSize the size in logical pixels, 0 for the one of the configuration
+	 * @param clearFirst true to clear what was printed and the state of the text (a new font asked by the widget),
+	 * false to only swap the font (the UI scale changed)
+	 */
+	private void reloadFont(final String inputFontName, final int inputFontSize, final boolean clearFirst) {
 		String fontName = inputFontName;
 		int fontSize = inputFontSize;
 		// remove old one
@@ -414,9 +448,13 @@ public class CompositingText extends TextBase {
 			fontName = Configs.getConfigFonts().getName();
 		}
 
-		clear();
+		if (clearFirst) {
+			clear();
+		}
+		final float scale = Ewol.getUiScale();
+		this.loadedScale = scale;
 		final Uri fontUri = Configs.getConfigFonts().getFontUri(fontName).clone();
-		fontUri.setProperty("size", Integer.toString(fontSize));
+		fontUri.setProperty("size", Integer.toString(Math.max(1, Math.round(fontSize * scale))));
 		LOGGER.trace("fontName={} fontSize={}", fontName, fontSize);
 		this.font = own(ResourceTexturedFont.create(fontUri));
 		if (this.font == null) {

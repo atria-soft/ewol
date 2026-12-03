@@ -16,8 +16,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Insets;
 
 /**
@@ -123,13 +121,11 @@ public final class StyleDefinition {
 		if (value instanceof final Number number) {
 			return number.floatValue();
 		}
-		if (value instanceof final DimensionInsets insets) {
-			final Insets pixel = insets.getPixel();
-			return List.of(pixel.top(), pixel.right(), pixel.bottom(), pixel.left());
+		if (value instanceof final Insets insets) {
+			return List.of(insets.top(), insets.right(), insets.bottom(), insets.left());
 		}
-		if (value instanceof final DimensionBorderRadius radius) {
-			final BorderRadius pixel = radius.getPixel();
-			return List.of(pixel.topLeft(), pixel.topRight(), pixel.bottomRight(), pixel.bottomLeft());
+		if (value instanceof final BorderRadius radius) {
+			return List.of(radius.topLeft(), radius.topRight(), radius.bottomRight(), radius.bottomLeft());
 		}
 		if (value instanceof final float[] array) {
 			final List<Object> out = new ArrayList<>(array.length);

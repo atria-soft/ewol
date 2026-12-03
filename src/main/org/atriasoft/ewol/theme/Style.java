@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 
 /**
  * A style compiled against a theme: its values resolved (colors, numbers,
@@ -142,7 +142,8 @@ public final class Style {
 	}
 
 	/**
-	 * An inset property (padding, margin, border width), in pixels: one number
+	 * An inset property (padding, margin, border width), in logical pixels (a widget multiplies them by the UI scale
+	 * where it uses them): one number
 	 * for the four sides, [vertical, horizontal], or [top, right, bottom, left].
 	 * Insets change the layout: read them in the base ({@link StyleState#NORMAL}).
 	 * @param key the property
@@ -150,26 +151,26 @@ public final class Style {
 	 * @param fallback the insets if the style does not set them
 	 * @return the insets
 	 */
-	public DimensionInsets insets(final String key, final int state, final DimensionInsets fallback) {
+	public Insets insets(final String key, final int state, final Insets fallback) {
 		final float[] sides = sides(get(key, state));
 		if (sides == null) {
 			return fallback;
 		}
-		return new DimensionInsets(sides[0], sides[1], sides[2], sides[3]);
+		return new Insets(sides[0], sides[1], sides[2], sides[3]);
 	}
 
 	/**
-	 * A corner radius property, in pixels: one number for the four corners, or
+	 * A corner radius property, in logical pixels: one number for the four corners, or
 	 * [top-left, top-right, bottom-right, bottom-left].
 	 * @param key the property
 	 * @param state a mask of {@link StyleState} bits
 	 * @param fallback the radius if the style does not set it
 	 * @return the radius
 	 */
-	public DimensionBorderRadius radius(final String key, final int state, final DimensionBorderRadius fallback) {
+	public BorderRadius radius(final String key, final int state, final BorderRadius fallback) {
 		final Object value = get(key, state);
 		if (value instanceof final Float number) {
-			return new DimensionBorderRadius(number);
+			return new BorderRadius(number, number, number, number);
 		}
 		if (value instanceof final List<?> list && list.size() == 4) {
 			final float[] corners = new float[4];
@@ -179,7 +180,7 @@ public final class Style {
 				}
 				corners[iii] = number;
 			}
-			return new DimensionBorderRadius(corners[0], corners[1], corners[2], corners[3]);
+			return new BorderRadius(corners[0], corners[1], corners[2], corners[3]);
 		}
 		return fallback;
 	}

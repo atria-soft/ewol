@@ -5,9 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -47,7 +44,7 @@ class LinearLayoutTest {
 	}
 
 	private static void minSize(final Widget widget, final float x, final float y) {
-		widget.setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		widget.minSize(x, y);
 	}
 
 	/** Lays {@code sizer} out as a window does: its least sizes measured, then placed in {@code size}. */
@@ -62,8 +59,7 @@ class LinearLayoutTest {
 	void eachChildIsLaidOutOnceInItsOwnShare() {
 		final LinearLayout column = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		final SizeProbe top = new SizeProbe();
-		top.setExpand(Vector2b.TRUE);
-		top.setFill(Vector2b.TRUE);
+		top.grow().stretch();
 		final SizeProbe bottom = new SizeProbe();
 		minSize(bottom, 50, FOOTER);
 		column.subWidgetAdd(top);
@@ -79,8 +75,7 @@ class LinearLayoutTest {
 		final LinearLayout panel = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		final ScrollView scroll = new ScrollView();
 		scroll.setShowHorizontal(false);
-		scroll.setExpand(Vector2b.TRUE);
-		scroll.setFill(Vector2b.TRUE);
+		// a scroll view grows and stretches by default
 		final Spacer content = new Spacer();
 		minSize(content, 300, CONTENT);
 		scroll.setSubWidget(content);
@@ -97,7 +92,7 @@ class LinearLayoutTest {
 		assertEquals(bottom, scroll.getScrollOffset().y(), DELTA, "the offset kept, the content where it was");
 	}
 
-	/** Lays {@code sizer} out in exactly its least size, so that the gravity moves nothing. */
+	/** Lays {@code sizer} out in exactly its least size, so that the alignment moves nothing. */
 	private static void layoutTight(final LinearLayout sizer) {
 		sizer.calculateMinMaxSize();
 		layout(sizer, sizer.getCalculateMinSize());
@@ -159,8 +154,7 @@ class LinearLayoutTest {
 	void theGapIsTakenOutOfTheSpaceTheExpandingChildGets() {
 		final Spacer fixed = box(10, 20);
 		final SizeProbe grow = new SizeProbe();
-		grow.setExpand(Vector2b.TRUE);
-		grow.setFill(Vector2b.TRUE);
+		grow.grow().stretch();
 		final Spacer last = box(10, 30);
 		final Column column = Column.of(fixed, grow, last).gap(7);
 		layout(column, new Vector2f(100, 200));
@@ -169,8 +163,7 @@ class LinearLayoutTest {
 		assertEquals(200 - 20, fixed.getOrigin().y(), DELTA, "the first one is at the top edge");
 		// The same row: the gap comes out of the width.
 		final SizeProbe growX = new SizeProbe();
-		growX.setExpand(Vector2b.TRUE);
-		growX.setFill(Vector2b.TRUE);
+		growX.grow().stretch();
 		final Row row = Row.of(box(20, 10), growX, box(30, 10)).gap(7);
 		layout(row, new Vector2f(200, 50));
 		assertEquals(200 - 20 - 30 - 2 * 7, growX.getSize().x(), DELTA);
@@ -184,10 +177,12 @@ class LinearLayoutTest {
 		layout(row, new Vector2f(300, 40));
 		assertEquals(0, left.getOrigin().x(), DELTA);
 		assertEquals(270, right.getOrigin().x(), DELTA);
-		assertEquals(Vector2b.TRUE_FALSE, row.canExpand(), "a row does not grow in height for it");
-		final Column column = Column.of(box(10, 10), Spacer.flex());
+		assertEquals(0.0f, row.getGrow(), "nothing propagates up: the row does not grow for its spacer");
+		final Spacer flex = Spacer.flex();
+		final Column column = Column.of(box(10, 10), flex);
 		layout(column, new Vector2f(50, 100));
-		assertEquals(Vector2b.FALSE_TRUE, column.canExpand());
+		assertEquals(90, flex.getSize().y(), DELTA, "the spacer takes the rest of the column's height");
+		assertEquals(0, flex.getSize().x(), DELTA, "and nothing across: it does not stretch");
 	}
 
 	@Test

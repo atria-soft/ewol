@@ -9,14 +9,12 @@ import java.util.function.Supplier;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -105,9 +103,7 @@ public class MenuBar extends LinearLayout {
 
 	public MenuBar() {
 		super(DisplayMode.HORIZONTAL);
-		setExpand(Vector2b.TRUE_FALSE);
-		setFill(Vector2b.TRUE);
-		setGravity(Gravity.LEFT);
+		setAlign(Alignment.LEFT);
 	}
 
 	// ========================================================================
@@ -128,17 +124,13 @@ public class MenuBar extends LinearLayout {
 		final MenuEntry entry = new MenuEntry(label, menuFactory);
 
 		final Button btn = new Button();
-		btn.setExpand(Vector2b.FALSE);
-		btn.setFill(Vector2b.FALSE);
 		btn.setStyleName("MenuBar.button");
 		// the menus are opened by the pointer and moved through with the arrows: Tab goes over the bar
 		btn.setTabStop(false);
 
 		final Label labelWidget = new Label(label);
 		labelWidget.setFontSize(12);
-		labelWidget.setFill(Vector2b.FALSE);
-		labelWidget.setExpand(Vector2b.FALSE);
-		labelWidget.setGravity(Gravity.CENTER);
+		labelWidget.setAlign(Alignment.CENTER);
 		btn.setSubWidget(labelWidget);
 
 		entry.button = btn;
@@ -331,12 +323,6 @@ public class MenuBar extends LinearLayout {
 	}
 
 	@Override
-	public MenuBar border(final Dimension2f border) {
-		super.border(border);
-		return this;
-	}
-
-	@Override
 	public MenuBar add(final Widget widget) {
 		super.add(widget);
 		return this;
@@ -345,13 +331,6 @@ public class MenuBar extends LinearLayout {
 	@Override
 	public MenuBar add(final Widget... widgets) {
 		super.add(widgets);
-		return this;
-	}
-
-	// from MultiContainer
-	@Override
-	public MenuBar lockExpand(final boolean x, final boolean y) {
-		super.lockExpand(x, y);
 		return this;
 	}
 
@@ -369,116 +348,110 @@ public class MenuBar extends LinearLayout {
 	}
 
 	@Override
-	public MenuBar expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuBar expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public MenuBar expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public MenuBar fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuBar fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public MenuBar fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public MenuBar expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuBar expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public MenuBar expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public MenuBar gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public MenuBar visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public MenuBar minSize(final Dimension2f size) {
-		super.minSize(size);
+	public MenuBar grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public MenuBar minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public MenuBar grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public MenuBar minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public MenuBar stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public MenuBar minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public MenuBar stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public MenuBar maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public MenuBar align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public MenuBar maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public MenuBar minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public MenuBar maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public MenuBar minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public MenuBar maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public MenuBar minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public MenuBar maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public MenuBar maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public MenuBar maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public MenuBar width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public MenuBar height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public MenuBar widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MenuBar heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MenuBar clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public MenuBar clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

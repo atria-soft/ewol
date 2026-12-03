@@ -1,9 +1,8 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -26,14 +25,14 @@ final class ToolbarSample {
 		final String[] icons = { "home", "edit", "search", "settings", "save" };
 		for (int iii = 0; iii < icons.length; iii++) {
 			final Button button = Button.icon(icons[iii], () -> {});
-			((Icon) button.getSubWidget()).setIconSize(new Dimension2f(new Vector2f(24, 24)));
-			button.setMaxSize(new Dimension2f(new Vector2f(30, 30)));
+			((Icon) button.getSubWidget()).setIconSize(24);
+			button.maxSize(30, 30);
 			if (iii < icons.length - 1) {
 				button.setBackground(iii == 1 ? ToolbarSample.TOOLBAR_SELECTED : ToolbarSample.TOOLBAR_GREY);
 			}
 			bar.add(button);
 		}
-		return bar.gap(3).expand(false, false).fill(false, false).gravity(Gravity.LEFT);
+		return bar.gap(3).stretch(false).align(Alignment.LEFT);
 	}
 
 	private ToolbarSample() {}

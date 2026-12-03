@@ -11,12 +11,11 @@ import java.util.Objects;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -103,7 +102,6 @@ public class ColorSwatches extends Widget {
 		final int state = getStyleState();
 		this.minSize = Vector2f.max(this.minSize,
 				new Vector2f(this.slots * 16.0f, style.number("size", state, 24.0f)));
-		checkMinSize();
 	}
 
 	@Override
@@ -229,116 +227,110 @@ public class ColorSwatches extends Widget {
 	}
 
 	@Override
-	public ColorSwatches expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorSwatches gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ColorSwatches visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ColorSwatches grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ColorSwatches minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ColorSwatches grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ColorSwatches stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ColorSwatches minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ColorSwatches stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ColorSwatches align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ColorSwatches minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ColorSwatches minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ColorSwatches maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ColorSwatches minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ColorSwatches clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -14,11 +14,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -1375,116 +1373,110 @@ public class TreeView extends ScrollableWidget {
 	}
 
 	@Override
-	public TreeView expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public TreeView expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public TreeView expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public TreeView fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public TreeView fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public TreeView fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public TreeView expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public TreeView expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public TreeView expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public TreeView gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public TreeView visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public TreeView minSize(final Dimension2f size) {
-		super.minSize(size);
+	public TreeView grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public TreeView minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public TreeView grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public TreeView minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public TreeView stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public TreeView minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public TreeView stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public TreeView maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public TreeView align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public TreeView maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public TreeView minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public TreeView maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public TreeView minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public TreeView maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public TreeView minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public TreeView maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public TreeView maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public TreeView maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public TreeView width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public TreeView height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public TreeView widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public TreeView heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public TreeView clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public TreeView clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

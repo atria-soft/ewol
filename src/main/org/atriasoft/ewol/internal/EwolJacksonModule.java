@@ -1,14 +1,13 @@
 package org.atriasoft.ewol.internal;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2b;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -20,31 +19,17 @@ public class EwolJacksonModule extends SimpleModule {
 	public EwolJacksonModule() {
 		super("EwolJacksonModule");
 
-		addDeserializer(Vector2b.class, new StdDeserializer<Vector2b>(Vector2b.class) {
+		addDeserializer(Insets.class, new StdDeserializer<Insets>(Insets.class) {
 			@Override
-			public Vector2b deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-				return Vector2b.valueOf(p.getValueAsString());
+			public Insets deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
+				return Insets.valueOf(p.getValueAsString());
 			}
 		});
 
-		addDeserializer(Dimension2f.class, new StdDeserializer<Dimension2f>(Dimension2f.class) {
+		addDeserializer(BorderRadius.class, new StdDeserializer<BorderRadius>(BorderRadius.class) {
 			@Override
-			public Dimension2f deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-				return Dimension2f.valueOf(p.getValueAsString());
-			}
-		});
-
-		addDeserializer(DimensionInsets.class, new StdDeserializer<DimensionInsets>(DimensionInsets.class) {
-			@Override
-			public DimensionInsets deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-				return DimensionInsets.valueOf(p.getValueAsString());
-			}
-		});
-
-		addDeserializer(DimensionBorderRadius.class, new StdDeserializer<DimensionBorderRadius>(DimensionBorderRadius.class) {
-			@Override
-			public DimensionBorderRadius deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-				return DimensionBorderRadius.valueOf(p.getValueAsString());
+			public BorderRadius deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
+				return BorderRadius.valueOf(p.getValueAsString());
 			}
 		});
 
@@ -59,10 +44,16 @@ public class EwolJacksonModule extends SimpleModule {
 			}
 		});
 
-		addDeserializer(Gravity.class, new StdDeserializer<Gravity>(Gravity.class) {
+		// align="center", "top-left", "TOP_LEFT"...
+		addDeserializer(Alignment.class, new StdDeserializer<Alignment>(Alignment.class) {
 			@Override
-			public Gravity deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
-				return Gravity.valueOf(p.getValueAsString());
+			public Alignment deserialize(final JsonParser p, final DeserializationContext ctxt) throws IOException {
+				final String value = p.getValueAsString();
+				try {
+					return Alignment.valueOf(value.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
+				} catch (final IllegalArgumentException ex) {
+					throw new IOException("Unknown alignment: " + value, ex);
+				}
 			}
 		});
 

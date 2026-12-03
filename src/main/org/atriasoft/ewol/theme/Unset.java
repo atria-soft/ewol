@@ -7,9 +7,6 @@ package org.atriasoft.ewol.theme;
 
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
 
 /**
@@ -27,11 +24,10 @@ import org.atriasoft.etk.Insets;
 public final class Unset {
 	/** A color left to the theme (equals {@code Color.NONE}). */
 	public static final Color COLOR = new Color(0, 0, 0, 0);
-	/** Insets left to the theme (equal {@code DimensionInsets.ZERO}). */
-	public static final DimensionInsets INSETS = new DimensionInsets(new Insets(0, 0, 0, 0), Distance.PIXEL);
-	/** A radius left to the theme (equals {@code DimensionBorderRadius.ZERO}). */
-	public static final DimensionBorderRadius RADIUS = new DimensionBorderRadius(new BorderRadius(0, 0, 0, 0),
-			Distance.PIXEL);
+	/** Insets left to the theme (equal {@code Insets.ZERO}). */
+	public static final Insets INSETS = new Insets(0, 0, 0, 0);
+	/** A radius left to the theme (equals {@code BorderRadius.ZERO}). */
+	public static final BorderRadius RADIUS = new BorderRadius(0, 0, 0, 0);
 
 	/**
 	 * Whether a field holds a value of the application.

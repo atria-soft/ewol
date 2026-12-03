@@ -12,7 +12,6 @@ public class TestWidgetColorPicker implements TestWidgetInterface {
 		// Signal (color-changed) is automatically connected by ModelWidget
 		// and displayed in the central log
 		final ColorPicker colorPicker = ColorPicker.create(Color.CORAL);
-		colorPicker.expand(false, false).fill(false, false);
 		return colorPicker;
 	}
 

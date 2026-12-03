@@ -52,7 +52,7 @@ class SingleContainerNullTest {
 		assertThrows(IllegalArgumentException.class, () -> sizer.subWidgetAddStart(null));
 		assertThrows(IllegalArgumentException.class, () -> Column.of(Label.create("a"), null));
 		assertThrows(IllegalArgumentException.class, () -> new Stack().add((Widget) null));
-		assertThrows(IllegalArgumentException.class, () -> Grid.create().add(0, 0, null));
+		assertThrows(IllegalArgumentException.class, () -> Grid.create().add(null, 0, 0));
 		final Window windows = new Window() {};
 		assertThrows(IllegalArgumentException.class, () -> windows.popUpWidgetPush(null));
 	}

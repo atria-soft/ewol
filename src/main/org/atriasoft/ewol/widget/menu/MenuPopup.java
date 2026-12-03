@@ -5,16 +5,14 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -85,18 +83,14 @@ public class MenuPopup extends Widget {
 		this.propertyCanFocus = true;
 		setKeyboardRepeat(true);
 		setMouseLimit(1);
-		setExpand(Vector2b.TRUE);
-		setFill(Vector2b.TRUE);
+		// the layer of the menu is the whole window
+		this.propertyStretch = true;
 
 		this.popupBox = new Box();
-		this.popupBox.setExpand(Vector2b.FALSE);
-		this.popupBox.setFill(Vector2b.FALSE);
 		// frame look: the theme's "MenuPopup.frame" style
 		this.popupBox.setStyleName("MenuPopup.frame");
 
 		this.itemsContainer = Column.create();
-		this.itemsContainer.setExpand(Vector2b.TRUE);
-		this.itemsContainer.setFill(Vector2b.TRUE);
 
 		this.popupBox.setSubWidget(this.itemsContainer);
 	}
@@ -197,8 +191,8 @@ public class MenuPopup extends Widget {
 	}
 
 	private MenuPopup addWidget(final Widget widget) {
-		widget.setExpand(Vector2b.TRUE_FALSE);
-		widget.setFill(Vector2b.TRUE);
+		// every item is as wide as the menu
+		widget.setStretch(true);
 		this.menuWidgets.add(widget);
 		this.itemsContainer.subWidgetAdd(widget);
 		return this;
@@ -301,7 +295,7 @@ public class MenuPopup extends Widget {
 		float popupHeight = Math.min(popupMinSize.y(), POPUP_MAX_HEIGHT);
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor.
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		final float anchorX = this.anchorOrigin.x() - margin.left();
 
 		// Determine position relative to anchor
@@ -635,7 +629,7 @@ public class MenuPopup extends Widget {
 	 *         margin that keeps room for its shadow)
 	 */
 	public Vector2f getFrameOrigin() {
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		return this.popupOrigin.add(margin.left(), margin.bottom());
 	}
 
@@ -643,7 +637,7 @@ public class MenuPopup extends Widget {
 	 * @return the size of the frame of the menu (its box without the margin of its shadow)
 	 */
 	public Vector2f getFrameSize() {
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
 	}
 
@@ -673,116 +667,110 @@ public class MenuPopup extends Widget {
 	}
 
 	@Override
-	public MenuPopup expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuPopup expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public MenuPopup expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public MenuPopup fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuPopup fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public MenuPopup fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public MenuPopup expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public MenuPopup expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public MenuPopup expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public MenuPopup gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public MenuPopup visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public MenuPopup minSize(final Dimension2f size) {
-		super.minSize(size);
+	public MenuPopup grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public MenuPopup minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public MenuPopup grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public MenuPopup minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public MenuPopup stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public MenuPopup minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public MenuPopup stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public MenuPopup align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public MenuPopup minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public MenuPopup minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public MenuPopup minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public MenuPopup maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public MenuPopup maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public MenuPopup maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public MenuPopup width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public MenuPopup height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public MenuPopup widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MenuPopup heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MenuPopup clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public MenuPopup clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

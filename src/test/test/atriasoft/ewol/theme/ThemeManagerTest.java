@@ -10,7 +10,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.theme.StyleDefinition;
@@ -77,7 +77,7 @@ class ThemeManagerTest {
 	@Test
 	void explicitValuesWinBeforeAndAfterTheSwitch() {
 		final Button button = new Button();
-		final DimensionInsets padding = new DimensionInsets(9);
+		final Insets padding = new Insets(9);
 		button.setBackground(Color.RED);
 		button.setPadding(padding);
 		ThemeManager.set(Theme.DARK);
@@ -93,9 +93,9 @@ class ThemeManagerTest {
 	void anExplicitValueEqualToTheNeutralOneIsStillExplicit() {
 		final Button button = new Button();
 		button.setBackground(Color.NONE);
-		button.setBorderWidth(DimensionInsets.ZERO);
+		button.setBorderWidth(Insets.ZERO);
 		assertEquals(Color.NONE, button.getBackground());
-		assertEquals(DimensionInsets.ZERO, button.getBorderWidth());
+		assertEquals(Insets.ZERO, button.getBorderWidth());
 		ThemeManager.set(Theme.DARK);
 		assertEquals(Color.NONE, button.getBackground());
 	}
@@ -138,11 +138,11 @@ class ThemeManagerTest {
 				.set("padding", 10, 24)
 				.set(StyleState.HOVER, "background", "@success"));
 		final Button button = new Button().style("cta");
-		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPadding());
-		assertEquals(12.0f, button.getCornerRadius().getPixel().topLeft());
+		assertEquals(new Insets(10, 24, 10, 24), button.getPadding());
+		assertEquals(12.0f, button.getCornerRadius().topLeft());
 		assertEquals(ThemeManager.get().color("primary"), button.getBackground());
 		ThemeManager.set(Theme.parse("{ \"extends\": \"dark\", \"palette\": { \"primary\": \"#7C3AED\" } }"));
-		assertEquals(new DimensionInsets(10, 24, 10, 24), button.getPadding());
+		assertEquals(new Insets(10, 24, 10, 24), button.getPadding());
 		assertEquals(new Color(0x7C, 0x3A, 0xED, 0xFF), button.getBackground());
 		assertEquals(ThemeManager.get().color("success"),
 				ThemeManager.style("cta").color("background", StyleState.HOVER));

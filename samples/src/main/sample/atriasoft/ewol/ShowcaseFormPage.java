@@ -2,7 +2,7 @@ package sample.atriasoft.ewol;
 
 import java.util.List;
 
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.NumberField;
@@ -42,7 +42,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 				tr("showcase.form.size.large") };
 		final RadioGroup size = RadioGroup.horizontal().addRadio(sizes[0]).addRadio(sizes[1]).addRadio(sizes[2])
 				.selectedIndex(1);
-		size.gap(12).gravity(Gravity.LEFT);
+		size.gap(12).align(Alignment.LEFT);
 		final Slider volume = Slider.create().range(0, 100).step(1.0f).value(40.0f);
 		final Button submit = Button.primary(tr("showcase.form.submit"), () -> {
 			final String cityText = city.getSelectedValue() == null ? "-" : city.getSelectedValue();
@@ -52,7 +52,6 @@ final class ShowcaseFormPage extends ShowcasePage {
 					size.getSelectedIndex() < 0 ? "-" : sizes[size.getSelectedIndex()],
 					Math.round(volume.getValue())));
 		});
-		submit.expand(false, false).fill(false, false);
 		sections.add(section(tr("showcase.form.section"),
 				field(tr("showcase.form.name"), name),
 				field(tr("showcase.form.price"), price),

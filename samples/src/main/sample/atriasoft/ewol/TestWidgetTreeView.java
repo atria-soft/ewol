@@ -49,7 +49,6 @@ public class TestWidgetTreeView implements TestWidgetInterface {
 				.showRoot(true)
 				.showHeaders(true);
 
-		treeView.expand(true, true).fill(true, true);
 
 		return treeView;
 	}

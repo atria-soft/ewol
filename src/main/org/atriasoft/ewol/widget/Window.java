@@ -15,13 +15,12 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -206,19 +205,30 @@ public class Window extends Widget {
 	@Override
 	public void onChangeSize() {
 		super.onChangeSize();
+		// The content and each pop-up have the whole window as slot: they fill it when they grow or stretch (a
+		// layout stretches by default), else keep their natural size, centered (or by their own alignment).
 		if (this.subWidget != null) {
 			this.subWidget.calculateMinMaxSize();
-			// TODO : do it better ... and manage gravity ...
-			this.subWidget.setSize(this.size);
-			this.subWidget.setOrigin(Vector2f.ZERO);
-			this.subWidget.onChangeSize();
+			final boolean fill = this.subWidget.fillsSlot();
+			this.subWidget.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, getChildAlign());
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
 				it.calculateMinMaxSize();
-				it.setSize(this.size);
-				it.setOrigin(Vector2f.ZERO);
-				it.onChangeSize();
+				final boolean fill = it.fillsSlot();
+				it.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, Alignment.CENTER);
+			}
+		}
+		if (Ewol.isDebug()) {
+			// a widget with content laid out at 0x0 is a layout mistake: say it once, with where it was created
+			final List<Widget> empty = new ArrayList<>();
+			if (this.subWidget != null) {
+				Widget.collectEmptyWidgets(this.subWidget, empty);
+			}
+			for (final Widget it : this.popUpWidgetList) {
+				if (it != null) {
+					Widget.collectEmptyWidgets(it, empty);
+				}
 			}
 		}
 		this.popoverManager.onWindowChangeSize(this.size);
@@ -750,116 +760,110 @@ public class Window extends Widget {
 	}
 
 	@Override
-	public Window expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Window expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Window expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Window fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Window fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Window fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Window expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Window expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Window expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Window gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Window visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Window minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Window grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Window minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Window grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Window minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Window stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Window minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Window stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Window maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Window align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Window maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Window minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Window maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Window minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Window maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Window minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Window maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Window maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Window maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Window width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Window height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Window widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Window heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Window clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Window clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

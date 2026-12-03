@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Slider;
@@ -19,12 +18,12 @@ public class TestWidgetSectionCollapsed implements TestWidgetInterface {
 		final Section fieldSet = Section.create("Advanced Options")
 				.checkable(true)
 				.checked(false)
-				.add(Label.create("These options are hidden by default.").expand(true, false))
-				.add(Slider.create().range(0, 100).value(50).expand(true, false).fill(true, false))
+				.add(Label.create("These options are hidden by default."))
+				.add(Slider.create().range(0, 100).value(50).stretch())
 				.onActivate(() -> LOGGER.info("Advanced section opened"))
 				.onDeactivate(() -> LOGGER.info("Advanced section closed"));
-		fieldSet.setExpand(Vector2b.TRUE_FALSE);
-		fieldSet.setFill(Vector2b.TRUE_FALSE);
+		fieldSet.setGrow(1);
+		fieldSet.setStretch(false);
 		return fieldSet;
 	}
 

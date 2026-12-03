@@ -166,6 +166,20 @@ public final class ThemeManager {
 	}
 
 	/**
+	 * Every widget takes its style, size and look again, as after a switch of theme, with the same theme: the UI scale
+	 * changed ({@code Ewol.setUiScale}). Bumps the generation and tells the listeners of {@link #signalThemeChanged}
+	 * (the context lays the window out again and draws it).
+	 */
+	public static void refresh() {
+		final Theme current;
+		synchronized (ThemeManager.class) {
+			generation++;
+			current = effective;
+		}
+		signalThemeChanged.emit(current != null ? current : get());
+	}
+
+	/**
 	 * The number of the current theme: it changes at each switch.
 	 * @return the generation
 	 */

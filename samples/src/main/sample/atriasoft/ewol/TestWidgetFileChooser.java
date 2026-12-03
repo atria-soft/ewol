@@ -48,9 +48,9 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 				Button.create("Choose a folder", () -> show(FileChooser.openFolder())),
 				Button.primary("Save as…", () -> show(FileChooser.save().title("Save the Map")
 						.filter("Maps", "*.emap").file("untitled.emap")))).gap(8);
-		buttons.expand(false, false).fill(false, false);
+		buttons.stretch(false);
 		this.root = Column.of(buttons, this.result).gap(12);
-		this.root.expand(false, false).fill(false, false);
+		this.root.stretch(false);
 		return this.root;
 	}
 

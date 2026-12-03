@@ -3,12 +3,9 @@ package sample.atriasoft.ewol;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
@@ -54,16 +51,13 @@ abstract class ShowcasePage {
 		final List<Widget> helpLines = new ArrayList<>();
 		helpLines.add(Label.heading(tr("showcase.help.title")));
 		for (final String key : helpKeys()) {
-			// Filling the width: the help lines start at the left of the panel.
-			helpLines.add(new Label(tr(key)).expand(true, false).fill(true, false));
+			helpLines.add(new Label(tr(key)));
 		}
 		final List<Widget> content = new ArrayList<>();
 		content.add(Label.title(tr(titleKey())));
-		content.add(Box.panel(stack(helpLines.toArray(new Widget[0]))).expand(true, false).fill(true, false));
+		content.add(Box.panel(stack(helpLines.toArray(new Widget[0]))).stretch());
 		fill(content);
-		final Column page = Column.of(content.toArray(new Widget[0])).gap(12).padding(12);
-		page.expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
-		return page;
+		return Column.of(content.toArray(new Widget[0])).gap(12).padding(12);
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -86,41 +80,35 @@ abstract class ShowcasePage {
 	static Section section(final String title, final Widget... content) {
 		final Section set = Section.create(title);
 		set.add(stack(content));
-		set.expand(true, false).fill(true, true);
 		return set;
 	}
 
 	/** Widgets side by side, aligned to the left. */
 	static LinearLayout row(final Widget... widgets) {
-		return Row.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+		return Row.of(widgets).gap(8);
 	}
 
-	/** Widgets one under the other, aligned to the left (a vertical sizer centers its children). */
+	/** Widgets one under the other, aligned to the left. */
 	static LinearLayout stack(final Widget... widgets) {
-		return Column.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
+		return Column.of(widgets).gap(8);
 	}
 
 	/** Buttons side by side, each of the size of its text. */
 	static LinearLayout buttons(final Widget... widgets) {
-		for (final Widget widget : widgets) {
-			widget.expand(false, false).fill(false, false);
-		}
 		return row(widgets);
 	}
 
 	/** A label and its field on a row. */
 	static LinearLayout field(final String label, final Widget widget) {
 		final Label text = new Label(label);
-		text.expand(false, false).fill(false, true).gravity(Gravity.LEFT);
-		text.setMinSize(new Dimension2f(new Vector2f(150, 0), Distance.PIXEL));
-		widget.expand(true, false).fill(true, false);
+		text.minWidth(150);
+		widget.grow();
 		return row(text, widget);
 	}
 
 	/** A button of the footer of a dialog. */
 	static Button footerButton(final String text, final Runnable action, final ButtonVariant variant) {
 		final Button button = Button.create(text, action).variant(variant);
-		button.expand(false, false).fill(false, true);
 		return button;
 	}
 

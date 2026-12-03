@@ -9,11 +9,11 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
@@ -147,21 +147,20 @@ public class Showcase extends Window {
 			final int index = iii;
 			final Button button = Button.create(ShowcasePage.tr(this.pages.get(iii).titleKey()),
 					() -> select(index)).variant(ButtonVariant.FLAT);
-			button.expand(true, false).fill(true, false);
+			button.stretch();
 			this.sideButtons.add(button);
 			side.add(button);
 		}
-		side.expand(false, true).fill(true, true).gravity(Gravity.TOP);
+		side.align(Alignment.TOP);
 		final Box sidebar = Box.panel(side);
 		sidebar.padding(4);
-		sidebar.expand(false, true).fill(true, true);
+		sidebar.stretch();
 
 		this.scroll = ScrollView.create();
-		this.scroll.expand(true, true).fill(true, true);
 		select(this.current);
 
-		final Row body = Row.of(sidebar, this.scroll).gap(12).expand(true, true).fill(true, true);
-		setSubWidget(Column.of(topBar(), body).gap(12).padding(12).expand(true, true).fill(true, true));
+		final Row body = Row.of(sidebar, this.scroll).gap(12).grow();
+		setSubWidget(Column.of(topBar(), body).gap(12).padding(12));
 	}
 
 	private LinearLayout topBar() {
@@ -169,7 +168,7 @@ public class Showcase extends Window {
 		final RadioGroup theme = RadioGroup.horizontal().addRadio(ShowcasePage.tr("showcase.theme.light"))
 				.addRadio(ShowcasePage.tr("showcase.theme.dark")).selectedIndex(dark ? 1 : 0);
 		theme.onSelectionChanged(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT));
-		theme.gap(12).expand(false, false).fill(false, false);
+		theme.gap(12);
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
 		final RadioGroup lang = RadioGroup.horizontal().addRadio("English").addRadio("Français")
 				.selectedIndex(french ? 1 : 0);
@@ -177,11 +176,11 @@ public class Showcase extends Window {
 			ETranslate.setLanguage(index == 1 ? "fr" : "en");
 			build();
 		});
-		lang.gap(12).expand(false, false).fill(false, false);
+		lang.gap(12);
 		final Label title = Label.title(ShowcasePage.tr("showcase.title"));
 		final Row bar = Row.of(title, Spacer.flex(), new Label(ShowcasePage.tr("showcase.theme")), theme,
 				new Label(ShowcasePage.tr("showcase.language")), lang).gap(12);
-		bar.expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+		bar.align(Alignment.LEFT);
 		return bar;
 	}
 

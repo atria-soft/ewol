@@ -8,12 +8,9 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
@@ -60,7 +57,22 @@ public class ScrollView extends SingleContainer {
 	// Pixel scrolling amount for mouse wheel
 	protected float pixelScrolling = 30.0f;
 
-	public ScrollView() {}
+	/** The natural size of a scroll view on each axis, in logical pixels, when its content is larger. */
+	public static final float NATURAL_SIZE = 100.0f;
+
+	/**
+	 * Constructor: a scroll view grows and stretches by default (it takes the room its parent has, never 0x0); its
+	 * natural size is its content's, up to {@link #NATURAL_SIZE} on each axis.
+	 */
+	public ScrollView() {
+		this.propertyGrow = 1.0f;
+		this.propertyStretch = true;
+	}
+
+	@Override
+	protected Alignment getDefaultChildAlign() {
+		return Alignment.TOP_LEFT;
+	}
 
 	/**
 	 * Color of a scrollbar thumb from the theme.
@@ -123,12 +135,16 @@ public class ScrollView extends SingleContainer {
 	public void calculateMinMaxSize() {
 		// Call Widget's calculateMinMaxSize, NOT SingleContainer's
 		// We don't want to inherit the child's min size - that's the whole point of scrolling
-		this.minSize = getMinSize().getPixel();
-		this.maxSize = getMaxSize().getPixel();
+		this.minSize = Vector2f.ZERO;
+		this.maxSize = Vector2f.MAX_VALUE;
 
-		// Still calculate child's min/max so it knows its own size
+		// Still calculate child's min/max so it knows its own size; the view is as large as its content, up to its
+		// natural size (it scrolls past it)
 		if (this.subWidget != null) {
 			this.subWidget.calculateMinMaxSize();
+			final Vector2f content = this.subWidget.getCalculateMinSize();
+			final float natural = px(NATURAL_SIZE);
+			this.minSize = new Vector2f(Math.min(content.x(), natural), Math.min(content.y(), natural));
 		}
 	}
 
@@ -204,23 +220,27 @@ public class ScrollView extends SingleContainer {
 
 		// Get child's minimum size
 		Vector2f childSize = this.subWidget.getCalculateMinSize();
-		final Vector2b expand = this.subWidget.getExpand();
-		final Vector2b fill = this.subWidget.getFill();
-
-		// Expand child if needed
-		if (expand.x() && childSize.x() < contentArea.x()) {
+		// A content that grows or stretches (a column, a list: the layouts stretch by default) takes at least the
+		// visible area; a widget that does neither keeps its natural size, at the top left
+		final boolean fill = this.subWidget.fillsSlot();
+		if (fill && childSize.x() < contentArea.x()) {
 			childSize = childSize.withX(contentArea.x());
 		}
-		if (expand.y() && childSize.y() < contentArea.y()) {
+		if (fill && childSize.y() < contentArea.y()) {
 			childSize = childSize.withY(contentArea.y());
 		}
+		// never over the largest size of the content
+		final Vector2f least = this.subWidget.getCalculateMinSize();
+		final Vector2f largest = this.subWidget.getCalculateMaxSize();
+		childSize = new Vector2f(Math.min(childSize.x(), Math.max(least.x(), largest.x())),
+				Math.min(childSize.y(), Math.max(least.y(), largest.y())));
 
-		// If child has fill property and scrollbar is visible, shrink child to fit content area
-		// This prevents scrollbar from overlapping the content
-		if (fill.x() && needsVerticalScrollbar() && this.propertyShowVertical && childSize.x() > contentArea.x()) {
+		// A filling content wider than the area while the vertical bar shows is fitted to the area, so the bar
+		// does not cover it (and the other way round)
+		if (fill && needsVerticalScrollbar() && this.propertyShowVertical && childSize.x() > contentArea.x()) {
 			childSize = childSize.withX(contentArea.x());
 		}
-		if (fill.y() && needsHorizontalScrollbar() && this.propertyShowHorizontal && childSize.y() > contentArea.y()) {
+		if (fill && needsHorizontalScrollbar() && this.propertyShowHorizontal && childSize.y() > contentArea.y()) {
 			childSize = childSize.withY(contentArea.y());
 		}
 
@@ -244,11 +264,12 @@ public class ScrollView extends SingleContainer {
 		// When scrollOffset.y = maxScrollY, show bottom of content (offset = 0)
 		final float invertedScrollY = maxScrollY - this.scrollOffset.y();
 
-		// When content is smaller than viewport, position it at the top (high Y in OpenGL)
-		// by adding the difference between viewport and content size to the origin
-		final float topAlignOffset = Math.max(0, contentArea.y() - childSize.y());
+		// A content smaller than the area is placed by its align (the top left by default)
+		final Vector2f free = new Vector2f(Math.max(0, contentArea.x() - childSize.x()),
+				Math.max(0, contentArea.y() - childSize.y()));
+		final Vector2f shift = this.subWidget.getEffectiveAlign(getChildAlign()).offset(free);
 
-		this.subWidget.setOrigin(new Vector2f(childOriginX, childOriginY + topAlignOffset));
+		this.subWidget.setOrigin(new Vector2f(childOriginX + shift.x(), childOriginY + shift.y()));
 		this.subWidget.setSize(childSize);
 		// Use offset for scrolling: X is normal, Y is inverted for standard GUI behavior
 		this.subWidget.setOffset(new Vector2f(-this.scrollOffset.x(), -invertedScrollY));
@@ -908,116 +929,110 @@ public class ScrollView extends SingleContainer {
 	}
 
 	@Override
-	public ScrollView expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollView expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollView expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollView fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollView fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ScrollView fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ScrollView expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollView expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollView expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollView gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ScrollView visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ScrollView minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ScrollView grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ScrollView minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ScrollView grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ScrollView minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ScrollView stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ScrollView minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ScrollView stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ScrollView maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ScrollView align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ScrollView maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ScrollView minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ScrollView maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ScrollView minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ScrollView maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ScrollView minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ScrollView maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ScrollView maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ScrollView maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ScrollView width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ScrollView height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ScrollView widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ScrollView heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ScrollView clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ScrollView clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

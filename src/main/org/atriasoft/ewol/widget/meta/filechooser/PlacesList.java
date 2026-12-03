@@ -11,9 +11,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -21,6 +19,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -306,116 +305,110 @@ public class PlacesList extends ScrollableWidget {
 	}
 
 	@Override
-	public PlacesList expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public PlacesList expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public PlacesList expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public PlacesList fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public PlacesList fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public PlacesList fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public PlacesList expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public PlacesList expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public PlacesList expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public PlacesList gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public PlacesList visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public PlacesList minSize(final Dimension2f size) {
-		super.minSize(size);
+	public PlacesList grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public PlacesList minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public PlacesList grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public PlacesList minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public PlacesList stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public PlacesList minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public PlacesList stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public PlacesList maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public PlacesList align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public PlacesList maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public PlacesList minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public PlacesList maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public PlacesList minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public PlacesList maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public PlacesList minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public PlacesList maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public PlacesList maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public PlacesList maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public PlacesList width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public PlacesList height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public PlacesList widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PlacesList heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PlacesList clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public PlacesList clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

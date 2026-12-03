@@ -6,8 +6,6 @@ import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -47,7 +45,7 @@ public class RadioGroup extends LinearLayout {
 	 * Constructor with default vertical layout.
 	 */
 	public RadioGroup() {
-		super(DisplayMode.VERTICAL);
+		this(DisplayMode.VERTICAL);
 	}
 
 	/**
@@ -56,6 +54,8 @@ public class RadioGroup extends LinearLayout {
 	 */
 	public RadioGroup(final DisplayMode mode) {
 		super(mode);
+		// a control: its natural size
+		this.propertyStretch = false;
 	}
 
 	/**
@@ -277,12 +277,6 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	@Override
-	public RadioGroup border(final Dimension2f border) {
-		super.border(border);
-		return this;
-	}
-
-	@Override
 	public RadioGroup add(final Widget widget) {
 		super.add(widget);
 		return this;
@@ -291,13 +285,6 @@ public class RadioGroup extends LinearLayout {
 	@Override
 	public RadioGroup add(final Widget... widgets) {
 		super.add(widgets);
-		return this;
-	}
-
-	// from MultiContainer
-	@Override
-	public RadioGroup lockExpand(final boolean x, final boolean y) {
-		super.lockExpand(x, y);
 		return this;
 	}
 
@@ -315,116 +302,110 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	@Override
-	public RadioGroup expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public RadioGroup expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public RadioGroup expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public RadioGroup fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public RadioGroup fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public RadioGroup fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public RadioGroup expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public RadioGroup expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public RadioGroup expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public RadioGroup gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public RadioGroup visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public RadioGroup minSize(final Dimension2f size) {
-		super.minSize(size);
+	public RadioGroup grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public RadioGroup minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public RadioGroup grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public RadioGroup minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public RadioGroup stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public RadioGroup minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public RadioGroup stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public RadioGroup align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public RadioGroup minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public RadioGroup minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public RadioGroup minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public RadioGroup maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public RadioGroup maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public RadioGroup maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public RadioGroup width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public RadioGroup height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public RadioGroup widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public RadioGroup heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public RadioGroup clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public RadioGroup clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

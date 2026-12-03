@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -8,8 +7,6 @@ public class TestWidgetTextField implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var testWidget = new TextField();
-		testWidget.setExpand(Vector2b.FALSE);
-		testWidget.setFill(Vector2b.FALSE);
 
 		return testWidget;
 	}

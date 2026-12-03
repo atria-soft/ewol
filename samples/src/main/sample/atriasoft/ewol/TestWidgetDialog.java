@@ -38,22 +38,22 @@ public class TestWidgetDialog implements TestWidgetInterface {
 		LOGGER.info("Opening Dialog popup...");
 
 		self.nameEntry = TextField.create().text("").placeholder("Enter your name...");
-		self.nameEntry.expand(true, false).fill(true, false);
+		self.nameEntry.stretch();
 
 		final Label volumeLabel = Label.create("50");
 		self.volumeSlider = Slider.create().range(0, 100).value(50).step(1);
-		self.volumeSlider.expand(true, false).fill(true, false);
+		self.volumeSlider.grow();
 		self.volumeSlider.signalValue.connectAuto(self, TestWidgetDialog::onVolumeChanged);
 
 		self.enableCheck = CheckBox.create("Enable feature").checked(false);
-		self.enableCheck.expand(true, false).fill(true, false);
+		self.enableCheck.stretch();
 
 		// Build content
-		final Column content = Column.create().expand(true, true).fill(true, true);
-		content.subWidgetAdd(Label.create("Name:").expand(true, false).fill(true, false));
+		final Column content = Column.create();
+		content.subWidgetAdd(Label.create("Name:").stretch());
 		content.subWidgetAdd(self.nameEntry);
-		content.subWidgetAdd(Label.create("Volume:").expand(true, false).fill(true, false));
-		final Row sliderRow = Row.create().expand(true, false).fill(true, false);
+		content.subWidgetAdd(Label.create("Volume:").stretch());
+		final Row sliderRow = Row.create();
 		sliderRow.subWidgetAdd(self.volumeSlider);
 		sliderRow.subWidgetAdd(volumeLabel);
 		content.subWidgetAdd(sliderRow);
@@ -104,7 +104,6 @@ public class TestWidgetDialog implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		this.openButton = Button.createLabelButton("Open Dialog");
-		this.openButton.expand(false, false).fill(false, false);
 		this.openButton.signalClick.connectAuto(this, TestWidgetDialog::onOpenButtonClick);
 		return this.openButton;
 	}

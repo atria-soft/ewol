@@ -1,12 +1,10 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.HighSpeedMode;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
@@ -34,6 +32,15 @@ public class ScrollableWidget extends Widget {
 
 	protected CompositingDrawing compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
+
+	/**
+	 * Constructor: a list, a tree or any scrolled view grows and stretches by default (it takes the room its parent
+	 * has, never 0x0).
+	 */
+	public ScrollableWidget() {
+		this.propertyGrow = 1.0f;
+		this.propertyStretch = true;
+	}
 	/** The room between the thumb and the edges of its track. */
 	private static final float THUMB_INSET = 1.0f;
 
@@ -627,116 +634,110 @@ public class ScrollableWidget extends Widget {
 	}
 
 	@Override
-	public ScrollableWidget expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ScrollableWidget gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ScrollableWidget visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ScrollableWidget grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ScrollableWidget grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ScrollableWidget stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ScrollableWidget stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ScrollableWidget align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ScrollableWidget minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ScrollableWidget minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ScrollableWidget maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ScrollableWidget minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

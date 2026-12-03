@@ -7,8 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
@@ -113,7 +112,7 @@ class ThemeWidgetsTest {
 
 	private static Icon icon24() {
 		final Icon icon = new Icon();
-		icon.setIconSize(new Dimension2f(new Vector2f(24, 24)));
+		icon.setIconSize(24);
 		return icon;
 	}
 
@@ -204,8 +203,8 @@ class ThemeWidgetsTest {
 
 	@Test
 	void aButtonHoldingOnlyAnIconIsCompact() {
-		final DimensionInsets buttonPadding = ThemeManager.style("Button").insets("padding", StyleState.NORMAL, null);
-		final DimensionInsets iconPadding = ThemeManager.style(Button.ICON_STYLE).insets("padding", StyleState.NORMAL,
+		final Insets buttonPadding = ThemeManager.style("Button").insets("padding", StyleState.NORMAL, null);
+		final Insets iconPadding = ThemeManager.style(Button.ICON_STYLE).insets("padding", StyleState.NORMAL,
 				null);
 		assertNotEquals(buttonPadding, iconPadding);
 		final Button button = Button.create();
@@ -218,8 +217,8 @@ class ThemeWidgetsTest {
 		button.calculateMinMaxSize();
 		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
 		// The padding the application sets wins.
-		button.setPadding(new DimensionInsets(5));
-		assertEquals(new DimensionInsets(5), button.getPadding());
+		button.setPadding(new Insets(5));
+		assertEquals(new Insets(5), button.getPadding());
 		button.setPadding(null);
 		// With a variant: the variant's look, still compact (a flat toolbar button).
 		button.setVariant(ButtonVariant.FLAT);
@@ -245,7 +244,7 @@ class ThemeWidgetsTest {
 		// The application class "Select" takes the style of Box, not the one of ewol's Select.
 		final Select mine = new Select();
 		assertEquals(Color.NONE, mine.getBackground());
-		assertEquals(DimensionInsets.ZERO, mine.getPadding());
+		assertEquals(Insets.ZERO, mine.getPadding());
 		// An application chooses a style by its name.
 		mine.setStyleName("Select");
 		assertEquals(ThemeManager.style("Select").color("background", StyleState.NORMAL), mine.getBackground());

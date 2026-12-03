@@ -12,11 +12,9 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
@@ -60,6 +58,9 @@ public class SplitPane extends Widget {
 
 	public SplitPane() {
 		setMouseLimit(1);
+		// it shares out the room it has: like a list or a scroll view, it grows and stretches by default
+		this.propertyGrow = 1.0f;
+		this.propertyStretch = true;
 	}
 
 	public SplitPane(final Orientation orientation) {
@@ -95,7 +96,6 @@ public class SplitPane extends Widget {
 			);
 		}
 
-		checkMinSize();
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
 
@@ -709,116 +709,110 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public SplitPane expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public SplitPane expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public SplitPane expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public SplitPane fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public SplitPane fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public SplitPane fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public SplitPane expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public SplitPane expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public SplitPane expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public SplitPane gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public SplitPane visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public SplitPane minSize(final Dimension2f size) {
-		super.minSize(size);
+	public SplitPane grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public SplitPane minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public SplitPane grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public SplitPane minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public SplitPane stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public SplitPane minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public SplitPane stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public SplitPane maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public SplitPane align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public SplitPane maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public SplitPane minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public SplitPane maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public SplitPane minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public SplitPane maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public SplitPane minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public SplitPane maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public SplitPane maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public SplitPane maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public SplitPane width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public SplitPane height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public SplitPane widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SplitPane heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SplitPane clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public SplitPane clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

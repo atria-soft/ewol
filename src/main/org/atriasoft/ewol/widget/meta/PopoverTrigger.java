@@ -6,14 +6,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
@@ -462,116 +461,110 @@ public class PopoverTrigger extends SingleContainer {
 	}
 
 	@Override
-	public PopoverTrigger expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public PopoverTrigger gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public PopoverTrigger visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger minSize(final Dimension2f size) {
-		super.minSize(size);
+	public PopoverTrigger grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public PopoverTrigger grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public PopoverTrigger stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public PopoverTrigger stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public PopoverTrigger align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public PopoverTrigger minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public PopoverTrigger minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public PopoverTrigger maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public PopoverTrigger minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -11,17 +11,14 @@ import java.util.List;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -251,68 +248,60 @@ public class ColorPickerDialog extends Dialog {
 	 * @return the button, at its own size
 	 */
 	private static Button fixed(final Button button) {
-		button.setExpand(Vector2b.FALSE);
-		button.setFill(Vector2b.FALSE);
-		button.setMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		button.minSize(88, 10);
 		return button;
 	}
 
 	private static Label caption(final String text) {
 		final Label label = Label.muted(text);
-		label.minSizePixelX(40);
+		label.minWidth(40);
 		return label;
 	}
 
 	private LinearLayout buildContent() {
-		this.plane.expand(true, true).fill(true, true);
-		this.hueStrip.expand(true, false).fill(true, false);
-		this.alphaStrip.expand(true, false).fill(true, false);
+		// the plane takes the height the dialog has, the strips its width
+		this.plane.grow().stretch();
+		this.hueStrip.stretch();
+		this.alphaStrip.stretch();
 
 		// the old and the new color, and the hex code
-		this.preview.expand(true, false).fill(true, true);
-		this.preview.minSizePixel(80, 36);
+		this.preview.stretch();
+		this.preview.minSize(80, 36);
 		this.preview.setTooltip(TIP_OLD);
-		final Row oldNew = Row.of(caption(ETranslate.tr("ewol.colorpicker.old")).expand(true, false).fill(true, false),
-				caption(ETranslate.tr("ewol.colorpicker.new")).expand(true, false).fill(true, false)).gap(0);
-		oldNew.expand(true, false).fill(true, false);
+		final Row oldNew = Row.of(caption(ETranslate.tr("ewol.colorpicker.old")).grow(),
+				caption(ETranslate.tr("ewol.colorpicker.new")).grow()).gap(0);
 		final Column previewBox = Column.of(this.preview, oldNew).gap(2);
-		previewBox.expand(true, false).fill(true, false);
-		this.hexField.expand(true, false).fill(true, false);
-		final Column hexBox = Column.of(this.hexField, caption(ETranslate.tr("ewol.colorpicker.hex")).expand(true, false).fill(true, false)).gap(2);
-		hexBox.expand(false, false).fill(true, false);
-		hexBox.minSizePixel(128, 0);
+		previewBox.grow();
+		this.hexField.stretch();
+		final Column hexBox = Column.of(this.hexField, caption(ETranslate.tr("ewol.colorpicker.hex"))).gap(2);
+		hexBox.minSize(128, 0);
 		final Row previewRow = Row.of(previewBox, hexBox).gap(12);
-		previewRow.expand(true, false).fill(true, false);
 
 		// R G B A
 		final String[] names = { ETranslate.tr("ewol.colorpicker.red"), ETranslate.tr("ewol.colorpicker.green"),
 				ETranslate.tr("ewol.colorpicker.blue"), ETranslate.tr("ewol.colorpicker.alpha") };
 		final Row channelRow = Row.create().gap(8);
-		channelRow.expand(true, false).fill(true, false);
 		for (int iii = 0; iii < 4; iii++) {
 			final Channel channel = this.channels.get(iii);
-			channel.field.expand(true, false).fill(true, false);
-			final Column column = Column.of(channel.field, caption(names[iii]).expand(true, false).fill(true, false))
-					.gap(2);
-			column.expand(true, false).fill(true, false);
+			channel.field.stretch();
+			final Column column = Column.of(channel.field, caption(names[iii])).gap(2);
+			// the four channels share the width
+			column.grow();
 			channelRow.add(column);
 		}
 
 		// the swatches
-		this.themeSwatches.expand(true, false).fill(true, false);
-		this.recentSwatches.expand(true, false).fill(true, false);
+		this.themeSwatches.grow();
+		this.recentSwatches.grow();
 		// both labels get the room of the longer one, so that the two rows of swatches line up in any language
 		final String themeText = ETranslate.tr("ewol.colorpicker.theme");
 		final String recentText = ETranslate.tr("ewol.colorpicker.recent");
 		final float labelWidth = Math.max(52.0f, Math.max(labelWidth(themeText), labelWidth(recentText)));
 		final Row themeRow = Row.of(sideLabel(themeText, labelWidth), this.themeSwatches).gap(8);
-		themeRow.expand(true, false).fill(true, false);
 		final Row recentRow = Row.of(sideLabel(recentText, labelWidth), this.recentSwatches).gap(8);
-		recentRow.expand(true, false).fill(true, false);
 
 		final Column content = Column.of(this.plane, this.hueStrip, this.alphaStrip, previewRow, channelRow, themeRow,
 				recentRow).gap(8);
-		content.expand(true, true).fill(true, true);
 		return content;
 	}
 
@@ -329,8 +318,7 @@ public class ColorPickerDialog extends Dialog {
 
 	private static Label sideLabel(final String text, final float width) {
 		final Label label = Label.muted(text);
-		label.minSizePixelX(width);
-		label.expand(false, false).fill(false, false);
+		label.minWidth(width);
 		return label;
 	}
 
@@ -741,14 +729,8 @@ public class ColorPickerDialog extends Dialog {
 
 	// from Box
 	@Override
-	public ColorPickerDialog borderWidth(final DimensionInsets borderWidth) {
-		super.borderWidth(borderWidth);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog cornerRadius(final DimensionBorderRadius borderRadius) {
-		super.cornerRadius(borderRadius);
+	public ColorPickerDialog borderWidth(final float width) {
+		super.borderWidth(width);
 		return this;
 	}
 
@@ -765,25 +747,13 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	@Override
-	public ColorPickerDialog margin(final DimensionInsets margin) {
-		super.margin(margin);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog padding(final DimensionInsets padding) {
-		super.padding(padding);
-		return this;
-	}
-
-	@Override
 	public ColorPickerDialog border(final float width, final Color color) {
 		super.border(width, color);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog cornerRadius(final float radius) {
+	public ColorPickerDialog cornerRadius(final float... radius) {
 		super.cornerRadius(radius);
 		return this;
 	}
@@ -845,116 +815,110 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	@Override
-	public ColorPickerDialog expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorPickerDialog gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ColorPickerDialog visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ColorPickerDialog grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ColorPickerDialog grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ColorPickerDialog stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ColorPickerDialog stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ColorPickerDialog align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ColorPickerDialog minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ColorPickerDialog minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ColorPickerDialog minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

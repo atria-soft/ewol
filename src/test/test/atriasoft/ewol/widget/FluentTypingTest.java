@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -30,6 +29,7 @@ import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Alignment;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -110,15 +110,15 @@ class FluentTypingTest {
 	@Test
 	void chainsKeepTheirType() {
 		// each line used to stop compiling at the second call: the listener methods were not found
-		final Button button = Button.create("OK").expand(true, false).onClick(() -> { });
-		final TextField field = TextField.create().text("x").fill(true, false).onModify(value -> { });
+		final Button button = Button.create("OK").grow().onClick(() -> { });
+		final TextField field = TextField.create().text("x").stretch().onModify(value -> { });
 		final Button icon = Button.icon("save", () -> { }).tooltip("Save").onClick(() -> { });
 		final Button padded = Button.create("Save").padding(4).onClick(() -> { });
-		final Row row = Row.create().gap(8).expand(true, false).add(Label.create("a"));
+		final Row row = Row.create().gap(8).grow().add(Label.create("a"));
 		final Dialog dialog = Dialog.create().closeOnOutsideClick(true).title("Title").content(Label.create("b"));
 		final CheckBox box = CheckBox.create("a").visible(true).checked(true).onValueChange(value -> { });
-		final NumberField number = NumberField.create().minSizePixelX(20).decimals(2).value(10);
-		final Label label = Label.create("x").gravity(Gravity.LEFT).fontSize(12).disabled(false);
+		final NumberField number = NumberField.create().minWidth(20).decimals(2).value(10);
+		final Label label = Label.create("x").align(Alignment.LEFT).fontSize(12).disabled(false);
 		assertTrue(button != null && field != null && icon != null && padded != null && row != null
 				&& dialog != null && box != null && number != null && label != null);
 	}
@@ -126,13 +126,13 @@ class FluentTypingTest {
 	@Test
 	void fluentMethodsReturnTheWidgetItself() {
 		final Button button = Button.create("OK");
-		assertSame(button, button.expand(true, true));
+		assertSame(button, button.grow(2));
 		assertSame(button, button.padding(2));
 		assertSame(button, button.background(Color.RED));
 		assertSame(button, button.visible(true));
 		final Box box = Box.panel(Label.create("x"));
 		assertSame(box, box.margin(1));
 		final Widget widget = button;
-		assertEquals(Button.class, widget.expand(false, false).getClass());
+		assertEquals(Button.class, widget.getClass());
 	}
 }

@@ -15,11 +15,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.object.EwolObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,9 +28,6 @@ import org.slf4j.LoggerFactory;
 public class MultiContainer extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MultiContainer.class);
 
-	/** Lock the expand of sub widgets */
-	protected Vector2b propertyLockExpand = Vector2b.FALSE;
-	protected Vector2b childrenGrow = Vector2b.FALSE;
 	protected List<Widget> subWidget = new ArrayList<>();
 
 	/**
@@ -41,45 +35,21 @@ public class MultiContainer extends Widget {
 	 */
 	protected MultiContainer() {}
 
+	/**
+	 * The least size: the largest of the children (they share one slot, the whole container). A child that grows
+	 * does not make the container grow: nothing propagates up.
+	 */
 	@Override
 	public void calculateMinMaxSize() {
-		this.childrenGrow = Vector2b.FALSE;
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
-		//LOGGER.error("[" + getId() + "] {" + getObjectType() + "} set min size : " +  this.minSize);
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
 				it.calculateMinMaxSize();
-				final Vector2b childrenGrowProp = it.canExpand();
-				if (childrenGrowProp.x()) {
-					this.childrenGrow = this.childrenGrow.withX(true);
-				}
-				if (childrenGrowProp.y()) {
-					this.childrenGrow = this.childrenGrow.withY(true);
-				}
-				final Vector2f tmpSize = it.getCalculateMinSize();
-				this.minSize = Vector2f.max(tmpSize, this.minSize);
+				this.minSize = Vector2f.max(it.getCalculateMinSize(), this.minSize);
 			}
 		}
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
-	}
-
-	// herited function
-	@Override
-	public Vector2b canExpand() {
-		Vector2b res = this.propertyExpand;
-		if (!this.propertyLockExpand.x()) {
-			if (this.childrenGrow.x()) {
-				res = res.withX(true);
-			}
-		}
-		if (!this.propertyLockExpand.y()) {
-			if (this.childrenGrow.y()) {
-				res = res.withY(true);
-			}
-		}
-		//LOGGER.debug("Expand check : user=" + this.userExpand + " lock=" + propertyLockExpand + " sub=" + this.childrenGrow + " res=" + res);
-		return res;
 	}
 
 	@Override
@@ -91,12 +61,6 @@ public class MultiContainer extends Widget {
 				it.drawWidgetTree(level);
 			}
 		}
-	}
-
-	@JsonProperty("lock")
-	@JacksonXmlProperty(isAttribute = true, localName = "lock")
-	public Vector2b getLockExpand() {
-		return this.propertyLockExpand;
 	}
 
 	@Override
@@ -169,9 +133,9 @@ public class MultiContainer extends Widget {
 			if (it == null) {
 				continue;
 			}
-			it.setOrigin(this.origin.add(this.offset));
-			it.setSize(this.size);
-			it.onChangeSize();
+			// every child in the same slot, the whole container (a layer)
+			final boolean fill = it.fillsSlot();
+			it.layoutInSlot(this.origin.add(this.offset), this.size, fill, fill, getChildAlign());
 		}
 	}
 
@@ -214,15 +178,6 @@ public class MultiContainer extends Widget {
 			// recalculate the new sise and position of sub widget ...
 			onChangeSize();
 		}
-	}
-
-	public void setLockExpand(final Vector2b propertyLockExpand) {
-		if (propertyLockExpand.equals(this.propertyLockExpand)) {
-			return;
-		}
-		this.propertyLockExpand = propertyLockExpand;
-		markToRedraw();
-		requestUpdateSize();
 	}
 
 	public void setSubWidgets(final List<Widget> listData) {
@@ -414,21 +369,6 @@ public class MultiContainer extends Widget {
 		}
 	}
 
-	// ========================================================================
-	// Fluent API methods
-	// ========================================================================
-
-	/**
-	 * Fluent method to lock expand property.
-	 * @param x lock horizontal expand
-	 * @param y lock vertical expand
-	 * @return this container for chaining
-	 */
-	public MultiContainer lockExpand(final boolean x, final boolean y) {
-		setLockExpand(new Vector2b(x, y));
-		return this;
-	}
-
 	@Override
 	public void markToRedrawTree() {
 		super.markToRedrawTree();
@@ -454,116 +394,110 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public MultiContainer expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public MultiContainer expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public MultiContainer expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public MultiContainer fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public MultiContainer fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public MultiContainer fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public MultiContainer expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public MultiContainer expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public MultiContainer expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public MultiContainer gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public MultiContainer visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public MultiContainer minSize(final Dimension2f size) {
-		super.minSize(size);
+	public MultiContainer grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public MultiContainer minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public MultiContainer grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public MultiContainer minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public MultiContainer stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public MultiContainer minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public MultiContainer stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public MultiContainer maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public MultiContainer align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public MultiContainer maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public MultiContainer minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public MultiContainer maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public MultiContainer minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public MultiContainer maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public MultiContainer minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public MultiContainer maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public MultiContainer maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public MultiContainer maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public MultiContainer width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public MultiContainer height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public MultiContainer widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MultiContainer heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public MultiContainer clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public MultiContainer clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

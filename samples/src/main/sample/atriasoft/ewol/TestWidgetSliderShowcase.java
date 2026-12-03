@@ -1,7 +1,6 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Slider;
@@ -19,8 +18,7 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.value(50)
 				.step(1)
 				.onValueChange(v -> valueLabel.setText("Value: " + String.format("%.1f", v)));
-		defaultSlider.setExpand(new Vector2b(true, false));
-		defaultSlider.setFill(new Vector2b(true, false));
+		defaultSlider.setStretch(true);
 
 		// Green themed slider
 		final var greenSlider = Slider.create()
@@ -28,8 +26,7 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.value(30)
 				.fillColor(new Color(0x4C, 0xAF, 0x50, 0xFF))
 				.cursorColor(new Color(0x38, 0x8E, 0x3C, 0xFF));
-		greenSlider.setExpand(new Vector2b(true, false));
-		greenSlider.setFill(new Vector2b(true, false));
+		greenSlider.setStretch(true);
 
 		// Orange themed slider
 		final var orangeSlider = Slider.create()
@@ -37,8 +34,7 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.value(70)
 				.fillColor(new Color(0xFF, 0x98, 0x00, 0xFF))
 				.cursorColor(new Color(0xF5, 0x7C, 0x00, 0xFF));
-		orangeSlider.setExpand(new Vector2b(true, false));
-		orangeSlider.setFill(new Vector2b(true, false));
+		orangeSlider.setStretch(true);
 
 		// Music player style slider with chapter markers (simulating MP3 chapters)
 		final var musicSlider = Slider.create()
@@ -50,12 +46,10 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.markerColor(Color.WHITE)
 				.markerRadius(4.0f)
 				.markers(0, 20, 160, 180, 240); // Chapter markers at 0s, 45s, 2min, 3min, 4min
-		musicSlider.setExpand(new Vector2b(true, false));
-		musicSlider.setFill(new Vector2b(true, false));
+		musicSlider.setStretch(true);
 
 		final var container = Column.create();
-		container.setExpand(Vector2b.TRUE);
-		container.setFill(Vector2b.TRUE);
+		container.setGrow(1);
 		container.add(valueLabel, defaultSlider, greenSlider, orangeSlider, musicSlider);
 
 		return container;

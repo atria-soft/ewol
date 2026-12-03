@@ -11,13 +11,9 @@ import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
@@ -59,7 +55,6 @@ public class NumberField extends LinearLayout {
 	/** The size of the minus and plus glyphs of the step buttons, in pixels. */
 	private static final float STEP_ICON_SIZE = 14.0f;
 	/** The step buttons take the height of the row, not the width. */
-	private static final Vector2b STEP_EXPAND = new Vector2b(false, true);
 	/** The most decimals a scaled long can hold. */
 	private static final int MAX_MANTIS = 18;
 	/** The steps of Page Up and Page Down. */
@@ -80,6 +75,11 @@ public class NumberField extends LinearLayout {
 	/**
 	 * The entry of a number input: it shows the invalid state and tells its input when it loses the focus.
 	 */
+	/** The width of the text of a field without a range, in logical pixels. */
+	private static final float UNBOUNDED_TEXT_WIDTH = 80.0f;
+	/** The room left after the widest number, in logical pixels (the cursor). */
+	private static final float TEXT_ROOM = 6.0f;
+
 	private static final class NumberEntry extends TextField {
 		private final NumberField owner;
 		private boolean invalid = false;
@@ -101,6 +101,18 @@ public class NumberField extends LinearLayout {
 		protected void onLostFocus() {
 			super.onLostFocus();
 			this.owner.onEntryLostFocus();
+		}
+
+		/** A number field is as wide as the widest number of its range (a few digits), not twenty characters. */
+		@Override
+		protected float getNaturalTextWidth() {
+			final long min = this.owner.propertyMin;
+			final long max = this.owner.propertyMax;
+			if (min == Long.MIN_VALUE || max == Long.MAX_VALUE) {
+				return px(UNBOUNDED_TEXT_WIDTH);
+			}
+			final int mantis = this.owner.propertyMantis;
+			return Math.max(measureText(format(min, mantis)), measureText(format(max, mantis))) + px(TEXT_ROOM);
 		}
 
 		void setInvalid(final boolean invalid) {
@@ -238,8 +250,15 @@ public class NumberField extends LinearLayout {
 	 * Default constructor.
 	 */
 	public NumberField() {
-		setGravity(Gravity.CENTER);
+		// a control: its natural size (a layout stretches by default, not a field)
+		this.propertyStretch = false;
 		connectGui();
+	}
+
+	/** The entry and its buttons are centered on each other; the field itself sits where its parent puts it. */
+	@Override
+	protected Alignment getDefaultChildAlign() {
+		return Alignment.CENTER;
 	}
 
 	/**
@@ -778,6 +797,8 @@ public class NumberField extends LinearLayout {
 		}
 		this.propertyMantis = propertyMantis;
 		onChangePropertyMantis();
+		// the natural width follows the widest number of the range
+		requestUpdateSize();
 	}
 
 	public void setMax(final long propertyMax) {
@@ -786,6 +807,8 @@ public class NumberField extends LinearLayout {
 		}
 		this.propertyMax = propertyMax;
 		onChangePropertyMax();
+		// the natural width follows the widest number of the range
+		requestUpdateSize();
 	}
 
 	public void setMin(final long propertyMin) {
@@ -794,6 +817,8 @@ public class NumberField extends LinearLayout {
 		}
 		this.propertyMin = propertyMin;
 		onChangePropertyMin();
+		// the natural width follows the widest number of the range
+		requestUpdateSize();
 	}
 
 	public void setValue(final long propertyValue) {
@@ -816,11 +841,10 @@ public class NumberField extends LinearLayout {
 	 */
 	private static Icon stepIcon(final String name) {
 		final Icon icon = Icon.create(name);
-		icon.setIconSize(new Dimension2f(new Vector2f(STEP_ICON_SIZE, STEP_ICON_SIZE), Distance.PIXEL));
+		icon.setIconSize(STEP_ICON_SIZE);
 		// it takes the whole button (centered in it): the frame of the button then fills the height of the
 		// entry next to it, not the height of the glyph
-		icon.setExpand(Vector2b.TRUE);
-		icon.setFill(Vector2b.TRUE);
+		icon.setStretch(true);
 		return icon;
 	}
 
@@ -831,17 +855,16 @@ public class NumberField extends LinearLayout {
 		if (this.widgetEntry == null) {
 			this.numberEntry = new NumberEntry(this);
 			this.widgetEntry = this.numberEntry;
-			this.widgetEntry.setExpand(Vector2b.TRUE_FALSE);
-			this.widgetEntry.setFill(Vector2b.TRUE);
+			// the entry takes the width the field is given; the buttons are as high as it
+			this.widgetEntry.setGrow(1.0f);
+			this.widgetEntry.setStretch(true);
 			this.widgetEntry.setStyleName("NumberField.entry");
 		}
 		if (this.widgetButtonDown == null) {
 			this.widgetButtonDown = new Button();
 			this.widgetButtonDown.setStyleName("NumberField.down");
-			this.widgetButtonDown.setExpand(Vector2b.FALSE);
-			this.widgetButtonDown.setFill(Vector2b.TRUE);
-			// as high as the entry (without making the whole input expand)
-			this.widgetButtonDown.setExpandIfFree(STEP_EXPAND);
+			// as high as the entry
+			this.widgetButtonDown.setStretch(true);
 			this.widgetButtonDown.setSubWidget(stepIcon("minus"));
 			// the arrows of the entry step it: Tab goes from one input to the next, not to its buttons
 			this.widgetButtonDown.setTabStop(false);
@@ -849,9 +872,7 @@ public class NumberField extends LinearLayout {
 		if (this.widgetButtonUp == null) {
 			this.widgetButtonUp = new Button();
 			this.widgetButtonUp.setStyleName("NumberField.up");
-			this.widgetButtonUp.setExpand(Vector2b.FALSE);
-			this.widgetButtonUp.setFill(Vector2b.TRUE);
-			this.widgetButtonUp.setExpandIfFree(STEP_EXPAND);
+			this.widgetButtonUp.setStretch(true);
 			this.widgetButtonUp.setSubWidget(stepIcon("plus"));
 			this.widgetButtonUp.setTabStop(false);
 		}
@@ -929,7 +950,7 @@ public class NumberField extends LinearLayout {
 			if (!(part instanceof final Box box)) {
 				continue;
 			}
-			final Insets margin = box.getMargin().getPixel();
+			final Insets margin = box.getMarginPx();
 			final Vector2f partStart = box.getOrigin().less(this.origin).add(margin.left(), margin.bottom());
 			final Vector2f partStop = box.getOrigin().less(this.origin).add(box.getSize()).less(margin.right(),
 					margin.top());
@@ -963,15 +984,15 @@ public class NumberField extends LinearLayout {
 	private void drawFocusRing() {
 		final Style style = getStyle();
 		final int state = StyleState.FOCUSED | (isInvalid() ? StyleState.INVALID : 0);
-		final float width = style.number("outline-width", state, 0.0f);
+		final float width = px(style.number("outline-width", state, 0.0f));
 		final Color color = style.color("outline-color", state);
 		final Vector2f[] bounds = getFrameBounds();
 		if (width <= 0.0f || color == null || color.a() <= 0.0f || bounds == null) {
 			return;
 		}
-		final float offset = style.number("outline-offset", state, 0.0f);
-		final DimensionBorderRadius radius = style.radius("border-radius", state, null);
-		final BorderRadius frameRadius = radius == null ? new BorderRadius(0.0f) : radius.getPixel();
+		final float offset = px(style.number("outline-offset", state, 0.0f));
+		final BorderRadius radius = style.radius("border-radius", state, null);
+		final BorderRadius frameRadius = radius == null ? new BorderRadius(0.0f) : px(radius);
 		this.focusRing.setPaintFillColor(Color.NONE);
 		this.focusRing.setPaintStrokeColor(color);
 		this.focusRing.addRectangle(bounds[0].less(offset, offset), bounds[1].add(offset, offset), new Insets(width),
@@ -1092,12 +1113,6 @@ public class NumberField extends LinearLayout {
 	}
 
 	@Override
-	public NumberField border(final Dimension2f border) {
-		super.border(border);
-		return this;
-	}
-
-	@Override
 	public NumberField add(final Widget widget) {
 		super.add(widget);
 		return this;
@@ -1106,13 +1121,6 @@ public class NumberField extends LinearLayout {
 	@Override
 	public NumberField add(final Widget... widgets) {
 		super.add(widgets);
-		return this;
-	}
-
-	// from MultiContainer
-	@Override
-	public NumberField lockExpand(final boolean x, final boolean y) {
-		super.lockExpand(x, y);
 		return this;
 	}
 
@@ -1130,116 +1138,110 @@ public class NumberField extends LinearLayout {
 	}
 
 	@Override
-	public NumberField expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public NumberField expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public NumberField expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public NumberField fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public NumberField fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public NumberField fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public NumberField expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public NumberField expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public NumberField expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public NumberField gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public NumberField visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public NumberField minSize(final Dimension2f size) {
-		super.minSize(size);
+	public NumberField grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public NumberField minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public NumberField grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public NumberField minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public NumberField stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public NumberField minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public NumberField stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public NumberField maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public NumberField align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public NumberField maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public NumberField minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public NumberField maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public NumberField minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public NumberField maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public NumberField minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public NumberField maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public NumberField maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public NumberField maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public NumberField width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public NumberField height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public NumberField widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public NumberField heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public NumberField clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public NumberField clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

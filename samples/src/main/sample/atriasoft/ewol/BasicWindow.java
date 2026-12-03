@@ -5,15 +5,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Label;
@@ -91,8 +88,6 @@ public class BasicWindow extends Window {
 
 		// Build UI
 		final LinearLayout sizerMain = new LinearLayout(DisplayMode.VERTICAL);
-		sizerMain.setExpand(Vector2b.TRUE);
-		sizerMain.setFill(Vector2b.TRUE);
 		setSubWidget(sizerMain);
 
 		// MenuBar
@@ -100,9 +95,8 @@ public class BasicWindow extends Window {
 
 		// Main content container
 		this.container = new SingleContainer();
-		this.container.setExpand(Vector2b.TRUE);
-		this.container.setFill(Vector2b.TRUE);
-		this.container.setExpandIfFree(Vector2b.TRUE);
+		this.container.setGrow(1);
+		this.container.setStretch(true);
 		sizerMain.subWidgetAdd(this.container);
 
 		// Show landing page
@@ -151,21 +145,16 @@ public class BasicWindow extends Window {
 		this.connections.clear();
 
 		final LinearLayout landingContent = new LinearLayout(DisplayMode.VERTICAL);
-		landingContent.setExpand(Vector2b.TRUE);
-		landingContent.setFill(Vector2b.TRUE);
 
 		// Title
 		final Label titleLabel = new Label("<b>ewol Widget Gallery</b>");
 		titleLabel.setFontSize(20);
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.FALSE);
-		titleLabel.setGravity(Gravity.CENTER);
+		titleLabel.setAlign(Alignment.CENTER);
 		landingContent.subWidgetAdd(titleLabel);
 
 		// Spacer after title
 		final Spacer titleSpacer = new Spacer();
-		titleSpacer.setMinSize(new Dimension2f(new Vector2f(0, 16), Distance.PIXEL));
-		titleSpacer.setExpand(Vector2b.TRUE_FALSE);
+		titleSpacer.minSize(0, 16);
 		landingContent.subWidgetAdd(titleSpacer);
 
 		// For each category, add a section
@@ -179,23 +168,19 @@ public class BasicWindow extends Window {
 			// Category title
 			final Label categoryLabel = new Label("<b>" + category + "</b>");
 			categoryLabel.setFontSize(16);
-			categoryLabel.setExpand(Vector2b.TRUE_FALSE);
-			categoryLabel.setFill(Vector2b.FALSE);
-			categoryLabel.setGravity(Gravity.LEFT);
+			categoryLabel.setAlign(Alignment.LEFT);
 			landingContent.subWidgetAdd(categoryLabel);
 
 			// Separator line
 			final Spacer separator = new Spacer();
-			separator.setMinSize(new Dimension2f(new Vector2f(0, 1), Distance.PIXEL));
-			separator.setExpand(Vector2b.TRUE_FALSE);
-			separator.setFill(Vector2b.TRUE);
+			separator.minSize(0, 1);
+			separator.setStretch(true);
 			separator.setBackground(new Color(0xC0, 0xC0, 0xC0, 0xFF));
 			landingContent.subWidgetAdd(separator);
 
 			// Spacer after separator
 			final Spacer sepSpacer = new Spacer();
-			sepSpacer.setMinSize(new Dimension2f(new Vector2f(0, 4), Distance.PIXEL));
-			sepSpacer.setExpand(Vector2b.TRUE_FALSE);
+			sepSpacer.minSize(0, 4);
 			landingContent.subWidgetAdd(sepSpacer);
 
 			// One row per test widget: button + description
@@ -203,31 +188,26 @@ public class BasicWindow extends Window {
 				final TestWidgetInterface capturedTest = test;
 
 				final LinearLayout row = new LinearLayout(DisplayMode.HORIZONTAL);
-				row.setExpand(Vector2b.TRUE_FALSE);
-				row.setFill(Vector2b.TRUE);
-				row.setGravity(Gravity.LEFT);
+				row.setAlign(Alignment.LEFT);
 				landingContent.subWidgetAdd(row);
 
 				final Button btn = Button.createLabelButton(test.getTitle());
-				btn.setExpand(Vector2b.FALSE);
-				btn.setMinSize(new Dimension2f(new Vector2f(150, 0), Distance.PIXEL));
+				btn.minSize(150, 0);
 				this.connections.add(btn.signalClick.connect(() -> showTest(capturedTest)));
 				row.subWidgetAdd(btn);
 
 				final String description = test.getDescription();
 				if (!description.isEmpty()) {
 					final Label descLabel = new Label("<font color=\"#808080\">" + description + "</font>");
-					descLabel.setExpand(Vector2b.TRUE_FALSE);
-					descLabel.setFill(Vector2b.FALSE);
-					descLabel.setGravity(Gravity.LEFT);
+					descLabel.setGrow(1);
+					descLabel.setAlign(Alignment.LEFT);
 					row.subWidgetAdd(descLabel);
 				}
 			}
 
 			// Spacer between categories
 			final Spacer catSpacer = new Spacer();
-			catSpacer.setMinSize(new Dimension2f(new Vector2f(0, 16), Distance.PIXEL));
-			catSpacer.setExpand(Vector2b.TRUE_FALSE);
+			catSpacer.minSize(0, 16);
 			landingContent.subWidgetAdd(catSpacer);
 		}
 
@@ -236,8 +216,6 @@ public class BasicWindow extends Window {
 				.content(landingContent)
 				.showVertical(true)
 				.showHorizontal(false);
-		scrollView.setExpand(Vector2b.TRUE);
-		scrollView.setFill(Vector2b.TRUE);
 
 		this.container.setSubWidget(scrollView);
 	}
@@ -256,14 +234,10 @@ public class BasicWindow extends Window {
 		final SplitPane splitPane = SplitPane.vertical()
 				.splitPosition(0.25f)
 				.minSizes(100.0f, 50.0f);
-		splitPane.setExpand(Vector2b.TRUE);
-		splitPane.setFill(Vector2b.TRUE);
 
 		// Test widget area
 		final SingleContainer testContainer = new SingleContainer();
-		testContainer.setExpand(Vector2b.TRUE);
-		testContainer.setFill(Vector2b.TRUE);
-		testContainer.setExpandIfFree(Vector2b.TRUE);
+		testContainer.setStretch(true);
 		splitPane.second(testContainer);
 
 		// Log panel
@@ -287,38 +261,28 @@ public class BasicWindow extends Window {
 	 */
 	private LinearLayout createLogPanel() {
 		final LinearLayout logPanel = new LinearLayout(DisplayMode.VERTICAL);
-		logPanel.setExpand(Vector2b.TRUE);
-		logPanel.setFill(Vector2b.TRUE);
 
 		// Header with title and clear button
 		final LinearLayout header = new LinearLayout(DisplayMode.HORIZONTAL);
-		header.setExpand(Vector2b.TRUE_FALSE);
-		header.setFill(Vector2b.TRUE);
 		logPanel.subWidgetAdd(header);
 
 		final Label titleLabel = new Label("<b>Signal Events Log:</b>");
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE);
-		titleLabel.setGravity(Gravity.LEFT);
+		titleLabel.setGrow(1);
+		titleLabel.setAlign(Alignment.LEFT);
 		header.subWidgetAdd(titleLabel);
 
 		final Button clearButton = Button.createLabelButton("Clear");
-		clearButton.setExpand(Vector2b.FALSE);
 		header.subWidgetAdd(clearButton);
 		this.connections.add(clearButton.signalClick.connect(this::clearLog));
 
 		// Log content area
 		this.logContent = new LinearLayout(DisplayMode.VERTICAL);
-		this.logContent.setExpand(Vector2b.TRUE_FALSE);
-		this.logContent.setFill(Vector2b.TRUE);
-		this.logContent.setGravity(Gravity.TOP_LEFT);
+		this.logContent.setAlign(Alignment.TOP_LEFT);
 
 		this.logScrollView = ScrollView.create()
 				.content(this.logContent)
 				.showVertical(true)
 				.showHorizontal(false);
-		this.logScrollView.setExpand(Vector2b.TRUE);
-		this.logScrollView.setFill(Vector2b.TRUE);
 		logPanel.subWidgetAdd(this.logScrollView);
 
 		return logPanel;
@@ -349,9 +313,8 @@ public class BasicWindow extends Window {
 		}
 
 		final Label logLabel = new Label(message);
-		logLabel.setExpand(Vector2b.TRUE_FALSE);
-		logLabel.setFill(Vector2b.TRUE);
-		logLabel.setGravity(Gravity.LEFT);
+		logLabel.setStretch(true);
+		logLabel.setAlign(Alignment.LEFT);
 		this.logContent.subWidgetAdd(logLabel);
 
 		final List<?> widgets = this.logContent.getSubWidgets();

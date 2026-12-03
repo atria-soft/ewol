@@ -1,10 +1,9 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -24,23 +23,18 @@ public class TestWidgetToast implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setExpand(Vector2b.TRUE);
-		mainSizer.setFill(Vector2b.TRUE);
+		mainSizer.setGrow(1);
 
 		// Title
 		final var titleLabel = new Label("<b>Toast Notification Demo</b>");
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE_FALSE);
+		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Row 1: Basic toast types
 		final var row1Label = new Label("Basic types:");
-		row1Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
 		final var row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setExpand(Vector2b.TRUE_FALSE);
-		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		row1.subWidgetAdd(Button.create("Info Toast").onClick(() -> {
@@ -69,12 +63,9 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 2: Stacking demo
 		final var row2Label = new Label("Stacking (multiple toasts):");
-		row2Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
 		final var row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setExpand(Vector2b.TRUE_FALSE);
-		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(Button.create("3 Toasts").onClick(() -> {
@@ -96,18 +87,15 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 3: Position demo
 		final var row3Label = new Label("Positions:");
-		row3Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
 		final var row3 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3.setExpand(Vector2b.TRUE_FALSE);
-		row3.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
 
 		row3.subWidgetAdd(Button.create("Bottom-Left").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.BOTTOM_LEFT);
+				windows.getNotification().getConfig().position(Alignment.BOTTOM_LEFT);
 				windows.getNotification().info("Bottom-Left", "Position changed to bottom-left.");
 			}
 		}));
@@ -115,7 +103,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3.subWidgetAdd(Button.create("Bottom-Center").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.BOTTOM);
+				windows.getNotification().getConfig().position(Alignment.BOTTOM);
 				windows.getNotification().info("Bottom-Center", "Position changed to bottom-center.");
 			}
 		}));
@@ -123,20 +111,18 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3.subWidgetAdd(Button.create("Bottom-Right").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.BOTTOM_RIGHT);
+				windows.getNotification().getConfig().position(Alignment.BOTTOM_RIGHT);
 				windows.getNotification().info("Bottom-Right", "Position changed to bottom-right.");
 			}
 		}));
 
 		final var row3b = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3b.setExpand(Vector2b.TRUE_FALSE);
-		row3b.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3b);
 
 		row3b.subWidgetAdd(Button.create("Top-Left").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.TOP_LEFT);
+				windows.getNotification().getConfig().position(Alignment.TOP_LEFT);
 				windows.getNotification().info("Top-Left", "Position changed to top-left.");
 			}
 		}));
@@ -144,7 +130,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3b.subWidgetAdd(Button.create("Top-Center").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.TOP);
+				windows.getNotification().getConfig().position(Alignment.TOP);
 				windows.getNotification().info("Top-Center", "Position changed to top-center.");
 			}
 		}));
@@ -152,19 +138,16 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3b.subWidgetAdd(Button.create("Top-Right").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Gravity.TOP_RIGHT);
+				windows.getNotification().getConfig().position(Alignment.TOP_RIGHT);
 				windows.getNotification().info("Top-Right", "Position changed to top-right.");
 			}
 		}));
 
 		// Row 4: Custom timeout demo
 		final var row4Label = new Label("Timeout override:");
-		row4Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
 		final var row4 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row4.setExpand(Vector2b.TRUE_FALSE);
-		row4.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
 
 		row4.subWidgetAdd(Button.create("1s Timeout").onClick(() -> {
@@ -196,12 +179,9 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		// Row 5: Config demo
 		final var row5Label = new Label("Width config:");
-		row5Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row5Label);
 
 		final var row5 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row5.setExpand(Vector2b.TRUE_FALSE);
-		row5.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row5);
 
 		row5.subWidgetAdd(Button.create("Narrow (250px)").onClick(() -> {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import org.atriasoft.ewol.internal.EwolJacksonModule;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Composer;
 import org.atriasoft.ewol.widget.Label;
@@ -45,7 +46,7 @@ class ComposerTest {
 	void testComposerWithSizerChild() {
 		final String xml = """
 			<Composer>
-				<Sizer mode="VERTICAL" lock="true" fill="true" expand="true">
+				<Sizer mode="VERTICAL" grow="1">
 					<Label>Hello</Label>
 				</Sizer>
 			</Composer>
@@ -107,14 +108,13 @@ class ComposerTest {
 		// Mirror the structure of ToolMapHeight.xml
 		final String xml = """
 			<Composer>
-				<Sizer mode="VERTICAL" lock="true" fill="true" expand="true">
-					<Label name="[555]file-chooser:title-label">Change height</Label>
-					<Sizer mode="HORIZONTAL" lock="true" expand="true,false,false">
-						<Image src="THEME:/icon/edit.svg?lib=ewol" expand="false" image-size="48,48px"/>
-						<Spacer min-size="2,2mm"/>
+				<Sizer mode="VERTICAL" grow="1">
+					<Label name="[555]file-chooser:title-label" align="center">Change height</Label>
+					<Sizer mode="HORIZONTAL">
+						<Image src="THEME:/icon/edit.svg?lib=ewol" image-size="48,48"/>
+						<Spacer min-width="8"/>
 						<Slider name="[555]HeighMap:slider-width"
-								expand="true,false"
-								fill="true,false"
+								grow="1"
 								minimum="0.1"
 								maximum="40" />
 					</Sizer>
@@ -127,6 +127,10 @@ class ComposerTest {
 		// Check we can find named sub-objects
 		assertNotNull(result.getSubObjectNamed("[555]HeighMap:slider-width"),
 				"Should find the slider by name");
+		// the layout attributes: grow, stretch, align, sizes in logical pixels
+		assertEquals(1.0f, result.getGrow());
+		assertEquals(1.0f, ((Widget) result.getSubObjectNamed("[555]HeighMap:slider-width")).getGrow());
+		assertEquals(Alignment.CENTER, ((Widget) result.getSubObjectNamed("[555]file-chooser:title-label")).getAlign());
 	}
 
 	@Test

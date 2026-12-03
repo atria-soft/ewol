@@ -8,13 +8,11 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
@@ -63,8 +61,8 @@ public class SvgLabel extends Widget {
 
 	@Override
 	public void calculateMinMaxSize() {
-		final Vector2f tmpMax = this.propertyMaxSize.getPixel();
-		final Vector2f tmpMin = this.propertyMinSize.getPixel();
+		final Vector2f tmpMax = getAskedMaxSize();
+		final Vector2f tmpMin = getAskedMinSize();
 		LOGGER.debug("[{}] {{}} tmpMax: {}", getId(), getClass().getCanonicalName(), tmpMax);
 		if (tmpMax.x() <= 999999) {
 			this.text.setTextAlignment(0, tmpMax.x() - 4, AlignMode.LEFT);
@@ -117,7 +115,7 @@ public class SvgLabel extends Widget {
 		this.text.clear();
 		final int paddingSize = 2;
 
-		final Vector2f tmpMax = this.propertyMaxSize.getPixel();
+		final Vector2f tmpMax = getAskedMaxSize();
 		// to know the size of one line :
 		final Vector2f minSize = this.text.calculateSize('A');
 
@@ -130,18 +128,9 @@ public class SvgLabel extends Widget {
 
 		Vector2i localSize = new Vector2i((int) this.minSize.x(), (int) this.minSize.y());
 
-		// no change for the text origin :
-		Vector2f tmpTextOrigin = new Vector2f((this.size.x() - this.minSize.x()) / 2.0f,
-				(this.size.y() - this.minSize.y()) / 2.0f);
-
-		if (this.propertyFill.x()) {
-			localSize = localSize.withX((int) this.size.x());
-			tmpTextOrigin = tmpTextOrigin.withX(0);
-		}
-		if (this.propertyFill.y()) {
-			localSize = localSize.withY((int) this.size.y());
-			tmpTextOrigin = tmpTextOrigin.withY(this.size.y() - 2 * paddingSize - currentTextSize.y());
-		}
+		// the label covers its whole size; the text sits in it by the alignment (the label's, else its parent's)
+		Vector2f tmpTextOrigin = getContentAlign().offset(this.size.less(this.minSize));
+		localSize = new Vector2i((int) this.size.x(), (int) this.size.y());
 		tmpTextOrigin = tmpTextOrigin.add(paddingSize, paddingSize);
 		localSize = localSize.less(2 * paddingSize, 2 * paddingSize);
 
@@ -279,116 +268,110 @@ public class SvgLabel extends Widget {
 	}
 
 	@Override
-	public SvgLabel expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public SvgLabel expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public SvgLabel expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public SvgLabel fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public SvgLabel fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public SvgLabel fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public SvgLabel expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public SvgLabel expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public SvgLabel expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public SvgLabel gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public SvgLabel visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public SvgLabel minSize(final Dimension2f size) {
-		super.minSize(size);
+	public SvgLabel grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public SvgLabel minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public SvgLabel grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public SvgLabel minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public SvgLabel stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public SvgLabel minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public SvgLabel stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public SvgLabel maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public SvgLabel align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public SvgLabel maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public SvgLabel minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public SvgLabel maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public SvgLabel minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public SvgLabel maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public SvgLabel minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public SvgLabel maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public SvgLabel maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public SvgLabel maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public SvgLabel width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public SvgLabel height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public SvgLabel widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SvgLabel heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SvgLabel clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public SvgLabel clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

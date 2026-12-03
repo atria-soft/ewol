@@ -8,12 +8,11 @@ package org.atriasoft.ewol.widget.meta.colorpicker;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
@@ -142,14 +141,8 @@ public class ColorField extends TextField {
 
 	// from Box
 	@Override
-	public ColorField borderWidth(final DimensionInsets borderWidth) {
-		super.borderWidth(borderWidth);
-		return this;
-	}
-
-	@Override
-	public ColorField cornerRadius(final DimensionBorderRadius borderRadius) {
-		super.cornerRadius(borderRadius);
+	public ColorField borderWidth(final float width) {
+		super.borderWidth(width);
 		return this;
 	}
 
@@ -166,25 +159,13 @@ public class ColorField extends TextField {
 	}
 
 	@Override
-	public ColorField margin(final DimensionInsets margin) {
-		super.margin(margin);
-		return this;
-	}
-
-	@Override
-	public ColorField padding(final DimensionInsets padding) {
-		super.padding(padding);
-		return this;
-	}
-
-	@Override
 	public ColorField border(final float width, final Color color) {
 		super.border(width, color);
 		return this;
 	}
 
 	@Override
-	public ColorField cornerRadius(final float radius) {
+	public ColorField cornerRadius(final float... radius) {
 		super.cornerRadius(radius);
 		return this;
 	}
@@ -246,116 +227,110 @@ public class ColorField extends TextField {
 	}
 
 	@Override
-	public ColorField expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorField expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorField expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorField fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorField fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public ColorField fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public ColorField expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public ColorField expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public ColorField expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public ColorField gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public ColorField visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public ColorField minSize(final Dimension2f size) {
-		super.minSize(size);
+	public ColorField grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public ColorField minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public ColorField grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public ColorField minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public ColorField stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public ColorField minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public ColorField stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public ColorField maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public ColorField align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public ColorField maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public ColorField minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public ColorField maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public ColorField minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public ColorField maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public ColorField minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorField maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public ColorField maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public ColorField maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public ColorField width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public ColorField height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public ColorField widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorField heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public ColorField clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public ColorField clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

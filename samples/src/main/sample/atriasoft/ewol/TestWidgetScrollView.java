@@ -1,8 +1,6 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
@@ -17,12 +15,12 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 	public Widget getWidget() {
 		// Create a large content that exceeds the viewport in both directions
 		final Column content = Column.create();
-		content.expand(false, false).fill(false, false);
+		content.stretch(false);
 
 		// Add many rows to make content scrollable vertically
 		for (int row = 1; row <= 50; row++) {
 			final Row rowSizer = Row.create();
-			rowSizer.expand(false, false).fill(false, false);
+			rowSizer.stretch(false);
 
 			// Add many columns to make content scrollable horizontally
 			for (int col = 1; col <= 25; col++) {
@@ -33,11 +31,10 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 				} else {
 					itemBox.setBackground(new Color(0x80, 0xC0, 0x40, 0xFF));
 				}
-				itemBox.setMinSize(new Dimension2f(new Vector2f(120, 50), Distance.PIXEL));
-				itemBox.expand(false, false).fill(false, false);
+				itemBox.minSize(120, 50);
 
 				final Column cellSizer = Column.create();
-				cellSizer.expand(false, false).fill(false, false);
+				cellSizer.stretch(false);
 				cellSizer.subWidgetAdd(Label.create("R" + row + " C" + col));
 				cellSizer.subWidgetAdd(itemBox);
 
@@ -48,8 +45,7 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 		}
 
 		// Wrap content in a ScrollView widget with both scrollbars
-		final ScrollView scrollView = ScrollView.create().content(content).showHorizontal(true).showVertical(true)
-				.expand(true, true).fill(true, true);
+		final ScrollView scrollView = ScrollView.create().content(content).showHorizontal(true).showVertical(true);
 
 		return scrollView;
 	}

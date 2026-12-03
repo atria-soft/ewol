@@ -1,8 +1,7 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2b;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RadioButton;
@@ -15,31 +14,28 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final RadioGroup group = RadioGroup.vertical();
-		group.setExpand(Vector2b.TRUE);
-		group.setFill(Vector2b.TRUE);
+		group.setGrow(1);
+		group.setStretch(true);
 
 		// Option 1: Label with colored text
 		final Label coloredLabel = new Label("<font color='#E91E63'>Pink option</font> with <b>formatted</b> text");
-		coloredLabel.setGravity(Gravity.LEFT);
+		coloredLabel.setAlign(Alignment.LEFT);
 		group.addRadio(new RadioButton(coloredLabel));
 
 		// Option 2: Horizontal sizer with icon + label
 		final Row iconRow = Row.create();
 		final Icon icon = Icon.create("home");
-		icon.setExpand(Vector2b.FALSE);
-		icon.setFill(Vector2b.FALSE);
-		icon.setGravity(Gravity.CENTER);
+		icon.setAlign(Alignment.CENTER);
 		iconRow.subWidgetAdd(icon);
 		final Label iconLabel = new Label("Home option");
-		iconLabel.setExpand(Vector2b.TRUE);
-		iconLabel.setFill(Vector2b.FALSE);
-		iconLabel.setGravity(Gravity.LEFT);
+		iconLabel.setGrow(1);
+		iconLabel.setAlign(Alignment.LEFT);
 		iconRow.subWidgetAdd(iconLabel);
 		group.addRadio(new RadioButton(iconRow));
 
 		// Option 3: Multi-line label
 		final Label multiLine = new Label("Multi-line option<br/><font color='#808080'>with a description below</font>");
-		multiLine.setGravity(Gravity.LEFT);
+		multiLine.setAlign(Alignment.LEFT);
 		group.addRadio(new RadioButton(multiLine));
 
 		group.selectedIndex(0);

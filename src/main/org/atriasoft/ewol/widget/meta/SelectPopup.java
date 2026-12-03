@@ -10,16 +10,13 @@ import java.util.List;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -76,20 +73,15 @@ public class SelectPopup extends Widget {
 		this.propertyCanFocus = true;
 		setMouseLimit(1);
 		// This widget fills the whole window
-		setExpand(Vector2b.TRUE);
-		setFill(Vector2b.TRUE);
+		this.propertyStretch = true;
 
 		// Create popup box with border
 		this.popupBox = new Box();
-		this.popupBox.setExpand(Vector2b.FALSE);
-		// the list takes the whole box (sized by onChangeSize to the height of the rows)
-		this.popupBox.setFill(Vector2b.TRUE);
+		// the box is sized by onChangeSize to the height of the rows; the list (a list grows and stretches) fills it
 		this.popupBox.setStyleName("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
 		this.list = new SelectList();
-		this.list.setExpand(Vector2b.TRUE);
-		this.list.setFill(Vector2b.TRUE);
 		this.list.signalChoose.connectAuto(this, SelectPopup::onItemChosen);
 		this.list.signalCancel.connectAuto(this, SelectPopup::closePopup);
 		this.popupBox.setSubWidget(this.list);
@@ -183,7 +175,7 @@ public class SelectPopup extends Widget {
 	 *         margin that keeps room for its shadow)
 	 */
 	public Vector2f getFrameOrigin() {
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		return this.popupOrigin.add(margin.left(), margin.bottom());
 	}
 
@@ -191,7 +183,7 @@ public class SelectPopup extends Widget {
 	 * @return the size of the frame of the list (its box without the margin of its shadow)
 	 */
 	public Vector2f getFrameSize() {
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		return Vector2f.max(Vector2f.ZERO, this.popupSize.less(margin.toVector2f()));
 	}
 
@@ -223,13 +215,13 @@ public class SelectPopup extends Widget {
 
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor, and is at least as wide as the anchor.
-		final Insets margin = this.popupBox.getMargin().getPixel();
+		final Insets margin = this.popupBox.getMarginPx();
 		final float marginWidth = margin.left() + margin.right();
 		final float frameWidth = Math.max(POPUP_MIN_WIDTH, this.anchorSize.x());
 		final float minWidth = frameWidth + marginWidth;
 		// the min size of a box is the one of its content: the frame (border, padding) comes around it
 		final float inside = this.popupBox.getBorderInsideAggregation().toVector2f().x();
-		this.popupBox.setMinSize(new Dimension2f(new Vector2f(frameWidth - inside, 0), Distance.PIXEL));
+		this.popupBox.minSize(frameWidth - inside, 0);
 
 		// Calculate popup box min size
 		this.popupBox.calculateMinMaxSize();
@@ -423,116 +415,110 @@ public class SelectPopup extends Widget {
 	}
 
 	@Override
-	public SelectPopup expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectPopup expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public SelectPopup expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public SelectPopup fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectPopup fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public SelectPopup fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public SelectPopup expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectPopup expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public SelectPopup expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public SelectPopup gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public SelectPopup visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public SelectPopup minSize(final Dimension2f size) {
-		super.minSize(size);
+	public SelectPopup grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public SelectPopup minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public SelectPopup grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public SelectPopup minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public SelectPopup stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public SelectPopup minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public SelectPopup stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public SelectPopup maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public SelectPopup align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public SelectPopup maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public SelectPopup minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public SelectPopup maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public SelectPopup minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public SelectPopup maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public SelectPopup minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public SelectPopup maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public SelectPopup maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public SelectPopup maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public SelectPopup width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public SelectPopup height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public SelectPopup widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SelectPopup heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SelectPopup clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public SelectPopup clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

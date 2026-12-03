@@ -15,9 +15,6 @@ import java.util.List;
 
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Row;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
@@ -174,7 +171,7 @@ class FocusTraversalTest {
 	}
 
 	private static void minSize(final Widget widget, final float x, final float y) {
-		widget.setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+		widget.minSize(x, y);
 	}
 
 	/** Whether a widget lies in the part of a scroll view that shows (no horizontal bar: the whole height). */
@@ -394,8 +391,6 @@ class FocusTraversalTest {
 		}
 		final ScrollView scroll = new ScrollView();
 		scroll.setShowHorizontal(false);
-		scroll.setExpand(Vector2b.TRUE);
-		scroll.setFill(Vector2b.TRUE);
 		scroll.setSubWidget(column);
 		final Column panel = Column.of(scroll);
 		this.windows.setSubWidget(panel);
@@ -480,7 +475,7 @@ class FocusTraversalTest {
 	void aStopInAGirdIsReached() {
 		final Button first = Button.create("first");
 		final Button inGird = Button.create("in the grid");
-		final Grid gird = Grid.create(2).add(0, 0, new Label("name")).add(1, 0, inGird);
+		final Grid gird = Grid.create().add(new Label("name"), 0, 0).add(inGird, 0, 1);
 		this.windows.setSubWidget(Column.of(first, gird));
 		first.keepFocus();
 		tab();

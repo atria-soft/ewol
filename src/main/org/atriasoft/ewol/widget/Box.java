@@ -4,12 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.theme.Style;
@@ -67,24 +63,24 @@ public class Box extends SingleContainer {
 	// Style properties: a field holds the value the application set, or an
 	// Unset value (told by identity) while the theme's value is taken.
 
-	protected DimensionInsets propertyBorderWidth = Unset.INSETS;
+	protected Insets propertyBorderWidth = Unset.INSETS;
 
 	/**
-	 * The border width: the one set on the box, else the style's {@code border-width}.
-	 * @return the width
+	 * The border width, in logical pixels: the one set on the box, else the style's {@code border-width}.
+	 * @return the width of each side
 	 */
 	@JsonProperty("border-width")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-width")
-	public DimensionInsets getBorderWidth() {
+	public Insets getBorderWidth() {
 		return resolveInsets(this.propertyBorderWidth, "border-width");
 	}
 
 	/**
-	 * Set the border width; it wins over the theme.
-	 * @param propertyBorder the width, null to take the theme's again
+	 * Set the border width, in logical pixels; it wins over the theme.
+	 * @param propertyBorder the width of each side, null to take the theme's again
 	 */
-	public void setBorderWidth(final DimensionInsets propertyBorder) {
-		final DimensionInsets next = propertyBorder == null ? Unset.INSETS : propertyBorder;
+	public void setBorderWidth(final Insets propertyBorder) {
+		final Insets next = propertyBorder == null ? Unset.INSETS : propertyBorder;
 		if (sameSetting(this.propertyBorderWidth, next)) {
 			return;
 		}
@@ -93,27 +89,27 @@ public class Box extends SingleContainer {
 		requestUpdateSize();
 	}
 
-	protected DimensionBorderRadius propertyBorderRadius = Unset.RADIUS;
+	protected BorderRadius propertyBorderRadius = Unset.RADIUS;
 
 	/**
-	 * The corner radius: the one set on the box, else the style's {@code border-radius}.
-	 * @return the radius
+	 * The corner radius, in logical pixels: the one set on the box, else the style's {@code border-radius}.
+	 * @return the radius of each corner
 	 */
 	@JsonProperty("border-radius")
 	@JacksonXmlProperty(isAttribute = true, localName = "border-radius")
-	public DimensionBorderRadius getCornerRadius() {
+	public BorderRadius getCornerRadius() {
 		if (Unset.isSet(this.propertyBorderRadius)) {
 			return this.propertyBorderRadius;
 		}
-		return getStyle().radius("border-radius", StyleState.NORMAL, DimensionBorderRadius.ZERO);
+		return getStyle().radius("border-radius", StyleState.NORMAL, BorderRadius.ZERO);
 	}
 
 	/**
-	 * Set the corner radius; it wins over the theme.
-	 * @param propertyBorderRadius the radius, null to take the theme's again
+	 * Set the corner radius, in logical pixels; it wins over the theme.
+	 * @param propertyBorderRadius the radius of each corner, null to take the theme's again
 	 */
-	public void setCornerRadius(final DimensionBorderRadius propertyBorderRadius) {
-		final DimensionBorderRadius next = propertyBorderRadius == null ? Unset.RADIUS : propertyBorderRadius;
+	public void setCornerRadius(final BorderRadius propertyBorderRadius) {
+		final BorderRadius next = propertyBorderRadius == null ? Unset.RADIUS : propertyBorderRadius;
 		if (sameSetting(this.propertyBorderRadius, next)) {
 			return;
 		}
@@ -185,24 +181,24 @@ public class Box extends SingleContainer {
 		return !Unset.isSet(this.propertyColor) && super.hasThemeBackground(state);
 	}
 
-	protected DimensionInsets propertyMargin = Unset.INSETS;
+	protected Insets propertyMargin = Unset.INSETS;
 
 	/**
-	 * The margin: the one set on the box, else the style's {@code margin}.
-	 * @return the margin
+	 * The margin, in logical pixels: the one set on the box, else the style's {@code margin}.
+	 * @return the margin of each side
 	 */
 	@JsonProperty("margin")
 	@JacksonXmlProperty(isAttribute = true, localName = "margin")
-	public DimensionInsets getMargin() {
+	public Insets getMargin() {
 		return resolveInsets(this.propertyMargin, "margin");
 	}
 
 	/**
-	 * Set the margin; it wins over the theme.
-	 * @param propertyMargin the margin, null to take the theme's again
+	 * Set the margin, in logical pixels; it wins over the theme.
+	 * @param propertyMargin the margin of each side, null to take the theme's again
 	 */
-	public void setMargin(final DimensionInsets propertyMargin) {
-		final DimensionInsets next = propertyMargin == null ? Unset.INSETS : propertyMargin;
+	public void setMargin(final Insets propertyMargin) {
+		final Insets next = propertyMargin == null ? Unset.INSETS : propertyMargin;
 		if (sameSetting(this.propertyMargin, next)) {
 			return;
 		}
@@ -211,24 +207,24 @@ public class Box extends SingleContainer {
 		requestUpdateSize();
 	}
 
-	protected DimensionInsets propertyPadding = Unset.INSETS;
+	protected Insets propertyPadding = Unset.INSETS;
 
 	/**
-	 * The padding: the one set on the box, else the style's {@code padding}.
-	 * @return the padding
+	 * The padding, in logical pixels: the one set on the box, else the style's {@code padding}.
+	 * @return the padding of each side
 	 */
 	@JsonProperty("padding")
 	@JacksonXmlProperty(isAttribute = true, localName = "padding")
-	public DimensionInsets getPadding() {
+	public Insets getPadding() {
 		return resolveInsets(this.propertyPadding, "padding");
 	}
 
 	/**
-	 * Set the padding; it wins over the theme.
-	 * @param propertyPadding the padding, null to take the theme's again
+	 * Set the padding, in logical pixels; it wins over the theme.
+	 * @param propertyPadding the padding of each side, null to take the theme's again
 	 */
-	public void setPadding(final DimensionInsets propertyPadding) {
-		final DimensionInsets next = propertyPadding == null ? Unset.INSETS : propertyPadding;
+	public void setPadding(final Insets propertyPadding) {
+		final Insets next = propertyPadding == null ? Unset.INSETS : propertyPadding;
 		if (sameSetting(this.propertyPadding, next)) {
 			return;
 		}
@@ -265,44 +261,74 @@ public class Box extends SingleContainer {
 	 * @param key the style property
 	 * @return the insets
 	 */
-	protected DimensionInsets resolveInsets(final DimensionInsets explicit, final String key) {
+	protected Insets resolveInsets(final Insets explicit, final String key) {
 		if (Unset.isSet(explicit)) {
 			return explicit;
 		}
-		return getStyle().insets(key, StyleState.NORMAL, DimensionInsets.ZERO);
+		return getStyle().insets(key, StyleState.NORMAL, Insets.ZERO);
 	}
 
-	protected void calculateMinMaxSizeChild(Vector2f childMinSize) {
+	/** @return the border width in pixels of the screen (the UI scale applied) */
+	public Insets getBorderWidthPx() {
+		return px(getBorderWidth());
+	}
+
+	/** @return the corner radius in pixels of the screen (the UI scale applied) */
+	public BorderRadius getCornerRadiusPx() {
+		return px(getCornerRadius());
+	}
+
+	/** @return the margin in pixels of the screen (the UI scale applied) */
+	public Insets getMarginPx() {
+		return px(getMargin());
+	}
+
+	/** @return the padding in pixels of the screen (the UI scale applied) */
+	public Insets getPaddingPx() {
+		return px(getPadding());
+	}
+
+	/**
+	 * The least size: the one of the child (or {@code childMinSize}, the larger), with the margin, the padding and the
+	 * border around it.
+	 * @param childMinSize the least size of what is inside when it is not a child widget (a text of a subclass)
+	 */
+	protected void calculateMinMaxSizeChild(final Vector2f childMinSize) {
 		super.calculateMinMaxSize();
-		childMinSize = this.minSize.max(childMinSize);
-		final Insets borderSize = getBorderWidth().getPixel();
-		final Insets padding = getPadding().getPixel();
-		final Insets margin = getMargin().getPixel();
-		
-		final Vector2f calculatedBoxMinSize = childMinSize.add(margin.toVector2f()).add(padding.toVector2f())
-				.add(borderSize.toVector2f());
-		
-		this.minSize = calculatedBoxMinSize;
-		this.maxSize = Vector2f.max(this.minSize, this.propertyMaxSize.getPixel());
+		final Vector2f inside = this.minSize.max(childMinSize);
+		this.minSize = inside.add(getBorderAggregation().toVector2f());
+		this.maxSize = Vector2f.MAX_VALUE;
 		markToRedraw();
 	}
-	
+
 	@Override
 	public void calculateMinMaxSize() {
 		calculateMinMaxSizeChild(Vector2f.ZERO);
 	}
-	
+
+	/**
+	 * The margin, the padding and the border together, in pixels of the screen.
+	 * @return the room around the child on each side
+	 */
 	public Insets getBorderAggregation() {
-		final Insets localPadding = getPadding().getPixel();
-		final Insets localMargin = getMargin().getPixel();
-		final Insets localBorderSize = getBorderWidth().getPixel();
-		return localPadding.add(localMargin).add(localBorderSize);
+		return getPaddingPx().add(getMarginPx()).add(getBorderWidthPx());
 	}
-	
+
+	/**
+	 * The padding and the border together, in pixels of the screen (inside the frame).
+	 * @return the room between the frame and the child on each side
+	 */
 	public Insets getBorderInsideAggregation() {
-		final Insets localPadding = getPadding().getPixel();
-		final Insets localBorderSize = getBorderWidth().getPixel();
-		return localPadding.add(localBorderSize);
+		return getPaddingPx().add(getBorderWidthPx());
+	}
+
+	/**
+	 * A box places its child by its own default (centered), not by the box's {@link #align}: that one places the box
+	 * in its parent.
+	 */
+	@Override
+	public Alignment getChildAlign() {
+		return getDefaultChildAlign();
 	}
 
 	@Override
@@ -312,62 +338,16 @@ public class Box extends SingleContainer {
 			return;
 		}
 		final Insets offsetSubWidget = getBorderAggregation();
-		Vector2f subWidgetSize = Vector2f.ZERO;
+		final Vector2f insideSize = Vector2f.max(Vector2f.ZERO, this.size.less(offsetSubWidget.toVector2f()));
+		this.insidePositionStart = this.origin.add(offsetSubWidget.getOrigin()).clipInteger();
+		this.insidePositionStop = this.insidePositionStart.add(insideSize);
 		if (this.subWidget != null) {
-			subWidgetSize = this.subWidget.getCalculateMinSize();
-			if (this.subWidget.canExpand().x() && this.propertyFill.x()) {
-				subWidgetSize = subWidgetSize.withX(this.size.x());
-			} else {
-				subWidgetSize = subWidgetSize.withX(this.minSize.x());
-			}
-			if (this.subWidget.canExpand().y() && this.propertyFill.y()) {
-				subWidgetSize = subWidgetSize.withY(this.size.y());
-			} else {
-				subWidgetSize = subWidgetSize.withY(this.minSize.y());
-			}
-		} else {
-			if (canExpand().x() && this.propertyFill.x()) {
-				subWidgetSize = subWidgetSize.withX(this.size.x());
-			} else {
-				subWidgetSize = subWidgetSize.withX(this.minSize.x());
-			}
-			if (canExpand().y() && this.propertyFill.y()) {
-				subWidgetSize = subWidgetSize.withY(this.size.y());
-			} else {
-				subWidgetSize = subWidgetSize.withY(this.minSize.y());
-			}
-		}
-		subWidgetSize = subWidgetSize.less(offsetSubWidget.toVector2f());
-		subWidgetSize = subWidgetSize.clipInteger();
-
-		final Vector2f freeSizeWithoutWidget = this.size.less(offsetSubWidget.toVector2f()).less(subWidgetSize);
-		this.insidePositionStart = this.origin.add(this.propertyGravity.gravityGenerateDelta(freeSizeWithoutWidget));
-		this.insidePositionStart = this.insidePositionStart.add(offsetSubWidget.getOrigin());
-		this.insidePositionStart = this.insidePositionStart.clipInteger();
-		this.insidePositionStop = this.insidePositionStart.add(subWidgetSize);
-		
-		if (this.subWidget != null) {
-			this.subWidget.setOrigin(this.insidePositionStart);
-			this.subWidget.setSize(subWidgetSize);
-			this.subWidget.onChangeSize();
+			final boolean fill = this.subWidget.fillsSlot();
+			this.subWidget.layoutInSlot(this.insidePositionStart.add(this.offset), insideSize, fill, fill,
+					getChildAlign());
 		}
 	}
 
-	protected Vector2f calculateOriginRendering(final Vector2f renderSize) {
-		return this.propertyGravity.gravityGenerateDelta(this.size.less(renderSize));
-	}
-	
-	protected Vector2f calculateSizeRendering() {
-		Vector2f tmpRenderSize = this.minSize;
-		if (this.propertyFill.x()) {
-			tmpRenderSize = tmpRenderSize.withX(this.size.x());
-		}
-		if (this.propertyFill.y()) {
-			tmpRenderSize = tmpRenderSize.withY(this.size.y());
-		}
-		return tmpRenderSize;
-	}
-	
 	@Override
 	public void onRegenerateDisplay() {
 		// Always regenerate children first (they may need redraw even if we don't)
@@ -384,10 +364,9 @@ public class Box extends SingleContainer {
 	public void regenerateDisplay() {
 		// Note: super.regenerateDisplay() is called from onRegenerateDisplay() to ensure
 		// children are always regenerated, even when Box itself doesn't need redraw.
-		final Insets localMargin = getMargin().size();
-		Vector2f renderSize = calculateSizeRendering();
-		this.overPositionStart = calculateOriginRendering(renderSize);
-		this.overPositionStart = this.overPositionStart.add(localMargin.getOrigin());
+		final Insets localMargin = getMarginPx();
+		Vector2f renderSize = this.size;
+		this.overPositionStart = localMargin.getOrigin();
 		renderSize = renderSize.less(localMargin.toVector2f());
 		this.overPositionStart = this.overPositionStart.clipInteger();
 		this.overPositionStop = this.overPositionStart.add(renderSize.clipInteger());
@@ -397,12 +376,12 @@ public class Box extends SingleContainer {
 
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
-		final BorderRadius radius = getCornerRadius().getPixel();
+		final BorderRadius radius = getCornerRadiusPx();
 		drawShadow(radius);
 		this.vectorialDraw.setPaintFillColor(getBackground());
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
 		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop,
-				getBorderWidth().getPixel(), radius);
+				getBorderWidthPx(), radius);
 		drawOutline(radius);
 		this.vectorialDraw.flush();
 	}
@@ -422,8 +401,8 @@ public class Box extends SingleContainer {
 		if (color == null || color.a() <= 0.0f) {
 			return;
 		}
-		final float blur = style.number("shadow-blur", state, 0.0f);
-		final float offset = style.number("shadow-offset", state, 0.0f);
+		final float blur = px(style.number("shadow-blur", state, 0.0f));
+		final float offset = px(style.number("shadow-offset", state, 0.0f));
 		this.vectorialDraw.shadow(this.overPositionStart.less(0, offset), this.overPositionStop.less(0, offset),
 				radius.getMax(), blur, color);
 	}
@@ -462,12 +441,12 @@ public class Box extends SingleContainer {
 		}
 		final Style style = getStyle();
 		final int state = getStyleState();
-		final float width = style.number("outline-width", state, 0.0f);
+		final float width = px(style.number("outline-width", state, 0.0f));
 		final Color color = style.color("outline-color", state);
 		if (width <= 0.0f || color == null || color.a() <= 0.0f) {
 			return;
 		}
-		final float offset = style.number("outline-offset", state, 0.0f);
+		final float offset = px(style.number("outline-offset", state, 0.0f));
 		final BorderRadius ringRadius = ringRadius(radius, offset);
 		this.vectorialDraw.setPaintFillColor(Color.NONE);
 		this.vectorialDraw.setPaintStrokeColor(color);
@@ -506,27 +485,17 @@ public class Box extends SingleContainer {
 	// ========================================================================
 
 	/**
-	 * Fluent method to set border width.
-	 * @param borderWidth the border width
+	 * Fluent method to set the same border width on the four sides, in logical pixels.
+	 * @param width the border width
 	 * @return this box for chaining
 	 */
-	public Box borderWidth(final DimensionInsets borderWidth) {
-		setBorderWidth(borderWidth);
+	public Box borderWidth(final float width) {
+		setBorderWidth(new Insets(width, width, width, width));
 		return this;
 	}
 
 	/**
-	 * Fluent method to set border radius.
-	 * @param borderRadius the border radius
-	 * @return this box for chaining
-	 */
-	public Box cornerRadius(final DimensionBorderRadius borderRadius) {
-		setCornerRadius(borderRadius);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set border color.
+	 * Fluent method to set the border color.
 	 * @param color the border color
 	 * @return this box for chaining
 	 */
@@ -536,7 +505,7 @@ public class Box extends SingleContainer {
 	}
 
 	/**
-	 * Fluent method to set background color.
+	 * Fluent method to set the background color.
 	 * @param color the background color
 	 * @return this box for chaining
 	 */
@@ -545,116 +514,102 @@ public class Box extends SingleContainer {
 		return this;
 	}
 
-	/**
-	 * Fluent method to set margin.
-	 * @param margin the margin
-	 * @return this box for chaining
-	 */
-	public Box margin(final DimensionInsets margin) {
-		setMargin(margin);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set padding.
-	 * @param padding the padding
-	 * @return this box for chaining
-	 */
-	public Box padding(final DimensionInsets padding) {
-		setPadding(padding);
-		return this;
-	}
-
-	// Pixel shortcuts: they go through the setters above, so a value given here wins over the
-	// theme (and null-like "unset" is still done with the setXxx(null) setters).
+	// The values given here win over the theme (setXxx(null) gives a property back to the theme).
 
 	/**
 	 * Fluent method to set the border width and color.
-	 * @param width the border width in pixels
+	 * @param width the border width in logical pixels
 	 * @param color the border color
 	 * @return this box for chaining
 	 */
 	public Box border(final float width, final Color color) {
-		setBorderWidth(new DimensionInsets(width));
+		setBorderWidth(new Insets(width, width, width, width));
 		setBorderColor(color);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set the corner radius.
-	 * @param radius the radius in pixels
+	 * Fluent method to set the corner radius, in logical pixels: one value for the four corners, or four (top left,
+	 * top right, bottom right, bottom left).
+	 * @param radius the radius of the corners
 	 * @return this box for chaining
 	 */
-	public Box cornerRadius(final float radius) {
-		setCornerRadius(new DimensionBorderRadius(radius));
+	public Box cornerRadius(final float... radius) {
+		if (radius.length == 1) {
+			setCornerRadius(new BorderRadius(radius[0], radius[0], radius[0], radius[0]));
+		} else if (radius.length == 4) {
+			setCornerRadius(new BorderRadius(radius[0], radius[1], radius[2], radius[3]));
+		} else {
+			throw new IllegalArgumentException("cornerRadius takes one value or four, not " + radius.length);
+		}
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the same padding on the four sides.
-	 * @param padding the padding in pixels
+	 * @param padding the padding in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box padding(final float padding) {
-		setPadding(new DimensionInsets(padding));
+		setPadding(new Insets(padding, padding, padding, padding));
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the padding.
-	 * @param vertical the top and bottom padding in pixels
-	 * @param horizontal the left and right padding in pixels
+	 * @param vertical the top and bottom padding in logical pixels
+	 * @param horizontal the left and right padding in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box padding(final float vertical, final float horizontal) {
-		setPadding(new DimensionInsets(vertical, horizontal));
+		setPadding(new Insets(vertical, horizontal, vertical, horizontal));
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the padding of each side.
-	 * @param top the top padding in pixels
-	 * @param right the right padding in pixels
-	 * @param bottom the bottom padding in pixels
-	 * @param left the left padding in pixels
+	 * @param top the top padding in logical pixels
+	 * @param right the right padding in logical pixels
+	 * @param bottom the bottom padding in logical pixels
+	 * @param left the left padding in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box padding(final float top, final float right, final float bottom, final float left) {
-		setPadding(new DimensionInsets(top, right, bottom, left));
+		setPadding(new Insets(top, right, bottom, left));
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the same margin on the four sides.
-	 * @param margin the margin in pixels
+	 * @param margin the margin in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box margin(final float margin) {
-		setMargin(new DimensionInsets(margin));
+		setMargin(new Insets(margin, margin, margin, margin));
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the margin.
-	 * @param vertical the top and bottom margin in pixels
-	 * @param horizontal the left and right margin in pixels
+	 * @param vertical the top and bottom margin in logical pixels
+	 * @param horizontal the left and right margin in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box margin(final float vertical, final float horizontal) {
-		setMargin(new DimensionInsets(vertical, horizontal));
+		setMargin(new Insets(vertical, horizontal, vertical, horizontal));
 		return this;
 	}
 
 	/**
 	 * Fluent method to set the margin of each side.
-	 * @param top the top margin in pixels
-	 * @param right the right margin in pixels
-	 * @param bottom the bottom margin in pixels
-	 * @param left the left margin in pixels
+	 * @param top the top margin in logical pixels
+	 * @param right the right margin in logical pixels
+	 * @param bottom the bottom margin in logical pixels
+	 * @param left the left margin in logical pixels
 	 * @return this box for chaining
 	 */
 	public Box margin(final float top, final float right, final float bottom, final float left) {
-		setMargin(new DimensionInsets(top, right, bottom, left));
+		setMargin(new Insets(top, right, bottom, left));
 		return this;
 	}
 
@@ -680,116 +635,110 @@ public class Box extends SingleContainer {
 	}
 
 	@Override
-	public Box expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Box expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Box expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Box fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Box fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Box fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Box expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Box expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Box expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Box gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Box visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Box minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Box grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Box minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Box grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Box minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Box stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Box minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Box stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Box maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Box align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Box maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Box minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Box maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Box minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Box maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Box minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Box maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Box maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Box maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Box width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Box height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Box widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Box heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Box clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Box clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

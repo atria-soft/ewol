@@ -11,9 +11,61 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.Gale;
 
 public class Ewol {
+	/** The smallest and the largest UI scale. */
+	public static final float MIN_UI_SCALE = 0.25f;
+	public static final float MAX_UI_SCALE = 8.0f;
+	/** Debug mode: {@code -Dewol.debug=true}, or the Java assertions enabled for ewol ({@code -ea}). */
+	private static final boolean DEBUG = Boolean.getBoolean("ewol.debug") || assertionsEnabled();
+	/** The UI scale: how many pixels of the screen a logical pixel is. */
+	private static volatile float uiScale = 1.0f;
+
+	@SuppressWarnings("all")
+	private static boolean assertionsEnabled() {
+		boolean enabled = false;
+		assert enabled = true;
+		return enabled;
+	}
+
+	/**
+	 * The debug mode of ewol: checks that cost or talk (a widget laid out at 0x0 while it has content logs a warning).
+	 * On with {@code -Dewol.debug=true} or with the Java assertions ({@code -ea}, the tests).
+	 * @return true in debug
+	 */
+	public static boolean isDebug() {
+		return DEBUG;
+	}
+
+	/**
+	 * The UI scale ({@link #setUiScale(float)}).
+	 * @return how many pixels of the screen one logical pixel is, 1 by default
+	 */
+	public static float getUiScale() {
+		return uiScale;
+	}
+
+	/**
+	 * Grow or shrink the whole interface at once: every size in logical pixels (the sizes, gaps, paddings, borders,
+	 * corner radii, font sizes and icon sizes of the application and of the theme) is multiplied by it. The sizes in
+	 * the code never change; a game offers it as a "GUI size" option. Changing it at runtime lays the window out again
+	 * and draws it.
+	 * @param scale the scale, 1 for none; clamped to [{@link #MIN_UI_SCALE}, {@link #MAX_UI_SCALE}]
+	 */
+	public static void setUiScale(final float scale) {
+		if (Float.isNaN(scale)) {
+			throw new IllegalArgumentException("The UI scale must be a number");
+		}
+		final float value = Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, scale));
+		if (value == uiScale) {
+			return;
+		}
+		uiScale = value;
+		ThemeManager.refresh();
+	}
+
 	public static EwolContext getContext() {
 		// TODO Auto-generated method stub
 		return EwolContext.getContext();

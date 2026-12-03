@@ -10,11 +10,9 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlText;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -62,12 +60,12 @@ public class Label extends Widget {
 	@Override
 	public void calculateMinMaxSize() {
 		LOGGER.trace("calculateMinMaxSize !!! data = '{}'", this.value);
-		final Vector2f tmpMax = this.propertyMaxSize.getPixel();
-		final Vector2f tmpMin = this.propertyMinSize.getPixel();
+		final Vector2f tmpMax = getAskedMaxSize();
+		final Vector2f tmpMin = getAskedMinSize();
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} tmpMax : " + tmpMax);
 		final float alignmentStop;
 		if (tmpMax.x() <= 999999) {
-			alignmentStop = tmpMax.x() - 4;
+			alignmentStop = tmpMax.x() - px(4);
 			//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "}     force Alignment ");
 		} else {
 			alignmentStop = 0;
@@ -91,11 +89,11 @@ public class Label extends Widget {
 			this.measuredSize = minSize;
 		}
 		this.textCompose.flush();
-		minSize = minSize.add(2, 2);
+		minSize = minSize.add(px(2), px(2));
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} minSize : " + minSize);
 		
-		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), 4 + minSize.x(), tmpMax.x()), //
-				FMath.avg(tmpMin.y(), 4 + minSize.y(), tmpMax.y()));
+		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), px(4) + minSize.x(), tmpMax.x()), //
+				FMath.avg(tmpMin.y(), px(4) + minSize.y(), tmpMax.y()));
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
 	
@@ -167,9 +165,10 @@ public class Label extends Widget {
 		this.textCompose.clear();
 		applyFont();
 		//final int paddingSize = 2;
-		final Padding padding = new Padding(2, 2, 2, 2);
+		final float edge = px(2);
+		final Padding padding = new Padding(edge, edge, edge, edge);
 		
-		final Vector2f tmpMax = this.propertyMaxSize.getPixel();
+		final Vector2f tmpMax = getAskedMaxSize();
 		// to know the size of one line :
 		final Vector2f minSize = this.textCompose.calculateSize('A');
 		
@@ -180,27 +179,15 @@ public class Label extends Widget {
 		}
 		
 		//Vector2f localSize = this.minSize.clipInteger();
-		Vector2f tmpSizeShaper = this.minSize;
+		final Vector2f tmpSizeShaper = this.minSize;
 		
-		// no change for the text origin :
-		Vector2f tmpTextOrigin = new Vector2f((this.size.x() - minSize.x()) * 0.5f,
-				(this.size.y() - minSize.y()) * 0.5f);
-		Vector2f delta = this.propertyGravity.gravityGenerateDelta(this.size.less(this.minSize));
-		
-		if (this.propertyFill.x()) {
-			tmpSizeShaper = tmpSizeShaper.withX(this.size.x());
-			delta = delta.withX(0.0f);
-			tmpTextOrigin = tmpTextOrigin.withX(0);
-		}
-		if (this.propertyFill.y()) {
-			tmpSizeShaper = tmpSizeShaper.withY(this.size.y());
-			delta = delta.withY(0.0f);
-			//tmpTextOrigin = tmpTextOrigin.withY(this.size.y() - 2 * paddingSize - currentTextSize.y());
-		}
+		// the text sits in the size the layout gave by the alignment: the label's, else the one its parent gives
+		// (left in a row or a column, centered in a button)
+		final Vector2f delta = getContentAlign().offset(this.size.less(this.minSize));
 		final Vector2f tmpOriginShaper = delta;
 		final Vector2f tmpSizeText = tmpSizeShaper.less(padding.x(), padding.y());
 		
-		tmpTextOrigin = tmpOriginShaper;//tmpTextOrigin.add(paddingSize, paddingSize, 0);
+		Vector2f tmpTextOrigin = tmpOriginShaper;
 		//localSize = localSize.less(2 * paddingSize, 2 * paddingSize, 0);
 		
 		//tmpTextOrigin = tmpTextOrigin.withY(tmpTextOrigin.y() + (this.minSize.y() - 2 * paddingSize) - minSize.y());
@@ -418,116 +405,110 @@ public class Label extends Widget {
 	}
 
 	@Override
-	public Label expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Label expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Label expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Label fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Label fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Label fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Label expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Label expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Label expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Label gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Label visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Label minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Label grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Label minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Label grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Label minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Label stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Label minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Label stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Label maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Label align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Label maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Label minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Label maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Label minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Label maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Label minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Label maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Label maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Label maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Label width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Label height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Label widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Label heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Label clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Label clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

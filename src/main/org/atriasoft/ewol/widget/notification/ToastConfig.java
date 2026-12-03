@@ -1,14 +1,14 @@
 package org.atriasoft.ewol.widget.notification;
 
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 
 /**
  * Global toast notification configuration.
  * All values are defaults that can be overridden per-toast.
  */
 public class ToastConfig {
-	private Gravity position = Gravity.BOTTOM_RIGHT;
+	private Alignment position = Alignment.BOTTOM_RIGHT;
 	private float width = 350.0f;
 	private float timeoutSeconds = 2.0f;
 	private Vector2f edgeMargin = new Vector2f(16.0f, 16.0f);
@@ -20,7 +20,7 @@ public class ToastConfig {
 	private float borderWidth = 1.0f;
 	private float padding = 12.0f;
 
-	public Gravity getPosition() {
+	public Alignment getPosition() {
 		return this.position;
 	}
 
@@ -66,7 +66,7 @@ public class ToastConfig {
 
 	// Fluent setters
 
-	public ToastConfig position(final Gravity position) {
+	public ToastConfig position(final Alignment position) {
 		this.position = position;
 		return this;
 	}

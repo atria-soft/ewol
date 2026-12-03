@@ -13,7 +13,7 @@ public class TestWidgetSlider implements TestWidgetInterface {
 				.value(50)
 				.step(1)
 				.markers(10, 25, 50, 75, 90);
-		slider.expand(true, false).fill(true, false);
+		slider.grow();
 		return slider;
 	}
 

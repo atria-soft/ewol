@@ -18,15 +18,12 @@ import java.util.function.Consumer;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -178,30 +175,28 @@ public class FileChooser extends Dialog {
 		this.home = Path.of(System.getProperty("user.home")).toAbsolutePath().normalize();
 
 		this.places = new PlacesList();
-		this.places.setExpand(Vector2b.FALSE_TRUE);
-		this.places.setFill(Vector2b.TRUE);
-		this.places.setMinSize(new Dimension2f(new Vector2f(196, 120), Distance.PIXEL));
-		this.places.setMaxSize(new Dimension2f(new Vector2f(196, 100000), Distance.PIXEL));
+		// a list grows: not this one, it keeps its width beside the files (and takes the height)
+		this.places.setGrow(0.0f);
+		this.places.minSize(196, 120);
+		this.places.maxSize(196, 100000);
 		this.places.signalSelect.connectAuto(this, FileChooser::onPlace);
 
 		this.backButton = tool("arrow-back", TIP_BACK, this::goBack);
 		this.forwardButton = tool("arrow-forward", TIP_FORWARD, this::goForward);
 		this.upButton = tool("arrow-upward", TIP_UP, this::goUp);
 		this.pathBar = new PathBar();
-		this.pathBar.setExpand(Vector2b.TRUE_FALSE);
-		this.pathBar.setFill(Vector2b.TRUE_FALSE);
+		this.pathBar.setGrow(1.0f);
 		this.pathBar.signalNavigate.connectAuto(this, FileChooser::onCrumb);
 		this.pathBar.signalEdit.connectAuto(this, FileChooser::startPathEdit);
 		this.pathEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.path"));
-		this.pathEntry.setExpand(Vector2b.TRUE_FALSE);
-		this.pathEntry.setFill(Vector2b.TRUE_FALSE);
+		this.pathEntry.setGrow(1.0f);
 		this.pathEntry.setVisible(false);
 		this.pathEntry.signalEnter.connectAuto(this, FileChooser::onPathEnter);
 		// Enter goes to the folder typed: it does not go on to the default button
 		this.pathEntry.setSubmitPassesToDialog(false);
 		this.searchEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.search"));
 		// wide enough for "Rechercher dans ce dossier" (the placeholder is longer in French)
-		this.searchEntry.setMinSize(new Dimension2f(new Vector2f(230, 10), Distance.PIXEL));
+		this.searchEntry.minSize(230, 10);
 		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
 		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
 		// Enter jumps to the first match: it does not go on to the default button
@@ -212,12 +207,8 @@ public class FileChooser extends Dialog {
 		final Row topBar = Row.of(this.backButton, this.forwardButton, this.upButton, gap(6), this.pathBar,
 				this.pathEntry, gap(6), this.searchEntry, gap(2), this.newFolderButton, this.hiddenButton,
 				this.previewButton).gap(2);
-		topBar.setExpand(Vector2b.TRUE_FALSE);
-		topBar.setFill(Vector2b.TRUE_FALSE);
 
 		this.fileList = new FileList();
-		this.fileList.setExpand(Vector2b.TRUE);
-		this.fileList.setFill(Vector2b.TRUE);
 		this.fileList.signalSelect.connectAuto(this, FileChooser::onSelect);
 		this.fileList.signalActivate.connectAuto(this, FileChooser::onActivate);
 		this.fileList.signalParent.connectAuto(this, FileChooser::goUp);
@@ -228,23 +219,18 @@ public class FileChooser extends Dialog {
 		this.preview.setVisible(rememberedShowPreview);
 		this.previewButton.setChecked(rememberedShowPreview);
 		final Row body = Row.of(this.fileList, this.preview).gap(12);
-		body.setExpand(Vector2b.TRUE);
-		body.setFill(Vector2b.TRUE);
+		body.setGrow(1.0f);
 
 		final Column main = Column.of(topBar, body).gap(10);
-		main.setExpand(Vector2b.TRUE);
-		main.setFill(Vector2b.TRUE);
+		main.setGrow(1.0f);
 		final Row content = Row.of(this.places, main).gap(14);
-		content.setExpand(Vector2b.TRUE);
-		content.setFill(Vector2b.TRUE);
 		setContentWidget(content);
 
 		// Footer: [Name: ______] [type] ........ [Cancel] [Open]
 		this.nameLabel = new Label(ETranslate.tr("ewol.filechooser.name"));
 		this.nameEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.name"));
-		this.nameEntry.setExpand(Vector2b.TRUE_FALSE);
-		this.nameEntry.setFill(Vector2b.TRUE_FALSE);
-		this.nameEntry.setMinSize(new Dimension2f(new Vector2f(300, 10), Distance.PIXEL));
+		this.nameEntry.setGrow(1.0f);
+		this.nameEntry.minSize(300, 10);
 		this.nameEntry.signalModify.connectAuto(this, FileChooser::onNameChange);
 		// Enter in the name is not wired: it goes on to the default button, which validates
 		this.filterSelect = Select.create();
@@ -254,12 +240,7 @@ public class FileChooser extends Dialog {
 		this.errorLabel.setVisible(false);
 		this.cancelButton = Button.create(this.propertyLabelCancel, this::cancel);
 		this.validateButton = Button.primary(ETranslate.tr("ewol.filechooser.button.open"), this::validate);
-		this.validateButton.setMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
-		for (final Widget fixed : List.of(this.cancelButton, this.validateButton, this.filterSelect, this.nameLabel)) {
-			fixed.setExpand(Vector2b.FALSE);
-			fixed.setFill(Vector2b.FALSE);
-		}
-		this.searchEntry.setExpand(Vector2b.FALSE);
+		this.validateButton.minSize(88, 10);
 		addFooterWidget(this.nameLabel);
 		addFooterWidget(this.nameEntry);
 		addFooterWidget(this.filterSelect);
@@ -276,24 +257,20 @@ public class FileChooser extends Dialog {
 	 * @return the button, at its own size
 	 */
 	private static Button fixed(final Button button) {
-		button.setExpand(Vector2b.FALSE);
-		button.setFill(Vector2b.FALSE);
-		button.setMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		button.minSize(88, 10);
 		return button;
 	}
 
 	private static Spacer gap(final float width) {
-		return Spacer.create().minSizePixelX(width);
+		return Spacer.create().minWidth(width);
 	}
 
 	private Button tool(final String icon, final String tooltip, final Runnable action) {
 		final Icon image = Icon.create(icon);
-		image.setIconSize(new Dimension2f(new Vector2f(20, 20), Distance.PIXEL));
+		image.setIconSize(20);
 		final Button out = Button.create();
 		out.setSubWidget(image);
 		out.setStyleName("FileChooser.tool");
-		out.setExpand(Vector2b.FALSE);
-		out.setFill(Vector2b.FALSE);
 		out.setTooltip(tooltip);
 		return out.onClick(action);
 	}
@@ -1054,8 +1031,6 @@ public class FileChooser extends Dialog {
 				new Label(ETranslate.tr("ewol.filechooser.replace.message",
 						parent.getFileName() == null ? parent : parent.getFileName())),
 				Label.muted(ETranslate.tr("ewol.filechooser.replace.detail"))).gap(6);
-		message.setExpand(Vector2b.TRUE_FALSE);
-		message.setFill(Vector2b.TRUE_FALSE);
 		confirm.setContentWidget(message);
 		// Escape or Cancel gives the focus back to the chooser; Enter replaces
 		confirm.onClose(this::focusMain);
@@ -1077,15 +1052,12 @@ public class FileChooser extends Dialog {
 		}
 		final Dialog ask = Dialog.create().title(ETranslate.tr("ewol.filechooser.newFolder.title"));
 		final TextField name = TextField.create().text(ETranslate.tr("ewol.filechooser.newFolder.default"));
-		name.setExpand(Vector2b.TRUE_FALSE);
-		name.setFill(Vector2b.TRUE_FALSE);
+		name.setStretch(true);
 		final Label error = new Label("");
 		error.setStyleName("FileChooser.error");
 		error.setVisible(false);
 		final Column column = Column.of(Label.muted(ETranslate.tr("ewol.filechooser.newFolder.message", folderName())),
 				name, error).gap(8);
-		column.setExpand(Vector2b.TRUE_FALSE);
-		column.setFill(Vector2b.TRUE_FALSE);
 		ask.setContentWidget(column);
 		final Runnable create = () -> {
 			final String problem = createFolder(name.getText());
@@ -1341,14 +1313,8 @@ public class FileChooser extends Dialog {
 
 	// from Box
 	@Override
-	public FileChooser borderWidth(final DimensionInsets borderWidth) {
-		super.borderWidth(borderWidth);
-		return this;
-	}
-
-	@Override
-	public FileChooser cornerRadius(final DimensionBorderRadius borderRadius) {
-		super.cornerRadius(borderRadius);
+	public FileChooser borderWidth(final float width) {
+		super.borderWidth(width);
 		return this;
 	}
 
@@ -1365,25 +1331,13 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
-	public FileChooser margin(final DimensionInsets margin) {
-		super.margin(margin);
-		return this;
-	}
-
-	@Override
-	public FileChooser padding(final DimensionInsets padding) {
-		super.padding(padding);
-		return this;
-	}
-
-	@Override
 	public FileChooser border(final float width, final Color color) {
 		super.border(width, color);
 		return this;
 	}
 
 	@Override
-	public FileChooser cornerRadius(final float radius) {
+	public FileChooser cornerRadius(final float... radius) {
 		super.cornerRadius(radius);
 		return this;
 	}
@@ -1445,116 +1399,110 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
-	public FileChooser expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public FileChooser expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public FileChooser expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public FileChooser fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public FileChooser fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public FileChooser fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public FileChooser expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public FileChooser expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public FileChooser expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public FileChooser gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public FileChooser visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public FileChooser minSize(final Dimension2f size) {
-		super.minSize(size);
+	public FileChooser grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public FileChooser minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public FileChooser grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public FileChooser minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public FileChooser stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public FileChooser minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public FileChooser stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public FileChooser maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public FileChooser align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public FileChooser maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public FileChooser minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public FileChooser maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public FileChooser minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public FileChooser maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public FileChooser minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public FileChooser maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public FileChooser maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public FileChooser maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public FileChooser width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public FileChooser height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public FileChooser widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public FileChooser heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public FileChooser clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public FileChooser clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

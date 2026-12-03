@@ -12,7 +12,6 @@ public class TestWidgetSelect implements TestWidgetInterface {
 				.items("Option 1", "Option 2", "Option 3", "Option 4", "Option 5", "Option 6", "Option 7", "Option 8", "Option 9")
 				.placeholder("Select an option...")
 				.selectedIndex(0);
-		select.expand(false, false).fill(false, false);
 		return select;
 	}
 

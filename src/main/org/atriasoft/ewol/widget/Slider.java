@@ -9,11 +9,9 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -203,7 +201,6 @@ public class Slider extends Widget {
 		final float minWidth = DEFAULT_MIN_WIDTH;
 		final float minHeight = this.propertyCursorHeight + 4.0f;
 		this.minSize = Vector2f.max(this.minSize, new Vector2f(minWidth, minHeight));
-		checkMinSize();
 		LOGGER.trace("min size = {}", this.minSize);
 	}
 
@@ -566,16 +563,9 @@ public class Slider extends Widget {
 		}
 
 		// Calculate available size
-		Vector2f sizeInsideRender = this.minSize;
-		Vector2f delta = this.propertyGravity.gravityGenerateDelta(this.size.less(this.minSize));
-		if (this.propertyFill.x()) {
-			sizeInsideRender = sizeInsideRender.withX(this.size.x());
-			delta = delta.withX(0.0f);
-		}
-		if (this.propertyFill.y()) {
-			sizeInsideRender = sizeInsideRender.withY(this.size.y());
-			delta = delta.withY(0.0f);
-		}
+		// the track spans the whole size the layout gave (longer when the slider grows or stretches)
+		final Vector2f sizeInsideRender = this.size;
+		final Vector2f delta = Vector2f.ZERO;
 
 		// Calculate track position (centered vertically, with padding for cursor)
 		final float trackPaddingX = this.propertyCursorWidth * 0.5f;
@@ -858,116 +848,110 @@ public class Slider extends Widget {
 	}
 
 	@Override
-	public Slider expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Slider expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Slider expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Slider fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Slider fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Slider fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Slider expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Slider expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Slider expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Slider gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Slider visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Slider minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Slider grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Slider minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Slider grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Slider minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Slider stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Slider minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Slider stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Slider maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Slider align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Slider maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Slider minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Slider maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Slider minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Slider maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Slider minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Slider maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Slider maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Slider maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Slider width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Slider height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Slider widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Slider heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Slider clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Slider clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

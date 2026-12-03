@@ -5,23 +5,26 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
-import org.atriasoft.etk.math.FMath;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector2i;
-import org.atriasoft.ewol.Gravity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Lays its children out one after the other, along one axis (see {@link Row} and {@link Column}, which fix the
  * initial orientation; the mode stays a property that can change at runtime).
+ * <p>
+ * Each child gets a slot: along the axis its natural size, plus a share of the free space when it grows ({@link
+ * Widget#grow(float)}, by weight) or a percent of the layout ({@link Widget#widthPercent(float)}); across the axis the
+ * whole layout, which it fills when it stretches ({@link Widget#stretch()}), else it keeps its natural size and sits
+ * by its {@link Widget#align(Alignment)}. The layout's own {@code align} places the group when nothing grows, and is
+ * the alignment of the children that have none: a row puts them on the left, vertically centered; a column at the
+ * top, on the left. Nothing propagates up: a layout grows only when it is told to. A layout stretches across its
+ * parent's axis by default.
  */
 public class LinearLayout extends MultiContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(LinearLayout.class);
@@ -30,298 +33,192 @@ public class LinearLayout extends MultiContainer {
 		HORIZONTAL, //!< Horizontal mode
 		VERTICAL; //!< Vertical mode
 	}
-	
-	protected Dimension2f propertyBorderSize = Dimension2f.ZERO; //!< Border size needed for all the display
+
+	/** The space around the children, in logical pixels. */
+	protected float propertyPadding = 0.0f;
 	protected DisplayMode propertyMode = DisplayMode.HORIZONTAL; //!< Method to display the widget list (vert/hory ...)
-	protected float propertyGap = 0.0f; //!< Space in whole pixels between two consecutive visible children
-	
+	/** The space between two consecutive visible children, in logical pixels. */
+	protected float propertyGap = 0.0f;
+
 	/**
-	 * Constructor
+	 * Constructor (horizontal).
 	 */
 	public LinearLayout() {
-		
+		this(DisplayMode.HORIZONTAL);
 	}
-	
+
 	/**
 	 * Constructor
 	 * @param mode The mode to display the elements
 	 */
 	public LinearLayout(final DisplayMode mode) {
 		this.propertyMode = mode;
+		this.propertyStretch = true;
 	}
-	
+
+	private boolean isVertical() {
+		return this.propertyMode == DisplayMode.VERTICAL;
+	}
+
+	/** @return the gap in whole pixels of the screen */
+	private float gapPixels() {
+		return Math.round(px(this.propertyGap));
+	}
+
+	/** @return the padding in whole pixels of the screen */
+	private float paddingPixels() {
+		return Math.round(px(this.propertyPadding));
+	}
+
+	@Override
+	protected Alignment getDefaultChildAlign() {
+		return isVertical() ? Alignment.TOP_LEFT : Alignment.LEFT;
+	}
+
 	@Override
 	public void calculateMinMaxSize() {
 		LOGGER.trace("[{}] update minimum size", getId());
-		List<Widget> orderedSubWidget = this.subWidget;
-		if (this.propertyMode == DisplayMode.VERTICAL) {
-			orderedSubWidget = this.subWidget.reversed();
-		}
-		this.childrenGrow = Vector2b.FALSE;
-		this.minSize = this.propertyMinSize.getPixel();
-		final Vector2f tmpBorderSize = this.propertyBorderSize.getPixel();
-		LOGGER.trace("[{}] {{}} set min size: {}", getId(), getClass().getCanonicalName(), this.minSize);
-		boolean first = true;
-		for (final Widget it : orderedSubWidget) {
+		final boolean vertical = isVertical();
+		float along = 0.0f;
+		float across = 0.0f;
+		int visible = 0;
+		for (final Widget it : this.subWidget) {
 			if (it == null) {
 				continue;
 			}
 			it.calculateMinMaxSize();
-			if (it.canExpand().x()) {
-				this.childrenGrow = this.childrenGrow.withX(true);
+			if (!it.isVisible()) {
+				continue;
 			}
-			if (it.canExpand().y()) {
-				this.childrenGrow = this.childrenGrow.withY(true);
-			}
-			final Vector2f tmpSize = it.getCalculateMinSize();
-			LOGGER.trace("[{}] NewMinSize={}", getId(), tmpSize);
-			LOGGER.trace("[{}] {{}}     Get minSize={}", getId(), getClass().getCanonicalName(), tmpSize);
-			final float gap = first || !it.isVisible() ? 0.0f : this.propertyGap;
-			if (it.isVisible()) {
-				first = false;
-			}
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				this.minSize = this.minSize.withY(this.minSize.y() + gap + tmpSize.y());
-				if (tmpSize.x() > this.minSize.x()) {
-					this.minSize = this.minSize.withX(tmpSize.x());
-				}
-			} else {
-				this.minSize = this.minSize.withX(this.minSize.x() + gap + tmpSize.x());
-				if (tmpSize.y() > this.minSize.y()) {
-					this.minSize = this.minSize.withY(tmpSize.y());
-				}
-			}
+			final Vector2f least = it.getCalculateMinSize();
+			along += wholePixels(vertical ? least.y() : least.x());
+			across = Math.max(across, wholePixels(vertical ? least.x() : least.y()));
+			visible++;
 		}
-		this.minSize = this.minSize.add(tmpBorderSize.multiply(2));
+		if (visible > 1) {
+			along += gapPixels() * (visible - 1);
+		}
+		final float padding = 2.0f * paddingPixels();
+		this.minSize = vertical ? new Vector2f(across + padding, along + padding)
+				: new Vector2f(along + padding, across + padding);
+		this.maxSize = Vector2f.MAX_VALUE;
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
-	
-	@JsonProperty("border")
-	@JacksonXmlProperty(isAttribute = true, localName = "border")
-	public Dimension2f getBorderSize() {
-		return this.propertyBorderSize;
+
+	@JsonProperty("padding")
+	@JacksonXmlProperty(isAttribute = true, localName = "padding")
+	public float getPadding() {
+		return this.propertyPadding;
 	}
-	
+
 	@JsonProperty("mode")
 	@JacksonXmlProperty(isAttribute = true, localName = "mode")
 	public DisplayMode getMode() {
 		return this.propertyMode;
 	}
-	
+
 	@Override
 	public void onChangeSize() {
-		// Not super.onChangeSize(): MultiContainer's lays every child out in the whole sizer first, a pass thrown away
-		// below that a child may not forget (a scroll view clamps its offset to that taller viewport). The C++ ewol
-		// calls Widget::onChangeSize() here, which only marks the widget to redraw: done at the end.
-		List<Widget> orderedSubWidget = this.subWidget;
-		if (this.propertyMode == DisplayMode.VERTICAL) {
-			orderedSubWidget = this.subWidget.reversed();
+		final boolean vertical = isVertical();
+		final List<Widget> visible = new ArrayList<>();
+		for (final Widget it : this.subWidget) {
+			if (it != null && it.isVisible()) {
+				visible.add(it);
+			}
 		}
-		final Vector2f tmpBorderSize = this.propertyBorderSize.getPixel();
-		LOGGER.trace("[{}] update size: {} nbElement: {} borderSize={} from border={}", getId(), this.size,
-				orderedSubWidget.size(), tmpBorderSize, this.propertyBorderSize);
-		final Vector2f localWidgetSize = this.size.less(tmpBorderSize.multiply(2.0f));
-		// -1- calculate min-size and expand requested:
-		Vector2f minSize = Vector2f.ZERO;
-		Vector2i nbWidgetExpand = Vector2i.ZERO;
-		// the children that expand if free (expandIfFree) and do not expand on that axis
-		Vector2i nbWidgetIfFree = Vector2i.ZERO;
-		boolean first = true;
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			final Vector2f tmpSize = it.getCalculateMinSize();
-			final float gap = first || !it.isVisible() ? 0.0f : this.propertyGap;
-			if (it.isVisible()) {
-				first = false;
-			}
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				minSize = new Vector2f(Math.max(minSize.x(), tmpSize.x()), minSize.y() + gap + tmpSize.y());
-			} else {
-				minSize = new Vector2f(minSize.x() + gap + tmpSize.x(), Math.max(minSize.y(), tmpSize.y()));
-			}
-			final Vector2b expand = it.canExpand();
-			nbWidgetExpand = nbWidgetExpand.add(expand.x() ? 1 : 0, expand.y() ? 1 : 0);
-			final Vector2b ifFree = it.canExpandIfFree();
-			nbWidgetIfFree = nbWidgetIfFree.add(ifFree.x() && !expand.x() ? 1 : 0, ifFree.y() && !expand.y() ? 1 : 0);
+		final float padding = paddingPixels();
+		final float gap = gapPixels();
+		final Vector2f inner = Vector2f.max(Vector2f.ZERO, this.size.less(2.0f * padding, 2.0f * padding));
+		final float innerAlong = vertical ? inner.y() : inner.x();
+		final float innerAcross = vertical ? inner.x() : inner.y();
+		final int count = visible.size();
+		final float available = Math.max(0.0f, innerAlong - (count > 1 ? gap * (count - 1) : 0.0f));
+		// -1- the size of each child along the axis: its natural size, or its percent of the layout
+		final float[] along = new float[count];
+		final float[] largest = new float[count];
+		float used = 0.0f;
+		for (int iii = 0; iii < count; iii++) {
+			final Widget it = visible.get(iii);
+			final float least = wholePixels(vertical ? it.getCalculateMinSize().y() : it.getCalculateMinSize().x());
+			largest[iii] = Math.max(least, vertical ? it.getCalculateMaxSize().y() : it.getCalculateMaxSize().x());
+			final float percent = vertical ? it.getHeightPercent() : it.getWidthPercent();
+			along[iii] = percent > 0.0f ? Math.min(largest[iii], Math.max(least, available * percent / 100.0f))
+					: least;
+			used += along[iii];
 		}
-		// -2- Calculate the size to add at every elements: the free space along the axis of the sizer goes to the
-		// children that expand along it; when none does, to the ones that expand if free (wherever they are), never
-		// to both. It is divided by the number of children that take it, on this axis only.
-		final boolean vertical = this.propertyMode == DisplayMode.VERTICAL;
-		final int nbExpandAlong = vertical ? nbWidgetExpand.y() : nbWidgetExpand.x();
-		final int nbIfFreeAlong = vertical ? nbWidgetIfFree.y() : nbWidgetIfFree.x();
-		final boolean ifFreeTakes = nbExpandAlong == 0 && nbIfFreeAlong > 0;
-		final int nbGrowing = ifFreeTakes ? nbIfFreeAlong : nbExpandAlong;
-		float deltaExpandSize = 0.0f;
-		if (nbGrowing > 0) {
+		// -2- the free space goes to the children that grow, by weight, none over its largest size
+		float free = available - used;
+		final boolean[] full = new boolean[count];
+		while (free > 0.01f) {
+			float weights = 0.0f;
+			for (int iii = 0; iii < count; iii++) {
+				if (!full[iii]) {
+					weights += visible.get(iii).getGrow();
+				}
+			}
+			if (weights <= 0.0f) {
+				break;
+			}
+			float given = 0.0f;
+			for (int iii = 0; iii < count; iii++) {
+				final float weight = visible.get(iii).getGrow();
+				if (full[iii] || weight <= 0.0f) {
+					continue;
+				}
+				float add = free * weight / weights;
+				if (along[iii] + add >= largest[iii]) {
+					add = largest[iii] - along[iii];
+					full[iii] = true;
+				}
+				along[iii] += add;
+				given += add;
+			}
+			free -= given;
+			if (given <= 0.01f) {
+				break;
+			}
+		}
+		// -3- what is left (nothing grows, or all are at their largest) places the group by the layout's alignment
+		float total = count > 1 ? gap * (count - 1) : 0.0f;
+		for (int iii = 0; iii < count; iii++) {
+			total += along[iii];
+		}
+		final Alignment groupAlign = getChildAlign();
+		final float leftover = innerAlong - total;
+		final float shift = leftover > 0.0f
+				? (float) Math.floor(leftover * (vertical ? groupAlign.vertical() : groupAlign.horizontal()))
+				: 0.0f;
+		// -4- place each child in its slot: whole pixels, the rounding carried from one child to the next
+		final Vector2f start = this.origin.add(this.offset);
+		float cursor = shift;
+		for (int iii = 0; iii < count; iii++) {
+			final Widget it = visible.get(iii);
+			final float from = Math.round(cursor);
+			final float to = Math.round(cursor + along[iii]);
+			final float slotAlong = to - from;
+			final float sizeAcross = wholePixels(it.extentIn(innerAcross, vertical, it.isStretch()));
+			final Vector2f slotOrigin;
+			final Vector2f slotSize;
+			final Vector2f childSize;
 			if (vertical) {
-				deltaExpandSize = (localWidgetSize.y() - minSize.y()) / nbGrowing;
+				// the y axis goes up: the first child is at the top
+				slotOrigin = new Vector2f(start.x() + padding, start.y() + this.size.y() - padding - to);
+				slotSize = new Vector2f(innerAcross, slotAlong);
+				childSize = new Vector2f(sizeAcross, slotAlong);
 			} else {
-				deltaExpandSize = (localWidgetSize.x() - minSize.x()) / nbGrowing;
+				slotOrigin = new Vector2f(start.x() + padding + from, start.y() + padding);
+				slotSize = new Vector2f(slotAlong, innerAcross);
+				childSize = new Vector2f(slotAlong, sizeAcross);
 			}
-			if (deltaExpandSize < 0.0) {
-				deltaExpandSize = 0;
-			}
-		}
-		// -3- Configure all at the min size ...
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			it.setSize(it.getCalculateMinSize());
-		}
-		// -4- For each element we apply the minmax range and update if needed
-		while (deltaExpandSize > 0.0001f) {
-			float residualNext = 0.0f;
-			// get the number of element that need to devide...
-			int countCalculation = nbGrowing;
-			// -4.1- Update every subWidget size
-			for (final Widget it : orderedSubWidget) {
-				if (it == null) {
-					continue;
-				}
-				Vector2f tmpSizeMin = it.getSize();
-				final Vector2f tmpSizeMax = it.getCalculateMaxSize();
-				// Now update his size  his size in X and the current sizer size in Y:
-				if (this.propertyMode == DisplayMode.VERTICAL) {
-					if (it.canExpand().y() || (ifFreeTakes && it.canExpandIfFree().y())) {
-						float sizeExpand = tmpSizeMin.y() + deltaExpandSize;
-						if (sizeExpand > tmpSizeMax.y()) {
-							residualNext += (sizeExpand - tmpSizeMax.y());
-							sizeExpand = tmpSizeMax.y();
-							countCalculation--;
-						}
-						tmpSizeMin = tmpSizeMin.withY(sizeExpand);
-					}
-					it.setSize(tmpSizeMin);
-				} else {
-					if (it.canExpand().x() || (ifFreeTakes && it.canExpandIfFree().x())) {
-						float sizeExpand = tmpSizeMin.x() + deltaExpandSize;
-						if (sizeExpand > tmpSizeMax.x()) {
-							residualNext += (sizeExpand - tmpSizeMax.x());
-							sizeExpand = tmpSizeMax.x();
-							countCalculation--;
-						}
-						tmpSizeMin = tmpSizeMin.withX(sizeExpand);
-					}
-					it.setSize(tmpSizeMin);
-				}
-			}
-			// Reset size add ...
-			deltaExpandSize = 0.0f;
-			if (residualNext < 0.0001f) {
-				break;
-			}
-			if (countCalculation <= 0) {
-				break;
-			}
-			deltaExpandSize = residualNext / countCalculation;
-			if (deltaExpandSize < 0.0f) {
-				deltaExpandSize = 0.0f;
-				break;
-			}
-		}
-		// -5- Update the expand in the second size if vert ==> X and if hori ==> Y
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			// Now update his size, his size in X and the current sizer size in Y:
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				if (!it.canExpand().x() && !it.canExpandIfFree().x()) {
-					continue;
-				}
-				Vector2f tmpSizeMin = it.getSize();
-				tmpSizeMin = tmpSizeMin
-						.withX(FMath.avg(tmpSizeMin.x(), localWidgetSize.x(), it.getCalculateMaxSize().x()));
-				it.setSize(tmpSizeMin);
-			} else {
-				if (!it.canExpand().y() && !it.canExpandIfFree().y()) {
-					continue;
-				}
-				Vector2f tmpSizeMin = it.getSize();
-				tmpSizeMin = tmpSizeMin
-						.withY(FMath.avg(tmpSizeMin.y(), localWidgetSize.y(), it.getCalculateMaxSize().y()));
-				it.setSize(tmpSizeMin);
-			}
-		}
-		// -6- Force size at the entire number:
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			it.setSize(Vector2f.clipInt(it.getSize()));
-		}
-		// -7- get under Size
-		Vector2f underSize = Vector2f.ZERO;
-		boolean firstUnder = true;
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			final Vector2f size = it.getSize();
-			final float gap = firstUnder || !it.isVisible() ? 0.0f : this.propertyGap;
-			if (it.isVisible()) {
-				firstUnder = false;
-			}
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				underSize = new Vector2f(Math.max(underSize.x(), size.x()), underSize.y() + gap + size.y());
-			} else {
-				underSize = new Vector2f(underSize.x() + gap + size.x(), Math.max(underSize.y(), size.y()));
-			}
-		}
-		final Vector2f deltas = localWidgetSize.less(underSize);
-		
-		// -8- Calculate the local origin, depending of the gravity:
-		Vector2f tmpOrigin = this.origin.add(tmpBorderSize).add(this.propertyGravity.gravityGenerateDelta(deltas));
-		// -9- Set sub widget origin:
-		// For perpendicular centering, use the smaller of underSize and localWidgetSize.
-		// Otherwise, when the content overflows the container, children would be centered
-		// relative to the overflow area, shifting them out of the visible region.
-		final Vector2f crossAlignSize = Vector2f.min(underSize, localWidgetSize);
-		boolean firstPlaced = true;
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
-			if (!firstPlaced && it.isVisible()) {
-				if (this.propertyMode == DisplayMode.VERTICAL) {
-					tmpOrigin = tmpOrigin.withY(tmpOrigin.y() + this.propertyGap);
-				} else {
-					tmpOrigin = tmpOrigin.withX(tmpOrigin.x() + this.propertyGap);
-				}
-			}
-			if (it.isVisible()) {
-				firstPlaced = false;
-			}
-			Vector2f origin;
-			final Vector2f size = it.getSize();
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				origin = Vector2f.clipInt(tmpOrigin.add(this.offset)
-						.add(this.propertyGravity.gravityGenerateDelta(new Vector2f(crossAlignSize.x() - size.x(), 0.0f))));
-			} else {
-				origin = Vector2f.clipInt(tmpOrigin.add(this.offset)
-						.add(this.propertyGravity.gravityGenerateDelta(new Vector2f(0.0f, crossAlignSize.y() - size.y()))));
-			}
-			it.setOrigin(origin);
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				tmpOrigin = tmpOrigin.withY(tmpOrigin.y() + size.y());
-			} else {
-				tmpOrigin = tmpOrigin.withX(tmpOrigin.x() + size.x());
-			}
-		}
-		// -10- Update all subSize at every element:
-		for (final Widget it : orderedSubWidget) {
-			if (it == null) {
-				continue;
-			}
+			final Vector2f childOrigin = slotOrigin.add(it.getEffectiveAlign(groupAlign).offset(slotSize.less(childSize)));
+			it.setOrigin(childOrigin.clipInteger());
+			it.setSize(childSize);
 			it.onChangeSize();
+			cursor += along[iii] + gap;
 		}
 		markToRedraw();
 	}
-	
+
 	@JsonProperty("gap")
 	@JacksonXmlProperty(isAttribute = true, localName = "gap")
 	public float getGap() {
@@ -329,10 +226,10 @@ public class LinearLayout extends MultiContainer {
 	}
 
 	/**
-	 * Set the space in pixels between two consecutive children (none before the first, nor after the last).
+	 * Set the space in logical pixels between two consecutive children (none before the first, nor after the last).
 	 * The gap is rounded to whole pixels, like the sizes and the positions the layout gives to the children:
 	 * a gap of 7.5 is 8 (a fractional gap would alternate between 7 and 8 px from one child to the next).
-	 * @param propertyGap the gap in pixels, negative values count as 0
+	 * @param propertyGap the gap in logical pixels, negative values count as 0
 	 */
 	public void setGap(final float propertyGap) {
 		final float gap = Math.round(Math.max(0.0f, propertyGap));
@@ -344,28 +241,37 @@ public class LinearLayout extends MultiContainer {
 		requestUpdateSize();
 	}
 
-	public void setBorderSize(final Dimension2f propertyBorderSize) {
-		if (this.propertyBorderSize.equals(propertyBorderSize)) {
+	/**
+	 * Set the space around the children, on the four sides, in logical pixels.
+	 * @param padding the padding, negative values count as 0
+	 */
+	public void setPadding(final float padding) {
+		final float value = Math.max(0.0f, padding);
+		if (this.propertyPadding == value) {
 			return;
 		}
-		this.propertyBorderSize = propertyBorderSize;
+		this.propertyPadding = value;
+		markToRedraw();
+		requestUpdateSize();
 	}
-	
+
 	public void setMode(final DisplayMode propertyMode) {
 		if (this.propertyMode.equals(propertyMode)) {
 			return;
 		}
 		this.propertyMode = propertyMode;
+		markToRedraw();
+		requestUpdateSize();
 	}
-	
+
 	// ========================================================================
 	// Fluent API (the factories are Row.of / Column.of)
 	// ========================================================================
-	
+
 	/**
 	 * Fluent method to set the space between two consecutive children.
-	 * @param gap the gap in pixels, rounded to whole pixels (see {@link #setGap(float)})
-	 * @return this sizer for chaining
+	 * @param gap the gap in logical pixels, rounded to whole pixels (see {@link #setGap(float)})
+	 * @return this layout for chaining
 	 */
 	public LinearLayout gap(final float gap) {
 		setGap(gap);
@@ -373,39 +279,29 @@ public class LinearLayout extends MultiContainer {
 	}
 
 	/**
-	 * Fluent method to set the same border size, in pixels, on both axes (the space around the children).
-	 * @param padding the space in pixels
-	 * @return this sizer for chaining
+	 * Fluent method to set the space around the children, on the four sides.
+	 * @param padding the space in logical pixels
+	 * @return this layout for chaining
 	 */
 	public LinearLayout padding(final float padding) {
-		setBorderSize(new Dimension2f(new Vector2f(padding, padding), Distance.PIXEL));
+		setPadding(padding);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set border size.
-	 * @param border the border size
-	 * @return this sizer for chaining
-	 */
-	public LinearLayout border(final Dimension2f border) {
-		setBorderSize(border);
-		return this;
-	}
-	
-	/**
 	 * Fluent method to add a child widget.
 	 * @param widget the widget to add
-	 * @return this sizer for chaining
+	 * @return this layout for chaining
 	 */
 	public LinearLayout add(final Widget widget) {
 		subWidgetAdd(widget);
 		return this;
 	}
-	
+
 	/**
 	 * Fluent method to add multiple child widgets.
 	 * @param widgets the widgets to add
-	 * @return this sizer for chaining
+	 * @return this layout for chaining
 	 */
 	public LinearLayout add(final Widget... widgets) {
 		for (final Widget widget : widgets) {
@@ -415,13 +311,6 @@ public class LinearLayout extends MultiContainer {
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
-	// from MultiContainer
-	@Override
-	public LinearLayout lockExpand(final boolean x, final boolean y) {
-		super.lockExpand(x, y);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public LinearLayout tooltip(final String text) {
@@ -436,116 +325,110 @@ public class LinearLayout extends MultiContainer {
 	}
 
 	@Override
-	public LinearLayout expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public LinearLayout expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public LinearLayout expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public LinearLayout fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public LinearLayout fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public LinearLayout fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public LinearLayout expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public LinearLayout expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public LinearLayout expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public LinearLayout gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public LinearLayout visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public LinearLayout minSize(final Dimension2f size) {
-		super.minSize(size);
+	public LinearLayout grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public LinearLayout minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public LinearLayout grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public LinearLayout minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public LinearLayout stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public LinearLayout minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public LinearLayout stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public LinearLayout maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public LinearLayout align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public LinearLayout maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public LinearLayout minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public LinearLayout maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public LinearLayout minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public LinearLayout maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public LinearLayout minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public LinearLayout maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public LinearLayout maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public LinearLayout maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public LinearLayout width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public LinearLayout height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public LinearLayout widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public LinearLayout heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public LinearLayout clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public LinearLayout clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

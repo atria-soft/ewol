@@ -7,14 +7,12 @@ import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
-import org.atriasoft.ewol.GravityHorizontal;
-import org.atriasoft.ewol.GravityVertical;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
+import org.atriasoft.ewol.widget.Alignment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -172,7 +170,7 @@ public class DefaultNotificationManager extends NotificationManager {
 	}
 
 	/**
-	 * Recalculate positions of all active toasts based on Gravity and stacking.
+	 * Recalculate positions of all active toasts based on their alignment and stacking.
 	 * The front toast (index 0, oldest) is fully visible at the anchor position.
 	 * Newer toasts are stacked behind it with a small visible offset, so many
 	 * notifications can be shown without covering the entire screen.
@@ -186,7 +184,7 @@ public class DefaultNotificationManager extends NotificationManager {
 			return;
 		}
 
-		final Gravity pos = this.config.getPosition();
+		final Alignment pos = this.config.getPosition();
 		final Vector2f margin = this.config.getEdgeMargin();
 		final float stackOffset = this.config.getStackSpacing();
 		// The visible card (the frame) is the configured width, the edge margin away from the window
@@ -195,16 +193,16 @@ public class DefaultNotificationManager extends NotificationManager {
 
 		// Determine the X of the frame based on horizontal gravity
 		final float frameX;
-		if (pos.x() == GravityHorizontal.LEFT) {
+		if (pos.horizontal() == 0.0f) {
 			frameX = margin.x();
-		} else if (pos.x() == GravityHorizontal.RIGHT) {
+		} else if (pos.horizontal() == 1.0f) {
 			frameX = this.windowSize.x() - frameWidth - margin.x();
 		} else {
 			frameX = (this.windowSize.x() - frameWidth) / 2.0f;
 		}
 
 		// Stack direction: BOTTOM = stack upward, TOP = stack downward
-		final boolean stackUpward = (pos.y() != GravityVertical.TOP);
+		final boolean stackUpward = (pos.vertical() != 0.0f);
 
 		// Index 0 = oldest = front toast (fully visible at base margin).
 		// Index N = newest = behind, with N * stackOffset further from anchor.

@@ -10,11 +10,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import java.awt.image.BufferedImage;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingImage;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.resource.ResourceColorFile;
@@ -29,8 +27,12 @@ public class Image extends Widget {
 	protected CompositingImage compositing = new CompositingImage();
 	protected Vector2f imageRenderSize = Vector2f.ZERO;
 
-	protected Dimension2f propertyBorder = Dimension2f.ZERO;
-	protected Dimension2f propertyImageSize = Dimension2f.ZERO;
+	/** The space around the image, in logical pixels. */
+	protected float propertyBorder = 0.0f;
+	/** The size the image is drawn at, in logical pixels (zero: the least size of the widget). */
+	protected Vector2f propertyImageSize = Vector2f.ZERO;
+	/** The size in pixels of the screen the source was made at (an SVG is drawn at that resolution). */
+	private Vector2i loadedPixelSize = null;
 	protected boolean propertyKeepRatio = true;
 	protected Vector2f propertyPosStart = Vector2f.ZERO;
 	protected Vector2f propertyPosStop = Vector2f.ONE;
@@ -45,46 +47,60 @@ public class Image extends Widget {
 	 */
 	public Image() {}
 	
+	/** @return the size of the image in pixels of the screen (zero when none is set) */
+	private Vector2i imagePixelSize() {
+		return px(this.propertyImageSize).clipInteger().toVector2i();
+	}
+
+	/** Make the source again when the UI scale changed the size it is drawn at (an SVG stays sharp). */
+	private void followPixelSize() {
+		final Vector2i pixels = imagePixelSize();
+		if (this.propertySource != null && !pixels.equals(this.loadedPixelSize)) {
+			this.loadedPixelSize = pixels;
+			this.compositing.setSource(this.propertySource, pixels);
+		}
+	}
+
 	@Override
 	public void calculateMinMaxSize() {
-		LOGGER.debug("calculate min size: border={} size={} min-size={}", this.propertyBorder, this.propertyImageSize,
-				this.propertyMinSize);
-		final Vector2f imageBorder = this.propertyBorder.getPixel().multiply(2.0f);
-		final Vector2f imageSize = this.propertyImageSize.getPixel();
-		final Vector2f size = this.propertyMinSize.getPixel();
-		LOGGER.debug("                ==> border={} size={} min-size={}", imageBorder, imageSize, size);
+		followPixelSize();
+		final float border = 2.0f * Math.round(px(this.propertyBorder));
+		final Vector2f imageSize = px(this.propertyImageSize).clipInteger();
 		if (!imageSize.isZero()) {
-			final Vector2f tmp = imageBorder.add(imageSize);
-			this.minSize = new Vector2f(tmp.x(), tmp.y());
+			this.minSize = imageSize.add(border, border);
 			this.maxSize = this.minSize;
 		} else {
-			final Vector2i imageSizeReal = getMinSize().getPixeli();//.compositing.getRealSize();
-			LOGGER.trace("Real Size = {}", imageSizeReal);
-			final Vector2f min1 = this.propertyMinSize.getPixel().add(imageBorder.x(), imageBorder.y());
-			this.minSize = new Vector2f(imageBorder.x() + imageSizeReal.x(), imageBorder.y() + imageSizeReal.y());
-			LOGGER.trace("set max: {} min1={}", this.minSize, min1);
-			this.minSize = Vector2f.max(this.minSize, min1);
-			LOGGER.trace("     result: {}", this.minSize);
-			this.maxSize = this.propertyMaxSize.getPixel().add(imageBorder.x(), imageBorder.y());
-			this.minSize = Vector2f.min(this.minSize, this.maxSize);
+			// no size set: the least size the application asks for, else the size of the picture itself; one side
+			// asked alone gives the other one at the proportions of the picture
+			final Vector2f asked = getAskedMinSize();
+			final Vector2i real = this.compositing.getRealSize();
+			Vector2f natural = asked;
+			if (real != null && real.x() > 0 && real.y() > 0) {
+				if (asked.x() <= 0.0f && asked.y() <= 0.0f) {
+					natural = new Vector2f(real.x(), real.y());
+				} else if (asked.y() <= 0.0f) {
+					natural = new Vector2f(asked.x(), Math.round(asked.x() * real.y() / real.x()));
+				} else if (asked.x() <= 0.0f) {
+					natural = new Vector2f(Math.round(asked.y() * real.x() / real.y()), asked.y());
+				}
+			}
+			this.minSize = natural.add(border, border);
+			this.maxSize = Vector2f.MAX_VALUE;
 		}
-		this.imageRenderSize = new Vector2f(this.minSize.x(), this.minSize.y());
-		this.minSize = Vector2f.max(this.minSize, size);
-		this.maxSize = Vector2f.max(this.maxSize, this.minSize);
-		LOGGER.debug("set widget min={} max={} with real Image size={} img size={}  {}", this.minSize, this.maxSize,
-				this.imageRenderSize, imageSize, this.propertyImageSize);
+		this.imageRenderSize = this.minSize;
+		LOGGER.debug("set widget min={} max={} img size={}", this.minSize, this.maxSize, this.propertyImageSize);
 		markToRedraw();
 	}
 	
 	@JsonProperty("image-border")
 	@JacksonXmlProperty(isAttribute = true, localName = "image-border")
-	public Dimension2f getBorder() {
+	public float getBorder() {
 		return this.propertyBorder;
 	}
 	
 	@JsonProperty("image-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "image-size")
-	public Dimension2f getImageSize() {
+	public Vector2f getImageSize() {
 		return this.propertyImageSize;
 	}
 	
@@ -152,7 +168,8 @@ public class Image extends Widget {
 			this.compositing.setColor(this.colorProperty.get(this.colorId));
 		}
 		// Calculate the new position and size:
-		Vector2f imageBorder = this.propertyBorder.getPixel();
+		final float borderPixels = Math.round(px(this.propertyBorder));
+		Vector2f imageBorder = new Vector2f(borderPixels, borderPixels);
 		Vector2f origin = new Vector2f(imageBorder.x(), imageBorder.y());
 		imageBorder = imageBorder.multiply(2.0f);
 		Vector2f imageRealSize = this.imageRenderSize.less(imageBorder);
@@ -161,17 +178,8 @@ public class Image extends Widget {
 		final Vector2f ratioSizeDisplayRequested = this.propertyPosStop.less(this.propertyPosStart);
 		//imageRealSizeMax *= ratioSizeDisplayRequested;
 		
-		Vector2f delta = this.propertyGravity
-				.gravityGenerateDelta(this.size.less(this.imageRenderSize.x(), this.imageRenderSize.y()));
-		if (this.propertyFill.x()) {
-			imageRealSize = imageRealSize.withX(imageRealSizeMax.x());
-			delta = delta.withX(0.0f);
-		}
-		if (this.propertyFill.y()) {
-			imageRealSize = imageRealSize.withY(imageRealSizeMax.y());
-			delta = delta.withY(0.0f);
-		}
-		origin = origin.add(delta);
+		// the image covers the size the layout gave (its natural size, unless it grows or stretches)
+		imageRealSize = imageRealSizeMax;
 		
 		if (this.propertyKeepRatio) {
 			final Vector2i tmpSize = this.compositing.getRealSize();
@@ -212,7 +220,7 @@ public class Image extends Widget {
 	 * @param uri URI of the new image
 	 * @param border New border size to set
 	 */
-	public void set(final Uri uri, final Dimension2f border) {
+	public void set(final Uri uri, final float border) {
 		LOGGER.trace("Set Image: {} border={}", uri, border);
 		setBorder(border);
 		setSource(uri);
@@ -230,8 +238,12 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setBorder(final Dimension2f propertyBorder) {
-		if (this.propertyBorder.equals(propertyBorder)) {
+	/**
+	 * Set the space around the image, in logical pixels.
+	 * @param propertyBorder the space on the four sides
+	 */
+	public void setBorder(final float propertyBorder) {
+		if (this.propertyBorder == propertyBorder) {
 			return;
 		}
 		this.propertyBorder = propertyBorder;
@@ -239,7 +251,11 @@ public class Image extends Widget {
 		requestUpdateSize();
 	}
 	
-	public void setImageSize(final Dimension2f propertyImageSize) {
+	/**
+	 * Set the size the image is drawn at, in logical pixels.
+	 * @param propertyImageSize the size, zero for the least size of the widget
+	 */
+	public void setImageSize(final Vector2f propertyImageSize) {
 		if (this.propertyImageSize.equals(propertyImageSize)) {
 			return;
 		}
@@ -247,7 +263,8 @@ public class Image extends Widget {
 		markToRedraw();
 		requestUpdateSize();
 		LOGGER.trace("Set sources: {} size={}", this.propertySource, propertyImageSize);
-		this.compositing.setSource(this.propertySource, propertyImageSize.getPixeli());
+		this.loadedPixelSize = imagePixelSize();
+		this.compositing.setSource(this.propertySource, this.loadedPixelSize);
 	}
 	
 	public void setKeepAspectRatio(final boolean propertyKeepRatio) {
@@ -293,7 +310,8 @@ public class Image extends Widget {
 		markToRedraw();
 		requestUpdateSize();
 		LOGGER.trace("Set sources: {} size={}", propertySource, this.propertyImageSize);
-		this.compositing.setSource(propertySource, this.propertyImageSize.getPixeli());
+		this.loadedPixelSize = imagePixelSize();
+		this.compositing.setSource(propertySource, this.loadedPixelSize);
 	}
 	
 	public void setUseThemeColor(final boolean propertyUseThemeColor) {
@@ -338,21 +356,22 @@ public class Image extends Widget {
 	}
 
 	/**
-	 * Fluent method to set image size.
-	 * @param size the image size
+	 * Fluent method to set the size the image is drawn at, in logical pixels.
+	 * @param width the width
+	 * @param height the height
 	 * @return this image for chaining
 	 */
-	public Image imageSize(final Dimension2f size) {
-		setImageSize(size);
+	public Image imageSize(final float width, final float height) {
+		setImageSize(new Vector2f(width, height));
 		return this;
 	}
 
 	/**
-	 * Fluent method to set border.
-	 * @param border the border size
+	 * Fluent method to set the space around the image, in logical pixels.
+	 * @param border the space on the four sides
 	 * @return this image for chaining
 	 */
-	public Image border(final Dimension2f border) {
+	public Image border(final float border) {
 		setBorder(border);
 		return this;
 	}
@@ -402,116 +421,110 @@ public class Image extends Widget {
 	}
 
 	@Override
-	public Image expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Image expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Image expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Image fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Image fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Image fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Image expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Image expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Image expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Image gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Image visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Image minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Image grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Image minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Image grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Image minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Image stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Image minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Image stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Image maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Image align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Image maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Image minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Image maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Image minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Image maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Image minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Image maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Image maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Image maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Image width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Image height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Image widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Image heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Image clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Image clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

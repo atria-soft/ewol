@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Clock;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.theme.StyleState;
@@ -80,8 +79,6 @@ class TooltipTest {
 
 	/** A button of its own size: a small widget. */
 	private static void compact(final Button button) {
-		button.setExpand(Vector2b.FALSE);
-		button.setFill(Vector2b.FALSE);
 	}
 
 	/** Lay the window out and draw it once, as the context does (a box knows where it is inside after that). */
@@ -573,8 +570,7 @@ class TooltipTest {
 		// a small button with a tooltip over a big one
 		final Button top = Button.create("Top").tooltip("Over the big one");
 		final Button big = Button.create("Big");
-		big.setExpand(Vector2b.TRUE);
-		big.setFill(Vector2b.TRUE);
+		big.grow().stretch();
 		final int[] clicks = new int[1];
 		big.onClick(() -> clicks[0]++);
 		compact(top);

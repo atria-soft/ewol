@@ -8,126 +8,197 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.object.EwolObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Grid container for placing widgets in rows and columns.
+ * A grid: rows from the top, columns from the left. Each column is as wide as its widest cell (or the width set with
+ * {@link #columnWidth(int, float)}); the free width goes to the columns by their weights ({@link #columns(float...)},
+ * none by default: the columns keep their width and the group sits by the grid's {@code align}, on the left by
+ * default). Each row is as high as its highest cell (or {@link #rowHeight(float)}). A cell is the slot of its widget:
+ * the widget fills it when it grows or stretches, else keeps its natural size and sits by its alignment (by default on
+ * the left, vertically centered: a label next to an entry). The grid stretches across its parent's axis, like every
+ * layout.
+ * <pre>
+ * Grid.create().columns(0, 1).gap(8)
+ *     .addRow(new Label("Name"), new TextField().stretch())
+ *     .addRow(new Label("Email"), new TextField().stretch());
+ * </pre>
  */
 public class Grid extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Grid.class);
-	
-	protected class GirdProperties {
+
+	/** A widget in its cell. */
+	protected static final class Cell {
 		public Widget widget;
 		public int row;
-		public int col;
+		public int column;
 	}
 
-	protected int sizeRow = 0;
-	protected int uniformSizeRow = 0;
-	protected List<Integer> sizeCol = new ArrayList<>();
-	protected List<GirdProperties> subWidget = new ArrayList<>();
-	protected Widget tmpWidget = null;
-	protected boolean gravityBottom = true;
+	/** The widgets, by row then by column. */
+	protected List<Cell> cells = new ArrayList<>();
+	/** The weight of each column in the share of the free width (0: none). */
+	protected float[] columnWeights = new float[0];
+	/** The width set on each column, in logical pixels (0: the widest cell's). */
+	protected float[] columnWidths = new float[0];
+	/** The height of every row, in logical pixels (0: the highest cell's). */
+	protected float propertyRowHeight = 0.0f;
+	/** The space between two columns, in logical pixels. */
+	protected float propertyColumnGap = 0.0f;
+	/** The space between two rows, in logical pixels. */
+	protected float propertyRowGap = 0.0f;
+	/** The space around the cells, in logical pixels. */
+	protected float propertyPadding = 0.0f;
 
-	protected Vector2f propertyBorderSize = Vector2f.ZERO;
+	// computed by the measure (pixels of the screen)
+	private float[] naturalWidths = new float[0];
+	private float[] naturalHeights = new float[0];
 
 	/**
-	 * Constructor
+	 * Constructor.
 	 */
 	public Grid() {
+		this.propertyStretch = true;
+	}
 
+	@Override
+	protected Alignment getDefaultChildAlign() {
+		return Alignment.LEFT;
+	}
+
+	/** @return the number of columns: the one of the weights set, or past the last cell */
+	public int getColumnCount() {
+		int count = Math.max(this.columnWeights.length, this.columnWidths.length);
+		for (final Cell it : this.cells) {
+			count = Math.max(count, it.column + 1);
+		}
+		return count;
+	}
+
+	/** @return the number of rows: past the last cell */
+	public int getRowCount() {
+		int count = 0;
+		for (final Cell it : this.cells) {
+			count = Math.max(count, it.row + 1);
+		}
+		return count;
+	}
+
+	private static float at(final float[] values, final int index) {
+		return index < values.length ? values[index] : 0.0f;
 	}
 
 	@Override
 	public void calculateMinMaxSize() {
-		for (int iii = 0; iii < this.sizeCol.size(); iii++) {
-			if (this.sizeCol.get(iii) <= 0) {
-				this.sizeCol.set(iii, 0);
+		final int columns = getColumnCount();
+		final int rows = getRowCount();
+		this.naturalWidths = new float[columns];
+		this.naturalHeights = new float[rows];
+		for (int iii = 0; iii < columns; iii++) {
+			final float fixed = at(this.columnWidths, iii);
+			this.naturalWidths[iii] = fixed > 0.0f ? Math.round(px(fixed)) : 0.0f;
+		}
+		final float rowHeight = this.propertyRowHeight > 0.0f ? Math.round(px(this.propertyRowHeight)) : 0.0f;
+		for (int iii = 0; iii < rows; iii++) {
+			this.naturalHeights[iii] = rowHeight;
+		}
+		for (final Cell it : this.cells) {
+			if (it.widget == null) {
+				continue;
+			}
+			it.widget.calculateMinMaxSize();
+			if (!it.widget.isVisible()) {
+				continue;
+			}
+			final Vector2f least = it.widget.getCalculateMinSize();
+			if (at(this.columnWidths, it.column) <= 0.0f) {
+				this.naturalWidths[it.column] = Math.max(this.naturalWidths[it.column], least.x());
+			}
+			if (rowHeight <= 0.0f) {
+				this.naturalHeights[it.row] = Math.max(this.naturalHeights[it.row], least.y());
 			}
 		}
-		//LOGGER.debug("Update minimum size");
-		this.minSize = this.propertyMinSize.getPixel();
-		this.maxSize = this.propertyMaxSize.getPixel();
-		this.uniformSizeRow = 0;
-		this.minSize = this.minSize.add(this.propertyBorderSize.multiply(2));
-		int lastLineID = 0;
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (this.subWidget.get(iii).row > lastLineID) {
-				// change of line :
-				lastLineID = this.subWidget.get(iii).row;
+		final float padding = 2.0f * Math.round(px(this.propertyPadding));
+		float width = padding + Math.round(px(this.propertyColumnGap)) * Math.max(0, columns - 1);
+		for (final float it : this.naturalWidths) {
+			width += it;
+		}
+		float height = padding + Math.round(px(this.propertyRowGap)) * Math.max(0, rows - 1);
+		for (final float it : this.naturalHeights) {
+			height += it;
+		}
+		this.minSize = new Vector2f(width, height);
+		this.maxSize = Vector2f.MAX_VALUE;
+		LOGGER.trace("[{}] grid {}x{} min size: {}", getId(), columns, rows, this.minSize);
+		markToRedraw();
+	}
+
+	@Override
+	public void onChangeSize() {
+		final int columns = this.naturalWidths.length;
+		final int rows = this.naturalHeights.length;
+		final float padding = Math.round(px(this.propertyPadding));
+		final float columnGap = Math.round(px(this.propertyColumnGap));
+		final float rowGap = Math.round(px(this.propertyRowGap));
+		// the width of each column: its natural one, plus its share of the free width by weight
+		final float[] widths = this.naturalWidths.clone();
+		float used = 2.0f * padding + columnGap * Math.max(0, columns - 1);
+		float weights = 0.0f;
+		for (int iii = 0; iii < columns; iii++) {
+			used += widths[iii];
+			weights += at(this.columnWeights, iii);
+		}
+		final float free = this.size.x() - used;
+		float shift = 0.0f;
+		if (free > 0.0f && weights > 0.0f) {
+			float given = 0.0f;
+			for (int iii = 0; iii < columns; iii++) {
+				final float add = (float) Math.floor(free * at(this.columnWeights, iii) / weights);
+				widths[iii] += add;
+				given += add;
 			}
-			if (this.subWidget.get(iii).widget != null) {
-				this.subWidget.get(iii).widget.calculateMinMaxSize();
-				final Vector2f tmpSize = this.subWidget.get(iii).widget.getCalculateMinSize();
-				LOGGER.trace("     [{}] subWidgetMinSize={}", iii, tmpSize);
-				// for all we get the max size :
-				this.uniformSizeRow = Math.max((int) tmpSize.y(), this.uniformSizeRow);
-				// for the colomn size : We set the autamatic value in negative :
-				if (this.sizeCol.get(this.subWidget.get(iii).col) <= 0) {
-					this.sizeCol.set(this.subWidget.get(iii).col,
-							Math.min(this.sizeCol.get(this.subWidget.get(iii).col), (int) -tmpSize.x()));
+			// the pixels the rounding left go to the last column that has a weight
+			for (int iii = columns - 1; iii >= 0; iii--) {
+				if (at(this.columnWeights, iii) > 0.0f) {
+					widths[iii] += free - given;
+					break;
 				}
 			}
+		} else if (free > 0.0f) {
+			shift = (float) Math.floor(free * getChildAlign().horizontal());
 		}
-
-		if (this.sizeRow > 0) {
-			this.uniformSizeRow = this.sizeRow;
+		final float[] lefts = new float[columns];
+		float cursor = this.origin.x() + padding + shift;
+		for (int iii = 0; iii < columns; iii++) {
+			lefts[iii] = cursor;
+			cursor += widths[iii] + columnGap;
 		}
-		int tmpSizeWidth = 0;
-		for (final Integer element : this.sizeCol) {
-			tmpSizeWidth += Math.abs(element);
+		// the rows from the top (the y axis of the window goes up)
+		final float[] bottoms = new float[rows];
+		float top = this.origin.y() + this.size.y() - padding;
+		for (int iii = 0; iii < rows; iii++) {
+			bottoms[iii] = top - this.naturalHeights[iii];
+			top = bottoms[iii] - rowGap;
 		}
-		LOGGER.trace("     tmpSizeWidth={}", tmpSizeWidth);
-		LOGGER.trace("     this.uniformSizeRow={}", this.uniformSizeRow);
-		this.minSize = this.minSize.add(tmpSizeWidth, (lastLineID + 1) * this.uniformSizeRow);
-
-		LOGGER.trace("Calculate min size: {}", this.minSize);
-
-		//LOGGER.debug("Vert Result : expand="+ this.userExpand + "  minSize="+ this.minSize);
-	}
-
-	/**
-	 * get the current border size of the current element:
-	 * @return the border size (0 if not used)
-	 */
-	public Vector2f getBorderSize() {
-		return this.propertyBorderSize;
-	}
-
-	/**
-	 * get the size view of a colomn.
-	 * @param colId Id of the colomn [0..x].
-	 * @return The size of the colomn.
-	 */
-	public int getColSize(final int colId) {
-		if ((long) this.sizeCol.size() > colId) {
-			if (this.sizeCol.get(colId) <= 0) {
-				return 0;
+		final Alignment cellAlign = getChildAlign();
+		for (final Cell it : this.cells) {
+			if (it.widget == null || it.column >= columns || it.row >= rows) {
+				continue;
 			}
-			return this.sizeCol.get(colId);
+			final boolean fill = it.widget.fillsSlot();
+			it.widget.layoutInSlot(new Vector2f(lefts[it.column], bottoms[it.row]),
+					new Vector2f(widths[it.column], this.naturalHeights[it.row]), fill, fill, cellAlign);
 		}
-		LOGGER.error("Can not get the Column size: {} we have {} column", colId + 1, this.sizeCol.size());
-		return 0;
-	}
-
-	/**
-	 * get the size view of the lines.
-	 * @return The size of the lines.
-	 */
-	public int getRowSize() {
-		return this.sizeRow;
+		markToRedraw();
 	}
 
 	@Override
 	public List<Widget> getChildWidgets() {
 		final List<Widget> out = new ArrayList<>();
-		for (final GirdProperties it : this.subWidget) {
+		for (final Cell it : this.cells) {
 			if (it.widget != null) {
 				out.add(it.widget);
 			}
@@ -140,8 +211,7 @@ public class Grid extends Widget {
 		if (this.propertyHide) {
 			return null;
 		}
-		// for all element in the sizer ...
-		for (final GirdProperties it : this.subWidget) {
+		for (final Cell it : this.cells) {
 			if (it.widget == null) {
 				continue;
 			}
@@ -153,7 +223,6 @@ public class Grid extends Widget {
 				if (tmpWidget != null) {
 					return tmpWidget;
 				}
-				// stop searching
 				break;
 			}
 		}
@@ -161,50 +230,8 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		//LOGGER.debug("Update size");
-		this.size = this.size.less(this.propertyBorderSize.multiply(2));
-
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (this.subWidget.get(iii).widget != null) {
-				//calculate the origin :
-				Vector2f tmpOrigin = this.origin.add(this.propertyBorderSize);
-				if (!this.gravityBottom) {
-					tmpOrigin = tmpOrigin.add(0, this.size.y() - this.propertyBorderSize.y());
-				}
-
-				int tmpSizeWidth = 0;
-				for (int jjj = 0; jjj < this.subWidget.get(iii).col; jjj++) {
-					tmpSizeWidth += Math.abs(this.sizeCol.get(jjj));
-				}
-				// adding Y origin :
-				int addingPos = 0;
-				if (this.gravityBottom) {
-					addingPos = (this.subWidget.get(iii).row) * this.uniformSizeRow;
-				} else {
-					addingPos = -(this.subWidget.get(iii).row + 1) * this.uniformSizeRow;
-				}
-				tmpOrigin = tmpOrigin.add(tmpSizeWidth, addingPos);
-
-				LOGGER.trace("     [{}] set subwidget origin={} size={}", iii, tmpOrigin,
-						new Vector2f(Math.abs(this.sizeCol.get(this.subWidget.get(iii).col)), this.uniformSizeRow));
-				// set the origin :
-				this.subWidget.get(iii).widget.setOrigin(tmpOrigin.clipInteger());
-				// all time set all the space .
-				this.subWidget.get(iii).widget.setSize(
-						(new Vector2f(Math.abs(this.sizeCol.get(this.subWidget.get(iii).col)), this.uniformSizeRow))
-								.clipInteger());
-				this.subWidget.get(iii).widget.onChangeSize();
-			}
-		}
-		this.size = this.size.add(this.propertyBorderSize.multiply(0.5f));
-		LOGGER.trace("Calculate size: {}", this.size);
-		markToRedraw();
-	}
-
-	@Override
 	public void onRegenerateDisplay() {
-		for (final GirdProperties it : this.subWidget) {
+		for (final Cell it : this.cells) {
 			if (it.widget != null) {
 				it.widget.onRegenerateDisplay();
 			}
@@ -212,160 +239,162 @@ public class Grid extends Widget {
 	}
 
 	/**
-	 * set the number of colomn
-	 * @param colNumber Nuber of colomn
+	 * The weights of the columns in the share of the free width, from the left: 0 keeps the width of the widest cell
+	 * (the label column of a form), 1 and 2 share the rest by a third and two thirds. Without weights the columns
+	 * keep their width.
+	 * @param weights the weight of each column (the count also sets the least number of columns)
 	 */
-	public void setColNumber(final int colNumber) {
-		if ((long) this.sizeCol.size() > colNumber) {
-			// remove the sub-widgets of the removed columns:
-			for (int iii = this.subWidget.size() - 1; iii >= 0; iii--) {
-				if (this.subWidget.get(iii).col > (colNumber - 1)) {
-					if (this.subWidget.get(iii).widget == null) {
-						LOGGER.warn("[{}] Must not have null pointer on the subWidget list", getId());
-					}
-					this.subWidget.remove(iii);
-				}
-			}
-			// remove the columns:
-			while (this.sizeCol.size() > Math.max(colNumber, 0)) {
-				this.sizeCol.remove(this.sizeCol.size() - 1);
-			}
-		} else {
-			// just add the col size:
-			for (int iii = this.sizeCol.size() - 1; iii < colNumber - 1; iii++) {
-				this.sizeCol.add(0);
+	public void setColumnWeights(final float... weights) {
+		this.columnWeights = weights == null ? new float[0] : weights.clone();
+		for (int iii = 0; iii < this.columnWeights.length; iii++) {
+			// a weight is never negative (like grow): a negative or NaN one keeps the width of the column
+			if (!(this.columnWeights[iii] > 0.0f)) {
+				this.columnWeights[iii] = 0.0f;
 			}
 		}
-	}
-
-	/**
-	 * change a size view of a colomn.
-	 * @param colId Id of the colomn [0..x].
-	 * @param size size of the colomn.
-	 */
-	public void setColSize(final int colId, final int size) {
-		if ((long) this.sizeCol.size() > colId) {
-			this.sizeCol.set(colId, size);
-		} else {
-			LOGGER.error("Can not set the Column size: {} at {}px  we have {} column", colId + 1, size,
-					this.sizeCol.size());
-		}
-	}
-
-	/**
-	 * set the gravity of the widget on the Button (index 0 is on bottom)
-	 */
-	public void setGravityBottom() {
-		this.gravityBottom = true;
-		markToRedraw();
-	}
-
-	/**
-	 * set the gravity of the widget on the Top (index 0 is on top)
-	 */
-	public void setGravityTop() {
-		this.gravityBottom = false;
-		markToRedraw();
-	}
-
-	public void setBorderSize(final Vector2f propertyBorderSize) {
-		this.propertyBorderSize = propertyBorderSize;
-		if (this.propertyBorderSize.x() < 0) {
-			LOGGER.error("Try to set a border size <0 on x: {}  == > restore to 0", this.propertyBorderSize.x());
-			this.propertyBorderSize = this.propertyBorderSize.withX(0);
-		}
-		if (this.propertyBorderSize.y() < 0) {
-			LOGGER.error("Try to set a border size <0 on y: {}  == > restore to 0", this.propertyBorderSize.y());
-			this.propertyBorderSize = this.propertyBorderSize.withY(0);
-		}
-		markToRedraw();
 		requestUpdateSize();
+		markToRedraw();
 	}
 
 	/**
-	 * change a size view of a line.
-	 * @param size size of the line.
+	 * Set the width of a column, in logical pixels.
+	 * @param column the column, from 0 on the left
+	 * @param width the width, 0 for the widest cell's
 	 */
-	public void setRowSize(final int size) {
-		this.sizeRow = size;
+	public void setColumnWidth(final int column, final float width) {
+		if (column < 0) {
+			throw new IllegalArgumentException("A column is 0 or more, not " + column);
+		}
+		if (column >= this.columnWidths.length) {
+			final float[] next = new float[column + 1];
+			System.arraycopy(this.columnWidths, 0, next, 0, this.columnWidths.length);
+			this.columnWidths = next;
+		}
+		this.columnWidths[column] = Math.max(0.0f, width);
+		requestUpdateSize();
+		markToRedraw();
 	}
 
 	/**
-	 * add at end position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
-	 * @param colId Id of the colomn [0..x].
-	 * @param rowId Id of the row [0..y].
-	 * @param newWidget the element pointer (not null: IllegalArgumentException)
+	 * Set the height of every row, in logical pixels.
+	 * @param height the height, 0 for the highest cell's of each row
 	 */
-	public void subWidgetAdd(final int colId, final int rowId, final Widget newWidget) {
+	public void setRowHeight(final float height) {
+		this.propertyRowHeight = Math.max(0.0f, height);
+		requestUpdateSize();
+		markToRedraw();
+	}
+
+	/**
+	 * Set the space between two columns and between two rows, in logical pixels.
+	 * @param columnGap between two columns
+	 * @param rowGap between two rows
+	 */
+	public void setGap(final float columnGap, final float rowGap) {
+		this.propertyColumnGap = Math.round(Math.max(0.0f, columnGap));
+		this.propertyRowGap = Math.round(Math.max(0.0f, rowGap));
+		requestUpdateSize();
+		markToRedraw();
+	}
+
+	/**
+	 * Set the space around the cells, in logical pixels.
+	 * @param padding the space on the four sides
+	 */
+	public void setPadding(final float padding) {
+		this.propertyPadding = Math.max(0.0f, padding);
+		requestUpdateSize();
+		markToRedraw();
+	}
+
+	/**
+	 * Put a widget in a cell. A widget already in the grid moves (it is in one place); a widget already in the cell
+	 * leaves it.
+	 * @param newWidget the widget (not null: IllegalArgumentException)
+	 * @param row the row, from 0 at the top
+	 * @param column the column, from 0 on the left
+	 */
+	public void put(final Widget newWidget, final int row, final int column) {
 		if (newWidget == null) {
 			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
 		}
+		if (row < 0 || column < 0) {
+			throw new IllegalArgumentException("A cell is at row and column 0 or more, not " + row + "," + column);
+		}
 		// moved from another cell of this grid: it is in one place
-		this.subWidget.removeIf(cell -> cell.widget == newWidget && (cell.row != rowId || cell.col != colId));
-		final GirdProperties prop = new GirdProperties();
-		prop.row = rowId;
-		prop.col = colId;
+		this.cells.removeIf(cell -> cell.widget == newWidget && (cell.row != row || cell.column != column));
+		final Cell prop = new Cell();
+		prop.row = row;
+		prop.column = column;
 		prop.widget = newWidget;
 		// a key reaches it through its parents, a disabled or hidden grid hides it from Tab
 		newWidget.setParent(this);
-
-		// need to find the correct position :
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (this.subWidget.get(iii).row < prop.row) {
+		requestUpdateSize();
+		markToRedraw();
+		// in the order of reading: by row, then by column (the order of Tab)
+		for (int iii = 0; iii < this.cells.size(); iii++) {
+			final Cell it = this.cells.get(iii);
+			if (it.row < row || (it.row == row && it.column < column)) {
 				continue;
-			} else if (this.subWidget.get(iii).row > prop.row) {
-				// find a new position;
-				this.subWidget.add(iii, prop);
-				return;
-			} else if (this.subWidget.get(iii).col < prop.col) {
-				continue;
-			} else if (this.subWidget.get(iii).col > prop.col) {
-				// find a new position;
-				this.subWidget.add(iii, prop);
-				return;
-			} else {
+			}
+			if (it.row == row && it.column == column) {
 				// The cell is taken: the new widget replaces the old one.
-				final Widget previous = this.subWidget.get(iii).widget;
-				if (previous != null && previous != newWidget) {
-					previous.removeParent();
+				if (it.widget != null && it.widget != newWidget) {
+					it.widget.removeParent();
 				}
-				this.subWidget.get(iii).widget = newWidget;
+				it.widget = newWidget;
 				return;
 			}
-		}
-		// not find  == > just adding it ...
-		this.subWidget.add(prop);
-	}
-
-	/**
-	 * remove definitly a widget from the system and this Grid.
-	 * @param colId Id of the colomn [0..x].
-	 * @param rowId Id of the row [0..y].
-	 */
-	public void subWidgetRemove(final int colId, final int rowId) {
-		if (colId < 0 || rowId < 0) {
-			LOGGER.warn("[{}] try to remove widget with id < 0 col={} row={}", getId(), colId, rowId);
+			this.cells.add(iii, prop);
 			return;
 		}
-		final int errorControl = this.subWidget.size();
-		// try to find it ...
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (this.subWidget.get(iii).row == rowId && this.subWidget.get(iii).col == colId) {
-				unParent(this.subWidget.remove(iii));
-				return;
-			}
-		}
-		LOGGER.warn("[{}] Cannot remove unExistant widget", getId());
+		this.cells.add(prop);
 	}
 
 	/**
-	 * remove definitly a widget from the system and this Grid.
-	 * @param newWidget the element pointer.
+	 * Take the widget of a cell out of the grid.
+	 * @param row the row
+	 * @param column the column
+	 * @return the widget that was there, null when the cell was empty
+	 */
+	public Widget removeAt(final int row, final int column) {
+		for (int iii = 0; iii < this.cells.size(); iii++) {
+			if (this.cells.get(iii).row == row && this.cells.get(iii).column == column) {
+				final Cell removed = this.cells.remove(iii);
+				unParent(removed);
+				requestUpdateSize();
+				markToRedraw();
+				return removed.widget;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The widget of a cell.
+	 * @param row the row
+	 * @param column the column
+	 * @return the widget, null when the cell is empty
+	 */
+	public Widget getAt(final int row, final int column) {
+		for (final Cell it : this.cells) {
+			if (it.row == row && it.column == column) {
+				return it.widget;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Take a widget out of the grid.
+	 * @param newWidget the widget
 	 */
 	public void subWidgetRemove(final Widget newWidget) {
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (newWidget == this.subWidget.get(iii).widget) {
-				unParent(this.subWidget.remove(iii));
+		for (int iii = 0; iii < this.cells.size(); iii++) {
+			if (newWidget == this.cells.get(iii).widget) {
+				unParent(this.cells.remove(iii));
+				requestUpdateSize();
+				markToRedraw();
 				return;
 			}
 		}
@@ -373,64 +402,30 @@ public class Grid extends Widget {
 	}
 
 	/**
-	 * remove all sub element from the widget.
+	 * Take every widget out of the grid.
 	 */
 	public void subWidgetRemoveAll() {
-		for (final GirdProperties it : this.subWidget) {
+		for (final Cell it : this.cells) {
 			unParent(it);
 		}
-		this.subWidget.clear();
-	}
-
-	/**
-	 * Just unlick the specify widget, this function does not remove it from the system (if you can, do nt use it ...).
-	 * @param colId Id of the colomn [0..x].
-	 * @param rowId Id of the row [0..y].
-	 */
-	public void subWidgetUnLink(final int colId, final int rowId) {
-		if (colId < 0 || rowId < 0) {
-			LOGGER.warn("[{}] try to Unlink widget with id < 0 col={} row={}", getId(), colId, rowId);
-			return;
-		}
-		// try to find it ...
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (this.subWidget.get(iii).row == rowId && this.subWidget.get(iii).col == colId) {
-				unParent(this.subWidget.remove(iii));
-				return;
-			}
-		}
-		LOGGER.warn("[{}] Cannot unLink unExistant widget", getId());
-	}
-
-	/**
-	 * Just unlick the specify widget, this function does not remove it from the system (if you can, do nt use it ...).
-	 * @param newWidget the element pointer.
-	 */
-	public void subWidgetUnLink(final Widget newWidget) {
-		if (newWidget == null) {
-			return;
-		}
-		for (int iii = 0; iii < this.subWidget.size(); iii++) {
-			if (newWidget == this.subWidget.get(iii).widget) {
-				unParent(this.subWidget.remove(iii));
-				return;
-			}
-		}
+		this.cells.clear();
+		requestUpdateSize();
+		markToRedraw();
 	}
 
 	/** A child destroyed leaves its cell (it has the grid as parent: it asks it). */
 	@Override
 	public void requestDestroyFromChild(final EwolObject child) {
-		for (int iii = this.subWidget.size() - 1; iii >= 0; iii--) {
-			if (this.subWidget.get(iii).widget == child) {
-				unParent(this.subWidget.remove(iii));
+		for (int iii = this.cells.size() - 1; iii >= 0; iii--) {
+			if (this.cells.get(iii).widget == child) {
+				unParent(this.cells.remove(iii));
 				markToRedraw();
 			}
 		}
 	}
 
 	/** A widget taken out of the grid is no child of it any more. */
-	private void unParent(final GirdProperties removed) {
+	private void unParent(final Cell removed) {
 		if (removed != null && removed.widget != null) {
 			removed.widget.removeParent();
 		}
@@ -439,7 +434,7 @@ public class Grid extends Widget {
 	@Override
 	public void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
-		for (final GirdProperties it : this.subWidget) {
+		for (final Cell it : this.cells) {
 			if (it.widget != null) {
 				it.widget.systemDraw(displayProp);
 			}
@@ -459,73 +454,91 @@ public class Grid extends Widget {
 	}
 
 	/**
-	 * Create a new Grid with specified columns.
-	 * @param columns number of columns
-	 * @return a new Grid
+	 * Fluent method to put a widget in a cell ({@link #put(Widget, int, int)}).
+	 * @param widget the widget
+	 * @param row the row, from 0 at the top
+	 * @param column the column, from 0 on the left
+	 * @return this grid for chaining
 	 */
-	public static Grid create(final int columns) {
-		final Grid gird = new Grid();
-		gird.setColNumber(columns);
-		return gird;
-	}
-
-	/**
-	 * Fluent method to set number of columns.
-	 * @param columns number of columns
-	 * @return this gird for chaining
-	 */
-	public Grid columns(final int columns) {
-		setColNumber(columns);
+	public Grid add(final Widget widget, final int row, final int column) {
+		put(widget, row, column);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set row size.
-	 * @param size size of rows
-	 * @return this gird for chaining
+	 * Fluent method to add a row under the last one, its widgets from the left (a null leaves the cell empty).
+	 * @param widgets the widgets of the row
+	 * @return this grid for chaining
 	 */
-	public Grid rowSize(final int size) {
-		setRowSize(size);
+	public Grid addRow(final Widget... widgets) {
+		final int row = getRowCount();
+		for (int iii = 0; iii < widgets.length; iii++) {
+			if (widgets[iii] != null) {
+				put(widgets[iii], row, iii);
+			}
+		}
 		return this;
 	}
 
 	/**
-	 * Fluent method to set border size.
-	 * @param border the border size
-	 * @return this gird for chaining
+	 * Fluent method to set the weights of the columns ({@link #setColumnWeights(float...)}).
+	 * @param weights the weight of each column, 0 for none
+	 * @return this grid for chaining
 	 */
-	public Grid border(final Vector2f border) {
-		setBorderSize(border);
+	public Grid columns(final float... weights) {
+		setColumnWeights(weights);
 		return this;
 	}
 
 	/**
-	 * Fluent method to add a widget at position.
-	 * @param col column index
-	 * @param row row index
-	 * @param widget the widget to add
-	 * @return this gird for chaining
+	 * Fluent method to set the width of a column, in logical pixels.
+	 * @param column the column
+	 * @param width the width, 0 for the widest cell's
+	 * @return this grid for chaining
 	 */
-	public Grid add(final int col, final int row, final Widget widget) {
-		subWidgetAdd(col, row, widget);
+	public Grid columnWidth(final int column, final float width) {
+		setColumnWidth(column, width);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set gravity to bottom.
-	 * @return this gird for chaining
+	 * Fluent method to set the height of every row, in logical pixels.
+	 * @param height the height, 0 for the highest cell's of each row
+	 * @return this grid for chaining
 	 */
-	public Grid gravityBottom() {
-		setGravityBottom();
+	public Grid rowHeight(final float height) {
+		setRowHeight(height);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set gravity to top.
-	 * @return this gird for chaining
+	 * Fluent method to set the same space between the columns and between the rows, in logical pixels.
+	 * @param gap the space
+	 * @return this grid for chaining
 	 */
-	public Grid gravityTop() {
-		setGravityTop();
+	public Grid gap(final float gap) {
+		setGap(gap, gap);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the space between the columns and between the rows, in logical pixels.
+	 * @param columnGap between two columns
+	 * @param rowGap between two rows
+	 * @return this grid for chaining
+	 */
+	public Grid gap(final float columnGap, final float rowGap) {
+		setGap(columnGap, rowGap);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the space around the cells, in logical pixels.
+	 * @param padding the space on the four sides
+	 * @return this grid for chaining
+	 */
+	public Grid padding(final float padding) {
+		setPadding(padding);
 		return this;
 	}
 
@@ -544,116 +557,110 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public Grid expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Grid expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Grid expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Grid fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Grid fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Grid fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Grid expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Grid expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Grid expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Grid gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Grid visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Grid minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Grid grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Grid minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Grid grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Grid minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Grid stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Grid minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Grid stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Grid maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Grid align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Grid maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Grid minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Grid maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Grid minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Grid maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Grid minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Grid maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Grid maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Grid maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Grid width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Grid height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Grid widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Grid heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Grid clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Grid clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

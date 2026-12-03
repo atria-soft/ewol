@@ -7,18 +7,15 @@ import java.util.logging.LogManager;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Configs;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
@@ -105,24 +102,21 @@ public class ThemeGallery extends Window {
 
 		final Button switchButton = Button.primary("Switch theme", () -> ThemeManager.set(
 				Theme.DARK.equals(ThemeManager.get().getName()) ? Theme.LIGHT : Theme.DARK));
-		switchButton.expand(false, false).fill(false, false);
 		this.connections.add(ThemeManager.signalThemeChanged.connect(theme -> showThemeName()));
 		showThemeName();
 
 		final Row header = Row.of(switchButton, this.themeName, Spacer.flex(), menuBar()
-				.expand(false, false)).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+				.stretch(false)).gap(8).align(Alignment.LEFT);
 
 		final LinearLayout left = column(templates(), buttons(), choices(), inputs());
 		final LinearLayout right = column(values(), texts(), overlays(), lists());
 		// Both columns take the width of the window: the free width is shared between them.
-		final Row columns = Row.of(left, right).gap(12).expand(true, false).fill(true, true)
-				.gravity(Gravity.TOP_LEFT);
-		columns.setLockExpand(Vector2b.FALSE);
+		final Row columns = Row.of(left, right).gap(12)
+				.align(Alignment.TOP_LEFT);
 
 		final ScrollView scroll = ScrollView.create().content(columns);
-		scroll.expand(true, true).fill(true, true);
 
-		setSubWidget(Column.of(header, scroll).gap(12).padding(12).expand(true, true).fill(true, true));
+		setSubWidget(Column.of(header, scroll).gap(12).padding(12));
 	}
 
 	private void showThemeName() {
@@ -138,7 +132,7 @@ public class ThemeGallery extends Window {
 				Label.muted("Box.panel(child): surface, frame, radius and padding of the theme."),
 				row(Button.primary("Save", () -> {}), Button.danger("Delete", () -> {}),
 						Button.create("Cancel", () -> {}), Button.icon("settings", () -> {}))));
-		card.expand(true, false).fill(true, false);
+		card.stretch();
 		return section("Templates: Label styles and a Panel card", Label.title("Label.title"),
 				Label.heading("Label.heading"), new Label("The body text"), Label.muted("Label.muted"), card);
 	}
@@ -172,9 +166,8 @@ public class ThemeGallery extends Window {
 				.selectedIndex(1);
 		final RadioGroup radiosOff = RadioGroup.horizontal().addRadio("Off A").addRadio("Off B").selectedIndex(0);
 		radiosOff.setDisabled(true);
-		// Aligned like the check boxes above (a group is centered by default).
-		radios.gap(12).gravity(Gravity.LEFT).expand(true, false).fill(true, true);
-		radiosOff.gap(12).gravity(Gravity.LEFT).expand(true, false).fill(true, true);
+		radios.gap(12);
+		radiosOff.gap(12);
 		return section("Choices",
 				row(CheckBox.create("Unchecked"), CheckBox.create("Checked").checked(true), disabled),
 				radios, radiosOff);
@@ -186,7 +179,7 @@ public class ThemeGallery extends Window {
 		final TextField entry = TextField.create().placeholder("<i>Type here...</i>");
 		final TextField filled = TextField.create().text("Some text");
 		for (final TextField one : new TextField[] { entry, filled, disabled }) {
-			one.expand(true, false).fill(true, false);
+			one.grow();
 		}
 		final Select select = Select.create("Red", "Green", "Blue").selectedIndex(1);
 		final Select empty = Select.create("One", "Two").placeholder("Choose...");
@@ -199,9 +192,9 @@ public class ThemeGallery extends Window {
 		final Slider sliderOff = Slider.create().range(0, 100).value(70).step(1.0f);
 		sliderOff.setDisabled(true);
 		final ProgressBar progress = ProgressBar.create().progress(0.65f);
-		progress.setMinSize(new Dimension2f(new Vector2f(200, 22), Distance.PIXEL));
+		progress.minSize(200, 22);
 		for (final Widget one : new Widget[] { slider, sliderOff, progress }) {
-			one.expand(true, false).fill(true, false);
+			one.stretch();
 		}
 		return section("Values", slider, sliderOff, progress);
 	}
@@ -230,8 +223,7 @@ public class ThemeGallery extends Window {
 		final Button cancel = Button.create("Cancel", this::popUpWidgetPop).variant(ButtonVariant.SECONDARY);
 		final Button ok = Button.primary("OK", this::popUpWidgetPop);
 		for (final Button one : new Button[] { cancel, ok }) {
-			one.expand(false, false).fill(false, true);
-			one.setMinSize(new Dimension2f(new Vector2f(88, 0), Distance.PIXEL));
+			one.minSize(88, 0);
 		}
 		dialog.footer(cancel).footer(ok);
 		popUpWidgetPush(dialog);
@@ -248,15 +240,12 @@ public class ThemeGallery extends Window {
 		root.setExpanded(true);
 		final TreeView tree = TreeView.create().rootNode(root).showRoot(false).showHeaders(true)
 				.column("Name", 220, TreeView.defaultLabelRenderer());
-		tree.setExpand(Vector2b.TRUE);
-		tree.setFill(Vector2b.TRUE);
 		final SplitPane split = SplitPane.horizontal();
 		split.setSplitPosition(0.6f);
 		split.setFirstWidget(tree);
 		split.setSecondWidget(new Label("Split pane"));
-		split.setExpand(Vector2b.TRUE);
-		split.setFill(Vector2b.TRUE);
-		split.setMinSize(new Dimension2f(new Vector2f(360, 120), Distance.PIXEL));
+		split.setGrow(1);
+		split.minSize(360, 120);
 		return section("Tree and split pane", split);
 	}
 
@@ -278,20 +267,20 @@ public class ThemeGallery extends Window {
 		final Section set = Section.create(title);
 		// One column aligned to the left, with room between the rows (a Section stacks its content with no gap).
 		set.add(stack(content));
-		set.expand(true, false).fill(true, true);
 		return set;
 	}
 
 	private static LinearLayout row(final Widget... widgets) {
-		return Row.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+		return Row.of(widgets).gap(8);
 	}
 
-	/** Widgets one under the other, aligned to the left (a vertical sizer centers its children). */
+	/** Widgets one under the other, aligned to the left. */
 	private static LinearLayout stack(final Widget... widgets) {
-		return Column.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
+		return Column.of(widgets).gap(8);
 	}
 
 	private static LinearLayout column(final Widget... widgets) {
-		return Column.of(widgets).gap(12).expand(true, false).fill(true, true).gravity(Gravity.TOP);
+		// the two columns share the width of the window
+		return Column.of(widgets).gap(12).grow();
 	}
 }

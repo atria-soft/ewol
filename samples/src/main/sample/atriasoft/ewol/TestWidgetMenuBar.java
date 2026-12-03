@@ -1,7 +1,6 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
@@ -20,18 +19,15 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setExpand(Vector2b.TRUE);
-		mainSizer.setFill(Vector2b.TRUE);
+		mainSizer.setGrow(1);
 
 		// Title
 		final Label titleLabel = new Label("<b>MenuBar Demo</b>");
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE_FALSE);
+		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Description
 		final Label descLabel = new Label("Click menu entries to open dropdowns.<br/>Hover between entries while a menu is open to switch.<br/>Press Escape to close.");
-		descLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(descLabel);
 
 		// MenuBar
@@ -70,8 +66,8 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 
 		// Spacer to fill remaining area
 		final Widget spacer = new Widget();
-		spacer.setExpand(Vector2b.TRUE);
-		spacer.setFill(Vector2b.TRUE);
+		spacer.setGrow(1);
+		spacer.setStretch(true);
 		mainSizer.subWidgetAdd(spacer);
 
 		return mainSizer;

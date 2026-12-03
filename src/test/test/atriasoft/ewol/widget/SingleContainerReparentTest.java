@@ -164,9 +164,9 @@ class SingleContainerReparentTest {
 		final Label label = Label.create("cell");
 		final Label other = Label.create("other");
 		final Grid gird = new Grid();
-		gird.subWidgetAdd(0, 0, label);
-		gird.subWidgetAdd(1, 0, other);
-		gird.subWidgetAdd(1, 1, label);
+		gird.put(label, 0, 0);
+		gird.put(other, 0, 1);
+		gird.put(label, 1, 1);
 		assertEquals(List.<Widget>of(other, label), gird.getChildWidgets());
 		Row.of(label);
 		assertEquals(List.<Widget>of(other), gird.getChildWidgets(), "still its parent: taken by a sizer, it leaves the grid");

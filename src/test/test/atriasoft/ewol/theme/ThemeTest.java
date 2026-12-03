@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
@@ -101,8 +101,8 @@ class ThemeTest {
 		final Style primary = theme.style("Button.primary");
 		assertEquals(hex("#7C3AED"), primary.color("background", StyleState.NORMAL));
 		// A style merged property by property: the padding changed, the rest stays.
-		assertEquals(new DimensionInsets(2, 3, 4, 5), primary.insets("padding", StyleState.NORMAL, null));
-		assertEquals(10.0f, primary.radius("border-radius", StyleState.NORMAL, null).getPixel().topLeft());
+		assertEquals(new Insets(2, 3, 4, 5), primary.insets("padding", StyleState.NORMAL, null));
+		assertEquals(10.0f, primary.radius("border-radius", StyleState.NORMAL, null).topLeft());
 		assertEquals(theme.color("onPrimary"), primary.color("text-color", StyleState.NORMAL));
 	}
 
@@ -167,7 +167,7 @@ class ThemeTest {
 		assertEquals(0.5f, theme.color("d").b(), 0.01f);
 		assertEquals(4.0f, theme.metric("twice", -1));
 		final Style style = theme.style("S");
-		assertEquals(new DimensionInsets(4, 8, 4, 8), style.insets("padding", StyleState.NORMAL, null));
+		assertEquals(new Insets(4, 8, 4, 8), style.insets("padding", StyleState.NORMAL, null));
 		assertEquals(hex("#FF0000"), style.color("color", StyleState.NORMAL));
 		assertEquals("hello", style.text("name", StyleState.NORMAL, null));
 		assertTrue(style.bool("flag", StyleState.NORMAL, false));
@@ -211,7 +211,7 @@ class ThemeTest {
 		assertNull(theme.color("loop"));
 		final Style style = theme.style("S");
 		assertNull(style.color("background", StyleState.NORMAL));
-		assertEquals(new Insets(3), style.insets("padding", StyleState.NORMAL, null).getPixel());
+		assertEquals(new Insets(3), style.insets("padding", StyleState.NORMAL, null));
 	}
 
 	@Test

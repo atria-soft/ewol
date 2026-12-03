@@ -14,38 +14,33 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		// Create left panel with colored box and label
 		final var leftBox = new Box();
 		leftBox.setBackground(Color.LIGHT_BLUE);
-		leftBox.expand(true, true).fill(true, true);
+		leftBox.grow().stretch();
 		
-		final var leftContent = Column.create().add(Label.create("Left Panel")).add(leftBox).expand(true, true)
-				.fill(true, true);
+		final Column leftContent = Column.create().add(Label.create("Left Panel")).add(leftBox);
 		
 		// Create right panel with colored box and label
 		final var rightBox = new Box();
 		rightBox.setBackground(Color.LIGHT_GREEN);
-		rightBox.expand(true, true).fill(true, true);
+		rightBox.grow().stretch();
 		
-		final var rightContent = Column.create().add(Label.create("Right Panel")).add(rightBox).expand(true, true)
-				.fill(true, true);
+		final Column rightContent = Column.create().add(Label.create("Right Panel")).add(rightBox);
 		
 		// Create horizontal split pane
 		final var horizontalSplit = SplitPane.horizontal().splitPosition(0.4f).separatorSize(8).minSizes(80, 80)
 				.first(leftContent).second(rightContent)
-				.onSplitChange(ratio -> System.out.println("Horizontal split ratio: " + ratio)).expand(true, true)
-				.fill(true, true);
+				.onSplitChange(ratio -> System.out.println("Horizontal split ratio: " + ratio));
 		
 		// Create top panel for vertical split
 		final var topBox = new Box();
 		topBox.setBackground(Color.LIGHT_CORAL);
-		topBox.expand(true, true).fill(true, true);
+		topBox.grow().stretch();
 		
-		final var topContent = Column.create().add(Label.create("Top Panel")).add(topBox).expand(true, true).fill(true,
-				true);
+		final Column topContent = Column.create().add(Label.create("Top Panel")).add(topBox);
 		
 		// Create main vertical split pane containing horizontal split at bottom
 		final var mainSplit = SplitPane.vertical().splitPosition(0.3f).separatorSize(8).minSizes(60, 100)
 				.first(topContent).second(horizontalSplit)
-				.onSplitChange(ratio -> System.out.println("Vertical split ratio: " + ratio)).expand(true, true)
-				.fill(true, true);
+				.onSplitChange(ratio -> System.out.println("Vertical split ratio: " + ratio)).grow();
 		
 		return mainSplit;
 	}

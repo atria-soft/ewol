@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
@@ -41,36 +41,36 @@ class BoxFluentTest {
 		final Box box = new Box().background(red).border(2, blue).cornerRadius(7).padding(3);
 		assertEquals(red, box.getBackground());
 		assertEquals(blue, box.getBorderColor());
-		assertEquals(new DimensionInsets(2), box.getBorderWidth());
-		assertEquals(new DimensionBorderRadius(7), box.getCornerRadius());
-		assertEquals(new DimensionInsets(3), box.getPadding());
+		assertEquals(new Insets(2), box.getBorderWidth());
+		assertEquals(new BorderRadius(7), box.getCornerRadius());
+		assertEquals(new Insets(3), box.getPadding());
 	}
 
 	@Test
 	void insetsTakeOneTwoOrFourValues() {
 		final Box box = new Box();
 		box.padding(4, 8);
-		assertEquals(new DimensionInsets(4, 8, 4, 8), box.getPadding());
+		assertEquals(new Insets(4, 8, 4, 8), box.getPadding());
 		box.padding(1, 2, 3, 4);
-		assertEquals(new DimensionInsets(1, 2, 3, 4), box.getPadding());
+		assertEquals(new Insets(1, 2, 3, 4), box.getPadding());
 		box.margin(5);
-		assertEquals(new DimensionInsets(5), box.getMargin());
+		assertEquals(new Insets(5), box.getMargin());
 		box.margin(1, 2);
-		assertEquals(new DimensionInsets(1, 2, 1, 2), box.getMargin());
+		assertEquals(new Insets(1, 2, 1, 2), box.getMargin());
 		box.margin(1, 2, 3, 4);
-		assertEquals(new DimensionInsets(1, 2, 3, 4), box.getMargin());
+		assertEquals(new Insets(1, 2, 3, 4), box.getMargin());
 	}
 
 	@Test
 	void anApplicationValueWinsOverTheThemeAndNullGivesItBack() {
 		final Box box = new Box();
-		final DimensionInsets themePadding = box.getPadding();
-		final float other = themePadding.size().top() + 11;
+		final Insets themePadding = box.getPadding();
+		final float other = themePadding.top() + 11;
 		box.padding(other);
-		assertEquals(new DimensionInsets(other), box.getPadding());
+		assertEquals(new Insets(other), box.getPadding());
 		ThemeManager.set(Theme.DARK);
-		assertEquals(new DimensionInsets(other), box.getPadding(), "kept after a theme switch");
+		assertEquals(new Insets(other), box.getPadding(), "kept after a theme switch");
 		box.setPadding(null);
-		assertNotEquals(new DimensionInsets(other), box.getPadding());
+		assertNotEquals(new Insets(other), box.getPadding());
 	}
 }

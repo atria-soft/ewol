@@ -12,9 +12,7 @@ import java.util.List;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -22,6 +20,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -256,116 +255,110 @@ public class PathBar extends Widget {
 	}
 
 	@Override
-	public PathBar expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public PathBar expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public PathBar expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public PathBar fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public PathBar fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public PathBar fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public PathBar expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public PathBar expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public PathBar expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public PathBar gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public PathBar visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public PathBar minSize(final Dimension2f size) {
-		super.minSize(size);
+	public PathBar grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public PathBar minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public PathBar grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public PathBar minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public PathBar stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public PathBar minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public PathBar stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public PathBar maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public PathBar align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public PathBar maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public PathBar minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public PathBar maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public PathBar minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public PathBar maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public PathBar minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public PathBar maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public PathBar maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public PathBar maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public PathBar width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public PathBar height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public PathBar widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PathBar heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public PathBar clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public PathBar clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

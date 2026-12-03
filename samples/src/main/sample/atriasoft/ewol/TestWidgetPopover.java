@@ -4,10 +4,7 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Icon;
@@ -31,23 +28,18 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setExpand(Vector2b.TRUE);
-		mainSizer.setFill(Vector2b.TRUE);
+		mainSizer.setGrow(1);
 
 		// Title
 		final Label titleLabel = new Label("<b>Popover Widget Demo</b>");
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE_FALSE);
+		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Row 1: Position modes (with click counters)
 		final Label row1Label = new Label("Position modes (click count in label):");
-		row1Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setExpand(Vector2b.TRUE_FALSE);
-		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		// Buttons ordered so each direction has space to display its popover
@@ -64,12 +56,9 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Row 2: Rich content (with click counters)
 		final Label row2Label = new Label("Rich content (click count in label):");
-		row2Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setExpand(Vector2b.TRUE_FALSE);
-		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(createCounterButton("Image", 5,
@@ -81,12 +70,9 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Row 3: Hover triggers (popover on mouse hover with delay)
 		final Label row3Label = new Label("Hover triggers (200ms delay):");
-		row3Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
 		final LinearLayout row3 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row3.setExpand(Vector2b.TRUE_FALSE);
-		row3.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
 
 		row3.subWidgetAdd(PopoverTrigger.create(new Label("Hover me!"))
@@ -107,12 +93,9 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Row 4: Follow-mouse hover (popover follows cursor)
 		final Label row4Label = new Label("Follow mouse (popover tracks cursor):");
-		row4Label.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
 		final LinearLayout row4 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row4.setExpand(Vector2b.TRUE_FALSE);
-		row4.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
 
 		row4.subWidgetAdd(PopoverTrigger.create(new Label("Follow me!"))
@@ -164,8 +147,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		// Image
 		final Image img = new Image();
 		img.setSource(new Uri("DATA", "mireA.png"));
-		img.setMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
-		img.setExpand(Vector2b.FALSE);
+		img.minSize(100, 100);
 		content.subWidgetAdd(img);
 
 		// Decorated text

@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -44,8 +43,8 @@ public class TestWidgetLabel implements TestWidgetInterface {
 				// Alternative tag names
 				+ "<bold>Alt bold</bold> <italic>Alt italic</italic>"
 		);
-		testWidget.setExpand(Vector2b.TRUE);
-		testWidget.setFill(Vector2b.TRUE);
+		testWidget.setGrow(1);
+		testWidget.setStretch(true);
 		return testWidget;
 	}
 

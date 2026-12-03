@@ -343,7 +343,7 @@ public class TooltipManager {
 		if (this.frame == null) {
 			return Vector2f.ZERO;
 		}
-		final Insets margin = this.frame.getMargin().getPixel();
+		final Insets margin = this.frame.getMarginPx();
 		return this.frame.getOrigin().add(margin.left(), margin.bottom());
 	}
 
@@ -352,7 +352,7 @@ public class TooltipManager {
 		if (this.frame == null) {
 			return Vector2f.ZERO;
 		}
-		final Insets margin = this.frame.getMargin().getPixel();
+		final Insets margin = this.frame.getMarginPx();
 		return Vector2f.max(Vector2f.ZERO, this.frame.getSize().less(margin.toVector2f()));
 	}
 
@@ -570,7 +570,7 @@ public class TooltipManager {
 	/** Size the card and place it. */
 	private void layOut(final Widget widget) {
 		final Box box = this.frame;
-		final Insets margin = box.getMargin().getPixel();
+		final Insets margin = box.getMarginPx();
 		box.calculateMinMaxSize();
 		final Vector2f boxSize = box.getCalculateMinSize();
 		final Vector2f frameSize = Vector2f.max(Vector2f.ZERO, boxSize.less(margin.toVector2f()));

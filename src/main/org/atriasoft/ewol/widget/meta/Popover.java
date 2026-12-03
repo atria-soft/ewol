@@ -6,21 +6,19 @@ import java.util.List;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Matrix4f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
@@ -91,12 +89,10 @@ public class Popover extends Widget {
 	public Popover() {
 		this.propertyCanFocus = true;
 		setMouseLimit(1);
-		setExpand(Vector2b.TRUE);
-		setFill(Vector2b.TRUE);
+		// the layer of the popover is the whole window
+		this.propertyStretch = true;
 
 		this.popupBox = new Box();
-		this.popupBox.setExpand(Vector2b.FALSE);
-		this.popupBox.setFill(Vector2b.FALSE);
 		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
 		this.popupBox.setStyleName("Popover.frame");
 	}
@@ -196,7 +192,7 @@ public class Popover extends Widget {
 	 * @return the margin in pixels
 	 */
 	private Insets frameMargin() {
-		return this.popupBox.getMargin().getPixel();
+		return this.popupBox.getMarginPx();
 	}
 
 	/**
@@ -358,7 +354,7 @@ public class Popover extends Widget {
 		final float maxY = Math.max(this.popupOrigin.y() + this.popupSize.y(),
 				Math.max(this.arrowTip.y(), Math.max(this.arrowBase1.y(), this.arrowBase2.y())));
 		// with the room of the border of the arrow, past its tip
-		final float pad = ARROW_TIP_BORDER * this.popupBox.getBorderWidth().getPixel().top();
+		final float pad = ARROW_TIP_BORDER * this.popupBox.getBorderWidthPx().top();
 		this.hitBoxOrigin = new Vector2f(minX - pad, minY - pad);
 		this.hitBoxSize = new Vector2f(maxX - minX + 2.0f * pad, maxY - minY + 2.0f * pad);
 	}
@@ -400,7 +396,7 @@ public class Popover extends Widget {
 		// Its border first, the frame's: a slightly larger triangle under the fill, so that the arrow
 		// stands out of a surface of the same color, like the frame does
 		final Color borderColor = this.popupBox.getBorderColor();
-		final float borderWidth = this.popupBox.getBorderWidth().getPixel().top();
+		final float borderWidth = this.popupBox.getBorderWidthPx().top();
 		if (borderColor != null && borderColor.a() > 0.0f && borderWidth > 0.0f) {
 			final Vector2f baseMiddle = this.arrowBase1.add(this.arrowBase2).multiply(0.5f);
 			final Vector2f outward = this.arrowTip.less(baseMiddle).normalize();
@@ -705,17 +701,17 @@ public class Popover extends Widget {
 		return this;
 	}
 
-	public Popover borderWidth(final DimensionInsets width) {
+	public Popover borderWidth(final Insets width) {
 		this.popupBox.setBorderWidth(width);
 		return this;
 	}
 
-	public Popover borderRadius(final DimensionBorderRadius radius) {
+	public Popover borderRadius(final BorderRadius radius) {
 		this.popupBox.setCornerRadius(radius);
 		return this;
 	}
 
-	public Popover padding(final DimensionInsets padding) {
+	public Popover padding(final Insets padding) {
 		this.popupBox.setPadding(padding);
 		return this;
 	}
@@ -735,116 +731,110 @@ public class Popover extends Widget {
 	}
 
 	@Override
-	public Popover expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Popover expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Popover expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Popover fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Popover fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Popover fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Popover expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Popover expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Popover expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Popover gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Popover visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Popover minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Popover grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Popover minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Popover grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Popover minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Popover stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Popover minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Popover stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Popover maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Popover align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Popover maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Popover minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Popover maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Popover minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Popover maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Popover minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Popover maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Popover maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Popover maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Popover width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Popover height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Popover widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Popover heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Popover clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Popover clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

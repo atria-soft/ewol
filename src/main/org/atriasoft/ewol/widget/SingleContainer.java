@@ -9,11 +9,8 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.object.EwolObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -167,13 +164,9 @@ public class SingleContainer extends Widget {
 		if (this.subWidget == null) {
 			return;
 		}
-		Vector2f origin = this.origin.add(this.offset);
-		final Vector2f minSize = this.subWidget.getCalculateMinSize();
-		final Vector2b expand = this.subWidget.getExpand();
-		origin = origin.add(this.propertyGravity.gravityGenerateDelta(minSize.less(this.size)));
-		this.subWidget.setOrigin(origin);
-		this.subWidget.setSize(this.size);
-		this.subWidget.onChangeSize();
+		// one slot, the whole container: the child fills it when it grows or stretches, else keeps its natural size
+		final boolean fill = this.subWidget.fillsSlot();
+		this.subWidget.layoutInSlot(this.origin.add(this.offset), this.size, fill, fill, getChildAlign());
 	}
 
 	@Override
@@ -322,116 +315,110 @@ public class SingleContainer extends Widget {
 	}
 
 	@Override
-	public SingleContainer expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public SingleContainer expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public SingleContainer expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public SingleContainer fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public SingleContainer fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public SingleContainer fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public SingleContainer expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public SingleContainer expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public SingleContainer expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public SingleContainer gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public SingleContainer visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public SingleContainer minSize(final Dimension2f size) {
-		super.minSize(size);
+	public SingleContainer grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public SingleContainer minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public SingleContainer grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public SingleContainer minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public SingleContainer stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public SingleContainer minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public SingleContainer stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public SingleContainer maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public SingleContainer align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public SingleContainer maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public SingleContainer minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public SingleContainer maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public SingleContainer minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public SingleContainer maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public SingleContainer minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public SingleContainer maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public SingleContainer maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public SingleContainer maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public SingleContainer width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public SingleContainer height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public SingleContainer widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SingleContainer heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SingleContainer clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public SingleContainer clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -11,6 +11,7 @@ import java.util.List;
 import com.fasterxml.jackson.databind.BeanDescription;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
@@ -21,7 +22,6 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Dimension3f;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
@@ -29,10 +29,6 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3b;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.etk.math.Vector3i;
-import org.atriasoft.ewol.Gravity;
-import org.atriasoft.ewol.GravityDepth;
-import org.atriasoft.ewol.GravityHorizontal;
-import org.atriasoft.ewol.GravityVertical;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.SingleContainer;
@@ -60,7 +56,7 @@ public class ModelWidget extends SingleContainer {
 	// Log callback provided by BasicWindow
 	private java.util.function.Consumer<String> logCallback;
 	
-	Gravity basicGravity = Gravity.BOTTOM_LEFT;
+	Alignment basicGravity = Alignment.BOTTOM_LEFT;
 	
 	private final List<Connection> connections = new ArrayList<>();
 	
@@ -75,62 +71,49 @@ public class ModelWidget extends SingleContainer {
 		this.logCallback = logCallback;
 		this.isMetaWidget = interfaceToTest.isMetaWidget();
 		
-		setExpand(Vector2b.TRUE);
-		setFill(Vector2b.TRUE);
+		setGrow(1);
+		setStretch(true);
 		final var sizerMain = new LinearLayout(DisplayMode.HORIZONTAL);
-		sizerMain.setExpand(Vector2b.TRUE);
-		sizerMain.setFill(Vector2b.TRUE);
 		setSubWidget(sizerMain);
 		
 		this.sizerMenuRoot = new LinearLayout(DisplayMode.VERTICAL);
-		this.sizerMenuRoot.setExpand(Vector2b.FALSE_TRUE);
-		this.sizerMenuRoot.setLockExpand(Vector2b.TRUE);
-		this.sizerMenuRoot.setFill(Vector2b.TRUE);
-		this.sizerMenuRoot.setMinSize(new Dimension2f(new Vector2f(350, 10), Distance.PIXEL));
-		this.sizerMenuRoot.setGravity(Gravity.TOP);
+		this.sizerMenuRoot.minSize(350, 10);
+		this.sizerMenuRoot.setAlign(Alignment.TOP);
 		sizerMain.subWidgetAdd(this.sizerMenuRoot);
 		
 		this.sizerMenu = new LinearLayout(DisplayMode.VERTICAL);
-		this.sizerMenu.setExpand(Vector2b.TRUE_FALSE);
-		this.sizerMenu.setFill(Vector2b.TRUE_FALSE);
-		this.sizerMenu.setMinSize(new Dimension2f(new Vector2f(350, 10), Distance.PIXEL));
-		this.sizerMenu.setGravity(Gravity.TOP);
+		this.sizerMenu.minSize(350, 10);
+		this.sizerMenu.setAlign(Alignment.TOP);
 
 		// Wrap sizerMenu in a ScrollView for scrolling when there are many parameters
-		final var scrollView = ScrollView.create().content(this.sizerMenu).showVertical(true).showHorizontal(false)
-				.expand(true, true).fill(true, true);
-		scrollView.setGravity(Gravity.TOP);
+		final ScrollView scrollView = ScrollView.create().content(this.sizerMenu).showVertical(true).showHorizontal(false);
+		scrollView.setAlign(Alignment.TOP);
 		this.sizerMenuRoot.subWidgetAdd(scrollView);
 		
 		final var sizerVertMain = new LinearLayout(DisplayMode.VERTICAL);
-		sizerVertMain.setExpand(Vector2b.TRUE);
-		sizerVertMain.setFill(Vector2b.TRUE);
+		sizerVertMain.setGrow(1);
 		sizerMain.subWidgetAdd(sizerVertMain);
 		
 		{
 			final var simpleSpacer = new Spacer();
-			simpleSpacer.setMinSize(new Dimension2f(Vector2f.VALUE_128, Distance.PIXEL));
+			simpleSpacer.minSize(128, 128);
 			simpleSpacer.setBackground(Color.ALICE_BLUE);
-			simpleSpacer.setExpand(Vector2b.TRUE_FALSE);
-			simpleSpacer.setExpandIfFree(Vector2b.TRUE);
-			simpleSpacer.setFill(Vector2b.TRUE);
-			simpleSpacer.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+			simpleSpacer.setGrow(1);
+			simpleSpacer.setStretch(true);
+			simpleSpacer.minSize(16, 16);
 			sizerVertMain.subWidgetAdd(simpleSpacer);
 		}
 		
 		this.sizerTestAreaHori = new LinearLayout(DisplayMode.HORIZONTAL);
-		this.sizerTestAreaHori.setExpand(Vector2b.TRUE_FALSE);
-		this.sizerTestAreaHori.setExpandIfFree(Vector2b.TRUE);
-		this.sizerTestAreaHori.setFill(Vector2b.TRUE_FALSE);
+		this.sizerTestAreaHori.setGrow(1);
 		sizerVertMain.subWidgetAdd(this.sizerTestAreaHori);
 		
 		{
 			final var simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.DARK_GREEN);
-			simpleSpacer.setExpand(Vector2b.TRUE_FALSE);
-			simpleSpacer.setExpandIfFree(Vector2b.TRUE);
-			simpleSpacer.setFill(Vector2b.TRUE);
-			simpleSpacer.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+			simpleSpacer.setGrow(1);
+			simpleSpacer.setStretch(true);
+			simpleSpacer.minSize(16, 16);
 			sizerVertMain.subWidgetAdd(simpleSpacer);
 		}
 		
@@ -161,8 +144,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Boolean value) {
 			final var checkBox = new CheckBox("Y");
-			checkBox.setExpand(Vector2b.TRUE_FALSE);
-			checkBox.setFill(Vector2b.TRUE);
+			checkBox.setStretch(true);
 			checkBox.setChecked(value);
 			this.sizerMenu.subWidgetAdd(checkBox);
 			final var con = checkBox.signalValue.connect(valueButton -> {
@@ -189,13 +171,10 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension1f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -228,20 +207,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension2f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -261,20 +235,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -306,20 +275,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension3f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -339,20 +303,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -372,20 +331,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().z());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -416,8 +370,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Double value) {
 			final var spin = new NumberField();
-			spin.setExpand(Vector2b.TRUE_FALSE);
-			spin.setFill(Vector2b.TRUE);
+			spin.setStretch(true);
 			spin.setValue((int) (double) value);
 			this.sizerMenu.subWidgetAdd(spin);
 			final var con = spin.signalValue.connect(valueButton -> {
@@ -443,8 +396,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Float value) {
 			final var spin = new NumberField();
-			spin.setExpand(Vector2b.TRUE_FALSE);
-			spin.setFill(Vector2b.TRUE);
+			spin.setStretch(true);
 			spin.setValue((int) (float) value);
 			this.sizerMenu.subWidgetAdd(spin);
 			final var con = spin.signalValue.connect(valueButton -> {
@@ -460,10 +412,10 @@ public class ModelWidget extends SingleContainer {
 		}
 	}
 	
-	private static final Gravity[] GRAVITY_VALUES = {
-		Gravity.BOTTOM_LEFT, Gravity.BOTTOM, Gravity.BOTTOM_RIGHT,
-		Gravity.LEFT, Gravity.CENTER, Gravity.RIGHT,
-		Gravity.TOP_LEFT, Gravity.TOP, Gravity.TOP_RIGHT,
+	private static final Alignment[] GRAVITY_VALUES = {
+		Alignment.BOTTOM_LEFT, Alignment.BOTTOM, Alignment.BOTTOM_RIGHT,
+		Alignment.LEFT, Alignment.CENTER, Alignment.RIGHT,
+		Alignment.TOP_LEFT, Alignment.TOP, Alignment.TOP_RIGHT,
 	};
 
 	public void addMenuGravity(final Widget widget, final Method getter, final Method setter) {
@@ -474,13 +426,12 @@ public class ModelWidget extends SingleContainer {
 			e.printStackTrace();
 			return;
 		}
-		if (valueRaw instanceof final Gravity value) {
+		if (valueRaw instanceof final Alignment value) {
 			final Select select = Select.create(
 					"BOTTOM_LEFT", "BOTTOM", "BOTTOM_RIGHT",
 					"LEFT", "CENTER", "RIGHT",
 					"TOP_LEFT", "TOP", "TOP_RIGHT");
-			select.setExpand(Vector2b.TRUE_FALSE);
-			select.setFill(Vector2b.TRUE);
+			select.setStretch(true);
 			// Find current value index
 			int currentIndex = 4; // default CENTER
 			for (int i = 0; i < GRAVITY_VALUES.length; i++) {
@@ -494,7 +445,7 @@ public class ModelWidget extends SingleContainer {
 			final Connection con = select.signalSelectionChanged.connect(index -> {
 				try {
 					if (index >= 0 && index < GRAVITY_VALUES.length) {
-						final Gravity newGravity = GRAVITY_VALUES[index];
+						final Alignment newGravity = GRAVITY_VALUES[index];
 						LOGGER.warn("Set new value: {}", newGravity);
 						setter.invoke(widget, newGravity);
 					}
@@ -516,8 +467,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Integer value) {
 			final var spin = new NumberField();
-			spin.setExpand(Vector2b.TRUE_FALSE);
-			spin.setFill(Vector2b.TRUE);
+			spin.setStretch(true);
 			spin.setValue(value);
 			this.sizerMenu.subWidgetAdd(spin);
 			final var con = spin.signalValue.connect(valueButton -> {
@@ -544,8 +494,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Long value) {
 			final var spin = new NumberField();
-			spin.setExpand(Vector2b.TRUE_FALSE);
-			spin.setFill(Vector2b.TRUE);
+			spin.setStretch(true);
 			spin.setValue(value);
 			this.sizerMenu.subWidgetAdd(spin);
 			final var con = spin.signalValue.connect(valueButton -> {
@@ -571,8 +520,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final String value) {
 			final var element = new TextField();
-			element.setExpand(Vector2b.TRUE_FALSE);
-			element.setFill(Vector2b.TRUE);
+			element.setStretch(true);
 			element.setText(value);
 			this.sizerMenu.subWidgetAdd(element);
 			final var con = element.signalModify.connect(valueButton -> {
@@ -598,8 +546,7 @@ public class ModelWidget extends SingleContainer {
 		}
 		if (valueRaw instanceof final Uri value) {
 			final var element = new TextField();
-			element.setExpand(Vector2b.TRUE_FALSE);
-			element.setFill(Vector2b.TRUE);
+			element.setStretch(true);
 			element.setText(value.toString());
 			this.sizerMenu.subWidgetAdd(element);
 			final var con = element.signalModify.connect(valueButton -> {
@@ -625,13 +572,10 @@ public class ModelWidget extends SingleContainer {
 			return;
 		}
 		if (valueRaw instanceof final Vector2b value) {
-			lineSizer.setExpand(Vector2b.TRUE_FALSE);
-			lineSizer.setFill(Vector2b.TRUE);
 			this.sizerMenu.subWidgetAdd(lineSizer);
 			{
 				final var checkBox = new CheckBox("X");
-				checkBox.setExpand(Vector2b.TRUE_FALSE);
-				checkBox.setFill(Vector2b.TRUE);
+				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
 				lineSizer.subWidgetAdd(checkBox);
 				final var con = checkBox.signalValue.connect(valueButton -> {
@@ -650,8 +594,7 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var checkBox = new CheckBox("Y");
-				checkBox.setExpand(Vector2b.TRUE_FALSE);
-				checkBox.setFill(Vector2b.TRUE);
+				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
 				lineSizer.subWidgetAdd(checkBox);
 				final var con = checkBox.signalValue.connect(valueButton -> {
@@ -682,20 +625,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector2f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -714,20 +652,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -758,20 +691,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector2i value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue(value.x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -790,20 +718,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue(value.y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -833,13 +756,10 @@ public class ModelWidget extends SingleContainer {
 			return;
 		}
 		if (valueRaw instanceof final Vector3b value) {
-			lineSizer.setExpand(Vector2b.TRUE_FALSE);
-			lineSizer.setFill(Vector2b.TRUE);
 			this.sizerMenu.subWidgetAdd(lineSizer);
 			{
 				final var checkBox = new CheckBox("X");
-				checkBox.setExpand(Vector2b.TRUE_FALSE);
-				checkBox.setFill(Vector2b.TRUE);
+				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
 				lineSizer.subWidgetAdd(checkBox);
 				final var con = checkBox.signalValue.connect(valueButton -> {
@@ -858,8 +778,7 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var checkBox = new CheckBox("Y");
-				checkBox.setExpand(Vector2b.TRUE_FALSE);
-				checkBox.setFill(Vector2b.TRUE);
+				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
 				lineSizer.subWidgetAdd(checkBox);
 				final var con = checkBox.signalValue.connect(valueButton -> {
@@ -877,8 +796,7 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var checkBox = new CheckBox("Z");
-				checkBox.setExpand(Vector2b.TRUE_FALSE);
-				checkBox.setFill(Vector2b.TRUE);
+				checkBox.setGrow(1);
 				checkBox.setChecked(value.z());
 				lineSizer.subWidgetAdd(checkBox);
 				final var con = checkBox.signalValue.connect(valueButton -> {
@@ -909,20 +827,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector3f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -941,20 +854,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -973,20 +881,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.z());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -1017,20 +920,15 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector3i value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("X");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue(value.x());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -1049,20 +947,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue(value.y());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -1081,20 +974,15 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue(value.z());
 				lineSizer.subWidgetAdd(spin);
 				final var con = spin.signalValue.connect(valueButton -> {
@@ -1176,24 +1064,19 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final DimensionBorderRadius value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("bottom-left");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().bottomLeft());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1212,24 +1095,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("bottom-right");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().bottomRight());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1248,24 +1126,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("top-right");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().topRight());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1284,24 +1157,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("top-left");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().topLeft());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1332,24 +1200,19 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final DimensionInsets value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("left");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().left());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1368,24 +1231,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("bottom");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().bottom());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1404,24 +1262,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("right");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().right());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1440,24 +1293,19 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				lineSizer.setExpand(Vector2b.TRUE_FALSE);
-				lineSizer.setFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
 				final var simpleLabel = new Label("top");
-				simpleLabel.setExpand(Vector2b.FALSE);
-				simpleLabel.setFill(Vector2b.TRUE);
-				simpleLabel.setMinSize(new Dimension2f(new Vector2f(100, 0), Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(100, 0);
+				simpleLabel.setAlign(Alignment.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
 				final var spin = new NumberField();
-				spin.setExpand(Vector2b.TRUE_FALSE);
-				spin.setFill(Vector2b.TRUE);
+				spin.setGrow(1);
 				spin.setValue((int) value.size().top());
 				lineSizer.subWidgetAdd(spin);
 				final var spacer = new Spacer();
-				spacer.setMinSize(new Dimension2f(new Vector2f(5, 0), Distance.PIXEL));
+				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
 				final var con = spin.signalValue.connect(newValue -> {
 					try {
@@ -1497,10 +1345,8 @@ public class ModelWidget extends SingleContainer {
 
 			{
 				final Label simpleLabel = new Label("<b>" + propertyName + ":</b>");
-				simpleLabel.setExpand(Vector2b.TRUE_FALSE);
-				simpleLabel.setFill(Vector2b.FALSE);
-				simpleLabel.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
-				simpleLabel.setGravity(Gravity.LEFT);
+				simpleLabel.minSize(16, 16);
+				simpleLabel.setAlign(Alignment.LEFT);
 				this.sizerMenu.subWidgetAdd(simpleLabel);
 			}
 			if (type == int.class || type == Integer.class) {
@@ -1541,7 +1387,7 @@ public class ModelWidget extends SingleContainer {
 				LOGGER.error("        ==> plop");
 			} else if (type == Uri.class) {
 				addMenuURI(widget, propGetter, propSetter);
-			} else if (type == Gravity.class) {
+			} else if (type == Alignment.class) {
 				addMenuGravity(widget, propGetter, propSetter);
 			} else {
 				LOGGER.error("        ==> property type unknown='{}'", type);
@@ -1556,9 +1402,8 @@ public class ModelWidget extends SingleContainer {
 			final var metaLabel = new Label("<b>Meta Widget</b><br/><br/>"
 					+ "<i>This is a composite test containing multiple widgets.<br/>"
 					+ "Individual widget properties are not available for editing.</i>");
-			metaLabel.setExpand(Vector2b.TRUE_FALSE);
-			metaLabel.setFill(Vector2b.TRUE);
-			metaLabel.setGravity(Gravity.TOP_LEFT);
+			metaLabel.setStretch(true);
+			metaLabel.setAlign(Alignment.TOP_LEFT);
 			this.sizerMenu.subWidgetAdd(metaLabel);
 		} else {
 			try {
@@ -1572,10 +1417,9 @@ public class ModelWidget extends SingleContainer {
 		{
 			final var simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.CHOCOLATE);
-			simpleSpacer.setExpand(Vector2b.FALSE);
-			simpleSpacer.setExpandIfFree(Vector2b.TRUE);
-			simpleSpacer.setFill(Vector2b.TRUE);
-			simpleSpacer.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+			simpleSpacer.setGrow(1);
+			simpleSpacer.setStretch(true);
+			simpleSpacer.minSize(16, 16);
 			this.sizerTestAreaHori.subWidgetAdd(simpleSpacer);
 		}
 		this.testWidget = widget;
@@ -1583,10 +1427,9 @@ public class ModelWidget extends SingleContainer {
 		{
 			final var simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.GREEN_YELLOW);
-			simpleSpacer.setExpand(Vector2b.FALSE);
-			simpleSpacer.setExpandIfFree(Vector2b.TRUE);
-			simpleSpacer.setFill(Vector2b.TRUE);
-			simpleSpacer.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+			simpleSpacer.setGrow(1);
+			simpleSpacer.setStretch(true);
+			simpleSpacer.minSize(16, 16);
 			this.sizerTestAreaHori.subWidgetAdd(simpleSpacer);
 		}
 		// update properties...

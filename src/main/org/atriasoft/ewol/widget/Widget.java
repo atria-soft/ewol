@@ -18,15 +18,14 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.ewol.internal.WidgetDeserializer;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.BorderRadius;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
@@ -108,13 +107,27 @@ public class Widget extends EwolObject {
 	 * default, so that a widget of an application that takes the focus (a game view) never loses Tab to a traversal.
 	 */
 	protected boolean propertyTabStop = false;
-	protected Vector2b propertyExpand = Vector2b.FALSE;
-	protected Vector2b propertyExpandIfFree = Vector2b.FALSE;
-	protected Vector2b propertyFill = Vector2b.FALSE;
-	protected Gravity propertyGravity = Gravity.CENTER;
+	/** Share of the free space along the axis of the parent (0: the natural size). */
+	protected float propertyGrow = 0.0f;
+	/** The widget takes the whole slot across the axis of the parent. */
+	protected boolean propertyStretch = false;
+	/** Where the widget sits in its slot, null for the alignment its parent gives its children. */
+	protected Alignment propertyAlign = null;
 	protected boolean propertyHide = false;
-	protected Dimension2f propertyMaxSize = new Dimension2f(Vector2f.MAX_VALUE, Distance.PIXEL);
-	protected Dimension2f propertyMinSize = new Dimension2f(Vector2f.ZERO, Distance.PIXEL);
+	/** Least size, in logical pixels (0: the size of the content). */
+	protected float propertyMinWidth = 0.0f;
+	protected float propertyMinHeight = 0.0f;
+	/** Largest size, in logical pixels ({@link Float#MAX_VALUE}: none). */
+	protected float propertyMaxWidth = Float.MAX_VALUE;
+	protected float propertyMaxHeight = Float.MAX_VALUE;
+	/** Fixed size, in logical pixels (0: none). */
+	protected float propertyWidth = 0.0f;
+	protected float propertyHeight = 0.0f;
+	/** Size in percent of the slot the parent hands out (0: none). */
+	protected float propertyWidthPercent = 0.0f;
+	protected float propertyHeightPercent = 0.0f;
+	/** The 0x0 warning of the debug mode was given for this widget (once). */
+	private boolean zeroSizeWarned = false;
 	
 	public Signal<String> signalShortcut = new Signal<>();
 	
@@ -191,81 +204,231 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * calculate the minimum and maximum size (need to estimate expand properties of the widget)
-	 * @note : INTERNAL EWOL SYSTEM
+	 * Calculate the least and the largest size of the widget, its content alone (INTERNAL EWOL SYSTEM): the sizes the
+	 * application asks for ({@link #minWidth}, {@link #width}...) are applied by {@link #getCalculateMinSize()} and
+	 * {@link #getCalculateMaxSize()}. Sizes are in pixels of the screen: a length in logical pixels goes through
+	 * {@link #px(float)}.
 	 */
 	public void calculateMinMaxSize() {
 		calculateMinMaxSizeWidget();
 	}
 
 	protected void calculateMinMaxSizeWidget() {
-		this.minSize = this.propertyMinSize.getPixel();
-		//LOGGER.error("[" + getId() + "] convert in min size : " + propertyMinSize + " out=" + this.minSize);
-		this.maxSize = this.propertyMaxSize.getPixel();
+		this.minSize = Vector2f.ZERO;
+		this.maxSize = Vector2f.MAX_VALUE;
 		markToRedraw();
 	}
 
 	public void calculateSize() {}
 
+	// ========================================================================
+	// Units: logical pixels and the UI scale
+	// ========================================================================
+
 	/**
-	 * get the expand capabilities (xy)
-	 * @return 2D boolean represents the capacity to expand
-	 * @note : INTERNAL EWOL SYSTEM
+	 * A length in logical pixels (what an application, a theme or a widget gives) in pixels of the screen: times the
+	 * UI scale ({@link Ewol#setUiScale(float)}). The layout and the drawing work in pixels of the screen.
+	 * @param logical the length in logical pixels ({@link Float#MAX_VALUE} stays "no limit")
+	 * @return the length in pixels of the screen
 	 */
-	public Vector2b canExpand() {
-		if (!this.propertyHide) {
-			return this.propertyExpand;
+	protected static float px(final float logical) {
+		if (logical >= Float.MAX_VALUE / 64.0f) {
+			return Float.MAX_VALUE;
 		}
-		return Vector2b.FALSE;
+		return logical * Ewol.getUiScale();
 	}
 
 	/**
-	 * get the expand if free capabilities (xy)
-	 * @return 2D boolean represents the capacity to expand (if some free space is available)
-	 * @note : INTERNAL EWOL SYSTEM
+	 * {@link #px(float)} on both axes.
+	 * @param logical the size in logical pixels
+	 * @return the size in pixels of the screen
 	 */
-	public Vector2b canExpandIfFree() {
-		if (!this.propertyHide) {
-			return this.propertyExpandIfFree;
+	protected static Vector2f px(final Vector2f logical) {
+		return new Vector2f(px(logical.x()), px(logical.y()));
+	}
+
+	/**
+	 * {@link #px(float)} on each side.
+	 * @param logical the insets in logical pixels
+	 * @return the insets in pixels of the screen
+	 */
+	protected static Insets px(final Insets logical) {
+		final float scale = Ewol.getUiScale();
+		return new Insets(logical.top() * scale, logical.right() * scale, logical.bottom() * scale,
+				logical.left() * scale);
+	}
+
+	/**
+	 * {@link #px(float)} on each corner.
+	 * @param logical the radius in logical pixels
+	 * @return the radius in pixels of the screen
+	 */
+	protected static BorderRadius px(final BorderRadius logical) {
+		final float scale = Ewol.getUiScale();
+		return new BorderRadius(logical.topLeft() * scale, logical.topRight() * scale,
+				logical.bottomRight() * scale, logical.bottomLeft() * scale);
+	}
+
+	// ========================================================================
+	// Layout: the slot a parent hands out
+	// ========================================================================
+
+	/**
+	 * The least size on one axis: the content's, raised to the minimum the application asks for and lowered to its
+	 * maximum (the minimum wins over the maximum); a fixed size wins over all.
+	 */
+	private float constrainedMin(final float content, final float minimum, final float maximum, final float fixed) {
+		if (fixed > 0.0f) {
+			return px(fixed);
 		}
-		return Vector2b.FALSE;
+		final float min = px(minimum);
+		return Math.max(min, Math.min(content, px(maximum)));
+	}
+
+	/** The largest size on one axis: the content's, lowered to the maximum the application asks for. */
+	private float constrainedMax(final float content, final float leastSize, final float maximum, final float fixed) {
+		if (fixed > 0.0f) {
+			return px(fixed);
+		}
+		return Math.max(leastSize, Math.min(content, px(maximum)));
 	}
 
 	/**
-	 * get the filling capabilities xy
-	 * @return Vector2b repensent the capacity to xy filling
-	 * @note : INTERNAL EWOL SYSTEM
+	 * Lay this widget out in a slot its parent hands out (INTERNAL: the containers call it). On an axis where
+	 * {@code fillX} / {@code fillY} is set, the widget takes the whole slot, else its natural (least) size; a percent of
+	 * the slot ({@link #widthPercent(float)}) wins over both; its least and largest sizes always hold. It is then placed
+	 * in the slot by its alignment, or by {@code inherited} when it has none.
+	 * @param slotOrigin the bottom left corner of the slot, in window coordinates
+	 * @param slotSize the size of the slot
+	 * @param fillX take the whole width of the slot
+	 * @param fillY take the whole height of the slot
+	 * @param inherited the alignment the parent gives its children
 	 */
-	public Vector2b canFill() {
-		return this.propertyFill;
+	public void layoutInSlot(final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
+			final boolean fillY, final Alignment inherited) {
+		final Vector2f size = new Vector2f(wholePixels(extentIn(slotSize.x(), true, fillX)),
+				wholePixels(extentIn(slotSize.y(), false, fillY)));
+		final Vector2f origin = slotOrigin.add(getEffectiveAlign(inherited).offset(slotSize.less(size)));
+		setOrigin(origin.clipInteger());
+		setSize(size);
+		onChangeSize();
 	}
 
 	/**
-	 * Change Zoom property.
-	 * @param range Range of the zoom change.
+	 * A size in whole pixels, never under the size measured (a text 63.7 pixels wide gets 64, not 63: its last glyph
+	 * is not cut).
+	 * @param value the size measured
+	 * @return the whole pixels that hold it
 	 */
-	void changeZoom(final float range) {
-
+	protected static float wholePixels(final float value) {
+		return (float) Math.ceil(value - 0.01f);
 	}
 
 	/**
-	 * Check if the current max size is compatible with the user maximum size
-	 *        If it is not the user maximum size will overWrite the maximum size set.
-	 * @note : INTERNAL EWOL SYSTEM
+	 * The size this widget takes on one axis in a slot of {@code slot} pixels (INTERNAL).
+	 * @param slot the size of the slot on that axis
+	 * @param horizontal the axis: true for the width
+	 * @param fill take the whole slot (else the natural size)
+	 * @return the size, within the least and the largest sizes
 	 */
-	public void checkMaxSize() {
-		final Vector2f pixelSize = this.propertyMaxSize.getPixel();
-		this.maxSize = Vector2f.min(this.maxSize, pixelSize);
+	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+		final Vector2f min = getCalculateMinSize();
+		final Vector2f max = getCalculateMaxSize();
+		final float least = horizontal ? min.x() : min.y();
+		final float largest = Math.max(least, horizontal ? max.x() : max.y());
+		final float percent = horizontal ? getWidthPercent() : getHeightPercent();
+		float value = least;
+		if (percent > 0.0f) {
+			value = slot * percent / 100.0f;
+		} else if (fill) {
+			value = slot;
+		}
+		return Math.min(largest, Math.max(least, value));
 	}
 
 	/**
-	 * Check if the current min size is compatible with the user minimum size
-	 *        If it is not the user minimum size will overWrite the minimum size set.
-	 * @note : INTERNAL EWOL SYSTEM
+	 * The alignment of this widget in its slot: its own, else the one its parent gives its children.
+	 * @param inherited the alignment the parent gives its children
+	 * @return the alignment used
 	 */
-	public void checkMinSize() {
-		final Vector2f pixelSize = this.propertyMinSize.getPixel();
-		this.minSize = Vector2f.max(this.minSize, pixelSize);
+	public Alignment getEffectiveAlign(final Alignment inherited) {
+		if (getAlign() != null) {
+			return getAlign();
+		}
+		return inherited != null ? inherited : Alignment.CENTER;
+	}
+
+	/**
+	 * The alignment of this widget's content in its own area (a label's text): its own, else the one its parent gives
+	 * its children, else centered.
+	 * @return the alignment of the content
+	 */
+	protected Alignment getContentAlign() {
+		if (getAlign() != null) {
+			return getAlign();
+		}
+		final Widget up = getParentWidget();
+		return up != null ? up.getChildAlign() : Alignment.CENTER;
+	}
+
+	/**
+	 * The alignment this container gives the children that have none: its own {@link #align}, else its default
+	 * ({@link #getDefaultChildAlign()}).
+	 * @return the alignment of the children
+	 */
+	public Alignment getChildAlign() {
+		return getAlign() != null ? getAlign() : getDefaultChildAlign();
+	}
+
+	/**
+	 * The alignment of the children when the container has no {@link #align} of its own: centered here; a row puts
+	 * its children on the left, a column at the top left.
+	 * @return the default alignment of the children
+	 */
+	protected Alignment getDefaultChildAlign() {
+		return Alignment.CENTER;
+	}
+
+	/**
+	 * Whether the widget fills a slot without an axis (a single child, a layer, a grid cell): it grows or stretches.
+	 * @return true when it takes the whole slot
+	 */
+	public boolean fillsSlot() {
+		return getGrow() > 0.0f || isStretch();
+	}
+
+	/**
+	 * In debug ({@link Ewol#isDebug()}), the widgets under {@code root} that are shown, hold something (children, or a
+	 * size of their own) and were laid out at 0x0: a sign of a layout that gives them no room. Each is logged once.
+	 * @param root the top of the tree to check
+	 * @param out the widgets found are added to it
+	 */
+	public static void collectEmptyWidgets(final Widget root, final List<Widget> out) {
+		if (root == null || root.propertyHide) {
+			return;
+		}
+		boolean hasContent = root.minSize.x() > 0.0f || root.minSize.y() > 0.0f;
+		for (final Widget child : root.getChildWidgets()) {
+			// a layout whose children are all hidden is rightly empty
+			if (child != null && !child.propertyHide) {
+				hasContent = true;
+				break;
+			}
+		}
+		if (hasContent && root.size.x() <= 0.0f && root.size.y() <= 0.0f) {
+			out.add(root);
+			if (!root.zeroSizeWarned) {
+				root.zeroSizeWarned = true;
+				LOGGER.warn("{} {} is laid out at 0x0 while it has content: its parent gives it no room (grow(), "
+						+ "stretch() or a size would). Created at {}", root.getClass().getSimpleName(),
+						root.getName() == null || root.getName().isEmpty() ? "#" + root.getId() : "'" + root.getName() + "'",
+						root.getSourceLocation());
+			}
+			return;
+		}
+		for (final Widget child : root.getChildWidgets()) {
+			collectEmptyWidgets(child, out);
+		}
 	}
 
 	public void drawWidgetTree(final int level) {
@@ -278,27 +441,33 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the widget maximum size calculated
-	 * @return Requested size
+	 * The largest size of the widget, in pixels of the screen: the one of its content ({@link #calculateMinMaxSize()})
+	 * within the sizes the application asks for. Never under {@link #getCalculateMinSize()}.
+	 * @return the largest size
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	public Vector2f getCalculateMaxSize() {
-		if (!this.propertyHide) {
-			return this.maxSize;
+		if (this.propertyHide) {
+			return Vector2f.MAX_VALUE;
 		}
-		return Vector2f.MAX_VALUE;
+		final Vector2f least = getCalculateMinSize();
+		return new Vector2f(constrainedMax(this.maxSize.x(), least.x(), this.propertyMaxWidth, this.propertyWidth),
+				constrainedMax(this.maxSize.y(), least.y(), this.propertyMaxHeight, this.propertyHeight));
 	}
 
 	/**
-	 * get the widget minimum size calculated
-	 * @return Requested size
+	 * The least size of the widget, in pixels of the screen: the one of its content ({@link #calculateMinMaxSize()})
+	 * raised to the minimum the application asks for and lowered to its maximum; a fixed size wins.
+	 * @return the least size (0x0 when hidden)
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	public Vector2f getCalculateMinSize() {
-		if (!this.propertyHide) {
-			return this.minSize;
+		if (this.propertyHide) {
+			return Vector2f.ZERO;
 		}
-		return Vector2f.ZERO;
+		return new Vector2f(
+				constrainedMin(this.minSize.x(), this.propertyMinWidth, this.propertyMaxWidth, this.propertyWidth),
+				constrainedMin(this.minSize.y(), this.propertyMinHeight, this.propertyMaxHeight, this.propertyHeight));
 	}
 
 	/**
@@ -395,30 +564,6 @@ public class Widget extends EwolObject {
 		return this.propertyCanFocus;
 	}
 
-	@JsonProperty("expand")
-	@JacksonXmlProperty(isAttribute = true, localName = "expand")
-	public Vector2b getExpand() {
-		return this.propertyExpand;
-	}
-
-	@JsonProperty("expand-free")
-	@JacksonXmlProperty(isAttribute = true, localName = "expand-free")
-	public Vector2b getExpandIfFree() {
-		return this.propertyExpandIfFree;
-	}
-
-	@JsonProperty("fill")
-	@JacksonXmlProperty(isAttribute = true, localName = "fill")
-	public Vector2b getFill() {
-		return this.propertyFill;
-	}
-
-	@JsonProperty("gravity")
-	@JacksonXmlProperty(isAttribute = true, localName = "gravity")
-	public Gravity getGravity() {
-		return this.propertyGravity;
-	}
-
 	/**
 	 * Whether the widget is shown (the flag of the widget itself: a hidden parent hides it too).
 	 * @return true when shown
@@ -427,18 +572,6 @@ public class Widget extends EwolObject {
 	@JacksonXmlProperty(isAttribute = true, localName = "visible")
 	public boolean isVisible() {
 		return !this.propertyHide;
-	}
-
-	@JsonProperty("max-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "max-size")
-	public Dimension2f getMaxSize() {
-		return this.propertyMaxSize;
-	}
-
-	@JsonProperty("min-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "min-size")
-	public Dimension2f getMinSize() {
-		return this.propertyMinSize;
 	}
 
 	/**
@@ -1227,14 +1360,52 @@ public class Widget extends EwolObject {
 
 	protected void onRegenerateDisplay() {}
 
-	protected void onUpdateMinMaxSize() {
-		final Vector2f pixelMin = this.propertyMinSize.getPixel();
-		final Vector2f pixelMax = this.propertyMaxSize.getPixel();
-		// check minimum  maximum compatibility :
-		if (pixelMin.x() > pixelMax.x() || pixelMin.y() > pixelMax.y()) {
-			LOGGER.error("Can not set a 'min size' > 'max size' reset to maximum ...");
-			this.propertyMaxSize = new Dimension2f(Vector2f.MAX_VALUE, Distance.PIXEL);
+	/**
+	 * The least size the application asks for, in pixels of the screen: the fixed size where one is set, else the
+	 * least size (0 when none). A widget that measures a text may use it; the layout applies it anyway.
+	 * @return the least size asked
+	 */
+	protected Vector2f getAskedMinSize() {
+		return new Vector2f(this.propertyWidth > 0.0f ? px(this.propertyWidth) : px(this.propertyMinWidth),
+				this.propertyHeight > 0.0f ? px(this.propertyHeight) : px(this.propertyMinHeight));
+	}
+
+	/**
+	 * The largest size the application asks for, in pixels of the screen: the fixed size where one is set, else the
+	 * largest size ({@link Float#MAX_VALUE} when none). A text wraps at its width.
+	 * @return the largest size asked
+	 */
+	protected Vector2f getAskedMaxSize() {
+		return new Vector2f(this.propertyWidth > 0.0f ? px(this.propertyWidth) : px(this.propertyMaxWidth),
+				this.propertyHeight > 0.0f ? px(this.propertyHeight) : px(this.propertyMaxHeight));
+	}
+
+	/**
+	 * A length, a weight or a percent given by the application: never negative.
+	 * @param value the value
+	 * @return the value, 0 when it is negative
+	 * @throws IllegalArgumentException when the value is not a number
+	 */
+	private static float nonNegative(final float value) {
+		if (Float.isNaN(value)) {
+			throw new IllegalArgumentException("a size, a weight or a percent cannot be NaN");
 		}
+		return Math.max(0.0f, value);
+	}
+
+	/**
+	 * A step of zoom asked by the wheel with the control key (a scroll view): nothing by default.
+	 * @param range the steps, positive to zoom in
+	 */
+	void changeZoom(final float range) {
+		// nothing by default
+	}
+
+	/**
+	 * A size or a layout property changed: the widget is drawn and laid out again.
+	 */
+	protected void onLayoutPropertyChange() {
+		markToRedraw();
 		requestUpdateSize();
 	}
 
@@ -1327,20 +1498,6 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * User set No maximum size.
-	 */
-	public void setNoMaxSize() {
-		setMaxSize(new Dimension2f(Vector2f.MAX_VALUE, Distance.PIXEL));
-	}
-
-	/**
-	 * User set No minimum size.
-	 */
-	public void setNoMinSize() {
-		setMinSize(new Dimension2f(Vector2f.ZERO, Distance.PIXEL));
-	}
-
-	/**
 	 * set the zoom property of the widget.
 	 * @param newVal offset value.
 	 */
@@ -1386,40 +1543,232 @@ public class Widget extends EwolObject {
 		this.propertyTabStop = tabStop;
 	}
 
-	public void setExpand(final Vector2b value) {
-		if (this.propertyExpand.equals(value)) {
-			return;
-		}
-		this.propertyExpand = value;
-		markToRedraw();
-		requestUpdateSize();
+	// ========================================================================
+	// Layout properties (one model: grow, stretch, align; sizes in logical pixels)
+	// ========================================================================
+
+	/**
+	 * The share of the free space this widget takes along the axis of its parent (a row: the width, a column: the
+	 * height); in a container without an axis (a single child, a layer, a grid cell), a widget that grows fills its
+	 * slot. 0 (the default of every widget but the lists, trees and scroll views) keeps the natural size.
+	 * @return the weight
+	 */
+	@JsonProperty("grow")
+	@JacksonXmlProperty(isAttribute = true, localName = "grow")
+	public float getGrow() {
+		return this.propertyGrow;
 	}
 
-	public void setExpandIfFree(final Vector2b value) {
-		if (this.propertyExpandIfFree.equals(value)) {
+	/**
+	 * Set the share of the free space this widget takes along the axis of its parent ({@link #getGrow()}): two
+	 * children with weights 1 and 2 take a third and two thirds of it. Nothing propagates to the parent: a container
+	 * grows only when it is told to.
+	 * @param weight the weight, 0 for none (negative counts as 0)
+	 */
+	public void setGrow(final float weight) {
+		final float value = nonNegative(weight);
+		if (this.propertyGrow == value) {
 			return;
 		}
-		this.propertyExpandIfFree = value;
-		markToRedraw();
-		requestUpdateSize();
+		this.propertyGrow = value;
+		onLayoutPropertyChange();
 	}
 
-	public void setFill(final Vector2b value) {
-		if (this.propertyFill.equals(value)) {
-			return;
-		}
-		this.propertyFill = value;
-		markToRedraw();
-		requestUpdateSize();
+	/**
+	 * Whether this widget takes the whole slot across the axis of its parent (a row: the height, a column: the
+	 * width); in a container without an axis it fills its slot. Off for the controls, on for the containers, the
+	 * lists, the trees and the scroll views.
+	 * @return true when it stretches
+	 */
+	@JsonProperty("stretch")
+	@JacksonXmlProperty(isAttribute = true, localName = "stretch")
+	public boolean isStretch() {
+		return this.propertyStretch;
 	}
 
-	public void setGravity(final Gravity gravity) {
-		if (this.propertyGravity.equals(gravity)) {
+	/**
+	 * Make this widget take the whole slot across the axis of its parent, or keep its natural size there.
+	 * @param stretch true to stretch
+	 */
+	public void setStretch(final boolean stretch) {
+		if (this.propertyStretch == stretch) {
 			return;
 		}
-		this.propertyGravity = gravity;
-		markToRedraw();
-		requestUpdateSize();
+		this.propertyStretch = stretch;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * Where this widget sits in the slot its parent hands out, when the slot is larger; on a container, also where
+	 * its group of children sits and the alignment of the children that have none.
+	 * @return the alignment, null when the parent's is used
+	 */
+	@JsonProperty("align")
+	@JacksonXmlProperty(isAttribute = true, localName = "align")
+	public Alignment getAlign() {
+		return this.propertyAlign;
+	}
+
+	/**
+	 * Set where this widget sits in its slot ({@link #getAlign()}).
+	 * @param align the alignment, null for the one the parent gives its children
+	 */
+	public void setAlign(final Alignment align) {
+		if (this.propertyAlign == align) {
+			return;
+		}
+		this.propertyAlign = align;
+		onLayoutPropertyChange();
+	}
+
+	/** @return the least width asked for, in logical pixels (0: the content's) */
+	@JsonProperty("min-width")
+	@JacksonXmlProperty(isAttribute = true, localName = "min-width")
+	public float getMinWidth() {
+		return this.propertyMinWidth;
+	}
+
+	/** @param width the least width, in logical pixels (0: the content's) */
+	public void setMinWidth(final float width) {
+		final float value = nonNegative(width);
+		if (this.propertyMinWidth == value) {
+			return;
+		}
+		this.propertyMinWidth = value;
+		onLayoutPropertyChange();
+	}
+
+	/** @return the least height asked for, in logical pixels (0: the content's) */
+	@JsonProperty("min-height")
+	@JacksonXmlProperty(isAttribute = true, localName = "min-height")
+	public float getMinHeight() {
+		return this.propertyMinHeight;
+	}
+
+	/** @param height the least height, in logical pixels (0: the content's) */
+	public void setMinHeight(final float height) {
+		final float value = nonNegative(height);
+		if (this.propertyMinHeight == value) {
+			return;
+		}
+		this.propertyMinHeight = value;
+		onLayoutPropertyChange();
+	}
+
+	/** @return the largest width asked for, in logical pixels ({@link Float#MAX_VALUE}: none) */
+	@JsonProperty("max-width")
+	@JacksonXmlProperty(isAttribute = true, localName = "max-width")
+	public float getMaxWidth() {
+		return this.propertyMaxWidth;
+	}
+
+	/** @param width the largest width, in logical pixels ({@link Float#MAX_VALUE}: none) */
+	public void setMaxWidth(final float width) {
+		final float value = nonNegative(width);
+		if (this.propertyMaxWidth == value) {
+			return;
+		}
+		this.propertyMaxWidth = value;
+		onLayoutPropertyChange();
+	}
+
+	/** @return the largest height asked for, in logical pixels ({@link Float#MAX_VALUE}: none) */
+	@JsonProperty("max-height")
+	@JacksonXmlProperty(isAttribute = true, localName = "max-height")
+	public float getMaxHeight() {
+		return this.propertyMaxHeight;
+	}
+
+	/** @param height the largest height, in logical pixels ({@link Float#MAX_VALUE}: none) */
+	public void setMaxHeight(final float height) {
+		final float value = nonNegative(height);
+		if (this.propertyMaxHeight == value) {
+			return;
+		}
+		this.propertyMaxHeight = value;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * The fixed width asked for, in logical pixels: it wins over the content, the least and the largest widths. It is
+	 * what is asked, not the width the widget was given by the layout.
+	 * @return the width, 0 when none
+	 */
+	@JsonProperty("width")
+	@JacksonXmlProperty(isAttribute = true, localName = "width")
+	public float getWidth() {
+		return this.propertyWidth;
+	}
+
+	/** @param width the fixed width, in logical pixels, 0 for none ({@link #getWidth()}) */
+	public void setWidth(final float width) {
+		final float value = nonNegative(width);
+		if (this.propertyWidth == value) {
+			return;
+		}
+		this.propertyWidth = value;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * The fixed height asked for, in logical pixels ({@link #getWidth()}).
+	 * @return the height, 0 when none
+	 */
+	@JsonProperty("height")
+	@JacksonXmlProperty(isAttribute = true, localName = "height")
+	public float getHeight() {
+		return this.propertyHeight;
+	}
+
+	/** @param height the fixed height, in logical pixels, 0 for none */
+	public void setHeight(final float height) {
+		final float value = nonNegative(height);
+		if (this.propertyHeight == value) {
+			return;
+		}
+		this.propertyHeight = value;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * The width in percent of the slot the parent hands out (a row: its width; a column, a single child: the width of
+	 * the parent's inside), never of the window. The least and largest widths still hold.
+	 * @return the percent, 0 when none
+	 */
+	@JsonProperty("width-percent")
+	@JacksonXmlProperty(isAttribute = true, localName = "width-percent")
+	public float getWidthPercent() {
+		return this.propertyWidthPercent;
+	}
+
+	/** @param percent the width in percent of the parent's slot, 0 for none ({@link #getWidthPercent()}) */
+	public void setWidthPercent(final float percent) {
+		final float value = nonNegative(percent);
+		if (this.propertyWidthPercent == value) {
+			return;
+		}
+		this.propertyWidthPercent = value;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * The height in percent of the slot the parent hands out ({@link #getWidthPercent()}).
+	 * @return the percent, 0 when none
+	 */
+	@JsonProperty("height-percent")
+	@JacksonXmlProperty(isAttribute = true, localName = "height-percent")
+	public float getHeightPercent() {
+		return this.propertyHeightPercent;
+	}
+
+	/** @param percent the height in percent of the parent's slot, 0 for none */
+	public void setHeightPercent(final float percent) {
+		final float value = nonNegative(percent);
+		if (this.propertyHeightPercent == value) {
+			return;
+		}
+		this.propertyHeightPercent = value;
+		onLayoutPropertyChange();
 	}
 
 	/**
@@ -1434,22 +1783,6 @@ public class Widget extends EwolObject {
 		markToRedraw();
 		requestUpdateSize();
 		tooltipTreeChanged();
-	}
-
-	public void setMaxSize(final Dimension2f value) {
-		if (this.propertyMaxSize.equals(value)) {
-			return;
-		}
-		this.propertyMaxSize = value;
-		onUpdateMinMaxSize();
-	}
-
-	public void setMinSize(final Dimension2f value) {
-		if (this.propertyMinSize.equals(value)) {
-			return;
-		}
-		this.propertyMinSize = value;
-		onUpdateMinMaxSize();
 	}
 
 	/**
@@ -1708,111 +2041,6 @@ public class Widget extends EwolObject {
 	// ========================================================================
 	
 	/**
-	 * Fluent method to set expand property.
-	 * @param x expand horizontally
-	 * @param y expand vertically
-	 * @return this widget for chaining
-	 */
-	public Widget expand(final boolean x, final boolean y) {
-		setExpand(new Vector2b(x, y));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set horizontal expand only.
-	 * @param expand true to expand horizontally
-	 * @return this widget for chaining
-	 */
-	public Widget expandX(final boolean expand) {
-		setExpand(new Vector2b(expand, this.propertyExpand.y()));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set vertical expand only.
-	 * @param expand true to expand vertically
-	 * @return this widget for chaining
-	 */
-	public Widget expandY(final boolean expand) {
-		setExpand(new Vector2b(this.propertyExpand.x(), expand));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set fill property.
-	 * @param x fill horizontally
-	 * @param y fill vertically
-	 * @return this widget for chaining
-	 */
-	public Widget fill(final boolean x, final boolean y) {
-		setFill(new Vector2b(x, y));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set horizontal fill only.
-	 * @param fill true to fill horizontally
-	 * @return this widget for chaining
-	 */
-	public Widget fillX(final boolean fill) {
-		setFill(new Vector2b(fill, this.propertyFill.y()));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set vertical fill only.
-	 * @param fill true to fill vertically
-	 * @return this widget for chaining
-	 */
-	public Widget fillY(final boolean fill) {
-		setFill(new Vector2b(this.propertyFill.x(), fill));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set expand-if-free property. In a {@link LinearLayout}, along its axis, the widget takes the free
-	 * space when no other child expands along that axis (the children that expand if free share it), and keeps its
-	 * size when one does; across the axis it fills the sizer, as {@code expand} does.
-	 * @param x expand horizontally if free space
-	 * @param y expand vertically if free space
-	 * @return this widget for chaining
-	 */
-	public Widget expandIfFree(final boolean x, final boolean y) {
-		setExpandIfFree(new Vector2b(x, y));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set horizontal expand-if-free only.
-	 * @param expand true to expand horizontally if free space
-	 * @return this widget for chaining
-	 */
-	public Widget expandIfFreeX(final boolean expand) {
-		setExpandIfFree(new Vector2b(expand, this.propertyExpandIfFree.y()));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set vertical expand-if-free only.
-	 * @param expand true to expand vertically if free space
-	 * @return this widget for chaining
-	 */
-	public Widget expandIfFreeY(final boolean expand) {
-		setExpandIfFree(new Vector2b(this.propertyExpandIfFree.x(), expand));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to set gravity.
-	 * @param gravity the gravity
-	 * @return this widget for chaining
-	 */
-	public Widget gravity(final Gravity gravity) {
-		setGravity(gravity);
-		return this;
-	}
-	
-	/**
 	 * Fluent method to show or hide the widget.
 	 * @param visible true to show, false to hide
 	 * @return this widget for chaining
@@ -1823,91 +2051,177 @@ public class Widget extends EwolObject {
 	}
 	
 	/**
-	 * Fluent method to set minimum size.
-	 * @param size the minimum size
+	 * Fluent method: take the free space along the axis of the parent, weight 1 ({@link #setGrow(float)}).
 	 * @return this widget for chaining
 	 */
-	public Widget minSize(final Dimension2f size) {
-		setMinSize(size);
+	public Widget grow() {
+		setGrow(1.0f);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set minimum size in pixels.
-	 * @param x minimum width in pixels
-	 * @param y minimum height in pixels
+	 * Fluent method: take a share of the free space along the axis of the parent ({@link #setGrow(float)}).
+	 * @param weight the weight, 0 for none
 	 * @return this widget for chaining
 	 */
-	public Widget minSizePixel(final float x, final float y) {
-		setMinSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+	public Widget grow(final float weight) {
+		setGrow(weight);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set minimum width in pixels only.
-	 * @param x minimum width in pixels
+	 * Fluent method: take the whole slot across the axis of the parent ({@link #setStretch(boolean)}).
 	 * @return this widget for chaining
 	 */
-	public Widget minSizePixelX(final float x) {
-		final Vector2f current = this.propertyMinSize.getPixel();
-		setMinSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
+	public Widget stretch() {
+		setStretch(true);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set minimum height in pixels only.
-	 * @param y minimum height in pixels
+	 * Fluent method: take the whole slot across the axis of the parent, or not ({@link #setStretch(boolean)}).
+	 * @param stretch true to stretch
 	 * @return this widget for chaining
 	 */
-	public Widget minSizePixelY(final float y) {
-		final Vector2f current = this.propertyMinSize.getPixel();
-		setMinSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
+	public Widget stretch(final boolean stretch) {
+		setStretch(stretch);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set maximum size.
-	 * @param size the maximum size
+	 * Fluent method: where the widget sits in its slot ({@link #setAlign(Alignment)}).
+	 * @param align the alignment, null for the parent's
 	 * @return this widget for chaining
 	 */
-	public Widget maxSize(final Dimension2f size) {
-		setMaxSize(size);
+	public Widget align(final Alignment align) {
+		setAlign(align);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set maximum size in pixels.
-	 * @param x maximum width in pixels
-	 * @param y maximum height in pixels
+	 * Fluent method: the least size, in logical pixels.
+	 * @param width the least width (0: the content's)
+	 * @param height the least height (0: the content's)
 	 * @return this widget for chaining
 	 */
-	public Widget maxSizePixel(final float x, final float y) {
-		setMaxSize(new Dimension2f(new Vector2f(x, y), Distance.PIXEL));
+	public Widget minSize(final float width, final float height) {
+		setMinWidth(width);
+		setMinHeight(height);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set maximum width in pixels only.
-	 * @param x maximum width in pixels
+	 * Fluent method: the least width, in logical pixels.
+	 * @param width the least width (0: the content's)
 	 * @return this widget for chaining
 	 */
-	public Widget maxSizePixelX(final float x) {
-		final Vector2f current = this.propertyMaxSize.getPixel();
-		setMaxSize(new Dimension2f(new Vector2f(x, current.y()), Distance.PIXEL));
+	public Widget minWidth(final float width) {
+		setMinWidth(width);
 		return this;
 	}
-	
+
 	/**
-	 * Fluent method to set maximum height in pixels only.
-	 * @param y maximum height in pixels
+	 * Fluent method: the least height, in logical pixels.
+	 * @param height the least height (0: the content's)
 	 * @return this widget for chaining
 	 */
-	public Widget maxSizePixelY(final float y) {
-		final Vector2f current = this.propertyMaxSize.getPixel();
-		setMaxSize(new Dimension2f(new Vector2f(current.x(), y), Distance.PIXEL));
+	public Widget minHeight(final float height) {
+		setMinHeight(height);
 		return this;
 	}
-	
+
+	/**
+	 * Fluent method: the largest size, in logical pixels.
+	 * @param width the largest width
+	 * @param height the largest height
+	 * @return this widget for chaining
+	 */
+	public Widget maxSize(final float width, final float height) {
+		setMaxWidth(width);
+		setMaxHeight(height);
+		return this;
+	}
+
+	/**
+	 * Fluent method: the largest width, in logical pixels.
+	 * @param width the largest width
+	 * @return this widget for chaining
+	 */
+	public Widget maxWidth(final float width) {
+		setMaxWidth(width);
+		return this;
+	}
+
+	/**
+	 * Fluent method: the largest height, in logical pixels.
+	 * @param height the largest height
+	 * @return this widget for chaining
+	 */
+	public Widget maxHeight(final float height) {
+		setMaxHeight(height);
+		return this;
+	}
+
+	/**
+	 * Fluent method: a fixed width, in logical pixels ({@link #setWidth(float)}).
+	 * @param width the width, 0 for none
+	 * @return this widget for chaining
+	 */
+	public Widget width(final float width) {
+		setWidth(width);
+		return this;
+	}
+
+	/**
+	 * Fluent method: a fixed height, in logical pixels ({@link #setHeight(float)}).
+	 * @param height the height, 0 for none
+	 * @return this widget for chaining
+	 */
+	public Widget height(final float height) {
+		setHeight(height);
+		return this;
+	}
+
+	/**
+	 * Fluent method: the width in percent of the slot the parent hands out ({@link #setWidthPercent(float)}).
+	 * @param percent the percent, 0 for none
+	 * @return this widget for chaining
+	 */
+	public Widget widthPercent(final float percent) {
+		setWidthPercent(percent);
+		return this;
+	}
+
+	/**
+	 * Fluent method: the height in percent of the slot the parent hands out ({@link #setHeightPercent(float)}).
+	 * @param percent the percent, 0 for none
+	 * @return this widget for chaining
+	 */
+	public Widget heightPercent(final float percent) {
+		setHeightPercent(percent);
+		return this;
+	}
+
+	/**
+	 * Fluent method: no least size of the application (the content's).
+	 * @return this widget for chaining
+	 */
+	public Widget clearMinSize() {
+		setMinWidth(0.0f);
+		setMinHeight(0.0f);
+		return this;
+	}
+
+	/**
+	 * Fluent method: no largest size of the application.
+	 * @return this widget for chaining
+	 */
+	public Widget clearMaxSize() {
+		setMaxWidth(Float.MAX_VALUE);
+		setMaxHeight(Float.MAX_VALUE);
+		return this;
+	}
+
 	/**
 	 * Fluent method to enable focus.
 	 * @param canFocus true to enable focus

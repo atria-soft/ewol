@@ -10,10 +10,8 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.object.EwolObject;
 import org.slf4j.Logger;
@@ -34,6 +32,8 @@ public class Switcher extends Widget {
 	public Switcher() {
 		this.subWidget[0] = null;
 		this.subWidget[1] = null;
+		// a container: it stretches across its parent's axis
+		this.propertyStretch = true;
 	}
 	
 	void calculateMinMaxSizePadded(final Padding padding) {
@@ -50,7 +50,6 @@ public class Switcher extends Widget {
 		// add padding :
 		this.minSize = this.minSize.add(padding.x(), padding.y());
 		// verify the min max of the min size ...
-		checkMinSize();
 		//markToRedraw();
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
@@ -100,31 +99,18 @@ public class Switcher extends Widget {
 	
 	public Padding onChangeSizePadded(final Padding padding) {
 		super.onChangeSize();
-		final Vector2f localAvailable = this.size.less(padding.x(), padding.y());
-		// Checking the filling properties  == > for the subElements:
-		Vector2f subElementSize = this.minSize.less(padding.x(), padding.y());
-		if (this.propertyFill.x()) {
-			subElementSize = subElementSize.withX(this.size.x() - padding.x());
-		}
-		if (this.propertyFill.y()) {
-			subElementSize = subElementSize.withY(this.size.y() - padding.y());
-		}
-		final Vector2f delta = this.propertyGravity
-				.gravityGenerateDelta(this.size.less(subElementSize.add(padding.x(), padding.y())));
-		final Vector2f deltaPadded = delta.add(padding.left(), padding.bottom());
+		// the shown page takes the whole switcher
+		final Vector2f subElementSize = Vector2f.max(Vector2f.ZERO, this.size.less(padding.x(), padding.y()));
+		final Vector2f deltaPadded = new Vector2f(padding.left(), padding.bottom());
 		//subElementSize = subElementSize.less(padding.x(), padding.y(), padding.z());
 		for (final Widget element : this.subWidget) {
 			if (element != null) {
-				//final Vector2f origin2 = this.origin.add(this.offset);
-				//final Vector2f minSize = this.subWidget[iii].getCalculateMinSize();
-				//Vector2b expand = this.subWidget[iii].propertyExpand.get();
-				//origin2 = origin2.add(this.propertyGravity.gravityGenerateDelta(minSize.less(localAvailable)));
 				element.setOrigin(this.origin.add(deltaPadded));
 				element.setSize(subElementSize);
 				element.onChangeSize();
 			}
 		}
-		final Vector2f selectableAreaPos = this.origin.add(delta);//.less(padding.left(), padding.bottom(), padding.back());
+		final Vector2f selectableAreaPos = this.origin;
 		final Vector2f selectableAreaEndPos = this.size
 				.less(selectableAreaPos.add(subElementSize.add(padding.x(), padding.y())));
 		markToRedraw();
@@ -343,116 +329,110 @@ public class Switcher extends Widget {
 	}
 
 	@Override
-	public Switcher expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Switcher expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Switcher expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Switcher fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Switcher fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Switcher fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Switcher expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Switcher expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Switcher expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Switcher gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Switcher visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Switcher minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Switcher grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Switcher minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Switcher grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Switcher minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Switcher stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Switcher minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Switcher stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Switcher maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Switcher align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Switcher maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Switcher minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Switcher maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Switcher minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Switcher maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Switcher minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Switcher maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Switcher maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Switcher maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Switcher width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Switcher height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Switcher widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Switcher heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Switcher clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Switcher clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

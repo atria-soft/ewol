@@ -10,12 +10,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.internal.EwolJacksonModule;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.gale.context.ClipboardList;
@@ -109,34 +106,7 @@ public class Composer extends SingleContainer {
 		}
 		super.calculateSize();
 	}
-	
-	@Override
-	public Vector2b canExpand() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.canExpand();
-		}
-		return super.canExpand();
-	}
-	
-	@Override
-	public Vector2b canExpandIfFree() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.canExpandIfFree();
-		}
-		return super.canExpandIfFree();
-	}
-	
-	@Override
-	public Vector2b canFill() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.canFill();
-		}
-		return super.canFill();
-	}
-	
+
 	@Override
 	void changeZoom(final float range) {
 		if (this.subWidget != null) {
@@ -145,26 +115,196 @@ public class Composer extends SingleContainer {
 		}
 		super.changeZoom(range);
 	}
-	
+
+	// The layout properties are the generated widget's: the composer is only its frame.
+
 	@Override
-	public void checkMaxSize() {
+	public float getGrow() {
 		if (this.subWidget != null) {
-			this.subWidget.checkMaxSize();
+			return this.subWidget.getGrow();
+		}
+		return super.getGrow();
+	}
+
+	@Override
+	public void setGrow(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setGrow(value);
 			return;
 		}
-		super.checkMaxSize();
+		super.setGrow(value);
 	}
-	
+
 	@Override
-	public void checkMinSize() {
-		
+	public boolean isStretch() {
 		if (this.subWidget != null) {
-			this.subWidget.checkMinSize();
+			return this.subWidget.isStretch();
+		}
+		return super.isStretch();
+	}
+
+	@Override
+	public void setStretch(final boolean value) {
+		if (this.subWidget != null) {
+			this.subWidget.setStretch(value);
 			return;
 		}
-		super.checkMinSize();
+		super.setStretch(value);
 	}
-	
+
+	@Override
+	public Alignment getAlign() {
+		if (this.subWidget != null) {
+			return this.subWidget.getAlign();
+		}
+		return super.getAlign();
+	}
+
+	@Override
+	public void setAlign(final Alignment value) {
+		if (this.subWidget != null) {
+			this.subWidget.setAlign(value);
+			return;
+		}
+		super.setAlign(value);
+	}
+
+	@Override
+	public float getMinWidth() {
+		if (this.subWidget != null) {
+			return this.subWidget.getMinWidth();
+		}
+		return super.getMinWidth();
+	}
+
+	@Override
+	public void setMinWidth(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setMinWidth(value);
+			return;
+		}
+		super.setMinWidth(value);
+	}
+
+	@Override
+	public float getMinHeight() {
+		if (this.subWidget != null) {
+			return this.subWidget.getMinHeight();
+		}
+		return super.getMinHeight();
+	}
+
+	@Override
+	public void setMinHeight(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setMinHeight(value);
+			return;
+		}
+		super.setMinHeight(value);
+	}
+
+	@Override
+	public float getMaxWidth() {
+		if (this.subWidget != null) {
+			return this.subWidget.getMaxWidth();
+		}
+		return super.getMaxWidth();
+	}
+
+	@Override
+	public void setMaxWidth(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setMaxWidth(value);
+			return;
+		}
+		super.setMaxWidth(value);
+	}
+
+	@Override
+	public float getMaxHeight() {
+		if (this.subWidget != null) {
+			return this.subWidget.getMaxHeight();
+		}
+		return super.getMaxHeight();
+	}
+
+	@Override
+	public void setMaxHeight(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setMaxHeight(value);
+			return;
+		}
+		super.setMaxHeight(value);
+	}
+
+	@Override
+	public float getWidth() {
+		if (this.subWidget != null) {
+			return this.subWidget.getWidth();
+		}
+		return super.getWidth();
+	}
+
+	@Override
+	public void setWidth(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setWidth(value);
+			return;
+		}
+		super.setWidth(value);
+	}
+
+	@Override
+	public float getHeight() {
+		if (this.subWidget != null) {
+			return this.subWidget.getHeight();
+		}
+		return super.getHeight();
+	}
+
+	@Override
+	public void setHeight(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setHeight(value);
+			return;
+		}
+		super.setHeight(value);
+	}
+
+	@Override
+	public float getWidthPercent() {
+		if (this.subWidget != null) {
+			return this.subWidget.getWidthPercent();
+		}
+		return super.getWidthPercent();
+	}
+
+	@Override
+	public void setWidthPercent(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setWidthPercent(value);
+			return;
+		}
+		super.setWidthPercent(value);
+	}
+
+	@Override
+	public float getHeightPercent() {
+		if (this.subWidget != null) {
+			return this.subWidget.getHeightPercent();
+		}
+		return super.getHeightPercent();
+	}
+
+	@Override
+	public void setHeightPercent(final float value) {
+		if (this.subWidget != null) {
+			this.subWidget.setHeightPercent(value);
+			return;
+		}
+		super.setHeightPercent(value);
+	}
+
 	@Override
 	public Vector2f getCalculateMaxSize() {
 		
@@ -243,43 +383,7 @@ public class Composer extends SingleContainer {
 		}
 		return super.isFocusable();
 	}
-	
-	@Override
-	public Vector2b getExpand() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getExpand();
-		}
-		return super.getExpand();
-	}
-	
-	@Override
-	public Vector2b getExpandIfFree() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getExpandIfFree();
-		}
-		return super.getExpandIfFree();
-	}
-	
-	@Override
-	public Vector2b getFill() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getFill();
-		}
-		return super.getFill();
-	}
-	
-	@Override
-	public Gravity getGravity() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getGravity();
-		}
-		return super.getGravity();
-	}
-	
+
 	@Override
 	public boolean isVisible() {
 		
@@ -288,25 +392,7 @@ public class Composer extends SingleContainer {
 		}
 		return super.isVisible();
 	}
-	
-	@Override
-	public Dimension2f getMaxSize() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getMaxSize();
-		}
-		return super.getMaxSize();
-	}
-	
-	@Override
-	public Dimension2f getMinSize() {
-		
-		if (this.subWidget != null) {
-			return this.subWidget.getMinSize();
-		}
-		return super.getMinSize();
-	}
-	
+
 	@JsonProperty("sub-file")
 	@JacksonXmlProperty(isAttribute = true, localName = "sub-file")
 	public Uri getSubFile() {
@@ -544,25 +630,7 @@ public class Composer extends SingleContainer {
 		}
 		super.setMouseLimit(numberState);
 	}
-	
-	@Override
-	public void setNoMaxSize() {
-		if (this.subWidget != null) {
-			this.subWidget.setNoMaxSize();
-			return;
-		}
-		super.setNoMaxSize();
-	}
-	
-	@Override
-	public void setNoMinSize() {
-		if (this.subWidget != null) {
-			this.subWidget.setNoMinSize();
-			return;
-		}
-		super.setNoMinSize();
-	}
-	
+
 	@Override
 	public void setOffset(final Vector2f newVal) {
 		if (this.subWidget != null) {
@@ -589,43 +657,7 @@ public class Composer extends SingleContainer {
 		}
 		super.setFocusable(canFocus);
 	}
-	
-	@Override
-	public void setExpand(final Vector2b value) {
-		if (this.subWidget != null) {
-			this.subWidget.setExpand(value);
-			return;
-		}
-		super.setExpand(value);
-	}
-	
-	@Override
-	public void setExpandIfFree(final Vector2b value) {
-		if (this.subWidget != null) {
-			this.subWidget.setExpandIfFree(value);
-			return;
-		}
-		super.setExpandIfFree(value);
-	}
-	
-	@Override
-	public void setFill(final Vector2b value) {
-		if (this.subWidget != null) {
-			this.subWidget.setFill(value);
-			return;
-		}
-		super.setFill(value);
-	}
-	
-	@Override
-	public void setGravity(final Gravity gravity) {
-		if (this.subWidget != null) {
-			this.subWidget.setGravity(gravity);
-			return;
-		}
-		super.setGravity(gravity);
-	}
-	
+
 	@Override
 	public void setVisible(final boolean value) {
 		if (this.subWidget != null) {
@@ -634,25 +666,7 @@ public class Composer extends SingleContainer {
 		}
 		super.setVisible(value);
 	}
-	
-	@Override
-	public void setMaxSize(final Dimension2f value) {
-		if (this.subWidget != null) {
-			this.subWidget.setMaxSize(value);
-			return;
-		}
-		super.setMaxSize(value);
-	}
-	
-	@Override
-	public void setMinSize(final Dimension2f value) {
-		if (this.subWidget != null) {
-			this.subWidget.setMinSize(value);
-			return;
-		}
-		super.setMinSize(value);
-	}
-	
+
 	public void setRemoveIfUnderRemove(final boolean propertyRemoveIfUnderRemove) {
 		if (this.propertyRemoveIfUnderRemove == propertyRemoveIfUnderRemove) {
 			return;
@@ -786,116 +800,110 @@ public class Composer extends SingleContainer {
 	}
 
 	@Override
-	public Composer expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Composer expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Composer expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Composer fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Composer fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Composer fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Composer expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Composer expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Composer expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Composer gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Composer visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Composer minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Composer grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Composer minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Composer grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Composer minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Composer stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Composer minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Composer stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Composer maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Composer align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Composer maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Composer minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Composer maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Composer minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Composer maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Composer minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Composer maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Composer maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Composer maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Composer width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Composer height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Composer widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Composer heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Composer clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Composer clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

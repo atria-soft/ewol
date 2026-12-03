@@ -1,7 +1,6 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventInput;
@@ -27,25 +26,20 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
-		mainSizer.setExpand(Vector2b.TRUE);
-		mainSizer.setFill(Vector2b.TRUE);
+		mainSizer.setGrow(1);
 
 		// Title
 		final Label titleLabel = new Label("<b>Context Menu Demo</b>");
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE_FALSE);
+		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// ============================================================
 		// Section 1: Context Menu via button
 		// ============================================================
 		final Label contextLabel = new Label("Context Menu (via button click):");
-		contextLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(contextLabel);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row1.setExpand(Vector2b.TRUE_FALSE);
-		row1.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		row1.subWidgetAdd(Button.create("Show Context Menu").onClick(() -> {
@@ -68,7 +62,6 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		// Section 2: Right-click area
 		// ============================================================
 		final Label rightClickLabel = new Label("Right-click area (right-click on the area below):");
-		rightClickLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(rightClickLabel);
 
 		final Widget rightClickArea = new Widget() {
@@ -97,20 +90,17 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 			}
 		};
 		rightClickArea.setMouseLimit(3);
-		rightClickArea.setExpand(Vector2b.TRUE);
-		rightClickArea.setFill(Vector2b.TRUE);
+		rightClickArea.setGrow(1);
+		rightClickArea.setStretch(true);
 		mainSizer.subWidgetAdd(rightClickArea);
 
 		// ============================================================
 		// Section 3: Disabled items demo
 		// ============================================================
 		final Label disabledLabel = new Label("Disabled items demo:");
-		disabledLabel.setExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(disabledLabel);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		row2.setExpand(Vector2b.TRUE_FALSE);
-		row2.setFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(Button.create("Mixed Enabled/Disabled").onClick(() -> {

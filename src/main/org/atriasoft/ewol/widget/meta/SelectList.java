@@ -10,9 +10,7 @@ import java.util.List;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -20,6 +18,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -432,116 +431,110 @@ public class SelectList extends ScrollableWidget {
 	}
 
 	@Override
-	public SelectList expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectList expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public SelectList expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public SelectList fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectList fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public SelectList fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public SelectList expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public SelectList expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public SelectList expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public SelectList gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public SelectList visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public SelectList minSize(final Dimension2f size) {
-		super.minSize(size);
+	public SelectList grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public SelectList minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public SelectList grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public SelectList minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public SelectList stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public SelectList minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public SelectList stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public SelectList maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public SelectList align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public SelectList maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public SelectList minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public SelectList maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public SelectList minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public SelectList maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public SelectList minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public SelectList maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public SelectList maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public SelectList maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public SelectList width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public SelectList height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public SelectList widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SelectList heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public SelectList clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public SelectList clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -3,7 +3,6 @@ package sample.atriasoft.ewol;
 import java.util.List;
 
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -44,7 +43,6 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 		final CheckBox news = CheckBox.create(tr("showcase.dialogs.news"));
 		final Column content = Column.of(field(tr("showcase.dialogs.name"), name),
 				field(tr("showcase.dialogs.age"), age), news).gap(8).padding(12);
-		content.expand(true, false).fill(true, false).gravity(Gravity.TOP_LEFT);
 		final Dialog dialog = dialog(tr("showcase.dialogs.form.title"), content, 50, 40);
 		final Button cancel = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);
 		final Button ok = footerButton(tr("showcase.common.ok"), () -> {
@@ -74,7 +72,6 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 		final NumberField quantity = NumberField.create().range(1, 10).value(5);
 		final Column content = Column.of(new Label(tr("showcase.dialogs.number.text")),
 				field(tr("showcase.dialogs.quantity"), quantity)).gap(8).padding(12);
-		content.expand(true, false).fill(true, false).gravity(Gravity.TOP_LEFT);
 		final Dialog dialog = dialog(tr("showcase.dialogs.number.title"), content, 50, 34);
 		final Button cancel = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);
 		final Button ok = footerButton(tr("showcase.common.ok"), () -> {
@@ -105,7 +102,6 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 			final ButtonVariant variant, final Runnable action) {
 		final Label label = new Label(text);
 		final Column content = Column.of(label).padding(12);
-		content.expand(true, false).fill(true, false);
 		final Dialog dialog = dialog(title, content, 40, 30);
 		final Button no = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);
 		final Button yes = footerButton(yesText, action, variant);

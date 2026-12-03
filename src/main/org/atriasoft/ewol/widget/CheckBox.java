@@ -4,9 +4,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.math.Vector2b;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 
@@ -70,14 +67,11 @@ public class CheckBox extends SingleContainer {
 	public CheckBox(final String basicLabel) {
 		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
-		subs.setLockExpand(Vector2b.TRUE);
-		subs.setGravity(Gravity.CENTER);
+		subs.setAlign(Alignment.CENTER);
 		setSubWidget(subs);
 
 		this.tick = new CheckMark();
-		this.tick.setExpand(Vector2b.FALSE_TRUE);
-		this.tick.setFill(Vector2b.FALSE);
-		this.tick.setGravity(Gravity.CENTER);
+		this.tick.setAlign(Alignment.CENTER);
 		subs.subWidgetAdd(this.tick);
 		this.tick.signalClick.connectAuto(this, CheckBox::eventTickClick);
 		this.tick.signalUp.connectAuto(this, CheckBox::eventTickUp);
@@ -85,9 +79,9 @@ public class CheckBox extends SingleContainer {
 		this.tick.signalValue.connectAuto(this, CheckBox::eventTickValue);
 
 		this.label = new Label(basicLabel);
-		this.label.setExpand(Vector2b.TRUE);
-		this.label.setFill(Vector2b.FALSE);
-		this.label.setGravity(Gravity.LEFT);
+		// the label takes the rest of the width: a click there ticks too
+		this.label.setGrow(1.0f);
+		this.label.setAlign(Alignment.LEFT);
 		subs.subWidgetAdd(this.label);
 		this.label.signalPressed.connectAuto(this, CheckBox::eventLabelClick);
 		applyGap();
@@ -215,116 +209,110 @@ public class CheckBox extends SingleContainer {
 	}
 
 	@Override
-	public CheckBox expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public CheckBox expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public CheckBox expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public CheckBox fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public CheckBox fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public CheckBox fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public CheckBox expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public CheckBox expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public CheckBox expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public CheckBox gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public CheckBox visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public CheckBox minSize(final Dimension2f size) {
-		super.minSize(size);
+	public CheckBox grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public CheckBox minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public CheckBox grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public CheckBox minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public CheckBox stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public CheckBox minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public CheckBox stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public CheckBox maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public CheckBox align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public CheckBox maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public CheckBox minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public CheckBox maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public CheckBox minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public CheckBox maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public CheckBox minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public CheckBox maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public CheckBox maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public CheckBox maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public CheckBox width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public CheckBox height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public CheckBox widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public CheckBox heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public CheckBox clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public CheckBox clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

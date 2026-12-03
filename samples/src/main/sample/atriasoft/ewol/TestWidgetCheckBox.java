@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -10,8 +9,8 @@ public class TestWidgetCheckBox implements TestWidgetInterface {
 	public Widget getWidget() {
 		final var testWidget = new CheckBox("<b>Hello, how Are</b> You?<br/>second-life?");
 		// this.testWidget.setSource(new Uri("DATA", "mireA.png"));
-		testWidget.setExpand(Vector2b.TRUE);
-		testWidget.setFill(Vector2b.TRUE);
+		testWidget.setGrow(1);
+		testWidget.setStretch(true);
 		return testWidget;
 	}
 

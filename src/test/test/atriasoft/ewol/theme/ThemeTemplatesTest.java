@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.atriasoft.etk.DimensionInsets;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -51,16 +51,16 @@ class ThemeTemplatesTest {
 		assertEquals("Panel", panel.getStyleName());
 		assertEquals(ThemeManager.color("surface", null), panel.getBackground());
 		assertEquals(ThemeManager.color("border", null), panel.getBorderColor());
-		assertEquals(new DimensionInsets(1), panel.getBorderWidth());
-		assertEquals(new DimensionInsets(16), panel.getPadding());
-		assertTrue(panel.getCornerRadius().getPixel().topLeft() > 0.0f);
+		assertEquals(new Insets(1), panel.getBorderWidth());
+		assertEquals(new Insets(16), panel.getPadding());
+		assertTrue(panel.getCornerRadius().topLeft() > 0.0f);
 		assertSame(content, panel.getSubWidget());
 		// The dark theme brings its own surface to the same style.
 		ThemeManager.set(Theme.DARK);
 		assertEquals(ThemeManager.color("surface", null), panel.getBackground());
 		// A value set on the panel wins.
 		panel.padding(4);
-		assertEquals(new DimensionInsets(4), panel.getPadding());
+		assertEquals(new Insets(4), panel.getPadding());
 	}
 
 	@Test

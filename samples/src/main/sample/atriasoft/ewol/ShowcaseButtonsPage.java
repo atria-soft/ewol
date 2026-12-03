@@ -37,7 +37,7 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 				row(Button.primary(tr("showcase.buttons.save"), () -> {}),
 						Button.danger(tr("showcase.buttons.delete"), () -> {}),
 						Button.create(tr("showcase.common.cancel"), () -> {}))));
-		card.expand(true, false).fill(true, false);
+		card.stretch();
 		sections.add(section(tr("showcase.buttons.styles"),
 				Label.title("Label.title"),
 				Label.heading("Label.heading"),
@@ -64,7 +64,6 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 	/** An icon button of its own size: a click shows a toast, the mouse at rest a tooltip. */
 	private static Button iconButton(final String icon, final String tip) {
 		final Button button = Button.icon(icon, () -> info(tr("showcase.buttons.clicked"), icon)).tooltip(tip);
-		button.expand(false, false).fill(false, false);
 		return button;
 	}
 
@@ -72,7 +71,6 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 	private static Button toggle() {
 		final Button button = Button.create(tr("showcase.buttons.toggle")).checked(true);
 		button.onClick(() -> button.checked(!button.isChecked()));
-		button.expand(false, false).fill(false, false);
 		return button;
 	}
 }

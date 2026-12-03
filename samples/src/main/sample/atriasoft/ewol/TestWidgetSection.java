@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Section;
@@ -14,10 +13,10 @@ public class TestWidgetSection implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final Section fieldSet = Section.create("General Settings")
-				.add(Label.create("Option A").expand(true, false))
-				.add(CheckBox.create("Enable feature").expand(true, false));
-		fieldSet.setExpand(Vector2b.TRUE_FALSE);
-		fieldSet.setFill(Vector2b.TRUE_FALSE);
+				.add(Label.create("Option A"))
+				.add(CheckBox.create("Enable feature"));
+		fieldSet.setGrow(1);
+		fieldSet.setStretch(false);
 		return fieldSet;
 	}
 

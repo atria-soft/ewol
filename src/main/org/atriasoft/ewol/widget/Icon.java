@@ -12,9 +12,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.Unset;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
@@ -36,7 +34,7 @@ import org.slf4j.LoggerFactory;
  * Icon.create("Home")
  *     .fill(Color.RED)
  *     .background(Color.TRANSPARENT)
- *     .size(new Dimension2f(32, 32))
+ *     .iconSize(32)
  *     .onPressed(() -> navigateHome());
  * </pre>
  */
@@ -62,7 +60,8 @@ public class Icon extends Widget {
 	private Color propertyBackgroundColor = Color.BLACK;
 	
 	/** Icon display size */
-	private Dimension2f propertyIconSize = new Dimension2f(new Vector2f(24f, 24f));
+	/** The side of the icon, in logical pixels. */
+	private float propertyIconSize = 24.0f;
 	
 	/** Cached SVG data */
 	private String cachedSvgData = null;
@@ -165,12 +164,16 @@ public class Icon extends Widget {
 	
 	@JsonProperty("icon-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "icon-size")
-	public Dimension2f getIconSize() {
+	public float getIconSize() {
 		return this.propertyIconSize;
 	}
-	
-	public void setIconSize(final Dimension2f size) {
-		if (this.propertyIconSize.equals(size)) {
+
+	/**
+	 * Set the side of the icon (it is square), in logical pixels.
+	 * @param size the side, 24 by default
+	 */
+	public void setIconSize(final float size) {
+		if (this.propertyIconSize == size) {
 			return;
 		}
 		this.propertyIconSize = size;
@@ -238,10 +241,9 @@ public class Icon extends Widget {
 	
 	@Override
 	public void calculateMinMaxSize() {
-		final Vector2f iconSize = this.propertyIconSize.getPixel();
-		this.minSize = iconSize;
-		this.maxSize = this.propertyMaxSize.getPixel();
-		this.maxSize = Vector2f.max(this.maxSize, this.minSize);
+		final float side = Math.round(px(this.propertyIconSize));
+		this.minSize = new Vector2f(side, side);
+		this.maxSize = Vector2f.MAX_VALUE;
 		LOGGER.trace("Icon min size = {}", this.minSize);
 	}
 	
@@ -276,11 +278,12 @@ public class Icon extends Widget {
 		}
 		
 		// Calculate position and size
-		final Vector2f iconSize = this.propertyIconSize.getPixel();
+		final float side = Math.round(px(this.propertyIconSize));
+		final Vector2f iconSize = new Vector2f(side, side);
 		final Vector2i renderSize = iconSize.toVector2i();
-		
-		// Center the icon in the widget
-		final Vector2f delta = this.propertyGravity.gravityGenerateDelta(this.size.less(iconSize));
+
+		// the icon keeps its size; it sits in the widget by the alignment (the icon's, else its parent's)
+		final Vector2f delta = getContentAlign().offset(this.size.less(iconSize));
 		
 		this.compositing.setSource(this.cachedColoredSvgData, renderSize);
 		this.compositing.setPos(delta);
@@ -389,7 +392,7 @@ public class Icon extends Widget {
 	 * @param size Icon size
 	 * @return This icon for chaining
 	 */
-	public Icon iconSize(final Dimension2f size) {
+	public Icon iconSize(final float size) {
 		setIconSize(size);
 		return this;
 	}
@@ -419,116 +422,110 @@ public class Icon extends Widget {
 	}
 
 	@Override
-	public Icon expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Icon expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Icon expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Icon fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Icon fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Icon fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Icon expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Icon expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Icon expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Icon gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Icon visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Icon minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Icon grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Icon minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Icon grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Icon minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Icon stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Icon minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Icon stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Icon maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Icon align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Icon maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Icon minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Icon maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Icon minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Icon maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Icon minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Icon maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Icon maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Icon maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Icon width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Icon height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Icon widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Icon heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Icon clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Icon clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

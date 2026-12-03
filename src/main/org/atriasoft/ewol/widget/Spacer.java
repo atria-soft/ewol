@@ -10,10 +10,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
  */
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 
@@ -22,9 +19,6 @@ public class Spacer extends Widget {
 	@JsonProperty("color")
 	@JacksonXmlProperty(isAttribute = true, localName = "color")
 	protected Color propertyColor = Color.NONE; //!< Background color
-
-	/** A flexible spacer expands along the axis of its sizer only: a row does not grow in height for it. */
-	private boolean flexible = false;
 
 	/**
 	 * Main ructer
@@ -35,14 +29,6 @@ public class Spacer extends Widget {
 
 	public Color getBackground() {
 		return this.propertyColor;
-	}
-
-	@Override
-	public Vector2b canExpand() {
-		if (this.flexible && isVisible() && getParentWidget() instanceof final LinearLayout sizer) {
-			return sizer.getMode() == LinearLayout.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
-		}
-		return super.canExpand();
 	}
 
 	@Override
@@ -95,16 +81,27 @@ public class Spacer extends Widget {
 	}
 
 	/**
-	 * Create a flexible Spacer: it takes all the free space of its sizer, along the sizer's own axis (a spacer
-	 * in a row grows in width only, so the row does not grow in height for it; out of a sizer it expands both
-	 * ways). Between two widgets of a LinearLayout it pushes them apart (a toolbar with its last button at the far end).
-	 * @return a new expanding Spacer
+	 * Create a flexible Spacer, {@code grow(1)}: it takes the free space of its row or column, along that axis only
+	 * (the row does not grow in height for it). Between two widgets it pushes them apart (a toolbar with its last
+	 * button at the far end).
+	 * @return a new growing Spacer
 	 */
 	public static Spacer flex() {
 		final Spacer spacer = new Spacer();
-		spacer.setExpand(Vector2b.TRUE);
-		spacer.setFill(Vector2b.TRUE);
-		spacer.flexible = true;
+		spacer.setGrow(1.0f);
+		return spacer;
+	}
+
+	/**
+	 * Create a fixed Spacer: an empty square of the given size, in logical pixels (in a row its width counts, in a
+	 * column its height).
+	 * @param size the width and height
+	 * @return a new Spacer
+	 */
+	public static Spacer of(final float size) {
+		final Spacer spacer = new Spacer();
+		spacer.setMinWidth(size);
+		spacer.setMinHeight(size);
 		return spacer;
 	}
 
@@ -133,116 +130,110 @@ public class Spacer extends Widget {
 	}
 
 	@Override
-	public Spacer expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Spacer expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Spacer expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Spacer fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Spacer fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Spacer fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Spacer expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Spacer expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Spacer expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Spacer gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Spacer visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Spacer minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Spacer grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Spacer minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Spacer grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Spacer minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Spacer stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Spacer minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Spacer stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Spacer maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Spacer align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Spacer maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Spacer minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Spacer maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Spacer minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Spacer maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Spacer minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Spacer maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Spacer maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Spacer maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Spacer width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Spacer height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Spacer widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Spacer heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Spacer clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Spacer clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

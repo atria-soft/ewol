@@ -12,10 +12,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.Compositing;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
@@ -436,41 +434,20 @@ public class AbstractCellList extends ScrollableWidget {
 				}
 			}
 		}
-		// -------------------------------------------------------
-		// -- Fill property appliance
-		// -------------------------------------------------------
-		if (this.propertyFill.x()) {
-			int fullSize = 0;
-			for (final int size : this.listSizeX) {
-				fullSize += size;
-			}
-			if (fullSize < this.size.x()) {
-				// need to expand all elements:
-				final int residualAdd = (int) ((this.size.x() - fullSize) / matrixSize.x());
-				if (residualAdd != 0) {
-					for (int iii = 0; iii < this.listSizeX.size(); iii++) {
-						this.listSizeX.set(iii, this.listSizeX.get(iii) + residualAdd);
-					}
+		// the columns share the whole width of the list
+		int fullSize = 0;
+		for (final int size : this.listSizeX) {
+			fullSize += size;
+		}
+		if (fullSize < this.size.x()) {
+			// need to expand all elements:
+			final int residualAdd = (int) ((this.size.x() - fullSize) / matrixSize.x());
+			if (residualAdd != 0) {
+				for (int iii = 0; iii < this.listSizeX.size(); iii++) {
+					this.listSizeX.set(iii, this.listSizeX.get(iii) + residualAdd);
 				}
 			}
 		}
-		/*
-		if (propertyFill.y() == true) {
-			int fullSize = 0;
-			for (auto size: this.listSizeY) {
-				fullSize += size;
-			}
-			if (fullSize < this.size.y() ) {
-				// need to expand all elements:
-				int residualAdd = (this.size.y() - fullSize) / matrixSize.y();
-				if (residualAdd != 0) {
-					for (auto size: this.listSizeY) {
-						size += residualAdd;
-					}
-				}
-			}
-		}
-		*/
 		// -------------------------------------------------------
 		// -- Calculate the start position size of each element
 		// -------------------------------------------------------
@@ -549,116 +526,110 @@ public class AbstractCellList extends ScrollableWidget {
 	}
 
 	@Override
-	public AbstractCellList expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public AbstractCellList gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public AbstractCellList visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList minSize(final Dimension2f size) {
-		super.minSize(size);
+	public AbstractCellList grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public AbstractCellList minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public AbstractCellList grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public AbstractCellList stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public AbstractCellList minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public AbstractCellList stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public AbstractCellList align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public AbstractCellList minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public AbstractCellList minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public AbstractCellList maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public AbstractCellList minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public AbstractCellList clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -11,15 +11,9 @@ import java.util.List;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.Style;
@@ -74,11 +68,11 @@ public class Dialog extends Popup {
 	public static final String TITLE_STYLE = "Dialog.title";
 	// The measures a skinned dialog keeps (the theme's when the skins were made): its look does not
 	// move with the theme.
-	private static final DimensionInsets SKIN_BAR_PADDING = new DimensionInsets(8, 12);
-	private static final DimensionInsets SKIN_CONTENT_PADDING = new DimensionInsets(12);
-	private static final DimensionInsets SKIN_CLOSE_PADDING = new DimensionInsets(2);
-	private static final DimensionBorderRadius SKIN_HEADER_RADIUS = new DimensionBorderRadius(8, 8, 0, 0);
-	private static final DimensionBorderRadius SKIN_FOOTER_RADIUS = new DimensionBorderRadius(0, 0, 8, 8);
+	private static final Insets SKIN_BAR_PADDING = new Insets(8, 12, 8, 12);
+	private static final Insets SKIN_CONTENT_PADDING = new Insets(12);
+	private static final Insets SKIN_CLOSE_PADDING = new Insets(2);
+	private static final BorderRadius SKIN_HEADER_RADIUS = new BorderRadius(8, 8, 0, 0);
+	private static final BorderRadius SKIN_FOOTER_RADIUS = new BorderRadius(0, 0, 8, 8);
 
 	/** Skin given to the new dialogs, null to let them follow the theme. */
 	private static volatile DialogSkin defaultSkin = null;
@@ -139,11 +133,10 @@ public class Dialog extends Popup {
 	// ========================================================================
 
 	public Dialog() {
-		// Override Popup defaults: Popup sets minSize=80% and expand=FALSE,
-		// but Dialog needs to fill the entire window for the overlay effect.
-		this.propertyMinSize = new Dimension2f(new Vector2f(100, 100), Distance.POURCENT);
-		setExpand(Vector2b.TRUE);
-		setFill(Vector2b.TRUE);
+		// Not the 80 % of a pop-up: the dialog fills the whole window (the veil), its frame is 80 % of it
+		this.propertyWidthPercent = 0.0f;
+		this.propertyHeightPercent = 0.0f;
+		this.propertyStretch = true;
 
 		// The overlay, the frame, its bars and the close button take their look
 		// from the theme, unless a skin is set (setSkin).
@@ -151,17 +144,12 @@ public class Dialog extends Popup {
 		// Title label (its font from the theme's "Dialog.title" label style)
 		this.titleLabel = new Label(this.propertyTitle);
 		this.titleLabel.setStyleName(TITLE_STYLE);
-		this.titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		this.titleLabel.setFill(Vector2b.TRUE_FALSE);
 
 		// Close button (X)
 		final Icon closeIcon = Icon.create("close");
 		this.closeIcon = closeIcon;
-		closeIcon.setIconSize(new Dimension2f(new Vector2f(16, 16), Distance.PIXEL));
-		closeIcon.setExpand(Vector2b.FALSE);
+		closeIcon.setIconSize(16);
 		this.closeButton = new Button();
-		this.closeButton.setExpand(Vector2b.FALSE);
-		this.closeButton.setFill(Vector2b.FALSE);
 		this.closeButton.setStyleName("Dialog.close");
 		// Escape closes too: Tab goes from the content to the footer, not to the title bar
 		this.closeButton.setTabStop(false);
@@ -171,15 +159,13 @@ public class Dialog extends Popup {
 		// Content area
 		this.contentBox = new Box();
 		this.contentBox.setStyleName("Dialog.content");
-		this.contentBox.setExpand(Vector2b.TRUE);
-		this.contentBox.setFill(Vector2b.TRUE);
+		this.contentBox.setGrow(1.0f);
+		this.contentBox.setStretch(true);
 
-		// Footer sizer: the buttons at the right end (those that do not expand), the "gap" of the
+		// Footer sizer: the buttons at the right end (those that do not grow), the "gap" of the
 		// theme's "Dialog.footer" style between them
 		this.footerSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
-		this.footerSizer.setExpand(Vector2b.TRUE_FALSE);
-		this.footerSizer.setFill(Vector2b.TRUE_FALSE);
-		this.footerSizer.setGravity(Gravity.RIGHT);
+		this.footerSizer.setAlign(Alignment.RIGHT);
 
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
@@ -211,7 +197,7 @@ public class Dialog extends Popup {
 		this.footerBox.setPadding(skin == null ? null : SKIN_BAR_PADDING);
 		this.footerBox.setCornerRadius(skin == null ? null : SKIN_FOOTER_RADIUS);
 		this.closeButton.setPadding(skin == null ? null : SKIN_CLOSE_PADDING);
-		this.footerSizer.setGravity(skin == null ? Gravity.RIGHT : Gravity.CENTER);
+		this.footerSizer.setAlign(skin == null ? Alignment.RIGHT : Alignment.CENTER);
 		// null colours give each part back to the theme
 		setBackground(skin == null ? null : skin.overlay());
 		this.closeIcon.setTint(skin == null ? null : skin.icon());
@@ -295,42 +281,13 @@ public class Dialog extends Popup {
 		if (color == null || color.a() <= 0.0f) {
 			return;
 		}
-		final float blur = style.number("shadow-blur", state, 0.0f);
-		final float offset = style.number("shadow-offset", state, 0.0f);
+		final float blur = px(style.number("shadow-blur", state, 0.0f));
+		final float offset = px(style.number("shadow-offset", state, 0.0f));
 		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin).less(0, offset);
 		final Vector2f frameStop = frameStart.add(this.dialogBox.getSize());
-		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getCornerRadius().getPixel().getMax(),
+		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getCornerRadiusPx().getMax(),
 				blur, color);
 		this.vectorialDraw.flush();
-	}
-
-	@Override
-	public void onChangeSize() {
-		markToRedraw();
-		if (this.propertyHide) {
-			return;
-		}
-		if (this.subWidget == null) {
-			return;
-		}
-		// The dialogBox has expand=FALSE so Box.onChangeSize() would give it
-		// this.minSize (= 100% of window), making it fill the entire overlay.
-		// Instead, use the child's own calculated size, clamped by its maxSize.
-		final Insets offsetSubWidget = getBorderAggregation();
-		final Vector2f availableSize = this.size.less(offsetSubWidget.toVector2f());
-		final Vector2f childMin = this.subWidget.getCalculateMinSize();
-		final Vector2f childMax = this.subWidget.getCalculateMaxSize();
-		// Clamp child size between its min and max, within available space
-		final float childW = Math.min(Math.min(childMax.x(), availableSize.x()), Math.max(childMin.x(), availableSize.x()));
-		final float childH = Math.min(Math.min(childMax.y(), availableSize.y()), Math.max(childMin.y(), availableSize.y()));
-		final Vector2f subWidgetSize = new Vector2f(childW, childH).clipInteger();
-		// Center the dialogBox within the overlay
-		final Vector2f freeSpace = availableSize.less(subWidgetSize);
-		final Vector2f childOrigin = this.origin.add(offsetSubWidget.getOrigin())
-				.add(new Vector2f(freeSpace.x() / 2.0f, freeSpace.y() / 2.0f)).clipInteger();
-		this.subWidget.setOrigin(childOrigin);
-		this.subWidget.setSize(subWidgetSize);
-		this.subWidget.onChangeSize();
 	}
 
 	// ========================================================================
@@ -341,18 +298,13 @@ public class Dialog extends Popup {
 		final Box bar = new Box();
 		this.titleBar = bar;
 		bar.setStyleName("Dialog.header");
-		bar.setExpand(Vector2b.TRUE_FALSE);
-		bar.setFill(Vector2b.TRUE_FALSE);
+		bar.setStretch(true);
 
 		final LinearLayout titleSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
-		titleSizer.setExpand(Vector2b.TRUE_FALSE);
-		titleSizer.setFill(Vector2b.TRUE_FALSE);
 		titleSizer.subWidgetAdd(this.titleLabel);
 
-		// Expanding spacer pushes close icon to the right
-		final Spacer expandSpacer = new Spacer();
-		expandSpacer.setExpand(Vector2b.TRUE_FALSE);
-		titleSizer.subWidgetAdd(expandSpacer);
+		// a flexible spacer pushes the close button to the right
+		titleSizer.subWidgetAdd(Spacer.flex());
 
 		titleSizer.subWidgetAdd(this.closeButton);
 
@@ -364,8 +316,7 @@ public class Dialog extends Popup {
 		final Box footer = new Box();
 		this.footerBox = footer;
 		footer.setStyleName("Dialog.footer");
-		footer.setExpand(Vector2b.TRUE_FALSE);
-		footer.setFill(Vector2b.TRUE_FALSE);
+		footer.setStretch(true);
 		footer.setSubWidget(this.footerSizer);
 		return footer;
 	}
@@ -373,15 +324,13 @@ public class Dialog extends Popup {
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
 		dialog.setStyleName(FRAME_STYLE);
-		dialog.setMinSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
-		dialog.setMaxSize(new Dimension2f(new Vector2f(80, 80), Distance.POURCENT));
-		dialog.setExpand(Vector2b.FALSE);
-		dialog.setFill(Vector2b.FALSE);
+		// 80 % of the window by default (or its content, when larger); it fills its slot within its largest size
+		// when a size in pixels is asked (setDialogSize)
+		dialog.setWidthPercent(80.0f);
+		dialog.setHeightPercent(80.0f);
+		dialog.setStretch(true);
 
 		final LinearLayout mainSizer = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
-		mainSizer.setExpand(Vector2b.TRUE);
-		mainSizer.setFill(Vector2b.TRUE);
-		mainSizer.setLockExpand(Vector2b.TRUE);
 		dialog.setSubWidget(mainSizer);
 
 		mainSizer.subWidgetAdd(buildTitleBar());
@@ -663,10 +612,9 @@ public class Dialog extends Popup {
 	 */
 	public void setDialogSize(final float minWidth, final float minHeight,
 	                           final float maxWidth, final float maxHeight) {
-		this.dialogBox.setMinSize(
-				new Dimension2f(new Vector2f(minWidth, minHeight), Distance.PIXEL));
-		this.dialogBox.setMaxSize(
-				new Dimension2f(new Vector2f(maxWidth, maxHeight), Distance.PIXEL));
+		this.dialogBox.setWidthPercent(0.0f);
+		this.dialogBox.setHeightPercent(0.0f);
+		this.dialogBox.minSize(minWidth, minHeight).maxSize(maxWidth, maxHeight);
 	}
 
 	/**
@@ -675,10 +623,9 @@ public class Dialog extends Popup {
 	 * @param heightPercent height as percentage (0-100)
 	 */
 	public void setDialogSizePercent(final float widthPercent, final float heightPercent) {
-		this.dialogBox.setMinSize(
-				new Dimension2f(new Vector2f(widthPercent, heightPercent), Distance.POURCENT));
-		this.dialogBox.setMaxSize(
-				new Dimension2f(new Vector2f(widthPercent, heightPercent), Distance.POURCENT));
+		this.dialogBox.clearMinSize().clearMaxSize();
+		this.dialogBox.setWidthPercent(widthPercent);
+		this.dialogBox.setHeightPercent(heightPercent);
 	}
 
 	// ========================================================================
@@ -691,9 +638,7 @@ public class Dialog extends Popup {
 	 * @return a new Spacer widget
 	 */
 	protected static Spacer createHorizontalSpacer(final float width) {
-		final Spacer spacer = new Spacer();
-		spacer.setMinSize(new Dimension2f(new Vector2f(width, 0), Distance.PIXEL));
-		return spacer;
+		return new Spacer().minWidth(width);
 	}
 
 	/**
@@ -702,9 +647,7 @@ public class Dialog extends Popup {
 	 * @return a new Spacer widget
 	 */
 	protected static Spacer createVerticalSpacer(final float height) {
-		final Spacer spacer = new Spacer();
-		spacer.setMinSize(new Dimension2f(new Vector2f(0, height), Distance.PIXEL));
-		return spacer;
+		return new Spacer().minHeight(height);
 	}
 
 	// ========================================================================
@@ -798,14 +741,8 @@ public class Dialog extends Popup {
 
 	// from Box
 	@Override
-	public Dialog borderWidth(final DimensionInsets borderWidth) {
-		super.borderWidth(borderWidth);
-		return this;
-	}
-
-	@Override
-	public Dialog cornerRadius(final DimensionBorderRadius borderRadius) {
-		super.cornerRadius(borderRadius);
+	public Dialog borderWidth(final float width) {
+		super.borderWidth(width);
 		return this;
 	}
 
@@ -822,25 +759,13 @@ public class Dialog extends Popup {
 	}
 
 	@Override
-	public Dialog margin(final DimensionInsets margin) {
-		super.margin(margin);
-		return this;
-	}
-
-	@Override
-	public Dialog padding(final DimensionInsets padding) {
-		super.padding(padding);
-		return this;
-	}
-
-	@Override
 	public Dialog border(final float width, final Color color) {
 		super.border(width, color);
 		return this;
 	}
 
 	@Override
-	public Dialog cornerRadius(final float radius) {
+	public Dialog cornerRadius(final float... radius) {
 		super.cornerRadius(radius);
 		return this;
 	}
@@ -902,116 +827,110 @@ public class Dialog extends Popup {
 	}
 
 	@Override
-	public Dialog expand(final boolean x, final boolean y) {
-		super.expand(x, y);
-		return this;
-	}
-
-	@Override
-	public Dialog expandX(final boolean expand) {
-		super.expandX(expand);
-		return this;
-	}
-
-	@Override
-	public Dialog expandY(final boolean expand) {
-		super.expandY(expand);
-		return this;
-	}
-
-	@Override
-	public Dialog fill(final boolean x, final boolean y) {
-		super.fill(x, y);
-		return this;
-	}
-
-	@Override
-	public Dialog fillX(final boolean fill) {
-		super.fillX(fill);
-		return this;
-	}
-
-	@Override
-	public Dialog fillY(final boolean fill) {
-		super.fillY(fill);
-		return this;
-	}
-
-	@Override
-	public Dialog expandIfFree(final boolean x, final boolean y) {
-		super.expandIfFree(x, y);
-		return this;
-	}
-
-	@Override
-	public Dialog expandIfFreeX(final boolean expand) {
-		super.expandIfFreeX(expand);
-		return this;
-	}
-
-	@Override
-	public Dialog expandIfFreeY(final boolean expand) {
-		super.expandIfFreeY(expand);
-		return this;
-	}
-
-	@Override
-	public Dialog gravity(final Gravity gravity) {
-		super.gravity(gravity);
-		return this;
-	}
-
-	@Override
 	public Dialog visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Dialog minSize(final Dimension2f size) {
-		super.minSize(size);
+	public Dialog grow() {
+		super.grow();
 		return this;
 	}
 
 	@Override
-	public Dialog minSizePixel(final float x, final float y) {
-		super.minSizePixel(x, y);
+	public Dialog grow(final float weight) {
+		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Dialog minSizePixelX(final float x) {
-		super.minSizePixelX(x);
+	public Dialog stretch() {
+		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Dialog minSizePixelY(final float y) {
-		super.minSizePixelY(y);
+	public Dialog stretch(final boolean stretch) {
+		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Dialog maxSize(final Dimension2f size) {
-		super.maxSize(size);
+	public Dialog align(final Alignment align) {
+		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Dialog maxSizePixel(final float x, final float y) {
-		super.maxSizePixel(x, y);
+	public Dialog minSize(final float width, final float height) {
+		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Dialog maxSizePixelX(final float x) {
-		super.maxSizePixelX(x);
+	public Dialog minWidth(final float width) {
+		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Dialog maxSizePixelY(final float y) {
-		super.maxSizePixelY(y);
+	public Dialog minHeight(final float height) {
+		super.minHeight(height);
+		return this;
+	}
+
+	@Override
+	public Dialog maxSize(final float width, final float height) {
+		super.maxSize(width, height);
+		return this;
+	}
+
+	@Override
+	public Dialog maxWidth(final float width) {
+		super.maxWidth(width);
+		return this;
+	}
+
+	@Override
+	public Dialog maxHeight(final float height) {
+		super.maxHeight(height);
+		return this;
+	}
+
+	@Override
+	public Dialog width(final float width) {
+		super.width(width);
+		return this;
+	}
+
+	@Override
+	public Dialog height(final float height) {
+		super.height(height);
+		return this;
+	}
+
+	@Override
+	public Dialog widthPercent(final float percent) {
+		super.widthPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Dialog heightPercent(final float percent) {
+		super.heightPercent(percent);
+		return this;
+	}
+
+	@Override
+	public Dialog clearMinSize() {
+		super.clearMinSize();
+		return this;
+	}
+
+	@Override
+	public Dialog clearMaxSize() {
+		super.clearMaxSize();
 		return this;
 	}
 

@@ -27,8 +27,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 	void fill(final List<Widget> sections) {
 		final Color start = Color.CORAL;
 		final Box swatch = new Box().background(start).border(1, Color.GRAY).cornerRadius(8);
-		swatch.minSizePixel(160, 64);
-		swatch.expand(false, false).fill(false, false);
+		swatch.minSize(160, 64);
 		final Label code = new Label(ColorHex.format(start));
 		// The picker follows the user's work live: a Cancel gives the color of before back through the same signal.
 		final ColorPicker picker = ColorPicker.create(start);
@@ -36,7 +35,6 @@ final class ShowcaseColorPage extends ShowcasePage {
 			swatch.background(color);
 			code.setText(ColorHex.format(color));
 		});
-		picker.expand(false, false).fill(false, false);
 		sections.add(section(tr("showcase.color.section"),
 				row(new Label(tr("showcase.color.pick")), picker),
 				row(swatch, code)));

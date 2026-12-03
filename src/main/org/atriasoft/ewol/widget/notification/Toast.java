@@ -3,21 +3,18 @@ package org.atriasoft.ewol.widget.notification;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.DimensionBorderRadius;
-import org.atriasoft.etk.DimensionInsets;
-import org.atriasoft.etk.Distance;
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Alignment;
 
 /**
  * Individual toast notification widget.
@@ -60,7 +57,7 @@ public class Toast {
 	private final Connection closeConnection;
 
 	// Per-toast overrides (null = use global default)
-	private Gravity overridePosition;
+	private Alignment overridePosition;
 	private Float overrideWidth;
 	private Float overrideTimeout;
 
@@ -75,45 +72,40 @@ public class Toast {
 		final Label titleLabel = new Label("<b>" + escapeXml(title) + "</b>");
 		titleLabel.setFontSize(config.getTitleFontSize());
 		titleLabel.setAutoTranslate(false);
-		titleLabel.setExpand(Vector2b.TRUE_FALSE);
-		titleLabel.setFill(Vector2b.TRUE_FALSE);
-		titleLabel.setGravity(Gravity.LEFT);
+		// the texts take the width of the card (a click anywhere on it reaches the toast)
+		titleLabel.setStretch(true);
+		titleLabel.setAlign(Alignment.LEFT);
 
 		// Description label, in the text color of the style "Toast.description" (else the toast's)
 		final Label descriptionLabel = new Label(escapeXml(description));
 		descriptionLabel.setStyleName(DESCRIPTION_STYLE);
 		descriptionLabel.setFontSize(config.getDescriptionFontSize());
 		descriptionLabel.setAutoTranslate(false);
-		descriptionLabel.setExpand(Vector2b.TRUE_FALSE);
-		descriptionLabel.setFill(Vector2b.TRUE_FALSE);
-		descriptionLabel.setGravity(Gravity.LEFT);
+		descriptionLabel.setStretch(true);
+		descriptionLabel.setAlign(Alignment.LEFT);
 
 		// The icon of the type, in its accent color (the "accent-color" of the type's style)
 		final Icon typeIcon = new AccentIcon(type);
 		typeIcon.icon(type.iconName());
-		typeIcon.setIconSize(new Dimension2f(new Vector2f(TYPE_ICON_SIZE, TYPE_ICON_SIZE), Distance.PIXEL));
-		typeIcon.setExpand(Vector2b.FALSE);
-		typeIcon.setFill(Vector2b.FALSE);
-		typeIcon.setGravity(Gravity.TOP);
+		typeIcon.setIconSize(TYPE_ICON_SIZE);
+		typeIcon.setAlign(Alignment.TOP);
 
 		// Close icon, in the text color of the style "Toast.close" (else the toast's)
 		final Icon closeIcon = Icon.create("close")
 				.secondaryTint(Color.NONE);
 		closeIcon.setStyleName(CLOSE_STYLE);
-		closeIcon.setIconSize(new Dimension2f(new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
-		closeIcon.setMinSize(new Dimension2f(
-				new Vector2f(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE), Distance.PIXEL));
-		closeIcon.setExpand(Vector2b.FALSE);
-		closeIcon.setGravity(Gravity.TOP);
+		closeIcon.setIconSize(CLOSE_ICON_SIZE);
+		closeIcon.minSize(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE);
+		closeIcon.setAlign(Alignment.TOP);
 		this.closeConnection = closeIcon.signalPressed.connect(this::onCloseClicked);
 
 		// Text column: vertical sizer with title + description
 		final Column textColumn = Column.create()
 				.add(titleLabel)
 				.add(descriptionLabel);
-		textColumn.setExpand(Vector2b.TRUE_FALSE);
-		textColumn.setFill(Vector2b.TRUE_FALSE);
-		textColumn.setGravity(Gravity.TOP_LEFT);
+		// the text takes the width between the two icons (the close icon at the right end)
+		textColumn.setGrow(1.0f);
+		textColumn.setAlign(Alignment.TOP_LEFT);
 
 		// Main horizontal layout: type icon, text column, close icon
 		final Row mainRow = Row.create()
@@ -121,25 +113,20 @@ public class Toast {
 				.add(textColumn)
 				.add(closeIcon)
 				.gap(ROW_GAP);
-		mainRow.setExpand(Vector2b.TRUE_FALSE);
-		mainRow.setFill(Vector2b.TRUE_FALSE);
-		mainRow.setGravity(Gravity.TOP_LEFT);
+		mainRow.setAlign(Alignment.TOP_LEFT);
 
 		// Root box: the theme's "Toast.info", "Toast.warning", "Toast.error" styles (a raised card, its
 		// margin keeps room for its shadow); the frame metrics of the config win over them.
 		this.rootBox = new Box();
 		this.rootBox.setStyleName(type.styleName());
-		this.rootBox.setBorderWidth(new DimensionInsets(config.getBorderWidth()));
-		this.rootBox.setCornerRadius(new DimensionBorderRadius(config.getBorderRadius()));
-		this.rootBox.setPadding(new DimensionInsets(config.getPadding()));
-		this.rootBox.setExpand(Vector2b.FALSE);
-		this.rootBox.setFill(Vector2b.TRUE_FALSE);
-		// The min size of a box is the one of its content: the frame (border, padding) is the
-		// configured width, the margin comes around it.
+		this.rootBox.setBorderWidth(new Insets(config.getBorderWidth()));
+		this.rootBox.setCornerRadius(new BorderRadius(config.getBorderRadius()));
+		this.rootBox.setPadding(new Insets(config.getPadding()));
+		// The frame (border, padding) is the configured width: the content is that width without them,
+		// the margin comes around it.
 		final float contentWidth = Math.max(0.0f,
 				config.getWidth() - 2.0f * (config.getPadding() + config.getBorderWidth()));
-		this.rootBox.setMinSize(new Dimension2f(new Vector2f(contentWidth, 0), Distance.PIXEL));
-		this.rootBox.setMaxSize(new Dimension2f(new Vector2f(contentWidth, Float.MAX_VALUE), Distance.PIXEL));
+		mainRow.setWidth(contentWidth);
 		this.rootBox.setSubWidget(mainRow);
 	}
 
@@ -147,7 +134,7 @@ public class Toast {
 	 * @return the room kept around the frame of the toast for its shadow (the margin of its box)
 	 */
 	public Insets getShadowMargin() {
-		return this.rootBox.getMargin().getPixel();
+		return this.rootBox.getMarginPx();
 	}
 
 	/**
@@ -219,7 +206,7 @@ public class Toast {
 
 	// Per-toast overrides (fluent API)
 
-	public Toast overridePosition(final Gravity position) {
+	public Toast overridePosition(final Alignment position) {
 		this.overridePosition = position;
 		return this;
 	}
@@ -235,7 +222,7 @@ public class Toast {
 		return this;
 	}
 
-	public Gravity getOverridePosition() {
+	public Alignment getOverridePosition() {
 		return this.overridePosition;
 	}
 

@@ -3,10 +3,8 @@ package sample.atriasoft.ewol;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -45,7 +43,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 						.item(tr("showcase.lists.menu.paste"), null, "ctrl+v", () -> picked(menuStatus, "Edit > Paste")))
 				.menu(tr("showcase.lists.menu.help"), () -> MenuPopup.create()
 						.item(tr("showcase.lists.menu.about"), () -> picked(menuStatus, "Help > About")));
-		bar.expand(false, false).fill(false, false).gravity(Gravity.LEFT);
+		bar.stretch(false).align(Alignment.LEFT);
 		sections.add(section(tr("showcase.lists.menu"), bar, menuStatus));
 
 		// The tree of the TestWidgetTreeView sample.
@@ -53,8 +51,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 		final TreeView tree = (TreeView) new TestWidgetTreeView().getWidget();
 		tree.onSelect(node -> treeStatus.setText(tr("showcase.lists.selected", node.getLabel())))
 				.onActivate(node -> info(tr("showcase.lists.activated"), node.getLabel()));
-		tree.setMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
-		tree.expand(true, false).fill(true, false);
+		tree.minSize(280, 240);
 		final Widget treeSection = section(tr("showcase.lists.tree"), tree, treeStatus);
 
 		final List<String> items = new ArrayList<>();
@@ -65,8 +62,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 		final ShowcaseList list = new ShowcaseList(items,
 				index -> listStatus.setText(tr("showcase.lists.selected", items.get(index))),
 				index -> info(tr("showcase.lists.activated"), items.get(index)));
-		list.setMinSize(new Dimension2f(new Vector2f(280, 240), Distance.PIXEL));
-		list.expand(true, false).fill(true, false);
+		list.minSize(280, 240);
 		sections.add(row(treeSection, section(tr("showcase.lists.list"), list, listStatus)));
 	}
 

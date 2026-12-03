@@ -1,6 +1,5 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -13,8 +12,8 @@ public class TestWidgetRadioButton implements TestWidgetInterface {
 				.addRadio("Option <b>B</b> (bold)")
 				.addRadio("Option C")
 				.selectedIndex(0);
-		group.setExpand(Vector2b.TRUE);
-		group.setFill(Vector2b.TRUE);
+		group.setGrow(1);
+		group.setStretch(true);
 		return group;
 	}
 

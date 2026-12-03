@@ -1,9 +1,6 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.Dimension2f;
-import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Image;
@@ -18,14 +15,12 @@ public class TestWidgetImage implements TestWidgetInterface {
 	public Widget getWidget() {
 		this.testWidget = new Image();
 		this.testWidget.setSource(new Uri("DATA", "mireA.png"));
-		this.testWidget.setExpand(Vector2b.TRUE);
-		this.testWidget.setFill(Vector2b.TRUE);
-		this.testWidget.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+		this.testWidget.setGrow(1);
+		this.testWidget.setStretch(true);
+		this.testWidget.minSize(16, 16);
 
 		this.buttonAspectRatio = Button.createLabelButton("keep aspect ratio");
-		this.buttonAspectRatio.setExpand(Vector2b.FALSE);
-		this.buttonAspectRatio.setFill(Vector2b.FALSE);
-		this.buttonAspectRatio.setMinSize(new Dimension2f(Vector2f.VALUE_16, Distance.PIXEL));
+		this.buttonAspectRatio.minSize(16, 16);
 		////////////// addButton(this.buttonAspectRatio);
 		this.buttonAspectRatio.signalClick.connectAuto(this, TestWidgetImage::eventButtonChangeKeepRatio);
 		return this.testWidget;
