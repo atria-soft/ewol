@@ -30,7 +30,7 @@ class TreeViewKeyboardTest {
 	/** A tree that shows its scroll. */
 	private static final class ProbeTree extends TreeView {
 		float scrollY() {
-			return this.originScrooled.y();
+			return this.scrollOrigin.y();
 		}
 	}
 

@@ -11,6 +11,7 @@ import java.util.List;
 import com.fasterxml.jackson.databind.BeanDescription;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
@@ -34,34 +35,34 @@ import org.atriasoft.ewol.GravityHorizontal;
 import org.atriasoft.ewol.GravityVertical;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
-import org.atriasoft.ewol.widget.Container;
-import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.SingleContainer;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Spacer;
-import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Widget;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class ModelWidget extends Container {
+public class ModelWidget extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ModelWidget.class);
 	private static final String LABEL_GRAVITY = "gravity: ";
 	
 	Widget testWidget;
-	Sizer sizerTestAreaHori;
-	Sizer sizerMenuRoot;
-	Sizer sizerMenu;
+	LinearLayout sizerTestAreaHori;
+	LinearLayout sizerMenuRoot;
+	LinearLayout sizerMenu;
 	
-	// Log callback provided by BasicWindows
+	// Log callback provided by BasicWindow
 	private java.util.function.Consumer<String> logCallback;
 	
 	Gravity basicGravity = Gravity.BOTTOM_LEFT;
 	
-	private final List<Connection> conections = new ArrayList<>();
+	private final List<Connection> connections = new ArrayList<>();
 	
 	private boolean isMetaWidget = false;
 
@@ -76,12 +77,12 @@ public class ModelWidget extends Container {
 		
 		setPropertyExpand(Vector2b.TRUE);
 		setPropertyFill(Vector2b.TRUE);
-		final var sizerMain = new Sizer(DisplayMode.HORIZONTAL);
+		final var sizerMain = new LinearLayout(DisplayMode.HORIZONTAL);
 		sizerMain.setPropertyExpand(Vector2b.TRUE);
 		sizerMain.setPropertyFill(Vector2b.TRUE);
 		setSubWidget(sizerMain);
 		
-		this.sizerMenuRoot = new Sizer(DisplayMode.VERTICAL);
+		this.sizerMenuRoot = new LinearLayout(DisplayMode.VERTICAL);
 		this.sizerMenuRoot.setPropertyExpand(Vector2b.FALSE_TRUE);
 		this.sizerMenuRoot.setPropertyLockExpand(Vector2b.TRUE);
 		this.sizerMenuRoot.setPropertyFill(Vector2b.TRUE);
@@ -89,7 +90,7 @@ public class ModelWidget extends Container {
 		this.sizerMenuRoot.setPropertyGravity(Gravity.TOP);
 		sizerMain.subWidgetAdd(this.sizerMenuRoot);
 		
-		this.sizerMenu = new Sizer(DisplayMode.VERTICAL);
+		this.sizerMenu = new LinearLayout(DisplayMode.VERTICAL);
 		this.sizerMenu.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.sizerMenu.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.sizerMenu.setPropertyMinSize(new Dimension2f(new Vector2f(350, 10), Distance.PIXEL));
@@ -101,7 +102,7 @@ public class ModelWidget extends Container {
 		scrollView.setPropertyGravity(Gravity.TOP);
 		this.sizerMenuRoot.subWidgetAdd(scrollView);
 		
-		final var sizerVertMain = new Sizer(DisplayMode.VERTICAL);
+		final var sizerVertMain = new LinearLayout(DisplayMode.VERTICAL);
 		sizerVertMain.setPropertyExpand(Vector2b.TRUE);
 		sizerVertMain.setPropertyFill(Vector2b.TRUE);
 		sizerMain.subWidgetAdd(sizerVertMain);
@@ -117,7 +118,7 @@ public class ModelWidget extends Container {
 			sizerVertMain.subWidgetAdd(simpleSpacer);
 		}
 		
-		this.sizerTestAreaHori = new Sizer(DisplayMode.HORIZONTAL);
+		this.sizerTestAreaHori = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.sizerTestAreaHori.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.sizerTestAreaHori.setPropertyExpandIfFree(Vector2b.TRUE);
 		this.sizerTestAreaHori.setPropertyFill(Vector2b.TRUE_FALSE);
@@ -173,7 +174,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -187,12 +188,12 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Dimension1f value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size());
@@ -211,7 +212,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -226,7 +227,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Dimension2f value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -238,7 +239,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().x());
@@ -256,10 +257,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -271,7 +272,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().y());
@@ -289,7 +290,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -304,7 +305,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Dimension3f value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -316,7 +317,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().x());
@@ -334,10 +335,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -349,7 +350,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().y());
@@ -367,10 +368,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -382,7 +383,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().z());
@@ -400,7 +401,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -414,7 +415,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final Double value) {
-			final var spin = new NumberInput();
+			final var spin = new NumberField();
 			spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 			spin.setPropertyFill(Vector2b.TRUE);
 			spin.setPropertyValue((int) (double) value);
@@ -428,7 +429,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -441,7 +442,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final Float value) {
-			final var spin = new NumberInput();
+			final var spin = new NumberField();
 			spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 			spin.setPropertyFill(Vector2b.TRUE);
 			spin.setPropertyValue((int) (float) value);
@@ -455,7 +456,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -501,7 +502,7 @@ public class ModelWidget extends Container {
 					e.printStackTrace();
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -514,7 +515,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final Integer value) {
-			final var spin = new NumberInput();
+			final var spin = new NumberField();
 			spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 			spin.setPropertyFill(Vector2b.TRUE);
 			spin.setPropertyValue(value);
@@ -529,7 +530,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -542,7 +543,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final Long value) {
-			final var spin = new NumberInput();
+			final var spin = new NumberField();
 			spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 			spin.setPropertyFill(Vector2b.TRUE);
 			spin.setPropertyValue(value);
@@ -556,7 +557,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -569,7 +570,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final String value) {
-			final var element = new Entry();
+			final var element = new TextField();
 			element.setPropertyExpand(Vector2b.TRUE_FALSE);
 			element.setPropertyFill(Vector2b.TRUE);
 			element.setPropertyValue(value);
@@ -583,7 +584,7 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
@@ -596,7 +597,7 @@ public class ModelWidget extends Container {
 			return;
 		}
 		if (valueRaw instanceof final Uri value) {
-			final var element = new Entry();
+			final var element = new TextField();
 			element.setPropertyExpand(Vector2b.TRUE_FALSE);
 			element.setPropertyFill(Vector2b.TRUE);
 			element.setPropertyValue(value.toString());
@@ -610,12 +611,12 @@ public class ModelWidget extends Container {
 					return;
 				}
 			});
-			this.conections.add(con);
+			this.connections.add(con);
 		}
 	}
 	
 	public void addMenuVector2b(final Widget widget, final Method getter, final Method setter) {
-		final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+		final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 		Object valueRaw = null;
 		try {
 			valueRaw = getter.invoke(widget);
@@ -645,7 +646,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Y");
@@ -664,7 +665,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 		
@@ -680,7 +681,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Vector2f value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -692,7 +693,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.x());
@@ -709,10 +710,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -724,7 +725,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.y());
@@ -741,7 +742,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -756,7 +757,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Vector2i value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -768,7 +769,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue(value.x());
@@ -785,10 +786,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -800,7 +801,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue(value.y());
@@ -817,13 +818,13 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
 	
 	public void addMenuVector3b(final Widget widget, final Method getter, final Method setter) {
-		final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+		final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 		Object valueRaw = null;
 		try {
 			valueRaw = getter.invoke(widget);
@@ -853,7 +854,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Y");
@@ -872,7 +873,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Z");
@@ -891,7 +892,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 		
@@ -907,7 +908,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Vector3f value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -919,7 +920,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.x());
@@ -936,10 +937,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -951,7 +952,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.y());
@@ -968,10 +969,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -983,7 +984,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.z());
@@ -1000,7 +1001,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -1015,7 +1016,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final Vector3i value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1027,7 +1028,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue(value.x());
@@ -1044,10 +1045,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1059,7 +1060,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue(value.y());
@@ -1076,10 +1077,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1091,7 +1092,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue(value.z());
@@ -1108,7 +1109,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -1174,7 +1175,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final DimensionBorderRadius value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1186,7 +1187,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().bottomLeft());
@@ -1207,10 +1208,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1222,7 +1223,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().bottomRight());
@@ -1243,10 +1244,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1258,7 +1259,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().topRight());
@@ -1279,10 +1280,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1294,7 +1295,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().topLeft());
@@ -1315,7 +1316,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}
@@ -1330,7 +1331,7 @@ public class ModelWidget extends Container {
 		}
 		if (valueRaw instanceof final DimensionInsets value) {
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1342,7 +1343,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().left());
@@ -1363,10 +1364,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1378,7 +1379,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().bottom());
@@ -1399,10 +1400,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1414,7 +1415,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().right());
@@ -1435,10 +1436,10 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 			{
-				final var lineSizer = new Sizer(DisplayMode.HORIZONTAL);
+				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
 				lineSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 				lineSizer.setPropertyFill(Vector2b.TRUE);
 				this.sizerMenu.subWidgetAdd(lineSizer);
@@ -1450,7 +1451,7 @@ public class ModelWidget extends Container {
 				simpleLabel.setPropertyGravity(Gravity.LEFT);
 				lineSizer.subWidgetAdd(simpleLabel);
 				
-				final var spin = new NumberInput();
+				final var spin = new NumberField();
 				spin.setPropertyExpand(Vector2b.TRUE_FALSE);
 				spin.setPropertyFill(Vector2b.TRUE);
 				spin.setPropertyValue((int) value.size().top());
@@ -1471,7 +1472,7 @@ public class ModelWidget extends Container {
 						return;
 					}
 				});
-				this.conections.add(con);
+				this.connections.add(con);
 			}
 		}
 	}

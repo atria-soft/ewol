@@ -81,13 +81,13 @@ public class GlyphProperty {
 	
 	/**
 	 * get the status of the char, if it exist or not in the FONT
-	 * @return true if the char is availlable, false otherwise
+	 * @return true if the char is available, false otherwise
 	 */
 	public boolean exist() {
 		return this.glyph != null;
 	}
 	
-	public float getAdvenceX() {
+	public float getAdvanceX() {
 		if (this.glyph == null) {
 			return 500 * this.scaleFactor;
 		}

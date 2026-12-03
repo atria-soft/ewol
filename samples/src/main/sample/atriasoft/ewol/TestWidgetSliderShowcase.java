@@ -2,8 +2,8 @@ package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2b;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -53,7 +53,7 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 		musicSlider.setPropertyExpand(new Vector2b(true, false));
 		musicSlider.setPropertyFill(new Vector2b(true, false));
 
-		final var container = Sizer.vertical();
+		final var container = Column.create();
 		container.setPropertyExpand(Vector2b.TRUE);
 		container.setPropertyFill(Vector2b.TRUE);
 		container.add(valueLabel, defaultSlider, greenSlider, orangeSlider, musicSlider);

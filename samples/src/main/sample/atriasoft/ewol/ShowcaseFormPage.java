@@ -5,11 +5,11 @@ import java.util.List;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
-import org.atriasoft.ewol.widget.Entry;
-import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
 /** A form: entry, number inputs, select, check box, radio group, slider, and a Submit that shows the values. */
@@ -32,10 +32,10 @@ final class ShowcaseFormPage extends ShowcasePage {
 
 	@Override
 	void fill(final List<Widget> sections) {
-		final Entry name = Entry.create().placeholder(tr("showcase.form.name.placeholder"));
+		final TextField name = TextField.create().placeholder(tr("showcase.form.name.placeholder"));
 		// 12.50, from -10.00 to 99.99, 0.25 per step: a number of two decimals is a long scaled by 100.
-		final NumberInput price = NumberInput.create().mantis(2).range(-1000, 9999).value(1250).increment(25);
-		final NumberInput count = NumberInput.create().range(0, 20).value(3);
+		final NumberField price = NumberField.create().mantis(2).range(-1000, 9999).value(1250).increment(25);
+		final NumberField count = NumberField.create().range(0, 20).value(3);
 		final Select city = Select.create(CITIES).placeholder(tr("showcase.form.city.placeholder"));
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
 		final String[] sizes = { tr("showcase.form.size.small"), tr("showcase.form.size.medium"),
@@ -47,7 +47,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 		final Button submit = Button.primary(tr("showcase.form.submit"), () -> {
 			final String cityText = city.getSelectedValue() == null ? "-" : city.getSelectedValue();
 			info(tr("showcase.form.submitted"), tr("showcase.form.values", name.getPropertyValue(),
-					NumberInput.format(price.getPropertyValue(), 2), count.getPropertyValue(), cityText,
+					NumberField.format(price.getPropertyValue(), 2), count.getPropertyValue(), cityText,
 					news.isChecked() ? tr("showcase.form.yes") : tr("showcase.form.no"),
 					size.getPropertySelectedIndex() < 0 ? "-" : sizes[size.getPropertySelectedIndex()],
 					Math.round(volume.getPropertyValue())));

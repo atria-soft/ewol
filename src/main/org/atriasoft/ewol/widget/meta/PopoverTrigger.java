@@ -12,7 +12,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.object.EwolObject;
-import org.atriasoft.ewol.widget.Container;
+import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * A transparent wrapper widget that shows a {@link Popover} when the user
  * hovers over the child widget for a configurable delay.
  *
- * <p>PopoverTrigger extends {@link Container} so it is invisible in the
+ * <p>PopoverTrigger extends {@link SingleContainer} so it is invisible in the
  * widget tree — the child widget is laid out exactly as if PopoverTrigger
  * were not there. Events pass through to the child normally.</p>
  *
@@ -45,7 +45,7 @@ import org.slf4j.LoggerFactory;
  * </PopoverTrigger>
  * }</pre>
  */
-public class PopoverTrigger extends Container {
+public class PopoverTrigger extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PopoverTrigger.class);
 
 	// Configuration — factory creates fresh content for each popover cycle

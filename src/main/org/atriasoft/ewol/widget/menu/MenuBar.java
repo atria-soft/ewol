@@ -18,8 +18,9 @@ import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.slf4j.Logger;
@@ -47,7 +48,7 @@ import org.slf4j.LoggerFactory;
  *     );
  * </pre>
  */
-public class MenuBar extends Sizer {
+public class MenuBar extends LinearLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MenuBar.class);
 
 	// Colors: the theme's "MenuBar" style (background, border-color) and "MenuBar.button"
@@ -289,7 +290,7 @@ public class MenuBar extends Sizer {
 	}
 
 	private void openMenu(final MenuEntry entry) {
-		final Windows windows = getWindows();
+		final Window windows = getWindows();
 		if (windows == null) {
 			LOGGER.error("Cannot open menu: no windows available");
 			return;

@@ -163,7 +163,7 @@ public class Slider extends Widget {
 	 * The wheel over the slider, handled before the widgets around it (a ScrollView asks first): one
 	 * step per notch, Shift for ten steps, only while the slider has the focus; otherwise the wheel is
 	 * not taken and the ScrollView scrolls. Gale sends 5 for a notch up (the value goes up) and 4 for a
-	 * notch down, as {@code NumberInput} and the scrolled widgets read it.
+	 * notch down, as {@code NumberField} and the scrolled widgets read it.
 	 */
 	@Override
 	public boolean systemEventInput(final InputSystem event) {

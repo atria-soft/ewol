@@ -14,9 +14,10 @@ import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Row;
 
 /**
  * Individual toast notification widget.
@@ -107,7 +108,7 @@ public class Toast {
 		this.closeConnection = closeIcon.signalPressed.connect(this::onCloseClicked);
 
 		// Text column: vertical sizer with title + description
-		final Sizer textColumn = Sizer.vertical()
+		final Column textColumn = Column.create()
 				.add(titleLabel)
 				.add(descriptionLabel);
 		textColumn.setPropertyExpand(Vector2b.TRUE_FALSE);
@@ -115,7 +116,7 @@ public class Toast {
 		textColumn.setPropertyGravity(Gravity.TOP_LEFT);
 
 		// Main horizontal layout: type icon, text column, close icon
-		final Sizer mainRow = Sizer.horizontal()
+		final Row mainRow = Row.create()
 				.add(typeIcon)
 				.add(textColumn)
 				.add(closeIcon)

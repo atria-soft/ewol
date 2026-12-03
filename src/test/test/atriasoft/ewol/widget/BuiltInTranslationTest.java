@@ -14,10 +14,10 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.meta.ColorPickerPopup;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.filechooser.DirectoryListing;
 import org.atriasoft.ewol.widget.meta.filechooser.FileFormat;
@@ -76,9 +76,9 @@ class BuiltInTranslationTest {
 		assertEquals("Enregistrer", textOf((Button) field(save, "validateButton")));
 		assertEquals("Annuler", textOf((Button) field(save, "cancelButton")));
 		assertEquals("Nom", ((Label) field(save, "nameLabel")).getPropertyValue());
-		assertEquals("Nom du fichier", ((Entry) field(save, "nameEntry")).getPropertyTextWhenNothing());
-		assertEquals("Rechercher dans ce dossier", ((Entry) field(save, "searchEntry")).getPropertyTextWhenNothing());
-		assertEquals("Saisir un chemin", ((Entry) field(save, "pathEntry")).getPropertyTextWhenNothing());
+		assertEquals("Nom du fichier", ((TextField) field(save, "nameEntry")).getPropertyTextWhenNothing());
+		assertEquals("Rechercher dans ce dossier", ((TextField) field(save, "searchEntry")).getPropertyTextWhenNothing());
+		assertEquals("Saisir un chemin", ((TextField) field(save, "pathEntry")).getPropertyTextWhenNothing());
 		assertEquals("Ouvrir un fichier", FileChooser.open().getPropertyLabelTitle());
 		assertEquals("Ouvrir", FileChooser.open().getPropertyLabelValidate());
 		assertEquals("Sélectionner un dossier", FileChooser.openFolder().getPropertyLabelTitle());
@@ -100,7 +100,7 @@ class BuiltInTranslationTest {
 		assertEquals("Save File", save.getPropertyLabelTitle());
 		assertEquals("Save", textOf((Button) field(save, "validateButton")));
 		assertEquals("Cancel", textOf((Button) field(save, "cancelButton")));
-		assertEquals("Search this folder", ((Entry) field(save, "searchEntry")).getPropertyTextWhenNothing());
+		assertEquals("Search this folder", ((TextField) field(save, "searchEntry")).getPropertyTextWhenNothing());
 		assertEquals("Back", ETranslate.get(FileChooser.TIP_BACK));
 	}
 
@@ -243,19 +243,19 @@ class BuiltInTranslationTest {
 	@Test
 	void aColorPickerBuiltInFrenchShowsFrenchLabels() throws ReflectiveOperationException {
 		ETranslate.setLanguage("FR");
-		final ColorPickerPopup popup = new ColorPickerPopup(Color.WHITE);
+		final ColorPickerDialog popup = new ColorPickerDialog(Color.WHITE);
 		assertEquals("Choisir une couleur", popup.getPropertyLabelTitle());
 		assertEquals("Choisir une couleur", popup.getPropertyTitle());
 		assertEquals("Sélectionner", popup.getPropertyLabelSelect());
 		assertEquals("Annuler", popup.getPropertyLabelCancel());
 		assertEquals("Sélectionner", textOf((Button) field(popup, "selectButton")));
 		assertEquals("Annuler", textOf((Button) field(popup, "cancelButton")));
-		assertEquals("Cliquez sur l'ancienne couleur pour la rétablir", ETranslate.get(ColorPickerPopup.TIP_OLD));
+		assertEquals("Cliquez sur l'ancienne couleur pour la rétablir", ETranslate.get(ColorPickerDialog.TIP_OLD));
 		final Widget preview = (Widget) field(popup, "preview");
-		assertEquals(ColorPickerPopup.TIP_OLD, preview.getPropertyTooltip());
+		assertEquals(ColorPickerDialog.TIP_OLD, preview.getPropertyTooltip());
 		ETranslate.setLanguage("EN");
-		assertEquals("Choose a color", new ColorPickerPopup(Color.WHITE).getPropertyLabelTitle());
-		assertEquals("Click the old color to restore it", ETranslate.get(ColorPickerPopup.TIP_OLD));
+		assertEquals("Choose a color", new ColorPickerDialog(Color.WHITE).getPropertyLabelTitle());
+		assertEquals("Click the old color to restore it", ETranslate.get(ColorPickerDialog.TIP_OLD));
 	}
 
 	@Test

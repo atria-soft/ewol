@@ -14,7 +14,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
@@ -35,7 +35,7 @@ class MenuKeyboardTest {
 	private static final Vector2f WINDOW = new Vector2f(800, 600);
 
 	private final List<String> actions = new ArrayList<>();
-	private Windows windows;
+	private Window windows;
 
 	@BeforeAll
 	static void setUpClass() {
@@ -45,7 +45,7 @@ class MenuKeyboardTest {
 	@BeforeEach
 	void setUp() {
 		this.actions.clear();
-		this.windows = new Windows() {
+		this.windows = new Window() {
 		};
 		Ewol.getContext().setWindows(this.windows);
 		this.windows.setSize(WINDOW);

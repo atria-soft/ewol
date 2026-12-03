@@ -12,7 +12,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  */
 class InputLimit {
 	public int dpiOffset;
-	public long sepatateTime; // in nanosecond System.nanoTime()
+	public long separateTime; // in nanosecond System.nanoTime()
 }
 
 class InputManager {
@@ -35,12 +35,12 @@ class InputManager {
 	private final EwolContext context;
 	private int dpi;
 	private final InputLimit eventInputLimit = new InputLimit();
-	private final InputPoperty[] eventInputSaved = new InputPoperty[InputManager.MAX_MANAGE_INPUT];
+	private final InputProperty[] eventInputSaved = new InputProperty[InputManager.MAX_MANAGE_INPUT];
 	private final InputLimit eventMouseLimit = new InputLimit();
-	private final InputPoperty[] eventMouseSaved = new InputPoperty[InputManager.MAX_MANAGE_INPUT];
+	private final InputProperty[] eventMouseSaved = new InputProperty[InputManager.MAX_MANAGE_INPUT];
 
 	// special grab pointer mode :
-	private WeakReference<Widget> grabWidget = null; //!< widget that grab the curent pointer.
+	private WeakReference<Widget> grabWidget = null; //!< widget that grab the current pointer.
 	// Event grab for drag operations — suppresses leave/enter events during drag.
 	// Different from grabWidget which is for FPS-style cursor lock.
 	private WeakReference<Widget> eventGrabWidget = null;
@@ -56,31 +56,31 @@ class InputManager {
 		LOGGER.info("Init (start)");
 		for (int iii = 0; iii < InputManager.MAX_MANAGE_INPUT; iii++) {
 			// remove the property of this input ...
-			this.eventInputSaved[iii] = new InputPoperty();
-			this.eventMouseSaved[iii] = new InputPoperty();
+			this.eventInputSaved[iii] = new InputProperty();
+			this.eventMouseSaved[iii] = new InputProperty();
 		}
 
 		LOGGER.info("Init (end)");
 	}
 
-	public void abortElement(final InputPoperty[] eventTable, final int idInput, final KeyType type) {
+	public void abortElement(final InputProperty[] eventTable, final int idInput, final KeyType type) {
 		if (eventTable == null) {
 			return;
 		}
 		if (eventTable[idInput].isUsed) {
-			localEventInput(type, eventTable[idInput].curentWidgetEvent.get(), eventTable[idInput].destinationInputId,
+			localEventInput(type, eventTable[idInput].currentWidgetEvent.get(), eventTable[idInput].destinationInputId,
 					KeyStatus.abort, eventTable[idInput].posEvent);
 		}
 	}
 
 	private void calculateLimit() {
-		this.eventInputLimit.sepatateTime = 300 * InputManager.MILLI_TO_DURATION;
+		this.eventInputLimit.separateTime = 300 * InputManager.MILLI_TO_DURATION;
 		this.eventInputLimit.dpiOffset = this.dpi * 100;
-		this.eventMouseLimit.sepatateTime = 300 * InputManager.MILLI_TO_DURATION;
+		this.eventMouseLimit.separateTime = 300 * InputManager.MILLI_TO_DURATION;
 		this.eventMouseLimit.dpiOffset = (int) (this.dpi * 0.1f);
 	}
 
-	public void cleanElement(final InputPoperty[] eventMouseSaved2, final int idInput) {
+	public void cleanElement(final InputProperty[] eventMouseSaved2, final int idInput) {
 		if (eventMouseSaved2 == null) {
 			return;
 		}
@@ -174,7 +174,7 @@ class InputManager {
 			int lastMinimum = 0;
 			for (int iii = 0; iii < InputManager.MAX_MANAGE_INPUT; iii++) {
 				if (this.eventInputSaved[iii].isUsed) {
-					final Widget tmpWidget = this.eventInputSaved[iii].curentWidgetEvent.get();
+					final Widget tmpWidget = this.eventInputSaved[iii].currentWidgetEvent.get();
 					if (tmpWidget == destWidget) {
 						if (iii != realInputId) {
 							lastMinimum = FMath.max(lastMinimum, this.eventInputSaved[iii].destinationInputId);
@@ -204,7 +204,7 @@ class InputManager {
 			// reject pointer  == > out of IDs...
 			return;
 		}
-		InputPoperty[] eventTable = null;
+		InputProperty[] eventTable = null;
 		if (type == KeyType.mouse) {
 			eventTable = this.eventMouseSaved;
 		} else if (type == KeyType.finger) {
@@ -217,7 +217,7 @@ class InputManager {
 			// not manage input
 			return;
 		}
-		final Windows tmpWindows = this.context.getWindows();
+		final Window tmpWindows = this.context.getWindows();
 		// special case for the mouse event 0 that represent the hover event of the system :
 		if (type == KeyType.mouse && pointerID == 0) {
 			// this event is all time on the good widget ... and manage the enter and leave ...
@@ -229,8 +229,8 @@ class InputManager {
 			} else if (tmpWindows != null) {
 				tmpWidget = tmpWindows.getWidgetAtPos(pos);
 			}
-			if (eventTable[pointerID].curentWidgetEvent != null
-					&& tmpWidget != eventTable[pointerID].curentWidgetEvent.get()
+			if (eventTable[pointerID].currentWidgetEvent != null
+					&& tmpWidget != eventTable[pointerID].currentWidgetEvent.get()
 					|| (eventTable[pointerID].isInside && (eventTable[pointerID].origin.x() > pos.x()
 							|| eventTable[pointerID].origin.y() > pos.y()
 							|| (eventTable[pointerID].origin.x() + eventTable[pointerID].size.x()) < pos.x()
@@ -238,14 +238,14 @@ class InputManager {
 				eventTable[pointerID].isInside = false;
 				//LOGGER.debug("GUI : Input ID=" + pointerID + " == >" + eventTable[pointerID].destinationInputId + " [LEAVE] " + pos);
 				eventTable[pointerID].posEvent = pos;
-				localEventInput(type, eventTable[pointerID].curentWidgetEvent.get(),
+				localEventInput(type, eventTable[pointerID].currentWidgetEvent.get(),
 						eventTable[pointerID].destinationInputId, KeyStatus.leave, pos);
 			}
 			if (!eventTable[pointerID].isInside) {
 				// set the element inside ...
 				eventTable[pointerID].isInside = true;
 				// get destination widget :
-				eventTable[pointerID].curentWidgetEvent = new WeakReference<>(tmpWidget);
+				eventTable[pointerID].currentWidgetEvent = new WeakReference<>(tmpWidget);
 				if (tmpWidget == null) {
 					eventTable[pointerID].isInside = false;
 				} else {
@@ -272,7 +272,7 @@ class InputManager {
 
 			// Check if event grab is active for this widget (suppress leave/enter during drag)
 			final Widget eventGrab = this.eventGrabWidget != null ? this.eventGrabWidget.get() : null;
-			final Widget currentWidget = eventTable[pointerID].curentWidgetEvent.get();
+			final Widget currentWidget = eventTable[pointerID].currentWidgetEvent.get();
 			final boolean isGrabbed = (eventGrab != null && eventGrab == currentWidget);
 
 			if (!isGrabbed) {
@@ -337,7 +337,7 @@ class InputManager {
 		}
 		//LOGGER.debug("event pointerId=" + pointerID);
 		// convert position in open-GL coordonates ...
-		InputPoperty[] eventTable = null;
+		InputProperty[] eventTable = null;
 		InputLimit localLimit;
 		if (type == KeyType.mouse) {
 			eventTable = this.eventMouseSaved;
@@ -353,14 +353,14 @@ class InputManager {
 			// not manage input
 			return;
 		}
-		// get the curent time ...
+		// get the current time ...
 		final long currentTime = System.nanoTime();
-		final Windows tmpWindows = this.context.getWindows();
+		final Window tmpWindows = this.context.getWindows();
 
 		if (isDown) {
 			if (eventTable[pointerID].isUsed) {
 				// we have an event previously ... check delay between click and offset position
-				if (currentTime - eventTable[pointerID].lastTimeEvent > localLimit.sepatateTime) {
+				if (currentTime - eventTable[pointerID].lastTimeEvent > localLimit.separateTime) {
 					cleanElement(eventTable, pointerID);
 				} else if (FMath.abs(eventTable[pointerID].downStart.x() - pos.x()) >= localLimit.dpiOffset
 						|| FMath.abs(eventTable[pointerID].downStart.y() - pos.y()) >= localLimit.dpiOffset) {
@@ -373,7 +373,7 @@ class InputManager {
 				// generate DOWN Event
 				//LOGGER.debug("GUI : Input ID=" + pointerID + " == >" + eventTable[pointerID].destinationInputId + " [DOWN]   " + pos);
 				eventTable[pointerID].posEvent = pos;
-				localEventInput(type, eventTable[pointerID].curentWidgetEvent.get(),
+				localEventInput(type, eventTable[pointerID].currentWidgetEvent.get(),
 						eventTable[pointerID].destinationInputId, KeyStatus.down, pos);
 			} else {
 				// Mark it used :
@@ -390,11 +390,11 @@ class InputManager {
 				if (tmpWindows != null) {
 					if (tmpWidget != null && type == KeyType.mouse) {
 						LOGGER.trace("InputManager: using grabWidget for mouse");
-						eventTable[pointerID].curentWidgetEvent = new WeakReference<>(tmpWidget);
+						eventTable[pointerID].currentWidgetEvent = new WeakReference<>(tmpWidget);
 					} else {
 						tmpWidget = tmpWindows.getWidgetAtPos(pos);
 						LOGGER.trace("InputManager: getWidgetAtPos returned: {}", tmpWidget != null ? tmpWidget.getClass().getSimpleName() : "null");
-						eventTable[pointerID].curentWidgetEvent = new WeakReference<>(tmpWidget);
+						eventTable[pointerID].currentWidgetEvent = new WeakReference<>(tmpWidget);
 						/*
 						if (tmpWidget != null) {
 							LOGGER.debug("Get widget at pos=" + pos + " type: " + tmpWidget.getObjectType());
@@ -404,9 +404,9 @@ class InputManager {
 						*/
 					}
 				} else {
-					eventTable[pointerID].curentWidgetEvent = null;
+					eventTable[pointerID].currentWidgetEvent = null;
 				}
-				tmpWidget = eventTable[pointerID].curentWidgetEvent.get();
+				tmpWidget = eventTable[pointerID].currentWidgetEvent.get();
 				if (tmpWidget != null) {
 					eventTable[pointerID].origin = tmpWidget.getOrigin();
 					eventTable[pointerID].size = tmpWidget.getSize();
@@ -421,21 +421,21 @@ class InputManager {
 			}
 		} else {
 			//LOGGER.debug("GUI : Input ID=" + pointerID + " == >" + eventTable[pointerID].destinationInputId + " [UP]     " + pos);
-			final Widget tmpWidget = eventTable[pointerID].curentWidgetEvent.get();
+			final Widget tmpWidget = eventTable[pointerID].currentWidgetEvent.get();
 			if (!eventTable[pointerID].isUsed) {
 				// bad case ... ???
 				LOGGER.debug("Up event without previous down ... ");
 				// Mark it un-used :
 				eventTable[pointerID].isUsed = false;
 				// revove the widget ...
-				eventTable[pointerID].curentWidgetEvent = null;
+				eventTable[pointerID].currentWidgetEvent = null;
 			} else if (tmpWidget == null) {
 				// The widget has been removed:
 				//LOGGER.debug("    Object Removed ...");
 				// Mark it un-used :
 				eventTable[pointerID].isUsed = false;
 				// revove the widget ...
-				eventTable[pointerID].curentWidgetEvent = null;
+				eventTable[pointerID].currentWidgetEvent = null;
 			} else {
 				// generate UP Event
 				//LOGGER.debug("GUI : Input ID=" + pointerID + " == >" + eventTable[pointerID].destinationInputId + " [UP]     " + pos);
@@ -488,39 +488,39 @@ class InputManager {
 	}
 
 	/**
-	 * This is to transfert the event from one widget to another one
+	 * This is to transfer the event from one widget to another one
 	 * @param source the widget where the event came from
 	 * @param destination the widget where the event mitgh be generated now
 	 */
-	public void transfertEvent(final Widget source, final Widget destination) {
+	public void transferEvent(final Widget source, final Widget destination) {
 		if (source == null || destination == null) {
 			// prevent errors ...
 			return;
 		}
 		for (int iii = 0; iii < InputManager.MAX_MANAGE_INPUT; iii++) {
-			Widget tmpWidget = this.eventInputSaved[iii].curentWidgetEvent.get();
+			Widget tmpWidget = this.eventInputSaved[iii].currentWidgetEvent.get();
 			if (tmpWidget == source) {
 				// inform the widget that it does not receive the event now
 				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventInputSaved[iii].destinationInputId + " [EVENTINPUTTYPEABORT] " + this.eventInputSaved[iii].posEvent);
 				localEventInput(KeyType.finger, tmpWidget, this.eventInputSaved[iii].destinationInputId,
 						KeyStatus.abort, this.eventInputSaved[iii].posEvent);
 				// set the new widget ...
-				this.eventInputSaved[iii].curentWidgetEvent = new WeakReference<>(destination);
+				this.eventInputSaved[iii].currentWidgetEvent = new WeakReference<>(destination);
 				// inform the widget that he receive the event property now...
-				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventInputSaved[iii].destinationInputId + " [EVENTINPUTTYPETRANSFERT] " + this.eventInputSaved[iii].posEvent);
+				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventInputSaved[iii].destinationInputId + " [TRANSFER] " + this.eventInputSaved[iii].posEvent);
 				localEventInput(KeyType.finger, destination, this.eventInputSaved[iii].destinationInputId,
 						KeyStatus.transfer, this.eventInputSaved[iii].posEvent);
 			}
-			tmpWidget = this.eventMouseSaved[iii].curentWidgetEvent.get();
+			tmpWidget = this.eventMouseSaved[iii].currentWidgetEvent.get();
 			if (tmpWidget == source) {
 				// inform the widget that it does not receive the event now
 				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventMouseSaved[iii].destinationInputId + " [EVENTINPUTTYPEABORT] " + this.eventMouseSaved[iii].posEvent);
 				localEventInput(KeyType.mouse, tmpWidget, this.eventMouseSaved[iii].destinationInputId, KeyStatus.abort,
 						this.eventMouseSaved[iii].posEvent);
 				// set the new widget ...
-				this.eventMouseSaved[iii].curentWidgetEvent = new WeakReference<>(destination);
+				this.eventMouseSaved[iii].currentWidgetEvent = new WeakReference<>(destination);
 				// inform the widget that he receive the event property now...
-				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventMouseSaved[iii].destinationInputId + " [EVENTINPUTTYPETRANSFERT] " + this.eventMouseSaved[iii].posEvent);
+				//LOGGER.debug("GUI : Input ID=" + iii + " == >" + this.eventMouseSaved[iii].destinationInputId + " [TRANSFER] " + this.eventMouseSaved[iii].posEvent);
 				localEventInput(KeyType.mouse, destination, this.eventMouseSaved[iii].destinationInputId,
 						KeyStatus.transfer, this.eventMouseSaved[iii].posEvent);
 			}
@@ -540,8 +540,8 @@ class InputManager {
 /**
  * internal structure
  */
-class InputPoperty {
-	public WeakReference<Widget> curentWidgetEvent;
+class InputProperty {
+	public WeakReference<Widget> currentWidgetEvent;
 	public int destinationInputId = 0;
 	public Vector2f downStart = Vector2f.ZERO;
 	public boolean isDown = false;
@@ -557,7 +557,7 @@ class InputPoperty {
 		this.isUsed = false;
 		this.destinationInputId = 0;
 		this.lastTimeEvent = System.nanoTime();
-		this.curentWidgetEvent = null;
+		this.currentWidgetEvent = null;
 		this.origin = Vector2f.ZERO;
 		this.size = Vector2f.MAX_VALUE;
 		this.downStart = Vector2f.ZERO;

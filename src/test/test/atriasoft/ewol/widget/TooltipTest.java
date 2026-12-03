@@ -17,10 +17,11 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.Popover;
@@ -45,7 +46,7 @@ class TooltipTest {
 	private static final Vector2f FAR = new Vector2f(790, 5);
 	private static long clockNanos = System.nanoTime() + 2_000_000_000_000L;
 
-	private Windows windows;
+	private Window windows;
 	private TooltipManager manager;
 	private Button first;
 	private Button second;
@@ -58,7 +59,7 @@ class TooltipTest {
 
 	@BeforeEach
 	void setUp() {
-		this.windows = new Windows() {
+		this.windows = new Window() {
 		};
 		Ewol.getContext().setWindows(this.windows);
 		this.windows.setSize(WINDOW);
@@ -68,7 +69,7 @@ class TooltipTest {
 		for (final Button button : new Button[] { this.first, this.second, this.plain }) {
 			compact(button);
 		}
-		this.windows.setSubWidget(Sizer.horizontal(this.first, this.second, this.plain).gap(40));
+		this.windows.setSubWidget(Row.of(this.first, this.second, this.plain).gap(40));
 		layOut();
 		this.manager = this.windows.getTooltipManager();
 		// the clicks of the previous test must not count with the next ones
@@ -417,7 +418,7 @@ class TooltipTest {
 	void theCardAtTheEdgeOfTheWindowStaysInside() {
 		final Button edge = Button.create("Edge").tooltip("A tooltip rather long to be wider than the button it is on");
 		compact(edge);
-		this.windows.setSubWidget(Sizer.horizontal(edge).gap(0));
+		this.windows.setSubWidget(Row.of(edge).gap(0));
 		layOut();
 		// the sizer centers it: put the pointer on its left end
 		rest(edge);
@@ -494,8 +495,8 @@ class TooltipTest {
 	void aFocusTooltipGoesWithThePanelThatHoldsItAndNeedsNoClock() {
 		final Button inPanel = Button.create("In panel").tooltip("Focus tip");
 		compact(inPanel);
-		final Sizer panel = Sizer.vertical(inPanel);
-		final Sizer root = Sizer.horizontal(panel, this.plain).gap(10);
+		final Column panel = Column.of(inPanel);
+		final Row root = Row.of(panel, this.plain).gap(10);
 		this.windows.setSubWidget(root);
 		layOut();
 		inPanel.keepFocusFromKeyboard();
@@ -509,8 +510,8 @@ class TooltipTest {
 	@Test
 	void aFocusTooltipGoesWhenItsPanelIsHidden() {
 		final Button inPanel = Button.create("In panel").tooltip("Focus tip");
-		final Sizer panel = Sizer.vertical(inPanel);
-		this.windows.setSubWidget(Sizer.horizontal(panel, this.plain));
+		final Column panel = Column.of(inPanel);
+		this.windows.setSubWidget(Row.of(panel, this.plain));
 		layOut();
 		inPanel.keepFocusFromKeyboard();
 		assertTrue(this.manager.isShown());
@@ -577,7 +578,7 @@ class TooltipTest {
 		final int[] clicks = new int[1];
 		big.onClick(() -> clicks[0]++);
 		compact(top);
-		this.windows.setSubWidget(Sizer.vertical(top, big).gap(0));
+		this.windows.setSubWidget(Column.of(top, big).gap(0));
 		layOut();
 		rest(top);
 		assertTrue(this.manager.isShown());

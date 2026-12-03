@@ -7,15 +7,15 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.widget.WidgetList;
+import org.atriasoft.ewol.widget.AbstractCellList;
 import org.atriasoft.ewol.widget.model.ListRole;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
- * A {@link WidgetList} of one column of texts, the way an application subclasses it: the matrix, the data of a
+ * A {@link AbstractCellList} of one column of texts, the way an application subclasses it: the matrix, the data of a
  * cell and the selection are its own. The keys (arrows, Page up/down, Home/End, Enter) come from the base class.
  */
-final class ShowcaseList extends WidgetList {
+final class ShowcaseList extends AbstractCellList {
 	private final List<String> items;
 	private final IntConsumer onSelect;
 	private final IntConsumer onActivate;

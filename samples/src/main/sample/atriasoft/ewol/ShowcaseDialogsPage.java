@@ -7,11 +7,11 @@ import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.NumberInput;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
 /** Dialogs: a form with a default button, a nested confirmation, a number that needs correcting. */
@@ -39,10 +39,10 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 	 * typed, cancelling asks first, in a second dialog over the first.
 	 */
 	private static void openForm() {
-		final Entry name = Entry.create().placeholder(tr("showcase.dialogs.name.placeholder"));
-		final NumberInput age = NumberInput.create().range(0, 150).value(30);
+		final TextField name = TextField.create().placeholder(tr("showcase.dialogs.name.placeholder"));
+		final NumberField age = NumberField.create().range(0, 150).value(30);
 		final CheckBox news = CheckBox.create(tr("showcase.dialogs.news"));
-		final Sizer content = Sizer.vertical(field(tr("showcase.dialogs.name"), name),
+		final Column content = Column.of(field(tr("showcase.dialogs.name"), name),
 				field(tr("showcase.dialogs.age"), age), news).gap(8).padding(12);
 		content.expand(true, false).fill(true, false).gravity(Gravity.TOP_LEFT);
 		final Dialog dialog = dialog(tr("showcase.dialogs.form.title"), content, 50, 40);
@@ -71,8 +71,8 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 
 	/** A number with a range: a value out of it is corrected by Enter, the dialog waits for the next Enter. */
 	private static void openNumber() {
-		final NumberInput quantity = NumberInput.create().range(1, 10).value(5);
-		final Sizer content = Sizer.vertical(new Label(tr("showcase.dialogs.number.text")),
+		final NumberField quantity = NumberField.create().range(1, 10).value(5);
+		final Column content = Column.of(new Label(tr("showcase.dialogs.number.text")),
 				field(tr("showcase.dialogs.quantity"), quantity)).gap(8).padding(12);
 		content.expand(true, false).fill(true, false).gravity(Gravity.TOP_LEFT);
 		final Dialog dialog = dialog(tr("showcase.dialogs.number.title"), content, 50, 34);
@@ -83,7 +83,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 		}, ButtonVariant.PRIMARY);
 		dialog.footer(cancel).footer(ok).defaultButton(ok);
 		windows().popUpWidgetPush(dialog);
-		// keepFocus() on a NumberInput does not reach its entry: the traversal from the dialog does.
+		// keepFocus() on a NumberField does not reach its entry: the traversal from the dialog does.
 		Ewol.getContext().getWidgetManager().focusNext();
 	}
 
@@ -104,7 +104,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 	private static void confirm(final String title, final String text, final String yesText,
 			final ButtonVariant variant, final Runnable action) {
 		final Label label = new Label(text);
-		final Sizer content = Sizer.vertical(label).padding(12);
+		final Column content = Column.of(label).padding(12);
 		content.expand(true, false).fill(true, false);
 		final Dialog dialog = dialog(title, content, 40, 30);
 		final Button no = footerButton(tr("showcase.common.cancel"), dialog::cancel, ButtonVariant.SECONDARY);

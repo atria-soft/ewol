@@ -28,7 +28,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
-import org.atriasoft.ewol.widget.WidgetScrolled;
+import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
 import org.atriasoft.gale.key.KeySpecial;
@@ -55,7 +55,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code icon-text}, {@code icon-code}, {@code icon-document}, {@code icon-archive},
  * {@code icon-audio}, {@code icon-video}.</p>
  */
-public class FileList extends WidgetScrolled {
+public class FileList extends ScrollableWidget {
 	/** The icons the list draws (one atlas). */
 	public static final List<String> ICONS = List.of("folder", "file", "file-image", "file-text", "file-code",
 			"file-document", "file-archive", "file-audio", "file-video", "arrow-drop-up", "arrow-drop-down");
@@ -164,7 +164,7 @@ public class FileList extends WidgetScrolled {
 		this.hoverRow = -1;
 		this.typeAhead.reset();
 		stopSettle();
-		this.originScrooled = Vector2f.ZERO;
+		this.scrollOrigin = Vector2f.ZERO;
 		changed();
 	}
 
@@ -408,8 +408,8 @@ public class FileList extends WidgetScrolled {
 
 	private void clampScroll() {
 		final float max = Math.max(0.0f, contentHeight() - this.size.y());
-		final float value = Math.max(0.0f, Math.min(this.originScrooled.y(), max));
-		this.originScrooled = new Vector2f(0.0f, value);
+		final float value = Math.max(0.0f, Math.min(this.scrollOrigin.y(), max));
+		this.scrollOrigin = new Vector2f(0.0f, value);
 	}
 
 	/**
@@ -423,13 +423,13 @@ public class FileList extends WidgetScrolled {
 		final float top = index * this.rowHeight;
 		final float bottom = top + this.rowHeight;
 		final float view = Math.max(this.rowHeight, viewTop());
-		float scroll = this.originScrooled.y();
+		float scroll = this.scrollOrigin.y();
 		if (top < scroll) {
 			scroll = top;
 		} else if (bottom > scroll + view) {
 			scroll = bottom - view + ROW_INSET;
 		}
-		this.originScrooled = new Vector2f(0.0f, scroll);
+		this.scrollOrigin = new Vector2f(0.0f, scroll);
 		clampScroll();
 	}
 
@@ -438,7 +438,7 @@ public class FileList extends WidgetScrolled {
 	 * @return the row there, -1 for none
 	 */
 	private int rowAt(final float yyy) {
-		final float fromTop = viewTop() - yyy + this.originScrooled.y();
+		final float fromTop = viewTop() - yyy + this.scrollOrigin.y();
 		if (yyy >= viewTop() || fromTop < 0) {
 			return -1;
 		}
@@ -693,7 +693,7 @@ public class FileList extends WidgetScrolled {
 		}
 		final Style style = getStyle();
 		final int state = getStyleState();
-		if (!this.fullRedraw && this.drawnScroll == this.originScrooled.y()) {
+		if (!this.fullRedraw && this.drawnScroll == this.scrollOrigin.y()) {
 			// the mouse moved to another row: the hover layer alone
 			this.hoverLayer.clear();
 			drawHover(style, state);
@@ -741,15 +741,15 @@ public class FileList extends WidgetScrolled {
 		this.head.flush();
 		this.headIcons.flush();
 		this.headText.flush();
-		this.drawnScroll = this.originScrooled.y();
+		this.drawnScroll = this.scrollOrigin.y();
 	}
 
 	private float rowBottom(final int index) {
-		return Math.round(viewTop() + this.originScrooled.y() - (index + 1) * this.rowHeight);
+		return Math.round(viewTop() + this.scrollOrigin.y() - (index + 1) * this.rowHeight);
 	}
 
 	private void drawRows(final Style style, final int state) {
-		final float scroll = this.originScrooled.y();
+		final float scroll = this.scrollOrigin.y();
 		final int first = Math.max(0, (int) Math.floor(scroll / this.rowHeight));
 		final int last = Math.min(this.model.size() - 1, (int) Math.floor((scroll + viewTop()) / this.rowHeight));
 		final Color selected = color(style, state, "selected", Color.BLUE);

@@ -15,26 +15,26 @@ import java.util.function.Consumer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
-import org.atriasoft.ewol.widget.FieldSet;
 import org.atriasoft.ewol.widget.Icon;
-import org.atriasoft.ewol.widget.ImageDisplay;
+import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LabelOnSVG;
-import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
-import org.atriasoft.ewol.widget.RadioIndicator;
+import org.atriasoft.ewol.widget.RadioMark;
+import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.SplitPane;
-import org.atriasoft.ewol.widget.Tick;
+import org.atriasoft.ewol.widget.SvgLabel;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.meta.ColorPickerPopup;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -94,36 +94,36 @@ class FluentListenerTest {
 		probe("CheckBox.onValueChange", CheckBox.create("c"), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(true));
 		probe("CheckBox.onClick", CheckBox.create("c"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
 		probe("Slider.onValueChange", Slider.create(), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(1.0f));
-		probe("Entry.onModify", Entry.create(), (w, hit) -> w.onModify(v -> hit.run()), w -> w.signalModify.emit("x"));
-		probe("Entry.onEnter", Entry.create(), (w, hit) -> w.onEnter(v -> hit.run()), w -> w.signalEnter.emit("x"));
+		probe("TextField.onModify", TextField.create(), (w, hit) -> w.onModify(v -> hit.run()), w -> w.signalModify.emit("x"));
+		probe("TextField.onEnter", TextField.create(), (w, hit) -> w.onEnter(v -> hit.run()), w -> w.signalEnter.emit("x"));
 		probe("Label.onPressed", Label.create("l"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
 		probe("RadioGroup.onSelectionChanged", RadioGroup.vertical(), (w, hit) -> w.onSelectionChanged(v -> hit.run()),
 				w -> w.signalSelectionChanged.emit(0));
 		probe("RadioButton.onValueChange", RadioButton.create("r"), (w, hit) -> w.onValueChange(v -> hit.run()),
 				w -> w.signalValue.emit(true));
 		probe("RadioButton.onClick", RadioButton.create("r"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("NumberInput.onValueChange", NumberInput.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
+		probe("NumberField.onValueChange", NumberField.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
 				w -> w.signalValue.emit(1L));
-		probe("NumberInput.onDoubleValueChange", NumberInput.create(), (w, hit) -> w.onDoubleValueChange(v -> hit.run()),
+		probe("NumberField.onDoubleValueChange", NumberField.create(), (w, hit) -> w.onDoubleValueChange(v -> hit.run()),
 				w -> w.signalValueDouble.emit(1.0));
 		probe("ColorPicker.onColorChanged", ColorPicker.create(), (w, hit) -> w.onColorChanged(v -> hit.run()),
 				w -> w.signalColorChanged.emit(Color.RED));
-		probe("ColorPickerPopup.onColorChanged", ColorPickerPopup.create(), (w, hit) -> w.onColorChanged(v -> hit.run()),
+		probe("ColorPickerDialog.onColorChanged", ColorPickerDialog.create(), (w, hit) -> w.onColorChanged(v -> hit.run()),
 				w -> w.signalColorChanged.emit(Color.RED));
-		probe("ColorPickerPopup.onValidate", ColorPickerPopup.create(), (w, hit) -> w.onValidate(v -> hit.run()),
+		probe("ColorPickerDialog.onValidate", ColorPickerDialog.create(), (w, hit) -> w.onValidate(v -> hit.run()),
 				w -> w.signalValidate.emit(Color.RED));
-		probe("ColorPickerPopup.onCancel", ColorPickerPopup.create(), (w, hit) -> w.onCancel(hit), w -> w.signalCancel.emit());
-		probe("FieldSet.onActivate", FieldSet.create("f"), (w, hit) -> w.onActivate(hit), w -> w.signalActivate.emit());
-		probe("FieldSet.onDeactivate", FieldSet.create("f"), (w, hit) -> w.onDeactivate(hit), w -> w.signalDeactivate.emit());
+		probe("ColorPickerDialog.onCancel", ColorPickerDialog.create(), (w, hit) -> w.onCancel(hit), w -> w.signalCancel.emit());
+		probe("Section.onActivate", Section.create("f"), (w, hit) -> w.onActivate(hit), w -> w.signalActivate.emit());
+		probe("Section.onDeactivate", Section.create("f"), (w, hit) -> w.onDeactivate(hit), w -> w.signalDeactivate.emit());
 		probe("SplitPane.onSplitChange", SplitPane.create(), (w, hit) -> w.onSplitChange(v -> hit.run()),
 				w -> w.signalSplitChanged.emit(0.5f));
-		probe("ImageDisplay.onPressed", ImageDisplay.create(), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("LabelOnSVG.onPressed", LabelOnSVG.create("l"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("Tick.onValueChange", Tick.create(), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(true));
-		probe("Tick.onClick", Tick.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("RadioIndicator.onValueChange", RadioIndicator.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
+		probe("Image.onPressed", Image.create(), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
+		probe("SvgLabel.onPressed", SvgLabel.create("l"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
+		probe("CheckMark.onValueChange", CheckMark.create(), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(true));
+		probe("CheckMark.onClick", CheckMark.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
+		probe("RadioMark.onValueChange", RadioMark.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
 				w -> w.signalValue.emit(true));
-		probe("RadioIndicator.onClick", RadioIndicator.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
+		probe("RadioMark.onClick", RadioMark.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
 		// the widgets that kept their connections each in a list of their own
 		probe("Button.onClick", Button.create("b"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
 		probe("Button.onDown", Button.create("b"), (w, hit) -> w.onDown(hit), w -> w.signalDown.emit());

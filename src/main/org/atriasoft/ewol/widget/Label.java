@@ -193,7 +193,7 @@ public class Label extends Widget {
 		if (this.propertyFill.y()) {
 			tmpSizeShaper = tmpSizeShaper.withY(this.size.y());
 			delta = delta.withY(0.0f);
-			//tmpTextOrigin = tmpTextOrigin.withY(this.size.y() - 2 * paddingSize - curentTextSize.y());
+			//tmpTextOrigin = tmpTextOrigin.withY(this.size.y() - 2 * paddingSize - currentTextSize.y());
 		}
 		final Vector2f tmpOriginShaper = delta;
 		final Vector2f tmpSizeText = tmpSizeShaper.less(padding.x(), padding.y());

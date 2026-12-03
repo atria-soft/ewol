@@ -191,7 +191,7 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * calculate the minimum and maximum size (need to estimate expend properties of the widget)
+	 * calculate the minimum and maximum size (need to estimate expand properties of the widget)
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	public void calculateMinMaxSize() {
@@ -208,8 +208,8 @@ public class Widget extends EwolObject {
 	public void calculateSize() {}
 
 	/**
-	 * get the expend capabilities (xy)
-	 * @return 2D boolean represents the capacity to expend
+	 * get the expand capabilities (xy)
+	 * @return 2D boolean represents the capacity to expand
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	public Vector2b canExpand() {
@@ -220,8 +220,8 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the expend if free capabilities (xy)
-	 * @return 2D boolean represents the capacity to expend (if some free space is available)
+	 * get the expand if free capabilities (xy)
+	 * @return 2D boolean represents the capacity to expand (if some free space is available)
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	public Vector2b canExpandIfFree() {
@@ -481,9 +481,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Get the current Windows.
+	 * Get the current Window.
 	 */
-	public Windows getWindows() {
+	public Window getWindows() {
 		return EwolObject.getContext().getWindows();
 	}
 
@@ -741,7 +741,7 @@ public class Widget extends EwolObject {
 
 	/**
 	 * The widgets directly in this one, in the order of the tree (the order of the layout): the keyboard traversal
-	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link Container}, {@link ContainerN} and the
+	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link SingleContainer}, {@link MultiContainer} and the
 	 * other widgets that hold widgets give theirs, and a widget of an application that holds some must too, or Tab
 	 * never reaches them.
 	 * @return the children, never null
@@ -988,7 +988,7 @@ public class Widget extends EwolObject {
 	 * @return the tooltip manager of the current window, null when there is none
 	 */
 	private TooltipManager getTooltipManager() {
-		final Windows windows = getWindows();
+		final Window windows = getWindows();
 		return windows == null ? null : windows.getTooltipManager();
 	}
 
@@ -1191,7 +1191,7 @@ public class Widget extends EwolObject {
 	 * that shows the key. Only the presses of keys held with Control, Alt or Meta, and of F1 to F12, come here (the
 	 * others belong to the widgets; a modifier pressed alone never comes), never repeated, never while a pop-up is
 	 * open; the context takes the repeats and the release of a key used here. Return true for a key used: the walk
-	 * stops. INTERNAL EWOL SYSTEM: {@link Windows} offers it to its widgets shown and enabled, a widget before what it
+	 * stops. INTERNAL EWOL SYSTEM: {@link Window} offers it to its widgets shown and enabled, a widget before what it
 	 * holds.
 	 * @param special The modifiers held.
 	 * @param unicodeValue The character typed (0 or null for a key that types none).
@@ -1778,7 +1778,7 @@ public class Widget extends EwolObject {
 	}
 	
 	/**
-	 * Fluent method to set expand-if-free property. In a {@link Sizer}, along its axis, the widget takes the free
+	 * Fluent method to set expand-if-free property. In a {@link LinearLayout}, along its axis, the widget takes the free
 	 * space when no other child expands along that axis (the children that expand if free share it), and keeps its
 	 * size when one does; across the axis it fills the sizer, as {@code expand} does.
 	 * @param x expand horizontally if free space

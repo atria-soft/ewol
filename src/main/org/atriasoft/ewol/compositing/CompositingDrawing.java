@@ -127,16 +127,16 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (thicknessStop > radius) {
 			thicknessStop = radius;
 		}
-		int nbOcurence = (int) (radius * 2);
-		if (nbOcurence < 20) {
-			nbOcurence = 20;
+		int nbOccurrence = (int) (radius * 2);
+		if (nbOccurrence < 20) {
+			nbOccurrence = 20;
 		}
 		final Color fringeColor = withZeroAlpha(opaqueColor);
-		for (int iii = 0; iii < nbOcurence; iii++) {
-			final float ratio = (float) iii / (float) nbOcurence;
+		for (int iii = 0; iii < nbOccurrence; iii++) {
+			final float ratio = (float) iii / (float) nbOccurrence;
 			final float thickness = thicknessStart + ((thicknessStop - thicknessStart) * ratio);
 			final float angleOne = angleStart + (angleStop * ratio);
-			final float angleTwo = angleStart + (angleStop * (iii + 1) / nbOcurence);
+			final float angleTwo = angleStart + (angleStop * (iii + 1) / nbOccurrence);
 
 			final float cosOne = FMath.cos(angleOne);
 			final float sinOne = FMath.sin(angleOne);
@@ -231,17 +231,17 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		}
 		final Color opaqueColor = this.tricolor[0];
 		resetCount();
-		int nbOcurence = (int) (FMath.max(radiusStart, radiusStop) * 2);
-		if (nbOcurence < 20) {
-			nbOcurence = 20;
+		int nbOccurrence = (int) (FMath.max(radiusStart, radiusStop) * 2);
+		if (nbOccurrence < 20) {
+			nbOccurrence = 20;
 		}
 		final Color fringeColor = antiAlias ? withZeroAlpha(opaqueColor) : null;
-		final float invertOccurence = 1.0f / nbOcurence;
-		for (int iii = 0; iii < nbOcurence; iii++) {
-			final float ratio = (float) iii * invertOccurence;
-			final float radius = radiusStart + ((radiusStart - radiusStop) * iii * invertOccurence);
-			final float angleOne = angleStart + (angleStop * iii * invertOccurence);
-			final float angleTwo = angleStart + (angleStop * (iii + 1) * invertOccurence);
+		final float invertOccurrence = 1.0f / nbOccurrence;
+		for (int iii = 0; iii < nbOccurrence; iii++) {
+			final float ratio = (float) iii * invertOccurrence;
+			final float radius = radiusStart + ((radiusStart - radiusStop) * iii * invertOccurrence);
+			final float angleOne = angleStart + (angleStop * iii * invertOccurrence);
+			final float angleTwo = angleStart + (angleStop * (iii + 1) * invertOccurrence);
 
 			final float cosOne = FMath.cos(angleOne);
 			final float sinOne = FMath.sin(angleOne);
@@ -478,21 +478,21 @@ public abstract class CompositingDrawing extends CompositingDraw {
 			// LOGGER.warn("Try to draw a line width 0");
 			return;
 		}
-		// teta = tan-1(oposer/adjacent)
-		float teta = 0;
+		// theta = tan-1(oposer/adjacent)
+		float theta = 0;
 		if (this.position.x() <= dest.x()) {
-			teta = FMath.atan((dest.y() - this.position.y()) / (dest.x() - this.position.x()));
+			theta = FMath.atan((dest.y() - this.position.y()) / (dest.x() - this.position.x()));
 		} else {
-			teta = FMath.PI + FMath.atan((dest.y() - this.position.y())) / (dest.x() - this.position.x());
+			theta = FMath.PI + FMath.atan((dest.y() - this.position.y())) / (dest.x() - this.position.x());
 		}
-		if (teta < 0) {
-			teta += 2 * FMath.PI;
-		} else if (teta > 2 * FMath.PI) {
-			teta -= 2 * FMath.PI;
+		if (theta < 0) {
+			theta += 2 * FMath.PI;
+		} else if (theta > 2 * FMath.PI) {
+			theta -= 2 * FMath.PI;
 		}
-		// LOGGER.debug("teta = " + (teta*180/(FMath.PI)) + " deg." );
-		final float offsety = FMath.sin(teta - FMath.PI / 2) * (this.thickness / 2);
-		final float offsetx = FMath.cos(teta - FMath.PI / 2) * (this.thickness / 2);
+		// LOGGER.debug("theta = " + (theta*180/(FMath.PI)) + " deg." );
+		final float offsety = FMath.sin(theta - FMath.PI / 2) * (this.thickness / 2);
+		final float offsetx = FMath.cos(theta - FMath.PI / 2) * (this.thickness / 2);
 		setPoint(new Vector3f(this.position.x() - offsetx, this.position.y() - offsety, this.position.z()));
 		setPoint(new Vector3f(this.position.x() + offsetx, this.position.y() + offsety, this.position.z()));
 		setPoint(new Vector3f(dest.x() + offsetx, dest.y() + offsety, this.position.z()));
@@ -762,7 +762,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	public void rectangleBorder(final Vector3f dest, final float borderWidth) {
 		/*
 		 * Bitmap position xA             xB
-		 *              yC *--------------* buttom
+		 *              yC *--------------* bottom
 		 *                 |              |
 		 *                 |   xpA    xpB |
 		 *             ypC |   *------*   |
@@ -830,7 +830,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (dyC >= dyD || dxA >= dxB) {
 			return;
 		}
-		// Buttom border:
+		// Bottom border:
 		setPoint(new Vector3f(dxA, dyC, 0));
 		setPoint(new Vector3f(dxB, dyC, 0));
 		setPoint(new Vector3f(dxpA, dypC, 0));
@@ -928,7 +928,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (showConstruct) {
 			internalSetColor(Color.DARK_KHAKI);
 		}
-		// buttom-left
+		// bottom-left
 		final Vector3f centerBottomLeft = this.position.add(radius.bottomLeft(), radius.bottomLeft(), 0);
 		circleRaw(centerBottomLeft, radius.bottomLeft(), radius.bottomLeft(), FMath.PI, FMath.PI * 0.5f, antiAlias);
 		if (showConstruct) {
@@ -958,7 +958,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		}
 		drawQuad(centerBottomLeft, centerTopLeft, centerTopRight, centerBottomRight);
 		
-		// buttom area:
+		// bottom area:
 		if (showConstruct) {
 			internalSetColor(Color.DARK_BLUE);
 		}
@@ -1003,7 +1003,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (showConstruct) {
 			internalSetColor(Color.KHAKI);
 		}
-		// buttom-left
+		// bottom-left
 		final Vector3f centerBottomLeft = this.position.add(radius.bottomLeft(), radius.bottomLeft(), 0);
 		circleBorderRaw(centerBottomLeft, radius.bottomLeft(), thickness.left(), thickness.bottom(), FMath.PI,
 				FMath.PI * 0.5f);
@@ -1031,7 +1031,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		circleBorderRaw(centerTopLeft, radius.topLeft(), thickness.top(), thickness.left(), FMath.PI * 0.5f,
 				FMath.PI * 0.5f);
 		
-		// buttom area:
+		// bottom area:
 		if (showConstruct) {
 			internalSetColor(Color.BLUE);
 		}

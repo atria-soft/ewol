@@ -29,10 +29,10 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Generic tree view widget with configurable columns.
- * Extends WidgetScrolled for scroll management.
+ * Extends ScrollableWidget for scroll management.
  * Draws everything via CompositingGC + CompositingText (no child widgets per row).
  */
-public class TreeView extends WidgetScrolled {
+public class TreeView extends ScrollableWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TreeView.class);
 
 	// ========================
@@ -481,7 +481,7 @@ public class TreeView extends WidgetScrolled {
 		this.compositingDrawing.setPos(new Vector2f(0, headerY));
 		this.compositingDrawing.rectangleWidth(new Vector2f(this.size.x(), 1.0f));
 		this.compositingText.setColor(headerTextColor);
-		float xOffset = -this.originScrooled.x();
+		float xOffset = -this.scrollOrigin.x();
 		for (final TreeColumn col : this.columns) {
 			if (xOffset + col.getWidth() > 0 && xOffset < this.size.x()) {
 				this.compositingText.setClippingWidth(
@@ -522,7 +522,7 @@ public class TreeView extends WidgetScrolled {
 			// Calculate Y position (top-down, OpenGL Y=0 at bottom)
 			// Row 0 starts just below the header
 			final float cumulativeY = rowIndex * this.rowHeight;
-			final float startY = viewportTop + this.originScrooled.y()
+			final float startY = viewportTop + this.scrollOrigin.y()
 					- cumulativeY - this.rowHeight;
 
 			// Viewport clipping — skip rows below visible area
@@ -548,7 +548,7 @@ public class TreeView extends WidgetScrolled {
 			this.compositingText.setColor(textColor);
 
 			// Draw columns
-			float xOffset = -this.originScrooled.x();
+			float xOffset = -this.scrollOrigin.x();
 			for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
 				final TreeColumn col = this.columns.get(colIndex);
 				final float cellX = xOffset;
@@ -694,7 +694,7 @@ public class TreeView extends WidgetScrolled {
 			}
 			// X position: center of the indent zone at depth d
 			final float guideX = (d + 0.5f) * INDENT_WIDTH
-					- this.originScrooled.x();
+					- this.scrollOrigin.x();
 			if (guideX < -INDENT_GUIDE_WIDTH || guideX > this.size.x()) {
 				continue;
 			}
@@ -762,7 +762,7 @@ public class TreeView extends WidgetScrolled {
 			if (relativePos.y() >= viewportTop) {
 				// Click is in header area — check for resize zone
 				final int resizeCol = hitTestColumnBorder(
-						relativePos.x() + this.originScrooled.x());
+						relativePos.x() + this.scrollOrigin.x());
 				if (resizeCol >= 0) {
 					this.resizingColumnIndex = resizeCol;
 					this.resizeDragStartX = relativePos.x();
@@ -781,9 +781,9 @@ public class TreeView extends WidgetScrolled {
 		// Convert to content coordinates (Y inverted, scroll-adjusted)
 		final float viewportTop = this.size.y() - this.headerHeight;
 		final float contentY = viewportTop - relativePos.y()
-				+ this.originScrooled.y();
+				+ this.scrollOrigin.y();
 		final Vector2f contentPos = new Vector2f(
-				relativePos.x() + this.originScrooled.x(),
+				relativePos.x() + this.scrollOrigin.x(),
 				contentY);
 
 		// Clear hover on leave event
@@ -1104,14 +1104,14 @@ public class TreeView extends WidgetScrolled {
 		final float view = Math.max(rowHeight, this.size.y() - header);
 		final float top = row * rowHeight;
 		final float bottom = top + rowHeight;
-		float scroll = this.originScrooled.y();
+		float scroll = this.scrollOrigin.y();
 		if (top < scroll) {
 			scroll = top;
 		} else if (bottom > scroll + view) {
 			scroll = bottom - view;
 		}
 		final float max = Math.max(0.0f, this.visibleRows.size() * rowHeight - view);
-		this.originScrooled = this.originScrooled.withY(Math.max(0.0f, Math.min(scroll, max)));
+		this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, Math.min(scroll, max)));
 	}
 
 	/**
@@ -1220,8 +1220,8 @@ public class TreeView extends WidgetScrolled {
 						+ siblingRowIndex * this.rowHeight + this.rowHeight;
 				final float clampedScrollY = FMath.avg(0.0f,
 						newScrollY, this.maxSize.y());
-				this.originScrooled = new Vector2f(
-						this.originScrooled.x(), clampedScrollY);
+				this.scrollOrigin = new Vector2f(
+						this.scrollOrigin.x(), clampedScrollY);
 				markToRedraw();
 				return true;
 			}

@@ -20,8 +20,11 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Spacer;
 
 /**
@@ -69,13 +72,13 @@ public class FilePreview extends Box {
 	private final ThumbnailView picture;
 	private final Label name;
 	private final Label kind;
-	private final Sizer sizeRow;
+	private final LinearLayout sizeRow;
 	private final Label sizeValue;
-	private final Sizer dimensionsRow;
+	private final LinearLayout dimensionsRow;
 	private final Label dimensionsValue;
-	private final Sizer modifiedRow;
+	private final LinearLayout modifiedRow;
 	private final Label modifiedValue;
-	private final Sizer containsRow;
+	private final LinearLayout containsRow;
 	private final Label containsValue;
 	private FileEntry shown = null;
 	private int shownItems = -1;
@@ -113,10 +116,10 @@ public class FilePreview extends Box {
 		this.modifiedRow = row(ETranslate.tr("ewol.filechooser.preview.modified"), this.modifiedValue);
 		this.containsValue = new Label("");
 		this.containsRow = row(ETranslate.tr("ewol.filechooser.preview.contains"), this.containsValue);
-		final Sizer details = Sizer.vertical(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
+		final Column details = Column.of(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
 		details.setPropertyExpand(Vector2b.TRUE_FALSE);
 		details.setPropertyFill(Vector2b.TRUE_FALSE);
-		final Sizer column = Sizer.vertical(frame, this.name, this.kind, Spacer.create().minSizePixelY(6), details,
+		final Column column = Column.of(frame, this.name, this.kind, Spacer.create().minSizePixelY(6), details,
 				Spacer.flex()).gap(4);
 		column.setPropertyExpand(Vector2b.TRUE);
 		column.setPropertyFill(Vector2b.TRUE);
@@ -127,16 +130,16 @@ public class FilePreview extends Box {
 		setPropertyMaxSize(new Dimension2f(new Vector2f(240, 100000), Distance.PIXEL));
 	}
 
-	private static Sizer row(final String label, final Label value) {
+	private static LinearLayout row(final String label, final Label value) {
 		value.setPropertyGravity(Gravity.RIGHT);
-		final Sizer out = Sizer.horizontal(Label.muted(label), Spacer.flex(), value).gap(8);
+		final Row out = Row.of(Label.muted(label), Spacer.flex(), value).gap(8);
 		out.setPropertyExpand(Vector2b.TRUE_FALSE);
 		out.setPropertyFill(Vector2b.TRUE_FALSE);
 		out.setPropertyHide(true);
 		return out;
 	}
 
-	private static void setRow(final Sizer row, final Label value, final String text) {
+	private static void setRow(final LinearLayout row, final Label value, final String text) {
 		if (text == null) {
 			row.setPropertyHide(true);
 			return;

@@ -1,13 +1,14 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.gale.key.KeyStatus;
@@ -25,7 +26,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final Sizer mainSizer = new Sizer(DisplayMode.VERTICAL);
+		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 
@@ -42,14 +43,14 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		contextLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(contextLabel);
 
-		final Sizer row1 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row1.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
 
 		row1.subWidgetAdd(Button.create("Show Context Menu").onClick(() -> {
 			LOGGER.info(">>> Context Menu button clicked");
-			final org.atriasoft.ewol.widget.Windows windows = Ewol.getContext().getWindows();
+			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 			if (windows != null) {
 				MenuPopup.create()
 						.item("Cut", null, "ctrl+x", () -> LOGGER.info(">>> Context > Cut"))
@@ -76,7 +77,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 				// Right-click = inputId 3 on ewol
 				if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
 					LOGGER.info(">>> Right-click detected at {}", event.pos());
-					final org.atriasoft.ewol.widget.Windows windows = Ewol.getContext().getWindows();
+					final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 					if (windows != null) {
 						MenuPopup.create()
 								.item("Inspect Element", "search", null, () -> LOGGER.info(">>> Inspect"))
@@ -107,13 +108,13 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		disabledLabel.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(disabledLabel);
 
-		final Sizer row2 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row2.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
 
 		row2.subWidgetAdd(Button.create("Mixed Enabled/Disabled").onClick(() -> {
-			final org.atriasoft.ewol.widget.Windows windows = Ewol.getContext().getWindows();
+			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 			if (windows != null) {
 				MenuPopup.create()
 						.item("Enabled Item 1", "edit", () -> LOGGER.info(">>> Item 1"))

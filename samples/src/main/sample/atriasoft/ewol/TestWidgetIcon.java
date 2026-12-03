@@ -1,13 +1,14 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Icon;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 
 /**
@@ -18,12 +19,12 @@ public class TestWidgetIcon implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		// Main vertical sizer
-		final var mainSizer = new Sizer(DisplayMode.VERTICAL);
+		final var mainSizer = new LinearLayout(DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 
 		// Row 1: Basic icons with different colors
-		final var row1 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row1.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
@@ -53,7 +54,7 @@ public class TestWidgetIcon implements TestWidgetInterface {
 				Icon.create("menu").fill(Color.YELLOW).size(new Dimension2f(new Vector2f(48, 48), Distance.PIXEL)));
 
 		// Row 2: Different sizes
-		final var row2 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row2 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row2.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
@@ -83,7 +84,7 @@ public class TestWidgetIcon implements TestWidgetInterface {
 				.size(new Dimension2f(new Vector2f(256, 256), Distance.PIXEL)));
 
 		// Row 3: Navigation arrows
-		final var row3 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row3 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row3.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row3.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
@@ -101,7 +102,7 @@ public class TestWidgetIcon implements TestWidgetInterface {
 				.background(new Color(0.3f, 0.3f, 0.8f)).size(new Dimension2f(new Vector2f(48, 48), Distance.PIXEL)));
 
 		// Row 4: Action icons
-		final var row4 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row4 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row4.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row4.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
@@ -119,7 +120,7 @@ public class TestWidgetIcon implements TestWidgetInterface {
 				.size(new Dimension2f(new Vector2f(48, 48), Distance.PIXEL)));
 
 		// Row 5: File icons
-		final var row5 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row5 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row5.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row5.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row5);

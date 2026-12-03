@@ -14,9 +14,11 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Box;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -58,7 +60,7 @@ public class MenuPopup extends Widget {
 
 	// Internal UI
 	private final Box popupBox;
-	private final Sizer itemsContainer;
+	private final LinearLayout itemsContainer;
 
 	// Items (kept for event routing)
 	private final List<Widget> menuWidgets = new ArrayList<>();
@@ -90,7 +92,7 @@ public class MenuPopup extends Widget {
 		// frame look: the theme's "MenuPopup.frame" style
 		this.popupBox.setPropertyStyle("MenuPopup.frame");
 
-		this.itemsContainer = Sizer.vertical();
+		this.itemsContainer = Column.create();
 		this.itemsContainer.setPropertyExpand(Vector2b.TRUE);
 		this.itemsContainer.setPropertyFill(Vector2b.TRUE);
 
@@ -244,7 +246,7 @@ public class MenuPopup extends Widget {
 	 * Show the menu popup by pushing it onto the window's popup stack.
 	 * @param windows the windows to push onto
 	 */
-	public void show(final Windows windows) {
+	public void show(final Window windows) {
 		if (windows == null) {
 			LOGGER.error("Cannot show MenuPopup: windows is null");
 			return;

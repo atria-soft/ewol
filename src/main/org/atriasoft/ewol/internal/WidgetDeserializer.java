@@ -32,22 +32,28 @@ public class WidgetDeserializer extends StdDeserializer<Widget> {
 		TYPE_MAP.put("Box", Box.class);
 		TYPE_MAP.put("Label", Label.class);
 		TYPE_MAP.put("Button", Button.class);
-		TYPE_MAP.put("Sizer", Sizer.class);
-		TYPE_MAP.put("Entry", Entry.class);
+		TYPE_MAP.put("Sizer", LinearLayout.class);
+		TYPE_MAP.put("Entry", TextField.class);
 		TYPE_MAP.put("Icon", Icon.class);
 		TYPE_MAP.put("Spacer", Spacer.class);
 		TYPE_MAP.put("CheckBox", CheckBox.class);
-		TYPE_MAP.put("Tick", Tick.class);
-		TYPE_MAP.put("PopUp", PopUp.class);
-		TYPE_MAP.put("Image", ImageDisplay.class);
+		TYPE_MAP.put("Tick", CheckMark.class);
+		TYPE_MAP.put("PopUp", Popup.class);
+		TYPE_MAP.put("Image", Image.class);
 		TYPE_MAP.put("SplitPane", SplitPane.class);
 		TYPE_MAP.put("ScrollView", ScrollView.class);
 		TYPE_MAP.put("Select", Select.class);
 		TYPE_MAP.put("Slider", Slider.class);
-		TYPE_MAP.put("Spin", NumberInput.class);
-		TYPE_MAP.put("NumberInput", NumberInput.class);
+		TYPE_MAP.put("Spin", NumberField.class);
+		TYPE_MAP.put("NumberInput", NumberField.class);
 		TYPE_MAP.put("ColorPicker", ColorPicker.class);
 		TYPE_MAP.put("Composer", Composer.class);
+		// The new names of the classes are accepted too; the old tags keep working until the XML goes (lot 7)
+		TYPE_MAP.put("LinearLayout", LinearLayout.class);
+		TYPE_MAP.put("TextField", TextField.class);
+		TYPE_MAP.put("CheckMark", CheckMark.class);
+		TYPE_MAP.put("Popup", Popup.class);
+		TYPE_MAP.put("NumberField", NumberField.class);
 		TYPE_MAP.put("PopoverTrigger", org.atriasoft.ewol.widget.meta.PopoverTrigger.class);
 	}
 

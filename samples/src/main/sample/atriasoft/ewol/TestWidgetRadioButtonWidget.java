@@ -7,7 +7,7 @@ import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
@@ -24,7 +24,7 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 		group.addRadio(new RadioButton(coloredLabel));
 
 		// Option 2: Horizontal sizer with icon + label
-		final Sizer iconRow = Sizer.horizontal();
+		final Row iconRow = Row.create();
 		final Icon icon = Icon.create("home");
 		icon.setPropertyExpand(Vector2b.FALSE);
 		icon.setPropertyFill(Vector2b.FALSE);

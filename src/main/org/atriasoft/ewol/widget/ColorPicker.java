@@ -14,7 +14,7 @@ import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.widget.meta.ColorPickerPopup;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * ColorPicker widget that displays a color preview and opens a popup for color selection.
  *
  * This is a simple widget that shows the current color as a colored rectangle (over a checkerboard, so that
- * a transparent color shows). When clicked, it opens a ColorPickerPopup for detailed color selection.
+ * a transparent color shows). When clicked, it opens a ColorPickerDialog for detailed color selection.
  *
  * Signals emitted:
  * - signalColorChanged: when the color is changed, while the popup is open as well (a live preview); if the
@@ -122,7 +122,7 @@ public class ColorPicker extends Box {
 	 * Opens the color picker popup.
 	 */
 	protected void openColorPickerPopup() {
-		final Windows windows = getWindows();
+		final Window windows = getWindows();
 		if (windows == null) {
 			LOGGER.error("Cannot open popup: no windows found");
 			return;
@@ -136,10 +136,10 @@ public class ColorPicker extends Box {
 	 * set the value (and emit {@link #signalColorChanged}), a cancel gives back the color it has now.
 	 * @return a new popup, not shown yet
 	 */
-	protected ColorPickerPopup createPopup() {
+	protected ColorPickerDialog createPopup() {
 		this.valueBeforePopup = this.propertyValue;
 		this.lastEmitted = this.propertyValue;
-		final ColorPickerPopup popup = ColorPickerPopup.create(this.propertyValue);
+		final ColorPickerDialog popup = ColorPickerDialog.create(this.propertyValue);
 		popup.signalColorChanged.connectAuto(this, ColorPicker::onCallbackColorChanged);
 		popup.signalValidate.connectAuto(this, ColorPicker::onCallbackColorValidate);
 		popup.signalCancel.connectAuto(this, ColorPicker::onCallbackCancel);

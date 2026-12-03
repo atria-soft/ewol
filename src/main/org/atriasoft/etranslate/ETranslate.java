@@ -57,7 +57,7 @@ public class ETranslate {
 	private static final Map<String, Uri> globalListPath = new LinkedHashMap<>();
 	private static String globalMajor = "etranslate";
 	private static final Map<String, String> globalTranslate = new HashMap<>();
-	private static boolean globalTranslateLoadad = false;
+	private static boolean globalTranslateLoaded = false;
 	/** The language the loaded texts are in: the language asked for, or the default one when no file has it. */
 	private static String globalLanguageLoaded = "EN";
 	private static int globalRevision = 0;
@@ -90,7 +90,7 @@ public class ETranslate {
 			ETranslate.globalMajor = lib;
 			LOGGER.info("Change major translation : '{}'", ETranslate.globalMajor);
 		}
-		ETranslate.globalTranslateLoadad = false;
+		ETranslate.globalTranslateLoaded = false;
 		ETranslate.globalTranslate.clear();
 	}
 
@@ -100,7 +100,7 @@ public class ETranslate {
 	 */
 	public static synchronized void removePath(final String lib) {
 		if (ETranslate.globalListPath.remove(lib) != null) {
-			ETranslate.globalTranslateLoadad = false;
+			ETranslate.globalTranslateLoaded = false;
 			ETranslate.globalTranslate.clear();
 		}
 	}
@@ -327,7 +327,7 @@ public class ETranslate {
 			return;
 		}
 		ETranslate.globalLanguage = lang;
-		ETranslate.globalTranslateLoadad = false;
+		ETranslate.globalTranslateLoaded = false;
 		ETranslate.globalTranslate.clear();
 		LOGGER.info("Change language translation: '{}'", lang);
 	}
@@ -368,7 +368,7 @@ public class ETranslate {
 	 * French user: define it in each language supported).
 	 */
 	private static void loadTranslation() {
-		if (ETranslate.globalTranslateLoadad) {
+		if (ETranslate.globalTranslateLoaded) {
 			return;
 		}
 		ETranslate.globalTranslate.clear();
@@ -385,7 +385,7 @@ public class ETranslate {
 		}
 		ETranslate.globalLanguageLoaded = found ? ETranslate.globalLanguage : ETranslate.globalLanguageDefault;
 		ETranslate.globalRevision++;
-		ETranslate.globalTranslateLoadad = true;
+		ETranslate.globalTranslateLoaded = true;
 	}
 
 	/**
@@ -418,7 +418,7 @@ public class ETranslate {
 		}
 		LOGGER.info("Change default language translation : '{}'", normalized);
 		ETranslate.globalLanguageDefault = normalized;
-		ETranslate.globalTranslateLoadad = false;
+		ETranslate.globalTranslateLoaded = false;
 		ETranslate.globalTranslate.clear();
 	}
 

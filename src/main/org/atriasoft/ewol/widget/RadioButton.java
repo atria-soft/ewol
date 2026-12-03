@@ -5,10 +5,10 @@ import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.StyleState;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 
 /**
- * RadioButton widget combining a {@link RadioIndicator} (circle indicator) and an arbitrary content widget.
+ * RadioButton widget combining a {@link RadioMark} (circle indicator) and an arbitrary content widget.
  * Clicking on either the indicator or the content selects this radio button.
  *
  * <p>Unlike {@link CheckBox}, a RadioButton always selects itself on click (never deselects).
@@ -29,7 +29,7 @@ import org.atriasoft.ewol.widget.Sizer.DisplayMode;
  * - signalClick: when radio button is clicked
  * - signalValue: when radio button value changes (emits the new boolean value)
  */
-public class RadioButton extends Container {
+public class RadioButton extends SingleContainer {
 
 	protected static void eventIndicatorClick(final RadioButton self) {
 		self.signalClick.emit();
@@ -61,8 +61,8 @@ public class RadioButton extends Container {
 
 	/** The gap when the theme has no {@code RadioButton} style. */
 	private static final float DEFAULT_GAP = 8.0f;
-	private final Sizer layout;
-	private final RadioIndicator indicator;
+	private final LinearLayout layout;
+	private final RadioMark indicator;
 	private final Widget content;
 
 	/**
@@ -85,13 +85,13 @@ public class RadioButton extends Container {
 	 * @param contentWidget The widget to display next to the indicator (can be null)
 	 */
 	public RadioButton(final Widget contentWidget) {
-		final Sizer subs = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
 		subs.setPropertyLockExpand(Vector2b.TRUE);
 		subs.setPropertyGravity(Gravity.CENTER);
 		setSubWidget(subs);
 
-		this.indicator = new RadioIndicator();
+		this.indicator = new RadioMark();
 		this.indicator.setPropertyExpand(Vector2b.FALSE_TRUE);
 		this.indicator.setPropertyFill(Vector2b.FALSE);
 		this.indicator.setPropertyGravity(Gravity.CENTER);
@@ -156,7 +156,7 @@ public class RadioButton extends Container {
 	 * Get the radio indicator widget.
 	 * @return the indicator
 	 */
-	public RadioIndicator getIndicator() {
+	public RadioMark getIndicator() {
 		return this.indicator;
 	}
 

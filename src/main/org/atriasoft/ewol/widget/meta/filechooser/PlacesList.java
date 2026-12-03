@@ -19,7 +19,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
-import org.atriasoft.ewol.widget.WidgetScrolled;
+import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
@@ -31,7 +31,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code text}, {@code title} (the group titles), {@code icon}, {@code hover}, {@code selected},
  * {@code selected-text}, {@code row-height}, {@code row-radius}.</p>
  */
-public class PlacesList extends WidgetScrolled {
+public class PlacesList extends ScrollableWidget {
 	/** The icons of the places (one atlas). */
 	public static final List<String> ICONS = List.of("home", "desktop", "documents", "download", "pictures", "music",
 			"videos", "computer", "drive", "bookmark", "history", "folder");
@@ -145,7 +145,7 @@ public class PlacesList extends WidgetScrolled {
 	}
 
 	private int rowAt(final float yyy) {
-		final float fromTop = this.size.y() - yyy + this.originScrooled.y();
+		final float fromTop = this.size.y() - yyy + this.scrollOrigin.y();
 		for (int iii = 0; iii < this.rows.size(); iii++) {
 			final float[] row = this.rows.get(iii);
 			if (fromTop >= row[0] && fromTop < row[0] + row[1]) {
@@ -215,7 +215,7 @@ public class PlacesList extends WidgetScrolled {
 		this.icons.setAtlas(IconAtlas.get(ICON_SIZE, ICONS));
 		this.maxSize = new Vector2f(this.size.x(), contentHeight());
 		final float maxScroll = Math.max(0.0f, contentHeight() - this.size.y());
-		this.originScrooled = new Vector2f(0.0f, Math.max(0.0f, Math.min(this.originScrooled.y(), maxScroll)));
+		this.scrollOrigin = new Vector2f(0.0f, Math.max(0.0f, Math.min(this.scrollOrigin.y(), maxScroll)));
 
 		this.base.setColor(style.color("background", state, Color.NONE));
 		this.base.setPos(Vector2f.ZERO);
@@ -237,7 +237,7 @@ public class PlacesList extends WidgetScrolled {
 		}
 		for (int iii = 0; iii < this.rows.size(); iii++) {
 			final float[] row = this.rows.get(iii);
-			final float bottom = Math.round(this.size.y() + this.originScrooled.y() - row[0] - row[1]);
+			final float bottom = Math.round(this.size.y() + this.scrollOrigin.y() - row[0] - row[1]);
 			if (bottom > this.size.y() || bottom + row[1] < 0) {
 				continue;
 			}

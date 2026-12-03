@@ -5,9 +5,10 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetScrollView implements TestWidgetInterface {
@@ -15,12 +16,12 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		// Create a large content that exceeds the viewport in both directions
-		final Sizer content = Sizer.vertical();
+		final Column content = Column.create();
 		content.expand(false, false).fill(false, false);
 
 		// Add many rows to make content scrollable vertically
 		for (int row = 1; row <= 50; row++) {
-			final Sizer rowSizer = Sizer.horizontal();
+			final Row rowSizer = Row.create();
 			rowSizer.expand(false, false).fill(false, false);
 
 			// Add many columns to make content scrollable horizontally
@@ -35,7 +36,7 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 				itemBox.setPropertyMinSize(new Dimension2f(new Vector2f(120, 50), Distance.PIXEL));
 				itemBox.expand(false, false).fill(false, false);
 
-				final Sizer cellSizer = Sizer.vertical();
+				final Column cellSizer = Column.create();
 				cellSizer.expand(false, false).fill(false, false);
 				cellSizer.subWidgetAdd(Label.create("R" + row + " C" + col));
 				cellSizer.subWidgetAdd(itemBox);

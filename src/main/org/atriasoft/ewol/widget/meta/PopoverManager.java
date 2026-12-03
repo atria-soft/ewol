@@ -93,7 +93,7 @@ public class PopoverManager {
 	// -- Layout --
 
 	/**
-	 * Called by Windows when the window size changes.
+	 * Called by Window when the window size changes.
 	 */
 	public void onWindowChangeSize(final Vector2f windowSize) {
 		this.windowSize = windowSize;

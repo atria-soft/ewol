@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
 /**
  * the composer widget is a widget that create a link on a string.file to parse the data and generate some widget tree
  */
-public class Composer extends Container {
+public class Composer extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Composer.class);
 
 	private static final XmlMapper XML_MAPPER = XmlMapper.builder()

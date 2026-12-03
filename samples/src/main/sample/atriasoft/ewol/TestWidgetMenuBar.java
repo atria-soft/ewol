@@ -1,9 +1,10 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
@@ -18,7 +19,7 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final Sizer mainSizer = new Sizer(DisplayMode.VERTICAL);
+		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 

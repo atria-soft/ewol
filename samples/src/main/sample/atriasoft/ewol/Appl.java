@@ -32,7 +32,7 @@ public class Appl implements EwolApplication {
 		// ! [ewol_sample_HW_main_set_font_property]
 		// ! [ewol_sample_HW_main_set_windows]
 		// Create the windows
-		final var basicWindows = new BasicWindows();
+		final var basicWindows = new BasicWindow();
 		// configure the ewol context to use the new windows
 		context.setWindows(basicWindows);
 		// ! [ewol_sample_HW_main_set_windows]

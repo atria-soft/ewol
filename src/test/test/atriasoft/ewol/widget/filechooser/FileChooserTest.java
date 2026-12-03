@@ -14,7 +14,7 @@ import java.util.List;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -144,13 +144,13 @@ class FileChooserTest {
 		assertEquals(null, buttonOf(chooser, "validateButton").getPropertyTooltip());
 	}
 
-	private static Entry entryOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
+	private static TextField entryOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
 		final java.lang.reflect.Field one = FileChooser.class.getDeclaredField(field);
 		one.setAccessible(true);
-		return (Entry) one.get(chooser);
+		return (TextField) one.get(chooser);
 	}
 
-	private static boolean enter(final Entry entry) {
+	private static boolean enter(final TextField entry) {
 		return entry.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
 	}
 
@@ -161,7 +161,7 @@ class FileChooserTest {
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
-		final Entry name = entryOf(chooser, "nameEntry");
+		final TextField name = entryOf(chooser, "nameEntry");
 		name.keepFocus();
 		// the entry only passes Enter on: the field has no wiring of its own, the default button validates
 		name.setEnterPassesOn(false);
@@ -182,7 +182,7 @@ class FileChooserTest {
 		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
 		final java.lang.reflect.Method start = FileChooser.class.getDeclaredMethod("startPathEdit");
 		start.setAccessible(true);
-		final Entry path = entryOf(chooser, "pathEntry");
+		final TextField path = entryOf(chooser, "pathEntry");
 		// a folder: the chooser goes there, nothing is saved
 		start.invoke(chooser);
 		path.setPropertyValue(dir.resolve("maps").toString());
@@ -206,7 +206,7 @@ class FileChooserTest {
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
-		final Entry search = entryOf(chooser, "searchEntry");
+		final TextField search = entryOf(chooser, "searchEntry");
 		search.keepFocus();
 		search.setPropertyValue("lev");
 		search.signalModify.emit("lev");

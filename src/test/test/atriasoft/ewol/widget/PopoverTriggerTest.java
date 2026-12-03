@@ -14,10 +14,10 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverManager;
 import org.atriasoft.ewol.widget.meta.PopoverPosition;
@@ -45,7 +45,7 @@ class PopoverTriggerTest {
 	private static final Vector2f FAR = new Vector2f(700, 50);
 	private static long clockNanos = System.nanoTime() + 1_000_000_000_000L;
 
-	private Windows windows;
+	private Window windows;
 	private PopoverManager manager;
 	private PopoverTrigger trigger;
 	private Button button;
@@ -57,7 +57,7 @@ class PopoverTriggerTest {
 
 	@BeforeEach
 	void setUp() {
-		this.windows = new Windows() {
+		this.windows = new Window() {
 		};
 		Ewol.getContext().setWindows(this.windows);
 		this.windows.setSize(WINDOW);
@@ -193,7 +193,7 @@ class PopoverTriggerTest {
 		point(FAR);
 		tick(1.0f);
 		assertTrue(this.manager.hasActivePopovers());
-		final Entry other = Entry.create();
+		final TextField other = TextField.create();
 		other.keepFocus();
 		assertFalse(this.manager.hasActivePopovers());
 	}

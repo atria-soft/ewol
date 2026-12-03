@@ -15,7 +15,7 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -90,7 +90,7 @@ public class TooltipManager {
 	/** Nobody: a reference is immutable, this one is shared instead of one allocated per mouse move. */
 	private static final WeakReference<Widget> NONE = new WeakReference<>(null);
 
-	private final Windows windows;
+	private final Window windows;
 	private Vector2f windowSize = Vector2f.ZERO;
 
 	private Phase phase = Phase.IDLE;
@@ -112,7 +112,7 @@ public class TooltipManager {
 	/**
 	 * @param windows the window the tooltips are shown in
 	 */
-	public TooltipManager(final Windows windows) {
+	public TooltipManager(final Window windows) {
 		this.windows = windows;
 	}
 

@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * when the child's size exceeds the viewport. Scrollbars can be independently
  * enabled or disabled for horizontal and vertical directions.
  */
-public class ScrollView extends Container {
+public class ScrollView extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScrollView.class);
 
 	// Scrollbar dimensions
@@ -119,7 +119,7 @@ public class ScrollView extends Container {
 
 	@Override
 	public void calculateMinMaxSize() {
-		// Call Widget's calculateMinMaxSize, NOT Container's
+		// Call Widget's calculateMinMaxSize, NOT SingleContainer's
 		// We don't want to inherit the child's min size - that's the whole point of scrolling
 		this.minSize = getPropertyMinSize().getPixel();
 		this.maxSize = getPropertyMaxSize().getPixel();
@@ -189,7 +189,7 @@ public class ScrollView extends Container {
 
 	@Override
 	public void onChangeSize() {
-		// Don't call Container's onChangeSize - we handle child sizing ourselves
+		// Don't call SingleContainer's onChangeSize - we handle child sizing ourselves
 		if (this.propertyHide) {
 			return;
 		}
@@ -518,7 +518,7 @@ public class ScrollView extends Container {
 
 			// Handle mouse wheel - vertical scrolling (or horizontal with Shift)
 			// Gale sends inputId 4 for a notch down (the offset grows: later content is shown) and 5 for a
-			// notch up (the offset shrinks: earlier content is shown), as WidgetScrolled and Slider read it
+			// notch up (the offset shrinks: earlier content is shown), as ScrollableWidget and Slider read it
 			if (event.inputId() == 4 && event.status() == KeyStatus.up) {
 				// Shift + notch down = horizontal scroll right
 				if (event.specialKey().getShift() && needsHorizontalScrollbar()) {

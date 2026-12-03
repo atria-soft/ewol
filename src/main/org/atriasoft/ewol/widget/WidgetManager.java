@@ -118,7 +118,7 @@ public class WidgetManager {
 	}
 
 	/**
-	 * Give the focus to the next tab stop of the scope of the window ({@link Windows#getFocusScope}: the pop-up on
+	 * Give the focus to the next tab stop of the scope of the window ({@link Window#getFocusScope}: the pop-up on
 	 * top, else the main widget), in the order of the tree, after the last one the first: Tab. From a widget outside
 	 * of the scope, or the pop-up itself, the first one. The widget gets it on behalf of the keyboard
 	 * ({@link #focusKeepFromKeyboard}): its focus ring shows, a trigger of a popover opens, a scroll view around it
@@ -139,7 +139,7 @@ public class WidgetManager {
 	}
 
 	private boolean focusMove(final boolean forward) {
-		final Windows windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindows();
 		if (windows == null) {
 			return false;
 		}
@@ -209,7 +209,7 @@ public class WidgetManager {
 	 * shortcuts, then the widget that has the focus and the widgets around it, had the key first: a widget that wants
 	 * Tab (an entry that completes) takes it there. The focus moves only from a tab stop (a field, a button, a list)
 	 * or from a pop-up of the window itself (a dialog just opened): a game view, or the window, that has the focus
-	 * keeps Tab, nothing moves. From nothing, or from the window itself, only with {@link Windows#focusFirstOnTab},
+	 * keeps Tab, nothing moves. From nothing, or from the window itself, only with {@link Window#focusFirstOnTab},
 	 * which a form application turns on: Tab then goes to the first stop. Control, Alt or Meta held: left to the
 	 * application (Ctrl+Tab). A held key repeats it.
 	 * @param event the key nobody used
@@ -224,7 +224,7 @@ public class WidgetManager {
 		if (special != null && (special.getCtrl() || special.getAlt() || special.getAltGr() || special.getMeta())) {
 			return false;
 		}
-		final Windows windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindows();
 		if (windows == null) {
 			return false;
 		}
@@ -339,7 +339,7 @@ public class WidgetManager {
 	 * Set a callback when we need redraw the display (need by MacOs)
 	 * @param func function to call
 	 */
-	public void setCallbackonRedrawNeeded(final Runnable func) {
+	public void setCallbackOnRedrawNeeded(final Runnable func) {
 		this.funcRedrawNeeded = func;
 	}
 

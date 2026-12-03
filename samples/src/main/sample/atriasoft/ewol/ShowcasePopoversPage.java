@@ -3,8 +3,8 @@ package sample.atriasoft.ewol;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverPosition;
@@ -38,7 +38,7 @@ final class ShowcasePopoversPage extends ShowcasePage {
 
 		sections.add(section(tr("showcase.popovers.popovers"),
 				buttons(PopoverTrigger.create(Button.create(tr("showcase.popovers.hover")))
-						.popoverContent(() -> Sizer.vertical(Label.heading(tr("showcase.popovers.hover.title")),
+						.popoverContent(() -> Column.of(Label.heading(tr("showcase.popovers.hover.title")),
 								Label.muted(tr("showcase.popovers.hover.text"))).gap(4))
 						.hoverDelay(0.2f).position(PopoverPosition.BOTTOM),
 						popoverButton(tr("showcase.popovers.top"), PopoverPosition.TOP),
@@ -69,7 +69,7 @@ final class ShowcasePopoversPage extends ShowcasePage {
 	private static Button popoverButton(final String text, final PopoverPosition position) {
 		final Button button = Button.create(text);
 		button.onClick(() -> Popover.create()
-				.content(Sizer.vertical(Label.heading(text), Label.muted(tr("showcase.popovers.click.text"))).gap(4))
+				.content(Column.of(Label.heading(text), Label.muted(tr("showcase.popovers.click.text"))).gap(4))
 				.anchor(button.getOrigin(), button.getSize())
 				.position(position)
 				.show());

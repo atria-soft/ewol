@@ -2,13 +2,14 @@ package sample.atriasoft.ewol;
 
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,7 +28,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 
 	private Button openButton;
 	private Dialog currentDialog;
-	private Entry nameEntry;
+	private TextField nameEntry;
 	private Slider volumeSlider;
 	private CheckBox enableCheck;
 
@@ -36,7 +37,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 	private static void onOpenButtonClick(final TestWidgetDialog self) {
 		LOGGER.info("Opening Dialog popup...");
 
-		self.nameEntry = Entry.create().value("").placeholder("Enter your name...");
+		self.nameEntry = TextField.create().value("").placeholder("Enter your name...");
 		self.nameEntry.expand(true, false).fill(true, false);
 
 		final Label volumeLabel = Label.create("50");
@@ -48,11 +49,11 @@ public class TestWidgetDialog implements TestWidgetInterface {
 		self.enableCheck.expand(true, false).fill(true, false);
 
 		// Build content
-		final Sizer content = Sizer.vertical().expand(true, true).fill(true, true);
+		final Column content = Column.create().expand(true, true).fill(true, true);
 		content.subWidgetAdd(Label.create("Name:").expand(true, false).fill(true, false));
 		content.subWidgetAdd(self.nameEntry);
 		content.subWidgetAdd(Label.create("Volume:").expand(true, false).fill(true, false));
-		final Sizer sliderRow = Sizer.horizontal().expand(true, false).fill(true, false);
+		final Row sliderRow = Row.create().expand(true, false).fill(true, false);
 		sliderRow.subWidgetAdd(self.volumeSlider);
 		sliderRow.subWidgetAdd(volumeLabel);
 		content.subWidgetAdd(sliderRow);
@@ -72,7 +73,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 		self.currentDialog.footer(btnCancel);
 
 		// Show as popup
-		final Windows windows = self.openButton.getWindows();
+		final Window windows = self.openButton.getWindows();
 		if (windows != null) {
 			windows.popUpWidgetPush(self.currentDialog);
 			LOGGER.info("Dialog pushed to popup stack");

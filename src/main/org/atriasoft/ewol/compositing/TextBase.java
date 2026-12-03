@@ -178,9 +178,9 @@ public abstract class TextBase extends Compositing {
 	}
 
 	/**
-	 * disable the alignement system
+	 * disable the alignment system
 	 */
-	public void disableAlignement() {
+	public void disableAlignment() {
 		this.alignment = AlignMode.DISABLE;
 	}
 
@@ -197,21 +197,21 @@ public abstract class TextBase extends Compositing {
 	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		drawD(disableDepthTest);
+		drawDepth(disableDepthTest);
 	}
 
 	// ! @previous
 	public void draw(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
-		drawMT(transformationMatrix, enableDepthTest);
+		drawMatrix(transformationMatrix, enableDepthTest);
 	}
 
 	/**
 	 * draw All the refistered text in the current element on openGL
 	 */
-	public abstract void drawD(final boolean disableDepthTest);
+	public abstract void drawDepth(final boolean disableDepthTest);
 
 	// ! @previous
-	public abstract void drawMT(final Matrix4f transformationMatrix, final boolean enableDepthTest);
+	public abstract void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest);
 
 	/**
 	 * calculate the element number that is the first out the alignment
@@ -815,7 +815,7 @@ public abstract class TextBase extends Compositing {
 
 	/**
 	 * display a compleat string in the current element whith specific
-	 *        decorations (advence mode).
+	 *        decorations (advance mode).
 	 * @param text The string to display.
 	 * @param decoration The text decoration for the text that might be display
 	 *            (if the vector is smaller, the last 0,·;2p!arameter is get)
@@ -994,7 +994,7 @@ public abstract class TextBase extends Compositing {
 
 	/**
 	 * display the current char in the current element (note that the kerning
-	 *        is availlable if the position is not changed)
+	 *        is available if the position is not changed)
 	 * @param charcode Char that might be dispalyed
 	 */
 	public abstract void printChar(Character charcode);
@@ -1389,10 +1389,10 @@ public abstract class TextBase extends Compositing {
 		setTextAlignment(startTextPos, stopTextPos, AlignMode.DISABLE);
 	}
 
-	public void setTextAlignment(final float startTextPos, final float stopTextPos, final AlignMode alignement) {
+	public void setTextAlignment(final float startTextPos, final float stopTextPos, final AlignMode alignment) {
 		this.startTextPos = startTextPos;
 		this.stopTextPos = stopTextPos + 1;
-		this.alignment = alignement;
+		this.alignment = alignment;
 		if (this.startTextPos >= this.stopTextPos) {
 			// TODO understand why this flush ...
 			LOGGER.trace("Request alignment with Borne position error : {} => {}", startTextPos, stopTextPos);

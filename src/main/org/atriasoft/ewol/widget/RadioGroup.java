@@ -14,7 +14,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * RadioGroup manages a group of {@link RadioButton} widgets with exclusive selection.
  * When one radio button is selected, all others are automatically deselected.
  *
- * <p>Extends {@link Sizer} for layout (vertical by default).</p>
+ * <p>Extends {@link LinearLayout} for layout (vertical by default).</p>
  *
  * <p>Example usage:</p>
  * <pre>{@code
@@ -32,7 +32,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
  */
-public class RadioGroup extends Sizer {
+public class RadioGroup extends LinearLayout {
 
 	public Signal<Integer> signalSelectionChanged = new Signal<>();
 
@@ -210,7 +210,7 @@ public class RadioGroup extends Sizer {
 		final int size = this.radioButtons.size();
 		for (int iii = 1; iii < size; iii++) {
 			final int next = Math.floorMod(index + step * iii, size);
-			final RadioIndicator indicator = this.radioButtons.get(next).getIndicator();
+			final RadioMark indicator = this.radioButtons.get(next).getIndicator();
 			if (indicator.isDisabled() || !isShownInGroup(indicator)) {
 				continue;
 			}

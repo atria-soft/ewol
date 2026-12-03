@@ -86,7 +86,7 @@ public abstract class Compositing {
 	}
 	
 	/**
-	 * rotate the curent display of this element
+	 * rotate the current display of this element
 	 * @param vect The rotation vector to apply at the transformation matrix
 	 */
 	public void rotate(final Vector2f vect, final float angle) {

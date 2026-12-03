@@ -4,8 +4,11 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.slf4j.Logger;
@@ -22,7 +25,7 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestWidgetFileChooser.class);
 
 	private Label result;
-	private Sizer root;
+	private LinearLayout root;
 
 	private void show(final FileChooser chooser) {
 		chooser.onValidateAll(this::chosen).onCancel(() -> this.result.setPropertyValue("Canceled"));
@@ -37,7 +40,7 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		this.result = Label.muted("Nothing chosen yet");
-		final Sizer buttons = Sizer.horizontal(
+		final Row buttons = Row.of(
 				Button.create("Open a file", () -> show(FileChooser.open())),
 				Button.create("Open an image", () -> show(FileChooser.open().title("Choose a Texture")
 						.filter("Images", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif").showPreview(true))),
@@ -46,7 +49,7 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 				Button.primary("Save as…", () -> show(FileChooser.save().title("Save the Map")
 						.filter("Maps", "*.emap").file("untitled.emap")))).gap(8);
 		buttons.expand(false, false).fill(false, false);
-		this.root = Sizer.vertical(buttons, this.result).gap(12);
+		this.root = Column.of(buttons, this.result).gap(12);
 		this.root.expand(false, false).fill(false, false);
 		return this.root;
 	}

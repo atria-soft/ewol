@@ -2,8 +2,8 @@ package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -16,7 +16,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		leftBox.setPropertyColor(Color.LIGHT_BLUE);
 		leftBox.expand(true, true).fill(true, true);
 		
-		final var leftContent = Sizer.vertical().add(Label.create("Left Panel")).add(leftBox).expand(true, true)
+		final var leftContent = Column.create().add(Label.create("Left Panel")).add(leftBox).expand(true, true)
 				.fill(true, true);
 		
 		// Create right panel with colored box and label
@@ -24,7 +24,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		rightBox.setPropertyColor(Color.LIGHT_GREEN);
 		rightBox.expand(true, true).fill(true, true);
 		
-		final var rightContent = Sizer.vertical().add(Label.create("Right Panel")).add(rightBox).expand(true, true)
+		final var rightContent = Column.create().add(Label.create("Right Panel")).add(rightBox).expand(true, true)
 				.fill(true, true);
 		
 		// Create horizontal split pane
@@ -38,7 +38,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		topBox.setPropertyColor(Color.LIGHT_CORAL);
 		topBox.expand(true, true).fill(true, true);
 		
-		final var topContent = Sizer.vertical().add(Label.create("Top Panel")).add(topBox).expand(true, true).fill(true,
+		final var topContent = Column.create().add(Label.create("Top Panel")).add(topBox).expand(true, true).fill(true,
 				true);
 		
 		// Create main vertical split pane containing horizontal split at bottom

@@ -73,7 +73,7 @@ public class Select extends Box {
 	// UI components
 	protected Label displayLabel;
 	protected Icon arrowIcon;
-	protected Sizer contentSizer;
+	protected LinearLayout contentSizer;
 
 	/**
 	 * Default constructor.
@@ -89,7 +89,7 @@ public class Select extends Box {
 		setPropertyMinSize(new Dimension2f(new Vector2f(100, 22), Distance.PIXEL));
 
 		// Create horizontal layout
-		this.contentSizer = Sizer.horizontal();
+		this.contentSizer = Row.create();
 		this.contentSizer.setPropertyExpand(Vector2b.TRUE);
 		this.contentSizer.setPropertyFill(Vector2b.TRUE);
 
@@ -388,7 +388,7 @@ public class Select extends Box {
 			return super.onEventEntry(event);
 		}
 		final char value = typed;
-		// Enter is not ours (a dialog's default button takes it), as in GTK and Windows
+		// Enter is not ours (a dialog's default button takes it), as in GTK and Window
 		if (value == ' ') {
 			openSelectPopup();
 			return true;
@@ -420,12 +420,12 @@ public class Select extends Box {
 	/**
 	 * The window this select is in: the one at the top of its parents, else the one of the context.
 	 */
-	private Windows findWindows() {
+	private Window findWindows() {
 		Widget widget = this;
-		while (widget != null && !(widget instanceof Windows)) {
+		while (widget != null && !(widget instanceof Window)) {
 			widget = widget.getParentWidget();
 		}
-		return widget instanceof final Windows windows ? windows : getWindows();
+		return widget instanceof final Window windows ? windows : getWindows();
 	}
 
 	/**
@@ -433,7 +433,7 @@ public class Select extends Box {
 	 */
 	private boolean isInTree() {
 		Widget widget = this;
-		while (widget != null && !(widget instanceof Windows)) {
+		while (widget != null && !(widget instanceof Window)) {
 			widget = widget.getParentWidget();
 		}
 		return widget != null;
@@ -443,7 +443,7 @@ public class Select extends Box {
 	 * Opens the selection popup.
 	 */
 	protected void openSelectPopup() {
-		final Windows windows = findWindows();
+		final Window windows = findWindows();
 		if (windows == null) {
 			LOGGER.error("Cannot open popup: no windows found");
 			return;

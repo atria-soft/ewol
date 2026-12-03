@@ -23,23 +23,26 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
-import org.atriasoft.ewol.widget.FieldSet;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.NumberInput;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.slf4j.bridge.SLF4JBridgeHandler;
@@ -51,7 +54,7 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  *
  * Run it with {@code -Dewol.theme=dark} to start in the dark theme.
  */
-public class ThemeGallery extends Windows {
+public class ThemeGallery extends Window {
 	/** Starts the gallery alone. */
 	public static void main(final String[] args) {
 		LogManager.getLogManager().reset();
@@ -106,20 +109,20 @@ public class ThemeGallery extends Windows {
 		this.connections.add(ThemeManager.signalThemeChanged.connect(theme -> showThemeName()));
 		showThemeName();
 
-		final Sizer header = Sizer.horizontal(switchButton, this.themeName, Spacer.flex(), menuBar()
+		final Row header = Row.of(switchButton, this.themeName, Spacer.flex(), menuBar()
 				.expand(false, false)).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
 
-		final Sizer left = column(templates(), buttons(), choices(), inputs());
-		final Sizer right = column(values(), texts(), overlays(), lists());
+		final LinearLayout left = column(templates(), buttons(), choices(), inputs());
+		final LinearLayout right = column(values(), texts(), overlays(), lists());
 		// Both columns take the width of the window: the free width is shared between them.
-		final Sizer columns = Sizer.horizontal(left, right).gap(12).expand(true, false).fill(true, true)
+		final Row columns = Row.of(left, right).gap(12).expand(true, false).fill(true, true)
 				.gravity(Gravity.TOP_LEFT);
 		columns.setPropertyLockExpand(Vector2b.FALSE);
 
 		final ScrollView scroll = ScrollView.create().content(columns);
 		scroll.expand(true, true).fill(true, true);
 
-		setSubWidget(Sizer.vertical(header, scroll).gap(12).padding(12).expand(true, true).fill(true, true));
+		setSubWidget(Column.of(header, scroll).gap(12).padding(12).expand(true, true).fill(true, true));
 	}
 
 	private void showThemeName() {
@@ -140,7 +143,7 @@ public class ThemeGallery extends Windows {
 				Label.heading("Label.heading"), new Label("The body text"), Label.muted("Label.muted"), card);
 	}
 
-	private static FieldSet buttons() {
+	private static Section buttons() {
 		final Button override = Button.create("App color");
 		override.background(new Color(0x7C, 0x3A, 0xED, 0xFF)).borderColor(new Color(0x7C, 0x3A, 0xED, 0xFF));
 		((Label) override.getSubWidget()).setPropertyTextColor(Color.WHITE);
@@ -150,7 +153,7 @@ public class ThemeGallery extends Windows {
 				variants(false), variants(true), row(Button.create("Checked").checked(true), override, cta), ToolbarSample.create());
 	}
 
-	private static Sizer variants(final boolean disabled) {
+	private static LinearLayout variants(final boolean disabled) {
 		return row(variant("Default", ButtonVariant.DEFAULT, disabled), variant("Primary", ButtonVariant.PRIMARY, disabled),
 				variant("Secondary", ButtonVariant.SECONDARY, disabled), variant("Flat", ButtonVariant.FLAT, disabled),
 				variant("Danger", ButtonVariant.DANGER, disabled));
@@ -162,7 +165,7 @@ public class ThemeGallery extends Windows {
 		return button;
 	}
 
-	private static FieldSet choices() {
+	private static Section choices() {
 		final CheckBox disabled = CheckBox.create("Disabled, checked").checked(true);
 		disabled.setPropertyDisabled(true);
 		final RadioGroup radios = RadioGroup.horizontal().addRadio("Small").addRadio("Medium").addRadio("Large")
@@ -177,21 +180,21 @@ public class ThemeGallery extends Windows {
 				radios, radiosOff);
 	}
 
-	private static FieldSet inputs() {
-		final Entry disabled = Entry.create().value("Disabled entry");
+	private static Section inputs() {
+		final TextField disabled = TextField.create().value("Disabled entry");
 		disabled.setPropertyDisabled(true);
-		final Entry entry = Entry.create().placeholder("<i>Type here...</i>");
-		final Entry filled = Entry.create().value("Some text");
-		for (final Entry one : new Entry[] { entry, filled, disabled }) {
+		final TextField entry = TextField.create().placeholder("<i>Type here...</i>");
+		final TextField filled = TextField.create().value("Some text");
+		for (final TextField one : new TextField[] { entry, filled, disabled }) {
 			one.expand(true, false).fill(true, false);
 		}
 		final Select select = Select.create("Red", "Green", "Blue").selectedIndex(1);
 		final Select empty = Select.create("One", "Two").placeholder("Choose...");
-		return section("Text and numbers", row(entry, filled), row(disabled, NumberInput.create().range(0, 99).value(42)),
+		return section("Text and numbers", row(entry, filled), row(disabled, NumberField.create().range(0, 99).value(42)),
 				row(select, empty));
 	}
 
-	private static FieldSet values() {
+	private static Section values() {
 		final Slider slider = Slider.create().range(0, 100).value(40).step(1.0f).markers(25f, 50f, 75f);
 		final Slider sliderOff = Slider.create().range(0, 100).value(70).step(1.0f);
 		sliderOff.setPropertyDisabled(true);
@@ -203,13 +206,13 @@ public class ThemeGallery extends Windows {
 		return section("Values", slider, sliderOff, progress);
 	}
 
-	private static FieldSet texts() {
+	private static Section texts() {
 		return section("Labels", new Label("A label in the text color, with <b>bold</b> and <i>italic</i>."),
 				Label.muted("A muted label (style Label.muted)"),
 				new Label("Markup colors win: <font color=\"#C62828\">red</font>."));
 	}
 
-	private FieldSet overlays() {
+	private Section overlays() {
 		final Button dialog = Button.create("Open a dialog", this::openDialog);
 		final Button toast = Button.create("Show toasts", () -> {
 			getNotification().info("Information", "The theme colors the toasts.");
@@ -234,7 +237,7 @@ public class ThemeGallery extends Windows {
 		popUpWidgetPush(dialog);
 	}
 
-	private static FieldSet lists() {
+	private static Section lists() {
 		final TreeNode<String> root = new TreeNode<>("root", "Project");
 		final TreeNode<String> src = new TreeNode<>("src", "src");
 		src.addChild(new TreeNode<>("a", "Main.java", true));
@@ -271,24 +274,24 @@ public class ThemeGallery extends Windows {
 
 	// ------------------------------------------------------------------ layout helpers
 
-	private static FieldSet section(final String title, final Widget... content) {
-		final FieldSet set = FieldSet.create(title);
-		// One column aligned to the left, with room between the rows (a FieldSet stacks its content with no gap).
+	private static Section section(final String title, final Widget... content) {
+		final Section set = Section.create(title);
+		// One column aligned to the left, with room between the rows (a Section stacks its content with no gap).
 		set.add(stack(content));
 		set.expand(true, false).fill(true, true);
 		return set;
 	}
 
-	private static Sizer row(final Widget... widgets) {
-		return Sizer.horizontal(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+	private static LinearLayout row(final Widget... widgets) {
+		return Row.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
 	}
 
 	/** Widgets one under the other, aligned to the left (a vertical sizer centers its children). */
-	private static Sizer stack(final Widget... widgets) {
-		return Sizer.vertical(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
+	private static LinearLayout stack(final Widget... widgets) {
+		return Column.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
 	}
 
-	private static Sizer column(final Widget... widgets) {
-		return Sizer.vertical(widgets).gap(12).expand(true, false).fill(true, true).gravity(Gravity.TOP);
+	private static LinearLayout column(final Widget... widgets) {
+		return Column.of(widgets).gap(12).expand(true, false).fill(true, true).gravity(Gravity.TOP);
 	}
 }

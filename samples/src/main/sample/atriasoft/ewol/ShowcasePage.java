@@ -12,12 +12,15 @@ import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.FieldSet;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 
 /**
  * A page of the {@link Showcase}: a title, the help (what to try, which keys) and some sections of widgets.
@@ -58,7 +61,7 @@ abstract class ShowcasePage {
 		content.add(Label.title(tr(titleKey())));
 		content.add(Box.panel(stack(helpLines.toArray(new Widget[0]))).expand(true, false).fill(true, false));
 		fill(content);
-		final Sizer page = Sizer.vertical(content.toArray(new Widget[0])).gap(12).padding(12);
+		final Column page = Column.of(content.toArray(new Widget[0])).gap(12).padding(12);
 		page.expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
 		return page;
 	}
@@ -71,7 +74,7 @@ abstract class ShowcasePage {
 	}
 
 	/** The window, to push a dialog or show a toast. */
-	static Windows windows() {
+	static Window windows() {
 		return Ewol.getContext().getWindows();
 	}
 
@@ -79,26 +82,26 @@ abstract class ShowcasePage {
 		windows().getNotification().info(title, text);
 	}
 
-	/** A card with a title (a FieldSet) around widgets stacked one under the other. */
-	static FieldSet section(final String title, final Widget... content) {
-		final FieldSet set = FieldSet.create(title);
+	/** A card with a title (a Section) around widgets stacked one under the other. */
+	static Section section(final String title, final Widget... content) {
+		final Section set = Section.create(title);
 		set.add(stack(content));
 		set.expand(true, false).fill(true, true);
 		return set;
 	}
 
 	/** Widgets side by side, aligned to the left. */
-	static Sizer row(final Widget... widgets) {
-		return Sizer.horizontal(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
+	static LinearLayout row(final Widget... widgets) {
+		return Row.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.LEFT);
 	}
 
 	/** Widgets one under the other, aligned to the left (a vertical sizer centers its children). */
-	static Sizer stack(final Widget... widgets) {
-		return Sizer.vertical(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
+	static LinearLayout stack(final Widget... widgets) {
+		return Column.of(widgets).gap(8).expand(true, false).fill(true, true).gravity(Gravity.TOP_LEFT);
 	}
 
 	/** Buttons side by side, each of the size of its text. */
-	static Sizer buttons(final Widget... widgets) {
+	static LinearLayout buttons(final Widget... widgets) {
 		for (final Widget widget : widgets) {
 			widget.expand(false, false).fill(false, false);
 		}
@@ -106,7 +109,7 @@ abstract class ShowcasePage {
 	}
 
 	/** A label and its field on a row. */
-	static Sizer field(final String label, final Widget widget) {
+	static LinearLayout field(final String label, final Widget widget) {
 		final Label text = new Label(label);
 		text.expand(false, false).fill(false, true).gravity(Gravity.LEFT);
 		text.setPropertyMinSize(new Dimension2f(new Vector2f(150, 0), Distance.PIXEL));

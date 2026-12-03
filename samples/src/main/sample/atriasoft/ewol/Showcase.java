@@ -17,12 +17,15 @@ import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Spacer;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 
 /**
  * The lab of ewol: one window to try the widgets, the dialogs, the file chooser, the color picker, the lists,
@@ -32,7 +35,7 @@ import org.atriasoft.ewol.widget.Windows;
  * <p>Launch it with {@code ewol/tools/showcase.sh} (options {@code --theme=dark}, {@code --lang=fr},
  * {@code --page=form}, {@code --start-dir=PATH}, {@code --help}).</p>
  */
-public class Showcase extends Windows {
+public class Showcase extends Window {
 	private static final String USAGE = """
 			ewol Showcase options:
 			  --theme=light|dark   start in this theme
@@ -139,7 +142,7 @@ public class Showcase extends Windows {
 	private void build() {
 		setPropertyTitle(ShowcasePage.tr("showcase.title"));
 		this.sideButtons.clear();
-		final Sizer side = Sizer.vertical().gap(4).padding(4);
+		final Column side = Column.create().gap(4).padding(4);
 		for (int iii = 0; iii < this.pages.size(); iii++) {
 			final int index = iii;
 			final Button button = Button.create(ShowcasePage.tr(this.pages.get(iii).titleKey()),
@@ -157,11 +160,11 @@ public class Showcase extends Windows {
 		this.scroll.expand(true, true).fill(true, true);
 		select(this.current);
 
-		final Sizer body = Sizer.horizontal(sidebar, this.scroll).gap(12).expand(true, true).fill(true, true);
-		setSubWidget(Sizer.vertical(topBar(), body).gap(12).padding(12).expand(true, true).fill(true, true));
+		final Row body = Row.of(sidebar, this.scroll).gap(12).expand(true, true).fill(true, true);
+		setSubWidget(Column.of(topBar(), body).gap(12).padding(12).expand(true, true).fill(true, true));
 	}
 
-	private Sizer topBar() {
+	private LinearLayout topBar() {
 		final boolean dark = Theme.DARK.equals(ThemeManager.get().getName());
 		final RadioGroup theme = RadioGroup.horizontal().addRadio(ShowcasePage.tr("showcase.theme.light"))
 				.addRadio(ShowcasePage.tr("showcase.theme.dark")).selectedIndex(dark ? 1 : 0);
@@ -176,7 +179,7 @@ public class Showcase extends Windows {
 		});
 		lang.gap(12).expand(false, false).fill(false, false);
 		final Label title = Label.title(ShowcasePage.tr("showcase.title"));
-		final Sizer bar = Sizer.horizontal(title, Spacer.flex(), new Label(ShowcasePage.tr("showcase.theme")), theme,
+		final Row bar = Row.of(title, Spacer.flex(), new Label(ShowcasePage.tr("showcase.theme")), theme,
 				new Label(ShowcasePage.tr("showcase.language")), lang).gap(12);
 		bar.expand(true, false).fill(true, true).gravity(Gravity.LEFT);
 		return bar;

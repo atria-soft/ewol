@@ -18,7 +18,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
-import org.atriasoft.ewol.widget.WidgetScrolled;
+import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -37,7 +37,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code max-rows} (the rows shown before it scrolls), {@code border-radius} (of the rows),
  * {@code font-size} (0 for the system's), and the {@code track} / {@code thumb} of its scrollbar.</p>
  */
-public class SelectList extends WidgetScrolled {
+public class SelectList extends ScrollableWidget {
 	private static final int ICON_SIZE = 16;
 	private static final List<String> ICONS = List.of("check");
 	private static final float PAD_X = 10.0f;
@@ -92,7 +92,7 @@ public class SelectList extends WidgetScrolled {
 		this.model.setHighlighted(this.model.getCurrent());
 		this.widestText = -1.0f;
 		this.revealPending = true;
-		this.originScrooled = Vector2f.ZERO;
+		this.scrollOrigin = Vector2f.ZERO;
 		markToRedraw();
 	}
 
@@ -116,15 +116,15 @@ public class SelectList extends WidgetScrolled {
 	 * @return the first and the last row that show now (the last is -1 when none), for tests and layout
 	 */
 	public int[] getVisibleRows() {
-		return new int[] { SelectListModel.firstVisible(this.originScrooled.y(), this.rowHeight),
-				SelectListModel.lastVisible(this.originScrooled.y(), this.size.y(), this.rowHeight, this.model.size()) };
+		return new int[] { SelectListModel.firstVisible(this.scrollOrigin.y(), this.rowHeight),
+				SelectListModel.lastVisible(this.scrollOrigin.y(), this.size.y(), this.rowHeight, this.model.size()) };
 	}
 
 	/**
 	 * @return how far the list is scrolled, in pixels
 	 */
 	public float getScroll() {
-		return this.originScrooled.y();
+		return this.scrollOrigin.y();
 	}
 
 	private void readStyle() {
@@ -151,12 +151,12 @@ public class SelectList extends WidgetScrolled {
 	}
 
 	private void clampScroll() {
-		this.originScrooled = new Vector2f(0.0f,
-				SelectListModel.clampScroll(this.originScrooled.y(), this.size.y(), contentHeight()));
+		this.scrollOrigin = new Vector2f(0.0f,
+				SelectListModel.clampScroll(this.scrollOrigin.y(), this.size.y(), contentHeight()));
 	}
 
 	private void ensureVisible(final int index) {
-		this.originScrooled = new Vector2f(0.0f, SelectListModel.scrollToShow(index, this.originScrooled.y(),
+		this.scrollOrigin = new Vector2f(0.0f, SelectListModel.scrollToShow(index, this.scrollOrigin.y(),
 				this.size.y(), this.rowHeight, contentHeight()));
 	}
 
@@ -179,7 +179,7 @@ public class SelectList extends WidgetScrolled {
 		readStyle();
 		if (this.revealPending && this.size.y() > 0) {
 			this.revealPending = false;
-			this.originScrooled = new Vector2f(0.0f, SelectListModel.scrollToCenter(this.model.getCurrent(),
+			this.scrollOrigin = new Vector2f(0.0f, SelectListModel.scrollToCenter(this.model.getCurrent(),
 					this.size.y(), this.rowHeight, contentHeight()));
 		}
 		clampScroll();
@@ -212,7 +212,7 @@ public class SelectList extends WidgetScrolled {
 		if (event.status() == KeyStatus.leave) {
 			return false;
 		}
-		final int row = SelectListModel.rowAt(this.size.y() - rel.y() + this.originScrooled.y(), this.rowHeight,
+		final int row = SelectListModel.rowAt(this.size.y() - rel.y() + this.scrollOrigin.y(), this.rowHeight,
 				this.model.size());
 		if (event.inputId() == 0) {
 			if (row >= 0 && !event.pos().equals(this.lastMouse)) {
@@ -352,7 +352,7 @@ public class SelectList extends WidgetScrolled {
 	}
 
 	private void drawRows(final Style style, final int state) {
-		final float scroll = this.originScrooled.y();
+		final float scroll = this.scrollOrigin.y();
 		final int first = SelectListModel.firstVisible(scroll, this.rowHeight);
 		final int last = SelectListModel.lastVisible(scroll, this.size.y(), this.rowHeight, this.model.size());
 		final Color textColor = style.color("text", state, Color.BLACK);

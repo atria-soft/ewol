@@ -55,11 +55,11 @@ import org.atriasoft.gale.key.KeyStatus;
  *
  * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #onCancel(Runnable) cancel action} if
  * one is set, else the dialog closes), Enter runs the {@link #defaultButton(Button) default button}
- * unless the focused widget took the key (an {@link Entry} that validates, a button, a list).
+ * unless the focused widget took the key (an {@link TextField} that validates, a button, a list).
  * The default button is the primary one: it gets the PRIMARY variant and stays the last of the
  * footer, at the right, after the secondary ones.</p>
  */
-public class Dialog extends PopUp {
+public class Dialog extends Popup {
 
 	// ========================================================================
 	// Colors: the theme ("Dialog", "Dialog.frame", "Dialog.header", "Dialog.content",
@@ -114,7 +114,7 @@ public class Dialog extends PopUp {
 	private final Label titleLabel;
 	private final Button closeButton;
 	private final Box contentBox;
-	private final Sizer footerSizer;
+	private final LinearLayout footerSizer;
 	private final Box dialogBox;
 	private final Icon closeIcon;
 	private Box titleBar;
@@ -139,7 +139,7 @@ public class Dialog extends PopUp {
 	// ========================================================================
 
 	public Dialog() {
-		// Override PopUp defaults: PopUp sets minSize=80% and expand=FALSE,
+		// Override Popup defaults: Popup sets minSize=80% and expand=FALSE,
 		// but Dialog needs to fill the entire window for the overlay effect.
 		this.propertyMinSize = new Dimension2f(new Vector2f(100, 100), Distance.POURCENT);
 		setPropertyExpand(Vector2b.TRUE);
@@ -176,7 +176,7 @@ public class Dialog extends PopUp {
 
 		// Footer sizer: the buttons at the right end (those that do not expand), the "gap" of the
 		// theme's "Dialog.footer" style between them
-		this.footerSizer = new Sizer(Sizer.DisplayMode.HORIZONTAL);
+		this.footerSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
 		this.footerSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.footerSizer.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.footerSizer.setPropertyGravity(Gravity.RIGHT);
@@ -184,7 +184,7 @@ public class Dialog extends PopUp {
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
 
-		// Set as the PopUp's content
+		// Set as the Popup's content
 		setSubWidget(this.dialogBox);
 
 		setPropertyCanFocus(true);
@@ -344,7 +344,7 @@ public class Dialog extends PopUp {
 		bar.setPropertyExpand(Vector2b.TRUE_FALSE);
 		bar.setPropertyFill(Vector2b.TRUE_FALSE);
 
-		final Sizer titleSizer = new Sizer(Sizer.DisplayMode.HORIZONTAL);
+		final LinearLayout titleSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
 		titleSizer.setPropertyExpand(Vector2b.TRUE_FALSE);
 		titleSizer.setPropertyFill(Vector2b.TRUE_FALSE);
 		titleSizer.subWidgetAdd(this.titleLabel);
@@ -378,7 +378,7 @@ public class Dialog extends PopUp {
 		dialog.setPropertyExpand(Vector2b.FALSE);
 		dialog.setPropertyFill(Vector2b.FALSE);
 
-		final Sizer mainSizer = new Sizer(Sizer.DisplayMode.VERTICAL);
+		final LinearLayout mainSizer = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 		mainSizer.setPropertyLockExpand(Vector2b.TRUE);
@@ -541,7 +541,7 @@ public class Dialog extends PopUp {
 
 	/**
 	 * Escape and Enter of the dialog. A key reaches the widget that has the focus through its
-	 * parents, the outermost first: the dialog would see Enter before an {@link Entry} that
+	 * parents, the outermost first: the dialog would see Enter before an {@link TextField} that
 	 * validates with it, Escape before a widget that leaves its own state with it. So these two keys
 	 * (a real press: an auto-repeat is for the widgets, it must not confirm a dialog again or close
 	 * the ones below) are offered first to the focused widget and the widgets around it up to the
@@ -631,10 +631,10 @@ public class Dialog extends PopUp {
 	}
 
 	/**
-	 * Get the footer Sizer directly (for advanced customization).
-	 * @return the footer Sizer
+	 * Get the footer LinearLayout directly (for advanced customization).
+	 * @return the footer LinearLayout
 	 */
-	protected Sizer getFooterSizer() {
+	protected LinearLayout getFooterSizer() {
 		return this.footerSizer;
 	}
 
@@ -731,8 +731,8 @@ public class Dialog extends PopUp {
 
 	/**
 	 * Fluent method to set the content widget.
-	 * Overrides PopUp.content() to set the dialog body content
-	 * instead of the raw PopUp child.
+	 * Overrides Popup.content() to set the dialog body content
+	 * instead of the raw Popup child.
 	 * @param widget the content widget
 	 * @return this dialog for chaining
 	 */

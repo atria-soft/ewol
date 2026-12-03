@@ -66,7 +66,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	public List<GlyphProperty>[] listElement = new ArrayList[4];
 	/** Per mode, unicode value of a glyph added after the ASCII set to its index in {@link #listElement} (first one wins). */
 	private final List<Map<Integer, Integer>> extraGlyphIndex = List.of(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>());
-	private final FontMode[] modeWraping = new FontMode[4]; // !< This is a wrapping mode to prevent the fact that no
+	private final FontMode[] modeWrapping = new FontMode[4]; // !< This is a wrapping mode to prevent the fact that no
 	private final boolean[] syntheticBold = new boolean[4];
 	private final boolean[] syntheticItalic = new boolean[4];
 	private int size = 10;
@@ -91,10 +91,10 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		this.font[2] = null;
 		this.font[3] = null;
 		
-		this.modeWraping[0] = FontMode.REGULAR;
-		this.modeWraping[1] = FontMode.REGULAR;
-		this.modeWraping[2] = FontMode.REGULAR;
-		this.modeWraping[3] = FontMode.REGULAR;
+		this.modeWrapping[0] = FontMode.REGULAR;
+		this.modeWrapping[1] = FontMode.REGULAR;
+		this.modeWrapping[2] = FontMode.REGULAR;
+		this.modeWrapping[3] = FontMode.REGULAR;
 		
 		this.lastGlyphPos[0] = Vector2i.ONE;
 		this.lastGlyphPos[1] = Vector2i.ONE;
@@ -148,9 +148,9 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		// generate the wrapping on the preventing error
 		for (int iii = 3; iii >= 0; iii--) {
 			if (this.fileName[iii] != null) {
-				this.modeWraping[iii] = FontMode.get(iii);
+				this.modeWrapping[iii] = FontMode.get(iii);
 			} else {
-				this.modeWraping[iii] = refMode;
+				this.modeWrapping[iii] = refMode;
 			}
 		}
 		
@@ -364,7 +364,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 * @return The pointer on the glyph == > never null
 	 */
 	public synchronized GlyphProperty getGlyph(final Character charcode, final FontMode displayMode) {
-		// index : " + this.modeWraping[displayMode]);
+		// index : " + this.modeWrapping[displayMode]);
 		final int index = getIndex(charcode, displayMode);
 		if (index < 0 || index >= this.listElement[displayMode.getValue()].size()) {
 			LOGGER.warn("Try to get glyph index inexistant ==> return the index 0, id={}", index);
@@ -434,7 +434,7 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 * @return the best mode we have in stock.
 	 */
 	public FontMode getWrappingMode(final FontMode source) {
-		return this.modeWraping[source.getValue()];
+		return this.modeWrapping[source.getValue()];
 	}
 
 }

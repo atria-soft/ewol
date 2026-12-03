@@ -1,5 +1,8 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
@@ -8,10 +11,10 @@ import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Icon;
-import org.atriasoft.ewol.widget.ImageDisplay;
+import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverPosition;
@@ -27,7 +30,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final Sizer mainSizer = new Sizer(DisplayMode.VERTICAL);
+		final LinearLayout mainSizer = new LinearLayout(DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 
@@ -42,7 +45,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		row1Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
-		final Sizer row1 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row1.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
@@ -64,7 +67,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		row2Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
-		final Sizer row2 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row2.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
@@ -81,7 +84,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		row3Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
-		final Sizer row3 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row3 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row3.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row3.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
@@ -91,7 +94,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 				.hoverDelay(0.2f));
 
 		row3.subWidgetAdd(PopoverTrigger.create(Button.create("Hover Button"))
-				.popoverContent(() -> Sizer.vertical()
+				.popoverContent(() -> Column.create()
 						.add(new Label("<b>Info</b>"))
 						.add(new Label("Details about this button")))
 				.hoverDelay(0.2f)
@@ -107,7 +110,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		row4Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
-		final Sizer row4 = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout row4 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row4.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row4.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
@@ -118,7 +121,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 				.followMouse(true));
 
 		row4.subWidgetAdd(PopoverTrigger.create(Button.create("Hover + Follow"))
-				.popoverContent(() -> Sizer.vertical()
+				.popoverContent(() -> Column.create()
 						.add(new Label("<b>Tracking</b>"))
 						.add(new Label("This popover follows your mouse")))
 				.hoverDelay(0.2f)
@@ -145,7 +148,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	}
 
 	private void showPositionPopover(final Widget anchor, final PopoverPosition position) {
-		final Sizer content = Sizer.vertical()
+		final Column content = Column.create()
 				.add(new Label("<b>Popover " + position + "</b>"))
 				.add(new Label("Position: " + position));
 		Popover.create()
@@ -156,10 +159,10 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	}
 
 	private void showImagePopover(final Widget anchor) {
-		final Sizer content = Sizer.vertical();
+		final Column content = Column.create();
 
 		// Image
-		final ImageDisplay img = new ImageDisplay();
+		final Image img = new Image();
 		img.setPropertySource(new Uri("DATA", "mireA.png"));
 		img.setPropertyMinSize(new Dimension2f(new Vector2f(100, 100), Distance.PIXEL));
 		img.setPropertyExpand(Vector2b.FALSE);
@@ -172,7 +175,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 						+ "and <b>bold</b>, <i>italic</i> text."));
 
 		// Icons row
-		final Sizer iconRow = Sizer.horizontal();
+		final Row iconRow = Row.create();
 		iconRow.subWidgetAdd(Icon.create("home").fill(new Color(0x21, 0x96, 0xF3, 0xFF)));
 		iconRow.subWidgetAdd(Icon.create("settings").fill(Color.GRAY));
 		iconRow.subWidgetAdd(Icon.create("search").fill(new Color(0xF4, 0x43, 0x36, 0xFF)));
@@ -182,7 +185,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	}
 
 	private void showDecoratedTextPopover(final Widget anchor) {
-		final Sizer content = Sizer.vertical();
+		final Column content = Column.create();
 		content.subWidgetAdd(new Label(
 				"<font color=\"#CC0000\"><b>Warning!</b></font><br/>"
 						+ "This popover contains <b>decorated text</b>:<br/>"
@@ -200,10 +203,10 @@ public class TestWidgetPopover implements TestWidgetInterface {
 	}
 
 	private void showComplexPopover(final Widget anchor) {
-		final Sizer content = Sizer.vertical();
+		final Column content = Column.create();
 
 		// Header row with icon + title
-		final Sizer headerRow = Sizer.horizontal();
+		final Row headerRow = Row.create();
 		headerRow.subWidgetAdd(Icon.create("account").fill(new Color(0x1A, 0x23, 0x7E, 0xFF)));
 		headerRow.subWidgetAdd(new Label("<b>User Profile</b>"));
 		content.subWidgetAdd(headerRow);
@@ -214,7 +217,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 						+ "Member since <b>2024</b>"));
 
 		// Action buttons
-		final Sizer buttonRow = Sizer.horizontal();
+		final Row buttonRow = Row.create();
 		buttonRow.subWidgetAdd(Button.create("Edit"));
 		buttonRow.subWidgetAdd(Button.create("Settings"));
 		content.subWidgetAdd(buttonRow);

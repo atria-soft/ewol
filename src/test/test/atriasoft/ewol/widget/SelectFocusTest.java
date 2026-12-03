@@ -17,7 +17,7 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -48,7 +48,7 @@ class SelectFocusTest {
 
 	/** A window with a dialog holding a select (on the second item) and a default button. */
 	private static final class Probe {
-		final Windows windows = new Windows() {};
+		final Window windows = new Window() {};
 		final Dialog dialog = Dialog.create();
 		final Select select = Select.create("Apple", "Banana", "Cherry").selectedIndex(1);
 		final Button ok = Button.create("OK");

@@ -7,10 +7,10 @@ import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.theme.StyleState;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 
 /**
- * CheckBox widget combining a Tick (checkbox indicator) and a Label.
+ * CheckBox widget combining a CheckMark (checkbox indicator) and a Label.
  * Clicking on either the tick or the label toggles the checkbox state.
  *
  * Signals emitted:
@@ -19,7 +19,7 @@ import org.atriasoft.ewol.widget.Sizer.DisplayMode;
  * - signalClick: when checkbox is clicked
  * - signalValue: when checkbox value changes (emits the new boolean value)
  */
-public class CheckBox extends Container {
+public class CheckBox extends SingleContainer {
 
 	protected static void eventLabelClick(final CheckBox self) {
 		self.signalClick.emit();
@@ -51,8 +51,8 @@ public class CheckBox extends Container {
 
 	/** The gap when the theme has no {@code CheckBox} style. */
 	private static final float DEFAULT_GAP = 8.0f;
-	private final Sizer layout;
-	private final Tick tick;
+	private final LinearLayout layout;
+	private final CheckMark tick;
 	private final Label label;
 
 	/**
@@ -67,13 +67,13 @@ public class CheckBox extends Container {
 	 * @param basicLabel The label text to display
 	 */
 	public CheckBox(final String basicLabel) {
-		final Sizer subs = new Sizer(DisplayMode.HORIZONTAL);
+		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
 		subs.setPropertyLockExpand(Vector2b.TRUE);
 		subs.setPropertyGravity(Gravity.CENTER);
 		setSubWidget(subs);
 
-		this.tick = new Tick();
+		this.tick = new CheckMark();
 		this.tick.setPropertyExpand(Vector2b.FALSE_TRUE);
 		this.tick.setPropertyFill(Vector2b.FALSE);
 		this.tick.setPropertyGravity(Gravity.CENTER);

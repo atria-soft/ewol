@@ -8,7 +8,8 @@ import org.atriasoft.ewol.internal.EwolJacksonModule;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Composer;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class ComposerTest {
 			""";
 		final Widget widget = XML_MAPPER.readValue(xml, Widget.class);
 		assertNotNull(widget, "Widget should not be null");
-		assertInstanceOf(Sizer.class, widget, "Widget should be a Sizer");
+		assertInstanceOf(LinearLayout.class, widget, "Widget should be a LinearLayout");
 	}
 
 	@Test
@@ -51,8 +52,8 @@ class ComposerTest {
 			""";
 		final Widget result = Composer.composerGenerateString(xml);
 		assertNotNull(result, "Result should not be null");
-		// The <Composer> wrapper is stripped, so the result is the Sizer directly
-		assertInstanceOf(Sizer.class, result, "Result should be a Sizer");
+		// The <Composer> wrapper is stripped, so the result is the LinearLayout directly
+		assertInstanceOf(LinearLayout.class, result, "Result should be a LinearLayout");
 	}
 
 	@Test
@@ -65,12 +66,12 @@ class ComposerTest {
 			""";
 		final Widget result = Composer.composerGenerateString(xml);
 		assertNotNull(result, "Result should not be null");
-		assertInstanceOf(Sizer.class, result, "Result should be a Sizer");
+		assertInstanceOf(LinearLayout.class, result, "Result should be a LinearLayout");
 	}
 
 	@Test
 	void testSizerWithChildren() throws Exception {
-		// Test that Sizer children are deserialized correctly
+		// Test that LinearLayout children are deserialized correctly
 		final String xml = """
 			<Sizer mode="VERTICAL">
 				<Label>First</Label>
@@ -79,15 +80,15 @@ class ComposerTest {
 			""";
 		final Widget result = XML_MAPPER.readValue(xml, Widget.class);
 		assertNotNull(result, "Result should not be null");
-		assertInstanceOf(Sizer.class, result, "Result should be a Sizer");
-		final Sizer sizer = (Sizer) result;
-		assertFalse(sizer.getSubWidgets().isEmpty(), "Sizer should have children");
-		assertEquals(2, sizer.getSubWidgets().size(), "Sizer should have 2 children");
+		assertInstanceOf(LinearLayout.class, result, "Result should be a LinearLayout");
+		final LinearLayout sizer = (LinearLayout) result;
+		assertFalse(sizer.getSubWidgets().isEmpty(), "LinearLayout should have children");
+		assertEquals(2, sizer.getSubWidgets().size(), "LinearLayout should have 2 children");
 	}
 
 	@Test
 	void testBoxWithLabelChild() throws Exception {
-		// Test that Box (extends Container) correctly deserializes its child widget
+		// Test that Box (extends SingleContainer) correctly deserializes its child widget
 		final String xml = """
 			<Box>
 				<Label>Hello</Label>
@@ -122,7 +123,7 @@ class ComposerTest {
 			""";
 		final Widget result = Composer.composerGenerateString(xml);
 		assertNotNull(result, "Result should not be null");
-		assertInstanceOf(Sizer.class, result, "Result should be a Sizer");
+		assertInstanceOf(LinearLayout.class, result, "Result should be a LinearLayout");
 		// Check we can find named sub-objects
 		assertNotNull(result.getSubObjectNamed("[555]HeighMap:slider-width"),
 				"Should find the slider by name");
@@ -130,7 +131,7 @@ class ComposerTest {
 
 	@Test
 	void testSizerWithMultipleChildrenViaComposer() {
-		// Test Sizer with multiple children loaded through composerGenerateString
+		// Test LinearLayout with multiple children loaded through composerGenerateString
 		final String xml = """
 			<Composer>
 				<Sizer mode="HORIZONTAL">
@@ -142,8 +143,8 @@ class ComposerTest {
 			""";
 		final Widget result = Composer.composerGenerateString(xml);
 		assertNotNull(result, "Result should not be null");
-		assertInstanceOf(Sizer.class, result, "Result should be a Sizer");
-		final Sizer sizer = (Sizer) result;
-		assertEquals(3, sizer.getSubWidgets().size(), "Sizer should have 3 children");
+		assertInstanceOf(LinearLayout.class, result, "Result should be a LinearLayout");
+		final LinearLayout sizer = (LinearLayout) result;
+		assertEquals(3, sizer.getSubWidgets().size(), "LinearLayout should have 3 children");
 	}
 }

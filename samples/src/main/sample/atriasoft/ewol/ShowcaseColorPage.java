@@ -8,7 +8,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.meta.ColorPickerPopup;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
 
 /** The color picker: a button that opens it, a preview that follows live, and the Cancel that restores. */
@@ -44,7 +44,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 		// The dialog alone: its three outcomes, written in a label.
 		final Label events = Label.muted(tr("showcase.color.events.none"));
 		final Button open = Button.create(tr("showcase.color.open"), () -> {
-			final ColorPickerPopup popup = ColorPickerPopup.create(Color.CORAL);
+			final ColorPickerDialog popup = ColorPickerDialog.create(Color.CORAL);
 			popup.onColorChanged(color -> events.setPropertyValue(
 					tr("showcase.color.events.live", ColorHex.format(color))));
 			popup.onValidate(color -> events.setPropertyValue(

@@ -20,11 +20,11 @@ import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
-import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +59,7 @@ class ThemeWidgetsTest {
 		}
 	}
 
-	private static final class TestWindows extends Windows {}
+	private static final class TestWindow extends Window {}
 
 	private static final class NoApplication implements EwolApplication {
 		@Override
@@ -188,9 +188,9 @@ class ThemeWidgetsTest {
 		// An entry draws its own background: its text stays the theme's.
 		final Box dark = new Box();
 		dark.setPropertyColor(TOOLBAR_GREY);
-		final Entry entry = new Entry();
+		final TextField entry = new TextField();
 		dark.setSubWidget(entry);
-		assertEquals(ThemeManager.style("Entry").color("text-color", StyleState.NORMAL), entry.getInheritedTextColor());
+		assertEquals(ThemeManager.style("TextField").color("text-color", StyleState.NORMAL), entry.getInheritedTextColor());
 		// A label right on the painted box: readable on it.
 		final Box other = new Box();
 		other.setPropertyColor(TOOLBAR_GREY);
@@ -229,8 +229,8 @@ class ThemeWidgetsTest {
 		button.calculateMinMaxSize();
 		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
 		// A style chosen that is not a variant decides its padding.
-		button.setPropertyStyle("NumberInput.up");
-		assertEquals(ThemeManager.style("NumberInput.up").insets("padding", StyleState.NORMAL, null),
+		button.setPropertyStyle("NumberField.up");
+		assertEquals(ThemeManager.style("NumberField.up").insets("padding", StyleState.NORMAL, null),
 				button.getPropertyPadding());
 		button.setPropertyStyle(null);
 		// Not an icon any more: the button's padding again.
@@ -273,7 +273,7 @@ class ThemeWidgetsTest {
 		final CountingContext context = new CountingContext();
 		try {
 			final Button button = new Button();
-			final TestWindows windows = new TestWindows();
+			final TestWindow windows = new TestWindow();
 			windows.setSubWidget(button);
 			context.setWindows(windows);
 			final Vector2f before = button.getCalculateMinSize();

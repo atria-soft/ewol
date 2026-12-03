@@ -7,10 +7,10 @@ import java.util.List;
 
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
-import org.atriasoft.ewol.widget.Entry;
-import org.atriasoft.ewol.widget.Sizer;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
@@ -30,9 +30,9 @@ import test.atriasoft.ewol.EwolTestContext;
 class MenuShortcutTest {
 	private final List<String> ran = new ArrayList<>();
 	private boolean saveEnabled = true;
-	private Windows windows;
+	private Window windows;
 	private MenuBar bar;
-	private Entry entry;
+	private TextField entry;
 	/** The pop-up the Open item shows. */
 	private KeyRecorder dialog;
 
@@ -88,9 +88,9 @@ class MenuShortcutTest {
 									.onSelect(() -> this.ran.add("grayed")));
 				});
 		this.dialog = new KeyRecorder();
-		this.entry = new Entry();
-		this.windows = new Windows();
-		this.windows.setSubWidget(Sizer.vertical(this.bar, this.entry));
+		this.entry = new TextField();
+		this.windows = new Window();
+		this.windows.setSubWidget(Column.of(this.bar, this.entry));
 		Ewol.getContext().setWindows(this.windows);
 		Ewol.getContext().getWidgetManager().focusClear();
 	}
@@ -202,7 +202,7 @@ class MenuShortcutTest {
 	@Test
 	void theReleaseOfTheKeyIsTakenWhateverTheModifiersAndAPopUpItOpened() {
 		final KeyRecorder field = new KeyRecorder();
-		this.windows.setSubWidget(Sizer.vertical(this.bar, field));
+		this.windows.setSubWidget(Column.of(this.bar, field));
 		field.keepFocus();
 		// Control let go first: the S comes up without it, and is still not the field's
 		Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.down);

@@ -6,17 +6,17 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.ImageDisplay;
+import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetImage implements TestWidgetInterface {
 
-	ImageDisplay testWidget;
+	Image testWidget;
 	Button buttonAspectRatio;
 
 	@Override
 	public Widget getWidget() {
-		this.testWidget = new ImageDisplay();
+		this.testWidget = new Image();
 		this.testWidget.setPropertySource(new Uri("DATA", "mireA.png"));
 		this.testWidget.setPropertyExpand(Vector2b.TRUE);
 		this.testWidget.setPropertyFill(Vector2b.TRUE);

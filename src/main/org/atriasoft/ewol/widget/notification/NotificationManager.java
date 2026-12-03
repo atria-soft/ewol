@@ -64,7 +64,7 @@ public abstract class NotificationManager {
 	 */
 	public abstract void dismiss(Toast toast);
 
-	// -- Rendering interface (called by Windows) --
+	// -- Rendering interface (called by Window) --
 
 	/**
 	 * Called during onChangeSize to layout toasts relative to window size.

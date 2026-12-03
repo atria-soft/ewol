@@ -13,7 +13,7 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuPopup;
 
-/** Lists and trees: a TreeView, a WidgetList, both driven by the keyboard, and a MenuBar with menus. */
+/** Lists and trees: a TreeView, a AbstractCellList, both driven by the keyboard, and a MenuBar with menus. */
 final class ShowcaseListsPage extends ShowcasePage {
 	@Override
 	String titleKey() {

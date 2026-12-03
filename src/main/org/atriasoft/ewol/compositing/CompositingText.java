@@ -66,7 +66,7 @@ public class CompositingText extends TextBase {
 		final GlyphProperty lastGlyph = getGlyphPointer(lastChar);
 		if (lastGlyph != null && lastGlyph.exist()) {
 			final float visualWidth = lastGlyph.getTextureRenderOffset().x() + lastGlyph.sizeTexture.x();
-			final float overhang = visualWidth - lastGlyph.getAdvenceX();
+			final float overhang = visualWidth - lastGlyph.getAdvanceX();
 			if (overhang > 0) {
 				return baseSize.withX(baseSize.x() + overhang);
 			}
@@ -90,7 +90,7 @@ public class CompositingText extends TextBase {
 		if (this.kerning) {
 			kerningOffset = myGlyphProperty.kerningGet(this.previousCharcode);
 		}
-		final Vector2f outputSize = new Vector2f(myGlyphProperty.getAdvenceX() + kerningOffset, fontHeight);
+		final Vector2f outputSize = new Vector2f(myGlyphProperty.getAdvanceX() + kerningOffset, fontHeight);
 		this.previousCharcode = charcode;
 		return outputSize;
 	}
@@ -107,7 +107,7 @@ public class CompositingText extends TextBase {
 	}
 
 	@Override
-	public void drawD(final boolean disableDepthTest) {
+	public void drawDepth(final boolean disableDepthTest) {
 		if (isReleased()) {
 			return;
 		}
@@ -152,7 +152,7 @@ public class CompositingText extends TextBase {
 	}
 
 	@Override
-	public void drawMT(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
+	public void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
 		if (isReleased()) {
 			return;
 		}
@@ -386,7 +386,7 @@ public class CompositingText extends TextBase {
 				+ kerningOffset + myGlyphProperty.sizeTexture.x();
 		// move the position :
 		this.position = this.position
-				.withX(this.position.x() + myGlyphProperty.getAdvenceX() + kerningOffset);
+				.withX(this.position.x() + myGlyphProperty.getAdvanceX() + kerningOffset);
 		// Ensure sizeDisplayStop includes the full visual extent of this glyph,
 		// not just the advance width (important for the last character in a line)
 		if (visualRight > this.position.x()) {

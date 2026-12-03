@@ -9,15 +9,15 @@ import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
-import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
- * A text field of the color picker (the hex code, a channel): an {@link Entry} that tells when it loses the
+ * A text field of the color picker (the hex code, a channel): an {@link TextField} that tells when it loses the
  * focus (the text is then put in its normal form), steps with up and down (a channel), and shows an invalid text
- * with the {@code invalid} state of the {@code Entry} style (the danger color on its frame).
+ * with the {@code invalid} state of the {@code TextField} style (the danger color on its frame).
  */
-public class ColorField extends Entry {
+public class ColorField extends TextField {
 	/** The field loses the focus: its text is final. */
 	public final SignalEmpty signalCommit = new SignalEmpty();
 	/** Up (+1) or down (-1) is pressed; 10 times that with shift. Only if {@link #stepWithArrows} is on. */

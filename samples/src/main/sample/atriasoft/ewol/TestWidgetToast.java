@@ -1,13 +1,14 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.notification.ToastType;
 import org.slf4j.Logger;
@@ -22,7 +23,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final var mainSizer = new Sizer(DisplayMode.VERTICAL);
+		final var mainSizer = new LinearLayout(DisplayMode.VERTICAL);
 		mainSizer.setPropertyExpand(Vector2b.TRUE);
 		mainSizer.setPropertyFill(Vector2b.TRUE);
 
@@ -37,7 +38,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row1Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row1Label);
 
-		final var row1 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row1.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row1.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row1);
@@ -71,7 +72,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row2Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row2Label);
 
-		final var row2 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row2 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row2.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row2.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row2);
@@ -98,7 +99,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row3Label);
 
-		final var row3 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row3 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row3.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row3.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3);
@@ -127,7 +128,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 			}
 		}));
 
-		final var row3b = new Sizer(DisplayMode.HORIZONTAL);
+		final var row3b = new LinearLayout(DisplayMode.HORIZONTAL);
 		row3b.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row3b.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row3b);
@@ -161,7 +162,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row4Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row4Label);
 
-		final var row4 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row4 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row4.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row4.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row4);
@@ -198,7 +199,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row5Label.setPropertyExpand(Vector2b.TRUE_FALSE);
 		mainSizer.subWidgetAdd(row5Label);
 
-		final var row5 = new Sizer(DisplayMode.HORIZONTAL);
+		final var row5 = new LinearLayout(DisplayMode.HORIZONTAL);
 		row5.setPropertyExpand(Vector2b.TRUE_FALSE);
 		row5.setPropertyFill(Vector2b.TRUE);
 		mainSizer.subWidgetAdd(row5);

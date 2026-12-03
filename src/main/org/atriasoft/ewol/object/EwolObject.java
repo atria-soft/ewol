@@ -42,7 +42,7 @@ public class EwolObject {
 	 * @return the requested object manager.
 	 */
 	public static ObjectManager getObjectManager() {
-		return Ewol.getContext().getEObjectManager();
+		return Ewol.getContext().getObjectManager();
 	}
 
 	/**
@@ -81,7 +81,7 @@ public class EwolObject {
 					+ ": create the widgets in EwolApplication.onCreate(...) or later, once Ewol.run(...) is running"
 					+ " (not in main() nor in a static field); a unit test sets a context up first");
 		}
-		context.getEObjectManager().add(this);
+		context.getObjectManager().add(this);
 	}
 
 	/**
@@ -125,7 +125,7 @@ public class EwolObject {
 
 	/**
 	 * get the static status of the Object  == > mark at true if the user set the object mark as static allocated element ==> not auto remove element
-	 * @return true if it might not be removed  == > usefull for conficuration class
+	 * @return true if it might not be removed  == > useful for conficuration class
 	 */
 	public boolean getStatic() {
 		return this.staticObject;

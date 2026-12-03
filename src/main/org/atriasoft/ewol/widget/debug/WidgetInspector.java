@@ -22,7 +22,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -33,12 +33,12 @@ import org.slf4j.LoggerFactory;
  * Widget Inspector overlay — press F12 to toggle.
  *
  * <p>When enabled, the inspector intercepts all input events (via
- * {@link Windows#getWidgetAtPos}) and draws a highlight rectangle
+ * {@link Window#getWidgetAtPos}) and draws a highlight rectangle
  * around the hovered widget with a tooltip showing its class name
  * and source file location. Clicking opens the source in VS Code.</p>
  *
  * <p>Layer order: drawn ABOVE everything (after toasts) in
- * {@link Windows#systemDraw}.</p>
+ * {@link Window#systemDraw}.</p>
  */
 public class WidgetInspector {
 	private static final Logger LOGGER = LoggerFactory.getLogger(WidgetInspector.class);
@@ -86,7 +86,7 @@ public class WidgetInspector {
 		this.needRedraw = true;
 	}
 
-	// -- Event handling (called from a proxy Widget created by Windows) --
+	// -- Event handling (called from a proxy Widget created by Window) --
 
 	/**
 	 * Handle an input event while the inspector is active.
@@ -94,7 +94,7 @@ public class WidgetInspector {
 	 * @param windows the current windows (for widget-at-pos lookup)
 	 * @return true if the event was consumed
 	 */
-	public boolean onEventInput(final EventInput event, final Windows windows) {
+	public boolean onEventInput(final EventInput event, final Window windows) {
 		if (!this.enabled) {
 			return false;
 		}
@@ -213,14 +213,14 @@ public class WidgetInspector {
 	}
 
 	/**
-	 * Draw the inspector overlay. Called from {@link Windows#systemDraw}
+	 * Draw the inspector overlay. Called from {@link Window#systemDraw}
 	 * after all other layers.
 	 */
 	public void onDraw(final DrawProperty displayProp) {
 		if (!this.enabled) {
 			return;
 		}
-		// Set up full-window viewport (same as Windows does for itself)
+		// Set up full-window viewport (same as Window does for itself)
 		final Vector2i winSize = new Vector2i((int) this.windowSize.x(), (int) this.windowSize.y());
 		OpenGL.setViewPort(Vector2f.ZERO, this.windowSize);
 		OpenGL.push();

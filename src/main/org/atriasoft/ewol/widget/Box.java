@@ -16,7 +16,7 @@ import org.atriasoft.ewol.theme.Unset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class Box extends Container {
+public class Box extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Box.class);
 	protected CompositingGC vectorialDraw = new CompositingGC();
 

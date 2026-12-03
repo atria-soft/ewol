@@ -94,12 +94,12 @@
 		// ---- Base ----
 		"Widget": {},
 		"Box": {},
-		"Windows": {
+		"Window": {
 			"background": "@background",
 			"text-color": "@text",
 		},
 		"Label": {
-			// Read through the legacy color file color/Label.json (ege's LabLabel, LabelOnSVG).
+			// Read through the legacy color file color/Label.json (ege's LabLabel, SvgLabel).
 			// The Label widget itself takes the text-color of the widgets around it.
 			"foreground": "@text",
 			"background": "transparent",
@@ -119,7 +119,7 @@
 			"font-size": 15,
 			"font-bold": true,
 		},
-		"PopUp": {},
+		"Popup": {},
 
 		// A card: a surface framed and rounded, with room around its content (Box.panel(child)).
 		"Panel": {
@@ -202,7 +202,7 @@
 
 		// ---- Inputs ----
 		// The focus of an input: its frame in the accent and a soft ring around it, in its margin.
-		"Entry": {
+		"TextField": {
 			"background": "@surface",
 			"border-color": "@borderStrong",
 			"border-width": "@border-width",
@@ -225,15 +225,15 @@
 		// An entry and its two buttons make one control: no gap, the corners outside only.
 		// A number input: the focus ring of an entry goes around the entry and its steps together
 		// (the corners of their joint frame), the entry keeps its focused border only
-		"NumberInput": {
+		"NumberField": {
 			"border-radius": "@radius",
 			"states": {
 				"focused": { "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"invalid": { "outline-color": "alpha(@danger, 0.25)" },
 			},
 		},
-		"NumberInput.entry": {
-			"extends": "Entry",
+		"NumberField.entry": {
+			"extends": "TextField",
 			"border-radius": ["@radius", 0, 0, "@radius"],
 			"margin": [2, 0, 2, 2],
 			"states": {
@@ -241,7 +241,7 @@
 				"invalid": { "outline-width": 0 },
 			},
 		},
-		"NumberInput.down": {
+		"NumberField.down": {
 			"extends": "Button",
 			"border-radius": 0,
 			// the frame of the entry they belong to
@@ -249,7 +249,7 @@
 			"padding": ["@padding-y", 9],
 			"margin": [2, 0],
 		},
-		"NumberInput.up": {
+		"NumberField.up": {
 			"extends": "Button",
 			"border-radius": [0, "@radius", "@radius", 0],
 			"border-color": "@borderStrong",
@@ -289,7 +289,7 @@
 		},
 		// The rows of a select list (SelectList, in the SelectPopup.frame): drawn by the list itself
 		"SelectList": {
-			"extends": "WidgetScrolled",
+			"extends": "ScrollableWidget",
 			"text": "@text",
 			// the highlighted row (the keyboard and the mouse move it)
 			"hover": "@hover",
@@ -302,7 +302,7 @@
 			"max-rows": 8,
 			"border-radius": "@radius-small",
 		},
-		"Tick": {
+		"CheckMark": {
 			// The box of a CheckBox; the check mark takes "check-color".
 			"background": "@surface",
 			"border-color": "@borderStrong",
@@ -318,7 +318,7 @@
 				"disabled": { "background": "@disabled", "border-color": "@border", "check-color": "@textDisabled" },
 			},
 		},
-		"RadioIndicator": {
+		"RadioMark": {
 			"border-width": 0,
 			"padding": 1,
 			"margin": 0,
@@ -442,7 +442,7 @@
 		},
 		// A section: a card with its title at the top ("legend": true draws the title in the top
 		// line of a frame instead, the look of an HTML fieldset). "gap" is the room under the title.
-		"FieldSet": {
+		"Section": {
 			"background": "@surface",
 			"border-color": "@border",
 			"border-width": "@border-width",
@@ -452,7 +452,7 @@
 			"legend": false,
 			"gap": 10,
 		},
-		"FieldSet.title": {
+		"Section.title": {
 			"extends": "Widget",
 			"text-color": "@text",
 			"font-size": 13,
@@ -467,9 +467,9 @@
 			"thumb-drag": "mix(@scrollbarThumbHover, @text, 0.25)",
 		},
 		"ScrollView": { "extends": "Scrollbar" },
-		"WidgetScrolled": { "extends": "Scrollbar" },
-		"WidgetList": {
-			"extends": "WidgetScrolled",
+		"ScrollableWidget": { "extends": "Scrollbar" },
+		"AbstractCellList": {
+			"extends": "ScrollableWidget",
 			"text": "@text",
 			"background1": "@surface",
 			"background2": "mix(@surface, @text, 0.025)",
@@ -480,9 +480,9 @@
 			},
 		},
 		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
-		"ListFileSystem": { "extends": "WidgetList", "selected": "@selectionStrong" },
+		"ListFileSystem": { "extends": "AbstractCellList", "selected": "@selectionStrong" },
 		"TreeView": {
-			"extends": "WidgetScrolled",
+			"extends": "ScrollableWidget",
 			"text": "@text",
 			"background1": "@surface",
 			"background2": "mix(@surface, @text, 0.025)",
@@ -501,7 +501,7 @@
 		// ---- File chooser ----
 		// The list of a folder: rows drawn by the list, a header to sort, an icon per kind of file
 		"FileList": {
-			"extends": "WidgetScrolled",
+			"extends": "ScrollableWidget",
 			"background": "@surfaceRaised",
 			"text": "@text",
 			"text-muted": "@textMuted",
@@ -529,7 +529,7 @@
 		},
 		// The sidebar of places: a quiet panel, the place shown in the accent
 		"PlacesList": {
-			"extends": "WidgetScrolled",
+			"extends": "ScrollableWidget",
 			"background": "mix(@surfaceRaised, @text, 0.035)",
 			"border-radius": "@radius-medium",
 			"text": "@text",

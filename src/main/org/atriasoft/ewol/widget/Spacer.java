@@ -37,8 +37,8 @@ public class Spacer extends Widget {
 
 	@Override
 	public Vector2b canExpand() {
-		if (this.flexible && !getPropertyHide() && getParentWidget() instanceof final Sizer sizer) {
-			return sizer.getPropertyMode() == Sizer.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
+		if (this.flexible && !getPropertyHide() && getParentWidget() instanceof final LinearLayout sizer) {
+			return sizer.getPropertyMode() == LinearLayout.DisplayMode.VERTICAL ? Vector2b.FALSE_TRUE : Vector2b.TRUE_FALSE;
 		}
 		return super.canExpand();
 	}
@@ -95,7 +95,7 @@ public class Spacer extends Widget {
 	/**
 	 * Create a flexible Spacer: it takes all the free space of its sizer, along the sizer's own axis (a spacer
 	 * in a row grows in width only, so the row does not grow in height for it; out of a sizer it expands both
-	 * ways). Between two widgets of a Sizer it pushes them apart (a toolbar with its last button at the far end).
+	 * ways). Between two widgets of a LinearLayout it pushes them apart (a toolbar with its last button at the far end).
 	 * @return a new expanding Spacer
 	 */
 	public static Spacer flex() {

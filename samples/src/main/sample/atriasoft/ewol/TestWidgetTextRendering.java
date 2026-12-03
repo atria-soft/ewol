@@ -1,17 +1,17 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetTextRendering implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final Sizer content = Sizer.vertical();
+		final Column content = Column.create();
 		content.setPropertyExpand(Vector2b.TRUE);
 		content.setPropertyFill(Vector2b.TRUE);
 

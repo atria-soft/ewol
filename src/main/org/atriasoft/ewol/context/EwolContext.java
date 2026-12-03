@@ -20,7 +20,7 @@ import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.GaleApplication;
 import org.atriasoft.gale.context.ClipboardList;
@@ -63,7 +63,7 @@ public class EwolContext extends GaleApplication {
 	
 	private final WidgetManager widgetManager = new WidgetManager(); // !< global widget manager
 	
-	private Windows windowsCurrent = null; // !< current displayed windows
+	private Window windowsCurrent = null; // !< current displayed windows
 	/** The key whose press ran a shortcut of the window (a menu item), until its release; null for none. */
 	private KeyKeyboard windowShortCutType = null;
 	private Character windowShortCutValue = null;
@@ -137,7 +137,7 @@ public class EwolContext extends GaleApplication {
 		return Gale.getContext().getCmd();
 	}
 	
-	public ObjectManager getEObjectManager() {
+	public ObjectManager getObjectManager() {
 		return this.objectManager;
 	}
 	
@@ -153,7 +153,7 @@ public class EwolContext extends GaleApplication {
 	 * get the current windows that is displayed
 	 * @return the current handle on the windows (can be null)
 	 */
-	public Windows getWindows() {
+	public Window getWindows() {
 		return this.windowsCurrent;
 	}
 	
@@ -176,12 +176,12 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
-	 * This is to transfert the event from one widget to another one
+	 * This is to transfer the event from one widget to another one
 	 * @param source      the widget where the event came from
 	 * @param destination the widget where the event mitgh be generated now
 	 */
-	public void inputEventTransfertWidget(final Widget source, final Widget destination) {
-		this.input.transfertEvent(source, destination);
+	public void transferInput(final Widget source, final Widget destination) {
+		this.input.transferEvent(source, destination);
 	}
 	
 	/**
@@ -286,7 +286,7 @@ public class EwolContext extends GaleApplication {
 		// clean internal data...
 		this.objectManager.cleanInternalRemoved();
 		// real draw...
-		final Windows window = this.windowsCurrent;
+		final Window window = this.windowsCurrent;
 		if (window == null) {
 			return;
 		}
@@ -336,8 +336,8 @@ public class EwolContext extends GaleApplication {
 			final Character value,
 			final KeyKeyboard type,
 			final boolean isDown,
-			final boolean repeate) {
-		if (!isDown || repeate || !isWindowShortCutKey(special, type)
+			final boolean repeat) {
+		if (!isDown || repeat || !isWindowShortCutKey(special, type)
 				|| !this.windowsCurrent.systemEventWindowShortCut(special, value, type, true)) {
 			return false;
 		}
@@ -364,10 +364,10 @@ public class EwolContext extends GaleApplication {
 			this.windowsCurrent.getWidgetInspector().toggle();
 			return;
 		}
-		final boolean repeate = (state == KeyStatus.downRepeat);
+		final boolean repeat = (state == KeyStatus.downRepeat);
 		final boolean isDown = (state == KeyStatus.downRepeat) || (state == KeyStatus.down);
 		if (this.windowShortCutType != null && isWindowShortCutHeld(type, value)) {
-			if (!isDown || repeate) {
+			if (!isDown || repeat) {
 				// the key whose press ran a shortcut of the window: its repeats and its release are taken too,
 				// whatever the modifiers are now (Control let go first) and a pop-up the shortcut opened or not (Ctrl+O)
 				if (!isDown) {
@@ -391,47 +391,47 @@ public class EwolContext extends GaleApplication {
 		// get the current focused Widget :
 		final Widget tmpWidget = this.widgetManager.focusGet();
 		if (tmpWidget == null) {
-			if (offerWindowShortCut(special, value, type, isDown, repeate)) {
+			if (offerWindowShortCut(special, value, type, isDown, repeat)) {
 				return;
 			}
-			// no Widget: only Tab may give one the focus (Windows.focusFirstOnTab)
+			// no Widget: only Tab may give one the focus (Window.focusFirstOnTab)
 			if (isDown && type == KeyKeyboard.CHARACTER) {
-				this.widgetManager.focusTraversalKey(new EventEntry(special, type, KeyStatus.down, value, repeate));
+				this.widgetManager.focusTraversalKey(new EventEntry(special, type, KeyStatus.down, value, repeat));
 			}
 			return;
 		}
 		// check if the widget allow repeating key events.
-		// LOGGER.info("repeating test :" + repeate + " widget=" +
-		// tmpWidget.getKeyboardRepeate() + " state=" + isDown);
-		if (!repeate || (repeate && tmpWidget.getKeyboardRepeat())) {
+		// LOGGER.info("repeating test :" + repeat + " widget=" +
+		// tmpWidget.getKeyboardRepeat() + " state=" + isDown);
+		if (!repeat || (repeat && tmpWidget.getKeyboardRepeat())) {
 			// check Widget shortcut
 			if (!tmpWidget.onEventShortCut(special, value, type, isDown)) {
 				// generate the direct event ...
 				if (type == KeyKeyboard.CHARACTER) {
 					final EntrySystem tmpEntryEvent;
 					if (isDown) {
-						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, special, value, repeate);
+						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, special, value, repeat);
 					} else {
 						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, special, value);
 					}
 					if (!tmpWidget.systemEventEntry(tmpEntryEvent)
-							&& !offerWindowShortCut(special, value, type, isDown, repeate)) {
+							&& !offerWindowShortCut(special, value, type, isDown, repeat)) {
 						// Tab and Shift+Tab that nobody used move the focus between the fields of a form
 						this.widgetManager.focusTraversalKey(tmpEntryEvent.event());
 					}
 				} else { // THREADKEYBORADMOVE
 					final EntrySystem tmpEntryEvent;
 					if (isDown) {
-						tmpEntryEvent = new EntrySystem(type, KeyStatus.down, special, null, repeate);
+						tmpEntryEvent = new EntrySystem(type, KeyStatus.down, special, null, repeat);
 					} else {
 						tmpEntryEvent = new EntrySystem(type, KeyStatus.up, special, null);
 					}
 					if (!tmpWidget.systemEventEntry(tmpEntryEvent)) {
-						offerWindowShortCut(special, value, type, isDown, repeate);
+						offerWindowShortCut(special, value, type, isDown, repeat);
 					}
 				}
 			} else {
-				LOGGER.debug("remove Repeate key ...");
+				LOGGER.debug("remove Repeat key ...");
 			}
 		}
 	}
@@ -507,7 +507,7 @@ public class EwolContext extends GaleApplication {
 	@Override
 	public void onRegenerateDisplay(final GaleContext context) {
 		// check if the user selected a windows
-		final Windows window = this.windowsCurrent;
+		final Window window = this.windowsCurrent;
 		if (window == null) {
 			LOGGER.error("No windows ...");
 			return;
@@ -589,9 +589,9 @@ public class EwolContext extends GaleApplication {
 	
 	/**
 	 * set the current windows to display :
-	 * @param windows Windows that might be displayed
+	 * @param windows Window that might be displayed
 	 */
-	public void setWindows(final Windows windows) {
+	public void setWindows(final Window windows) {
 		LOGGER.info("set New windows");
 		// remove current focus :
 		this.widgetManager.focusSetDefault(null);
@@ -603,7 +603,7 @@ public class EwolContext extends GaleApplication {
 		this.windowShortCutValue = null;
 		// set the new default focus:
 		this.widgetManager.focusSetDefault(windows);
-		// display the title of the Windows:
+		// display the title of the Window:
 		if (this.windowsCurrent != null) {
 			setTitle(this.windowsCurrent.propertyTitle);
 		}

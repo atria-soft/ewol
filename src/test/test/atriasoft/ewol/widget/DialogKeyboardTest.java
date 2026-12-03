@@ -18,12 +18,12 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.NumberInput;
-import org.atriasoft.ewol.widget.PopUp;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.Popup;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -112,11 +112,11 @@ class DialogKeyboardTest {
 	@Test
 	void escapeReachesTheDialogFromAFocusedChild() {
 		final Probe probe = new Probe();
-		final Entry entry = Entry.create();
+		final TextField entry = TextField.create();
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.isFocused());
-		// the Entry does not use Escape: the dialog does
+		// the TextField does not use Escape: the dialog does
 		assertTrue(entry.systemEventEntry(escape()));
 		assertEquals(1, probe.closed[0]);
 	}
@@ -147,7 +147,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInAFocusedEntryValidatesItThenPressesTheDefaultButtonOnce() {
 		final Probe probe = new Probe();
-		final Entry entry = Entry.create().value("typed");
+		final TextField entry = TextField.create().value("typed");
 		final List<String> events = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(text -> events.add("enter:" + text)));
 		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
@@ -166,7 +166,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterConsumedByAListenerOfTheEntryDoesNotPressTheDefaultButton() {
 		final Probe probe = new Probe();
-		final Entry entry = Entry.create().value("typed");
+		final TextField entry = TextField.create().value("typed");
 		final List<String> validated = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(text -> {
 			validated.add(text);
@@ -178,7 +178,7 @@ class DialogKeyboardTest {
 		assertEquals(List.of("typed"), validated);
 		assertEquals(0, probe.clicked[0]);
 		// the consumption is for one Enter only
-		final Entry plain = Entry.create().value("other");
+		final TextField plain = TextField.create().value("other");
 		probe.dialog.content(plain);
 		plain.keepFocus();
 		plain.systemEventEntry(enter());
@@ -188,7 +188,7 @@ class DialogKeyboardTest {
 	@Test
 	void anEntryThatKeepsItsEnterDoesNotPressTheDefaultButton() {
 		final Probe probe = new Probe();
-		final Entry entry = Entry.create().value("typed").enterPassesOn(false);
+		final TextField entry = TextField.create().value("typed").enterPassesOn(false);
 		final List<String> validated = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(validated::add));
 		probe.dialog.content(entry);
@@ -199,8 +199,8 @@ class DialogKeyboardTest {
 	}
 
 	/** A number input in a dialog. */
-	private static final class NumberField extends NumberInput {
-		Entry entry() {
+	private static final class KeyboardNumberField extends NumberField {
+		TextField entry() {
 			return this.widgetEntry;
 		}
 
@@ -214,7 +214,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputCommitsItThenPressesTheDefaultButton() {
 		final Probe probe = new Probe();
-		final NumberField input = new NumberField();
+		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		final List<String> events = new ArrayList<>();
 		probe.connections.add(input.signalValue.connect(value -> events.add("value:" + value)));
@@ -232,7 +232,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithNothingTypedPressesTheDefaultButton() {
 		final Probe probe = new Probe();
-		final NumberField input = new NumberField();
+		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
 		input.entry().keepFocus();
@@ -244,7 +244,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithAnInvalidValueOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final NumberField input = new NumberField();
+		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
 		input.entry().keepFocus();
@@ -267,7 +267,7 @@ class DialogKeyboardTest {
 	@Test
 	void enterInADecimalNumberInputThatRoundsOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final NumberField input = new NumberField();
+		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 1000).value(0);
 		probe.dialog.content(input);
 		input.entry().keepFocus();
@@ -340,7 +340,7 @@ class DialogKeyboardTest {
 	@Test
 	void aClickOutsideAPopUpClosesItOnlyWhenAsked() {
 		final int[] outside = new int[1];
-		final PopUp popup = new PopUp() {
+		final Popup popup = new Popup() {
 			@Override
 			protected void onOutsideClick() {
 				outside[0]++;
@@ -477,10 +477,10 @@ class DialogKeyboardTest {
 
 	@Test
 	void theFocusGoesBackToTheDialogBelowWhenOneCloses() {
-		final Windows windows = new Windows() {};
+		final Window windows = new Window() {};
 		final Probe parent = new Probe();
 		final Probe child = new Probe();
-		final Entry entry = Entry.create();
+		final TextField entry = TextField.create();
 		child.dialog.content(entry);
 		windows.popUpWidgetPush(parent.dialog);
 		assertTrue(parent.dialog.isFocused());

@@ -206,19 +206,19 @@ public class CompositingSVG extends Compositing {
 	/**
 	 * add a part of the image to display with the requested size
 	 * @param size size of the output image
-	 * @param sourcePosStart Start position in the image [0..1] (can be bigger but this repeate the image).
-	 * @param sourcePosStop Stop position in the image [0..1] (can be bigger but this repeate the image).
+	 * @param sourcePosStart Start position in the image [0..1] (can be bigger but this repeat the image).
+	 * @param sourcePosStop Stop position in the image [0..1] (can be bigger but this repeat the image).
 	 */
 	public void printPart(final Vector2f size, final Vector2f sourcePosStartIn, final Vector2f sourcePosStopIn) {
 		if (this.resource == null) {
 			return;
 		}
 		final Vector2f openGLSize = new Vector2f(this.resource.getOpenGlSize().x(), this.resource.getOpenGlSize().y());
-		final Vector2i usefullSize = this.resource.getUsableSize();
-		final Vector2f ratio = new Vector2f(usefullSize.x() / openGLSize.x(), usefullSize.y() / openGLSize.y());
+		final Vector2i usefulSize = this.resource.getUsableSize();
+		final Vector2f ratio = new Vector2f(usefulSize.x() / openGLSize.x(), usefulSize.y() / openGLSize.y());
 		final Vector2f sourcePosStart = sourcePosStartIn.multiply(ratio);
 		final Vector2f sourcePosStop = sourcePosStopIn.multiply(ratio);
-		LOGGER.trace("openGLSize={} usableSize={} start={} stop={}", openGLSize, usefullSize, sourcePosStart, sourcePosStop);
+		LOGGER.trace("openGLSize={} usableSize={} start={} stop={}", openGLSize, usefulSize, sourcePosStart, sourcePosStop);
 		
 		this.vboDataColors = new Color[6];
 		this.vboDataCoords = new Vector3f[6];

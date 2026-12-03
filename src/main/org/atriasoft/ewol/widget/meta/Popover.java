@@ -21,7 +21,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -590,7 +590,7 @@ public class Popover extends Widget {
 	 */
 	public void closePopup() {
 		this.signalDismissed.emit();
-		final Windows windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindows();
 		if (windows != null) {
 			windows.getPopoverManager().remove(this);
 		}
@@ -601,7 +601,7 @@ public class Popover extends Widget {
 	 * @return this popover for chaining
 	 */
 	public Popover show() {
-		final Windows windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindows();
 		if (windows != null) {
 			windows.getPopoverManager().show(this);
 		}
