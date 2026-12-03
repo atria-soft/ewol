@@ -638,5 +638,15 @@ class FocusTraversalTest {
 		tab();
 		assertTrue(pathEntry.getPropertyValue().endsWith("/maps/"), pathEntry.getPropertyValue());
 		assertSame(pathEntry, focused(), "the completion took Tab");
+		// nothing more to complete: Tab moves the focus on
+		tab();
+		assertTrue(pathEntry.getPropertyValue().endsWith("/maps/"), pathEntry.getPropertyValue());
+		assertTrue(focused() != pathEntry && isIn(chooser, focused()), "the focus moved on");
+		// Shift+Tab never completes: it goes back
+		pathEntry.keepFocus();
+		pathEntry.setPropertyValue(dir.resolve("ma").toString());
+		shiftTab();
+		assertTrue(pathEntry.getPropertyValue().endsWith("/ma"), pathEntry.getPropertyValue());
+		assertTrue(focused() != pathEntry && isIn(chooser, focused()), "the focus moved back");
 	}
 }

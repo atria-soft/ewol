@@ -881,11 +881,17 @@ public class FileChooser extends Dialog {
 		}
 	}
 
-	private void completePath() {
+	/**
+	 * Complete the typed path (Tab).
+	 * @return true when the text changed; false when there is nothing to complete: Tab then moves the focus on
+	 */
+	private boolean completePath() {
 		final String completed = PathCompletion.complete(this.pathEntry.getPropertyValue(), this.folder, this.home);
-		if (!completed.equals(this.pathEntry.getPropertyValue())) {
-			this.pathEntry.setPropertyValue(completed);
+		if (completed.equals(this.pathEntry.getPropertyValue())) {
+			return false;
 		}
+		this.pathEntry.setPropertyValue(completed);
+		return true;
 	}
 
 	// ---- search ----
@@ -1242,8 +1248,9 @@ public class FileChooser extends Dialog {
 					return false;
 			}
 		}
-		if (typed == '\t' && isEditingPath() && this.pathEntry.isFocused()) {
-			completePath();
+		// Tab completes the typed path; with nothing to complete, and Shift+Tab always, it moves the focus
+		if (typed == '\t' && !(special != null && special.getShift()) && isEditingPath() && this.pathEntry.isFocused()
+				&& completePath()) {
 			return true;
 		}
 		return super.onEventEntry(event);
