@@ -354,21 +354,30 @@ public class FileChooser extends Dialog {
 	}
 
 	/**
-	 * @param path the folder shown first (by default the last one chosen during this run, else
-	 *             the home folder)
+	 * @param path the folder shown first; without a call, the last one chosen during this run, else the home
+	 *             folder. Not null: a null (an unset option, a missing property) is a mistake of the caller, it
+	 *             would open the home folder (IllegalArgumentException).
 	 * @return this
 	 */
 	public FileChooser path(final String path) {
+		if (path == null) {
+			throw new IllegalArgumentException("FileChooser.path(null): give a folder, or do not call path() to start"
+					+ " in the last folder chosen during the run, else in the home folder");
+		}
 		setPropertyPath(path);
 		return this;
 	}
 
 	/**
-	 * @param path the folder shown first
+	 * @param path the folder shown first (not null: see {@link #path(String)})
 	 * @return this
 	 */
 	public FileChooser path(final Path path) {
-		setPropertyPath(path == null ? null : path.toString());
+		if (path == null) {
+			throw new IllegalArgumentException("FileChooser.path(null): give a folder, or do not call path() to start"
+					+ " in the last folder chosen during the run, else in the home folder");
+		}
+		setPropertyPath(path.toString());
 		return this;
 	}
 

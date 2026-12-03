@@ -2,6 +2,7 @@ package test.atriasoft.ewol.widget.filechooser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -240,5 +241,16 @@ class FileChooserTest {
 		otherCancel.close();
 		validated.close();
 		cancel.close();
+	}
+
+	@Test
+	void aNullPathIsRefusedAndTheDefaultFolderStays() {
+		final FileChooser chooser = FileChooser.create();
+		final String defaultFolder = chooser.getPropertyPath();
+		assertThrows(IllegalArgumentException.class, () -> chooser.path((String) null));
+		assertThrows(IllegalArgumentException.class, () -> chooser.path((Path) null));
+		// without a path: the last folder chosen during the run, else the home folder
+		assertEquals(defaultFolder, chooser.getPropertyPath());
+		assertEquals(FileChooser.create().getPropertyPath(), chooser.getPropertyPath());
 	}
 }
