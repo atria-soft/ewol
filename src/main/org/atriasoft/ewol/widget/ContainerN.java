@@ -53,13 +53,13 @@ public class ContainerN extends Widget {
 					this.subExpend = this.subExpend.withX(true);
 				}
 				if (subExpendProp.y()) {
-					this.subExpend = this.subExpend.withX(true);
+					this.subExpend = this.subExpend.withY(true);
 				}
 				final Vector2f tmpSize = it.getCalculateMinSize();
 				this.minSize = Vector2f.max(tmpSize, this.minSize);
 			}
 		}
-		LOGGER.warn("[{}] Result min size : {}", getId(), this.minSize);
+		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
 
 	// herited function
