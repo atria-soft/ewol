@@ -1,6 +1,7 @@
 package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -117,6 +118,32 @@ class BuiltInTranslationTest {
 		assertEquals("Récents", Place.Section.RECENT.title());
 		assertEquals("Dossier personnel", PathCrumb.split(home, home).get(0).label());
 		assertEquals("Ordinateur", PathCrumb.split(Path.of("/usr"), home).get(0).label());
+	}
+
+	@Test
+	void theSidebarFitsItsLabelsWithinItsBounds(@TempDir final Path home) throws ReflectiveOperationException, IOException {
+		final String savedHome = System.getProperty("user.home");
+		System.setProperty("user.home", home.toString());
+		try {
+			Files.createDirectories(home.resolve("Downloads"));
+			ETranslate.setLanguage("EN");
+			final FileChooser english = FileChooser.open().path(home);
+			english.onGetFocus();
+			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList englishPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(english, "places");
+			englishPlaces.calculateMinMaxSize();
+			ETranslate.setLanguage("FR");
+			final FileChooser french = FileChooser.open().path(home);
+			french.onGetFocus();
+			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList frenchPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(french, "places");
+			frenchPlaces.calculateMinMaxSize();
+			// "Téléchargements" and "Dossier personnel" need more room than "Downloads" and "Home" (the metrics of
+			// the headless font are crude: only the bounds are checked)
+			assertTrue(englishPlaces.getCalculateMinSize().x() >= 180.0f);
+			assertTrue(frenchPlaces.getCalculateMinSize().x() >= englishPlaces.getCalculateMinSize().x());
+			assertTrue(frenchPlaces.getCalculateMinSize().x() <= 260.0f);
+		} finally {
+			System.setProperty("user.home", savedHome);
+		}
 	}
 
 	@Test

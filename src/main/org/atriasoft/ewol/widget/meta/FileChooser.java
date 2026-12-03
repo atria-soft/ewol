@@ -196,7 +196,8 @@ public class FileChooser extends Dialog {
 		// Enter goes to the folder typed: it does not go on to the default button
 		this.pathEntry.setEnterPassesOn(false);
 		this.searchEntry = Entry.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.search"));
-		this.searchEntry.setPropertyMinSize(new Dimension2f(new Vector2f(190, 10), Distance.PIXEL));
+		// wide enough for "Rechercher dans ce dossier" (the placeholder is longer in French)
+		this.searchEntry.setPropertyMinSize(new Dimension2f(new Vector2f(230, 10), Distance.PIXEL));
 		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
 		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
 		// Enter jumps to the first match: it does not go on to the default button

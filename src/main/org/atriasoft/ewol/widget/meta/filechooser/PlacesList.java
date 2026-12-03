@@ -40,6 +40,9 @@ public class PlacesList extends WidgetScrolled {
 	private static final float TITLE_HEIGHT = 28.0f;
 	private static final float GROUP_GAP = 8.0f;
 	private static final String ELLIPSIS = "…";
+	/** The width of the sidebar: at least this, more for the labels of a language that needs it, at most {@link #MAX_WIDTH}. */
+	private static final float MIN_WIDTH = 180.0f;
+	private static final float MAX_WIDTH = 260.0f;
 
 	/** A place is clicked. */
 	public final Signal<Place> signalSelect = new Signal<>();
@@ -52,6 +55,7 @@ public class PlacesList extends WidgetScrolled {
 	private Path current = null;
 	private int hoverRow = -1;
 	private float rowHeight = 30.0f;
+	private float width = MIN_WIDTH;
 
 	private final CompositingGC base = new CompositingGC();
 	private final CompositingIcons icons = new CompositingIcons();
@@ -71,7 +75,32 @@ public class PlacesList extends WidgetScrolled {
 		this.places.addAll(newPlaces);
 		this.hoverRow = -1;
 		layoutRows();
+		fitWidth();
 		markToRedraw();
+	}
+
+	/**
+	 * Fit the width of the sidebar to its labels: the words of a language may be longer than the usual width
+	 * ("Téléchargements", "Dossier personnel"). A longer label is cut with an ellipsis.
+	 */
+	private void fitWidth() {
+		float widest = 0.0f;
+		for (final Place place : this.places) {
+			// the label, its icon and the room around them (see onRegenerateDisplay)
+			widest = Math.max(widest, this.text.calculateSize(place.label()).x() + 2 * PAD + 8.0f + ICON_SIZE + 10.0f + 18.0f);
+		}
+		this.text.setFontMode(FontMode.BOLD);
+		for (final String title : this.rowTitles) {
+			if (title != null) {
+				widest = Math.max(widest, this.text.calculateSize(title).x() + 2 * PAD + 8.0f + 8.0f);
+			}
+		}
+		this.text.setFontMode(FontMode.REGULAR);
+		final float next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, (float) Math.ceil(widest)));
+		if (next != this.width) {
+			this.width = next;
+			requestUpdateSize();
+		}
 	}
 
 	/**
@@ -128,7 +157,7 @@ public class PlacesList extends WidgetScrolled {
 
 	@Override
 	public void calculateMinMaxSize() {
-		this.minSize = new Vector2f(180, 120);
+		this.minSize = new Vector2f(this.width, 120);
 	}
 
 	@Override

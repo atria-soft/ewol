@@ -281,9 +281,13 @@ public class ColorPickerPopup extends Dialog {
 		// the swatches
 		this.themeSwatches.expand(true, false).fill(true, false);
 		this.recentSwatches.expand(true, false).fill(true, false);
-		final Sizer themeRow = Sizer.horizontal(sideLabel(ETranslate.tr("ewol.colorpicker.theme")), this.themeSwatches).gap(8);
+		// both labels get the room of the longer one, so that the two rows of swatches line up in any language
+		final String themeText = ETranslate.tr("ewol.colorpicker.theme");
+		final String recentText = ETranslate.tr("ewol.colorpicker.recent");
+		final float labelWidth = Math.max(52.0f, 9.0f * Math.max(themeText.length(), recentText.length()));
+		final Sizer themeRow = Sizer.horizontal(sideLabel(themeText, labelWidth), this.themeSwatches).gap(8);
 		themeRow.expand(true, false).fill(true, false);
-		final Sizer recentRow = Sizer.horizontal(sideLabel(ETranslate.tr("ewol.colorpicker.recent")), this.recentSwatches).gap(8);
+		final Sizer recentRow = Sizer.horizontal(sideLabel(recentText, labelWidth), this.recentSwatches).gap(8);
 		recentRow.expand(true, false).fill(true, false);
 
 		final Sizer content = Sizer.vertical(this.plane, this.hueStrip, this.alphaStrip, previewRow, channelRow, themeRow,
@@ -292,9 +296,9 @@ public class ColorPickerPopup extends Dialog {
 		return content;
 	}
 
-	private static Label sideLabel(final String text) {
+	private static Label sideLabel(final String text, final float width) {
 		final Label label = Label.muted(text);
-		label.minSizePixelX(52);
+		label.minSizePixelX(width);
 		label.expand(false, false).fill(false, false);
 		return label;
 	}
