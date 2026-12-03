@@ -108,6 +108,12 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.2.5</version>
+				<configuration>
+					<!-- the tests read English texts, whatever the language of the machine -->
+					<systemPropertyVariables>
+						<ewol.lang>en</ewol.lang>
+					</systemPropertyVariables>
+				</configuration>
 			</plugin>
 			<plugin>
 				<artifactId>maven-assembly-plugin</artifactId>

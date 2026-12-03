@@ -211,8 +211,7 @@ public class EwolContext extends GaleApplication {
 	@Override
 	public void onCreate(final GaleContext context) {
 		LOGGER.trace(" == > Ewol system create (BEGIN)");
-		// Add basic ewol translation:
-		ETranslate.addPath("ewol", new Uri("TRANSLATE", "", "ewol"));
+		// the translations of ewol are known by ETranslate; the language is the application's, the property's or the machine's
 		ETranslate.autoDetectLanguage();
 		// parse for help:
 		for (int iii = 0; iii < context.getCmd().size(); ++iii) {

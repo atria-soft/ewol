@@ -1,49 +1,87 @@
 package org.atriasoft.etranslate;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import java.util.Iterator;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import org.atriasoft.ewol.internal.JsonHelper;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.internal.JsonHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * This is a simple interface to converte application display string in a
- *        generic current system language
- * @note: The current name of language reprenent the file name, then if you want
- *        to get the machine language in an other than generic passed, juste add
- *        it. Generic langage char: (all translation might be done in UTF-8 this
- *        simplify interface) English : "EN" French : "FR" German : "DE" Spanish
- *        : "SP" Japanese : "JA" Italian : "IT" Korean : "KO" Russian : "RU"
- *        Portuguese, Brazilian : "PT" Chinese : "ZH"
+ * The texts the user reads, in the language of the user.
+ *
+ * <p>A text is found by a key ({@code "ewol.filechooser.open"}) in a JSON file per language, a flat object
+ * of keys and texts, in a folder of translations:</p>
+ *
+ * <pre>{@code
+ * translate/ewol/EN.json   { "ewol.filechooser.open": "Open", ... }
+ * translate/ewol/FR.json   { "ewol.filechooser.open": "Ouvrir", ... }
+ * }</pre>
+ *
+ * <ul>
+ * <li>{@link #tr(String, Object...)} gives the text of a key, {@code {0}}, {@code {1}}... are replaced by the
+ * arguments: {@code ETranslate.tr("ewol.filechooser.replace.title", name)}.</li>
+ * <li>{@link #trn(String, long, Object...)} chooses between {@code key.one} and {@code key.other} by the
+ * count (also {@code {0}}).</li>
+ * <li>{@link #get(String)} replaces the markers {@code _T{key}} inside a text: a {@code Label} does it for its
+ * value, a tooltip when it is shown.</li>
+ * </ul>
+ *
+ * <p>The language is, in this order: the one the application set with {@link #setLanguage(String)}, the system
+ * property {@code ewol.lang} ({@code -Dewol.lang=fr}), the language of the machine
+ * ({@code Locale.getDefault()}), English. A key missing in the language comes from the default language
+ * (English, {@link #setLanguageDefault(String)}); a key found nowhere is returned as it is, so the gap is
+ * seen. The translations of ewol are the library {@code "ewol"}; an application adds its own folder with
+ * {@link #addPath(String, Uri)}, see {@code doc/I18N.md}.</p>
+ *
+ * <p>The files are named by the upper-case language code: {@code EN.json}, {@code FR.json}, {@code DE.json},
+ * {@code ES.json}, {@code IT.json}, {@code JA.json}...</p>
  */
 public class ETranslate {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ETranslate.class);
+	/** The system property that gives the language ({@code -Dewol.lang=fr}). */
+	public static final String LANGUAGE_PROPERTY = "ewol.lang";
+	/** The name of the translations of ewol. */
+	public static final String EWOL_LIBRARY = "ewol";
+	private static final Pattern MARKER = Pattern.compile("_T\\{([^}]*)\\}");
 	private static String globalLanguage = "";
+	private static boolean globalLanguageForced = false;
 	private static String globalLanguageDefault = "EN";
-	private static Map<String, Uri> globalListPath = new HashMap<>();
+	private static final Map<String, Uri> globalListPath = new LinkedHashMap<>();
 	private static String globalMajor = "etranslate";
-	private static Map<String, String> globalTranslate = new HashMap<>();
+	private static final Map<String, String> globalTranslate = new HashMap<>();
 	private static boolean globalTranslateLoadad = false;
-	
+
+	static {
+		// the translations of ewol: available without any context (a test, a tool)
+		Uri.addLibrary(EWOL_LIBRARY, ETranslate.class, "/resources/ewol/");
+		globalListPath.put(EWOL_LIBRARY, new Uri("TRANSLATE", "ewol", EWOL_LIBRARY));
+	}
+
 	/**
-	 * Set the path folder of the translation files
-	 * @param lib Library name that the path depend
-	 * @param uri ETK generic uri (DATA:... or /xxx)
-	 * @param major This path is the major path (The last loaded, the one which
-	 *            overload all)
+	 * Set the folder of the translation files of a library or of the application.
+	 * @param lib Name of the set of translations (the library or the application)
+	 * @param uri ETK generic uri of the folder (DATA:... , TRANSLATE:... or FILE:...), the files are named
+	 *            {@code <LANG>.json} in it
 	 */
-	public static void addPath(final String lib, final Uri uri) {
+	public static synchronized void addPath(final String lib, final Uri uri) {
 		ETranslate.addPath(lib, uri, false);
 	}
-	
-	public static void addPath(final String lib, final Uri uri, final boolean major) {
+
+	/**
+	 * Set the folder of the translation files of a library or of the application.
+	 * @param lib Name of the set of translations (the library or the application)
+	 * @param uri ETK generic uri of the folder, the files are named {@code <LANG>.json} in it
+	 * @param major This path is the major path (the last loaded, the one which overloads all)
+	 */
+	public static synchronized void addPath(final String lib, final Uri uri, final boolean major) {
 		ETranslate.globalListPath.put(lib, uri);
 		if (major) {
 			ETranslate.globalMajor = lib;
@@ -52,186 +90,296 @@ public class ETranslate {
 		ETranslate.globalTranslateLoadad = false;
 		ETranslate.globalTranslate.clear();
 	}
-	
+
 	/**
-	 * Automatic detection of the system language
+	 * Forget the translations of a library or of the application.
+	 * @param lib Name given to {@link #addPath(String, Uri)}
 	 */
-	public static void autoDetectLanguage() {
-		LOGGER.trace("Auto-detect language of system");
-		final String nonameLocalName = "EN";
-		final String userLocalName = "EN";
-		final String globalLocalName = "EN";
-		/*
-		 * try { nonameLocalName = setlocale(LC_ALL, ""); userLocalName =
-		 * setlocale(LC_MESSAGES, ""); globalLocalName = setlocale(LC_CTYPE, "");
-		 * LOGGER.error("    The default locale is '" + globalLocalName + "'");
-		 * LOGGER.error("    The user's locale is '" + userLocalName + "'");
-		 * LOGGER.error("    A nameless locale is '" + nonameLocalName + "'"); } catch (int
-		 * e) {
-		 * // TODO Do it better RuntimeError e) {
-		 * LOGGER.error("Can not get Locals ==> set English ..."); }
-		 */
-		LOGGER.debug("Detection of the system locale is not implemented: use English");
-		
-		String lang = nonameLocalName;
-		if (lang.equals("*") || lang.isEmpty()) {
-			lang = userLocalName;
+	public static synchronized void removePath(final String lib) {
+		if (ETranslate.globalListPath.remove(lib) != null) {
+			ETranslate.globalTranslateLoadad = false;
+			ETranslate.globalTranslate.clear();
 		}
-		if (lang.equals("*") || lang.isEmpty()) {
-			lang = globalLocalName;
+	}
+
+	/**
+	 * Detect the language: the system property {@code ewol.lang}, else the language of the machine
+	 * ({@code Locale.getDefault()}), else English. Does nothing when the application chose a language with
+	 * {@link #setLanguage(String)}.
+	 */
+	public static synchronized void autoDetectLanguage() {
+		if (ETranslate.globalLanguageForced) {
+			return;
 		}
-		if (lang.equals("C") || lang.isEmpty() || lang.length() < 2) {
+		final String property = System.getProperty(LANGUAGE_PROPERTY);
+		String lang = normalizeLanguage(property);
+		if (lang.isEmpty()) {
+			lang = normalizeLanguage(Locale.getDefault().getLanguage());
+		}
+		if (lang.isEmpty()) {
 			lang = "EN";
 		}
-		lang = lang.substring(0, 2);
-		lang = lang.toUpperCase();
-		LOGGER.info("Select Language : '{}'", lang);
-		ETranslate.setLanguage(lang);
+		LOGGER.debug("Select Language : '{}'", lang);
+		ETranslate.applyLanguage(lang);
 	}
-	
+
 	/**
-	 * Translate a specific text (if not find, it will be retured the same
-	 *        text).
+	 * Translate a text that holds markers {@code _T{key}} (the text without a marker is returned as it is, a
+	 * marker without translation is replaced by its key).
 	 * @param instance Text to translate.
-	 * @return The tranlated text.
+	 * @return The translated text.
 	 */
-	public static String get(final String instance) {
+	public static synchronized String get(final String instance) {
+		if (instance == null || !instance.contains("_T{")) {
+			return instance;
+		}
 		ETranslate.loadTranslation();
-		LOGGER.trace("Request translate: '{}'", instance);
-		// find all iterance of 'T{' ... '}'
-		final String out = Pattern.compile("_T\\{(.*)\\}").matcher(instance).replaceAll(mr -> {
+		final Matcher matcher = MARKER.matcher(instance);
+		return matcher.replaceAll(mr -> {
 			final String data = mr.group(1);
-			LOGGER.info("translate : '{}'", data);
-			final String itTranslate = ETranslate.globalTranslate.get(data);
-			if (itTranslate == null) {
-				LOGGER.debug("Can not find tranlation : '{}'", instance);
-				return data;
+			final String found = ETranslate.globalTranslate.get(data);
+			if (found == null) {
+				LOGGER.debug("Can not find translation : '{}'", data);
+				return Matcher.quoteReplacement(data);
 			}
-			return itTranslate;
+			return Matcher.quoteReplacement(found);
 		});
-		return out;
 	}
-	
+
 	/**
 	 * Get the current language loaded
-	 * @return The 2/3 char defining the language
+	 * @return The 2/3 char defining the language, upper-case ("EN", "FR")
 	 */
-	public static String getLanguage() {
+	public static synchronized String getLanguage() {
+		ETranslate.detectIfNeeded();
 		return ETranslate.globalLanguage;
 	}
-	
+
 	/**
-	 * Get the current language selected
+	 * Get the language used for the keys that the current language does not have
 	 * @return The 2/3 char defining the language
 	 */
-	public static String getLanguageDefault() {
+	public static synchronized String getLanguageDefault() {
 		return ETranslate.globalLanguageDefault;
 	}
-	
+
+	/**
+	 * The locale of the language, to write dates and numbers the way the language does.
+	 * @return The locale ({@code Locale.FRENCH} for "FR")
+	 */
+	public static synchronized Locale getLocale() {
+		return Locale.forLanguageTag(getLanguage().toLowerCase(Locale.ROOT));
+	}
+
 	/**
 	 * Get the current paths of the library
 	 * @param lib Library name that the path depend
 	 * @return Uri value.
 	 */
-	public static Uri getPaths(final String lib) {
+	public static synchronized Uri getPaths(final String lib) {
 		return ETranslate.globalListPath.get(lib);
 	}
-	
-	private static void loadTranslationFile(final Uri uri) {
-		try {
-			final JsonNode root = JsonHelper.parse(uri);
-			final Iterator<Map.Entry<String, JsonNode>> fields = root.fields();
-			while (fields.hasNext()) {
-				final Map.Entry<String, JsonNode> element = fields.next();
-				ETranslate.globalTranslate.put(element.getKey(), element.getValue().asText());
+
+	/**
+	 * Tell whether a key has a text (in the language or in the default one).
+	 * @param key The key
+	 * @return true when the key is translated
+	 */
+	public static synchronized boolean has(final String key) {
+		ETranslate.detectIfNeeded();
+		ETranslate.loadTranslation();
+		return ETranslate.globalTranslate.containsKey(key);
+	}
+
+	/**
+	 * The text of a key, in the language of the user.
+	 * @param key The key ("ewol.filechooser.open")
+	 * @param args The values of {@code {0}}, {@code {1}}... of the text
+	 * @return The text; the key itself when no language has it
+	 */
+	public static synchronized String tr(final String key, final Object... args) {
+		ETranslate.detectIfNeeded();
+		ETranslate.loadTranslation();
+		final String found = ETranslate.globalTranslate.get(key);
+		if (found == null) {
+			LOGGER.warn("No translation of the key '{}' in '{}'", key, ETranslate.globalLanguage);
+			return key;
+		}
+		return format(found, args);
+	}
+
+	/**
+	 * The text of a key that depends on a count: the key {@code base.one} for one, {@code base.other}
+	 * else ({@code base.one} also tells "0 item" in French and Portuguese). {@code {0}} is the count.
+	 * @param base The key without its ".one" or ".other"
+	 * @param count The count
+	 * @param args The values of {@code {1}}, {@code {2}}... of the text
+	 * @return The text
+	 */
+	public static synchronized String trn(final String base, final long count, final Object... args) {
+		final Object[] all = new Object[args.length + 1];
+		all[0] = count;
+		System.arraycopy(args, 0, all, 1, args.length);
+		final String lang = getLanguage();
+		final boolean singular = "FR".equals(lang) || "PT".equals(lang) ? count == 0L || count == 1L : count == 1L;
+		if (singular && has(base + ".one")) {
+			return tr(base + ".one", all);
+		}
+		return tr(base + ".other", all);
+	}
+
+	/**
+	 * Replace {@code {0}}, {@code {1}}... of a text by values (what has no value stays as it is).
+	 * @param pattern The text
+	 * @param args The values
+	 * @return The text with the values
+	 */
+	static String format(final String pattern, final Object[] args) {
+		if (args == null || args.length == 0 || pattern.indexOf('{') < 0) {
+			return pattern;
+		}
+		final StringBuilder out = new StringBuilder(pattern.length() + 16);
+		int iii = 0;
+		while (iii < pattern.length()) {
+			final char cc = pattern.charAt(iii);
+			if (cc == '{') {
+				final int end = pattern.indexOf('}', iii);
+				if (end > iii + 1 && isNumber(pattern, iii + 1, end)) {
+					final int index = Integer.parseInt(pattern.substring(iii + 1, end));
+					if (index < args.length) {
+						out.append(args[index]);
+						iii = end + 1;
+						continue;
+					}
+				}
 			}
-		} catch (final Exception e) {
-			e.printStackTrace();
+			out.append(cc);
+			iii++;
+		}
+		return out.toString();
+	}
+
+	private static boolean isNumber(final String text, final int from, final int to) {
+		for (int iii = from; iii < to; iii++) {
+			if (text.charAt(iii) < '0' || text.charAt(iii) > '9') {
+				return false;
+			}
+		}
+		return to - from < 6;
+	}
+
+	/**
+	 * "fr", "fr_FR", "fr-CA", "FRA", "C" or "" to the upper-case code of the language ("FR"), "" for none.
+	 */
+	private static String normalizeLanguage(final String value) {
+		if (value == null) {
+			return "";
+		}
+		String lang = value.strip();
+		for (int iii = 0; iii < lang.length(); iii++) {
+			final char cc = lang.charAt(iii);
+			if (!Character.isLetter(cc)) {
+				lang = lang.substring(0, iii);
+				break;
+			}
+		}
+		if (lang.length() < 2 || "POSIX".equalsIgnoreCase(lang)) {
+			return "";
+		}
+		return lang.toUpperCase(Locale.ROOT);
+	}
+
+	private static void detectIfNeeded() {
+		if (ETranslate.globalLanguage.isEmpty()) {
+			autoDetectLanguage();
 		}
 	}
 
-	private static void loadTranslation() {
-		if (ETranslate.globalTranslateLoadad) {
-			return;
-		}
-		LOGGER.debug("Load Translation MAJOR='{}' LANG='{}' default={}", ETranslate.globalMajor, ETranslate.globalLanguage, ETranslate.globalLanguageDefault);
-		LOGGER.debug("list path={}", ETranslate.globalListPath.keySet());
-		// start parse language for Major:
-		final Uri itMajor = ETranslate.globalListPath.get(ETranslate.globalMajor);
-		if (itMajor != null) {
-			loadTranslationFile(itMajor.withPath(itMajor.getPath() + "/" + ETranslate.globalLanguage + ".json"));
-			loadTranslationFile(itMajor.withPath(itMajor.getPath() + "/" + ETranslate.globalLanguageDefault + ".json"));
-		}
-		// start parse language:
-		for (final Map.Entry<String, Uri> it : ETranslate.globalListPath.entrySet()) {
-			if (it.getKey().contentEquals(ETranslate.globalMajor)) {
-				continue;
-			}
-			loadTranslationFile(it.getValue().withPath(it.getValue().getPath() + "/" + ETranslate.globalLanguage + ".json"));
-		}
-		// start parse default language:
-		for (final Map.Entry<String, Uri> it : ETranslate.globalListPath.entrySet()) {
-			if (it.getKey().contentEquals(ETranslate.globalMajor)) {
-				continue;
-			}
-			loadTranslationFile(it.getValue().withPath(it.getValue().getPath() + "/" + ETranslate.globalLanguageDefault + ".json"));
-		}
-		ETranslate.globalTranslateLoadad = true;
-	}
-	
-	/**
-	 * Set the language to load data. when no data availlable, we get the
-	 *        default language.
-	 * @param lang Language to load : ("EN" for english, "FR" for french, "DE"
-	 *            for German, "SP" for spanish ...)
-	 */
-	public static void setLanguage(final String lang) {
+	private static void applyLanguage(final String lang) {
 		if (ETranslate.globalLanguage.equals(lang)) {
 			return;
 		}
 		ETranslate.globalLanguage = lang;
 		ETranslate.globalTranslateLoadad = false;
 		ETranslate.globalTranslate.clear();
-		if (lang.equals("EN")) {
-			LOGGER.info("Change language translation: '{}'=English", lang);
-		} else if (lang.equals("FR")) {
-			LOGGER.info("Change language translation: '{}'=French", lang);
-		} else if (lang.equals("DE")) {
-			LOGGER.info("Change language translation: '{}'=German", lang);
-		} else if (lang.equals("SP")) {
-			LOGGER.info("Change language translation: '{}'=Spanish", lang);
-		} else if (lang.equals("JA")) {
-			LOGGER.info("Change language translation: '{}'=Japanese", lang);
-		} else if (lang.equals("IT")) {
-			LOGGER.info("Change language translation: '{}'=Italian", lang);
-		} else if (lang.equals("KO")) {
-			LOGGER.info("Change language translation: '{}'=Korean", lang);
-		} else if (lang.equals("RU")) {
-			LOGGER.info("Change language translation: '{}'=Russian", lang);
-		} else if (lang.equals("PT")) {
-			LOGGER.info("Change language translation: '{}'=Portuguese, Brazilian", lang);
-		} else if (lang.equals("ZH")) {
-			LOGGER.info("Change language translation: '{}'=Chinese", lang);
-		} else {
-			LOGGER.info("Change language translation: '{}'=Unknown", lang);
+		LOGGER.info("Change language translation: '{}'", lang);
+	}
+
+	private static void loadTranslationFile(final Uri uri) {
+		if (!uri.exist()) {
+			LOGGER.debug("No translation file '{}'", uri);
+			return;
+		}
+		try {
+			final JsonNode root = JsonHelper.parse(uri);
+			root.fields().forEachRemaining(element -> ETranslate.globalTranslate.put(element.getKey(), element.getValue().asText()));
+		} catch (final Exception e) {
+			LOGGER.error("Can not read the translation file '{}'", uri, e);
 		}
 	}
-	
+
+	private static void loadLanguage(final String lang, final boolean major) {
+		for (final Map.Entry<String, Uri> it : ETranslate.globalListPath.entrySet()) {
+			if (it.getKey().equals(ETranslate.globalMajor) != major) {
+				continue;
+			}
+			final Uri base = it.getValue();
+			loadTranslationFile(base.withPath(base.getPath() + "/" + lang + ".json"));
+		}
+	}
+
+	/**
+	 * Load the files: the default language, then the language, each time the libraries then the major one.
+	 */
+	private static void loadTranslation() {
+		if (ETranslate.globalTranslateLoadad) {
+			return;
+		}
+		ETranslate.globalTranslate.clear();
+		LOGGER.debug("Load Translation MAJOR='{}' LANG='{}' default={}", ETranslate.globalMajor, ETranslate.globalLanguage, ETranslate.globalLanguageDefault);
+		final String[] languages = ETranslate.globalLanguage.equals(ETranslate.globalLanguageDefault)
+				? new String[] { ETranslate.globalLanguageDefault }
+				: new String[] { ETranslate.globalLanguageDefault, ETranslate.globalLanguage };
+		for (final String lang : languages) {
+			loadLanguage(lang, false);
+			loadLanguage(lang, true);
+		}
+		ETranslate.globalTranslateLoadad = true;
+	}
+
+	/**
+	 * Set the language of the application, whatever the property and the machine say. {@code null} or an
+	 * empty text gives it back to the detection ({@link #autoDetectLanguage()}).
+	 * @param lang Language to load : ("EN" for english, "FR" for french, "DE" for German, "ES" for spanish
+	 *            ...), in upper or lower case
+	 */
+	public static synchronized void setLanguage(final String lang) {
+		final String normalized = normalizeLanguage(lang);
+		if (normalized.isEmpty()) {
+			ETranslate.globalLanguageForced = false;
+			autoDetectLanguage();
+			return;
+		}
+		ETranslate.globalLanguageForced = true;
+		applyLanguage(normalized);
+	}
+
 	/**
 	 * Set the default language to load data (the default language might
 	 *        contain all internal data for the basic application)
 	 * @param lang Language to load : ("EN" for english, "FR" for french, "DE"
-	 *            for German, "SP" for spanish ...)
+	 *            for German, "ES" for spanish ...)
 	 */
-	public static void setLanguageDefault(final String lang) {
-		if (ETranslate.globalLanguageDefault.equals(lang)) {
+	public static synchronized void setLanguageDefault(final String lang) {
+		final String normalized = normalizeLanguage(lang);
+		if (normalized.isEmpty() || ETranslate.globalLanguageDefault.equals(normalized)) {
 			return;
 		}
-		LOGGER.info("Change default language translation : '{}'", lang);
-		ETranslate.globalLanguageDefault = lang;
+		LOGGER.info("Change default language translation : '{}'", normalized);
+		ETranslate.globalLanguageDefault = normalized;
 		ETranslate.globalTranslateLoadad = false;
 		ETranslate.globalTranslate.clear();
 	}
-	
+
 	private ETranslate() {}
 }
