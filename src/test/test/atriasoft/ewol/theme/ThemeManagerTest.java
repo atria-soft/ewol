@@ -210,7 +210,7 @@ class ThemeManagerTest {
 					"Button.secondary", "Button.flat", "Button.danger", "Entry", "Select", "Select.arrow",
 					"SelectPopup.frame", "SelectList", "Tick", "RadioIndicator", "Slider", "ProgressBar", "ColorPicker",
 					"ColorPicker.preview", "FieldSet", "FieldSet.title", "ScrollView", "WidgetScrolled", "WidgetList",
-					"ListFileSystem", "TreeView", "TreeFileSystem", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
+					"ListFileSystem", "TreeView", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
 					"Dialog.title", "Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",
 					"MenuPopup.frame", "MenuItem", "MenuSeparator", "ShortcutBadge", "NumberInput.entry",
 					"NumberInput.down", "NumberInput.up", "Toast", "Toast.info", "Toast.warning", "Toast.error",

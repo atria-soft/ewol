@@ -32,7 +32,6 @@ EwolObject                    -- Base object with signals, naming, parent tracki
     RadioIndicator            -- Circular radio indicator (used internally by RadioButton)
     WidgetScrolled            -- Base for scrollable widgets (scroll management, scrollbars)
       TreeView                -- Generic tree view with expand/collapse, columns, indent guides
-        TreeFileSystem        -- File system browser (lazy-loading, extends TreeView)
     TreeNode<T>               -- Generic tree data node (parent/children/expanded/leaf)
     TreeColumn                -- Column definition (name, width, renderer)
     TreeCellRenderer          -- Functional interface for rendering a cell
@@ -76,7 +75,6 @@ ewol/
       InputManager.java          -- Mouse/touch input routing
     widget/                      -- All widget classes
       TreeView.java              -- Generic tree view (expand/collapse, columns, indent guides)
-      TreeFileSystem.java        -- File system browser (extends TreeView, lazy-loading)
       TreeNode.java              -- Generic tree data node
       TreeColumn.java            -- Column definition
       TreeCellRenderer.java      -- Functional interface for cell rendering

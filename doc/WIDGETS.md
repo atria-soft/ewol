@@ -686,34 +686,6 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 - Per-cell text clipping bounded by viewport top to prevent bleeding into fixed header
 - Column resize via drag on header borders
 
-### TreeFileSystem
-
-File system browser extending `TreeView` with lazy-loading. Uses `TreeNode<Path>` nodes. Placeholder child trick for deferred loading (directories start with a dummy child, replaced on expand).
-
-```java
-// Fluent API
-TreeFileSystem.create("/home/user")
-    .showFiles(true)
-    .showFolders(true)
-    .showHidden(false)
-    .filter("*.java")
-    .onFileSelect(path -> openFile(path))
-    .onFolderSelect(path -> ...)
-
-// Setter API
-TreeFileSystem fs = new TreeFileSystem();
-fs.setRootPath("/home/user");
-fs.setShowFiles(true);
-fs.setShowHidden(false);
-fs.setFilter("*.java");
-```
-
-**Default columns:** Name (with yellow folder icon), Size, Modified, Type, Permissions (rwxrwxrwx), Owner, Group.
-
-**Signals:** `signalFileSelect(Path)`, `signalFolderSelect(Path)`, plus all `TreeView` signals.
-
-**Properties** (discoverable via ModelWidget): `root-path`, `show-files`, `show-folders`, `show-hidden`, `filter`. All setters trigger `reload()` to rebuild the tree.
-
 ### FileChooser
 
 A dialog to choose a file to open, a folder, or where to save (`org.atriasoft.ewol.widget.meta`). A

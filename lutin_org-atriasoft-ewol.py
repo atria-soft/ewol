@@ -130,7 +130,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/widget/TreeCellRenderer.java',
 	    'src/org/atriasoft/ewol/widget/TreeColumn.java',
 	    'src/org/atriasoft/ewol/widget/TreeColumnAction.java',
-	    'src/org/atriasoft/ewol/widget/TreeFileSystem.java',
 	    'src/org/atriasoft/ewol/widget/TreeNode.java',
 	    'src/org/atriasoft/ewol/widget/TreeView.java',
 	    'src/org/atriasoft/ewol/widget/Widget.java',

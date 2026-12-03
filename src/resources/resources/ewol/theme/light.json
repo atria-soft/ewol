@@ -420,10 +420,6 @@
 			"indentGuide": "@border",
 			"indentGuideHover": "@primary",
 		},
-		"TreeFileSystem": {
-			"extends": "TreeView",
-			"folder": "@folder",
-		},
 
 		// ---- File chooser ----
 		// The list of a folder: rows drawn by the list, a header to sort, an icon per kind of file
