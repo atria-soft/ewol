@@ -1,5 +1,10 @@
 package org.atriasoft.ewol.widget;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.RoundingMode;
+import java.util.function.Consumer;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
@@ -10,8 +15,6 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.DimensionBorderRadius;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
@@ -23,18 +26,153 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * NumberInput widget allowing the user to select a numeric value using +/- buttons or direct entry.
+ * NumberInput widget allowing the user to select a numeric value using +/- buttons, the keyboard, the
+ * mouse wheel or direct entry.
  *
- * Signals emitted:
- * - signalValue: when the value changes (emits Long value)
+ * <p>The value is a <b>scaled long</b>: with {@code mantis(2)} the stored value {@code 150} is the number
+ * 1.50, shown "1.50" and typed with its decimal point. {@code min}, {@code max} and {@code increment} are
+ * scaled the same way. {@link #getPropertyValue()} gives the scaled long, {@link #getValueAsDouble()} the
+ * number.</p>
+ *
+ * <p>What the user types is applied at once when it is a number inside the range, but the range is only
+ * enforced on commit (Enter, loss of the focus, a step): a text out of the range or not a number is shown
+ * in the {@link StyleState#INVALID} state of the entry until then.</p>
+ *
+ * Signals emitted (by a change of the user, or of the range that moves the value; not by
+ * {@link #setPropertyValue(long)}):
+ * - signalValue: when the value changes (emits Long value, scaled)
  * - signalValueDouble: when the value changes (emits Double value with mantis applied)
+ *
+ * @ingroup ewolWidgetGroup
  */
 public class NumberInput extends Sizer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(NumberInput.class);
+	/** The size of the minus and plus glyphs of the step buttons, in pixels. */
+	private static final float STEP_ICON_SIZE = 14.0f;
+	/** The step buttons take the height of the row, not the width. */
+	private static final Vector2b STEP_EXPAND = new Vector2b(false, true);
+	/** The most decimals a scaled long can hold. */
+	private static final int MAX_MANTIS = 18;
+
+	/**
+	 * The entry of a number input: it shows the invalid state and tells its input when it loses the focus.
+	 */
+	private static final class NumberEntry extends Entry {
+		private final NumberInput owner;
+		private boolean invalid = false;
+
+		NumberEntry(final NumberInput owner) {
+			this.owner = owner;
+		}
+
+		@Override
+		protected int getStyleState(final boolean disabled) {
+			int state = super.getStyleState(disabled);
+			if (this.invalid) {
+				state |= StyleState.INVALID;
+			}
+			return state;
+		}
+
+		@Override
+		protected void onLostFocus() {
+			super.onLostFocus();
+			this.owner.onEntryLostFocus();
+		}
+
+		void setInvalid(final boolean invalid) {
+			if (this.invalid == invalid) {
+				return;
+			}
+			this.invalid = invalid;
+			markToRedraw();
+		}
+	}
+
+	/**
+	 * The text of a scaled value: "1.50" for 150 with 2 decimals, "150" with none.
+	 * @param value the scaled value
+	 * @param mantis the number of decimals
+	 * @return the text, always with {@code mantis} decimals
+	 */
+	public static String format(final long value, final int mantis) {
+		return BigDecimal.valueOf(value, scaleOf(mantis)).toPlainString();
+	}
+
+	/**
+	 * The scaled value of a text typed by the user: a sign, digits, and a decimal point or comma. What
+	 * goes past the decimals is rounded (half up).
+	 * @param text the text
+	 * @param mantis the number of decimals
+	 * @return the scaled value, null when the text is not a number or does not fit a long
+	 */
+	public static Long parse(final String text, final int mantis) {
+		if (text == null) {
+			return null;
+		}
+		final String trimmed = text.trim().replace(',', '.');
+		if (!trimmed.matches("[+-]?(\\d+\\.?\\d*|\\.\\d+)")) {
+			return null;
+		}
+		try {
+			final BigInteger scaled = new BigDecimal(trimmed).setScale(scaleOf(mantis), RoundingMode.HALF_UP)
+					.unscaledValue();
+			if (scaled.bitLength() > 63) {
+				return null;
+			}
+			return scaled.longValue();
+		} catch (final NumberFormatException ex) {
+			return null;
+		}
+	}
+
+	/**
+	 * Whether a text has more decimals, as written, than the mantis allows ("2.5" with no decimal,
+	 * "1,000" too: a thousands separator is not read). It is applied rounded when committed.
+	 * @param text the text
+	 * @param mantis the number of decimals
+	 * @return true when the text goes past the decimals
+	 */
+	public static boolean hasExcessDecimals(final String text, final int mantis) {
+		if (text == null) {
+			return false;
+		}
+		final String trimmed = text.trim().replace(',', '.');
+		final int point = trimmed.indexOf('.');
+		return point >= 0 && trimmed.length() - point - 1 > scaleOf(mantis);
+	}
+
+	private static int scaleOf(final int mantis) {
+		return Math.max(0, Math.min(MAX_MANTIS, mantis));
+	}
+
+	/**
+	 * A sum that stops at the limits of a long instead of wrapping around.
+	 * @param value the value
+	 * @param delta what is added
+	 * @return the sum, saturated
+	 */
+	public static long saturatedAdd(final long value, final long delta) {
+		try {
+			return Math.addExact(value, delta);
+		} catch (final ArithmeticException ex) {
+			return delta > 0 ? Long.MAX_VALUE : Long.MIN_VALUE;
+		}
+	}
+
+	private static long saturatedMultiply(final long value, final long factor) {
+		try {
+			return Math.multiplyExact(value, factor);
+		} catch (final ArithmeticException ex) {
+			return (value < 0) == (factor < 0) ? Long.MAX_VALUE : Long.MIN_VALUE;
+		}
+	}
 
 	public Signal<Long> signalValue = new Signal<>();
 
 	public Signal<Double> signalValueDouble = new Signal<>();
+
+	private SpinPosition propertySpinMode = SpinPosition.RIGHT_RIGHT;
 
 	protected long propertyValue = 0;
 	protected long propertyMin = Long.MIN_VALUE;
@@ -42,9 +180,25 @@ public class NumberInput extends Sizer {
 	protected long propertyIncrement = 1;
 	protected int propertyMantis = 0;
 
-	protected Connection connectionEntry = new Connection();
-	protected Connection connectionButtonUp = new Connection();
-	protected Connection connectionButtonDown = new Connection();
+	protected Entry widgetEntry = null;
+	protected Button widgetButtonDown = null;
+	protected Button widgetButtonUp = null;
+	private NumberEntry numberEntry = null;
+
+	private Connection connectionEntry = new Connection();
+	private Connection connectionEnter = new Connection();
+	private Connection connectionButtonUp = new Connection();
+	private Connection connectionButtonDown = new Connection();
+
+	/** What is shown in the entry was typed by the user (and may not be the value yet). */
+	private boolean draft = false;
+	/** The entry is being written by the input itself: its modifications are not the user's. */
+	private boolean writingText = false;
+
+	/** The focus ring of the whole input: the entry's own one would be cut where its steps join it. */
+	private final CompositingGC focusRing = new CompositingGC();
+	/** Whether the ring was drawn for a focused entry (the entry marks itself, not the input). */
+	private boolean drawnFocused = false;
 
 	/**
 	 * Default constructor.
@@ -55,17 +209,27 @@ public class NumberInput extends Sizer {
 	}
 
 	/**
-	 * Validate and apply a new value, clamping it to min/max bounds.
+	 * Apply a new value as the user would (a commit), clamping it to the range: the entry shows it, the
+	 * signals are emitted when it changes.
 	 * @param value The new value to set
 	 */
-	public void checkValue(long value) {
-		value = FMath.clamp(value, this.propertyMin, this.propertyMax);
+	public void checkValue(final long value) {
+		this.draft = false;
+		applyValue(clamp(value));
+		showValue();
+	}
+
+	private long clamp(final long value) {
+		return Math.max(this.propertyMin, Math.min(this.propertyMax, value));
+	}
+
+	/**
+	 * Store a value and tell it when it changes (the entry is not touched).
+	 * @param value the value, already clamped
+	 */
+	private void applyValue(final long value) {
 		final boolean changed = this.propertyValue != value;
 		this.propertyValue = value;
-		// Always update the entry display
-		if (this.widgetEntry != null) {
-			this.widgetEntry.setPropertyValue(Long.toString(value));
-		}
 		if (changed) {
 			this.signalValue.emit(this.propertyValue);
 			emitDoubleValue();
@@ -73,15 +237,43 @@ public class NumberInput extends Sizer {
 	}
 
 	/**
+	 * Write the value in the entry: the typed text is replaced, the entry is valid again.
+	 */
+	private void showValue() {
+		this.draft = false;
+		if (this.numberEntry == null) {
+			return;
+		}
+		this.writingText = true;
+		try {
+			this.numberEntry.setPropertyValue(format(this.propertyValue, this.propertyMantis));
+		} finally {
+			this.writingText = false;
+		}
+		setInvalid(false);
+		markToRedraw();
+	}
+
+	private void setInvalid(final boolean invalid) {
+		if (this.numberEntry != null && this.numberEntry.invalid != invalid) {
+			this.numberEntry.setInvalid(invalid);
+			// the ring of the whole input follows
+			markToRedraw();
+		}
+	}
+
+	/**
+	 * @return whether the text of the entry is a number out of the range, or not a number
+	 */
+	public boolean isInvalid() {
+		return this.numberEntry != null && this.numberEntry.invalid;
+	}
+
+	/**
 	 * Emit the double value signal with mantis applied.
 	 */
 	private void emitDoubleValue() {
-		if (this.propertyMantis > 0) {
-			final double divisor = Math.pow(10, this.propertyMantis);
-			this.signalValueDouble.emit(this.propertyValue / divisor);
-		} else {
-			this.signalValueDouble.emit((double) this.propertyValue);
-		}
+		this.signalValueDouble.emit(getValueAsDouble());
 	}
 
 	/**
@@ -92,6 +284,9 @@ public class NumberInput extends Sizer {
 		updateGui();
 		if (this.widgetEntry != null && !this.connectionEntry.isConnected()) {
 			this.connectionEntry = this.widgetEntry.signalModify.connect(this, NumberInput::onCallbackModify);
+		}
+		if (this.widgetEntry != null && !this.connectionEnter.isConnected()) {
+			this.connectionEnter = this.widgetEntry.signalEnter.connect(this, NumberInput::onCallbackEnter);
 		}
 		if (this.widgetButtonUp != null && !this.connectionButtonUp.isConnected()) {
 			this.connectionButtonUp = this.widgetButtonUp.signalClick.connect(this, NumberInput::onCallbackUp);
@@ -133,47 +328,136 @@ public class NumberInput extends Sizer {
 		return this.propertyValue;
 	}
 
+	@JsonProperty("spin-mode")
+	@JacksonXmlProperty(isAttribute = true, localName = "spin-mode")
+	public SpinPosition getPropertySpinMode() {
+		return this.propertySpinMode;
+	}
+
+	public void setPropertySpinMode(final SpinPosition propertySpinMode) {
+		if (this.propertySpinMode == propertySpinMode) {
+			return;
+		}
+		this.propertySpinMode = propertySpinMode;
+		updateGui();
+	}
+
 	/**
 	 * Get the value as a double with mantis applied.
 	 * @return The value as double
 	 */
 	public double getValueAsDouble() {
-		if (this.propertyMantis > 0) {
-			final double divisor = Math.pow(10, this.propertyMantis);
-			return this.propertyValue / divisor;
+		final int scale = scaleOf(this.propertyMantis);
+		if (scale > 0) {
+			return this.propertyValue / Math.pow(10, scale);
 		}
 		return this.propertyValue;
 	}
 
-	protected void onCallbackDown() {
-		LOGGER.debug("NumberInput decrement button clicked");
-		final long data = this.propertyValue - this.propertyIncrement;
-		checkValue(data);
+	/**
+	 * What the entry shows is the number of the value, or a text the user typed that is not applied yet.
+	 * @return the text of the entry
+	 */
+	public String getText() {
+		return this.numberEntry == null ? "" : this.numberEntry.getPropertyValue();
 	}
 
-	protected void onCallbackModify(final String value) {
-		if (value == null || value.isEmpty()) {
+	// ========================================================================
+	// Steps
+	// ========================================================================
+
+	/**
+	 * The step of the buttons and the keys.
+	 * @return the increment, at least 1
+	 */
+	private long stepSize() {
+		final long step = this.propertyIncrement == Long.MIN_VALUE ? Long.MAX_VALUE
+				: Math.abs(this.propertyIncrement);
+		return step == 0 ? 1 : step;
+	}
+
+	/**
+	 * Move the value by a number of increments (the typed text, when it is a number, is the start): the
+	 * result is clamped to the range, saturated at the limits of a long, and shown.
+	 * @param steps the increments, negative to go down
+	 * @return whether the value changed
+	 */
+	public boolean step(final int steps) {
+		long start = this.propertyValue;
+		if (this.draft) {
+			final Long typed = parse(getText(), this.propertyMantis);
+			if (typed != null) {
+				start = typed;
+			}
+		}
+		final long previous = this.propertyValue;
+		final long target = clamp(saturatedAdd(start, saturatedMultiply(steps, stepSize())));
+		this.draft = false;
+		applyValue(target);
+		showValue();
+		return target != previous;
+	}
+
+	/**
+	 * Validate what the user typed: out of the range it is moved into it, not a number it is dropped for
+	 * the last value. Nothing changes when the text is the value.
+	 */
+	public void commit() {
+		if (!this.draft) {
 			return;
 		}
-		try {
-			final long parsedValue = Long.parseLong(value);
-			checkValue(parsedValue);
-		} catch (final NumberFormatException ex) {
-			LOGGER.warn("Invalid number format: '{}' - {}", value, ex.getMessage());
+		final Long typed = parse(getText(), this.propertyMantis);
+		if (typed == null) {
+			showValue();
+			return;
 		}
+		checkValue(typed);
+	}
+
+	protected void onCallbackDown() {
+		LOGGER.debug("NumberInput decrement button clicked");
+		step(-1);
 	}
 
 	protected void onCallbackUp() {
 		LOGGER.debug("NumberInput increment button clicked");
-		final long data = this.propertyValue + this.propertyIncrement;
-		checkValue(data);
+		step(1);
 	}
+
+	protected void onCallbackEnter(final String value) {
+		commit();
+	}
+
+	protected void onCallbackModify(final String value) {
+		if (this.writingText) {
+			return;
+		}
+		this.draft = true;
+		final Long typed = parse(value, this.propertyMantis);
+		if (typed == null || typed < this.propertyMin || typed > this.propertyMax
+				|| hasExcessDecimals(value, this.propertyMantis)) {
+			// not applied: the range is enforced (and the decimals rounded) when the user is done
+			setInvalid(true);
+			return;
+		}
+		setInvalid(false);
+		applyValue(typed);
+	}
+
+	private void onEntryLostFocus() {
+		commit();
+	}
+
+	// ========================================================================
+	// Properties
+	// ========================================================================
 
 	protected void onChangePropertyIncrement() {
 		// Increment change doesn't require immediate action
 	}
 
 	protected void onChangePropertyMantis() {
+		showValue();
 		emitDoubleValue();
 		markToRedraw();
 	}
@@ -188,11 +472,9 @@ public class NumberInput extends Sizer {
 
 	protected void onChangePropertyValue() {
 		markToRedraw();
-		if (this.widgetEntry == null) {
-			LOGGER.warn("Cannot access entry widget");
-			return;
-		}
-		checkValue(this.propertyValue);
+		// the value was set by the application: clamped and shown, without a signal
+		this.propertyValue = clamp(this.propertyValue);
+		showValue();
 	}
 
 	public void setPropertyIncrement(final long propertyIncrement) {
@@ -228,7 +510,7 @@ public class NumberInput extends Sizer {
 	}
 
 	public void setPropertyValue(final long propertyValue) {
-		if (this.propertyValue == propertyValue) {
+		if (this.propertyValue == propertyValue && !this.draft) {
 			return;
 		}
 		this.propertyValue = propertyValue;
@@ -236,128 +518,8 @@ public class NumberInput extends Sizer {
 	}
 
 	// ========================================================================
-	// Factory methods and Fluent API
+	// Layout
 	// ========================================================================
-
-	/**
-	 * Create a new NumberInput.
-	 * @return a new NumberInput
-	 */
-	public static NumberInput create() {
-		return new NumberInput();
-	}
-
-	/**
-	 * Fluent method to set value.
-	 * @param value the current value
-	 * @return this spin for chaining
-	 */
-	public NumberInput value(final long value) {
-		setPropertyValue(value);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set minimum value.
-	 * @param min the minimum value
-	 * @return this spin for chaining
-	 */
-	public NumberInput min(final long min) {
-		setPropertyMin(min);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set maximum value.
-	 * @param max the maximum value
-	 * @return this spin for chaining
-	 */
-	public NumberInput max(final long max) {
-		setPropertyMax(max);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set range.
-	 * @param min the minimum value
-	 * @param max the maximum value
-	 * @return this spin for chaining
-	 */
-	public NumberInput range(final long min, final long max) {
-		setPropertyMin(min);
-		setPropertyMax(max);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set increment.
-	 * @param increment the increment value
-	 * @return this spin for chaining
-	 */
-	public NumberInput increment(final long increment) {
-		setPropertyIncrement(increment);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set mantis (decimal precision).
-	 * @param mantis number of decimal places
-	 * @return this spin for chaining
-	 */
-	public NumberInput mantis(final int mantis) {
-		setPropertyMantis(mantis);
-		return this;
-	}
-
-	/**
-	 * Fluent method to connect a value change callback.
-	 * @param callback the callback to invoke when value changes
-	 * @return this spin for chaining
-	 */
-	public NumberInput onValueChange(final java.util.function.Consumer<Long> callback) {
-		this.signalValue.connect(callback::accept);
-		return this;
-	}
-
-	/**
-	 * Fluent method to connect a double value change callback.
-	 * @param callback the callback to invoke when value changes
-	 * @return this spin for chaining
-	 */
-	public NumberInput onDoubleValueChange(final java.util.function.Consumer<Double> callback) {
-		this.signalValueDouble.connect(callback::accept);
-		return this;
-	}
-
-	/** The size of the minus and plus glyphs of the step buttons, in pixels. */
-	private static final float STEP_ICON_SIZE = 14.0f;
-	/** The step buttons take the height of the row, not the width. */
-	private static final Vector2b STEP_EXPAND = new Vector2b(false, true);
-
-	private SpinPosition propertySpinMode = SpinPosition.RIGHT_RIGHT;
-
-	protected Entry widgetEntry = null;
-	protected Button widgetButtonDown = null;
-	protected Button widgetButtonUp = null;
-
-	/** The focus ring of the whole input: the entry's own one would be cut where its steps join it. */
-	private final CompositingGC focusRing = new CompositingGC();
-	/** Whether the ring was drawn for a focused entry (the entry marks itself, not the input). */
-	private boolean drawnFocused = false;
-
-	@JsonProperty("spin-mode")
-	@JacksonXmlProperty(isAttribute = true, localName = "spin-mode")
-	public SpinPosition getPropertySpinMode() {
-		return this.propertySpinMode;
-	}
-
-	public void setPropertySpinMode(final SpinPosition propertySpinMode) {
-		if (this.propertySpinMode == propertySpinMode) {
-			return;
-		}
-		this.propertySpinMode = propertySpinMode;
-		updateGui();
-	}
 
 	/**
 	 * The icon of a step button: a glyph drawn in the text color of the button, sharper and
@@ -380,7 +542,8 @@ public class NumberInput extends Sizer {
 		markToRedraw();
 		requestUpdateSize();
 		if (this.widgetEntry == null) {
-			this.widgetEntry = new Entry();
+			this.numberEntry = new NumberEntry(this);
+			this.widgetEntry = this.numberEntry;
 			this.widgetEntry.setPropertyExpand(Vector2b.TRUE_FALSE);
 			this.widgetEntry.setPropertyFill(Vector2b.TRUE);
 			this.widgetEntry.setPropertyStyle("NumberInput.entry");
@@ -481,11 +644,12 @@ public class NumberInput extends Sizer {
 	/**
 	 * The ring of the style of the input in the focused state ({@code outline-width},
 	 * {@code outline-color}, {@code outline-offset} out of the frame, {@code border-radius} of the
-	 * frame), around the entry and its steps together.
+	 * frame), around the entry and its steps together. A text that is not valid takes the
+	 * {@code invalid} state of the style too.
 	 */
 	private void drawFocusRing() {
 		final Style style = getStyle();
-		final int state = StyleState.FOCUSED;
+		final int state = StyleState.FOCUSED | (isInvalid() ? StyleState.INVALID : 0);
 		final float width = style.number("outline-width", state, 0.0f);
 		final Color color = style.color("outline-color", state);
 		final Vector2f[] bounds = getFrameBounds();
@@ -504,5 +668,99 @@ public class NumberInput extends Sizer {
 	@Override
 	protected void onDraw() {
 		this.focusRing.draw(true);
+	}
+
+	// ========================================================================
+	// Factory methods and Fluent API
+	// ========================================================================
+
+	/**
+	 * Create a new NumberInput.
+	 * @return a new NumberInput
+	 */
+	public static NumberInput create() {
+		return new NumberInput();
+	}
+
+	/**
+	 * Fluent method to set value.
+	 * @param value the current value
+	 * @return this spin for chaining
+	 */
+	public NumberInput value(final long value) {
+		setPropertyValue(value);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set minimum value.
+	 * @param min the minimum value
+	 * @return this spin for chaining
+	 */
+	public NumberInput min(final long min) {
+		setPropertyMin(min);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set maximum value.
+	 * @param max the maximum value
+	 * @return this spin for chaining
+	 */
+	public NumberInput max(final long max) {
+		setPropertyMax(max);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set range.
+	 * @param min the minimum value
+	 * @param max the maximum value
+	 * @return this spin for chaining
+	 */
+	public NumberInput range(final long min, final long max) {
+		setPropertyMin(min);
+		setPropertyMax(max);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set increment.
+	 * @param increment the increment value
+	 * @return this spin for chaining
+	 */
+	public NumberInput increment(final long increment) {
+		setPropertyIncrement(increment);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set mantis (decimal precision).
+	 * @param mantis number of decimal places
+	 * @return this spin for chaining
+	 */
+	public NumberInput mantis(final int mantis) {
+		setPropertyMantis(mantis);
+		return this;
+	}
+
+	/**
+	 * Fluent method to connect a value change callback.
+	 * @param callback the callback to invoke when value changes
+	 * @return this spin for chaining
+	 */
+	public NumberInput onValueChange(final Consumer<Long> callback) {
+		this.signalValue.connect(callback::accept);
+		return this;
+	}
+
+	/**
+	 * Fluent method to connect a double value change callback.
+	 * @param callback the callback to invoke when value changes
+	 * @return this spin for chaining
+	 */
+	public NumberInput onDoubleValueChange(final Consumer<Double> callback) {
+		this.signalValueDouble.connect(callback::accept);
+		return this;
 	}
 }
