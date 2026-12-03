@@ -119,6 +119,8 @@ public class Sizer extends ContainerN {
 		// -1- calculate min-size and expand requested:
 		Vector2f minSize = Vector2f.ZERO;
 		Vector2i nbWidgetExpand = Vector2i.ZERO;
+		// the children that expand if free (expandIfFree) and do not expand on that axis
+		Vector2i nbWidgetIfFree = Vector2i.ZERO;
 		boolean first = true;
 		for (final Widget it : orderedSubWidget) {
 			if (it == null) {
@@ -136,14 +138,23 @@ public class Sizer extends ContainerN {
 			}
 			final Vector2b expand = it.canExpand();
 			nbWidgetExpand = nbWidgetExpand.add(expand.x() ? 1 : 0, expand.y() ? 1 : 0);
+			final Vector2b ifFree = it.canExpandIfFree();
+			nbWidgetIfFree = nbWidgetIfFree.add(ifFree.x() && !expand.x() ? 1 : 0, ifFree.y() && !expand.y() ? 1 : 0);
 		}
-		// -2- Calculate the size to add at every elements...
+		// -2- Calculate the size to add at every elements: the free space along the axis of the sizer goes to the
+		// children that expand along it; when none does, to the ones that expand if free (wherever they are), never
+		// to both. It is divided by the number of children that take it, on this axis only.
+		final boolean vertical = this.propertyMode == DisplayMode.VERTICAL;
+		final int nbExpandAlong = vertical ? nbWidgetExpand.y() : nbWidgetExpand.x();
+		final int nbIfFreeAlong = vertical ? nbWidgetIfFree.y() : nbWidgetIfFree.x();
+		final boolean ifFreeTakes = nbExpandAlong == 0 && nbIfFreeAlong > 0;
+		final int nbGrowing = ifFreeTakes ? nbIfFreeAlong : nbExpandAlong;
 		float deltaExpandSize = 0.0f;
-		if (!nbWidgetExpand.isEqual(Vector2i.ZERO)) {
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				deltaExpandSize = (localWidgetSize.y() - minSize.y()) / (nbWidgetExpand.y());
+		if (nbGrowing > 0) {
+			if (vertical) {
+				deltaExpandSize = (localWidgetSize.y() - minSize.y()) / nbGrowing;
 			} else {
-				deltaExpandSize = (localWidgetSize.x() - minSize.x()) / (nbWidgetExpand.x());
+				deltaExpandSize = (localWidgetSize.x() - minSize.x()) / nbGrowing;
 			}
 			if (deltaExpandSize < 0.0) {
 				deltaExpandSize = 0;
@@ -160,15 +171,8 @@ public class Sizer extends ContainerN {
 		while (deltaExpandSize > 0.0001f) {
 			float residualNext = 0.0f;
 			// get the number of element that need to devide...
-			int countCalculation = nbWidgetExpand.x();
-			if (this.propertyMode == DisplayMode.VERTICAL) {
-				countCalculation = nbWidgetExpand.y();
-			}
+			int countCalculation = nbGrowing;
 			// -4.1- Update every subWidget size
-			Widget lastWidget = null;
-			if (!orderedSubWidget.isEmpty()) {
-				lastWidget = orderedSubWidget.get(orderedSubWidget.size() - 1);
-			}
 			for (final Widget it : orderedSubWidget) {
 				if (it == null) {
 					continue;
@@ -177,7 +181,7 @@ public class Sizer extends ContainerN {
 				final Vector2f tmpSizeMax = it.getCalculateMaxSize();
 				// Now update his size  his size in X and the current sizer size in Y:
 				if (this.propertyMode == DisplayMode.VERTICAL) {
-					if (it.canExpand().y() || (it == lastWidget && it.canExpandIfFree().y())) {
+					if (it.canExpand().y() || (ifFreeTakes && it.canExpandIfFree().y())) {
 						float sizeExpand = tmpSizeMin.y() + deltaExpandSize;
 						if (sizeExpand > tmpSizeMax.y()) {
 							residualNext += (sizeExpand - tmpSizeMax.y());
@@ -188,7 +192,7 @@ public class Sizer extends ContainerN {
 					}
 					it.setSize(tmpSizeMin);
 				} else {
-					if (it.canExpand().x() || (it == lastWidget && it.canExpandIfFree().x())) {
+					if (it.canExpand().x() || (ifFreeTakes && it.canExpandIfFree().x())) {
 						float sizeExpand = tmpSizeMin.x() + deltaExpandSize;
 						if (sizeExpand > tmpSizeMax.x()) {
 							residualNext += (sizeExpand - tmpSizeMax.x());

@@ -1847,7 +1847,9 @@ public class Widget extends EwolObject {
 	}
 	
 	/**
-	 * Fluent method to set expand-if-free property.
+	 * Fluent method to set expand-if-free property. In a {@link Sizer}, along its axis, the widget takes the free
+	 * space when no other child expands along that axis (the children that expand if free share it), and keeps its
+	 * size when one does; across the axis it fills the sizer, as {@code expand} does.
 	 * @param x expand horizontally if free space
 	 * @param y expand vertically if free space
 	 * @return this widget for chaining
