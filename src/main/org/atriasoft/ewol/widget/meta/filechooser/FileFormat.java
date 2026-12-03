@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget.meta.filechooser;
 
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -12,14 +13,20 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import org.atriasoft.etranslate.ETranslate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * How the chooser writes a size and a date: short, for people, in the language of {@link ETranslate}.
  */
 public final class FileFormat {
+	private static final Logger LOGGER = LoggerFactory.getLogger(FileFormat.class);
 	private static final String[] UNIT_KEYS = { "ewol.size.kb", "ewol.size.mb", "ewol.size.gb", "ewol.size.tb" };
-	/** The language the formatters were made for (the patterns are in the translation, the month names in the locale). */
-	private static String formattersLanguage = null;
+	/** The patterns used when a translation has none, or a bad one: the English ones. */
+	private static final String[][] FALLBACKS = { { "ewol.format.time", "HH:mm" }, { "ewol.format.day", "d MMM" },
+			{ "ewol.format.date", "d MMM yyyy" }, { "ewol.format.dateLong", "d MMMM yyyy, HH:mm" } };
+	/** The revision of the texts the formatters were made for. */
+	private static int formattersRevision = -1;
 	private static DateTimeFormatter timeFormat;
 	private static DateTimeFormatter dayFormat;
 	private static DateTimeFormatter dateFormat;
@@ -27,18 +34,38 @@ public final class FileFormat {
 
 	private FileFormat() {}
 
-	/** Build the formatters of the current language, once per language. */
+	/** Build the formatters of the texts now in use, once per change of the texts. */
 	private static synchronized void prepare() {
-		final String language = ETranslate.getLanguage();
-		if (language.equals(formattersLanguage)) {
+		final int revision = ETranslate.getRevision();
+		if (revision == formattersRevision) {
 			return;
 		}
 		final Locale locale = ETranslate.getLocale();
-		timeFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.time"), locale);
-		dayFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.day"), locale);
-		dateFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.date"), locale);
-		longFormat = DateTimeFormatter.ofPattern(ETranslate.tr("ewol.format.dateLong"), locale);
-		formattersLanguage = language;
+		timeFormat = formatter(FALLBACKS[0], locale);
+		dayFormat = formatter(FALLBACKS[1], locale);
+		dateFormat = formatter(FALLBACKS[2], locale);
+		longFormat = formatter(FALLBACKS[3], locale);
+		formattersRevision = revision;
+	}
+
+	/**
+	 * A formatter from the pattern of the translation; a missing or invalid pattern (a bad translation must never
+	 * break the drawing of a list) gives the English one.
+	 */
+	private static DateTimeFormatter formatter(final String[] fallback, final Locale locale) {
+		if (ETranslate.has(fallback[0])) {
+			try {
+				final DateTimeFormatter out = DateTimeFormatter.ofPattern(ETranslate.tr(fallback[0]), locale);
+				// a pattern that parses may still not format a date, or format nothing (an empty pattern)
+				if (!out.format(ZonedDateTime.now()).isBlank()) {
+					return out;
+				}
+				LOGGER.warn("The pattern of '{}' is empty, English one used", fallback[0]);
+			} catch (final IllegalArgumentException | DateTimeException ex) {
+				LOGGER.warn("The pattern of '{}' is not valid, English one used: {}", fallback[0], ex.getMessage());
+			}
+		}
+		return DateTimeFormatter.ofPattern(fallback[1], locale);
 	}
 
 	/**

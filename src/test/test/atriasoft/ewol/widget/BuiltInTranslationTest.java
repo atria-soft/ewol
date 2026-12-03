@@ -156,6 +156,8 @@ class BuiltInTranslationTest {
 		assertEquals("Archive ZIP", FileKind.of("a.zip", false).describe("a.zip"));
 		assertEquals("Dossier", FileKind.of("a", true).describe("a"));
 		assertEquals("Fichier", FileKind.FILE.describe("noext"));
+		assertEquals("Code source", FileKind.CODE.describe("noext"));
+		assertEquals("Code source JAVA", FileKind.of("a.java", false).describe("a.java"));
 		ETranslate.setLanguage("EN");
 		assertEquals("All files", FileTypeFilter.ALL.label());
 		assertEquals("PNG image", FileKind.of("a.png", false).describe("a.png"));
@@ -182,6 +184,36 @@ class BuiltInTranslationTest {
 	}
 
 	@Test
+	void aBadPatternInATranslationNeverBreaksTheDates(@TempDir final Path dir) throws IOException {
+		Files.writeString(dir.resolve("FR.json"),
+				"{ \"ewol.format.day\": \"{day\", \"ewol.format.time\": \"HH:mm:ss ZZZZZZZZ\", \"ewol.format.date\": \"\" }");
+		ETranslate.addPath("test", new org.atriasoft.etk.Uri("FILE", dir.toString()));
+		try {
+			ETranslate.setLanguage("FR");
+			// the English patterns, in the French locale
+			assertEquals("28 nov.", FileFormat.date(at(2026, 11, 28, 8, 0), NOW));
+			assertEquals("14 mars 2025", FileFormat.date(at(2025, 3, 14, 8, 0), NOW));
+			assertEquals("Aujourd'hui 09:41", FileFormat.date(at(2026, 12, 3, 9, 41), NOW));
+		} finally {
+			ETranslate.removePath("test");
+		}
+		// the good patterns are back with the translation
+		assertEquals("28 nov.", FileFormat.date(at(2026, 11, 28, 8, 0), NOW));
+	}
+
+	@Test
+	void aLanguageWithoutFileReadsEnglishWithTheEnglishLocale() {
+		ETranslate.setLanguage("DE");
+		assertEquals("DE", ETranslate.getLanguage());
+		assertEquals("EN", ETranslate.getLanguageLoaded());
+		assertEquals(java.util.Locale.ENGLISH, ETranslate.getLocale());
+		assertEquals("Today 09:41", FileFormat.date(at(2026, 12, 3, 9, 41), NOW));
+		assertEquals("28 Nov", FileFormat.date(at(2026, 11, 28, 8, 0), NOW));
+		assertEquals("2.3 MB", FileFormat.size(2_400_000));
+		assertEquals("2 December 2026, 09:41", FileFormat.longDate(at(2026, 12, 2, 9, 41), NOW));
+	}
+
+	@Test
 	void sizesUseTheUnitsAndTheDecimalSeparatorOfTheLanguage() {
 		ETranslate.setLanguage("FR");
 		assertEquals("1 octet", FileFormat.size(1));
@@ -201,7 +233,9 @@ class BuiltInTranslationTest {
 		ETranslate.setLanguage("FR");
 		assertEquals("Saisissez un nom.", SaveTarget.checkFolderName(" "));
 		assertEquals("Ce nom est réservé.", SaveTarget.checkFolderName(".."));
-		assertEquals("Un nom ne peut pas contenir « / ».", SaveTarget.checkFolderName("a/b"));
+		assertEquals("Un nom ne peut pas contenir «\u00a0/\u00a0».", SaveTarget.checkFolderName("a/b"));
+		assertEquals("Remplacer «\u00a0a.emap\u00a0»\u00a0?", ETranslate.tr("ewol.filechooser.replace.title", "a.emap"));
+		assertEquals("Le remplacer écrasera son contenu.", ETranslate.tr("ewol.filechooser.replace.detail"));
 		assertEquals("Ce dossier n'existe plus.", DirectoryListing.read(dir.resolve("absent")).error());
 		assertEquals("Ce n'est pas un dossier.", DirectoryListing.read(Files.writeString(dir.resolve("file.txt"), "x")).error());
 	}

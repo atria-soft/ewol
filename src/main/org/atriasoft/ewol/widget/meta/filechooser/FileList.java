@@ -122,8 +122,10 @@ public class FileList extends WidgetScrolled {
 	/** The widths of the size and date columns: the default ones, or what the words of the language need. */
 	private float sizeWidth = SIZE_COLUMN;
 	private float dateWidth = DATE_COLUMN;
-	/** The language the widths were measured for. */
-	private String measuredLanguage = null;
+	/** What the widths were measured for: the texts (language) and the sizes of the fonts of the list and of its header. */
+	private int measuredRevision = -1;
+	private float measuredTextSize = -1.0f;
+	private float measuredHeadSize = -1.0f;
 	private float sizeRight;
 	private float dateLeft;
 	private boolean showSize;
@@ -456,22 +458,26 @@ public class FileList extends WidgetScrolled {
 
 	/**
 	 * Measure the widest text of the size and date columns in the language of the user ("Aujourd'hui 09:41" is
-	 * longer than "Today 09:41"): once per language.
+	 * longer than "Today 09:41"): again when the texts or the fonts change.
 	 */
 	private void measureColumns() {
-		final String language = ETranslate.getLanguage();
-		if (language.equals(this.measuredLanguage)) {
+		final int revision = ETranslate.getRevision();
+		final float textSize = this.text.getSize();
+		final float headSize = this.headText.getSize();
+		if (revision == this.measuredRevision && textSize == this.measuredTextSize && headSize == this.measuredHeadSize) {
 			return;
 		}
-		this.measuredLanguage = language;
+		this.measuredRevision = revision;
+		this.measuredTextSize = textSize;
+		this.measuredHeadSize = headSize;
 		final float arrow = ICON_SIZE;
-		final float headSize = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.size")).x() + arrow;
+		final float headSizeWidth = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.size")).x() + arrow;
 		final float headDate = this.headText.calculateSize(ETranslate.tr("ewol.filechooser.column.modified")).x() + arrow;
 		final float bytes = Math.max(this.text.calculateSize(ETranslate.tr("ewol.size.bytes", "0000")).x(),
 				this.text.calculateSize(ETranslate.tr("ewol.size.mb", "000")).x());
 		final float today = Math.max(this.text.calculateSize(ETranslate.tr("ewol.format.today", "00:00")).x(),
 				this.text.calculateSize(ETranslate.tr("ewol.format.yesterday", "00:00")).x());
-		this.sizeWidth = Math.max(SIZE_COLUMN, Math.max(headSize, bytes) + 4.0f);
+		this.sizeWidth = Math.max(SIZE_COLUMN, Math.max(headSizeWidth, bytes) + 4.0f);
 		this.dateWidth = Math.max(DATE_COLUMN, Math.max(headDate, today) + 4.0f);
 	}
 
