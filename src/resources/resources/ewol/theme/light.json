@@ -214,6 +214,8 @@
 			"states": {
 				"hover": { "border-color": "mix(@base, @text, 0.35)" },
 				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				// a value that is not valid (a number out of its range): the danger color wins over focus and hover
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
@@ -224,6 +226,7 @@
 			"border-radius": "@radius",
 			"states": {
 				"focused": { "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"invalid": { "outline-color": "alpha(@danger, 0.25)" },
 			},
 		},
 		"NumberInput.entry": {
@@ -232,6 +235,7 @@
 			"margin": [2, 0, 2, 2],
 			"states": {
 				"focused": { "outline-width": 0 },
+				"invalid": { "outline-width": 0 },
 			},
 		},
 		"NumberInput.down": {

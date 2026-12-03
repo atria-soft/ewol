@@ -43,7 +43,7 @@ button.checked(true);                                 // the "checked" state (se
 widget.setPropertyDisabled(true);                     // its subtree too: drawn disabled, input ignored
 ```
 
-States combine; a key takes the value of the first state set among disabled, pressed, hover, checked,
+States combine; a key takes the value of the first state set among disabled, invalid, pressed, hover, checked,
 focused, else its base value. A `Label` (and an `Icon` without fill) takes the `text-color` of the closest
 widget around it that has one (a label in a primary button is white, in a disabled one gray).
 
@@ -152,7 +152,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Dialog` (the veil) | `background`; `shadow-*` are those of the frame, drawn over the veil (none with a skin) |
 | `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
 | `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
-| `NumberInput` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus |
+| `NumberInput` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus; the `invalid` state (a typed number out of the range, not a number) gives the ring its color |
 
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
@@ -192,6 +192,6 @@ light in the light theme. An application that wants dark lists sets the dark the
 
 Read the theme where you draw, after `needRedraw()`, which returns true once after each switch:
 `getStyle().color("background", getStyleState(), Color.WHITE)`. Override `getStyleState(boolean disabled)`
-(call `super`) to add `StyleState.HOVER`/`PRESSED`/`CHECKED`, and `onThemeChange()` to drop a cache built
+(call `super`) to add `StyleState.HOVER`/`PRESSED`/`CHECKED`/`INVALID`, and `onThemeChange()` to drop a cache built
 from theme values.
 A color the widget does not own (a gradient, a channel color) stays in the widget.

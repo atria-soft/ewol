@@ -8,7 +8,7 @@ package org.atriasoft.ewol.theme;
 /**
  * The states a style can vary on, as bits of one mask: a widget can be hovered
  * and focused at once. A value is looked for in the active states by priority
- * ({@link #PRIORITY}: disabled, pressed, hover, checked, focused), then in the
+ * ({@link #PRIORITY}: disabled, invalid, pressed, hover, checked, focused), then in the
  * base of the style: a hovered and focused button takes the background of
  * {@code hover} and the outline of {@code focused}.
  */
@@ -25,14 +25,16 @@ public final class StyleState {
 	public static final int DISABLED = 1 << 3;
 	/** The widget is checked or selected (a tick, a radio, a toggle, a row). */
 	public static final int CHECKED = 1 << 4;
+	/** The widget holds a value that is not valid (a number out of its range, a text that is not a number). */
+	public static final int INVALID = 1 << 5;
 	/** The states by priority, the first one wins. */
-	static final int[] PRIORITY = { DISABLED, PRESSED, HOVER, CHECKED, FOCUSED };
+	static final int[] PRIORITY = { DISABLED, INVALID, PRESSED, HOVER, CHECKED, FOCUSED };
 	/** Their names in a theme file, in the order of {@link #PRIORITY}. */
-	static final String[] NAMES = { "disabled", "pressed", "hover", "checked", "focused" };
+	static final String[] NAMES = { "disabled", "invalid", "pressed", "hover", "checked", "focused" };
 
 	/**
 	 * The bit of a state named in a theme file.
-	 * @param name "hover", "pressed", "focused", "disabled" or "checked"
+	 * @param name "hover", "pressed", "focused", "disabled", "invalid" or "checked"
 	 * @return its bit, -1 for an unknown name
 	 */
 	public static int fromName(final String name) {
