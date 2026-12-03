@@ -517,10 +517,10 @@ public class ScrollView extends Container {
 			}
 
 			// Handle mouse wheel - vertical scrolling (or horizontal with Shift)
-			// inputId 4 = wheel up (scroll content up = decrease scrollOffset = show earlier content)
-			// inputId 5 = wheel down (scroll content down = increase scrollOffset = show later content)
+			// Gale sends inputId 4 for a notch down (the offset grows: later content is shown) and 5 for a
+			// notch up (the offset shrinks: earlier content is shown), as WidgetScrolled and Slider read it
 			if (event.inputId() == 4 && event.status() == KeyStatus.up) {
-				// Shift + wheel up = horizontal scroll right
+				// Shift + notch down = horizontal scroll right
 				if (event.specialKey().getShift() && needsHorizontalScrollbar()) {
 					final Vector2f contentSize = getContentSize();
 					final Vector2f contentArea = getContentAreaSize();
@@ -531,7 +531,7 @@ public class ScrollView extends Container {
 					markToRedraw();
 					return true;
 				}
-				// Normal wheel up = scroll up = show content higher up = decrease scrollOffset
+				// Normal notch down = scroll down = show content lower down = increase scrollOffset
 				if (needsVerticalScrollbar()) {
 					final Vector2f contentSize = getContentSize();
 					final Vector2f contentArea = getContentAreaSize();
@@ -545,7 +545,7 @@ public class ScrollView extends Container {
 			}
 
 			if (event.inputId() == 5 && event.status() == KeyStatus.up) {
-				// Shift + wheel down = horizontal scroll left
+				// Shift + notch up = horizontal scroll left
 				if (event.specialKey().getShift() && needsHorizontalScrollbar()) {
 					final Vector2f contentSize = getContentSize();
 					final Vector2f contentArea = getContentAreaSize();
@@ -556,7 +556,7 @@ public class ScrollView extends Container {
 					markToRedraw();
 					return true;
 				}
-				// Normal wheel down = scroll down = show content lower down = increase scrollOffset
+				// Normal notch up = scroll up = show content higher up = decrease scrollOffset
 				if (needsVerticalScrollbar()) {
 					final Vector2f contentSize = getContentSize();
 					final Vector2f contentArea = getContentAreaSize();

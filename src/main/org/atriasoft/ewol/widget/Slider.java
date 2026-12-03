@@ -13,10 +13,13 @@ import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,6 +39,8 @@ public class Slider extends Widget {
 	private static final float DEFAULT_CURSOR_HEIGHT = 20.0f;
 
 	private static final float DEFAULT_MARKER_RADIUS = 3.0f;
+	/** How far the focus ring goes around the cursor (the minimum height has room for it). */
+	private static final float FOCUS_RING = 2.0f;
 
 	private float propertyValue = 0.0f;
 
@@ -105,11 +110,83 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
+	// ========================================================================
+	// Keyboard and wheel
+	// ========================================================================
+
+	/**
+	 * The change of an arrow key: the step, or a hundredth of the range when there is none.
+	 */
+	private float keyStep() {
+		return this.propertyStep != 0.0f ? this.propertyStep : (this.propertyMaximum - this.propertyMinimum) / 100.0f;
+	}
+
+	/**
+	 * Left/Down decrease, Right/Up increase by a step, PageDown/PageUp by a tenth of the range (at
+	 * least a step), Home/End go to the minimum/maximum. A held key repeats.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return false;
+		}
+		final float page = Math.max(keyStep(), (this.propertyMaximum - this.propertyMinimum) / 10.0f);
+		switch (event.type()) {
+			case LEFT:
+			case DOWN:
+				setPropertyValue(this.propertyValue - keyStep());
+				return true;
+			case RIGHT:
+			case UP:
+				setPropertyValue(this.propertyValue + keyStep());
+				return true;
+			case PAGE_DOWN:
+				setPropertyValue(this.propertyValue - page);
+				return true;
+			case PAGE_UP:
+				setPropertyValue(this.propertyValue + page);
+				return true;
+			case START:
+				setPropertyValue(this.propertyMinimum);
+				return true;
+			case END:
+				setPropertyValue(this.propertyMaximum);
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	/**
+	 * The wheel over the slider, handled before the widgets around it (a ScrollView asks first): one
+	 * step per notch, Shift for ten steps, only while the slider has the focus; otherwise the wheel is
+	 * not taken and the ScrollView scrolls. Gale sends 5 for a notch up (the value goes up) and 4 for a
+	 * notch down, as {@code NumberInput} and the scrolled widgets read it.
+	 */
+	@Override
+	public boolean systemEventInput(final InputSystem event) {
+		final EventInput input = event.event();
+		if (input.type() == KeyType.mouse && (input.inputId() == 4 || input.inputId() == 5)
+				&& (input.status() == KeyStatus.down || input.status() == KeyStatus.up) && !isDisabled()
+				&& isFocused()) {
+			if (input.status() == KeyStatus.down) {
+				float stepValue = this.propertyStep != 0.0f ? this.propertyStep : 1.0f;
+				if (input.specialKey() != null && input.specialKey().getShift()) {
+					stepValue *= 10.0f;
+				}
+				setPropertyValue(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
+			}
+			return true;
+		}
+		return super.systemEventInput(event);
+	}
+
 	/**
 	 * Default constructor.
 	 */
 	public Slider() {
 		this.propertyCanFocus = true;
+		setKeyboardRepeat(true);
 		markToRedraw();
 		setMouseLimit(1);
 	}
@@ -397,21 +474,6 @@ public class Slider extends Widget {
 		LOGGER.trace("Event on Input: {} relPos = {}", event, relPos);
 		final boolean over = isInsideWidget(relPos);
 
-		// Mouse scroll wheel: inputId 4 = scroll down, inputId 5 = scroll up
-		// Accept scroll anywhere on the widget (event routing already ensures we're the target)
-		if ((event.inputId() == 4 || event.inputId() == 5) && event.status() == KeyStatus.down) {
-			float stepValue = this.propertyStep != 0.0f ? this.propertyStep : 1.0f;
-			if (event.specialKey().getShift()) {
-				stepValue *= 10.0f;
-			}
-			if (event.inputId() == 5) {
-				setPropertyValue(this.propertyValue + stepValue);
-			} else {
-				setPropertyValue(this.propertyValue - stepValue);
-			}
-			return true;
-		}
-
 		if (event.inputId() != 1) {
 			return false;
 		}
@@ -559,6 +621,17 @@ public class Slider extends Widget {
 		final Vector2f cursorStart = new Vector2f(cursorX, cursorY);
 		final Vector2f cursorStop = cursorStart.add(this.propertyCursorWidth, this.propertyCursorHeight);
 		final float cursorRadius = this.propertyCursorHeight * 0.5f;
+
+		// The focus ring behind the cursor: the "focus-ring-color" of the focused state of the style
+		if (isFocused()) {
+			final Color ring = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
+			if (ring.a() > 0.0f) {
+				this.cursorOverlay.setPaintFillColor(ring);
+				this.cursorOverlay.addRectangle(cursorStart.less(FOCUS_RING, FOCUS_RING),
+						cursorStop.add(FOCUS_RING, FOCUS_RING), new Insets(0),
+						new BorderRadius(cursorRadius + FOCUS_RING));
+			}
+		}
 
 		// Cursor border
 		this.cursorOverlay.setPaintFillColor(getPropertyCursorBorderColor());

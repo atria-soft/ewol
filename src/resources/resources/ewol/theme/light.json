@@ -340,7 +340,7 @@
 			"marker-color": "alpha(@textMuted, 0.55)",
 			"states": {
 				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)" },
-				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)" },
+				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)", "focus-ring-color": "alpha(@focus, 0.3)" },
 				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@surfaceVariant" },
 			},
 		},

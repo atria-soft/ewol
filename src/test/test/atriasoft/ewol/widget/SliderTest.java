@@ -2,7 +2,18 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.esignal.Connection;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,5 +81,75 @@ class SliderTest {
 	@Test
 	void testSignalNotNull() {
 		assertNotNull(slider.signalValue, "signalValue should not be null");
+	}
+
+	private boolean key(final KeyKeyboard type) {
+		return slider.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+	}
+
+	private boolean wheel(final int notch, final KeyStatus status) {
+		return slider.systemEventInput(
+				new InputSystem(KeyType.mouse, status, notch, Vector2f.ZERO, slider, 0, new KeySpecial()));
+	}
+
+	@Test
+	void testArrowsStepTheValue() {
+		slider.setPropertyStep(1.0f);
+		slider.setPropertyValue(5.0f);
+		assertTrue(key(KeyKeyboard.RIGHT));
+		assertEquals(6.0f, slider.getPropertyValue(), 0.001f);
+		key(KeyKeyboard.UP);
+		assertEquals(7.0f, slider.getPropertyValue(), 0.001f);
+		key(KeyKeyboard.LEFT);
+		key(KeyKeyboard.DOWN);
+		assertEquals(5.0f, slider.getPropertyValue(), 0.001f);
+	}
+
+	@Test
+	void testPagesHomeEnd() {
+		slider.setPropertyStep(0.5f);
+		slider.setPropertyValue(5.0f);
+		key(KeyKeyboard.PAGE_UP);
+		assertEquals(6.0f, slider.getPropertyValue(), 0.001f, "a tenth of the range");
+		key(KeyKeyboard.PAGE_DOWN);
+		key(KeyKeyboard.PAGE_DOWN);
+		assertEquals(4.0f, slider.getPropertyValue(), 0.001f);
+		key(KeyKeyboard.END);
+		assertEquals(10.0f, slider.getPropertyValue(), 0.001f);
+		key(KeyKeyboard.RIGHT);
+		assertEquals(10.0f, slider.getPropertyValue(), 0.001f, "stays at the maximum");
+		key(KeyKeyboard.START);
+		assertEquals(0.0f, slider.getPropertyValue(), 0.001f);
+	}
+
+	@Test
+	void testKeysEmitTheSignalOnceAndOtherKeysAreLeft() {
+		final List<Float> values = new ArrayList<>();
+		final Connection connection = slider.signalValue.connect(values::add);
+		slider.setPropertyStep(1.0f);
+		key(KeyKeyboard.RIGHT);
+		assertEquals(List.of(1.0f), values);
+		assertFalse(key(KeyKeyboard.F1));
+		assertTrue(connection.isConnected());
+	}
+
+	@Test
+	void testWheelChangesTheValueOnlyWhenFocused() {
+		slider.setPropertyStep(1.0f);
+		slider.setPropertyValue(5.0f);
+		// no focus: the wheel is left to the ScrollView around
+		assertFalse(wheel(5, KeyStatus.down));
+		assertEquals(5.0f, slider.getPropertyValue(), 0.001f);
+		slider.keepFocus();
+		assertTrue(slider.isFocused());
+		// the notch up (5) raises the value, the notch down (4) lowers it
+		assertTrue(wheel(5, KeyStatus.down));
+		assertEquals(6.0f, slider.getPropertyValue(), 0.001f);
+		assertTrue(wheel(4, KeyStatus.down));
+		assertTrue(wheel(4, KeyStatus.down));
+		assertEquals(4.0f, slider.getPropertyValue(), 0.001f);
+		// the release of the notch is taken too, without a second step
+		assertTrue(wheel(4, KeyStatus.up));
+		assertEquals(4.0f, slider.getPropertyValue(), 0.001f);
 	}
 }
