@@ -120,6 +120,15 @@ class FileListModelTest {
 	}
 
 	@Test
+	void theFilesOnlyHideTheFolders() {
+		final FileListModel model = sample();
+		model.setFilesOnly(true);
+		assertEquals(List.of("Map2.emap", "map10.emap", "notes.txt"), names(model));
+		model.setFilesOnly(false);
+		assertEquals(List.of("Alpha", "zeta", "Map2.emap", "map10.emap", "notes.txt"), names(model));
+	}
+
+	@Test
 	void theSearchTextFiltersFoldersAndFiles() {
 		final FileListModel model = sample();
 		model.setQuery("  A ");

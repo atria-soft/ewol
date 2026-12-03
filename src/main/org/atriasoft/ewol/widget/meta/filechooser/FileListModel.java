@@ -33,6 +33,7 @@ public class FileListModel {
 	private Map<Path, Integer> rows = Map.of();
 	private boolean showHidden = false;
 	private boolean foldersOnly = false;
+	private boolean filesOnly = false;
 	private FileTypeFilter filter = FileTypeFilter.ALL;
 	private String query = "";
 	private SortKey sortKey = SortKey.NAME;
@@ -118,6 +119,21 @@ public class FileListModel {
 	public void setFoldersOnly(final boolean foldersOnly) {
 		if (this.foldersOnly != foldersOnly) {
 			this.foldersOnly = foldersOnly;
+			refresh();
+		}
+	}
+
+	public boolean isFilesOnly() {
+		return this.filesOnly;
+	}
+
+	/**
+	 * Show the files alone (a list of files to pick, no folder to enter).
+	 * @param filesOnly true to hide the folders
+	 */
+	public void setFilesOnly(final boolean filesOnly) {
+		if (this.filesOnly != filesOnly) {
+			this.filesOnly = filesOnly;
 			refresh();
 		}
 	}
@@ -226,6 +242,9 @@ public class FileListModel {
 		final List<FileEntry> out = new ArrayList<>();
 		for (final FileEntry entry : this.entries) {
 			if (entry.hidden() && !this.showHidden) {
+				continue;
+			}
+			if (entry.directory() && this.filesOnly) {
 				continue;
 			}
 			if (!entry.directory()) {

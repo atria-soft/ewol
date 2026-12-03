@@ -160,6 +160,15 @@ public class FileList extends WidgetScrolled {
 		modelChanged();
 	}
 
+	/**
+	 * Show the files alone (a list of files to pick, no folder).
+	 * @param filesOnly true to hide the folders
+	 */
+	public void setFilesOnly(final boolean filesOnly) {
+		this.model.setFilesOnly(filesOnly);
+		modelChanged();
+	}
+
 	public void setFilter(final FileTypeFilter filter) {
 		this.model.setFilter(filter);
 		modelChanged();
@@ -731,6 +740,10 @@ public class FileList extends WidgetScrolled {
 			icon = "search-off";
 			title = "No match for “" + this.model.getQuery() + "”";
 			detail = "Try another name, or clear the filter.";
+		} else if (this.model.isFilesOnly()) {
+			icon = "folder-open";
+			title = "No file here";
+			detail = "";
 		} else if (this.model.isFoldersOnly()) {
 			icon = "folder-open";
 			title = "No folder here";
