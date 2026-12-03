@@ -316,13 +316,17 @@ public class ContainerN extends Widget {
 	 * remove all sub element from the widget.
 	 */
 	public void subWidgetRemoveAll() {
-		for (Widget it : this.subWidget) {
+		if (this.subWidget.isEmpty()) {
+			return;
+		}
+		for (final Widget it : this.subWidget) {
 			if (it != null) {
 				it.removeParent();
 			}
-			it = null;
 		}
 		this.subWidget.clear();
+		markToRedraw();
+		requestUpdateSize();
 	}
 
 	/**
