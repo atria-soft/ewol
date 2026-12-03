@@ -313,4 +313,32 @@ class SelectTest {
 		assertTrue(popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, pos, popup, 0, new KeySpecial())));
 		assertEquals(List.of(2), chosen);
 	}
+
+	@Test
+	void anIndexSetBeforeTheItemsIsSelectedWhenTheyArrive() {
+		// it was clamped to the empty list: -1, and the item asked for was never selected
+		final Select before = Select.create().selectedIndex(1).items("x", "y", "z");
+		assertEquals(1, before.getPropertySelectedIndex());
+		assertEquals("y", before.getSelectedValue());
+		assertEquals(1, Select.create().items("x", "y", "z").selectedIndex(1).getPropertySelectedIndex());
+		assertEquals(1, Select.create().selectedIndex(1).items(List.of("x", "y")).getPropertySelectedIndex());
+		// added one by one: selected once its item exists
+		final Select added = Select.create().selectedIndex(1).item("x");
+		assertEquals(-1, added.getPropertySelectedIndex());
+		added.item("y");
+		assertEquals(1, added.getPropertySelectedIndex());
+		// a selection made afterwards wins over the index waiting for its item
+		final Select overridden = Select.create().selectedIndex(2);
+		overridden.setPropertySelectedIndex(-1);
+		overridden.items("x", "y", "z");
+		assertEquals(-1, overridden.getPropertySelectedIndex());
+	}
+
+	@Test
+	void newItemsWithoutTheSelectedIndexSelectTheFirst() {
+		final Select select = Select.create().items("x", "y", "z").selectedIndex(2);
+		select.items("a");
+		assertEquals(0, select.getPropertySelectedIndex());
+		assertEquals("a", select.getSelectedValue());
+	}
 }

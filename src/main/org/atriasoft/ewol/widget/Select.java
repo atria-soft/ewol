@@ -55,6 +55,8 @@ public class Select extends Box {
 
 	// Currently selected index (-1 = no selection)
 	protected int propertySelectedIndex = -1;
+	/** An index asked for past the items (before they were given), -1 for none: selected when its item exists. */
+	private int pendingSelectedIndex = -1;
 
 	// Placeholder text when no selection
 	protected String propertyPlaceholder = "";
@@ -163,12 +165,26 @@ public class Select extends Box {
 		if (items != null) {
 			this.items.addAll(items);
 		}
-		// Reset selection if out of bounds
-		if (this.propertySelectedIndex >= this.items.size()) {
+		if (!applyPendingSelectedIndex() && this.propertySelectedIndex >= this.items.size()) {
+			// Reset selection if out of bounds
 			this.propertySelectedIndex = this.items.isEmpty() ? -1 : 0;
 		}
 		updateDisplayLabel();
 		markToRedraw();
+	}
+
+	/**
+	 * Select the index asked for before its item existed ({@code selectedIndex(1)} before {@code items(...)}), once
+	 * there is such an item.
+	 * @return true if it was selected
+	 */
+	private boolean applyPendingSelectedIndex() {
+		if (this.pendingSelectedIndex < 0 || this.pendingSelectedIndex >= this.items.size()) {
+			return false;
+		}
+		this.propertySelectedIndex = this.pendingSelectedIndex;
+		this.pendingSelectedIndex = -1;
+		return true;
 	}
 
 	/**
@@ -178,6 +194,7 @@ public class Select extends Box {
 	public void addItem(final String item) {
 		if (item != null) {
 			this.items.add(item);
+			applyPendingSelectedIndex();
 			updateDisplayLabel();
 			markToRedraw();
 		}
@@ -204,6 +221,7 @@ public class Select extends Box {
 	public void clearItems() {
 		this.items.clear();
 		this.propertySelectedIndex = -1;
+		this.pendingSelectedIndex = -1;
 		updateDisplayLabel();
 		markToRedraw();
 	}
@@ -226,7 +244,14 @@ public class Select extends Box {
 		return this.propertySelectedIndex;
 	}
 
+	/**
+	 * Select an item. An index past the items (set before them: {@code selectedIndex(1).items("x", "y")}) is kept
+	 * and selected when its item arrives; until then the index is clamped to the items there were when it was set
+	 * (none for an empty list).
+	 * @param index the index of the item, -1 for none
+	 */
 	public void setPropertySelectedIndex(final int index) {
+		this.pendingSelectedIndex = index >= this.items.size() ? index : -1;
 		final int newIndex = Math.max(-1, Math.min(index, this.items.size() - 1));
 		if (this.propertySelectedIndex == newIndex) {
 			return;
@@ -540,16 +565,15 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select items(final String... items) {
-		this.items.clear();
+		final List<String> list = new ArrayList<>();
 		if (items != null) {
 			for (final String item : items) {
 				if (item != null) {
-					this.items.add(item);
+					list.add(item);
 				}
 			}
 		}
-		updateDisplayLabel();
-		markToRedraw();
+		setItems(list);
 		return this;
 	}
 
