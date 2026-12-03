@@ -21,6 +21,7 @@ import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -226,6 +227,29 @@ class LayoutModelTest {
 		final List<Widget> empty = new ArrayList<>();
 		Widget.collectEmptyWidgets(column, empty);
 		assertEquals(List.of(), empty, "no warning for a layout that has nothing to show");
+	}
+
+	@Test
+	void eachPaneOfASplitPaneIsASlotThatItsChildFillsOrSitsIn() {
+		// 200 wide, a separator of 10 at half: two panes of 95, the second one from x = 105
+		final Spacer stretched = box(10, 10).stretch().maxWidth(60);
+		final Spacer corner = box(40, 20).align(Alignment.TOP_RIGHT);
+		final SplitPane split = SplitPane.horizontal().separatorSize(10).splitPosition(0.5f).first(stretched)
+				.second(corner);
+		layout(split, new Vector2f(200, 100));
+		assertEquals(new Vector2f(60, 100), stretched.getSize(), "it fills the pane, within its maximum width");
+		assertEquals(17.5f, stretched.getOrigin().x(), 1.0f, "and sits in the pane by the alignment of the split pane");
+		assertEquals(new Vector2f(40, 20), corner.getSize(), "a control keeps its natural size");
+		assertEquals(new Vector2f(160, 80), corner.getOrigin(), "at the top right of its pane");
+		// a vertical split: the first pane is at the bottom, 45 high; a percent of the pane, a fill
+		final Spacer half = box(10, 10).stretch().heightPercent(50);
+		final Spacer fill = box(10, 10).grow();
+		final SplitPane vertical = SplitPane.vertical().separatorSize(10).splitPosition(0.5f).first(half)
+				.second(fill);
+		layout(vertical, new Vector2f(100, 100));
+		assertEquals(new Vector2f(100, 23), half.getSize(), "half of the pane, rounded up to whole pixels");
+		assertEquals(new Vector2f(100, 45), fill.getSize(), "the second pane is 45 high");
+		assertEquals(55, fill.getOrigin().y(), DELTA, "above the separator");
 	}
 
 	@Test

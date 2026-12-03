@@ -197,41 +197,33 @@ public class SplitPane extends Widget {
 		super.onChangeSize();
 
 		final float separatorPos = getSeparatorPosition();
-
+		final Vector2f start = this.origin.add(this.offset);
+		final Vector2f firstSize;
+		final Vector2f secondOrigin;
+		final Vector2f secondSize;
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
-			// First widget on the left
-			if (this.firstWidget != null) {
-				this.firstWidget.setOrigin(this.origin.add(this.offset));
-				this.firstWidget.setSize(new Vector2f(separatorPos, this.size.y()));
-				this.firstWidget.onChangeSize();
-				this.firstWidget.markToRedraw();
-			}
-
-			// Second widget on the right
-			if (this.secondWidget != null) {
-				final float secondX = separatorPos + separatorPx();
-				this.secondWidget.setOrigin(this.origin.add(this.offset).add(secondX, 0));
-				this.secondWidget.setSize(new Vector2f(this.size.x() - secondX, this.size.y()));
-				this.secondWidget.onChangeSize();
-				this.secondWidget.markToRedraw();
-			}
+			// First widget on the left, the second on the right
+			final float secondX = separatorPos + separatorPx();
+			firstSize = new Vector2f(separatorPos, this.size.y());
+			secondOrigin = start.add(secondX, 0);
+			secondSize = new Vector2f(this.size.x() - secondX, this.size.y());
 		} else {
-			// First widget at the bottom
-			if (this.firstWidget != null) {
-				this.firstWidget.setOrigin(this.origin.add(this.offset));
-				this.firstWidget.setSize(new Vector2f(this.size.x(), separatorPos));
-				this.firstWidget.onChangeSize();
-				this.firstWidget.markToRedraw();
-			}
-
-			// Second widget at the top
-			if (this.secondWidget != null) {
-				final float secondY = separatorPos + separatorPx();
-				this.secondWidget.setOrigin(this.origin.add(this.offset).add(0, secondY));
-				this.secondWidget.setSize(new Vector2f(this.size.x(), this.size.y() - secondY));
-				this.secondWidget.onChangeSize();
-				this.secondWidget.markToRedraw();
-			}
+			// First widget at the bottom, the second at the top
+			final float secondY = separatorPos + separatorPx();
+			firstSize = new Vector2f(this.size.x(), separatorPos);
+			secondOrigin = start.add(0, secondY);
+			secondSize = new Vector2f(this.size.x(), this.size.y() - secondY);
+		}
+		// each pane is a slot: a child that grows or stretches fills it, the others sit in it by their alignment
+		if (this.firstWidget != null) {
+			final boolean fill = this.firstWidget.fillsSlot();
+			this.firstWidget.layoutInSlot(start, firstSize, fill, fill, getChildAlign());
+			this.firstWidget.markToRedraw();
+		}
+		if (this.secondWidget != null) {
+			final boolean fill = this.secondWidget.fillsSlot();
+			this.secondWidget.layoutInSlot(secondOrigin, secondSize, fill, fill, getChildAlign());
+			this.secondWidget.markToRedraw();
 		}
 
 		markToRedraw();
