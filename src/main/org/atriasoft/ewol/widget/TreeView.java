@@ -21,7 +21,9 @@ import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +59,8 @@ public class TreeView extends WidgetScrolled {
 	public final Signal<TreeNode<?>> signalSelect = new Signal<>();
 	public final Signal<TreeNode<?>> signalExpand = new Signal<>();
 	public final Signal<TreeNode<?>> signalCollapse = new Signal<>();
+	/** Enter on the selected node, or a double click on a node. */
+	public final Signal<TreeNode<?>> signalActivate = new Signal<>();
 	@SuppressWarnings("rawtypes")
 	public final Signal<TreeColumnAction> signalColumnAction = new Signal<>();
 
@@ -122,6 +126,7 @@ public class TreeView extends WidgetScrolled {
 		this.limitScrolling = new Vector2f(1.0f, 1.0f);
 		setScrollingSize(80);
 		setMouseLimit(2);
+		setKeyboardRepeat(true);
 	}
 
 	/**
@@ -903,11 +908,208 @@ public class TreeView extends WidgetScrolled {
 					this.signalCollapse.emit(clickedNode);
 				}
 				markToRedraw();
-				return true;
 			}
+			this.signalActivate.emit(clickedNode);
+			return true;
 		}
 
 		return false;
+	}
+
+	// ========================================================================
+	// Keyboard
+	// ========================================================================
+
+	@Override
+	protected void onGetFocus() {
+		markToRedraw();
+	}
+
+	@Override
+	protected void onLostFocus() {
+		markToRedraw();
+	}
+
+	/**
+	 * Up/Down move the selection, Home/End go to the first/last row, PageUp/PageDown move by a page,
+	 * Left collapses the node (or goes to its parent), Right expands it (or goes to its first child),
+	 * Enter toggles a node that has children and emits {@link #signalActivate}. The selected row is
+	 * scrolled into view. A held key repeats the moves, not Enter.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return false;
+		}
+		final boolean enter = event.type() == KeyKeyboard.CHARACTER && isEnterKey(event);
+		switch (event.type()) {
+			case UP:
+			case DOWN:
+			case PAGE_UP:
+			case PAGE_DOWN:
+			case START:
+			case END:
+			case LEFT:
+			case RIGHT:
+				break;
+			case CHARACTER:
+				if (!enter) {
+					return false;
+				}
+				break;
+			default:
+				return false;
+		}
+		flattenTree();
+		if (this.visibleRows.isEmpty()) {
+			return false;
+		}
+		final int count = this.visibleRows.size();
+		final int current = this.selectedNode == null ? -1 : this.visibleRows.indexOf(this.selectedNode);
+		switch (event.type()) {
+			case UP:
+				moveSelection(current < 0 ? count - 1 : current - 1);
+				return true;
+			case DOWN:
+				moveSelection(current < 0 ? 0 : current + 1);
+				return true;
+			case PAGE_UP:
+				moveSelection(current < 0 ? 0 : current - rowsPerPage());
+				return true;
+			case PAGE_DOWN:
+				moveSelection(current < 0 ? 0 : current + rowsPerPage());
+				return true;
+			case START:
+				moveSelection(0);
+				return true;
+			case END:
+				moveSelection(count - 1);
+				return true;
+			case LEFT:
+				return keyLeft(current);
+			case RIGHT:
+				return keyRight(current);
+			default:
+				break;
+		}
+		// Enter
+		if (event.repeat() || this.selectedNode == null) {
+			return true;
+		}
+		final TreeNode<?> node = this.selectedNode;
+		if (node.hasChildren()) {
+			setExpanded(node, !node.isExpanded());
+		}
+		this.signalActivate.emit(node);
+		return true;
+	}
+
+	private static boolean isEnterKey(final EventEntry event) {
+		final Character typed = event.getChar();
+		return typed != null && (typed == '\n' || typed == '\r');
+	}
+
+	/** Rows moved by a page: what the viewport shows, less one for the context. */
+	private int rowsPerPage() {
+		final float rowHeight = effectiveRowHeight();
+		return Math.max(1, (int) ((this.size.y() - headerHeightNow(rowHeight)) / rowHeight) - 1);
+	}
+
+	private float effectiveRowHeight() {
+		if (this.rowHeight <= 0.0f) {
+			this.rowHeight = calculateRowHeight();
+		}
+		return this.rowHeight;
+	}
+
+	private float headerHeightNow(final float rowHeight) {
+		return this.showHeaders && !this.columns.isEmpty() ? rowHeight + 4.0f : 0.0f;
+	}
+
+	private void moveSelection(final int index) {
+		final int row = Math.max(0, Math.min(this.visibleRows.size() - 1, index));
+		selectNode(this.visibleRows.get(row));
+		ensureRowVisible(row);
+		markToRedraw();
+	}
+
+	private boolean keyLeft(final int current) {
+		if (current < 0) {
+			moveSelection(0);
+			return true;
+		}
+		final TreeNode<?> node = this.visibleRows.get(current);
+		if (node.hasChildren() && node.isExpanded()) {
+			setExpanded(node, false);
+			return true;
+		}
+		final TreeNode<?> parent = node.getParent();
+		final int parentRow = parent == null ? -1 : this.visibleRows.indexOf(parent);
+		if (parentRow >= 0) {
+			moveSelection(parentRow);
+		}
+		return true;
+	}
+
+	private boolean keyRight(final int current) {
+		if (current < 0) {
+			moveSelection(0);
+			return true;
+		}
+		final TreeNode<?> node = this.visibleRows.get(current);
+		if (node.hasChildren() && !node.isExpanded()) {
+			setExpanded(node, true);
+		} else if (node.hasChildren() && current + 1 < this.visibleRows.size()) {
+			moveSelection(current + 1);
+		}
+		return true;
+	}
+
+	private void setExpanded(final TreeNode<?> node, final boolean expanded) {
+		if (node.isExpanded() == expanded) {
+			return;
+		}
+		node.setExpanded(expanded);
+		if (expanded) {
+			this.signalExpand.emit(node);
+		} else {
+			this.signalCollapse.emit(node);
+		}
+		// a collapsed node hides the selection below it: the selection goes to the node
+		if (!expanded && this.selectedNode != null && this.selectedNode != node
+				&& isDescendant(this.selectedNode, node)) {
+			selectNode(node);
+		}
+		markToRedraw();
+	}
+
+	private static boolean isDescendant(final TreeNode<?> node, final TreeNode<?> ancestor) {
+		for (TreeNode<?> up = node.getParent(); up != null; up = up.getParent()) {
+			if (up == ancestor) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Scroll the least so that a row is fully shown (the rows are drawn from the top of the content,
+	 * under the header).
+	 */
+	private void ensureRowVisible(final int row) {
+		final float rowHeight = effectiveRowHeight();
+		final float header = headerHeightNow(rowHeight);
+		final float view = Math.max(rowHeight, this.size.y() - header);
+		final float top = row * rowHeight;
+		final float bottom = top + rowHeight;
+		float scroll = this.originScrooled.y();
+		if (top < scroll) {
+			scroll = top;
+		} else if (bottom > scroll + view) {
+			scroll = bottom - view;
+		}
+		final float max = Math.max(0.0f, this.visibleRows.size() * rowHeight - view);
+		this.originScrooled = this.originScrooled.withY(Math.max(0.0f, Math.min(scroll, max)));
 	}
 
 	/**
@@ -1130,6 +1332,11 @@ public class TreeView extends WidgetScrolled {
 
 	public TreeView onSelect(final Consumer<TreeNode<?>> callback) {
 		this.fluentConnections.add(this.signalSelect.connect(callback));
+		return this;
+	}
+
+	public TreeView onActivate(final Consumer<TreeNode<?>> callback) {
+		this.fluentConnections.add(this.signalActivate.connect(callback));
 		return this;
 	}
 

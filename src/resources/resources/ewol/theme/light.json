@@ -413,12 +413,16 @@
 			"text": "@text",
 			"background1": "@surface",
 			"background2": "mix(@surface, @text, 0.025)",
-			"selected": "@selectionStrong",
+			// the selection is stronger while the tree has the keyboard focus
+			"selected": "@selection",
 			"chevron": "@textMuted",
 			"headerBg": "@surfaceVariant",
 			"headerText": "@textMuted",
 			"indentGuide": "@border",
 			"indentGuideHover": "@primary",
+			"states": {
+				"focused": { "selected": "@selectionStrong" },
+			},
 		},
 
 		// ---- File chooser ----
