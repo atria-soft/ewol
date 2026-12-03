@@ -19,6 +19,12 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **`systemEventInput()` bubbles up from child to parent.** Override `systemEventInput()` (not `onEventInput()`) to observe events passing through a Container without consuming them. Call `super.systemEventInput(event)` to let the child handle normally.
 
+- **A key reaches the focused widget through its parents, the outermost first** (`Widget.systemEventEntry` asks the parent before itself). A container that overrides `onEventEntry` therefore sees a key before the widget that has the focus and takes it from it: Enter would never reach an `Entry` that validates. For a key that the focused widget should have first (`Dialog` and Enter), override `systemEventEntry` and offer it bottom-up before `super`.
+
+- **A pop-up outside click is lost unless the pop-up answers `getWidgetAtPos`.** `Container.getWidgetAtPos` gives the content whatever the position, a sizer gives `null` outside its children, so a click on the veil around a dialog box has no target and no `onEventInput` runs. `PopUp` returns `this` for a position outside its frame when `closeOnOutside` is on.
+
+- **`Entry` used to delete its selected text on Enter** (the selection was removed before Enter was looked at): a save dialog that opens with the base name selected validated `.emap`. Enter validates the value as it is.
+
 - **`inputId == 0` means cursor movement** (no button pressed). Use this to detect hover enter/leave.
 
 ### Layout and positioning

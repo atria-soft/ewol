@@ -331,6 +331,8 @@ picker.signalValidate       // Signal<Color>
 picker.signalCancel          // SignalEmpty
 ```
 
+**Keyboard:** Escape cancels, Enter selects (also from the hex field); the footer is Cancel then Select (primary).
+
 **Internal structure:** ColorGradient (HSL) + 4 Sliders (RGBA 0-255) + hex Entry + preview Spacers (current/original) + Select/Cancel buttons.
 
 ### Select (Dropdown / ComboBox)
@@ -485,10 +487,16 @@ Popup overlay. Push it onto the Windows pop-up stack.
 ```java
 PopUp popup = new PopUp();
 popup.setSubWidget(contentWidget);
-popup.setPropertyCloseOutEvent(true);  // close on outside click
+popup.setPropertyCloseOutEvent(true);  // close on outside click (fluent: popup.closeOnOutside(true))
 windows.popUpWidgetPush(popup);        // show
 windows.popUpWidgetPop();              // hide top popup
 ```
+
+`closeOnOutside(true)` closes the pop-up on a click (first button, pressed and released) outside of its frame;
+a click inside, or the press alone, does nothing. Outside its frame the pop-up takes the click (without it,
+`getWidgetAtPos` gives nobody and the click is lost). Override `isInsideFrame(pos)` to say what the frame is
+and `onOutsideClick()` to change what happens (default `autoDestroy()`). `PopUp` stays the bare overlay (also
+the `PopUp` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
 
 ### Dialog
 
@@ -507,10 +515,13 @@ measures it was made with, whatever the theme.
 Dialog.create()
     .title("My Dialog")
     .content(myContentWidget)
-    .footer(Button.create("OK").onClick(() -> dialog.autoDestroy()))
-    .footer(Button.create("Cancel").onClick(() -> dialog.autoDestroy()))
+    .footer(cancelButton)         // secondary buttons first...
+    .footer(okButton)
+    .defaultButton(okButton)      // ...the primary one last, at the right: Enter presses it
+    .onCancel(() -> ...)          // what Escape does (replaces the closing)
+    .closeOnOutside(true)         // a click on the veil cancels (default: no)
     .dialogSizePercent(50, 50)    // default: 80%x80%
-    .onClose(() -> ...)           // close button (X) callback
+    .onClose(() -> ...)           // callback of signalClose (close button X, Escape without onCancel)
 
 // Show as popup
 windows.popUpWidgetPush(dialog);
@@ -525,6 +536,25 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 ```
 
 **Signals:** `signalClose` (emitted when close button clicked).
+
+**Keyboard and primary button:**
+
+| Key | Effect |
+|-----|--------|
+| Escape | `cancel()`: runs the action of `onCancel(Runnable)` if one is set, else `handleClose()` (emits `signalClose`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
+| Enter | Offered first to the focused widget and the ones around it up to the dialog (an `Entry` that validates, a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. |
+
+- `defaultButton(Button)` / `setDefaultButton` / `getDefaultButton()`: the main action. The button gets the
+  `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of the footer, at the
+  right: `addFooterWidget` places the other buttons before it, whatever the order of the calls. The button
+  must be added to the footer too (`footer(...)`). The previous default goes back to the plain variant.
+- `cancel()` is public: a Cancel button calls it (`Button.create("Cancel", dialog::cancel)`) to do what
+  Escape does. `protected boolean onEscape()` is the hook of a subclass that has a state to leave first (a
+  typed path, a search): it does that and gives the key back with `cancel()` (see `FileChooser`).
+- A click on the veil, with `closeOnOutside(true)`, is a `cancel()` too (the frame is the dialog box).
+- `getFooterWidgets()` lists the footer in order.
+- The dialog has the focus when pushed, so the keys reach it; a widget inside takes the focus by a click or
+  `keepFocus()`. After a nested dialog closes give the focus back (`keepFocus()`), as `FileChooser` does.
 
 **Subclassing:** Override `handleClose()` to customize close behavior (default: emit `signalClose` + `autoDestroy()`).
 
