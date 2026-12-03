@@ -55,7 +55,7 @@ public class TestWidgetImage implements TestWidgetInterface {
 	}
 
 	public static void eventButtonChangeKeepRatio(final TestWidgetImage self) {
-		final var state = self.testWidget.isKeepAspectRatio();
+		final boolean state = self.testWidget.isKeepAspectRatio();
 		self.testWidget.setKeepAspectRatio(!state);
 		// self.buttonAspectRatio.setText(state ? "fkeep aspect ratio" :
 		// "un-keep aspect ratio");
