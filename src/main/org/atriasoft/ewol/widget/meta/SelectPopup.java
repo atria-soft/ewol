@@ -270,9 +270,10 @@ public class SelectPopup extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
-			return;
-		}
+		// The box and the list are not children of the popup (no parent, so no markToRedrawTree
+		// reaches the popup): a highlight that moves marks only the list. Ask them every time, each
+		// regenerates only when it was marked.
+		needRedraw();
 		this.popupBox.systemRegenerateDisplay();
 	}
 
