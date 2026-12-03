@@ -171,7 +171,6 @@ public class SelectList extends WidgetScrolled {
 		final float width = widestText() + 2 * PAD_X + ICON_GAP + ICON_SIZE
 				+ (this.model.size() > rows ? SCROLLBAR_WIDTH : 0.0f);
 		this.minSize = new Vector2f(width, rows * this.rowHeight);
-		this.maxSize = new Vector2f(Float.MAX_VALUE, Float.MAX_VALUE);
 	}
 
 	@Override
@@ -226,7 +225,7 @@ public class SelectList extends WidgetScrolled {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
-			keepFocus();
+			// (the popup holds the focus: no keepFocus here)
 			if (row >= 0) {
 				highlight(row);
 			}
