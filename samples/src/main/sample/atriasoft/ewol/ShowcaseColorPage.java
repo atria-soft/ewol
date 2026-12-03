@@ -32,10 +32,10 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final Label code = new Label(ColorHex.format(start));
 		// The picker follows the user's work live: a Cancel gives the color of before back through the same signal.
 		final ColorPicker picker = ColorPicker.create(start);
-		keep(picker.signalColorChanged.connect(color -> {
+		picker.onColorChanged(color -> {
 			swatch.background(color);
 			code.setPropertyValue(ColorHex.format(color));
-		}));
+		});
 		picker.expand(false, false).fill(false, false);
 		sections.add(section(tr("showcase.color.section"),
 				row(new Label(tr("showcase.color.pick")), picker),
@@ -45,11 +45,11 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final Label events = Label.muted(tr("showcase.color.events.none"));
 		final Button open = Button.create(tr("showcase.color.open"), () -> {
 			final ColorPickerPopup popup = ColorPickerPopup.create(Color.CORAL);
-			keep(popup.signalColorChanged.connect(color -> events.setPropertyValue(
-					tr("showcase.color.events.live", ColorHex.format(color)))));
-			keep(popup.signalValidate.connect(color -> events.setPropertyValue(
-					tr("showcase.color.events.validated", ColorHex.format(color)))));
-			keep(popup.signalCancel.connect(() -> events.setPropertyValue(tr("showcase.color.events.canceled"))));
+			popup.onColorChanged(color -> events.setPropertyValue(
+					tr("showcase.color.events.live", ColorHex.format(color))));
+			popup.onValidate(color -> events.setPropertyValue(
+					tr("showcase.color.events.validated", ColorHex.format(color))));
+			popup.onCancel(() -> events.setPropertyValue(tr("showcase.color.events.canceled")));
 			windows().popUpWidgetPush(popup);
 		});
 		sections.add(section(tr("showcase.color.popup"), buttons(open), events));

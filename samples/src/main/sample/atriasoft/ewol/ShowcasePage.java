@@ -3,7 +3,6 @@ package sample.atriasoft.ewol;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2f;
@@ -26,12 +25,6 @@ import org.atriasoft.ewol.widget.Windows;
  * widgets are made, so a change of language builds the page again).
  */
 abstract class ShowcasePage {
-	/**
-	 * The connections of the page: a signal keeps a callback only while its Connection lives, and the fluent
-	 * {@code onXxx} of several widgets (ColorPicker, ColorPickerPopup, Entry, Slider...) drop it, so the page holds them.
-	 */
-	private final List<Connection> connections = new ArrayList<>();
-
 	/** The key of the title of the page in the sidebar. */
 	abstract String titleKey();
 
@@ -55,7 +48,6 @@ abstract class ShowcasePage {
 	 * @return a new widget: the title, the help and the sections
 	 */
 	final Widget create() {
-		this.connections.clear();
 		final List<Widget> helpLines = new ArrayList<>();
 		helpLines.add(Label.heading(tr("showcase.help.title")));
 		for (final String key : helpKeys()) {
@@ -72,11 +64,6 @@ abstract class ShowcasePage {
 	}
 
 	// ------------------------------------------------------------------ helpers
-
-	/** Keeps a connection for as long as the page is shown. */
-	final void keep(final Connection connection) {
-		this.connections.add(connection);
-	}
 
 	/** A text of the showcase, in the language of the moment. */
 	static String tr(final String key, final Object... args) {

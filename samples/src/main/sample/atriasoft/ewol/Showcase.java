@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.LogManager;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
@@ -115,8 +114,6 @@ public class Showcase extends Windows {
 			new ShowcasePopoversPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
-	/** A signal keeps a callback only while its Connection lives (the fluent onXxx of RadioGroup drops it). */
-	private final List<Connection> connections = new ArrayList<>();
 	private int current = pageFromOption();
 
 	public Showcase() {
@@ -142,7 +139,6 @@ public class Showcase extends Windows {
 	private void build() {
 		setPropertyTitle(ShowcasePage.tr("showcase.title"));
 		this.sideButtons.clear();
-		this.connections.clear();
 		final Sizer side = Sizer.vertical().gap(4).padding(4);
 		for (int iii = 0; iii < this.pages.size(); iii++) {
 			final int index = iii;
@@ -169,16 +165,15 @@ public class Showcase extends Windows {
 		final boolean dark = Theme.DARK.equals(ThemeManager.get().getName());
 		final RadioGroup theme = RadioGroup.horizontal().addRadio(ShowcasePage.tr("showcase.theme.light"))
 				.addRadio(ShowcasePage.tr("showcase.theme.dark")).selectedIndex(dark ? 1 : 0);
-		this.connections.add(theme.signalSelectionChanged
-				.connect(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT)));
+		theme.onSelectionChanged(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT));
 		theme.gap(12).expand(false, false).fill(false, false);
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
 		final RadioGroup lang = RadioGroup.horizontal().addRadio("English").addRadio("Français")
 				.selectedIndex(french ? 1 : 0);
-		this.connections.add(lang.signalSelectionChanged.connect(index -> {
+		lang.onSelectionChanged(index -> {
 			ETranslate.setLanguage(index == 1 ? "fr" : "en");
 			build();
-		}));
+		});
 		lang.gap(12).expand(false, false).fill(false, false);
 		final Label title = Label.title(ShowcasePage.tr("showcase.title"));
 		final Sizer bar = Sizer.horizontal(title, Spacer.flex(), new Label(ShowcasePage.tr("showcase.theme")), theme,
