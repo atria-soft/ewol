@@ -605,6 +605,29 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		setPoint(pos4);
 	}
 
+	/**
+	 * Draw a quad whose four corners have each their own color (blended in between by the GPU: a gradient, in
+	 * two triangles, with no texture). The corners go around the quad, in either direction.
+	 * @param pos0 the first corner
+	 * @param color0 its color
+	 * @param pos1 the next corner
+	 * @param color1 its color
+	 * @param pos2 the corner opposite to the first
+	 * @param color2 its color
+	 * @param pos3 the last corner
+	 * @param color3 its color
+	 */
+	public void gradientQuad(final Vector2f pos0, final Color color0, final Vector2f pos1, final Color color1,
+			final Vector2f pos2, final Color color2, final Vector2f pos3, final Color color3) {
+		resetCount();
+		shadowVertex(color0, pos0.x(), pos0.y());
+		shadowVertex(color1, pos1.x(), pos1.y());
+		shadowVertex(color2, pos2.x(), pos2.y());
+		shadowVertex(color0, pos0.x(), pos0.y());
+		shadowVertex(color2, pos2.x(), pos2.y());
+		shadowVertex(color3, pos3.x(), pos3.y());
+	}
+
 	/** The share of the blur, from the core of a shadow outward, at which its alpha is {@link #SHADOW_MID_ALPHA}. */
 	private static final float SHADOW_MID_STOP = 0.3f;
 	/** The alpha of a shadow at {@link #SHADOW_MID_STOP}, relative to its core: a fast then slow fade (close to a blur). */

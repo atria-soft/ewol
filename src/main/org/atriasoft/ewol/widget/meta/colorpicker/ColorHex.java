@@ -51,6 +51,20 @@ public final class ColorHex {
 	}
 
 	/**
+	 * Whether a hex code says the alpha ({@code #RGBA}, {@code #RRGGBBAA}) or leaves it to the color it
+	 * replaces ({@code #RGB}, {@code #RRGGBB}).
+	 * @param text the text
+	 * @return true for 4 or 8 digits
+	 */
+	public static boolean hasAlpha(final String text) {
+		if (text == null) {
+			return false;
+		}
+		final String digits = text.trim().startsWith("#") ? text.trim().substring(1) : text.trim();
+		return digits.length() == 4 || digits.length() == 8;
+	}
+
+	/**
 	 * Write a color.
 	 * @param color the color
 	 * @return {@code #RRGGBB} if it is opaque, else {@code #RRGGBBAA}, in capitals

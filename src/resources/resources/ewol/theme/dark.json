@@ -50,5 +50,8 @@
 		"fileArchive": "#FB923C",
 		"fileAudio": "#F472B6",
 		"fileVideo": "#F87171",
+		// The checkerboard shown under a transparent color, dark
+		"checkerLight": "#5A606A",
+		"checkerDark": "#3B4048",
 	},
 }

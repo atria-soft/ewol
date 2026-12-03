@@ -5,6 +5,9 @@
  */
 package org.atriasoft.ewol.widget.meta;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
@@ -12,488 +15,522 @@ import org.atriasoft.etk.Dimension2f;
 import org.atriasoft.etk.Distance;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.ButtonVariant;
-import org.atriasoft.ewol.widget.ColorGradient;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Entry;
-import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Sizer;
-import org.atriasoft.ewol.widget.Sizer.DisplayMode;
-import org.atriasoft.ewol.widget.Slider;
-import org.atriasoft.ewol.widget.Spacer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPlane;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorSwatches;
+import org.atriasoft.ewol.widget.meta.colorpicker.HsvColor;
+import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
 
 /**
- * ColorPickerPopup is a dialog widget for selecting colors.
+ * ColorPickerPopup is a dialog to choose a color, the way the picker of a design tool does.
  *
- * <p>Features:</p>
  * <ul>
- *   <li>HSL gradient for visual color selection</li>
- *   <li>RGBA sliders (0-255) for precise control</li>
- *   <li>Hex entry field (#RRGGBBAA)</li>
- *   <li>Preview of current and original colors</li>
- *   <li>Cancel and Select buttons</li>
+ *   <li>a saturation/value square and a hue strip, then an alpha strip over a checkerboard: dragged with the
+ *       mouse, moved with the arrows (shift: 10 times more) when they have the focus; the model is hue,
+ *       saturation, value and alpha, so a grey or a black keeps its hue;</li>
+ *   <li>the old color and the new one side by side over a checkerboard (a click on the old one goes back to
+ *       it);</li>
+ *   <li>the hex code ({@code #RGB}, {@code #RRGGBB}, {@code #RRGGBBAA}, with or without {@code #}; it is not
+ *       rewritten while typing, and shows when it is invalid), and the channels R, G, B, A (0-255, up and down
+ *       step);</li>
+ *   <li>the palette of the theme, and the colors chosen before (this session).</li>
  * </ul>
+ *
+ * <p>The popup tells each change while the user works ({@link #signalColorChanged}, so that a scene can preview
+ * the color). Select ({@link #signalValidate}) confirms it and puts it in the recent colors. Cancel, Escape and the
+ * close button give the original color back ({@link #signalColorChanged} with it, if the color had moved), then
+ * emit {@link #signalCancel}: a listener that applied the live colors is back to what it was.</p>
  *
  * <p>Example usage:</p>
  * <pre>{@code
  * ColorPickerPopup picker = ColorPickerPopup.create(Color.CORAL);
+ * picker.signalColorChanged.connectAuto(this, MyClass::onColorPreview);
  * picker.signalValidate.connectAuto(this, MyClass::onColorSelected);
  * picker.signalCancel.connectAuto(this, MyClass::onColorCanceled);
- *
- * Windows windows = getWindows();
- * if (windows != null) {
- *     windows.popUpWidgetPush(picker);
- * }
+ * windows.popUpWidgetPush(picker);
  * }</pre>
+ *
+ * <p>Theme styles: {@code ColorPicker.plane}, {@code ColorPicker.strip}, {@code ColorPicker.preview},
+ * {@code ColorPicker.swatches}, {@code ColorPicker.checker}.</p>
  */
 public class ColorPickerPopup extends Dialog {
-	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPickerPopup.class);
+	/** The title of a new picker. */
+	public static final String DEFAULT_TITLE = "Choose a color";
 
-	// Look: the theme's "ColorPicker.preview" style for the two previews; the buttons are
-	// a primary and a secondary button. The channel sliders keep their channel colors.
+	/** The number of cells of the palette of the theme: the keys {@code swatch-1}... of {@code ColorPicker.swatches}. */
+	private static final int PALETTE_SIZE = 10;
 
 	// ========================================================================
 	// Signals
 	// ========================================================================
 
+	/** The color moves while the user works, and goes back to the original one on a cancel (if it had moved). */
 	public final Signal<Color> signalColorChanged = new Signal<>();
+	/** The user selects the color: the final one. */
 	public final Signal<Color> signalValidate = new Signal<>();
+	/** The user cancels (after {@link #signalColorChanged} gave the original color back). */
 	public final SignalEmpty signalCancel = new SignalEmpty();
 
 	// ========================================================================
 	// Properties
 	// ========================================================================
 
-	private Color propertyValue = Color.WHITE;
-	private Color originalColor = Color.WHITE;
-	private String propertyLabelTitle = "ColorPicker";
+	private String propertyLabelTitle = DEFAULT_TITLE;
 	private String propertyLabelSelect = "Select";
 	private String propertyLabelCancel = "Cancel";
 
-	// Current RGBA values (0-255)
-	private int red = 255;
-	private int green = 255;
-	private int blue = 255;
-	private int alpha = 255;
-
-	// Flag to prevent recursive updates
-	private boolean updating = false;
+	/** The color the picker was opened on: Cancel gives it back. */
+	private Color originalColor = Color.WHITE;
+	/** The color now. */
+	private Color currentColor = Color.WHITE;
+	/** The color the listeners were told last. */
+	private Color lastEmitted = Color.WHITE;
+	/** The model of the color now. */
+	private HsvColor hsv = HsvColor.WHITE;
+	/** The user changed the color: setting the value does not move the original one anymore. */
+	private boolean touched = false;
+	/** The alpha a hex code without alpha keeps: the one the color has, except for what the hex field itself made. */
+	private float hexBaseAlpha = 1.0f;
+	/** Selected or cancelled: nothing more to say. */
+	private boolean finished = false;
 
 	// ========================================================================
 	// Internal widgets
 	// ========================================================================
 
-	private final ColorGradient gradient;
-	private final Slider sliderRed;
-	private final Slider sliderGreen;
-	private final Slider sliderBlue;
-	private final Slider sliderAlpha;
-	private final Entry entryHex;
-	private final Spacer previewCurrent;
-	private final Spacer previewOriginal;
+	private final ColorPlane plane = ColorPlane.create();
+	private final ColorStrip hueStrip = ColorStrip.hue();
+	private final ColorStrip alphaStrip = ColorStrip.alpha();
+	private final ColorPreview preview = ColorPreview.create();
+	private final ColorField hexField = new ColorField();
+	private final List<Channel> channels = new ArrayList<>();
+	private final ColorSwatches themeSwatches = ColorSwatches.themePalette(PALETTE_SIZE);
+	private final ColorSwatches recentSwatches = ColorSwatches.colors(RecentColors.MAX);
 	private final Button selectButton;
 	private final Button cancelButton;
-	private final Label selectLabelWidget;
-	private final Label cancelLabelWidget;
+
+	/** A field of R, G, B or A. */
+	private static final class Channel {
+		final ColorPickerPopup popup;
+		final ColorField field = new ColorField().stepWithArrows(true);
+		final int index;
+
+		Channel(final ColorPickerPopup popup, final int index) {
+			this.popup = popup;
+			this.index = index;
+			this.field.maxCharacters(3);
+		}
+
+		static void onModify(final Channel self, final String text) {
+			String digits = text.replaceAll("[^0-9]", "");
+			if (digits.length() > 3) {
+				digits = digits.substring(0, 3);
+			}
+			if (!digits.equals(text)) {
+				self.field.setPropertyValue(digits);
+			}
+			if (digits.isEmpty()) {
+				self.field.setInvalid(false);
+				return;
+			}
+			final int value = Integer.parseInt(digits);
+			if (value > 255) {
+				self.field.setInvalid(true);
+				return;
+			}
+			self.field.setInvalid(false);
+			self.popup.setChannel(self.index, value, self.field);
+		}
+
+		static void onCommit(final Channel self) {
+			self.field.setInvalid(false);
+			self.field.setPropertyValue(Integer.toString(self.popup.channelValue(self.index)));
+		}
+
+		static void onStep(final Channel self, final Integer delta) {
+			self.field.setInvalid(false);
+			self.popup.setChannel(self.index, Math.max(0, Math.min(255, self.popup.channelValue(self.index) + delta)), null);
+		}
+
+		static void onEnter(final Channel self, final String text) {
+			onCommit(self);
+			self.popup.select();
+		}
+	}
 
 	// ========================================================================
 	// Constructor
 	// ========================================================================
 
 	public ColorPickerPopup() {
-		// Dialog handles: overlay, title bar with close button, content box, footer
 		setPropertyTitle(this.propertyLabelTitle);
-		setDialogSize(500, 320, 500, 400);
+		setDialogSize(400, 400, 400, 640);
 
-		// Create color picker widgets
-		this.gradient = ColorGradient.create();
-		this.gradient.setPropertyMinSize(new Dimension2f(new Vector2f(200, 200), Distance.PIXEL));
-		this.gradient.setPropertyExpand(Vector2b.FALSE);
-		this.gradient.setPropertyFill(Vector2b.FALSE);
+		for (int iii = 0; iii < 4; iii++) {
+			this.channels.add(new Channel(this, iii));
+		}
+		this.hexField.maxCharacters(9);
 
-		this.sliderRed = Slider.create().range(0, 255).step(1).value(255)
-				.fillColor(new Color(0xF4, 0x43, 0x36, 0xFF))
-				.cursorBorderColor(new Color(0xD3, 0x2F, 0x2F, 0xFF));
-		this.sliderRed.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.sliderRed.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.sliderRed.setPropertyMinSize(new Dimension2f(new Vector2f(120, 25), Distance.PIXEL));
+		this.cancelButton = fixed(Button.create(this.propertyLabelCancel, this::cancel));
+		this.selectButton = fixed(Button.primary(this.propertyLabelSelect, this::select));
 
-		this.sliderGreen = Slider.create().range(0, 255).step(1).value(255)
-				.fillColor(new Color(0x4C, 0xAF, 0x50, 0xFF))
-				.cursorBorderColor(new Color(0x38, 0x8E, 0x3C, 0xFF));
-		this.sliderGreen.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.sliderGreen.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.sliderGreen.setPropertyMinSize(new Dimension2f(new Vector2f(120, 25), Distance.PIXEL));
+		this.plane.signalChanged.connectAuto(this, ColorPickerPopup::onPicked);
+		this.hueStrip.signalChanged.connectAuto(this, ColorPickerPopup::onPicked);
+		this.alphaStrip.signalChanged.connectAuto(this, ColorPickerPopup::onPicked);
+		this.preview.signalOldClicked.connectAuto(this, ColorPickerPopup::onOldClicked);
+		this.themeSwatches.signalPick.connectAuto(this, ColorPickerPopup::onSwatch);
+		this.recentSwatches.signalPick.connectAuto(this, ColorPickerPopup::onSwatch);
+		this.hexField.signalModify.connectAuto(this, ColorPickerPopup::onHexModify);
+		this.hexField.signalCommit.connectAuto(this, ColorPickerPopup::commitHex);
+		this.hexField.signalEnter.connectAuto(this, ColorPickerPopup::onHexEnter);
+		for (final Channel channel : this.channels) {
+			channel.field.signalModify.connectAuto(channel, Channel::onModify);
+			channel.field.signalCommit.connectAuto(channel, Channel::onCommit);
+			channel.field.signalStep.connectAuto(channel, Channel::onStep);
+			channel.field.signalEnter.connectAuto(channel, Channel::onEnter);
+		}
 
-		this.sliderBlue = Slider.create().range(0, 255).step(1).value(255)
-				.fillColor(new Color(0x21, 0x96, 0xF3, 0xFF))
-				.cursorBorderColor(new Color(0x19, 0x76, 0xD2, 0xFF));
-		this.sliderBlue.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.sliderBlue.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.sliderBlue.setPropertyMinSize(new Dimension2f(new Vector2f(120, 25), Distance.PIXEL));
-
-		this.sliderAlpha = Slider.create().range(0, 255).step(1).value(255);
-		this.sliderAlpha.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.sliderAlpha.setPropertyFill(Vector2b.TRUE_FALSE);
-		this.sliderAlpha.setPropertyMinSize(new Dimension2f(new Vector2f(120, 25), Distance.PIXEL));
-
-		this.entryHex = Entry.create();
-		this.entryHex.maxCharacters(9);
-		this.entryHex.setPropertyExpand(Vector2b.TRUE_FALSE);
-		this.entryHex.setPropertyFill(Vector2b.TRUE_FALSE);
-
-		this.previewCurrent = new Spacer();
-		this.previewCurrent.setPropertyExpand(Vector2b.TRUE);
-		this.previewCurrent.setPropertyFill(Vector2b.TRUE);
-
-		this.previewOriginal = new Spacer();
-		this.previewOriginal.setPropertyExpand(Vector2b.TRUE);
-		this.previewOriginal.setPropertyFill(Vector2b.TRUE);
-
-		this.selectLabelWidget = new Label(this.propertyLabelSelect);
-		this.cancelLabelWidget = new Label(this.propertyLabelCancel);
-
-		this.selectButton = new Button();
-		this.selectButton.setPropertyVariant(ButtonVariant.PRIMARY);
-		this.selectButton.setSubWidget(buildButtonContent("check", null, this.selectLabelWidget));
-
-		this.cancelButton = new Button();
-		this.cancelButton.setPropertyVariant(ButtonVariant.SECONDARY);
-		this.cancelButton.setSubWidget(buildButtonContent("cancel", null, this.cancelLabelWidget));
-
-		// Connect signals
-		this.gradient.signalColorChanged.connectAuto(this, ColorPickerPopup::onGradientColorChanged);
-		this.sliderRed.signalValue.connectAuto(this, ColorPickerPopup::onRedChanged);
-		this.sliderGreen.signalValue.connectAuto(this, ColorPickerPopup::onGreenChanged);
-		this.sliderBlue.signalValue.connectAuto(this, ColorPickerPopup::onBlueChanged);
-		this.sliderAlpha.signalValue.connectAuto(this, ColorPickerPopup::onAlphaChanged);
-		this.entryHex.signalModify.connectAuto(this, ColorPickerPopup::onHexChanged);
-		this.selectButton.signalClick.connectAuto(this, ColorPickerPopup::onSelectClicked);
-		this.cancelButton.signalClick.connectAuto(this, ColorPickerPopup::onCancelClicked);
-
-		// Set content and footer via Dialog API
-		setContentWidget(buildColorPickerContent());
+		setContentWidget(buildContent());
 
 		// Cancel, then Select (the primary one, last at the right); Enter selects, Escape cancels
 		addFooterWidget(this.cancelButton);
-		addFooterWidget(createHorizontalSpacer(10));
 		addFooterWidget(this.selectButton);
 		setDefaultButton(this.selectButton);
-		this.entryHex.signalEnter.connectAuto(this, ColorPickerPopup::onHexEnter);
+
+		this.recentSwatches.setColors(RecentColors.get());
+		this.preview.setOldColor(this.originalColor);
+		showModel(null);
 	}
 
 	public ColorPickerPopup(final Color initialColor) {
 		this();
 		setPropertyValue(initialColor);
-		this.originalColor = initialColor;
-		this.previewOriginal.setPropertyColor(this.originalColor);
-	}
-
-	// ========================================================================
-	// Close behavior
-	// ========================================================================
-
-	@Override
-	protected void handleClose() {
-		if (isDestroyed()) {
-			return;
-		}
-		this.signalCancel.emit();
-		super.handleClose();
 	}
 
 	// ========================================================================
 	// Layout construction
 	// ========================================================================
 
-	private Sizer buildColorPickerContent() {
-		final Sizer contentSizer = new Sizer(DisplayMode.HORIZONTAL);
-		contentSizer.setPropertyExpand(Vector2b.TRUE);
-		contentSizer.setPropertyFill(Vector2b.TRUE);
-
-		// Left: Color gradient
-		contentSizer.subWidgetAdd(this.gradient);
-
-		// Spacer
-		contentSizer.subWidgetAdd(createHorizontalSpacer(10));
-
-		// Right: Controls
-		contentSizer.subWidgetAdd(buildControlsPanel());
-
-		return contentSizer;
+	/**
+	 * @param button a button of the footer
+	 * @return the button, at its own size
+	 */
+	private static Button fixed(final Button button) {
+		button.setPropertyExpand(Vector2b.FALSE);
+		button.setPropertyFill(Vector2b.FALSE);
+		button.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
+		return button;
 	}
 
-	private Sizer buildControlsPanel() {
-		final Sizer controls = new Sizer(DisplayMode.VERTICAL);
-		controls.setPropertyExpand(Vector2b.TRUE_FALSE);
-		controls.setPropertyFill(Vector2b.TRUE_FALSE);
-
-		// Red slider row
-		controls.subWidgetAdd(buildSliderRow("R:", this.sliderRed));
-
-		// Green slider row
-		controls.subWidgetAdd(buildSliderRow("G:", this.sliderGreen));
-
-		// Blue slider row
-		controls.subWidgetAdd(buildSliderRow("B:", this.sliderBlue));
-
-		// Alpha slider row
-		controls.subWidgetAdd(buildSliderRow("A:", this.sliderAlpha));
-
-		// Spacer
-		controls.subWidgetAdd(createVerticalSpacer(8));
-
-		// Hex entry row
-		final Sizer hexRow = new Sizer(DisplayMode.HORIZONTAL);
-		hexRow.setPropertyExpand(Vector2b.TRUE_FALSE);
-		hexRow.setPropertyFill(Vector2b.TRUE_FALSE);
-		final Label hexLabel = new Label("Hex:");
-		hexLabel.setPropertyMinSize(new Dimension2f(new Vector2f(35, 25), Distance.PIXEL));
-		hexLabel.setPropertyExpand(Vector2b.FALSE);
-		hexRow.subWidgetAdd(hexLabel);
-		hexRow.subWidgetAdd(this.entryHex);
-		controls.subWidgetAdd(hexRow);
-
-		// Spacer
-		controls.subWidgetAdd(createVerticalSpacer(8));
-
-		// Preview boxes
-		final Sizer previewRow = new Sizer(DisplayMode.HORIZONTAL);
-		previewRow.setPropertyExpand(Vector2b.TRUE_FALSE);
-		previewRow.setPropertyFill(Vector2b.TRUE_FALSE);
-		previewRow.setPropertyMinSize(new Dimension2f(new Vector2f(0, 50), Distance.PIXEL));
-
-		final Box previewCurrentBox = new Box();
-		previewCurrentBox.setPropertyExpand(Vector2b.TRUE);
-		previewCurrentBox.setPropertyFill(Vector2b.TRUE);
-		previewCurrentBox.setPropertyStyle("ColorPicker.preview");
-		previewCurrentBox.setSubWidget(this.previewCurrent);
-		previewRow.subWidgetAdd(previewCurrentBox);
-
-		final Box previewOriginalBox = new Box();
-		previewOriginalBox.setPropertyExpand(Vector2b.TRUE);
-		previewOriginalBox.setPropertyFill(Vector2b.TRUE);
-		previewOriginalBox.setPropertyStyle("ColorPicker.preview");
-		previewOriginalBox.setSubWidget(this.previewOriginal);
-		previewRow.subWidgetAdd(previewOriginalBox);
-
-		controls.subWidgetAdd(previewRow);
-
-		// Expanding spacer to push content up
-		final Spacer expandSpacer = new Spacer();
-		expandSpacer.setPropertyExpand(Vector2b.TRUE);
-		controls.subWidgetAdd(expandSpacer);
-
-		return controls;
+	private static Label caption(final String text) {
+		final Label label = Label.muted(text);
+		label.minSizePixelX(40);
+		return label;
 	}
 
-	private Sizer buildSliderRow(final String labelText, final Slider slider) {
-		final Sizer row = new Sizer(DisplayMode.HORIZONTAL);
-		row.setPropertyExpand(Vector2b.TRUE_FALSE);
-		row.setPropertyFill(Vector2b.TRUE_FALSE);
-		final Label label = new Label(labelText);
-		label.setPropertyMinSize(new Dimension2f(new Vector2f(25, 25), Distance.PIXEL));
-		label.setPropertyExpand(Vector2b.FALSE);
-		row.subWidgetAdd(label);
-		row.subWidgetAdd(slider);
-		return row;
+	private Sizer buildContent() {
+		this.plane.expand(true, true).fill(true, true);
+		this.hueStrip.expand(true, false).fill(true, false);
+		this.alphaStrip.expand(true, false).fill(true, false);
+
+		// the old and the new color, and the hex code
+		this.preview.expand(true, false).fill(true, true);
+		this.preview.minSizePixel(80, 36);
+		final Sizer oldNew = Sizer.horizontal(caption("Old").expand(true, false).fill(true, false),
+				caption("New").expand(true, false).fill(true, false)).gap(0);
+		oldNew.expand(true, false).fill(true, false);
+		final Sizer previewBox = Sizer.vertical(this.preview, oldNew).gap(2);
+		previewBox.expand(true, false).fill(true, false);
+		this.hexField.expand(true, false).fill(true, false);
+		final Sizer hexBox = Sizer.vertical(this.hexField, caption("Hex").expand(true, false).fill(true, false)).gap(2);
+		hexBox.expand(false, false).fill(true, false);
+		hexBox.minSizePixel(128, 0);
+		final Sizer previewRow = Sizer.horizontal(previewBox, hexBox).gap(12);
+		previewRow.expand(true, false).fill(true, false);
+
+		// R G B A
+		final String[] names = { "R", "G", "B", "A" };
+		final Sizer channelRow = Sizer.horizontal().gap(8);
+		channelRow.expand(true, false).fill(true, false);
+		for (int iii = 0; iii < 4; iii++) {
+			final Channel channel = this.channels.get(iii);
+			channel.field.expand(true, false).fill(true, false);
+			final Sizer column = Sizer.vertical(channel.field, caption(names[iii]).expand(true, false).fill(true, false))
+					.gap(2);
+			column.expand(true, false).fill(true, false);
+			channelRow.add(column);
+		}
+
+		// the swatches
+		this.themeSwatches.expand(true, false).fill(true, false);
+		this.recentSwatches.expand(true, false).fill(true, false);
+		final Sizer themeRow = Sizer.horizontal(sideLabel("Theme"), this.themeSwatches).gap(8);
+		themeRow.expand(true, false).fill(true, false);
+		final Sizer recentRow = Sizer.horizontal(sideLabel("Recent"), this.recentSwatches).gap(8);
+		recentRow.expand(true, false).fill(true, false);
+
+		final Sizer content = Sizer.vertical(this.plane, this.hueStrip, this.alphaStrip, previewRow, channelRow, themeRow,
+				recentRow).gap(8);
+		content.expand(true, true).fill(true, true);
+		return content;
 	}
 
-	private Sizer buildButtonContent(final String iconName, final Color iconColor, final Label label) {
-		final Sizer sizer = new Sizer(DisplayMode.HORIZONTAL);
-
-		final Icon icon = Icon.create(iconName);
-		icon.setPropertyFillColor(iconColor);
-		icon.setPropertyIconSize(new Dimension2f(new Vector2f(20, 20), Distance.PIXEL));
-		sizer.subWidgetAdd(icon);
-
-		sizer.subWidgetAdd(createHorizontalSpacer(5));
-		sizer.subWidgetAdd(label);
-
-		return sizer;
+	private static Label sideLabel(final String text) {
+		final Label label = Label.muted(text);
+		label.minSizePixelX(52);
+		label.expand(false, false).fill(false, false);
+		return label;
 	}
 
 	// ========================================================================
-	// Static callbacks
+	// Changes by the user
 	// ========================================================================
 
-	static void onGradientColorChanged(final ColorPickerPopup self, final Color color) {
-		if (self.updating) {
+	static void onPicked(final ColorPickerPopup self, final HsvColor color) {
+		self.change(color, null);
+	}
+
+	static void onSwatch(final ColorPickerPopup self, final Color color) {
+		self.change(HsvColor.fromColor(color, self.hsv), null);
+	}
+
+	static void onOldClicked(final ColorPickerPopup self) {
+		self.change(HsvColor.fromColor(self.originalColor, self.hsv), null);
+		// the exact original, not its 8 bits
+		if (HsvColor.same8(self.currentColor, self.originalColor)) {
+			self.currentColor = self.originalColor;
+			self.emitLive();
+		}
+	}
+
+	static void onHexModify(final ColorPickerPopup self, final String text) {
+		final Color parsed = ColorHex.parse(text);
+		if (parsed == null) {
+			self.hexField.setInvalid(!text.trim().isEmpty());
 			return;
 		}
-		self.red = (int) (color.r() * 255);
-		self.green = (int) (color.g() * 255);
-		self.blue = (int) (color.b() * 255);
-		// Full update (sliders + hex + preview) on every color change
-		self.updateUIFromRGB();
-		self.emitColorChanged();
-	}
-
-	static void onRedChanged(final ColorPickerPopup self, final Float value) {
-		if (self.updating) {
+		self.hexField.setInvalid(false);
+		final String digits = text.trim().startsWith("#") ? text.trim().substring(1) : text.trim();
+		if (digits.length() == 4) {
+			// #RGBA is on the way to #RRGGBB or #RRGGBBAA: it applies when the field is done
 			return;
 		}
-		self.red = Math.round(value);
-		self.updateUIFromRGBKeepGradient();
-		self.emitColorChanged();
+		self.applyHex(text, self.hexField);
 	}
 
-	static void onGreenChanged(final ColorPickerPopup self, final Float value) {
-		if (self.updating) {
+	/**
+	 * Take the color of a hex code. A code without alpha ({@code #RGB}, {@code #RRGGBB}) keeps the opacity the
+	 * color had before the hex field was edited, so that typing {@code #FF0000} does not pass through
+	 * {@code #FF00} (alpha 0).
+	 */
+	private void applyHex(final String text, final ColorField except) {
+		final Color parsed = ColorHex.parse(text);
+		if (parsed == null) {
 			return;
 		}
-		self.green = Math.round(value);
-		self.updateUIFromRGBKeepGradient();
-		self.emitColorChanged();
-	}
-
-	static void onBlueChanged(final ColorPickerPopup self, final Float value) {
-		if (self.updating) {
-			return;
+		Color color = parsed;
+		if (!ColorHex.hasAlpha(text)) {
+			color = new Color(parsed.r(), parsed.g(), parsed.b(), this.hexBaseAlpha);
 		}
-		self.blue = Math.round(value);
-		self.updateUIFromRGBKeepGradient();
-		self.emitColorChanged();
+		change(HsvColor.fromColor(color, this.hsv), except);
 	}
 
-	static void onAlphaChanged(final ColorPickerPopup self, final Float value) {
-		if (self.updating) {
-			return;
+	/** The hex field is done (focus lost, Enter): its text is the color, in its normal form. */
+	static void commitHex(final ColorPickerPopup self) {
+		if (ColorHex.parse(self.hexField.getPropertyValue()) != null) {
+			self.applyHex(self.hexField.getPropertyValue(), self.hexField);
 		}
-		self.alpha = Math.round(value);
-		self.updateUIFromRGBKeepGradient();
-		self.emitColorChanged();
+		self.hexField.setInvalid(false);
+		self.hexField.setPropertyValue(ColorHex.format(self.currentColor));
 	}
 
-	static void onHexChanged(final ColorPickerPopup self, final String value) {
-		if (self.updating || value == null || value.isEmpty()) {
-			return;
-		}
-		try {
-			final Color color = hexToColor(value);
-			if (color != null) {
-				self.setColorFromRGB(color);
-				self.updateUIFromRGB();
-				self.emitColorChanged();
-			}
-		} catch (final Exception e) {
-			// Invalid hex, ignore
-		}
-	}
-
-	static void onCancelClicked(final ColorPickerPopup self) {
-		self.signalCancel.emit();
-		self.autoDestroy();
-	}
-
-	/** Enter in the hex field selects the color, as Enter elsewhere does. */
+	/** Enter in the hex field commits it and selects the color, as Enter elsewhere does. */
 	static void onHexEnter(final ColorPickerPopup self, final String text) {
-		onSelectClicked(self);
+		commitHex(self);
+		self.select();
 	}
 
-	static void onSelectClicked(final ColorPickerPopup self) {
-		self.signalValidate.emit(self.getCurrentColor());
-		self.autoDestroy();
-	}
-
-	// ========================================================================
-	// UI Update methods
-	// ========================================================================
-
-	private void updateUIFromRGB() {
-		this.updating = true;
-		try {
-			this.sliderRed.setPropertyValue((float) this.red);
-			this.sliderGreen.setPropertyValue((float) this.green);
-			this.sliderBlue.setPropertyValue((float) this.blue);
-			this.sliderAlpha.setPropertyValue((float) this.alpha);
-			this.entryHex.setPropertyValue(colorToHex(getCurrentColor()));
-			this.previewCurrent.setPropertyColor(getCurrentColor());
-			this.gradient.setFromColor(getCurrentColor());
-		} finally {
-			this.updating = false;
+	private int channelValue(final int index) {
+		switch (index) {
+			case 0:
+				return HsvColor.to8(this.currentColor.r());
+			case 1:
+				return HsvColor.to8(this.currentColor.g());
+			case 2:
+				return HsvColor.to8(this.currentColor.b());
+			default:
+				return HsvColor.to8(this.currentColor.a());
 		}
 	}
 
-	private void updateUIFromRGBKeepGradient() {
-		this.updating = true;
-		try {
-			this.sliderRed.setPropertyValue((float) this.red);
-			this.sliderGreen.setPropertyValue((float) this.green);
-			this.sliderBlue.setPropertyValue((float) this.blue);
-			this.sliderAlpha.setPropertyValue((float) this.alpha);
-			this.entryHex.setPropertyValue(colorToHex(getCurrentColor()));
-			this.previewCurrent.setPropertyColor(getCurrentColor());
-		} finally {
-			this.updating = false;
+	private void setChannel(final int index, final int value, final ColorField except) {
+		final float level = value / 255.0f;
+		if (index == 3) {
+			change(this.hsv.withAlpha(level), except);
+			return;
 		}
+		final Color now = this.hsv.toColor8();
+		final Color next = new Color(index == 0 ? level : now.r(), index == 1 ? level : now.g(),
+				index == 2 ? level : now.b(), this.hsv.alpha());
+		change(HsvColor.fromColor(next, this.hsv), except);
 	}
 
-	private void emitColorChanged() {
-		this.propertyValue = getCurrentColor();
-		this.signalColorChanged.emit(this.propertyValue);
+	/**
+	 * The user changes the color.
+	 * @param next the new model
+	 * @param except the field being typed in, which keeps its text (null: all are written)
+	 */
+	private void change(final HsvColor next, final ColorField except) {
+		if (this.finished) {
+			return;
+		}
+		final Color nextColor = next.toColor8();
+		if (!nextColor.equals(this.currentColor)) {
+			this.touched = true;
+		}
+		this.hsv = next;
+		this.currentColor = nextColor;
+		if (except != this.hexField) {
+			this.hexBaseAlpha = next.alpha();
+		}
+		showModel(except);
+		emitLive();
+	}
+
+	private void emitLive() {
+		if (this.currentColor.equals(this.lastEmitted)) {
+			return;
+		}
+		this.lastEmitted = this.currentColor;
+		this.signalColorChanged.emit(this.currentColor);
+	}
+
+	/** Show the color now in every widget. */
+	private void showModel(final ColorField except) {
+		this.plane.setModel(this.hsv);
+		this.hueStrip.setModel(this.hsv);
+		this.alphaStrip.setModel(this.hsv);
+		this.preview.setNewColor(this.currentColor);
+		this.themeSwatches.setSelected(this.currentColor);
+		this.recentSwatches.setSelected(this.currentColor);
+		if (except != this.hexField) {
+			this.hexField.setInvalid(false);
+			this.hexField.setPropertyValue(ColorHex.format(this.currentColor));
+		}
+		for (final Channel channel : this.channels) {
+			if (except != channel.field) {
+				channel.field.setInvalid(false);
+				channel.field.setPropertyValue(Integer.toString(channelValue(channel.index)));
+			}
+		}
 	}
 
 	// ========================================================================
-	// Color conversion utilities
+	// Select, cancel
 	// ========================================================================
 
-	public Color getCurrentColor() {
-		return new Color(this.red / 255.0f, this.green / 255.0f, this.blue / 255.0f, this.alpha / 255.0f);
-	}
-
-	private void setColorFromRGB(final Color color) {
-		this.red = (int) (color.r() * 255);
-		this.green = (int) (color.g() * 255);
-		this.blue = (int) (color.b() * 255);
-		this.alpha = (int) (color.a() * 255);
-	}
-
-	private String colorToHex(final Color color) {
-		return String.format("#%02X%02X%02X%02X",
-				(int) (color.r() * 255),
-				(int) (color.g() * 255),
-				(int) (color.b() * 255),
-				(int) (color.a() * 255));
-	}
-
-	static Color hexToColor(final String hex) {
-		if (hex == null || !hex.startsWith("#")) {
-			return null;
+	/**
+	 * Choose a color as the user does with the swatches: the pickers show it, {@link #signalColorChanged} is emitted
+	 * if it is not the color already given to the listeners.
+	 * @param color the color
+	 */
+	public void pick(final Color color) {
+		if (color != null) {
+			change(HsvColor.fromColor(color, this.hsv), null);
 		}
-		final String h = hex.substring(1);
-		if (h.length() != 6 && h.length() != 8) {
-			return null;
+	}
+
+	/**
+	 * Select the color now: it goes first in the recent colors, {@link #signalValidate} is emitted and the popup closes.
+	 */
+	public void select() {
+		if (this.finished || isDestroyed()) {
+			return;
 		}
+		this.finished = true;
+		RecentColors.push(this.currentColor);
+		this.signalValidate.emit(this.currentColor);
+		autoDestroy();
+	}
 
-		final int r = Integer.parseInt(h.substring(0, 2), 16);
-		final int g = Integer.parseInt(h.substring(2, 4), 16);
-		final int b = Integer.parseInt(h.substring(4, 6), 16);
-		final int a = h.length() == 8 ? Integer.parseInt(h.substring(6, 8), 16) : 255;
-
-		return new Color(r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f);
+	/**
+	 * Cancel (Escape, the Cancel button, the close button): the original color is given back to the listeners of
+	 * {@link #signalColorChanged} if the color had moved, then {@link #signalCancel} is emitted.
+	 */
+	@Override
+	protected void handleClose() {
+		if (isDestroyed() || this.finished) {
+			return;
+		}
+		this.finished = true;
+		if (!this.lastEmitted.equals(this.originalColor)) {
+			this.lastEmitted = this.originalColor;
+			this.currentColor = this.originalColor;
+			this.signalColorChanged.emit(this.originalColor);
+		}
+		this.signalCancel.emit();
+		super.handleClose();
 	}
 
 	// ========================================================================
 	// Property accessors
 	// ========================================================================
 
-	public Color getPropertyValue() {
-		return this.propertyValue;
+	/**
+	 * @return the color now (the original one if the user did not change it)
+	 */
+	public Color getCurrentColor() {
+		return this.currentColor;
 	}
 
+	public Color getPropertyValue() {
+		return this.currentColor;
+	}
+
+	/**
+	 * Set the color shown (nothing is emitted). While the user did not change the color, it is also the original
+	 * one: the "old" half of the preview, and what a cancel gives back.
+	 * @param value the color
+	 */
 	public void setPropertyValue(final Color value) {
-		if (this.propertyValue.equals(value)) {
+		if (value == null) {
 			return;
 		}
-		this.propertyValue = value;
-		setColorFromRGB(value);
-		updateUIFromRGB();
+		this.currentColor = value;
+		this.lastEmitted = value;
+		this.hsv = HsvColor.fromColor(value, this.hsv);
+		this.hexBaseAlpha = value.a();
+		if (!this.touched) {
+			this.originalColor = value;
+			this.preview.setOldColor(value);
+		}
+		showModel(null);
+	}
+
+	/**
+	 * @return the color the picker was opened on, which a cancel gives back
+	 */
+	public Color getOriginalColor() {
+		return this.originalColor;
+	}
+
+	/**
+	 * @param color the color a cancel gives back, if it is not the one shown first
+	 */
+	public void setOriginalColor(final Color color) {
+		if (color == null) {
+			return;
+		}
+		this.originalColor = color;
+		this.touched = true;
+		this.preview.setOldColor(color);
 	}
 
 	public String getPropertyLabelTitle() {
@@ -517,7 +554,7 @@ public class ColorPickerPopup extends Dialog {
 			return;
 		}
 		this.propertyLabelSelect = label;
-		this.selectLabelWidget.setPropertyValue(this.propertyLabelSelect);
+		this.selectButton.label(label);
 	}
 
 	public String getPropertyLabelCancel() {
@@ -529,7 +566,16 @@ public class ColorPickerPopup extends Dialog {
 			return;
 		}
 		this.propertyLabelCancel = label;
-		this.cancelLabelWidget.setPropertyValue(this.propertyLabelCancel);
+		this.cancelButton.label(label);
+	}
+
+	/**
+	 * Read a hex code ({@code #RGB}, {@code #RRGGBB}, {@code #RRGGBBAA}, the {@code #} optional).
+	 * @param hex the text
+	 * @return the color, null if it is not one
+	 */
+	static Color hexToColor(final String hex) {
+		return ColorHex.parse(hex);
 	}
 
 	// ========================================================================
@@ -574,6 +620,13 @@ public class ColorPickerPopup extends Dialog {
 		return this;
 	}
 
+	/**
+	 * What to do on a cancel (this replaces {@link Dialog#onCancel(Runnable)}: the cancel action of a color picker
+	 * is {@link #signalCancel}, emitted by the closing).
+	 * @param callback the callback of {@link #signalCancel}
+	 * @return this popup for chaining
+	 */
+	@Override
 	public ColorPickerPopup onCancel(final Runnable callback) {
 		this.signalCancel.connect(callback);
 		return this;

@@ -15,6 +15,7 @@ import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.meta.ColorPickerPopup;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,11 +23,13 @@ import org.slf4j.LoggerFactory;
 /**
  * ColorPicker widget that displays a color preview and opens a popup for color selection.
  *
- * This is a simple widget that shows the current color as a colored rectangle.
- * When clicked, it opens a ColorPickerPopup for detailed color selection.
+ * This is a simple widget that shows the current color as a colored rectangle (over a checkerboard, so that
+ * a transparent color shows). When clicked, it opens a ColorPickerPopup for detailed color selection.
  *
  * Signals emitted:
- * - signalColorChanged: when the color is changed
+ * - signalColorChanged: when the color is changed, while the popup is open as well (a live preview); if the
+ *   popup is cancelled, the color the picker had when it was opened is given back (the value is restored
+ *   and signalColorChanged is emitted with it), so that a listener that applied the live colors reverts.
  */
 public class ColorPicker extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPicker.class);
@@ -34,7 +37,9 @@ public class ColorPicker extends Box {
 	public Signal<Color> signalColorChanged = new Signal<>();
 
 	protected Color propertyValue = Color.WHITE;
-	protected Spacer colorPreview;
+	protected ColorPreview colorPreview;
+	/** The color when the popup was opened, which a cancel gives back. */
+	private Color valueBeforePopup = null;
 
 	/**
 	 * Default constructor.
@@ -48,8 +53,8 @@ public class ColorPicker extends Box {
 		setPropertyMinSize(new Dimension2f(new Vector2f(40, 30), Distance.PIXEL));
 
 		// Create color preview
-		this.colorPreview = new Spacer();
-		this.colorPreview.setPropertyColor(this.propertyValue);
+		this.colorPreview = ColorPreview.well();
+		this.colorPreview.setNewColor(this.propertyValue);
 		this.colorPreview.setPropertyExpand(Vector2b.TRUE);
 		this.colorPreview.setPropertyFill(Vector2b.TRUE);
 		this.colorPreview.setPropertyMinSize(new Dimension2f(new Vector2f(30, 20), Distance.PIXEL));
@@ -68,7 +73,7 @@ public class ColorPicker extends Box {
 		}
 		this.propertyValue = value;
 		if (this.colorPreview != null) {
-			this.colorPreview.setPropertyColor(value);
+			this.colorPreview.setNewColor(value);
 		}
 		markToRedraw();
 	}
@@ -120,12 +125,21 @@ public class ColorPicker extends Box {
 			return;
 		}
 
-		// Create the popup
+		windows.popUpWidgetPush(createPopup());
+	}
+
+	/**
+	 * The popup that sets the color of this picker, on the color it has now: the live colors and the selection
+	 * set the value (and emit {@link #signalColorChanged}), a cancel gives back the color it has now.
+	 * @return a new popup, not shown yet
+	 */
+	protected ColorPickerPopup createPopup() {
+		this.valueBeforePopup = this.propertyValue;
 		final ColorPickerPopup popup = ColorPickerPopup.create(this.propertyValue);
 		popup.signalColorChanged.connectAuto(this, ColorPicker::onCallbackColorChanged);
 		popup.signalValidate.connectAuto(this, ColorPicker::onCallbackColorValidate);
-
-		windows.popUpWidgetPush(popup);
+		popup.signalCancel.connectAuto(this, ColorPicker::onCallbackCancel);
+		return popup;
 	}
 
 	// Static callback methods for signal connections (avoid lambda GC issues)
@@ -137,6 +151,15 @@ public class ColorPicker extends Box {
 	private static void onCallbackColorValidate(final ColorPicker self, final Color color) {
 		self.setPropertyValue(color);
 		self.signalColorChanged.emit(color);
+	}
+
+	/** The popup is cancelled: the picker has the color it had when the popup opened, and says so. */
+	private static void onCallbackCancel(final ColorPicker self) {
+		final Color before = self.valueBeforePopup;
+		if (before != null && !before.equals(self.propertyValue)) {
+			self.setPropertyValue(before);
+			self.signalColorChanged.emit(before);
+		}
 	}
 
 	// ========================================================================

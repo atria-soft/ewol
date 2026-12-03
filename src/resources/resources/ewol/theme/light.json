@@ -58,6 +58,9 @@
 		"tooltip": "#1F2937",
 		"onTooltip": "#F9FAFB",
 		"folder": "#D9A21B",
+		// The checkerboard shown under a transparent color
+		"checkerLight": "#FFFFFF",
+		"checkerDark": "#CDD1D7",
 		// The icons of the kinds of file in the file chooser
 		"fileImage": "#16A34A",
 		"fileCode": "#7C3AED",
@@ -365,11 +368,77 @@
 				"hover": { "border-color": "mix(@base, @text, 0.2)" },
 			},
 		},
-		"ColorPicker.preview": {
-			"extends": "Box",
-			"border-color": "alpha(@text, 0.15)",
+		// The color picker dialog. Its parts draw their own gradients (the style only gives the frame, the
+		// size and the cursor); a transparent color shows a checkerboard (palette checkerLight/checkerDark).
+		// The saturation/value square, and the hue and alpha strips: "focused" is a keyboard focus
+		"ColorPicker.plane": {
+			"border-color": "alpha(@text, 0.2)",
 			"border-width": "@border-width",
 			"border-radius": "@radius-small",
+			"min-width": 280,
+			"min-height": 150,
+			"cursor-radius": 9,
+			"cursor-color": "#FFFFFF",
+			"cursor-halo": "alpha(#000000, 0.5)",
+			"states": {
+				"focused": { "border-color": "@focus" },
+			},
+		},
+		"ColorPicker.strip": {
+			"border-color": "alpha(@text, 0.2)",
+			"border-width": "@border-width",
+			"border-radius": 6,
+			"bar-height": 12,
+			"cursor-radius": 9,
+			"cursor-color": "#FFFFFF",
+			"cursor-halo": "alpha(#000000, 0.5)",
+			"states": {
+				"focused": { "border-color": "@focus" },
+			},
+		},
+		// "old | new": the old color at the left, a click on it goes back to it
+		"ColorPicker.preview": {
+			"border-color": "alpha(@text, 0.2)",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"divider-color": "alpha(#000000, 0.2)",
+			"hover-color": "alpha(#FFFFFF, 0.25)",
+			"min-width": 64,
+			"min-height": 32,
+		},
+		// The color of a ColorPicker button: the frame is the button's
+		"ColorPicker.well": {
+			"border-color": "alpha(@text, 0.2)",
+			"border-width": "@border-width",
+			"border-radius": "@radius-small",
+			"divider-color": "alpha(#000000, 0.2)",
+			"min-width": 30,
+			"min-height": 20,
+		},
+		"ColorPicker.checker": {
+			"checker-light": "@checkerLight",
+			"checker-dark": "@checkerDark",
+			"checker-size": 6,
+		},
+		// The palette of the picker follows the theme: its text, accents and surface
+		"ColorPicker.swatches": {
+			"swatch-1": "@text",
+			"swatch-2": "@textMuted",
+			"swatch-3": "@danger",
+			"swatch-4": "@fileArchive",
+			"swatch-5": "@folder",
+			"swatch-6": "@success",
+			"swatch-7": "@primary",
+			"swatch-8": "@fileCode",
+			"swatch-9": "@fileAudio",
+			"swatch-10": "@surface",
+			"size": 24,
+			"gap": 6,
+			"border-color": "alpha(@text, 0.2)",
+			"border-radius": "@radius-small",
+			"empty-color": "alpha(@text, 0.04)",
+			"hover-color": "alpha(@text, 0.45)",
+			"selected-color": "@primary",
 		},
 		// A section: a card with its title at the top ("legend": true draws the title in the top
 		// line of a frame instead, the look of an HTML fieldset). "gap" is the room under the title.
