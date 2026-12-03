@@ -201,6 +201,53 @@ class ColorPickerPopupTest {
 	}
 
 	@Test
+	void enterInTheHexFieldSelectsOnce() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final ColorField hex = probe.field("hexField");
+		hex.keepFocus();
+		hex.setPropertyValue("#0000FF");
+		assertTrue(hex.systemEventEntry(enter()));
+		assertEquals(List.of(BLUE), probe.validated);
+		assertEquals(BLUE, probe.popup.getCurrentColor());
+	}
+
+	@Test
+	void enterInTheHexFieldWithAnInvalidCodeOnlyPutsTheColorBack() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final ColorField hex = probe.field("hexField");
+		hex.keepFocus();
+		hex.setPropertyValue("#12");
+		assertTrue(hex.systemEventEntry(enter()));
+		assertTrue(probe.validated.isEmpty());
+		assertEquals(ColorHex.format(ORIGINAL), hex.getPropertyValue());
+		// the corrected code is valid: the next Enter selects
+		assertTrue(hex.systemEventEntry(enter()));
+		assertEquals(List.of(ORIGINAL), probe.validated);
+	}
+
+	@Test
+	void enterInAChannelFieldSelectsOnceAndCorrectsAnInvalidNumber() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final java.lang.reflect.Field channelsField = ColorPickerPopup.class.getDeclaredField("channels");
+		channelsField.setAccessible(true);
+		final List<?> channels = (List<?>) channelsField.get(probe.popup);
+		final java.lang.reflect.Field fieldOfChannel = channels.get(0).getClass().getDeclaredField("field");
+		fieldOfChannel.setAccessible(true);
+		final ColorField red = (ColorField) fieldOfChannel.get(channels.get(0));
+		red.keepFocus();
+		// 300 is not a channel: it is put back, nothing is selected
+		red.setPropertyValue("300");
+		assertTrue(red.systemEventEntry(enter()));
+		assertTrue(probe.validated.isEmpty());
+		assertEquals("46", red.getPropertyValue());
+		// 255 is: it is applied, then selected once
+		red.setPropertyValue("255");
+		assertTrue(red.systemEventEntry(enter()));
+		assertEquals(1, probe.validated.size());
+		assertEquals(255, HsvColor.to8(probe.validated.get(0).r()));
+	}
+
+	@Test
 	void selectingWithoutChangeDoesNotPushTheOriginalInTheRecents() {
 		final Probe probe = new Probe(ORIGINAL);
 		probe.popup.select();

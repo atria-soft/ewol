@@ -480,15 +480,27 @@ public class NumberInput extends Sizer {
 	 * the last value. Nothing changes when the text is the value.
 	 */
 	public void commit() {
+		commitChecked();
+	}
+
+	/**
+	 * {@link #commit()}, telling whether the typed text was taken as it was.
+	 * @return false when the text had to be corrected (not a number, out of the range, decimals rounded)
+	 */
+	private boolean commitChecked() {
 		if (!this.draft) {
-			return;
+			return true;
 		}
-		final Long typed = parse(getText(), this.propertyMantis);
+		final String text = getText();
+		final Long typed = parse(text, this.propertyMantis);
 		if (typed == null) {
 			showValue();
-			return;
+			return false;
 		}
+		final boolean clean = typed >= this.propertyMin && typed <= this.propertyMax
+				&& !hasExcessDecimals(text, this.propertyMantis);
 		checkValue(typed);
+		return clean;
 	}
 
 	protected void onCallbackDown() {
@@ -511,8 +523,15 @@ public class NumberInput extends Sizer {
 		return this.holdRepeated || System.nanoTime() < this.ignoreClickUntil;
 	}
 
+	/**
+	 * Enter commits the typed value. A value that went through as typed lets the Enter go on to the default
+	 * button of a dialog (the listeners of the value have been told before); a corrected one stays here,
+	 * so that the user sees the corrected value first.
+	 */
 	protected void onCallbackEnter(final String value) {
-		commit();
+		if (!commitChecked() && this.widgetEntry != null) {
+			this.widgetEntry.consumeEnter();
+		}
 	}
 
 	protected void onCallbackModify(final String value) {

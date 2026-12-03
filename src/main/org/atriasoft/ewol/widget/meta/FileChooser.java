@@ -227,7 +227,7 @@ public class FileChooser extends Dialog {
 		this.nameEntry.setPropertyFill(Vector2b.TRUE_FALSE);
 		this.nameEntry.setPropertyMinSize(new Dimension2f(new Vector2f(300, 10), Distance.PIXEL));
 		this.nameEntry.signalModify.connectAuto(this, FileChooser::onNameChange);
-		this.nameEntry.signalEnter.connectAuto(this, FileChooser::onNameEnter);
+		// Enter in the name is not wired: it goes on to the default button, which validates
 		this.filterSelect = Select.create();
 		this.filterSelect.signalSelectionChanged.connectAuto(this, FileChooser::onFilterChange);
 		this.errorLabel = new Label("");
@@ -952,10 +952,6 @@ public class FileChooser extends Dialog {
 		updateValidate();
 	}
 
-	private void onNameEnter(final String text) {
-		validate();
-	}
-
 	private void updatePreview() {
 		if (this.folder == null || this.preview.getPropertyHide()) {
 			return;
@@ -1066,8 +1062,8 @@ public class FileChooser extends Dialog {
 				error.setPropertyHide(false);
 			}
 		};
-		this.callbacks.add(name.signalEnter.connect(text -> create.run()));
-		// Escape or Cancel gives the focus back to the chooser; Enter creates (also from the name)
+		// Escape or Cancel gives the focus back to the chooser; Enter creates (also from the name: it goes on to
+		// the default button)
 		ask.onClose(this::focusMain);
 		final Button createButton = fixed(Button.primary("Create", create));
 		ask.addFooterWidget(fixed(Button.create("Cancel", ask::cancel)));

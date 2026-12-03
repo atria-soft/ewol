@@ -158,9 +158,15 @@ public class ColorPickerPopup extends Dialog {
 			self.popup.setChannel(self.index, Math.max(0, Math.min(255, self.popup.channelValue(self.index) + delta)), null);
 		}
 
+		/** Enter commits; a number that had to be corrected stays on screen, else the default button selects. */
 		static void onEnter(final Channel self, final String text) {
+			final String typed = self.field.getPropertyValue();
+			final boolean clean = !typed.isEmpty() && typed.length() <= 3 && typed.chars().allMatch(Character::isDigit)
+					&& Integer.parseInt(typed) <= 255;
 			onCommit(self);
-			self.popup.select();
+			if (!clean) {
+				self.field.consumeEnter();
+			}
 		}
 	}
 
@@ -353,10 +359,16 @@ public class ColorPickerPopup extends Dialog {
 		self.hexField.setPropertyValue(ColorHex.format(self.currentColor));
 	}
 
-	/** Enter in the hex field commits it and selects the color, as Enter elsewhere does. */
+	/**
+	 * Enter in the hex field commits it; a code that is not valid is put back to the color and stays on
+	 * screen, else Enter goes on to the default button, which selects the color.
+	 */
 	static void onHexEnter(final ColorPickerPopup self, final String text) {
+		final boolean valid = ColorHex.parse(self.hexField.getPropertyValue()) != null;
 		commitHex(self);
-		self.select();
+		if (!valid) {
+			self.hexField.consumeEnter();
+		}
 	}
 
 	private int channelValue(final int index) {

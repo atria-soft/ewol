@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -119,6 +120,21 @@ class FileChooserTest {
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("level.mapFactory")), chosen);
 		connection.close();
+	}
+
+	@Test
+	void enterInTheNameFieldOfASaveDialogValidatesOnce(@TempDir final Path dir) throws ReflectiveOperationException {
+		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
+		chooser.onGetFocus();
+		final List<Path> chosen = new ArrayList<>();
+		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		final java.lang.reflect.Field one = FileChooser.class.getDeclaredField("nameEntry");
+		one.setAccessible(true);
+		final Entry name = (Entry) one.get(chooser);
+		name.keepFocus();
+		assertTrue(name.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
+		assertEquals(List.of(dir.resolve("level.emap")), chosen);
+		validated.close();
 	}
 
 	@Test

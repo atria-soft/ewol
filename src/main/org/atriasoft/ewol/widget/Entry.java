@@ -80,11 +80,20 @@ public class Entry extends Box {
 	private String propertyTextWhenNothing = null;
 
 	private String propertyValue = ""; //!< string that must be displayed
+	/** Enter goes on to the widgets around (the default button of a dialog) once the entry has validated. */
+	private boolean enterPassesOn = true;
+	/** A listener of {@link #signalEnter} kept the Enter for itself. */
+	private boolean enterConsumed = false;
 	private Pattern regex = null; //!< regular expression to check content
 	
 	//.create()
 	public SignalEmpty signalClick = new SignalEmpty(); //!< bang on click the entry box
-	public Signal<String> signalEnter = new Signal<>(); //!< Enter key is pressed
+	/**
+	 * Enter is pressed: the value is validated. The key then goes on to the dialog around the entry
+	 * (its default button) unless a listener calls {@link #consumeEnter()} or {@link #isEnterPassesOn()}
+	 * is off.
+	 */
+	public Signal<String> signalEnter = new Signal<>();
 
 	public Signal<String> signalModify = new Signal<>(); //!< data change
 
@@ -330,8 +339,11 @@ public class Entry extends Box {
 				}
 				if (event.getChar() == '\n' || event.getChar() == '\r') {
 					// Enter validates the value as it is: a selected text is not replaced by it
+					this.enterConsumed = false;
 					this.signalEnter.emit(this.propertyValue);
-					return true;
+					// the dialog presses its default button after the validation, unless a listener said it
+					// did the job of the Enter itself (a value corrected, a field that moved the focus...)
+					return this.enterConsumed || !this.enterPassesOn;
 				}
 				// remove current selected data ...
 				removeSelected();
@@ -859,6 +871,41 @@ public class Entry extends Box {
 	 */
 	public Entry onModify(final java.util.function.Consumer<String> callback) {
 		this.signalModify.connect(callback::accept);
+		return this;
+	}
+
+	/**
+	 * Called by a {@link #signalEnter} listener: it used the Enter (it has done what the Enter is for, or
+	 * the value had to be corrected and the user must see it first), so it does not go on to the dialog's
+	 * default button. Only meaningful while the signal is emitted.
+	 */
+	public void consumeEnter() {
+		this.enterConsumed = true;
+	}
+
+	/**
+	 * @return true when Enter goes on to the widgets around the entry (default) after it validated
+	 */
+	public boolean isEnterPassesOn() {
+		return this.enterPassesOn;
+	}
+
+	/**
+	 * Whether Enter goes on to the widgets around (the default button of a dialog) after the entry
+	 * validated its value. On by default; off keeps Enter for the entry alone.
+	 * @param passesOn true to let Enter go on
+	 */
+	public void setEnterPassesOn(final boolean passesOn) {
+		this.enterPassesOn = passesOn;
+	}
+
+	/**
+	 * Fluent form of {@link #setEnterPassesOn(boolean)}.
+	 * @param passesOn true to let Enter go on
+	 * @return this entry for chaining
+	 */
+	public Entry enterPassesOn(final boolean passesOn) {
+		setEnterPassesOn(passesOn);
 		return this;
 	}
 

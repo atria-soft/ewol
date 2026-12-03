@@ -164,6 +164,16 @@ e.select(0, 5);                         // select a part (what is typed next rep
 e.selectAll();
 ```
 
+**Enter.** A single-line entry validates its value as it is (a selected text is not replaced), emits
+`signalEnter`, then **lets the key go on**: inside a `Dialog` the default button is pressed once, after the
+listeners (so a single Enter commits the field and validates the dialog). A `signalEnter` listener that did
+the job of the Enter itself, or had to correct the value (so the user sees it first), calls
+`entry.consumeEnter()` while it runs: the key stops there and the button is not pressed (the next Enter,
+the value being clean, goes on). `entry.enterPassesOn(false)` / `setEnterPassesOn(false)` keeps the Enter for
+the entry alone. Do not wire `signalEnter` to the action of the default button: it would run twice.
+`NumberInput` and the fields of `ColorPickerPopup` consume the Enter when the value was corrected.
+A multi-line text widget keeps Enter for the new line.
+
 Shortcuts `ctrl+a` (select all), `ctrl+c`, `ctrl+x`, `ctrl+v` and `ctrl+w` (clean) are caught but do
 nothing yet: gale's `ClipBoard` is a stub, and a cut must never erase a selection it did not copy.
 Connect `signalShortcut` to `onCallbackShortCut` once `ClipBoard` works.
@@ -196,6 +206,9 @@ with none, "1,000": a thousands separator is not read) is `invalid` while typed 
   (out of the range, too many decimals, "-", "abc", empty) is not applied and puts the entry in the `invalid` style state (red
   border and ring in the themes). The range is enforced on commit: Enter, loss of the focus, a step, `commit()`.
   Out of the range the value is moved into it, not a number the last value is shown again.
+  Enter in a dialog: a value that went through as typed is committed (the listeners of `signalValue` see it)
+  and the default button is pressed after them; a corrected value (out of the range, not a number, decimals
+  rounded) only shows the correction, the button waits for the next Enter.
 - **Setting by code**: `setPropertyValue` / `value(...)` clamp, show the value and emit no signal; `checkValue`
   does the same as a commit. A change of `min`/`max` that moves the value emits.
 - **Steps**: a step starts from the typed text when it is a number, is clamped to the range and saturates at
@@ -369,7 +382,8 @@ without doing anything. `ColorPicker` does it for its own value (it takes the or
 rounded to 8 bits per channel (a hex code can say them); the original color is given back as it was.
 
 **Keyboard:** Escape cancels, Enter selects (also from the hex and channel fields, which are put in their normal
-form first); the footer is Cancel then Select (primary).
+form first, through the default button: once; a hex code or a channel that was not valid is put back to the
+color and the Enter stops there); the footer is Cancel then Select (primary).
 
 **Parts** (package `widget.meta.colorpicker`, usable alone): `ColorPlane`, `ColorStrip` (`hue()`, `alpha()`) and
 `ColorPreview` work on an `HsvColor` (`setModel`, `signalChanged`); `ColorSwatches` (`themePalette(n)`, `colors(n)`,
@@ -600,7 +614,7 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 | Key | Effect |
 |-----|--------|
 | Escape | `cancel()`: runs the action of `onCancel(Runnable)` if one is set, else `handleClose()` (emits `signalClose`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
-| Enter | Offered first to the focused widget and the ones around it up to the dialog (an `Entry` that validates, a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. |
+| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `Entry` validates its value and `signalEnter` fires, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `enterPassesOn(false)`. |
 
 - `defaultButton(Button)` / `setDefaultButton` / `getDefaultButton()`: the main action. The button gets the
   `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of the footer, at the
@@ -749,7 +763,8 @@ New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSe
 (`Signal<List<Path>>`). What the primary button does is decided by `ChooserChoice` (no widget: tested
 headless).
 
-**Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file; Backspace or Alt+Up:
+**Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file (in the name field it goes on to
+the default button, which validates; the path and search fields use their Enter themselves); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
 the path bar: type a path (`~/` for home, Tab completes the folder names, Escape leaves; gale's AWT
 backend does not hand Tab to the application yet: AWT keeps it for its focus traversal); Ctrl+F: search;

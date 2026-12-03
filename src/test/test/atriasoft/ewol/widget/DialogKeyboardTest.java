@@ -20,6 +20,7 @@ import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.NumberInput;
 import org.atriasoft.ewol.widget.PopUp;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Windows;
@@ -144,15 +145,135 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterTakenByTheFocusedEntryDoesNotPressTheDefaultButton() {
+	void enterInAFocusedEntryValidatesItThenPressesTheDefaultButtonOnce() {
 		final Probe probe = new Probe();
 		final Entry entry = Entry.create().value("typed");
+		final List<String> events = new ArrayList<>();
+		probe.connections.add(entry.signalEnter.connect(text -> events.add("enter:" + text)));
+		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
+		probe.dialog.content(entry);
+		entry.keepFocus();
+		assertTrue(entry.systemEventEntry(enter()));
+		// the entry validated first, the default button then, once
+		assertEquals(List.of("enter:typed", "click"), events);
+		assertEquals(1, probe.clicked[0]);
+		// a held Enter does not press it again
+		final EntrySystem held = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', true);
+		entry.systemEventEntry(held);
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void enterConsumedByAListenerOfTheEntryDoesNotPressTheDefaultButton() {
+		final Probe probe = new Probe();
+		final Entry entry = Entry.create().value("typed");
+		final List<String> validated = new ArrayList<>();
+		probe.connections.add(entry.signalEnter.connect(text -> {
+			validated.add(text);
+			entry.consumeEnter();
+		}));
+		probe.dialog.content(entry);
+		entry.keepFocus();
+		assertTrue(entry.systemEventEntry(enter()));
+		assertEquals(List.of("typed"), validated);
+		assertEquals(0, probe.clicked[0]);
+		// the consumption is for one Enter only
+		final Entry plain = Entry.create().value("other");
+		probe.dialog.content(plain);
+		plain.keepFocus();
+		plain.systemEventEntry(enter());
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void anEntryThatKeepsItsEnterDoesNotPressTheDefaultButton() {
+		final Probe probe = new Probe();
+		final Entry entry = Entry.create().value("typed").enterPassesOn(false);
 		final List<String> validated = new ArrayList<>();
 		probe.connections.add(entry.signalEnter.connect(validated::add));
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.systemEventEntry(enter()));
 		assertEquals(List.of("typed"), validated);
+		assertEquals(0, probe.clicked[0]);
+	}
+
+	/** A number input in a dialog. */
+	private static final class Number extends NumberInput {
+		Entry entry() {
+			return this.widgetEntry;
+		}
+
+		/** What the user does: types a text in the entry. */
+		void type(final String text) {
+			this.widgetEntry.setPropertyValue(text);
+			this.widgetEntry.signalModify.emit(text);
+		}
+	}
+
+	@Test
+	void enterInANumberInputCommitsItThenPressesTheDefaultButton() {
+		final Probe probe = new Probe();
+		final Number input = new Number();
+		input.range(0, 100).value(10);
+		final List<String> events = new ArrayList<>();
+		probe.connections.add(input.signalValue.connect(value -> events.add("value:" + value)));
+		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
+		probe.dialog.content(input);
+		input.entry().keepFocus();
+		input.type("42");
+		assertTrue(input.entry().systemEventEntry(enter()));
+		// the listener of the value saw the committed value before the button action
+		assertEquals(42, input.getPropertyValue());
+		assertEquals(List.of("value:42", "click"), events);
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void enterInANumberInputWithNothingTypedPressesTheDefaultButton() {
+		final Probe probe = new Probe();
+		final Number input = new Number();
+		input.range(0, 100).value(10);
+		probe.dialog.content(input);
+		input.entry().keepFocus();
+		assertTrue(input.entry().systemEventEntry(enter()));
+		assertEquals(10, input.getPropertyValue());
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void enterInANumberInputWithAnInvalidValueOnlyCorrectsIt() {
+		final Probe probe = new Probe();
+		final Number input = new Number();
+		input.range(0, 100).value(10);
+		probe.dialog.content(input);
+		input.entry().keepFocus();
+		// out of the range: clamped, the button is not pressed
+		input.type("500");
+		assertTrue(input.entry().systemEventEntry(enter()));
+		assertEquals(100, input.getPropertyValue());
+		assertEquals("100", input.getText());
+		assertEquals(0, probe.clicked[0]);
+		// not a number: the last value comes back
+		input.type("abc");
+		assertTrue(input.entry().systemEventEntry(enter()));
+		assertEquals("100", input.getText());
+		assertEquals(0, probe.clicked[0]);
+		// the corrected value is now clean: the next Enter goes through
+		assertTrue(input.entry().systemEventEntry(enter()));
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void enterInADecimalNumberInputThatRoundsOnlyCorrectsIt() {
+		final Probe probe = new Probe();
+		final Number input = new Number();
+		input.range(0, 1000).value(0);
+		probe.dialog.content(input);
+		input.entry().keepFocus();
+		input.type("2.5");
+		assertTrue(input.entry().systemEventEntry(enter()));
+		assertEquals(3, input.getPropertyValue());
 		assertEquals(0, probe.clicked[0]);
 	}
 
