@@ -1,3 +1,11 @@
+## Try it
+
+`ewol/tools/showcase.sh` compiles ewol and starts the Showcase: one window with a page for the buttons and themes,
+a form, dialogs, the file chooser, the color picker, lists and trees, popovers, tooltips and toasts, a switch of
+theme (light, dark) and of language (English, French), and the keys to try on each page. Options:
+`--theme=dark`, `--lang=fr`, `--page=form`, `--start-dir=PATH`. Its code (`samples/.../Showcase*.java`) is a
+working example of each widget below.
+
 ## Widget Properties (common to all widgets)
 
 All widgets inherit from `Widget` and share these layout properties:
