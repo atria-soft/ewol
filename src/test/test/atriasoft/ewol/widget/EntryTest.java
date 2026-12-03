@@ -112,6 +112,13 @@ class EntryTest {
 					"release of ctrl+" + letter);
 		}
 		assertTrue(this.entry.onEventShortCut(keys(true, true, false, false), 'A', KeyKeyboard.CHARACTER, true));
+		// Undo and redo are the field's too, though it has no undo: they never reach the Undo of a menu
+		for (final char letter : new char[] { 'z', 'y' }) {
+			assertTrue(this.entry.onEventShortCut(keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, true),
+					"ctrl+" + letter);
+		}
+		assertTrue(this.entry.onEventShortCut(keys(true, true, false, false), 'Z', KeyKeyboard.CHARACTER, true),
+				"ctrl+shift+z");
 		// A letter alone is no shortcut.
 		assertFalse(this.entry.onEventShortCut(keys(false, false, false, false), 'c', KeyKeyboard.CHARACTER, true));
 	}

@@ -117,6 +117,11 @@ public class Entry extends Box {
 		shortCutAdd("ctrl+v", "paste");
 		shortCutAdd("ctrl+a", "select:all");
 		shortCutAdd("ctrl+shift+a", "select:none");
+		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
+		// the menus of the window (the Undo of an editor would undo its document while the user types in a field)
+		shortCutAdd("ctrl+z", "undo");
+		shortCutAdd("ctrl+y", "redo");
+		shortCutAdd("ctrl+shift+z", "redo");
 		// The shortcuts are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub
 		// (set and request do nothing, get gives null), so a cut would erase a selection it did not copy.
 		// Once ClipBoard works: this.signalShortcut.connectAuto(this, Entry::onCallbackShortCut).
