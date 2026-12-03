@@ -99,6 +99,14 @@ public class FileChooser extends Dialog {
 	private static SortKey rememberedSortKey = SortKey.NAME;
 	private static boolean rememberedAscending = true;
 
+	// The tooltips of the icon-only buttons of the toolbar (plain text, translated when shown)
+	static final String TIP_BACK = "Back";
+	static final String TIP_FORWARD = "Forward";
+	static final String TIP_UP = "Parent folder";
+	static final String TIP_NEW_FOLDER = "New folder";
+	static final String TIP_HIDDEN = "Show hidden files";
+	static final String TIP_PREVIEW = "Show preview";
+
 	// ========================================================================
 	// Signals
 	// ========================================================================
@@ -170,9 +178,9 @@ public class FileChooser extends Dialog {
 		this.places.setPropertyMaxSize(new Dimension2f(new Vector2f(196, 100000), Distance.PIXEL));
 		this.places.signalSelect.connectAuto(this, FileChooser::onPlace);
 
-		this.backButton = tool("arrow-back", this::goBack);
-		this.forwardButton = tool("arrow-forward", this::goForward);
-		this.upButton = tool("arrow-upward", this::goUp);
+		this.backButton = tool("arrow-back", TIP_BACK, this::goBack);
+		this.forwardButton = tool("arrow-forward", TIP_FORWARD, this::goForward);
+		this.upButton = tool("arrow-upward", TIP_UP, this::goUp);
 		this.pathBar = new PathBar();
 		this.pathBar.setPropertyExpand(Vector2b.TRUE_FALSE);
 		this.pathBar.setPropertyFill(Vector2b.TRUE_FALSE);
@@ -191,9 +199,9 @@ public class FileChooser extends Dialog {
 		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
 		// Enter jumps to the first match: it does not go on to the default button
 		this.searchEntry.setEnterPassesOn(false);
-		this.newFolderButton = tool("folder-new", this::askNewFolder);
-		this.hiddenButton = tool("eye", this::toggleHidden);
-		this.previewButton = tool("view-sidebar", this::togglePreview);
+		this.newFolderButton = tool("folder-new", TIP_NEW_FOLDER, this::askNewFolder);
+		this.hiddenButton = tool("eye", TIP_HIDDEN, this::toggleHidden);
+		this.previewButton = tool("view-sidebar", TIP_PREVIEW, this::togglePreview);
 		final Sizer topBar = Sizer.horizontal(this.backButton, this.forwardButton, this.upButton, gap(6), this.pathBar,
 				this.pathEntry, gap(6), this.searchEntry, gap(2), this.newFolderButton, this.hiddenButton,
 				this.previewButton).gap(2);
@@ -271,7 +279,7 @@ public class FileChooser extends Dialog {
 		return Spacer.create().minSizePixelX(width);
 	}
 
-	private Button tool(final String icon, final Runnable action) {
+	private Button tool(final String icon, final String tooltip, final Runnable action) {
 		final Icon image = Icon.create(icon);
 		image.setPropertyIconSize(new Dimension2f(new Vector2f(20, 20), Distance.PIXEL));
 		final Button out = Button.create();
@@ -279,6 +287,7 @@ public class FileChooser extends Dialog {
 		out.setPropertyStyle("FileChooser.tool");
 		out.setPropertyExpand(Vector2b.FALSE);
 		out.setPropertyFill(Vector2b.FALSE);
+		out.setPropertyTooltip(tooltip);
 		return out.onClick(action);
 	}
 

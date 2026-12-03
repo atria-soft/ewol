@@ -66,6 +66,8 @@ public class ColorPickerPopup extends Dialog {
 
 	/** The number of cells of the palette of the theme: the keys {@code swatch-1}... of {@code ColorPicker.swatches}. */
 	private static final int PALETTE_SIZE = 10;
+	/** The tooltip of the preview: its old half (at the left) gives the color back. */
+	static final String TIP_OLD = "Click the old color to restore it";
 
 	// ========================================================================
 	// Signals
@@ -248,6 +250,7 @@ public class ColorPickerPopup extends Dialog {
 		// the old and the new color, and the hex code
 		this.preview.expand(true, false).fill(true, true);
 		this.preview.minSizePixel(80, 36);
+		this.preview.setPropertyTooltip(TIP_OLD);
 		final Sizer oldNew = Sizer.horizontal(caption("Old").expand(true, false).fill(true, false),
 				caption("New").expand(true, false).fill(true, false)).gap(0);
 		oldNew.expand(true, false).fill(true, false);
