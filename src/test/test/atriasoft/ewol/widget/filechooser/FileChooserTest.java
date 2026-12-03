@@ -11,7 +11,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.esignal.Connection;
+import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -115,5 +119,25 @@ class FileChooserTest {
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("level.mapFactory")), chosen);
 		connection.close();
+	}
+
+	@Test
+	void escapeCancelsAndEnterValidatesWithTheKeysOfTheDialog(@TempDir final Path dir) {
+		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
+		chooser.onGetFocus();
+		final List<Path> chosen = new ArrayList<>();
+		final int[] cancelled = new int[1];
+		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		final Connection cancel = chooser.signalCancel.connect(() -> cancelled[0]++);
+		// Enter in the name field validates
+		assertTrue(chooser.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
+		assertEquals(List.of(dir.resolve("level.emap")), chosen);
+		assertEquals(0, cancelled[0]);
+		// Escape cancels
+		assertTrue(chooser.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));
+		assertEquals(1, cancelled[0]);
+		assertEquals(chooser.getDefaultButton() != null, true);
+		validated.close();
+		cancel.close();
 	}
 }

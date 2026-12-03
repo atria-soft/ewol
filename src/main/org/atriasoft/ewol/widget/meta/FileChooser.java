@@ -233,7 +233,7 @@ public class FileChooser extends Dialog {
 		this.errorLabel = new Label("");
 		this.errorLabel.setPropertyStyle("FileChooser.error");
 		this.errorLabel.setPropertyHide(true);
-		this.cancelButton = Button.create(this.propertyLabelCancel, this::handleClose);
+		this.cancelButton = Button.create(this.propertyLabelCancel, this::cancel);
 		this.validateButton = Button.primary("Open", this::validate);
 		this.validateButton.setPropertyMinSize(new Dimension2f(new Vector2f(88, 10), Distance.PIXEL));
 		for (final Widget fixed : List.of(this.cancelButton, this.validateButton, this.filterSelect, this.nameLabel)) {
@@ -248,6 +248,7 @@ public class FileChooser extends Dialog {
 		addFooterWidget(Spacer.flex());
 		addFooterWidget(this.cancelButton);
 		addFooterWidget(this.validateButton);
+		setDefaultButton(this.validateButton);
 		applyMode();
 	}
 
@@ -1025,11 +1026,15 @@ public class FileChooser extends Dialog {
 		message.setPropertyExpand(Vector2b.TRUE_FALSE);
 		message.setPropertyFill(Vector2b.TRUE_FALSE);
 		confirm.setContentWidget(message);
-		confirm.addFooterWidget(fixed(Button.create("Cancel", confirm::destroy)));
-		confirm.addFooterWidget(fixed(Button.danger("Replace", () -> {
+		// Escape or Cancel gives the focus back to the chooser; Enter replaces
+		confirm.onClose(this::focusMain);
+		final Button replace = fixed(Button.danger("Replace", () -> {
 			confirm.destroy();
 			finish(List.of(target));
-		})));
+		}));
+		confirm.addFooterWidget(fixed(Button.create("Cancel", confirm::cancel)));
+		confirm.addFooterWidget(replace);
+		confirm.setDefaultButton(replace);
 		confirm.setDialogSize(420, 170, 520, 220);
 		windows.popUpWidgetPush(confirm);
 	}
@@ -1062,12 +1067,25 @@ public class FileChooser extends Dialog {
 			}
 		};
 		this.callbacks.add(name.signalEnter.connect(text -> create.run()));
-		ask.addFooterWidget(fixed(Button.create("Cancel", ask::destroy)));
-		ask.addFooterWidget(fixed(Button.primary("Create", create)));
+		// Escape or Cancel gives the focus back to the chooser; Enter creates (also from the name)
+		ask.onClose(this::focusMain);
+		final Button createButton = fixed(Button.primary("Create", create));
+		ask.addFooterWidget(fixed(Button.create("Cancel", ask::cancel)));
+		ask.addFooterWidget(createButton);
+		ask.setDefaultButton(createButton);
 		ask.setDialogSize(400, 180, 480, 240);
 		windows.popUpWidgetPush(ask);
 		name.keepFocus();
 		name.selectAll();
+	}
+
+	/** Give the focus back to the part of the chooser a key goes to. */
+	private void focusMain() {
+		if (this.mode == Mode.SAVE) {
+			this.nameEntry.keepFocus();
+		} else {
+			this.fileList.keepFocus();
+		}
 	}
 
 	private String folderName() {
@@ -1146,11 +1164,7 @@ public class FileChooser extends Dialog {
 	@Override
 	public void onGetFocus() {
 		ensureLoaded();
-		if (this.mode == Mode.SAVE) {
-			this.nameEntry.keepFocus();
-		} else {
-			this.fileList.keepFocus();
-		}
+		focusMain();
 	}
 
 	@Override
@@ -1167,7 +1181,8 @@ public class FileChooser extends Dialog {
 
 	/**
 	 * The keys of the whole dialog. A dialog sees the keys before the widget that has the focus:
-	 * what it does not take goes on to that widget.
+	 * what it does not take goes on to that widget. Escape and Enter are the dialog's
+	 * ({@link #onEscape()}, the default button).
 	 */
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
@@ -1215,21 +1230,26 @@ public class FileChooser extends Dialog {
 					return false;
 			}
 		}
-		if (typed == 0x1B) {
-			if (isEditingPath()) {
-				endPathEdit(true);
-			} else if (this.searchEntry.isFocused() && !this.searchEntry.getPropertyValue().isEmpty()) {
-				this.searchEntry.setPropertyValue("");
-				onSearch("");
-			} else {
-				handleClose();
-			}
-			return true;
-		}
 		if (typed == '\t' && isEditingPath() && this.pathEntry.isFocused()) {
 			completePath();
 			return true;
 		}
-		return false;
+		return super.onEventEntry(event);
+	}
+
+	/**
+	 * Escape leaves what is being edited first (the typed path, then the search), then cancels.
+	 */
+	@Override
+	protected boolean onEscape() {
+		if (isEditingPath()) {
+			endPathEdit(true);
+		} else if (this.searchEntry.isFocused() && !this.searchEntry.getPropertyValue().isEmpty()) {
+			this.searchEntry.setPropertyValue("");
+			onSearch("");
+		} else {
+			cancel();
+		}
+		return true;
 	}
 }
