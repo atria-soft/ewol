@@ -5,6 +5,9 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
@@ -16,9 +19,13 @@ import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeyStatus;
 
 /**
  * Dialog is a structured popup with a title bar (including a close button),
@@ -44,6 +51,12 @@ import org.atriasoft.ewol.theme.ThemeManager;
  *
  * windows.popUpWidgetPush(dialog);
  * }</pre>
+ *
+ * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #onCancel(Runnable) cancel action} if
+ * one is set, else the dialog closes), Enter runs the {@link #defaultButton(Button) default button}
+ * unless the focused widget took the key (an {@link Entry} that validates, a button, a list).
+ * The default button is the primary one: it gets the PRIMARY variant and stays the last of the
+ * footer, at the right, after the secondary ones.</p>
  */
 public class Dialog extends PopUp {
 
@@ -107,6 +120,12 @@ public class Dialog extends PopUp {
 	private Box footerBox;
 	/** The skin set on this dialog, null when it follows the theme. */
 	private DialogSkin skin = null;
+	/** The button Enter presses, null when none is chosen. */
+	private Button defaultButton = null;
+	/** What Escape does instead of closing, null to close. */
+	private Runnable cancelAction = null;
+	/** What the callbacks given to the fluent API are connected through. */
+	private final List<Object> fluentConnections = new ArrayList<>();
 
 	// ========================================================================
 	// Properties
@@ -222,6 +241,24 @@ public class Dialog extends PopUp {
 	// ========================================================================
 	// Layout
 	// ========================================================================
+
+	/**
+	 * The frame of a dialog is its dialog box: the veil around it is "outside".
+	 */
+	@Override
+	protected boolean isInsideFrame(final Vector2f pos) {
+		final Vector2f start = this.dialogBox.getOrigin();
+		final Vector2f stop = start.add(this.dialogBox.getSize());
+		return pos.x() >= start.x() && pos.x() < stop.x() && pos.y() >= start.y() && pos.y() < stop.y();
+	}
+
+	/**
+	 * A click on the veil, when {@link #closeOnOutside(boolean)} is set, is a cancel.
+	 */
+	@Override
+	protected void onOutsideClick() {
+		cancel();
+	}
 
 	@Override
 	public void calculateMinMaxSize() {
@@ -370,6 +407,175 @@ public class Dialog extends PopUp {
 	}
 
 	// ========================================================================
+	// Keyboard: Escape cancels, Enter presses the default button
+	// ========================================================================
+
+	/**
+	 * Cancel the dialog, as Escape does: run the cancel action set with {@link #onCancel(Runnable)},
+	 * else close ({@link #handleClose()}: {@link #signalClose} is emitted and the dialog destroyed).
+	 * The cancel action replaces the closing: it closes the dialog itself ({@code dialog::destroy}),
+	 * or does not (to ask for a confirmation first).
+	 */
+	public void cancel() {
+		final Runnable action = this.cancelAction;
+		if (action != null) {
+			action.run();
+		} else {
+			handleClose();
+		}
+	}
+
+	/**
+	 * Set what Escape (and a click outside, with {@link #closeOnOutside(boolean)}) does.
+	 * @param action the action, replacing the closing; null to close again
+	 */
+	public void setCancelAction(final Runnable action) {
+		this.cancelAction = action;
+	}
+
+	/**
+	 * Fluent method to set what Escape does.
+	 * @param action the action, replacing the closing (it must close the dialog if it should close)
+	 * @return this dialog for chaining
+	 */
+	public Dialog onCancel(final Runnable action) {
+		setCancelAction(action);
+		return this;
+	}
+
+	/**
+	 * Choose the button Enter presses: the main action of the dialog. It gets the PRIMARY variant
+	 * (a DANGER one keeps its look: a destructive main action stays red) and takes the last place of
+	 * the footer, at the right; the buttons added afterwards are placed before it.
+	 * @param button the button, null for none
+	 */
+	public void setDefaultButton(final Button button) {
+		final Button previous = this.defaultButton;
+		if (previous == button) {
+			return;
+		}
+		this.defaultButton = button;
+		if (previous != null && ButtonVariant.PRIMARY.styleName().equals(previous.getPropertyStyle())) {
+			previous.setPropertyVariant(null);
+		}
+		if (button == null) {
+			return;
+		}
+		if (!ButtonVariant.DANGER.styleName().equals(button.getPropertyStyle())) {
+			button.setPropertyVariant(ButtonVariant.PRIMARY);
+		}
+		moveDefaultButtonLast();
+	}
+
+	/**
+	 * @return the button Enter presses, null when none is chosen
+	 */
+	public Button getDefaultButton() {
+		return this.defaultButton;
+	}
+
+	/**
+	 * Fluent method to choose the button Enter presses.
+	 * @param button the main button of the dialog (primary variant, last of the footer)
+	 * @return this dialog for chaining
+	 */
+	public Dialog defaultButton(final Button button) {
+		setDefaultButton(button);
+		return this;
+	}
+
+	/**
+	 * Press the default button, as Enter does.
+	 * @return true when there is one and it is enabled (it has been clicked)
+	 */
+	public boolean activateDefaultButton() {
+		final Button button = this.defaultButton;
+		if (button == null || button.isDisabled() || button.getPropertyHide()) {
+			return false;
+		}
+		button.signalClick.emit();
+		return true;
+	}
+
+	/** Keep the default button the last of the footer. */
+	private void moveDefaultButtonLast() {
+		final Button button = this.defaultButton;
+		final List<Widget> widgets = this.footerSizer.getSubWidgets();
+		if (button == null || widgets.isEmpty() || !widgets.contains(button)
+				|| widgets.get(widgets.size() - 1) == button) {
+			return;
+		}
+		this.footerSizer.subWidgetRemove(button);
+		this.footerSizer.subWidgetAdd(button);
+	}
+
+	/**
+	 * What Escape does. Default: {@link #cancel()}. A subclass with a state to leave first (a field
+	 * being edited, a search to clear) takes the key here and gives it back with {@code cancel()}.
+	 * @return true when the key was used
+	 */
+	protected boolean onEscape() {
+		cancel();
+		return true;
+	}
+
+	private static boolean isKey(final EventEntry event, final char key) {
+		return event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down
+				&& event.getChar() != null && event.getChar() == key;
+	}
+
+	private static boolean isEnter(final EventEntry event) {
+		return isKey(event, '\r') || isKey(event, '\n');
+	}
+
+	/**
+	 * A key reaches the widget that has the focus through its parents, the outermost first: the
+	 * dialog would see Enter before an {@link Entry} that validates with it. So Enter is offered
+	 * first to the focused widget and the widgets around it up to the dialog, the closest first;
+	 * only a key none of them used presses the default button.
+	 */
+	@Override
+	public boolean systemEventEntry(final EntrySystem event) {
+		if (isEnter(event.event()) && offerToFocusedWidget(event.event())) {
+			return true;
+		}
+		return super.systemEventEntry(event);
+	}
+
+	private boolean offerToFocusedWidget(final EventEntry event) {
+		// the widgets from the focused one up to this dialog; none when the focus is elsewhere
+		final List<Widget> path = new ArrayList<>();
+		Widget widget = getWidgetManager().focusGet();
+		while (widget != null && widget != this) {
+			path.add(widget);
+			widget = widget.getParentWidget();
+		}
+		if (widget == null) {
+			return false;
+		}
+		for (final Widget it : path) {
+			if (!it.isDisabled() && it.onEventEntry(event)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Escape cancels; Enter, when no widget took it, presses the default button.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (isKey(event, (char) 0x1B)) {
+			return onEscape();
+		}
+		if (isEnter(event)) {
+			return activateDefaultButton();
+		}
+		return super.onEventEntry(event);
+	}
+
+	// ========================================================================
 	// Content and Footer API
 	// ========================================================================
 
@@ -390,11 +596,21 @@ public class Dialog extends PopUp {
 	}
 
 	/**
-	 * Add a widget to the footer button bar.
+	 * Add a widget to the footer button bar, at the right end, before the {@link #setDefaultButton
+	 * default button} that stays the last.
 	 * @param widget the widget to add (typically a Button or Spacer)
 	 */
 	public void addFooterWidget(final Widget widget) {
 		this.footerSizer.subWidgetAdd(widget);
+		// the primary button stays the last, at the right: the secondary ones go before it
+		moveDefaultButtonLast();
+	}
+
+	/**
+	 * @return the widgets of the footer, in order (a copy)
+	 */
+	public List<Widget> getFooterWidgets() {
+		return List.copyOf(this.footerSizer.getSubWidgets());
 	}
 
 	/**
@@ -550,7 +766,8 @@ public class Dialog extends PopUp {
 	 * @return this dialog for chaining
 	 */
 	public Dialog onClose(final Runnable callback) {
-		this.signalClose.connect(callback);
+		// the signal holds its callbacks weakly: the dialog keeps the connection
+		this.fluentConnections.add(this.signalClose.connect(callback));
 		return this;
 	}
 }

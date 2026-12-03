@@ -35,24 +35,55 @@ public class PopUp extends Box {
 		return this.propertyCloseOutEvent;
 	}
 
+	/**
+	 * Whether a position is inside the frame of this pop-up, the part a click does not dismiss.
+	 * A pop-up is its own frame; a {@link Dialog}, which fills the window with a veil, answers for
+	 * its dialog box.
+	 * @param pos the position, in window coordinates
+	 * @return true on the frame (its upper bounds excluded)
+	 */
+	protected boolean isInsideFrame(final Vector2f pos) {
+		return pos.x() >= this.origin.x() && pos.x() < this.origin.x() + this.size.x()
+				&& pos.y() >= this.origin.y() && pos.y() < this.origin.y() + this.size.y();
+	}
+
+	/**
+	 * Called when the pop-up closes on a click outside of its frame ({@link #closeOnOutside(boolean)}).
+	 * Default: the pop-up is destroyed.
+	 */
+	protected void onOutsideClick() {
+		autoDestroy();
+	}
+
+	/**
+	 * With the close on outside click, a position outside of the frame belongs to the pop-up (it
+	 * would belong to nobody otherwise, and the click would be lost).
+	 */
+	@Override
+	public Widget getWidgetAtPos(final Vector2f pos) {
+		if (this.propertyHide) {
+			return null;
+		}
+		if (this.propertyCloseOutEvent && !isInsideFrame(pos)) {
+			return this;
+		}
+		return super.getWidgetAtPos(pos);
+	}
+
 	@Override
 	public boolean onEventInput(final EventInput event) {
-		if (this.propertyCloseOutEvent) {
+		if (!this.propertyCloseOutEvent) {
 			return false;
 		}
-		if (event.inputId() == 0) {
+		// A click (the first button) that ends outside of the frame: the pointer pressed and released there
+		if (event.inputId() != 1 || event.status() != KeyStatus.pressSingle) {
 			return false;
 		}
-		if (event.status() == KeyStatus.move) {
+		if (isInsideFrame(event.pos())) {
 			return false;
 		}
-
-		final Vector2f pos = relativePosition(event.pos());
-		//		if (!this.shapeProperty.isInside(pos)) {
-		//			autoDestroy();
-		//			return true;
-		//		}
-		return false;
+		onOutsideClick();
+		return true;
 	}
 
 	public void setPropertyCloseOutEvent(final boolean propertyCloseOutEvent) {
