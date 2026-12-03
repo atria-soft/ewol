@@ -34,7 +34,7 @@ public class MyApp implements EwolApplication {
 // 3. Main window
 public class MyWindows extends Window {
     public MyWindows() {
-        setPropertyTitle("My Application");
+        setTitle("My Application");
         setSubWidget(
             Column.of(                       // children in the factory, 8 px between them
                 Label.title("Hello World!"),      // theme templates: Label.title|heading|muted, Box.panel(child)
@@ -80,7 +80,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `getWidgetAtPos()` decides who receives events: an overlay returning `this` swallows all mouse events; return `null` to be transparent. → doc/PITFALLS.md#event-system
 - `KeyStatus.leave` fires when leaving the target widget, not the parent: check the mouse is not still inside the parent. → doc/PITFALLS.md#event-system
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` = cursor movement. → doc/PITFALLS.md#event-system
-- Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildWidgets()` and is their parent; from nothing only with `Window.focusFirstOnTab(true)`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
+- Tab/Shift+Tab move the focus only when nobody used them and from a tab stop (`tabStop(true)`; ewol's form widgets are, an application's focusable widget is not: a game view keeps Tab); a widget holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildWidgets()` and is their parent; from nothing only with `Window.tabFromNothing(true)`. AWT eats Tab unless gale's canvas turns its focus traversal off. → doc/PITFALLS.md#event-system, doc/WIDGETS.md
 - Children use absolute coordinates: call `parent.onChangeSize()` after `setOrigin()`; but it is heavy, use a fast path for per-frame moves. → doc/PITFALLS.md#layout-and-positioning
 - The popup stack triggers `onChangeSize()` on all widgets: not for lightweight overlays (use a dedicated layer). → doc/PITFALLS.md#layout-and-positioning
 - Never reuse a Widget instance across show/dismiss cycles; use a `Supplier<Widget>` factory. → doc/PITFALLS.md#widget-reuse
@@ -88,5 +88,6 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
 - A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through the fluent `onX(...)` (kept as long as the widget) or keep the `Connection` of a `connect(...)` (held weakly: dropped, the listener goes at the next GC). → doc/PITFALLS.md#singlecontainer
+- Accessors are `getX()` / `setX(v)` / `isX()` plus a fluent `x(v)` that returns the concrete type: each concrete widget overrides the fluent methods it inherits in a generated block (`python3 tools/gen-fluent.py`, checked by `FluentTypingTest`). A new widget class, or a new fluent method on a base class, means running it. → doc/SIGNALS_AND_CUSTOM_WIDGETS.md
 - Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md
 - A text the user reads is never a literal in a widget: give it a key in `translate/ewol/EN.json` and `FR.json` and use `ETranslate.tr(key)`; a label that fits in English may not in French, so size from the text, not a fixed width. → doc/I18N.md

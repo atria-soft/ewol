@@ -12,16 +12,32 @@ All widgets inherit from `Widget` and share these layout properties:
 
 | Property | Setter | Fluent | Description |
 |----------|--------|--------|-------------|
-| expand | `setPropertyExpand(Vector2b)` | `.expand(x, y)` | Request expand when space available |
-| fill | `setPropertyFill(Vector2b)` | `.fill(x, y)` | Fill available space |
-| expand-if-free | `setPropertyExpandIfFree(Vector2b)` | `.expandIfFree(x, y)` | In a sizer, along its axis: take the free space only when no sibling expands (they share it, as expanders do); across the axis: fill the sizer's width (height) as expand does |
-| gravity | `setPropertyGravity(Gravity)` | `.gravity(g)` | Alignment within parent |
-| hide | `setPropertyHide(boolean)` | `.hide(b)` | Show/hide widget |
-| min-size | `setPropertyMinSize(Dimension2f)` | `.minSize(d)` / `.minSizePixel(x,y)` | Minimum size |
-| max-size | `setPropertyMaxSize(Dimension2f)` | `.maxSize(d)` / `.maxSizePixel(x,y)` | Maximum size |
-| focus | `setPropertyCanFocus(boolean)` | `.canFocus(b)` | Enable focus |
-| tooltip | `setPropertyTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
-| tab-stop | `setPropertyTabStop(boolean)` | `.tabStop(b)` | Tab and Shift+Tab stop on it (see below); on for the fields, buttons, lists of ewol, off for any other widget |
+| expand | `setExpand(Vector2b)` | `.expand(x, y)` | Request expand when space available |
+| fill | `setFill(Vector2b)` | `.fill(x, y)` | Fill available space |
+| expand-if-free | `setExpandIfFree(Vector2b)` | `.expandIfFree(x, y)` | In a sizer, along its axis: take the free space only when no sibling expands (they share it, as expanders do); across the axis: fill the sizer's width (height) as expand does |
+| gravity | `setGravity(Gravity)` | `.gravity(g)` | Alignment within parent |
+| visible | `setVisible(boolean)` / `isVisible()` | `.visible(b)` | Shown by default; `false` hides it (its size is taken out of the layout) |
+| min-size | `setMinSize(Dimension2f)` | `.minSize(d)` / `.minSizePixel(x,y)` | Minimum size |
+| max-size | `setMaxSize(Dimension2f)` | `.maxSize(d)` / `.maxSizePixel(x,y)` | Maximum size |
+| focusable | `setFocusable(boolean)` / `isFocusable()` | `.focusable(b)` | May take the focus |
+| tooltip | `setTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
+| tab-stop | `setTabStop(boolean)` | `.tabStop(b)` | Tab and Shift+Tab stop on it (see below); on for the fields, buttons, lists of ewol, off for any other widget |
+
+### Accessors and fluent chains
+
+Every property has JavaBean accessors, `getX()` / `setX(v)` / `isX()` for a boolean (no `Property` in the name),
+and one fluent method `x(v)` that returns the concrete type of the widget, so a chain never loses it:
+
+```java
+Button.create("OK").expand(true, false).onClick(() -> save());           // Button all along
+TextField.create().text("x").fill(true, false).onModify(v -> check(v)); // TextField all along
+label.setText("two");  label.getText();   button.setVisible(false);  button.isVisible();
+```
+
+Booleans are positive: `visible(false)` hides, `focusable(false)` takes the focus out, `setChecked(true)` /
+`isChecked()` for a `CheckBox`, `RadioButton`, `Button` and `Section`. `isDisabled()` is the state of the widget and of
+the widgets that hold it, `isSelfDisabled()` the flag of the widget alone. `getStyle()` is the resolved `Style`,
+`getStyleName()` / `setStyleName(name)` / `style(name)` the name an application gave.
 
 ### Gravity Values
 
@@ -52,7 +68,7 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 - **From where**: only from a tab stop, or from a pop-up of the window itself (a dialog just opened: Tab goes
   to its first field, Shift+Tab to its last). The window (the focus when nothing asked for it), nothing, or a
   game view that has the focus gets Tab as any other key, a `CHARACTER` `'\t'` with Shift in `KeySpecial`.
-  A form application turns on `Window.focusFirstOnTab(true)` (off by default, games keep Tab): from the window
+  A form application turns on `Window.tabFromNothing(true)` (off by default, games keep Tab): from the window
   or from nothing, Tab then goes to the first stop and Shift+Tab to the last.
 - **Where it lands**: on behalf of the keyboard (`focusKeepFromKeyboard`): a `PopoverTrigger` opens its popover,
   each `ScrollView` around the stop scrolls the least that shows it (`scrollToShow`). A stop that the field left
@@ -81,13 +97,13 @@ says so).
 ```java
 // Setter API
 Window w = new Window();
-w.setPropertyTitle("My App");
+w.setTitle("My App");
 w.setSubWidget(mainLayout);          // Set main content
 w.popUpWidgetPush(popupWidget);      // Show popup on top
 
 // Fluent API
 new Window().title("My App").content(mainLayout);
-new Window().focusFirstOnTab(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
+new Window().tabFromNothing(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
 ```
 
 ### Row, Column and LinearLayout (Layout)
@@ -131,7 +147,7 @@ A new line is `<br/>`: a `\n` in the text breaks no line (the text stays on one 
 glyph), so `"First<br/>Second"`, never `"First\nSecond"`.
 The text is markup: a literal `<`, `>` or `&` is written `&lt;`, `&gt;`, `&amp;` (numeric `&#233;` works too), or
 `Label.create(Label.escape(plainText))`. Latin-1, Latin Extended and the euro sign are drawn (glyphs are added to the
-font atlas on first use). `label.setPropertyTextColor(color)` overrides the theme colour.
+font atlas on first use). `label.setTextColor(color)` overrides the theme colour.
 
 ```java
 // Factory
@@ -145,8 +161,8 @@ new Label("text")
     .onPressed(() -> ...)     // click callback
 
 // Setter API
-label.setPropertyValue("text");
-label.setPropertyFontSize(14);   // wins over the font size of the theme's style
+label.setText("text");
+label.setFontSize(14);   // wins over the font size of the theme's style
 
 // Ready-made styles of the theme (doc/THEMES.md): larger and bold, or quiet
 Label.title("Settings");         // style Label.title
@@ -184,12 +200,12 @@ b.signalLeave.connect(() -> ...);  // mouse leaves
 // Look (doc/THEMES.md)
 Button.create("Save").variant(ButtonVariant.PRIMARY);  // DEFAULT, PRIMARY, SECONDARY, FLAT, DANGER
 b.checked(true);                   // "checked" state: selected item, open menu, toggle look
-b.setPropertyDisabled(true);       // drawn disabled, clicks ignored
+b.setDisabled(true);       // drawn disabled, clicks ignored
 ```
 
 The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). A button
 holding only an `Icon` takes the compact style `Button.icon` by itself (its padding with a variant too).
-On a background the application set (`setPropertyColor`), its label or icon stays readable
+On a background the application set (`setBackground`), its label or icon stays readable
 (doc/THEMES.md). The `config` property (a shape file) is deprecated and ignored.
 
 ### TextField (Text Input)
@@ -199,20 +215,20 @@ Editable text field with cursor, selection, clipboard support.
 ```java
 // Fluent API
 TextField.create()
-    .value("initial text")
+    .text("initial text")
     .placeholder("<i>Type here...</i>")
     .password(true)
-    .maxCharacters(100)
+    .maxLength(100)
     .regex("[a-zA-Z]*")
     .onModify(text -> System.out.println("Changed: " + text))
     .onEnter(text -> System.out.println("Enter: " + text))
 
 // Setter API
 TextField e = new TextField();
-e.setPropertyValue("text");
-e.setPropertyTextWhenNothing("<i>placeholder</i>");
-e.setPropertyPassword(true);
-e.setPropertyMaxCharacter(100);
+e.setText("text");
+e.setPlaceholder("<i>placeholder</i>");
+e.setPassword(true);
+e.setMaxLength(100);
 e.signalModify.connect(text -> ...);   // Signal<String>
 e.signalEnter.connect(text -> ...);    // Signal<String>
 e.signalClick.connect(() -> ...);
@@ -225,7 +241,7 @@ e.selectAll();
 listeners (so a single Enter commits the field and validates the dialog). A `signalEnter` listener that did
 the job of the Enter itself, or had to correct the value (so the user sees it first), calls
 `entry.consumeEnter()` while it runs: the key stops there and the button is not pressed (the next Enter,
-the value being clean, goes on). `entry.enterPassesOn(false)` / `setEnterPassesOn(false)` keeps the Enter for
+the value being clean, goes on). `entry.submitPassesToDialog(false)` / `setSubmitPassesToDialog(false)` keeps the Enter for
 the entry alone. Do not wire `signalEnter` to the action of the default button: it would run twice.
 `NumberField` and the fields of `ColorPickerDialog` consume the Enter when the value was corrected.
 A multi-line text widget keeps Enter for the new line.
@@ -247,17 +263,17 @@ An entry and its two step buttons (`-` and `+`, spin modes in `SpinPosition`) fo
 
 ```java
 NumberField.create()
-    .range(25, 400).value(100).increment(25).mantis(2)   // 0.25 .. 4.00, shows "1.00"
+    .range(25, 400).value(100).increment(25).decimals(2)   // 0.25 .. 4.00, shows "1.00"
     .onValueChange(v -> ...)                             // Long, the scaled value
     .onDoubleValueChange(d -> ...);                      // Double, 1.0
-input.getPropertyValue();                                // 100: the scaled long
+input.getValue();                                // 100: the scaled long
 input.getValueAsDouble();                                // 1.0
 input.keepFocus();                                       // the focus goes to its entry (a dialog opens on the number)
 ```
 
-**The value is a scaled long**: `mantis` is the number of decimals, `value`, `min`, `max` and `increment` are
-all multiplied by 10^mantis (`.mantis(2).value(150)` is 1.50). The entry shows the decimals ("1.00", "-0.05")
-and takes a decimal point or comma when typed ("2.5" gives 250). A text with more decimals than `mantis` ("2.5"
+**The value is a scaled long**: `decimals` is the number of decimals, `value`, `min`, `max` and `increment` are
+all multiplied by 10^decimals (`.decimals(2).value(150)` is 1.50). The entry shows the decimals ("1.00", "-0.05")
+and takes a decimal point or comma when typed ("2.5" gives 250). A text with more decimals than `decimals` ("2.5"
 with none, "1,000": a thousands separator is not read) is `invalid` while typed and rounded on commit.
 `NumberField.format(value, mantis)` and `NumberField.parse(text, mantis)` do the conversion.
 
@@ -268,7 +284,7 @@ with none, "1,000": a thousands separator is not read) is `invalid` while typed 
   Enter in a dialog: a value that went through as typed is committed (the listeners of `signalValue` see it)
   and the default button is pressed after them; a corrected value (out of the range, not a number, decimals
   rounded) only shows the correction, the button waits for the next Enter.
-- **Setting by code**: `setPropertyValue` / `value(...)` clamp, show the value and emit no signal; `checkValue`
+- **Setting by code**: `setValue` / `value(...)` clamp, show the value and emit no signal; `checkValue`
   does the same as a commit. A change of `min`/`max` that moves the value emits.
 - **Steps**: a step starts from the typed text when it is a number, is clamped to the range and saturates at
   the limits of a long (no overflow). `-` is disabled at the minimum and `+` at the maximum (the focus stays in
@@ -301,7 +317,7 @@ CheckBox.create("Enable feature")
 
 // Setter API
 CheckBox cb = new CheckBox("label");
-cb.setPropertyValue(true);
+cb.setChecked(true);
 cb.toggle();
 cb.isChecked();
 cb.signalValue.connect(value -> ...);   // Signal<Boolean>
@@ -327,8 +343,8 @@ group.addRadio(new RadioButton(anotherWidget));
 group.selectedIndex(0);
 
 // Setter API
-group.setPropertySelectedIndex(1);
-group.getPropertySelectedIndex();   // int (-1 if none)
+group.setSelectedIndex(1);
+group.getSelectedIndex();   // int (-1 if none)
 group.getSelected();                // RadioButton or null
 ```
 
@@ -360,9 +376,9 @@ Section.create("Lighting")
 
 // Setter API
 Section fs = new Section("title");
-fs.setPropertyTitle("New Title");
-fs.setEnabled(true);             // check/uncheck tick (no-op if no tick)
-fs.isEnabled();                  // true if no tick
+fs.setTitle("New Title");
+fs.setChecked(true);             // check/uncheck tick (no-op if no tick)
+fs.isChecked();                  // true if no tick
 ```
 
 **Header order:** [CheckMark] [Icon] Title (left to right).
@@ -371,7 +387,7 @@ fs.isEnabled();                  // true if no tick
 
 **Signals:** `signalActivate` (section enabled), `signalDeactivate` (section disabled).
 
-**Content visibility:** When the tick is unchecked, the content sizer is hidden via `setPropertyHide(true)`. The layout collapses automatically.
+**Content visibility:** When the tick is unchecked, the content sizer is hidden via `setVisible(true)`. The layout collapses automatically.
 
 ### Slider
 
@@ -391,10 +407,10 @@ Slider.create()
 
 // Setter API
 Slider s = new Slider();
-s.setPropertyMinimum(0f);
-s.setPropertyMaximum(100f);
-s.setPropertyStep(1f);
-s.setPropertyValue(50f);
+s.setMin(0f);
+s.setMax(100f);
+s.setStep(1f);
+s.setValue(50f);
 s.signalValue.connect(v -> ...);   // Signal<Float>
 ```
 
@@ -427,7 +443,7 @@ ColorPicker.create(Color.CORAL).onColorChanged(c -> ...)     // the swatch butto
 
 ColorPickerDialog.create(Color.CORAL)                          // the dialog alone
     .title("Pick a color")                                    // default "Choose a color"
-    .selectLabel("OK").cancelLabel("Cancel")
+    .confirmLabel("OK").cancelLabel("Cancel")
     .onColorChanged(color -> ...)     // live: every change, to preview it
     .onValidate(color -> ...)         // Select (or Enter)
     .onCancel(() -> ...)              // Cancel, Escape, the close button
@@ -474,7 +490,7 @@ Select.create()
 // Setter API
 Select sel = new Select();
 sel.addItem("item");
-sel.setPropertySelectedIndex(0);
+sel.setSelectedIndex(0);
 sel.getSelectedValue();             // returns String or null
 sel.setSelectedValue("Green");
 sel.signalSelectionChanged.connect(index -> ...);   // Signal<Integer>
@@ -546,10 +562,10 @@ Display images (PNG, JPG, etc.).
 
 ```java
 Image img = new Image();
-img.setPropertySource(new Uri("DATA", "images/photo.png", "my-app"));
-img.setPropertyImageSize(new Dimension2f(new Vector2f(200, 200)));
-img.setPropertyKeepRatio(true);
-img.setPropertySmooth(true);
+img.setSource(new Uri("DATA", "images/photo.png", "my-app"));
+img.setImageSize(new Dimension2f(new Vector2f(200, 200)));
+img.setKeepAspectRatio(true);
+img.setSmooth(true);
 img.signalPressed.connect(() -> ...);
 ```
 
@@ -563,8 +579,8 @@ Icon.create("Home")          // loads icon by name
 
 // Fluent API
 Icon.create("Search")
-    .fill(Color.RED)              // replaces black in SVG
-    .background(Color.TRANSPARENT)  // replaces white in SVG
+    .tint(Color.RED)              // replaces black in SVG
+    .secondaryTint(Color.TRANSPARENT)  // replaces white in SVG
     .size(new Dimension2f(new Vector2f(32, 32)))
     .onPressed(() -> ...)
 ```
@@ -575,10 +591,10 @@ Progress indicator.
 
 ```java
 ProgressBar pb = new ProgressBar();
-pb.setPropertyValue(0.75f);         // 0.0 to 1.0
-pb.setPropertyColorOn(Color.GREEN);   // default: theme style ProgressBar (fill-color, track-color, border-color)
-pb.setPropertyColorOff(Color.NONE);
-pb.setPropertyColorBorder(Color.BLACK); // null gives a color back to the theme
+pb.setProgress(0.75f);         // 0.0 to 1.0
+pb.setFillColor(Color.GREEN);   // default: theme style ProgressBar (fill-color, track-color, border-color)
+pb.setTrackColor(Color.NONE);
+pb.setBorderColor(Color.BLACK); // null gives a color back to the theme
 ```
 
 ### SingleContainer
@@ -607,16 +623,16 @@ A container with visual properties (background color, border, padding, margin, b
 
 ```java
 Box box = new Box();
-box.setPropertyColor(Color.WHITE);
-box.setPropertyBorderColor(Color.BLACK);
-box.setPropertyBorderWidth(new DimensionInsets(2));
-box.setPropertyBorderRadius(new DimensionBorderRadius(5));
-box.setPropertyPadding(new DimensionInsets(4));
-box.setPropertyMargin(new DimensionInsets(2));
+box.setBackground(Color.WHITE);
+box.setBorderColor(Color.BLACK);
+box.setBorderWidth(new DimensionInsets(2));
+box.setCornerRadius(new DimensionBorderRadius(5));
+box.setPadding(new DimensionInsets(4));
+box.setMargin(new DimensionInsets(2));
 box.setSubWidget(child);
 
 // The same, in pixels (floats), through the same setters: an application value still wins over the theme
-new Box().background(Color.WHITE).border(2, Color.BLACK).radius(5).padding(4).margin(2);
+new Box().background(Color.WHITE).border(2, Color.BLACK).cornerRadius(5).padding(4).margin(2);
 box.padding(6, 12);            // vertical, horizontal
 box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes the same three forms)
 
@@ -631,12 +647,12 @@ Popup overlay. Push it onto the Window pop-up stack.
 ```java
 Popup popup = new Popup();
 popup.setSubWidget(contentWidget);
-popup.setPropertyCloseOutEvent(true);  // close on outside click (fluent: popup.closeOnOutside(true))
+popup.setCloseOnOutsideClick(true);  // close on outside click (fluent: popup.closeOnOutsideClick(true))
 windows.popUpWidgetPush(popup);        // show
 windows.popUpWidgetPop();              // hide top popup
 ```
 
-`closeOnOutside(true)` closes the pop-up on a click (first button, pressed and released) outside of its frame;
+`closeOnOutsideClick(true)` closes the pop-up on a click (first button, pressed and released) outside of its frame;
 a click inside, or the press alone, does nothing. Outside its frame the pop-up takes the click (without it,
 `getWidgetAtPos` gives nobody and the click is lost). Override `isInsideFrame(pos)` to say what the frame is
 and `onOutsideClick()` to change what happens (default `autoDestroy()`). `Popup` stays the bare overlay (also
@@ -663,7 +679,7 @@ Dialog.create()
     .footer(okButton)
     .defaultButton(okButton)      // ...the primary one last, at the right: Enter presses it
     .onCancel(() -> ...)          // what Escape does (replaces the closing)
-    .closeOnOutside(true)         // a click on the veil cancels (default: no)
+    .closeOnOutsideClick(true)    // a click on the veil cancels (default: no)
     .dialogSizePercent(50, 50)    // default: 80%x80%
     .onClose(() -> ...)           // callback of signalClose (close button X, Escape without onCancel)
 
@@ -672,7 +688,7 @@ windows.popUpWidgetPush(dialog);
 
 // Setter API
 Dialog d = new Dialog();
-d.setPropertyTitle("Title");
+d.setTitle("Title");
 d.setContentWidget(widget);
 d.addFooterWidget(button);
 d.setDialogSizePercent(50, 50);
@@ -695,7 +711,7 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 - `cancel()` is public: a Cancel button calls it (`Button.create("Cancel", dialog::cancel)`) to do what
   Escape does. `protected boolean onEscape()` is the hook of a subclass that has a state to leave first (a
   typed path, a search): it does that and gives the key back with `cancel()` (see `FileChooser`).
-- A click on the veil, with `closeOnOutside(true)`, is a `cancel()` too (the frame is the dialog box).
+- A click on the veil, with `closeOnOutsideClick(true)`, is a `cancel()` too (the frame is the dialog box).
 - `getFooterWidgets()` lists the footer in order.
 - Escape and Enter are a real press only (a held key, `EventEntry.repeat()`, is left to the widgets), are offered once to the
   focused widget chain first (a widget that uses Escape keeps the dialog open), and a destroyed dialog takes none. When a dialog
@@ -711,7 +727,7 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
 ```java
 public class MyDialog extends Dialog {
     public MyDialog() {
-        setPropertyTitle("My Dialog");
+        setTitle("My Dialog");
         setContentWidget(buildContent());
         addFooterWidget(Button.create("OK"));
     }
@@ -744,7 +760,7 @@ TreeView.create()
     .rootNode(rootNode)
     .showRoot(false)
     .showHeaders(true)
-    .alternateRowBackground(true)
+    .stripedRows(true)
     .column("Name", 250, TreeView.defaultLabelRenderer())
     .column("Info", 100, myCustomRenderer)
     .onSelect(node -> System.out.println("Selected: " + node.getLabel()))
@@ -829,8 +845,8 @@ FileChooser.save()
 **Legacy API (kept):** `new FileChooser()` / `FileChooser.create()` is an open dialog with a name field:
 a typed name is taken as is, with the extension of `filterExtension(".x")` added when it has none (even
 with "All files" chosen).
-`title()`, `validateLabel()`, `cancelLabel()`, `path(String)`, `file()`, `filterExtension()`,
-`directoryOnly(true)` (= the folder mode), `getFullPath()`, the `setProperty*`/`getProperty*` pairs,
+`title()`, `confirmLabel()`, `cancelLabel()`, `path(String)`, `file()`, `filterExtension()`,
+`directoryOnly(true)` (= the folder mode), `getFullPath()`, the `getX` / `setX` pairs,
 `signalValidate` (`Signal<String>`, once per path) and `signalCancel` keep their meaning.
 New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSelect()`, `showHidden()`,
 `showPreview()`, `onValidate()`, `onValidateAll(Consumer<List<Path>>)`, `onCancel()`, `show(windows)`,
@@ -839,7 +855,7 @@ New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSe
 headless).
 
 **Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file (in the name field it goes on to
-the default button, which validates; the path and search fields have `enterPassesOn(false)`: Enter goes to the folder typed or
+the default button, which validates; the path and search fields have `submitPassesToDialog(false)`: Enter goes to the folder typed or
 to the first match, and validates nothing); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
 the path bar: type a path (`~/` for home, Tab completes the folder names and stays in the field; with nothing
@@ -1041,14 +1057,14 @@ dialog's first widget) opens nothing. Tab and Shift+Tab give the focus on behalf
   widget (`EwolContext.onKeyboard` drops a key when nothing has the focus). A tooltip (a popover of a trigger)
   closes on Escape and **the key goes on** (the dialog, menu or entry the user is in gets it); a popover shown by
   the application takes it. The trigger does not open again until the mouse left it.
-- `Popover.create()...show()` alone (unmanaged): `closeOnOutside(true)` (the default) or `closeOnHoverLeave(true)`
+- `Popover.create()...show()` alone (unmanaged): `closeOnOutsideClick(true)` (the default) or `closeOnHoverLeave(true)`
   make it see all the events of the window (a click outside closes it); a popover with neither only takes its own
   area, so it never blocks the window under it.
 - A `Widget` gets `onDescendantFocusChange(widget, focused)` for the focus change of any widget below it.
 
 ### Tooltip
 
-`widget.tooltip("Show hidden files")` (or `setPropertyTooltip(text)`, XML attribute `tooltip`; `getPropertyTooltip()`;
+`widget.tooltip("Show hidden files")` (or `setTooltip(text)`, XML attribute `tooltip`; `getTooltip()`;
 null or empty removes it) gives any widget a tooltip. The widget keeps the text and nothing else: the card is built
 when it is shown, by the `TooltipManager` of the window (`windows.getTooltipManager()`), in a layer of its own above
 the popups, the popovers and the toasts. The text is plain (`<` is a `<`), goes through `ETranslate` when shown, and
@@ -1061,7 +1077,7 @@ Column.of(...).tooltip("Everything here is saved");  // any widget
 Button.icon("save", () -> save()).tooltip("Save", "Writes the project to disk");  // a bold title, then the text
 ```
 
-`tooltip(title, text)` (or `setPropertyTooltip(title, text)`, XML attribute `tooltip-title`) shows the title as a
+`tooltip(title, text)` (or `setTooltip(title, text)`, XML attribute `tooltip-title`) shows the title as a
 bold first line over the text; both are plain texts, escaped, translated and wrapped. A title alone is shown in bold,
 `hasTooltip()` tells whether a widget has either. A word wider than the card is cut where it stops fitting, and a
 line feed is `\n`, `\r\n` or `\r`.

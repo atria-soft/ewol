@@ -107,6 +107,21 @@ public class MyWidget extends Widget {
 }
 ```
 
+### Fluent methods keep the type of the widget
+
+A chain such as `MyWidget.create().expand(true, false).onHit(...)` needs `expand` to return `MyWidget`, not `Widget`.
+Every concrete widget therefore overrides the fluent methods it inherits (`Widget.expand`, `Box.padding`,
+`LinearLayout.gap`...) and returns itself. The overrides are generated, in a block at the end of the class:
+
+```bash
+python3 ewol/tools/gen-fluent.py                                  # the widgets of ewol
+python3 ewol/tools/gen-fluent.py myapp/src/main --also ewol/src/main   # the widgets of an application
+```
+
+Run it after adding a widget class, or a fluent method (public, non-static, returns its own class) to a base
+class. The test `FluentTypingTest` walks the widget classes of ewol by reflection and fails when an override is
+missing. The same rule for your own fluent methods: a method that returns `this` returns the class that declares it.
+
 ### Key Override Methods
 
 | Method | When to Override |
@@ -120,7 +135,7 @@ public class MyWidget extends Widget {
 | `getChildWidgets()` | The widget holds widgets outside `SingleContainer`/`MultiContainer`: give them, in layout order, and be their parent (`setParent(this)`), or Tab never reaches them |
 | `collectTabStops(List)` | The children make a single tab stop (a radio group): add only the one Tab stops on |
 
-A focusable widget of an application is no tab stop: `setPropertyTabStop(true)` makes Tab stop on a form widget
+A focusable widget of an application is no tab stop: `setTabStop(true)` makes Tab stop on a form widget
 of its own; a game view stays off and gets Tab (WIDGETS.md, Keyboard focus).
 | `onChangeSize()` | Size has been set by parent |
 

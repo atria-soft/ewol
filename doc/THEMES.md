@@ -27,9 +27,9 @@ A context disconnects from the signal in `onDestroy` (and the signal holds it we
 
 ## What the application sets wins
 
-A value the application sets (`setPropertyColor`, `setPropertyBorderColor`, `setPropertyBorderWidth`,
-`setPropertyBorderRadius`, `setPropertyPadding`, `setPropertyMargin`, `Label.setPropertyTextColor`,
-`Icon.setPropertyFillColor`, the `Slider` and `ProgressBar` colors, an XML/JSON attribute) wins over the
+A value the application sets (`setBackground`, `setBorderColor`, `setBorderWidth`,
+`setCornerRadius`, `setPadding`, `setMargin`, `Label.setTextColor`,
+`Icon.setTint`, the `Slider` and `ProgressBar` colors, an XML/JSON attribute) wins over the
 theme, before and after a switch. Setting `null` gives the property back to the theme. The getters return
 the effective value (set, else the theme's). A `Box` whose border color is set draws no theme focus ring.
 `DialogSkin` is such a value for dialogs: a dialog without skin follows the theme, `dialog.skin(...)` or
@@ -40,7 +40,7 @@ the effective value (set, else the theme's). A `Box` whose border color is set d
 ```java
 Button.create("Save").variant(ButtonVariant.PRIMARY); // DEFAULT, PRIMARY, SECONDARY, FLAT, DANGER
 button.checked(true);                                 // the "checked" state (selected item, open menu)
-widget.setPropertyDisabled(true);                     // its subtree too: drawn disabled, input ignored
+widget.setDisabled(true);                              // its subtree too: drawn disabled, input ignored
 ```
 
 States combine; a key takes the value of the first state set among disabled, invalid, pressed, hover, checked,
@@ -48,8 +48,8 @@ focused, else its base value. A `Label` (and an `Icon` without fill) takes the `
 widget around it that has one (a label in a primary button is white, in a disabled one gray).
 
 The theme's text colors are made for the theme's backgrounds. When the closest background around a text
-or an icon is one the **application** set (`setPropertyColor` on a button or a box) and the application set
-no text color (`Label.setPropertyTextColor`, `Icon.setPropertyFillColor`), the theme's text is kept if it
+or an icon is one the **application** set (`setBackground` on a button or a box) and the application set
+no text color (`Label.setTextColor`, `Icon.setTint`), the theme's text is kept if it
 reaches WCAG AA (4.5:1) on that background, else white or near-black (`Contrast.NEAR_BLACK`) is taken,
 whichever contrasts more: a dark-grey toolbar button keeps a readable icon in the light theme. A text color
 the application set is never changed. A widget that draws a background of the theme in between (a primary
@@ -78,19 +78,19 @@ Column.of(
 
 A template is a style like another: its values come from the theme (`Panel` takes `surface`, `border`,
 `radius-large` and the metric `panel-padding`), a theme file or `ThemeManager.defineStyle` changes it for the
-whole application, and a value set on the widget (`panel.padding(4)`, `label.setPropertyFontSize(12)`) wins.
-`Label` reads two keys of its own style: `font-size` (a number, in the unit of `setPropertyFontSize`; the size
+whole application, and a value set on the widget (`panel.padding(4)`, `label.setFontSize(12)`) wins.
+`Label` reads two keys of its own style: `font-size` (a number, in the unit of `setFontSize`; the size
 set on the label wins, 0 or absent means the system size) and `font-bold` (a flag). The text is measured with
 that font, so the label's size follows a switch of theme. The space between the tick (or the dot) and the text
 of a `CheckBox` / `RadioButton` is the `gap` of the styles of that name, from the metric `label-gap`.
 
 ## Which style a widget takes
 
-`setPropertyStyle("Button.primary")` (XML attribute `style`) names it; else the implicit style of the widget
+`setStyleName("Button.primary")` (XML attribute `style`) names it; else the implicit style of the widget
 if the theme has it (`Button.icon`); else the first style named after the widget's class or a superclass,
 **among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton extends Button` takes `Button`, and an
 application class named `Toast`, `Select` or `Dialog` does not silently take ewol's style of that name (it
-takes the one of its ewol superclass; `setPropertyStyle` chooses another). A style `A.b` takes the keys of
+takes the one of its ewol superclass; `setStyleName` chooses another). A style `A.b` takes the keys of
 `A` it does not set, unless it says `"extends"`: `MenuBar.button` extends `Button.flat`.
 
 ## An application style ("template")
@@ -100,7 +100,7 @@ ThemeManager.defineStyle("cta", StyleDefinition.create()
         .extend("Button.primary")
         .set("background", "@success")
         .set(StyleState.HOVER, "background", "mix(@base, @shade, 0.12)"));
-button.setPropertyStyle("cta");
+button.setStyleName("cta");
 ```
 
 Application styles survive a theme switch and follow the palette of the new theme. `removeStyle` drops one.
