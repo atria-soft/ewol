@@ -553,6 +553,10 @@ d.setDialogSize(400, 300, 800, 600);  // pixel min/max
   typed path, a search): it does that and gives the key back with `cancel()` (see `FileChooser`).
 - A click on the veil, with `closeOnOutside(true)`, is a `cancel()` too (the frame is the dialog box).
 - `getFooterWidgets()` lists the footer in order.
+- Escape and Enter are a real press only (a held key, `EventEntry.repeat()`, is left to the widgets), are offered once to the
+  focused widget chain first (a widget that uses Escape keeps the dialog open), and a destroyed dialog takes none. When a dialog
+  closes, `Windows` gives the focus to the dialog below it. A `Select` list is a pop-up of the stack above the dialog: Escape in it
+  closes the list only.
 - The dialog has the focus when pushed, so the keys reach it; a widget inside takes the focus by a click or
   `keepFocus()`. After a nested dialog closes give the focus back (`keepFocus()`), as `FileChooser` does.
 

@@ -21,6 +21,10 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A key reaches the focused widget through its parents, the outermost first** (`Widget.systemEventEntry` asks the parent before itself). A container that overrides `onEventEntry` therefore sees a key before the widget that has the focus and takes it from it: Enter would never reach an `Entry` that validates. For a key that the focused widget should have first (`Dialog` and Enter), override `systemEventEntry` and offer it bottom-up before `super`.
 
+- **A key held down arrives as `KeyStatus.down` with `EventEntry.repeat() == true`.** A widget that acts once (a dialog's Enter and Escape, a button) must ignore the repeats, or holding Enter confirms the dialog the first press opened; text editing and list navigation keep them.
+
+- **A removed pop-up must not keep the focus.** `WidgetManager.focusGet()` only holds a weak reference: after a dialog is destroyed, the keys still reached it (Enter pressed its button a second time). `Windows` now gives the focus to the pop-up on top when the one that had it leaves (`focusClear()` when none). A widget that is destroyed also takes no key (`isDestroyed()`), and `Dialog.handleClose()` runs once.
+
 - **A pop-up outside click is lost unless the pop-up answers `getWidgetAtPos`.** `Container.getWidgetAtPos` gives the content whatever the position, a sizer gives `null` outside its children, so a click on the veil around a dialog box has no target and no `onEventInput` runs. `PopUp` returns `this` for a position outside its frame when `closeOnOutside` is on.
 
 - **`Entry` used to delete its selected text on Enter** (the selection was removed before Enter was looked at): a save dialog that opens with the base name selected validated `.emap`. Enter validates the value as it is.
