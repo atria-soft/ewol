@@ -342,7 +342,8 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		if (isReleased()) {
+		// Nothing added (an empty Spacer): a draw of -1 vertices is a GL_INVALID_VALUE.
+		if (isReleased() || this.vbo.getVertexCount() <= 0) {
 			return;
 		}
 		if (this.oGLprogram == null) {

@@ -130,7 +130,9 @@ public class CompositingImage extends Compositing {
 		} else {
 			LOGGER.error("FONT type error Request normal and display distance field ...");
 		}
-		this.vbo.renderArrays(RenderMode.TRIANGLE);
+		if (this.vbo.getVertexCount() > 0) {
+			this.vbo.renderArrays(RenderMode.TRIANGLE);
+		}
 		this.vbo.unBindForRendering();
 		this.oGLprogram.unUse();
 	}

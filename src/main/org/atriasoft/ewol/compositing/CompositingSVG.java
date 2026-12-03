@@ -130,7 +130,9 @@ public class CompositingSVG extends Compositing {
 		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
 		// TextureID
 		this.resource.bindForRendering(0);
-		this.vbo.renderArrays(RenderMode.TRIANGLE);
+		if (this.vbo.getVertexCount() > 0) {
+			this.vbo.renderArrays(RenderMode.TRIANGLE);
+		}
 		this.vbo.unBindForRendering();
 		this.oGLprogram.unUse();
 		OpenGL.disable(OpenGL.Flag.flag_blend);

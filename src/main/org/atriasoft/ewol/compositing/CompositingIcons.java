@@ -161,7 +161,9 @@ public class CompositingIcons extends Compositing {
 		this.program.uniformMatrix(this.uniformTransformation, this.matrixApply);
 		this.program.uniformMatrix(this.uniformView, camera);
 		this.texture.bindForRendering(0);
-		this.vbo.renderArrays(RenderMode.TRIANGLE);
+		if (this.vbo.getVertexCount() > 0) {
+			this.vbo.renderArrays(RenderMode.TRIANGLE);
+		}
 		this.vbo.unBindForRendering();
 		this.program.unUse();
 		OpenGL.disable(OpenGL.Flag.flag_blend);
