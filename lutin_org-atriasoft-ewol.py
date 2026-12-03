@@ -75,7 +75,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/widget/Box.java',
 	    'src/org/atriasoft/ewol/widget/Button.java',
 	    'src/org/atriasoft/ewol/widget/CheckBox.java',
-	    'src/org/atriasoft/ewol/widget/ColorGradient.java',
 	    'src/org/atriasoft/ewol/widget/ColorPicker.java',
 	    'src/org/atriasoft/ewol/widget/Composer.java',
 	    'src/org/atriasoft/ewol/widget/Container.java',

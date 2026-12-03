@@ -46,7 +46,6 @@ public class WidgetDeserializer extends StdDeserializer<Widget> {
 		TYPE_MAP.put("Slider", Slider.class);
 		TYPE_MAP.put("Spin", NumberInput.class);
 		TYPE_MAP.put("NumberInput", NumberInput.class);
-		TYPE_MAP.put("ColorGradient", ColorGradient.class);
 		TYPE_MAP.put("ColorPicker", ColorPicker.class);
 		TYPE_MAP.put("Composer", Composer.class);
 		TYPE_MAP.put("PopoverTrigger", org.atriasoft.ewol.widget.meta.PopoverTrigger.class);
