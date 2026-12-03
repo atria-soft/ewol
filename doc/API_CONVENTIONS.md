@@ -124,7 +124,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   - `stretch()` across the axis (default: no stretch for controls, stretch for lists and scroll views).
   - `align(Alignment)` in its slot, honoured by every container.
 - Container properties: `gap`, `padding` (float px), `align` for the group. Nothing else.
-- Size: `minWidth/minHeight/maxWidth/maxHeight/width/height(float px)`. No `Dimension2f` or `Vector2b` in the public API, no `expandIfFree`, no `lockExpand`, no implicit upward propagation.
+- Size: `minWidth/minHeight/maxWidth/maxHeight/width/height(float logical px)`, plus `widthPercent/heightPercent` of the parent (see Units). No `Dimension2f` or `Vector2b` in the public API, no `expandIfFree`, no `lockExpand`, no implicit upward propagation.
 - Scrollable widgets grow by default; a widget with content laid out at 0×0 logs a warning in debug.
 - Coordinates in application code: y-down from the top left, or y-up documented in big letters. One rule, stated in the `Widget` javadoc.
 
