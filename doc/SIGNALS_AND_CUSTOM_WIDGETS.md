@@ -10,6 +10,8 @@ Widgets communicate via signals. Two signal types:
 listener is gone at the next garbage collection. The fluent `onX(...)` methods of the widgets (`button.onClick`,
 `slider.onValue`, `picker.onColorChanged`, `dialog.onClose`...) keep their listener as long as the widget, and close it
 when the widget is destroyed (`Widget.keepConnection`): use them, or keep the `Connection` of a `connect` in a field.
+Each call adds a listener, it replaces none: `button.onClick(a)` then `button.onClick(b)` runs `a` and `b` on each click
+(a widget built again, or a listener set again on refresh, adds one more each time).
 
 ```java
 // Fluent: the widget keeps the listener as long as itself

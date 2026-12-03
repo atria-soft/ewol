@@ -229,7 +229,9 @@ the entry alone. Do not wire `signalEnter` to the action of the default button: 
 A multi-line text widget keeps Enter for the new line.
 
 Shortcuts `ctrl+a` (select all), `ctrl+c`, `ctrl+x`, `ctrl+v` and `ctrl+w` (clean) are caught but do
-nothing yet: gale's `ClipBoard` is a stub, and a cut must never erase a selection it did not copy.
+nothing yet: gale's `ClipBoard` is a stub, and a cut must never erase a selection it did not copy. `ctrl+z`, `ctrl+y`
+and `ctrl+shift+z` are caught too (no undo in the field yet): they never reach the Undo of a menu while the field has
+the focus.
 Connect `signalShortcut` to `onCallbackShortCut` once `ClipBoard` works.
 
 Text typed: a printable character typed without Control, or with Control and AltGr (X11 hands AltGr
@@ -968,11 +970,17 @@ MenuBar.create()
 ```
 
 **Shortcuts.** The shortcut shown by an item (`ctrl+s`) runs it, as a click does, anywhere in the window: once the
-widget that has the focus did not use the key (a text field keeps its own `ctrl+c`, `ctrl+v`...; a letter without
-Control is its own), for the keys held with Control, Alt or Meta, and `F1` to `F12`; a held key runs it once. The bar
-builds each menu again from its factory to find the item, so an item disabled since (`.enabled(false)`,
-`disabledItem`, a disabled widget) is not run. Not while a pop-up is open (a dialog keeps the keys); an open menu runs
-its own items by their shortcut. A hidden or disabled bar runs nothing.
+widget that has the focus did not use the key (a text field keeps `ctrl+z`, `ctrl+y`, `ctrl+shift+z`, `ctrl+a`,
+`ctrl+c`, `ctrl+v`, `ctrl+x`, even with no undo of its own: the Undo of the document never runs while the user types in
+a field; a letter without Control is its own), for the keys held with Control, Alt or Meta, and `F1` to `F12` (a
+modifier pressed alone is none). A held key runs it once: its repeats and its release go nowhere else, even when the
+item opened a pop-up. The bar keeps the shortcuts seen in each build of a menu (when it opens, at the first key
+offered, at each run) and builds a menu again only for a key it shows, to run the item as it would show now: an item
+disabled since (`.enabled(false)`, `disabledItem`, a disabled widget) is not run. An item that comes and goes (an Undo
+present only when there is something to undo) is known once seen: give it its shortcut when disabled too,
+`MenuItem.create("Undo").shortcut("ctrl+z").enabled(false)`, rather than `disabledItem("Undo")`. Not while a pop-up is
+open (a dialog keeps the keys); an open menu runs its own items by their shortcut. A hidden or disabled bar runs
+nothing.
 
 **MenuPopup fluent API:**
 | Method | Description |
