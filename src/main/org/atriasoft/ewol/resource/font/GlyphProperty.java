@@ -51,15 +51,19 @@ public class GlyphProperty {
 	public Vector2i sizeTexture = new Vector2i(10, 10); //!< size of the element to display
 	public Vector2f texturePosSize = Vector2f.ZERO; //!< Texture normalized size (SIZE)
 	public Vector2f texturePosStart = Vector2f.ZERO; //!< Texture normalized position (START)
-	public Vector2f textureRenderOffset = Vector2f.ZERO; //!< Offset to apply on the rendering to display glyph at the good position (correct position when render texture is bigger than the glyph size
-	
+	public Vector2f textureRenderOffset = Vector2f.ZERO; //!< Offset to apply on the rendering to display glyph at the good position: x from the pen, y of the top of the texture above the bottom of the line
+	public float inkTop = 0; //!< Top of the drawing of the glyph above the bottom of the line, its accent included (pixels, set when drawn in the texture)
+
 	public GlyphProperty(final SvgFont font, final Glyph glyph, final int fontSize) {
 		this.glyph = glyph;
 		this.charcode = this.glyph.getUnicodeValue();
 		this.fontSize = fontSize;
 		this.sizeTexture = font.calculateWidthRendering(glyph.getUnicodeValue(), fontSize);
 		this.scaleFactor = font.calculateScaleFactor(fontSize);
-		final Vector2f baseOffset = font.calculateRenderOffset(fontSize);
+		// The em box of the font fills the line (descent at its bottom): the texture starts above the line
+		// by the rows it has over the em box, for what rises higher (the accents of the capitals).
+		final Vector2f baseOffset = new Vector2f(0,
+				font.calculateFontRealHeight(fontSize) + font.calculateRasterExtraTop(fontSize));
 		// Compensate for glyphs that extend left of the origin (leftOverhang shifts right in texture)
 		final float leftOverhang = font.getGlyphLeftOverhang(glyph.getUnicodeValue());
 		if (leftOverhang > 0) {

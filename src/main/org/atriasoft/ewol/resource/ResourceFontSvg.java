@@ -98,6 +98,12 @@ public class ResourceFontSvg extends Resource {
 					Math.max(property.sizeTexture.x(), weight.getWidth()),
 					Math.max(property.sizeTexture.y(), weight.getHeight()));
 		}
+		// top of the ink above the bottom of the line (the offset y is the one of the top of the raster)
+		int row = weight.getHeight() - 1;
+		while (row >= 0 && !hasInk(weight, row)) {
+			row--;
+		}
+		property.inkTop = row < 0 ? 0 : property.getTextureRenderOffset().y() - (weight.getHeight() - 1 - row);
 		final int maxX = Math.min(weight.getWidth(), imageOut.getWidth() - glyphPosition.x());
 		final int maxY = Math.min(weight.getHeight(), imageOut.getHeight() - glyphPosition.y());
 		for (int y = 0; y < maxY; y++) {
@@ -144,6 +150,15 @@ public class ResourceFontSvg extends Resource {
 		return true;
 	}
 	
+	private static boolean hasInk(final GlyphRaster raster, final int row) {
+		for (int x = 0; x < raster.getWidth(); x++) {
+			if (raster.get(x, row) > 0.0f) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public synchronized Vector2i calculateRasterSize(final int fontSize, final int unicodeVal,
 			final boolean syntheticBold, final boolean syntheticItalic) {
 		return this.font.calculateRasterSize(unicodeVal, fontSize, syntheticBold, syntheticItalic);

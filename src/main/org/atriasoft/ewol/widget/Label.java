@@ -42,6 +42,9 @@ public class Label extends Widget {
 	private float measuredAlignmentStop = 0.0f;
 	private long measuredFontRevision = -1;
 	private Vector2f measuredSize = Vector2f.ZERO;
+	// Room above the first line, in pixels of the screen: 3 logical px, more when the accents of the capitals
+	// rise higher (large fonts). It is set by calculateMinMaxSize.
+	private float accentRoom = 3.0f;
 
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
 	protected Color propertyTextColor = Unset.COLOR;
@@ -73,6 +76,8 @@ public class Label extends Widget {
 		this.textCompose.setTextAlignment(0, alignmentStop, AlignMode.LEFT);
 		// The font of the style first: the measure below is the one of the font the text is drawn with.
 		applyFont();
+		// before the revision is read: the measure of the rise may add a glyph to the font
+		this.accentRoom = Math.max(px(3), (float) Math.ceil(this.textCompose.calculateAccentRise()));
 		final String markup = getMarkup();
 		Vector2f minSize;
 		final long fontRevision = this.textCompose.getMetricsRevision();
@@ -89,7 +94,8 @@ public class Label extends Widget {
 			this.measuredSize = minSize;
 		}
 		this.textCompose.flush();
-		minSize = minSize.add(px(2), px(2));
+		// with the px(4) added below: px(3) under the lines and accentRoom (px(3) or more) above them
+		minSize = minSize.add(px(2), this.accentRoom - px(1));
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} minSize : " + minSize);
 		
 		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), px(4) + minSize.x(), tmpMax.x()), //
@@ -166,7 +172,9 @@ public class Label extends Widget {
 		applyFont();
 		//final int paddingSize = 2;
 		final float edge = px(2);
-		final Padding padding = new Padding(edge, edge, edge, edge);
+		// px(3) under the lines, accentRoom above them (calculateMinMaxSize): the accents of the capitals rise
+		// above the em box a line holds
+		final Padding padding = new Padding(edge, this.accentRoom, edge, edge);
 		
 		final Vector2f tmpMax = getAskedMaxSize();
 		// to know the size of one line :

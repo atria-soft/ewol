@@ -257,6 +257,24 @@ public class CompositingText extends TextBase {
 		return this.font.getHeight(this.mode);
 	}
 
+	/**
+	 * How far the accents of the capitals rise above the top of a line, in pixels: the ring of Å, the highest
+	 * capital of Latin-1, in the regular and the bold font. A widget keeps this room above its first line, or
+	 * the accents are clipped by its box.
+	 * @return the rise, 0 when the accents stay in the line
+	 */
+	public float calculateAccentRise() {
+		followUiScale();
+		if (this.font == null) {
+			return 0.0f;
+		}
+		float rise = 0.0f;
+		for (final FontMode mode : new FontMode[] { FontMode.REGULAR, FontMode.BOLD }) {
+			rise = Math.max(rise, this.font.getGlyph('Å', mode).inkTop - this.font.getHeight(mode));
+		}
+		return rise;
+	}
+
 	@Override
 	public float getSize() {
 		followUiScale();
@@ -274,9 +292,6 @@ public class CompositingText extends TextBase {
 			LOGGER.error(" font does not really existed ...");
 			return;
 		}
-		final int fontSize = (int) getSize();
-		final int fontHeight = (int) getHeight();
-
 		float kerningOffset = 0F;
 		if (this.kerning) {
 			kerningOffset = myGlyphProperty.kerningGet(this.previousCharcode);
@@ -288,8 +303,8 @@ public class CompositingText extends TextBase {
 			 */
 			float dxA = this.position.x() + myGlyphProperty.getTextureRenderOffset().x() + kerningOffset;
 			float dxB = dxA + myGlyphProperty.sizeTexture.x();
-			float dyC = this.position.y() + myGlyphProperty.getTextureRenderOffset().y() + fontHeight
-					- fontSize;
+			// the em box of the glyph fills the line [position.y, position.y + getHeight()]
+			float dyC = this.position.y() + myGlyphProperty.getTextureRenderOffset().y();
 			float dyD = dyC - myGlyphProperty.sizeTexture.y();
 
 			float tuA = myGlyphProperty.texturePosStart.x();

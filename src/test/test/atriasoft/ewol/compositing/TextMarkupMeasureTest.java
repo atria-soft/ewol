@@ -84,7 +84,9 @@ class TextMarkupMeasureTest {
 		text.printDecorated(markup);
 		final float right = text.right();
 		assertTrue(right <= size.x() + 0.5f, markup + ": drawn to " + right + ", measured " + size.x());
-		assertTrue(text.height() <= text.getHeight() + 0.5f, markup + ": drawn on one line");
+		// one line: the textures of its glyphs (taller than the line, for the accents) in one row, a second line
+		// would start a line height lower
+		assertTrue(text.height() <= text.getGlyphPointer('A').sizeTexture.y() + 0.5f, markup + ": drawn on one line");
 		return text;
 	}
 
