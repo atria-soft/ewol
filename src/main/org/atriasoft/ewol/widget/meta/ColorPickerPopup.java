@@ -179,9 +179,12 @@ public class ColorPickerPopup extends Dialog {
 		// Set content and footer via Dialog API
 		setContentWidget(buildColorPickerContent());
 
-		addFooterWidget(this.selectButton);
-		addFooterWidget(createHorizontalSpacer(10));
+		// Cancel, then Select (the primary one, last at the right); Enter selects, Escape cancels
 		addFooterWidget(this.cancelButton);
+		addFooterWidget(createHorizontalSpacer(10));
+		addFooterWidget(this.selectButton);
+		setDefaultButton(this.selectButton);
+		this.entryHex.signalEnter.connectAuto(this, ColorPickerPopup::onHexEnter);
 	}
 
 	public ColorPickerPopup(final Color initialColor) {
@@ -383,6 +386,11 @@ public class ColorPickerPopup extends Dialog {
 	static void onCancelClicked(final ColorPickerPopup self) {
 		self.signalCancel.emit();
 		self.autoDestroy();
+	}
+
+	/** Enter in the hex field selects the color, as Enter elsewhere does. */
+	static void onHexEnter(final ColorPickerPopup self, final String text) {
+		onSelectClicked(self);
 	}
 
 	static void onSelectClicked(final ColorPickerPopup self) {
