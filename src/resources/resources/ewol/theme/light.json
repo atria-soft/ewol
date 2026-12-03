@@ -404,7 +404,11 @@
 			"text": "@text",
 			"background1": "@surface",
 			"background2": "mix(@surface, @text, 0.025)",
-			"selected": "@selectionStrong",
+			// the selection is stronger while the list has the keyboard focus
+			"selected": "@selection",
+			"states": {
+				"focused": { "selected": "@selectionStrong" },
+			},
 		},
 		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
 		"ListFileSystem": { "extends": "WidgetList" },

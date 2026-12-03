@@ -18,8 +18,13 @@ import org.atriasoft.ewol.compositing.Compositing;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.model.ListRole;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,6 +46,9 @@ public class WidgetList extends WidgetScrolled {
 	protected int displayCurrentNbLine = 0;
 
 	protected int nbVisibleRaw = 0;
+
+	/** The row selected through {@link #onItemEvent} (mouse or keyboard), -1 for none. */
+	private int cursorRow = -1;
 	// function call to display the list :
 	
 	public WidgetList() {
@@ -48,6 +56,7 @@ public class WidgetList extends WidgetScrolled {
 		this.paddingSizeY = 2;
 		this.nbVisibleRaw = 0;
 		this.propertyCanFocus = true;
+		setKeyboardRepeat(true);
 		this.limitScrolling = new Vector2f(1.0f, 0.5f);
 		addComposeElemnent("drawing", new CompositingGC());
 		addComposeElemnent("text", new CompositingText());
@@ -254,6 +263,10 @@ public class WidgetList extends WidgetScrolled {
 		}
 		final Vector2f posInternalMouse = relativePos.less(offsetX, offsetY);
 		final boolean isUsed = onItemEvent(event, pos, posInternalMouse);
+		if (isUsed && event.inputId() == 1
+				&& (event.status() == KeyStatus.pressSingle || event.status() == KeyStatus.pressDouble)) {
+			this.cursorRow = pos.y();
+		}
 		if (isUsed) {
 			// TODO : this generate bugs ... I did not understand why ..
 			//WidgetManager::focusKeep(this);
@@ -261,6 +274,101 @@ public class WidgetList extends WidgetScrolled {
 		return isUsed;
 	}
 	
+	// ========================================================================
+	// Keyboard
+	// ========================================================================
+
+	/**
+	 * The selected row, where the keyboard starts from. The list keeps no selection itself (a
+	 * subclass does: it handles the click in {@link #onItemEvent}), so by default it is the last row
+	 * a click or a key was used on; a subclass that selects otherwise overrides this.
+	 * @return the row, -1 for none
+	 */
+	protected int getSelectedRow() {
+		return this.cursorRow < getMatrixSize().y() ? this.cursorRow : -1;
+	}
+
+	/**
+	 * Up/Down move the selection, Home/End go to the first/last row, PageUp/PageDown move by a page,
+	 * Enter validates the selected row. A move is a click on the row (a single press is sent to
+	 * {@link #onItemEvent}), Enter a double click, so a subclass needs nothing more. The row is
+	 * scrolled into view. A held key repeats the moves, not Enter.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return false;
+		}
+		final boolean enter = event.type() == KeyKeyboard.CHARACTER && event.getChar() != null
+				&& (event.getChar() == '\n' || event.getChar() == '\r');
+		final int count = getMatrixSize().y();
+		final int current = getSelectedRow();
+		switch (event.type()) {
+			case UP:
+				return count > 0 && selectRow(current < 0 ? count - 1 : current - 1);
+			case DOWN:
+				return count > 0 && selectRow(current < 0 ? 0 : current + 1);
+			case PAGE_UP:
+				return count > 0 && selectRow(current < 0 ? 0 : current - rowsPerPage());
+			case PAGE_DOWN:
+				return count > 0 && selectRow(current < 0 ? 0 : current + rowsPerPage());
+			case START:
+				return count > 0 && selectRow(0);
+			case END:
+				return count > 0 && selectRow(count - 1);
+			case CHARACTER:
+				if (!enter) {
+					return false;
+				}
+				if (!event.repeat() && current >= 0 && current < count) {
+					sendRowEvent(current, KeyStatus.pressDouble);
+				}
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	private int rowsPerPage() {
+		final int rowHeight = this.listSizeY.isEmpty() ? 20 : Math.max(1, this.listSizeY.get(0));
+		return Math.max(1, (int) (this.size.y() / rowHeight) - 1);
+	}
+
+	private boolean selectRow(final int wanted) {
+		final int row = Math.max(0, Math.min(getMatrixSize().y() - 1, wanted));
+		sendRowEvent(row, KeyStatus.pressSingle);
+		this.cursorRow = row;
+		ensureRowVisible(row);
+		markToRedraw();
+		return true;
+	}
+
+	private void sendRowEvent(final int row, final KeyStatus status) {
+		final EventInput click = new EventInput(KeyType.mouse, status, 1, this.origin, new KeySpecial());
+		onItemEvent(click, new Vector2i(0, row), Vector2f.ZERO);
+	}
+
+	/**
+	 * Scroll the least so that a row is fully shown (nothing done before the first layout).
+	 */
+	protected void ensureRowVisible(final int row) {
+		if (row < 0 || row >= this.listSizeY.size()) {
+			return;
+		}
+		float top = 0;
+		for (int iii = 0; iii < row; iii++) {
+			top += this.listSizeY.get(iii);
+		}
+		final float bottom = top + this.listSizeY.get(row);
+		float scroll = this.originScrooled.y();
+		if (top < scroll) {
+			scroll = top;
+		} else if (bottom > scroll + this.size.y()) {
+			scroll = bottom - this.size.y();
+		}
+		this.originScrooled = this.originScrooled.withY(Math.max(0.0f, scroll));
+	}
+
 	/**
 	 * set a raw visible in the main display
 	 * @param _id Id of the raw that might be visible.
@@ -269,6 +377,8 @@ public class WidgetList extends WidgetScrolled {
 	@Override
 	protected void onGetFocus() {
 		LOGGER.debug("WidgetList get focus");
+		// the selection is drawn stronger while the list has the focus
+		markToRedraw();
 	}
 	
 	protected boolean onItemEvent(final EventInput event, final Vector2i pos, final Vector2f mousePosition) {
@@ -278,6 +388,7 @@ public class WidgetList extends WidgetScrolled {
 	@Override
 	protected void onLostFocus() {
 		LOGGER.debug("WidgetList Lost focus");
+		markToRedraw();
 	}
 	
 	@Override
