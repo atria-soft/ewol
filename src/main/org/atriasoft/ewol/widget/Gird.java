@@ -304,11 +304,11 @@ public class Gird extends Widget {
 	 * add at end position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
 	 * @param colId Id of the colomn [0..x].
 	 * @param rowId Id of the row [0..y].
-	 * @param newWidget the element pointer
+	 * @param newWidget the element pointer (not null: IllegalArgumentException)
 	 */
 	public void subWidgetAdd(final int colId, final int rowId, final Widget newWidget) {
 		if (newWidget == null) {
-			return;
+			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
 		}
 		final GirdProperties prop = new GirdProperties();
 		prop.row = rowId;

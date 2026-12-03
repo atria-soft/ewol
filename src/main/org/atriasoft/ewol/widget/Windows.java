@@ -388,13 +388,11 @@ public class Windows extends Widget {
 	
 	/**
 	 * Add a pop-up on the Windows.
-	 * @param widget Widget to set on top of the pop-up.
+	 * @param widget Widget to set on top of the pop-up (not null: IllegalArgumentException).
 	 */
 	public void popUpWidgetPush(final Widget widget) {
 		if (widget == null) {
-			// nothing to do an error appear :
-			LOGGER.error("cannot set widget pop-up (null pointer)");
-			return;
+			throw new IllegalArgumentException("Cannot push a null pop-up");
 		}
 		this.focusBeforePopUp.put(widget, new WeakReference<>(getWidgetManager().focusGet()));
 		this.popUpWidgetList.add(widget);

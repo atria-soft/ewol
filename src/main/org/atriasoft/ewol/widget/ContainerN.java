@@ -240,13 +240,12 @@ public class ContainerN extends Widget {
 
 	/**
 	 * add at end position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
-	 * @param newWidget the element pointer
+	 * @param newWidget the element pointer (not null: IllegalArgumentException)
 	 * @return the ID of the set element
 	 */
 	public int subWidgetAdd(final Widget newWidget) {
 		if (newWidget == null) {
-			LOGGER.error("[{}] {{}} Try to add An empty Widget", getId(), getClass().getCanonicalName());
-			return -1;
+			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
 		}
 		// a child added again moves to the end (one from another parent leaves it in setParent)
 		this.subWidget.removeIf(elem -> elem == newWidget);
@@ -275,13 +274,12 @@ public class ContainerN extends Widget {
 
 	/**
 	 * add at start position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
-	 * @param newWidget the element pointer
+	 * @param newWidget the element pointer (not null: IllegalArgumentException)
 	 * @return the ID of the set element
 	 */
 	public int subWidgetAddStart(final Widget newWidget) {
 		if (newWidget == null) {
-			LOGGER.error("[{}] {{}} Try to add start An empty Widget", getId(), getClass().getCanonicalName());
-			return -1;
+			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
 		}
 		// a child added again moves to the start (one from another parent leaves it in setParent)
 		this.subWidget.removeIf(elem -> elem == newWidget);

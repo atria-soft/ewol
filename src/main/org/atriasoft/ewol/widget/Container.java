@@ -211,10 +211,11 @@ public class Container extends Widget {
 
 	/**
 	 * set the subWidget node widget.
-	 * @param newWidget The widget to add.
+	 * @param newWidget The widget to add, null to remove the one there is.
 	 */
 	public void setSubWidget(final Widget newWidget) {
 		if (newWidget == null) {
+			subWidgetRemove();
 			return;
 		}
 		subWidgetRemove();
