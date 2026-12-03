@@ -27,12 +27,13 @@ All widgets inherit from `Widget` and share these layout properties:
 
 Tab gives the focus to the next **tab stop** and Shift+Tab to the previous one, in the order of the tree (the
 order of the layout), after the last the first. The tab stops are the widgets of ewol that a form is made of:
-`Entry` (and `NumberInput`'s entry, `ColorField`), `Button`, the box of a `CheckBox` (`Tick`), `RadioButton`
-(`RadioIndicator`), `Select`, `Slider`, `ColorPicker`, the colour square and strips (`ColorControl`), `TreeView`,
-`WidgetList`, the file list of `FileChooser`. Skipped: what is hidden, disabled or destroyed, a widget in a hidden
-or disabled one, the step buttons of a `NumberInput` (its arrows step it), the close button of a `Dialog` (Escape
-closes). A widget of an application is **no tab stop** unless it asks (`tabStop(true)`): a game view that takes
-the focus keeps Tab.
+`Entry` (and `NumberInput`'s entry, `ColorField`), `Button`, the box of a `CheckBox` (`Tick`), a `RadioGroup` (one
+stop: the radio that has the focus, else the one checked, else the first; the arrows move in the group), a lone
+`RadioButton` (`RadioIndicator`), `Select`, `Slider`, `ColorPicker`, the colour square and strips (`ColorControl`),
+`TreeView`, `WidgetList`, the file list of `FileChooser`. Skipped: what is hidden, disabled or destroyed, a widget
+in a hidden or disabled one, the step buttons of a `NumberInput` (its arrows step it), the close button of a
+`Dialog` (Escape closes), the buttons of a `MenuBar` (the pointer opens a menu, the arrows walk the bar). A widget
+of an application is **no tab stop** unless it asks (`tabStop(true)`): a game view that takes the focus keeps Tab.
 
 - **Scope**: the pop-up on top when there is one (a dialog is modal: Tab never leaves it, a focus left below it
   goes into it), else the main widget of the window; inside a popover, the popover (`Windows.getFocusScope`).
@@ -41,13 +42,23 @@ the focus keeps Tab.
   multi-line text) uses it in `onEventEntry` and nothing moves. Only a Tab nobody used moves the focus
   (`WidgetManager.focusTraversalKey`, called by `EwolContext.onKeyboard`).
 - **From where**: only from a tab stop, or from a pop-up of the window itself (a dialog just opened: Tab goes
-  to its first field, Shift+Tab to its last). The window (the focus when nothing asked for it) or a game view
-  that has the focus gets Tab as any other key, a `CHARACTER` `'\t'` with Shift in `KeySpecial`.
+  to its first field, Shift+Tab to its last). The window (the focus when nothing asked for it), nothing, or a
+  game view that has the focus gets Tab as any other key, a `CHARACTER` `'\t'` with Shift in `KeySpecial`.
+  A form application turns on `Windows.focusFirstOnTab(true)` (off by default, games keep Tab): from the window
+  or from nothing, Tab then goes to the first stop and Shift+Tab to the last.
+- **Where it lands**: on behalf of the keyboard (`focusKeepFromKeyboard`): a `PopoverTrigger` opens its popover,
+  each `ScrollView` around the stop scrolls the least that shows it (`scrollToShow`). A stop that the field left
+  disables, hides or removes (its commit on the loss of the focus) is passed over: the next one takes it; when
+  none can, the field keeps the focus, else the default focus: Tab never leaves the focus nowhere.
+- **A pop-up that closes** (`popUpWidgetPop`, or destroyed: a dialog that closes) with the focus in it gives it to the pop-up
+  under it; the last one gives it back to the widget that had it when it was pushed, if it is still in the main
+  widget, shown, enabled: Tab goes on from there.
 - Control, Alt or Meta held (Ctrl+Tab): left to the application. A held Tab repeats the move.
-- The focus is given on behalf of the keyboard (`focusKeepFromKeyboard`): a `PopoverTrigger` opens its popover.
-- API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isFocusTraversable()`
-  (a tab stop that can take the focus now), `Widget.getChildWidgets()` (the children the traversal walks: a widget
-  that holds widgets outside `Container`/`ContainerN` overrides it, or Tab never reaches them).
+- API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isTabStop()`,
+  `Widget.collectTabStops(List)` (the stops of a widget in the order of the tree: a widget whose children make a
+  single stop overrides it, as `RadioGroup`), `Widget.getChildWidgets()` (the children the traversal walks: a
+  widget that holds widgets outside `Container`/`ContainerN` overrides it and sets itself as their parent, or Tab
+  never reaches them).
 - gale must hand Tab over: AWT keeps Tab and Shift+Tab for its own focus traversal unless the canvas turns it off
   (`setFocusTraversalKeysEnabled(false)`, see PITFALLS.md).
 
@@ -66,6 +77,7 @@ w.popUpWidgetPush(popupWidget);      // Show popup on top
 
 // Fluent API
 new Windows().title("My App").content(mainLayout);
+new Windows().focusFirstOnTab(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
 ```
 
 ### Sizer (Layout)
@@ -307,6 +319,10 @@ group.getSelected();                // RadioButton or null
 
 **RadioIndicator:** Internal circular indicator widget (extends `Box`). Draws an empty circle when unselected, filled dot when selected. Unlike `Tick`, clicking always sets to `true` (deselection managed by `RadioGroup`).
 
+**Keyboard:** a `RadioGroup` is one tab stop (the radio checked, else the first one). Up/Left and Down/Right, while a
+radio of the group has the focus, check the previous/next radio and move the focus to it, around the group, past
+the hidden or disabled ones.
+
 ### FieldSet
 
 Grouping container with a legend title, optional icon, and optional checkbox to enable/disable the section. Equivalent to HTML `<fieldset>`.
@@ -484,6 +500,8 @@ scrollView.setScrollOffset(new Vector2f(x, y));
 ```
 
 Supports mouse wheel scrolling, scrollbar dragging, and `Shift+wheel` for horizontal scroll.
+`scrollView.scrollToShow(widget)` scrolls the least that shows a widget of its content (its top-left corner first
+when it is larger than the view): Tab calls it on each scroll view around the stop it reaches.
 
 ### SplitPane
 
@@ -800,8 +818,9 @@ headless).
 the default button, which validates; the path and search fields have `enterPassesOn(false)`: Enter goes to the folder typed or
 to the first match, and validates nothing); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
-the path bar: type a path (`~/` for home, Tab completes the folder names and stays in the field, Escape
-leaves; it needs a gale that hands Tab over, see Keyboard focus); Ctrl+F: search;
+the path bar: type a path (`~/` for home, Tab completes the folder names and stays in the field; with nothing
+to complete Tab moves the focus on, Shift+Tab always moves it back; Escape leaves; it needs a gale that hands Tab
+over, see Keyboard focus); Ctrl+F: search;
 Ctrl+H: hidden files; Escape: cancel. The focus starts in the list (the name field when saving).
 
 **Remembered for the run:** the last folder, five recent folders, hidden files, preview, sort.
@@ -960,7 +979,8 @@ MenuBar.create()
 - **Keyboard**: Up/Down move the highlight (a hovered row; separators and disabled items are skipped, it wraps
   around), Home/End go to the first/last item, Enter or Space activate the highlighted item (not on repeat),
   Escape closes. In a `MenuBar`, Left/Right close the open menu and open the previous/next one with its first
-  item highlighted. The mouse and the keyboard share the highlight. There is no submenu in ewol.
+  item highlighted. The mouse and the keyboard share the highlight. There is no submenu in ewol. The buttons of a
+  `MenuBar` are no tab stops: Tab goes over the bar.
 - **Click outside** closes the popup
 - **Icon alignment**: if any item in a menu has an icon, all items reserve icon space for alignment
 - **Disabled items**: grayed out, no hover highlight, clicks ignored
