@@ -400,12 +400,14 @@ sel.setSelectedValue("Green");
 sel.signalSelectionChanged.connect(index -> ...);   // Signal<Integer>
 ```
 
-**Keyboard.** Closed (the select has the focus): Space, Enter or Alt+Up/Alt+Down open the list; Up/Down change the value
+**Keyboard.** Closed (the select has the focus): Space or Alt+Up/Alt+Down open the list (Enter does not: it goes on, so a dialog's default button takes it); Up/Down change the value
 at once, without opening (stopping at the first and the last item), Home/End go to the first/last; letters jump to the
 next item that starts with them (letters typed less than a second apart make a word, the same letter again goes to the
 next one of that letter). Each change emits `signalSelectionChanged`. Open (the list has the focus): Up/Down, Home/End,
 Page up/down move the highlight, Enter or Space choose it (emits `signalSelectionChanged`, closes), Escape or a click
-outside closes without changing the value; letters type-ahead as above. The mouse moves the highlight, a click chooses.
+outside closes without changing the value; letters type-ahead as above. The mouse moves the highlight, a click chooses. Choosing the current value closes the list without a signal. When the list
+closes the focus goes back to the select if the select is still in its window (not destroyed, not taken out of its parent);
+destroying a select closes its list.
 
 **The list.** `SelectPopup` places a frame (`SelectPopup.frame`, at least as wide as the select, under it or above it when
 there is no room below) around a `SelectList`: one widget that draws only the visible rows (no widget per item, so a

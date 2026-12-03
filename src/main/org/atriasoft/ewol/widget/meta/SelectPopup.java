@@ -152,6 +152,13 @@ public class SelectPopup extends Widget {
 	}
 
 	/**
+	 * Close the popup without a choice (what Escape does).
+	 */
+	public void close() {
+		closePopup();
+	}
+
+	/**
 	 * Close the popup and emit closed signal.
 	 */
 	protected void closePopup() {

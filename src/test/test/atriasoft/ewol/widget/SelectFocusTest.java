@@ -1,0 +1,147 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.esignal.Connection;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * A select in a dialog: Enter on the closed select goes to the dialog's default button, the focus
+ * comes back to the select when its list closes (only if the select is still there), and a list
+ * does not outlive its select.
+ */
+class SelectFocusTest {
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	private static EntrySystem key(final KeyKeyboard type, final Character character) {
+		return new EntrySystem(type, KeyStatus.down, new KeySpecial(), character);
+	}
+
+	private static EntrySystem typed(final char character) {
+		return key(KeyKeyboard.CHARACTER, character);
+	}
+
+	/** A window with a dialog holding a select (on the second item) and a default button. */
+	private static final class Probe {
+		final Windows windows = new Windows() {};
+		final Dialog dialog = Dialog.create();
+		final Select select = Select.create("Apple", "Banana", "Cherry").selectedIndex(1);
+		final Button ok = Button.create("OK");
+		final int[] clicked = new int[1];
+		final List<Integer> signals = new ArrayList<>();
+		final List<Connection> connections = new ArrayList<>();
+
+		Probe() {
+			this.windows.setSize(new Vector2f(800, 600));
+			this.connections.add(this.ok.signalClick.connect(() -> this.clicked[0]++));
+			this.connections.add(this.select.signalSelectionChanged.connect(this.signals::add));
+			this.dialog.content(this.select).footer(this.ok).defaultButton(this.ok);
+			this.windows.popUpWidgetPush(this.dialog);
+			this.select.keepFocus();
+		}
+
+		Widget focused() {
+			return this.select.getWidgetManager().focusGet();
+		}
+
+		void open() {
+			this.select.systemEventEntry(typed(' '));
+		}
+	}
+
+	@Test
+	void enterOnTheClosedSelectPressesTheDefaultButtonOfItsDialog() {
+		final Probe probe = new Probe();
+		assertTrue(probe.select.isFocused());
+		probe.select.systemEventEntry(typed('\r'));
+		assertEquals(1, probe.clicked[0]);
+		assertFalse(probe.select.isPopupOpen());
+		assertEquals(1, probe.windows.popUpCount());
+	}
+
+	@Test
+	void spaceOpensTheListAndEscapeGivesTheFocusBackToTheSelect() {
+		final Probe probe = new Probe();
+		probe.open();
+		assertTrue(probe.select.isPopupOpen());
+		assertEquals(2, probe.windows.popUpCount());
+		assertTrue(probe.focused() instanceof SelectPopup, "the list has the focus: " + probe.focused());
+		probe.focused().systemEventEntry(typed((char) 0x1B));
+		assertFalse(probe.select.isPopupOpen());
+		assertEquals(1, probe.windows.popUpCount());
+		assertSame(probe.select, probe.focused());
+		assertTrue(probe.signals.isEmpty());
+		// and Enter now goes on to the dialog again
+		probe.select.systemEventEntry(typed('\r'));
+		assertEquals(1, probe.clicked[0]);
+	}
+
+	@Test
+	void choosingAnItemGivesTheFocusBackAndSaysSoOnlyWhenTheValueChanges() {
+		final Probe probe = new Probe();
+		// Enter on the highlighted current value: closes, no signal
+		probe.open();
+		probe.focused().systemEventEntry(typed('\n'));
+		assertEquals(1, probe.windows.popUpCount());
+		assertSame(probe.select, probe.focused());
+		assertTrue(probe.signals.isEmpty());
+		assertEquals(1, probe.select.getPropertySelectedIndex());
+		// Down then Enter: the next item, one signal
+		probe.open();
+		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));
+		probe.focused().systemEventEntry(typed('\n'));
+		assertEquals(List.of(2), probe.signals);
+		assertEquals("Cherry", probe.select.getSelectedValue());
+		assertSame(probe.select, probe.focused());
+	}
+
+	@Test
+	void aSelectDestroyedWhileOpenClosesItsListAndTakesNoFocus() {
+		final Probe probe = new Probe();
+		probe.open();
+		assertEquals(2, probe.windows.popUpCount());
+		probe.select.destroy();
+		assertEquals(1, probe.windows.popUpCount());
+		assertFalse(probe.select.isPopupOpen());
+		assertNotSame(probe.select, probe.focused());
+		// the focus went to the dialog below, as for any pop-up that leaves
+		assertSame(probe.dialog, probe.focused());
+	}
+
+	@Test
+	void aSelectTakenOutOfTheTreeWhileOpenIsNotGivenTheFocusBack() {
+		final Probe probe = new Probe();
+		probe.open();
+		final Widget list = probe.focused();
+		probe.dialog.content(new Label("other"));
+		list.systemEventEntry(typed((char) 0x1B));
+		assertEquals(1, probe.windows.popUpCount());
+		assertFalse(probe.select.isFocused());
+		assertSame(probe.dialog, probe.focused());
+	}
+}

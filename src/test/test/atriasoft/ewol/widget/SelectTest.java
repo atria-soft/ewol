@@ -113,17 +113,24 @@ class SelectTest {
 	}
 
 	@Test
-	void spaceEnterAndAltDownOpenTheList() {
+	void spaceAndAltDownOpenTheList() {
 		final CountingSelect select = new CountingSelect();
 		select.setItems(FRUITS);
 		select.setPropertySelectedIndex(1);
 		assertTrue(typed(select, ' '));
-		assertTrue(typed(select, '\n'));
-		assertTrue(typed(select, '\r'));
 		assertTrue(key(select, KeyKeyboard.DOWN, null, true));
 		assertTrue(key(select, KeyKeyboard.UP, null, true));
-		assertEquals(5, select.opened);
+		assertEquals(3, select.opened);
 		assertEquals(1, select.getPropertySelectedIndex(), "opening changes nothing");
+	}
+
+	@Test
+	void enterDoesNotOpenTheListAndGoesOn() {
+		final CountingSelect select = new CountingSelect();
+		select.setItems(FRUITS);
+		assertFalse(typed(select, '\n'));
+		assertFalse(typed(select, '\r'));
+		assertEquals(0, select.opened);
 	}
 
 	@Test

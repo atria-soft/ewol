@@ -64,6 +64,9 @@ public class Select extends Box {
 
 	// Popup open state
 	protected boolean popupOpen = false;
+	// The open list, to close it with the select
+	private SelectPopup openPopup = null;
+	private boolean destroying = false;
 
 	// UI components
 	protected Label displayLabel;
@@ -310,7 +313,7 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Keyboard on the closed select (while the popup is open, it has the focus): Space, Enter,
+	 * Keyboard on the closed select (while the popup is open, it has the focus): Space,
 	 * Alt+Up or Alt+Down open the list; Up, Down, Home and End change the value at once (and emit
 	 * {@link #signalSelectionChanged}); letters jump to the next item that starts with them.
 	 */
@@ -351,7 +354,8 @@ public class Select extends Box {
 			return super.onEventEntry(event);
 		}
 		final char value = typed;
-		if (value == ' ' || value == '\n' || value == '\r') {
+		// Enter is not ours (a dialog's default button takes it), as in GTK and Windows
+		if (value == ' ') {
 			openSelectPopup();
 			return true;
 		}
@@ -380,17 +384,39 @@ public class Select extends Box {
 	}
 
 	/**
+	 * The window this select is in: the one at the top of its parents, else the one of the context.
+	 */
+	private Windows findWindows() {
+		Widget widget = this;
+		while (widget != null && !(widget instanceof Windows)) {
+			widget = widget.getParentWidget();
+		}
+		return widget instanceof final Windows windows ? windows : getWindows();
+	}
+
+	/**
+	 * Whether this select is still in a window (a select taken out of its parent is not).
+	 */
+	private boolean isInTree() {
+		Widget widget = this;
+		while (widget != null && !(widget instanceof Windows)) {
+			widget = widget.getParentWidget();
+		}
+		return widget != null;
+	}
+
+	/**
 	 * Opens the selection popup.
 	 */
 	protected void openSelectPopup() {
-		final Windows windows = getWindows();
+		final Windows windows = findWindows();
 		if (windows == null) {
 			LOGGER.error("Cannot open popup: no windows found");
 			return;
 		}
 
-		if (this.items.isEmpty()) {
-			LOGGER.debug("No items to display");
+		if (this.items.isEmpty() || this.openPopup != null) {
+			LOGGER.debug("No items to display, or already open");
 			return;
 		}
 
@@ -406,25 +432,57 @@ public class Select extends Box {
 		popup.signalClosed.connectAuto(this, Select::onCallbackPopupClosed);
 
 		// Update state
+		this.openPopup = popup;
 		this.popupOpen = true;
 		updateArrowIcon();
 
 		windows.popUpWidgetPush(popup);
 	}
 
+	/**
+	 * @return true while the list is open
+	 */
+	public boolean isPopupOpen() {
+		return this.popupOpen;
+	}
+
+	/** A select that is destroyed closes its list (which would answer a select that is gone). */
+	@Override
+	protected void autoDestroy() {
+		this.destroying = true;
+		final SelectPopup popup = this.openPopup;
+		if (popup != null) {
+			popup.close();
+		}
+		super.autoDestroy();
+	}
+
 	// Static callback for signal connection
 	private static void onCallbackSelectionChanged(final Select self, final Integer index) {
-		if (index != null && index >= 0 && index < self.items.size()) {
+		if (index != null && index >= 0 && index < self.items.size() && index != self.propertySelectedIndex) {
 			self.setPropertySelectedIndex(index);
 			self.signalSelectionChanged.emit(index);
 		}
 	}
 
+	/**
+	 * The list is closing. The keyboard goes back to the select when the focus was on the popup
+	 * (or its list) and the select is still in the window: this runs before the popup leaves the
+	 * window, which then finds the focus elsewhere and leaves it there (else it goes to the pop-up
+	 * below). A select that is gone or taken out of the tree is left alone.
+	 */
 	private static void onCallbackPopupClosed(final Select self) {
+		final SelectPopup popup = self.openPopup;
+		self.openPopup = null;
 		self.popupOpen = false;
 		self.updateArrowIcon();
-		// the keyboard goes back to the select (the popup had the focus)
-		self.keepFocus();
+		if (popup == null || self.destroying || self.isDestroyed() || !self.isInTree()) {
+			return;
+		}
+		Widget focused = self.getWidgetManager().focusGet();
+		if (focused != null && (focused == popup || focused == popup.getList())) {
+			self.keepFocus();
+		}
 	}
 
 	// ========================================================================
