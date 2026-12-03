@@ -123,6 +123,8 @@ s.subWidgetRemoveAll();
 ### Label
 
 Text display. Supports decorated text with HTML-like tags: `<b>bold</b>`, `<i>italic</i>`, `<font color="#FF0000">color</font>`.
+A new line is `<br/>`: a `\n` in the text breaks no line (the text stays on one line, the `\n` drawn as a missing
+glyph), so `"First<br/>Second"`, never `"First\nSecond"`.
 The text is markup: a literal `<`, `>` or `&` is written `&lt;`, `&gt;`, `&amp;` (numeric `&#233;` works too), or
 `Label.create(Label.escape(plainText))`. Latin-1, Latin Extended and the euro sign are drawn (glyphs are added to the
 font atlas on first use). `label.setPropertyTextColor(color)` overrides the theme colour.
@@ -859,14 +861,14 @@ getWindows().getNotification().error("Title", "Description");
 // Per-toast overrides
 getWindows().getNotification()
     .showToast(ToastType.ERROR, "Critical", "Database connection lost")
-    .overrideTimeout(15.0f)       // custom timeout (seconds)
+    .overrideTimeout(15.0f)       // custom timeout (seconds; the default is 2 s, see timeoutSeconds)
     .overridePosition(Gravity.TOP_LEFT);
 
 // Global configuration (set once, applies to all toasts)
 getWindows().getNotification().getConfig()
     .position(Gravity.BOTTOM_RIGHT)   // default position
     .width(350f)                      // toast width in pixels
-    .timeoutSeconds(5.0f)             // auto-dismiss delay
+    .timeoutSeconds(5.0f)             // auto-dismiss delay: 2 s by default, 0 or less keeps the toast until closed
     .maxVisibleToasts(5)              // max stacked toasts
     .stackSpacing(8f)                 // spacing between toasts
     .edgeMargin(new Vector2f(16, 16)) // margin from screen edges
@@ -880,7 +882,7 @@ getWindows().getNotification().getConfig()
 myWindows.setNotificationManager(new MyCustomNotificationManager());
 ```
 
-**Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Windows.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Windows.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`.
+**Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Windows.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Windows.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
 - `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)
