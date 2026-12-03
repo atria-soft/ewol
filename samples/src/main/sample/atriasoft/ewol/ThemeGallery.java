@@ -26,7 +26,6 @@ import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.FieldSet;
-import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberInput;
 import org.atriasoft.ewol.widget.ProgressBar;
@@ -53,10 +52,6 @@ import org.slf4j.bridge.SLF4JBridgeHandler;
  * Run it with {@code -Dewol.theme=dark} to start in the dark theme.
  */
 public class ThemeGallery extends Windows {
-	/** eMapFactory's toolbar colors, set by the application on its icon buttons. */
-	private static final Color TOOLBAR_GREY = new Color(0.2f, 0.2f, 0.2f, 1.0f);
-	private static final Color TOOLBAR_SELECTED = new Color(0.3f, 0.5f, 0.8f, 1.0f);
-
 	/** Starts the gallery alone. */
 	public static void main(final String[] args) {
 		LogManager.getLogManager().reset();
@@ -152,33 +147,13 @@ public class ThemeGallery extends Windows {
 		final Button cta = Button.create("App style");
 		cta.setPropertyStyle("Gallery.cta");
 		return section("Buttons: variants, disabled, checked, application values",
-				variants(false), variants(true), row(Button.create("Checked").checked(true), override, cta), toolbar());
+				variants(false), variants(true), row(Button.create("Checked").checked(true), override, cta), ToolbarSample.create());
 	}
 
 	private static Sizer variants(final boolean disabled) {
 		return row(variant("Default", ButtonVariant.DEFAULT, disabled), variant("Primary", ButtonVariant.PRIMARY, disabled),
 				variant("Secondary", ButtonVariant.SECONDARY, disabled), variant("Flat", ButtonVariant.FLAT, disabled),
 				variant("Danger", ButtonVariant.DANGER, disabled));
-	}
-
-	/**
-	 * Icon buttons like eMapFactory's toolbar: 30 x 30 around a 24 px icon
-	 * (the compact style Button.icon), painted by the application; their icons
-	 * stay readable on it. The last one keeps the theme's background.
-	 */
-	private static Sizer toolbar() {
-		final Sizer bar = Sizer.horizontal();
-		final String[] icons = { "home", "edit", "search", "settings", "save" };
-		for (int iii = 0; iii < icons.length; iii++) {
-			final Button button = Button.icon(icons[iii], () -> {});
-			((Icon) button.getSubWidget()).setPropertyIconSize(new Dimension2f(new Vector2f(24, 24)));
-			button.setPropertyMaxSize(new Dimension2f(new Vector2f(30, 30)));
-			if (iii < icons.length - 1) {
-				button.setPropertyColor(iii == 1 ? ThemeGallery.TOOLBAR_SELECTED : ThemeGallery.TOOLBAR_GREY);
-			}
-			bar.add(button);
-		}
-		return bar.gap(3).expand(false, false).fill(false, false).gravity(Gravity.LEFT);
 	}
 
 	private static Button variant(final String text, final ButtonVariant variant, final boolean disabled) {
