@@ -25,6 +25,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.WidgetScrolled;
+import org.atriasoft.ewol.widget.meta.TypeAhead;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;

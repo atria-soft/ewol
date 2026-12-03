@@ -3,7 +3,7 @@
  * @copyright 2011, Edouard DUPIN, all right reserved
  * @license MPL v2.0 (see license file)
  */
-package org.atriasoft.ewol.widget.meta.filechooser;
+package org.atriasoft.ewol.widget.meta;
 
 /**
  * The letters typed in a list to jump to a name: they make a word while they come less than a

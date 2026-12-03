@@ -9,8 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import org.atriasoft.ewol.widget.meta.filechooser.TypeAhead;
-
 /**
  * What a {@link SelectList} knows without drawing: its items, the current value (the one with the
  * check mark), the highlighted row (the one of the keyboard and of the mouse), the keyboard moves,

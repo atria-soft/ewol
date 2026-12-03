@@ -774,7 +774,7 @@ result that comes after the selection changed, and reads regular files only (`Th
 
 Make a new dialog each time (it is destroyed when it closes). The model (`FileListModel`,
 `FileTypeFilter`, `NavigationHistory`, `PathCrumb`, `Place`, `SaveTarget`, `PathCompletion`,
-`TypeAhead`, `FileFormat`) lives in `widget.meta.filechooser` and has no GL: it is unit tested.
+`FileFormat`) lives in `widget.meta.filechooser` and has no GL: it is unit tested. `TypeAhead` (the letters typed to jump to a name, shared with `Select`) is in `widget.meta`.
 
 ### Toast Notifications
 

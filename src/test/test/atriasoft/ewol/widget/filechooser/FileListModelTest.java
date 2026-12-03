@@ -19,7 +19,7 @@ import org.atriasoft.ewol.widget.meta.filechooser.FileKind;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
 import org.atriasoft.ewol.widget.meta.filechooser.FileTypeFilter;
-import org.atriasoft.ewol.widget.meta.filechooser.TypeAhead;
+import org.atriasoft.ewol.widget.meta.TypeAhead;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
