@@ -71,13 +71,14 @@ public class Image extends Widget {
 			this.maxSize = this.minSize;
 		} else {
 			// no size set: the least size the application asks for, else the size of the picture itself; one side
-			// asked alone gives the other one at the proportions of the picture
+			// asked alone gives the other one at the proportions of the picture. The picture is measured in pixels of
+			// the bitmap, which are logical pixels here: the UI scale makes it larger like everything else.
 			final Vector2f asked = getAskedMinSize();
 			final Vector2i real = this.compositing.getRealSize();
 			Vector2f natural = asked;
 			if (real != null && real.x() > 0 && real.y() > 0) {
 				if (asked.x() <= 0.0f && asked.y() <= 0.0f) {
-					natural = new Vector2f(real.x(), real.y());
+					natural = new Vector2f(Math.round(px(real.x())), Math.round(px(real.y())));
 				} else if (asked.y() <= 0.0f) {
 					natural = new Vector2f(asked.x(), Math.round(asked.x() * real.y() / real.x()));
 				} else if (asked.x() <= 0.0f) {
