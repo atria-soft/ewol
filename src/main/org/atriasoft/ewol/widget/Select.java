@@ -82,7 +82,7 @@ public class Select extends Box {
 		setMouseLimit(1);
 		// Frame and colors come from the theme ("Select" style).
 		// The content (the label is 22 high): with the padding of the theme, as high as a button.
-		minSize(100, 22);
+		setLeastInside(100, 22);
 
 		// Create horizontal layout
 		this.contentSizer = Row.create();

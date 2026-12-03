@@ -208,6 +208,8 @@ public class Box extends SingleContainer {
 	}
 
 	protected Insets propertyPadding = Unset.INSETS;
+	/** The least size of the inside, in logical pixels (see {@link #setLeastInside(float, float)}). */
+	private Vector2f leastInside = Vector2f.ZERO;
 
 	/**
 	 * The padding, in logical pixels: the one set on the box, else the style's {@code padding}.
@@ -295,7 +297,7 @@ public class Box extends SingleContainer {
 	 */
 	protected void calculateMinMaxSizeChild(final Vector2f childMinSize) {
 		super.calculateMinMaxSize();
-		final Vector2f inside = this.minSize.max(childMinSize);
+		final Vector2f inside = this.minSize.max(childMinSize).max(px(this.leastInside));
 		this.minSize = inside.add(getBorderAggregation().toVector2f());
 		this.maxSize = Vector2f.MAX_VALUE;
 		markToRedraw();
@@ -304,6 +306,19 @@ public class Box extends SingleContainer {
 	@Override
 	public void calculateMinMaxSize() {
 		calculateMinMaxSizeChild(Vector2f.ZERO);
+	}
+
+	/**
+	 * The least size of the inside of the box (within its padding and border), in logical pixels: the natural size a
+	 * subclass gives its content (the square of a check box). The padding, the border and the margin of the theme
+	 * come around it. Unlike {@link #minSize(float, float)}, which is the least size of the whole box and belongs to
+	 * the application, it is not a property.
+	 * @param width the least width of the inside
+	 * @param height the least height of the inside
+	 */
+	protected void setLeastInside(final float width, final float height) {
+		this.leastInside = new Vector2f(Math.max(0.0f, width), Math.max(0.0f, height));
+		requestUpdateSize();
 	}
 
 	/**

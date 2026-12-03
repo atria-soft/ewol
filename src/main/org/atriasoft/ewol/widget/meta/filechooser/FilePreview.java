@@ -118,10 +118,11 @@ public class FilePreview extends Box {
 		final Column column = Column.of(frame, this.name, this.kind, Spacer.create().minHeight(6), details,
 				Spacer.flex()).gap(4);
 		setSubWidget(column);
-		// as high as the row of the chooser, 240 wide
+		// as high as the row of the chooser, 240 wide whatever the name of the file (the whole box: the padding and
+		// the border of the theme are inside)
 		setStretch(true);
-		minSize(240, 100);
-		maxWidth(240);
+		setLeastInside(0, 100);
+		width(240);
 	}
 
 	private static LinearLayout row(final String label, final Label value) {

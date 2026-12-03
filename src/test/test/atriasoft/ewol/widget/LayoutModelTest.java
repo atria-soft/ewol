@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -171,6 +173,18 @@ class LayoutModelTest {
 		// both bars show: the content is never fitted under its least size, what does not fit scrolls
 		assertEquals(400, content.getSize().y(), DELTA, "its whole height");
 		assertEquals(300, content.getSize().x(), DELTA, "its whole width");
+	}
+
+	@Test
+	void theLeastSizeOfABoxIsTheWholeBoxAndAControlKeepsItsContentInsideTheTheme() {
+		final CheckMark mark = new CheckMark();
+		mark.calculateMinMaxSize();
+		final Insets around = mark.getBorderAggregation();
+		assertEquals(16 + around.left() + around.right(), mark.getCalculateMinSize().x(), DELTA,
+				"a 16 px square inside the padding and the border of the theme");
+		final Box box = new Box().padding(10).minSize(50, 40);
+		box.calculateMinMaxSize();
+		assertEquals(new Vector2f(50, 40), box.getCalculateMinSize(), "the least size the application sets is the whole box");
 	}
 
 	@Test

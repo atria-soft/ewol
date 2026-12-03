@@ -50,7 +50,7 @@ public class ColorPicker extends Box {
 		this.propertyTabStop = true;
 		setMouseLimit(1);
 		// The frame comes from the theme ("ColorPicker" style).
-		minSize(40, 30);
+		setLeastInside(40, 30);
 
 		// Create color preview
 		this.colorPreview = ColorPreview.well();

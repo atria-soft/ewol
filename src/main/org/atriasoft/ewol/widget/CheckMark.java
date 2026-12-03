@@ -11,8 +11,6 @@ import org.atriasoft.etk.Insets;
 
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector2i;
-import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.StyleState;
@@ -62,7 +60,8 @@ public class CheckMark extends Box {
 		this.propertyTabStop = true;
 		markToRedraw();
 		setMouseLimit(1);
-		minSize(16f, 16f);
+		// a 16 px square inside the padding and the border of the theme
+		setLeastInside(16.0f, 16.0f);
 		// Frame and colors come from the theme ("CheckMark" style, "checked" state when ticked).
 	}
 
@@ -81,18 +80,6 @@ public class CheckMark extends Box {
 		return state;
 	}
 	
-	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
-		final Padding padding = Padding.ZERO;
-		final Vector2i minHeight = Vector2i.VALUE_16;
-
-		Vector2f minimumSizeBase = new Vector2f(minHeight.x(), minHeight.y());
-		minimumSizeBase = minimumSizeBase.add(padding.x(), padding.y());
-		this.minSize = Vector2f.max(this.minSize, minimumSizeBase);
-		LOGGER.trace("min size = {}", this.minSize);
-	}
-
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public boolean isChecked() {
