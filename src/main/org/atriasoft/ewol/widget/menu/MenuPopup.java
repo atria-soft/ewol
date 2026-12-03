@@ -16,6 +16,7 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Sizer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Windows;
+import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,8 +71,13 @@ public class MenuPopup extends Widget {
 	// Optional parent menu bar for walk-through hover
 	private MenuBar menuBar = null;
 
+	// The item the keyboard (or the mouse) is on, an index in menuWidgets, -1 for none: it is drawn
+	// as a hovered item
+	private int highlight = -1;
+
 	public MenuPopup() {
 		this.propertyCanFocus = true;
+		setKeyboardRepeat(true);
 		setMouseLimit(1);
 		setPropertyExpand(Vector2b.TRUE);
 		setPropertyFill(Vector2b.TRUE);
@@ -403,7 +409,9 @@ public class MenuPopup extends Widget {
 	 * @param pos the mouse position, or null to clear all hover
 	 */
 	private void updateHover(final Vector2f pos) {
-		for (final Widget widget : this.menuWidgets) {
+		this.highlight = -1;
+		for (int index = 0; index < this.menuWidgets.size(); index++) {
+			final Widget widget = this.menuWidgets.get(index);
 			if (widget instanceof MenuItem) {
 				final MenuItem menuItem = (MenuItem) widget;
 				if (pos != null) {
@@ -415,6 +423,9 @@ public class MenuPopup extends Widget {
 							&& pos.y() >= itemOrigin.y()
 							&& pos.y() < itemOrigin.y() + itemSize.y();
 						menuItem.setHovered(over);
+					if (over && menuItem.isItemEnabled()) {
+						this.highlight = index;
+					}
 				} else {
 					menuItem.setHovered(false);
 				}
@@ -439,17 +450,123 @@ public class MenuPopup extends Widget {
 		return false;
 	}
 
+	/**
+	 * Up/Down move the highlight (separators and disabled items are skipped, it wraps around),
+	 * Home/End go to the first/last item, Enter or Space activates the highlighted item, Escape
+	 * closes the menu. In a menu bar, Left/Right switch to the previous/next menu. A held key
+	 * repeats the moves, not Enter, Space and Escape.
+	 */
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
-		// Close on Escape key (Unicode 0x1B)
-		if (event.status() == KeyStatus.down
-				&& event.unicodeData() != null
-				&& event.unicodeData() == 0x1B) {
-			LOGGER.debug("Escape pressed - closing menu popup");
-			close();
+		if (event.status() != KeyStatus.down) {
+			return false;
+		}
+		switch (event.type()) {
+			case UP:
+				moveHighlight(-1);
+				return true;
+			case DOWN:
+				moveHighlight(1);
+				return true;
+			case START:
+				this.highlight = -1;
+				moveHighlight(1);
+				return true;
+			case END:
+				this.highlight = -1;
+				moveHighlight(-1);
+				return true;
+			case LEFT:
+			case RIGHT:
+				if (this.menuBar == null) {
+					return false;
+				}
+				if (!event.repeat()) {
+					this.menuBar.moveMenu(event.type() == KeyKeyboard.LEFT ? -1 : 1);
+				}
+				return true;
+			case CHARACTER:
+				break;
+			default:
+				return false;
+		}
+		final Character typed = event.unicodeData();
+		if (typed == null) {
+			return false;
+		}
+		if (typed == 0x1B) {
+			// Close on Escape key (Unicode 0x1B)
+			if (!event.repeat()) {
+				LOGGER.debug("Escape pressed - closing menu popup");
+				close();
+			}
+			return true;
+		}
+		if (typed == '\n' || typed == '\r' || typed == ' ') {
+			if (!event.repeat()) {
+				activateHighlighted();
+			}
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Move the highlight to the next (or previous) item that can be used: not a separator, not
+	 * disabled. From nothing, forward goes to the first item and backward to the last. Nothing
+	 * moves when no item can be used.
+	 * @param step 1 or -1
+	 */
+	private void moveHighlight(final int step) {
+		final int count = this.menuWidgets.size();
+		int index = this.highlight;
+		for (int tried = 0; tried < count; tried++) {
+			if (index < 0) {
+				index = step > 0 ? 0 : count - 1;
+			} else {
+				index = (index + step + count) % count;
+			}
+			final Widget widget = this.menuWidgets.get(index);
+			if (widget instanceof final MenuItem item && item.isItemEnabled()) {
+				setHighlight(index);
+				return;
+			}
+		}
+	}
+
+	private void setHighlight(final int index) {
+		this.highlight = index;
+		for (int iii = 0; iii < this.menuWidgets.size(); iii++) {
+			if (this.menuWidgets.get(iii) instanceof final MenuItem item) {
+				item.setHovered(iii == index);
+			}
+		}
+	}
+
+	/**
+	 * Highlight the first item that can be used (a menu opened from the keyboard).
+	 */
+	void highlightFirst() {
+		this.highlight = -1;
+		moveHighlight(1);
+	}
+
+	/**
+	 * @return the highlighted item, null when none
+	 */
+	public MenuItem getHighlightedItem() {
+		if (this.highlight >= 0 && this.highlight < this.menuWidgets.size()
+				&& this.menuWidgets.get(this.highlight) instanceof final MenuItem item) {
+			return item;
+		}
+		return null;
+	}
+
+	private void activateHighlighted() {
+		final MenuItem item = getHighlightedItem();
+		if (item != null && item.isItemEnabled()) {
+			item.signalClick.emit();
+		}
 	}
 
 	private boolean isInsidePopup(final Vector2f pos) {

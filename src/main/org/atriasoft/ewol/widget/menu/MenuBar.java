@@ -188,6 +188,33 @@ public class MenuBar extends Sizer {
 		return false;
 	}
 
+	/**
+	 * Close the open menu and open the previous (or next) one of the bar, with its first item
+	 * highlighted: the Left and Right keys of a menu. Nothing is done when no menu is open.
+	 * @param step -1 for the previous menu, 1 for the next one (the bar wraps around)
+	 */
+	void moveMenu(final int step) {
+		if (this.activeMenu == null || this.entries.isEmpty()) {
+			return;
+		}
+		int index = 0;
+		for (int iii = 0; iii < this.entries.size(); iii++) {
+			if (this.entries.get(iii).button == this.activeButton) {
+				index = iii;
+			}
+		}
+		final int count = this.entries.size();
+		final MenuEntry next = this.entries.get((index + step + count) % count);
+		if (next.button == this.activeButton) {
+			return;
+		}
+		this.activeMenu.close();
+		openMenu(next);
+		if (this.activeMenu != null) {
+			this.activeMenu.highlightFirst();
+		}
+	}
+
 	private void openMenu(final MenuEntry entry) {
 		final Windows windows = getWindows();
 		if (windows == null) {
