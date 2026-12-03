@@ -61,21 +61,29 @@ public class PopoverManager {
 	 */
 	public void removeAll() {
 		if (!this.activePopovers.isEmpty()) {
+			final List<Popover> removed = List.copyOf(this.activePopovers);
 			this.activePopovers.clear();
 			markGlobalRedraw();
+			// their owners (a PopoverTrigger) must know they are gone
+			for (final Popover popover : removed) {
+				popover.signalDismissed.emit();
+			}
 		}
 	}
 
 	/**
-	 * Close the popover on top (Escape).
-	 * @return true when a popover was closed
+	 * Close the popover on top (Escape). A tooltip (a popover managed by a trigger) is closed and the key
+	 * goes on: the first Escape is meant for the dialog, menu or entry the user is in, not for a tooltip
+	 * that came by itself. A popover shown by the application takes the key.
+	 * @return true when the key is used
 	 */
 	public boolean closeTopmostByKey() {
 		if (this.activePopovers.isEmpty()) {
 			return false;
 		}
-		this.activePopovers.get(this.activePopovers.size() - 1).closeByKey();
-		return true;
+		final Popover top = this.activePopovers.get(this.activePopovers.size() - 1);
+		top.closeByKey();
+		return !top.isManaged();
 	}
 
 	public boolean hasActivePopovers() {

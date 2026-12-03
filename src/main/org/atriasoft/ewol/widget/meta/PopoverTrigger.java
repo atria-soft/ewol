@@ -161,6 +161,8 @@ public class PopoverTrigger extends Container {
 			if (over && !this.mouseHover) {
 				LOGGER.debug("PopoverTrigger[{}]: mouse ENTER, starting {}s timer", getId(), this.hoverDelaySeconds);
 				this.mouseHover = true;
+				// the mouse takes over from the focus: the popover closes when the mouse leaves
+				this.focusHeld = false;
 				startHoverTimer();
 			} else if (!over && this.mouseHover) {
 				LOGGER.debug("PopoverTrigger[{}]: mouse EXIT (no longer inside)", getId());
@@ -253,6 +255,10 @@ public class PopoverTrigger extends Container {
 			stopWatch();
 			return;
 		}
+		if (isDestroyed()) {
+			releasePopover();
+			return;
+		}
 		if (this.focusHeld || isInsideTrigger(relativePosition(pointer))
 				|| this.currentPopover.isInsideHoverZone(pointer)) {
 			this.idleElapsed = 0.0f;
@@ -270,11 +276,17 @@ public class PopoverTrigger extends Container {
 	// Keyboard focus — the popover opens when the content gets it
 	// ========================================================================
 
+	/**
+	 * Only a focus given on behalf of the keyboard ({@link Widget#keepFocusFromKeyboard()}) opens the
+	 * popover: not one given by code (a select that takes it back when its list closes, the first widget
+	 * of a dialog) or by a click.
+	 */
 	@Override
 	protected void onDescendantFocusChange(final Widget widget, final boolean focused) {
 		if (focused) {
-			// With the mouse on the trigger, the hover delay decides (a click focuses the content too)
-			if (!this.mouseHover && this.currentPopover == null && this.popoverContentFactory != null) {
+			// With the mouse on the trigger, the hover delay decides
+			if (getWidgetManager().isKeyboardFocusChange() && !this.mouseHover && this.currentPopover == null
+					&& this.popoverContentFactory != null) {
 				showPopover();
 				this.focusHeld = this.currentPopover != null;
 			}
@@ -283,6 +295,33 @@ public class PopoverTrigger extends Container {
 			if (!this.mouseHover) {
 				closePopover();
 			}
+		}
+	}
+
+	// ========================================================================
+	// Detached or destroyed: nothing may stay behind
+	// ========================================================================
+
+	@Override
+	public void removeParent() {
+		releasePopover();
+		super.removeParent();
+	}
+
+	@Override
+	protected void autoDestroy() {
+		releasePopover();
+		super.autoDestroy();
+	}
+
+	/** Stop the timers and close the popover: the trigger is out of the tree. */
+	private void releasePopover() {
+		stopPeriodicCall();
+		stopWatch();
+		this.mouseHover = false;
+		this.focusHeld = false;
+		if (this.currentPopover != null) {
+			closePopover();
 		}
 	}
 

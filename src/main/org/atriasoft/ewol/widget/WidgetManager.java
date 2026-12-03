@@ -86,6 +86,30 @@ public class WidgetManager {
 		}
 	}
 
+	private boolean keyboardFocusChange = false;
+
+	/**
+	 * Request the focus for a widget on behalf of the keyboard (a Tab traversal, the arrows of a
+	 * toolbar), as opposed to code or a click that gives it ({@link #focusKeep}). A widget that shows
+	 * something when it gets the focus (a PopoverTrigger) asks {@link #isKeyboardFocusChange()}.
+	 * @param newWidget Widget that might get the focus.
+	 */
+	public void focusKeepFromKeyboard(final Widget newWidget) {
+		this.keyboardFocusChange = true;
+		try {
+			focusKeep(newWidget);
+		} finally {
+			this.keyboardFocusChange = false;
+		}
+	}
+
+	/**
+	 * @return true while a focus change asked by the keyboard ({@link #focusKeepFromKeyboard}) is done
+	 */
+	public boolean isKeyboardFocusChange() {
+		return this.keyboardFocusChange;
+	}
+
 	/**
 	 * Drop the focus: no widget has it, the keys go nowhere until one asks for it. Used when the
 	 * widget that had it is removed.

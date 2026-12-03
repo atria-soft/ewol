@@ -9,9 +9,11 @@ import java.time.Clock;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Entry;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
@@ -162,7 +164,8 @@ class PopoverTriggerTest {
 	void escapeClosesThePopoverAndItDoesNotComeBackUntilTheMouseLeft() {
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
-		assertTrue(this.windows.systemEventEntry(escape()));
+		// a tooltip closes and the key goes on (to the dialog, menu or entry the user is in)
+		assertFalse(this.windows.systemEventEntry(escape()));
 		assertFalse(this.manager.hasActivePopovers());
 		// still on the trigger
 		mouse(KeyStatus.move, ON_TRIGGER);
@@ -184,7 +187,7 @@ class PopoverTriggerTest {
 
 	@Test
 	void theKeyboardFocusOnTheTriggerOpensThePopoverAndLosingItClosesIt() {
-		this.button.keepFocus();
+		this.button.keepFocusFromKeyboard();
 		assertTrue(this.manager.hasActivePopovers());
 		// the mouse is elsewhere: only the focus holds it
 		point(FAR);
@@ -193,6 +196,84 @@ class PopoverTriggerTest {
 		final Entry other = Entry.create();
 		other.keepFocus();
 		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void aFocusGivenByCodeDoesNotOpenThePopover() {
+		// a select taking the focus back, the first widget of a dialog...
+		this.button.keepFocus();
+		assertFalse(this.manager.hasActivePopovers());
+		point(FAR);
+		tick(1.0f);
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void theMouseTakesOverFromTheFocusAndClosesItAfterLeaving() {
+		this.button.keepFocusFromKeyboard();
+		assertTrue(this.manager.hasActivePopovers());
+		point(ON_TRIGGER);
+		mouse(KeyStatus.move, ON_TRIGGER);
+		tick(0.3f);
+		assertTrue(this.manager.hasActivePopovers());
+		point(FAR);
+		mouse(KeyStatus.leave, FAR);
+		tick(0.3f);
+		assertFalse(this.manager.hasActivePopovers(), "the focus still on the button does not hold it");
+	}
+
+	@Test
+	void aTriggerRemovedFromItsParentClosesItsPopover() {
+		hoverTheTrigger();
+		assertTrue(this.manager.hasActivePopovers());
+		this.trigger.removeParent();
+		assertFalse(this.manager.hasActivePopovers());
+		// and nothing runs any more
+		tick(1.0f);
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void aDestroyedTriggerClosesItsPopover() {
+		hoverTheTrigger();
+		this.trigger.destroy();
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void removingAllThePopoversTellsTheTrigger() {
+		hoverTheTrigger();
+		this.manager.removeAll();
+		assertFalse(this.manager.hasActivePopovers());
+		// the trigger forgot it: the mouse leaving and entering opens a new one
+		point(FAR);
+		mouse(KeyStatus.leave, FAR);
+		point(ON_TRIGGER);
+		mouse(KeyStatus.move, ON_TRIGGER);
+		tick(0.3f);
+		assertTrue(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void escapeIsUsedByAPopoverShownByTheApplication() {
+		Popover.create().content(new Label("x")).anchor(new Vector2f(100, 500), new Vector2f(100, 30)).show();
+		assertTrue(this.manager.hasActivePopovers());
+		assertTrue(this.windows.systemEventEntry(escape()));
+		assertFalse(this.manager.hasActivePopovers());
+	}
+
+	@Test
+	void anOpenTooltipDoesNotEatTheEscapeOfADialog() {
+		final Dialog dialog = Dialog.create();
+		final int[] closed = new int[1];
+		final Connection connection = dialog.signalClose.connect(() -> closed[0]++);
+		this.windows.popUpWidgetPush(dialog);
+		hoverTheTrigger();
+		assertTrue(this.manager.hasActivePopovers());
+		final Widget focused = Ewol.getContext().getWidgetManager().focusGet();
+		assertTrue(focused != null && focused.systemEventEntry(escape()));
+		assertFalse(this.manager.hasActivePopovers());
+		assertTrue(closed[0] == 1 && connection.isConnected(), "the same Escape closed the dialog too");
 	}
 
 	@Test

@@ -680,6 +680,13 @@ public class Popover extends Widget {
 		return this;
 	}
 
+	/**
+	 * @return true when a parent (a PopoverTrigger) controls the lifecycle: a tooltip
+	 */
+	public boolean isManaged() {
+		return this.managedByParent;
+	}
+
 	public Popover arrowSize(final float size) {
 		this.arrowSize = size;
 		return this;

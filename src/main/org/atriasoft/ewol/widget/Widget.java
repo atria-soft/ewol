@@ -470,6 +470,14 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * Keep the focus on this widget on behalf of the keyboard (a Tab traversal, arrows): a trigger of a
+	 * popover then opens it, which it does not for {@link #keepFocus()}.
+	 */
+	public void keepFocusFromKeyboard() {
+		getWidgetManager().focusKeepFromKeyboard(this);
+	}
+
+	/**
 	 * The widget mark itself that it need to regenerate the nest time.
 	 */
 	public void markToRedraw() {
