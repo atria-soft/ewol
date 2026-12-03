@@ -231,8 +231,31 @@ public abstract class TextBase extends Compositing {
 			final Dynamic<Integer> stop,
 			final Dynamic<Integer> space,
 			final Dynamic<Integer> freeSpace) {
+		return extrapolateLastId(text, start, stop, space, freeSpace, List.of());
+	}
+
+	/**
+	 * calculate the element number that is the first out the alignment range, each character measured in the font
+	 * mode of its decoration (a bold word as wide as it is drawn), as {@link #print(String, List)} draws it; the mode
+	 * is given back afterwards.
+	 * @param text The string that might be parsed.
+	 * @param start The first element that might be used to calculate.
+	 * @param stop The last Id available in the current string.
+	 * @param space Number of space in the string.
+	 * @param freeSpace This represent the number of pixel present in the right white space.
+	 * @param decoration The decoration of each character (shorter: the last one given goes on).
+	 * @return true if the right has free space that can be use for justify. false if we find '\n'
+	 */
+	public boolean extrapolateLastId(
+			final String text,
+			final int start,
+			final Dynamic<Integer> stop,
+			final Dynamic<Integer> space,
+			final Dynamic<Integer> freeSpace,
+			final List<TextDecoration> decoration) {
 		// store previous :
 		final Character storePrevious = this.previousCharcode;
+		final FontMode storeMode = this.mode;
 
 		stop.value = text.length();
 		space.value = 0;
@@ -249,6 +272,9 @@ public abstract class TextBase extends Compositing {
 		}
 
 		for (int iii = start; iii < text.length(); iii++) {
+			if (iii < decoration.size()) {
+				setFontMode(decoration.get(iii).mode());
+			}
 			final Vector2f tmpSize = calculateSize(text.charAt(iii));
 			// check overflow :
 			if (endPos + tmpSize.x() > stopPosition) {
@@ -271,6 +297,7 @@ public abstract class TextBase extends Compositing {
 		freeSpace.value = (int) (stopPosition - endPos);
 		// restore previous :
 		this.previousCharcode = storePrevious;
+		this.mode = storeMode;
 		// need to align left or right ...
 		if (stop.value == (long) text.length()) {
 			return true;
@@ -437,16 +464,9 @@ public abstract class TextBase extends Compositing {
 	public void htmlAddData(final String rawData) {
 		final String data = unescapeMarkup(rawData);
 		//LOGGER.error("Add data '{}' @pos=", data, this.position);
-		if (this.htmlCurrentLine.length() > 0
-				&& this.htmlCurrentLine.charAt(this.htmlCurrentLine.length() - 1) != (char) Character.SPACE_SEPARATOR) {
-			this.htmlCurrentLine += (char) Character.SPACE_SEPARATOR;
-			if (this.htmlDecoration.size() > 0) {
-				final TextDecoration tmp = this.htmlDecoration.get(this.htmlDecoration.size() - 1);
-				this.htmlDecoration.add(tmp);
-			} else {
-				this.htmlDecoration.add(this.htmlDecoTmp);
-			}
-		}
+		// The text goes as it is written, its spaces kept by the parser: "Some <b>bold</b> words" has its two spaces.
+		// Nothing is put between two pieces (a separator, (char) Character.SPACE_SEPARATOR, was a form feed: no width
+		// in the measure, a space in the drawing, so a text with a tag was drawn wider than measured and clipped).
 		this.htmlCurrentLine += data;
 		for (int iii = 0; iii < data.length(); iii++) {
 			this.htmlDecoration.add(this.htmlDecoTmp);
@@ -867,7 +887,7 @@ public abstract class TextBase extends Compositing {
 			final Dynamic<Integer> space = new Dynamic<>(0);
 			final Dynamic<Integer> freeSpace = new Dynamic<>(0);
 			while (currentId < (long) text.length()) {
-				final boolean needNoJustify = extrapolateLastId(text, currentId, stop, space, freeSpace);
+				final boolean needNoJustify = extrapolateLastId(text, currentId, stop, space, freeSpace, decoration);
 				float interpolation = basicSpaceWidth;
 				switch (this.alignment) {
 					case JUSTIFY:

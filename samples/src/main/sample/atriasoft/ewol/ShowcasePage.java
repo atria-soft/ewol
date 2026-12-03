@@ -51,7 +51,7 @@ abstract class ShowcasePage {
 		final List<Widget> helpLines = new ArrayList<>();
 		helpLines.add(Label.heading(tr("showcase.help.title")));
 		for (final String key : helpKeys()) {
-			// Filling the width: a text with bold words is measured narrower than it is drawn and would be cut.
+			// Filling the width: the help lines start at the left of the panel.
 			helpLines.add(new Label(tr(key)).expand(true, false).fill(true, false));
 		}
 		final List<Widget> content = new ArrayList<>();
