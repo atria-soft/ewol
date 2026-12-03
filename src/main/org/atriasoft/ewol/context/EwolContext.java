@@ -394,7 +394,7 @@ public class EwolContext extends GaleApplication {
 			if (offerWindowShortCut(special, value, type, isDown, repeat)) {
 				return;
 			}
-			// no Widget: only Tab may give one the focus (Window.focusFirstOnTab)
+			// no Widget: only Tab may give one the focus (Window.tabFromNothing)
 			if (isDown && type == KeyKeyboard.CHARACTER) {
 				this.widgetManager.focusTraversalKey(new EventEntry(special, type, KeyStatus.down, value, repeat));
 			}
