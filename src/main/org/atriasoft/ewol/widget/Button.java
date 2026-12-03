@@ -271,6 +271,17 @@ public class Button extends Box {
 	}
 
 	/**
+	 * Forget that the button is held down: for a button disabled while it is pressed, whose release
+	 * will never be delivered (a disabled widget takes no input).
+	 */
+	public void cancelPress() {
+		if (this.buttonPressed) {
+			this.buttonPressed = false;
+			markToRedrawTree();
+		}
+	}
+
+	/**
 	 * Check if the mouse is hovering over the button.
 	 * @return true if the mouse is over the button
 	 */

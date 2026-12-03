@@ -52,6 +52,11 @@ public class WidgetManager {
 			return;
 		}
 		LOGGER.debug("focusKeep={}", newWidget.getId());
+		if (newWidget.isDisabled()) {
+			// a disabled widget takes no input: it keeps what has the focus
+			LOGGER.debug("Widget is disabled, id={}", newWidget.getId());
+			return;
+		}
 		//elog::displayBacktrace();
 		Widget focusWidgetCurrent = this.focusWidgetCurrent.get();
 		if (newWidget == focusWidgetCurrent) {
@@ -62,9 +67,16 @@ public class WidgetManager {
 			LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getId());
 			focusWidgetCurrent.rmFocus();
 			focusWidgetCurrent = null;
+			// it lost the focus: a widget that cannot take it must not leave it the one that has it
+			this.focusWidgetCurrent = new WeakReference<>(null);
 		}
 		if (!newWidget.propertyCanFocus) {
 			LOGGER.debug("Widget can not have focus, id={}", newWidget.getId());
+			return;
+		}
+		if (newWidget.isDisabled()) {
+			// the loss of the focus above disabled it (a number input at its limit)
+			LOGGER.debug("Widget was disabled by the loss of the focus, id={}", newWidget.getId());
 			return;
 		}
 		this.focusWidgetCurrent = new WeakReference<>(newWidget);

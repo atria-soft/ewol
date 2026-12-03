@@ -19,9 +19,18 @@ import org.atriasoft.etk.math.Vector2b;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Gravity;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.model.SpinPosition;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,6 +62,20 @@ public class NumberInput extends Sizer {
 	private static final Vector2b STEP_EXPAND = new Vector2b(false, true);
 	/** The most decimals a scaled long can hold. */
 	private static final int MAX_MANTIS = 18;
+	/** The steps of Page Up and Page Down. */
+	private static final int PAGE_STEPS = 10;
+	/** Seconds a step button is held before it repeats. */
+	protected static final float HOLD_DELAY = 0.4f;
+	/** Seconds between the first repeats of a held step button. */
+	protected static final float HOLD_INTERVAL_START = 0.15f;
+	/** Seconds between the last repeats (the fastest) of a held step button. */
+	protected static final float HOLD_INTERVAL_MIN = 0.03f;
+	/** What the interval of the repeat is multiplied by after each repeat. */
+	protected static final float HOLD_ACCELERATION = 0.85f;
+	/** The repeats done at most in one frame (a long frame must not freeze the application). */
+	private static final int HOLD_MAX_PER_TICK = 8;
+	/** Nanoseconds after a held button is released during which its click is ignored. */
+	private static final long CLICK_AFTER_HOLD_NANOS = 300_000_000L;
 
 	/**
 	 * The entry of a number input: it shows the invalid state and tells its input when it loses the focus.
@@ -189,11 +212,22 @@ public class NumberInput extends Sizer {
 	private Connection connectionEnter = new Connection();
 	private Connection connectionButtonUp = new Connection();
 	private Connection connectionButtonDown = new Connection();
+	private final Connection[] connectionsHold = new Connection[] { new Connection(), new Connection(),
+			new Connection(), new Connection() };
 
 	/** What is shown in the entry was typed by the user (and may not be the value yet). */
 	private boolean draft = false;
 	/** The entry is being written by the input itself: its modifications are not the user's. */
 	private boolean writingText = false;
+
+	/** The direction of the held step button: -1 down, 1 up, 0 none. */
+	private int holdDirection = 0;
+	private float holdWait = 0.0f;
+	private float holdInterval = HOLD_INTERVAL_START;
+	/** The held button already repeated: its click, when it is released, is not a step. */
+	private boolean holdRepeated = false;
+	private long ignoreClickUntil = 0L;
+	private Connection holdPeriodic = null;
 
 	/** The focus ring of the whole input: the entry's own one would be cut where its steps join it. */
 	private final CompositingGC focusRing = new CompositingGC();
@@ -230,6 +264,7 @@ public class NumberInput extends Sizer {
 	private void applyValue(final long value) {
 		final boolean changed = this.propertyValue != value;
 		this.propertyValue = value;
+		updateButtons();
 		if (changed) {
 			this.signalValue.emit(this.propertyValue);
 			emitDoubleValue();
@@ -270,6 +305,33 @@ public class NumberInput extends Sizer {
 	}
 
 	/**
+	 * Disable the step button that cannot go further: minus at the minimum, plus at the maximum.
+	 */
+	private void updateButtons() {
+		setStepEnabled(this.widgetButtonDown, this.propertyValue > this.propertyMin);
+		setStepEnabled(this.widgetButtonUp, this.propertyValue < this.propertyMax);
+	}
+
+	private void setStepEnabled(final Button button, final boolean enabled) {
+		if (button == null || button.getPropertyDisabled() == !enabled) {
+			return;
+		}
+		if (!enabled) {
+			if (button == this.widgetButtonDown && this.holdDirection < 0
+					|| button == this.widgetButtonUp && this.holdDirection > 0) {
+				stopHold();
+			}
+			if (button.isFocused() && this.numberEntry != null) {
+				// the keyboard stays in the input when the button it just used cannot be used any more
+				this.numberEntry.keepFocus();
+			}
+			// a disabled button gets no release
+			button.cancelPress();
+		}
+		button.setPropertyDisabled(!enabled);
+	}
+
+	/**
 	 * Emit the double value signal with mantis applied.
 	 */
 	private void emitDoubleValue() {
@@ -290,9 +352,13 @@ public class NumberInput extends Sizer {
 		}
 		if (this.widgetButtonUp != null && !this.connectionButtonUp.isConnected()) {
 			this.connectionButtonUp = this.widgetButtonUp.signalClick.connect(this, NumberInput::onCallbackUp);
+			this.connectionsHold[0] = this.widgetButtonUp.signalDown.connect(this, NumberInput::onHoldUpStart);
+			this.connectionsHold[1] = this.widgetButtonUp.signalUp.connect(this, NumberInput::onHoldEnd);
 		}
 		if (this.widgetButtonDown != null && !this.connectionButtonDown.isConnected()) {
 			this.connectionButtonDown = this.widgetButtonDown.signalClick.connect(this, NumberInput::onCallbackDown);
+			this.connectionsHold[2] = this.widgetButtonDown.signalDown.connect(this, NumberInput::onHoldDownStart);
+			this.connectionsHold[3] = this.widgetButtonDown.signalUp.connect(this, NumberInput::onHoldEnd);
 		}
 		checkValue(this.propertyValue);
 		LOGGER.debug("connectGui [STOP]");
@@ -399,6 +465,17 @@ public class NumberInput extends Sizer {
 	}
 
 	/**
+	 * Go to a value (the end of the range): clamped, shown.
+	 * @param value the value
+	 * @return whether the value changed
+	 */
+	private boolean goTo(final long value) {
+		final long previous = this.propertyValue;
+		checkValue(value);
+		return this.propertyValue != previous;
+	}
+
+	/**
 	 * Validate what the user typed: out of the range it is moved into it, not a number it is dropped for
 	 * the last value. Nothing changes when the text is the value.
 	 */
@@ -416,12 +493,22 @@ public class NumberInput extends Sizer {
 
 	protected void onCallbackDown() {
 		LOGGER.debug("NumberInput decrement button clicked");
+		if (isClickAfterHold()) {
+			return;
+		}
 		step(-1);
 	}
 
 	protected void onCallbackUp() {
 		LOGGER.debug("NumberInput increment button clicked");
+		if (isClickAfterHold()) {
+			return;
+		}
 		step(1);
+	}
+
+	private boolean isClickAfterHold() {
+		return this.holdRepeated || System.nanoTime() < this.ignoreClickUntil;
 	}
 
 	protected void onCallbackEnter(final String value) {
@@ -446,6 +533,186 @@ public class NumberInput extends Sizer {
 
 	private void onEntryLostFocus() {
 		commit();
+	}
+
+	// ========================================================================
+	// Keyboard and wheel
+	// ========================================================================
+
+	/**
+	 * The keys of the input, handled before the widgets around it (the entry is the one that has the
+	 * focus): Up and Down one step, Page Up and Page Down ten steps, Home and End the minimum and the
+	 * maximum when the range has one.
+	 */
+	@Override
+	public boolean systemEventEntry(final EntrySystem event) {
+		if (!isDisabled() && onKey(event.event())) {
+			return true;
+		}
+		return super.systemEventEntry(event);
+	}
+
+	boolean onKey(final EventEntry event) {
+		if (event.status() != KeyStatus.down || event.type() == null) {
+			return false;
+		}
+		switch (event.type()) {
+			case UP:
+				step(1);
+				return true;
+			case DOWN:
+				step(-1);
+				return true;
+			case PAGE_UP:
+				step(PAGE_STEPS);
+				return true;
+			case PAGE_DOWN:
+				step(-PAGE_STEPS);
+				return true;
+			case START:
+				if (this.propertyMin == Long.MIN_VALUE) {
+					return false;
+				}
+				goTo(this.propertyMin);
+				return true;
+			case END:
+				if (this.propertyMax == Long.MAX_VALUE) {
+					return false;
+				}
+				goTo(this.propertyMax);
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	/**
+	 * The wheel over the input, handled before the widgets around it (a ScrollView): one step per notch,
+	 * only while the input has the focus; otherwise the wheel is not taken and the ScrollView scrolls.
+	 */
+	@Override
+	public boolean systemEventInput(final InputSystem event) {
+		final EventInput input = event.event();
+		if (input.type() == KeyType.mouse && (input.inputId() == 4 || input.inputId() == 5)
+				&& (input.status() == KeyStatus.down || input.status() == KeyStatus.up) && !isDisabled()
+				&& hasFocusWithin()) {
+			if (input.status() == KeyStatus.down) {
+				// the notch up (5) goes up, as the slider does
+				step(input.inputId() == 5 ? 1 : -1);
+			}
+			return true;
+		}
+		return super.systemEventInput(event);
+	}
+
+	private boolean hasFocusWithin() {
+		return isEntryFocused() || this.widgetButtonDown != null && this.widgetButtonDown.isFocused()
+				|| this.widgetButtonUp != null && this.widgetButtonUp.isFocused();
+	}
+
+	// ========================================================================
+	// Press and hold on the step buttons
+	// ========================================================================
+
+	private void onHoldUpStart() {
+		startHold(1);
+	}
+
+	private void onHoldDownStart() {
+		startHold(-1);
+	}
+
+	private void onHoldEnd() {
+		if (this.holdRepeated) {
+			// the click that follows the release of a held button is not a step
+			this.ignoreClickUntil = System.nanoTime() + CLICK_AFTER_HOLD_NANOS;
+		}
+		stopHold();
+	}
+
+	/**
+	 * Start the auto-repeat of a pressed step button: after {@link #HOLD_DELAY} seconds the steps repeat,
+	 * faster and faster, until the button is released.
+	 * @param direction 1 for plus, -1 for minus
+	 */
+	protected void startHold(final int direction) {
+		stopHold();
+		final Button button = direction > 0 ? this.widgetButtonUp : this.widgetButtonDown;
+		if (button != null && button.isDisabled()) {
+			// pressed while disabled (the loss of the focus of the entry moved the value to the limit): no
+			// release will come, there is nothing to hold, and the keyboard goes back to the entry
+			button.cancelPress();
+			if (this.numberEntry != null) {
+				this.numberEntry.keepFocus();
+			}
+			return;
+		}
+		this.holdDirection = direction;
+		this.holdWait = HOLD_DELAY;
+		this.holdInterval = HOLD_INTERVAL_START;
+		this.holdRepeated = false;
+		if (EwolObject.getObjectManager() != null) {
+			this.holdPeriodic = EwolObject.getObjectManager().periodicCall.connect(this::onHoldPeriodic);
+		}
+	}
+
+	protected void stopHold() {
+		this.holdDirection = 0;
+		this.holdRepeated = false;
+		if (this.holdPeriodic != null) {
+			this.holdPeriodic.close();
+			this.holdPeriodic = null;
+		}
+	}
+
+	/**
+	 * @return whether a step button is held and repeating (or about to)
+	 */
+	protected boolean isHolding() {
+		return this.holdDirection != 0;
+	}
+
+	private void onHoldPeriodic(final EventTime event) {
+		final Button held = this.holdDirection > 0 ? this.widgetButtonUp : this.widgetButtonDown;
+		if (this.destroy || getParentWidget() == null || held == null || !held.isPressed()) {
+			// destroyed or out of the tree, released outside the button, focus taken away, button disabled
+			stopHold();
+			return;
+		}
+		holdTick(event.getTimeDeltaCallSecond());
+	}
+
+	@Override
+	protected void autoDestroy() {
+		// the periodic call must not outlive the widget
+		stopHold();
+		super.autoDestroy();
+	}
+
+	/**
+	 * Let time pass for the auto-repeat.
+	 * @param seconds the time since the last call
+	 */
+	protected void holdTick(final float seconds) {
+		if (this.holdDirection == 0) {
+			return;
+		}
+		this.holdWait -= seconds;
+		int done = 0;
+		while (this.holdWait <= 0.0f && this.holdDirection != 0 && done < HOLD_MAX_PER_TICK) {
+			this.holdRepeated = true;
+			if (!step(this.holdDirection)) {
+				// the limit is reached
+				stopHold();
+				return;
+			}
+			done++;
+			this.holdWait += this.holdInterval;
+			this.holdInterval = Math.max(HOLD_INTERVAL_MIN, this.holdInterval * HOLD_ACCELERATION);
+		}
+		if (done == HOLD_MAX_PER_TICK) {
+			this.holdWait = Math.max(this.holdWait, 0.0f);
+		}
 	}
 
 	// ========================================================================
@@ -475,6 +742,7 @@ public class NumberInput extends Sizer {
 		// the value was set by the application: clamped and shown, without a signal
 		this.propertyValue = clamp(this.propertyValue);
 		showValue();
+		updateButtons();
 	}
 
 	public void setPropertyIncrement(final long propertyIncrement) {

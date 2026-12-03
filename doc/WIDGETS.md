@@ -173,6 +173,45 @@ without Control, Windows with it). gale hands a letter typed with Control alone 
 comes as `z`): the entry takes it for a shortcut and inserts nothing; Control with the left Alt too.
 A key that inserts nothing leaves the selection as it is.
 
+### NumberInput
+
+An entry and its two step buttons (`-` and `+`, spin modes in `SpinPosition`) for a number.
+
+```java
+NumberInput.create()
+    .range(25, 400).value(100).increment(25).mantis(2)   // 0.25 .. 4.00, shows "1.00"
+    .onValueChange(v -> ...)                             // Long, the scaled value
+    .onDoubleValueChange(d -> ...);                      // Double, 1.0
+input.getPropertyValue();                                // 100: the scaled long
+input.getValueAsDouble();                                // 1.0
+```
+
+**The value is a scaled long**: `mantis` is the number of decimals, `value`, `min`, `max` and `increment` are
+all multiplied by 10^mantis (`.mantis(2).value(150)` is 1.50). The entry shows the decimals ("1.00", "-0.05")
+and takes a decimal point or comma when typed ("2.5" gives 250). A text with more decimals than `mantis` ("2.5"
+with none, "1,000": a thousands separator is not read) is `invalid` while typed and rounded on commit.
+`NumberInput.format(value, mantis)` and `NumberInput.parse(text, mantis)` do the conversion.
+
+- **Typing**: a text that is a number inside the range is applied at once (signals emitted). Anything else
+  (out of the range, too many decimals, "-", "abc", empty) is not applied and puts the entry in the `invalid` style state (red
+  border and ring in the themes). The range is enforced on commit: Enter, loss of the focus, a step, `commit()`.
+  Out of the range the value is moved into it, not a number the last value is shown again.
+- **Setting by code**: `setPropertyValue` / `value(...)` clamp, show the value and emit no signal; `checkValue`
+  does the same as a commit. A change of `min`/`max` that moves the value emits.
+- **Steps**: a step starts from the typed text when it is a number, is clamped to the range and saturates at
+  the limits of a long (no overflow). `-` is disabled at the minimum and `+` at the maximum (the focus stays in
+  the input).
+- **Keys** (focus in the input, taken before the widgets around it): Up/Down one increment, Page Up/Down ten,
+  Home/End the minimum/maximum (only when the range has that bound; else they move the text cursor).
+- **Mouse wheel**: one increment per notch while the input has the focus. An input without the focus does not
+  take the wheel, so a ScrollView around keeps scrolling when the pointer only passes over.
+- **Press and hold** on `-`/`+`: after 0.4 s the step repeats (every 0.15 s, then faster down to 0.03 s) until
+  the button is released, the pointer leaves it or the limit is reached; the click that follows a hold is not a
+  step. The repeat runs on `ObjectManager.periodicCall`, connected only while a button is held.
+
+Styles: `NumberInput` (the ring of the whole input: `focused` and `invalid` states), `NumberInput.entry`,
+`NumberInput.down`, `NumberInput.up` (see THEMES.md).
+
 ### CheckBox
 
 Toggle checkbox with label.
