@@ -58,6 +58,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 |------|---------|
 | `doc/ARCHITECTURE.md` | Class hierarchy, key packages, source file structure |
 | `doc/WIDGETS.md` | Widget properties (gravity, Vector2b) and the reference widget by widget: Windows, Sizer, Label, Button, Entry, NumberInput, CheckBox, RadioButton/RadioGroup, FieldSet, Slider, ColorPicker/ColorPickerPopup, Select, ScrollView, SplitPane, ImageDisplay, Icon, ProgressBar, Container, Box, PopUp, Dialog, Spacer, TreeView, WidgetList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
+| `doc/I18N.md` | Translations: `ETranslate` keys and `_T{key}` markers, English and French files, the language (`-Dewol.lang=fr`), adding a language, an application's own strings, the keys of ewol |
 | `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
 | `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, dimension/distance types, URI system, keyboard shortcuts |
 | `doc/PITFALLS.md` | Full detail (with code) of the pitfalls below |
@@ -88,3 +89,4 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
 - `Container(Widget)` constructor does NOT call `setParent()`: use `setSubWidget()`. → doc/PITFALLS.md#container
 - Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md
+- A text the user reads is never a literal in a widget: give it a key in `translate/ewol/EN.json` and `FR.json` and use `ETranslate.tr(key)`; a label that fits in English may not in French, so size from the text, not a fixed width. → doc/I18N.md

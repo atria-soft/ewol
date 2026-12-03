@@ -127,7 +127,7 @@ Label.create("Hello <b>World</b>")
 new Label("text")
     .text("new text")
     .fontSize(14)             // 0 = system default
-    .autoTranslate(false)     // disable translation
+    .autoTranslate(false)     // disable translation of the _T{key} markers (doc/I18N.md)
     .onPressed(() -> ...)     // click callback
 
 // Setter API
@@ -778,6 +778,7 @@ sidebar of places (home and its XDG folders, devices: `/` and the volumes mounte
 network mount does not block; the application's bookmarks, the folders chosen recently), a tool bar (back, forward, up, the path bar,
 search, new folder, hidden files, preview), the list of the folder (folders first, sorted by a click on
 Name, Size or Modified) and a footer (name field, type filter, Cancel, the primary action).
+Every text it shows (and the color picker's) is translated: English and French are built in, see doc/I18N.md.
 
 ```java
 // Open a file (several with multiSelect(true))
@@ -1047,6 +1048,7 @@ line feed is `\n`, `\r\n` or `\r`.
 - **Look**: styles `Tooltip` (the card: the inverted `tooltip` / `onTooltip` colors of the palette, radius,
   padding 6 / 8, a short shadow) and `Tooltip.text` (the font, 12), see doc/THEMES.md.
 - The labels of ewol's own tooltips (FileChooser's tool bar, the color picker's old color) are constants of their
-  class (`FileChooser.TIP_*`, `ColorPickerPopup.TIP_OLD`), in English, to be translated.
+  class (`FileChooser.TIP_*`, `ColorPickerPopup.TIP_OLD`): `_T{key}` markers, translated when the tooltip is shown
+  (doc/I18N.md).
 - Unlike a `PopoverTrigger`, which shows any content with an arrow, it is for a line or two of text with no
   setup: one manager, no per-widget object.
