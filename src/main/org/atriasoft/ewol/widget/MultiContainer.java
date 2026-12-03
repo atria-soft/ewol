@@ -110,7 +110,8 @@ public class MultiContainer extends Widget {
 		}
 		// for all element in the sizer ...
 		for (final Widget it : this.subWidget) {
-			if (it != null) {
+			// a hidden child is not laid out any more: its old rectangle may now hold another widget
+			if (it != null && it.isVisible()) {
 				final Vector2f tmpSize = it.getSize();
 				final Vector2f tmpOrigin = it.getOrigin();
 				if ((tmpOrigin.x() <= pos.x() && tmpOrigin.x() + tmpSize.x() >= pos.x())

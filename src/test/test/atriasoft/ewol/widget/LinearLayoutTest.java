@@ -105,6 +105,41 @@ class LinearLayoutTest {
 		return spacer;
 	}
 
+	/** A child that takes the clicks of its rectangle, like a button or a field, unless it is hidden. */
+	private static final class Clickable extends Spacer {
+		@Override
+		public Widget getWidgetAtPos(final Vector2f pos) {
+			return isVisible() ? this : null;
+		}
+	}
+
+	private static Clickable clickable(final float x, final float y) {
+		final Clickable widget = new Clickable();
+		minSize(widget, x, y);
+		return widget;
+	}
+
+	@Test
+	void aClickInTheAreaOfAHiddenChildReachesTheWidgetThatTookItsPlace() {
+		final Clickable banner = clickable(100, 40);
+		final Clickable field = clickable(100, 30);
+		final Clickable button = clickable(100, 20);
+		final Column column = Column.of(banner, field, button);
+		final Vector2f size = new Vector2f(100, 90);
+		layout(column, size);
+		// the banner is on top: y from 50 to 90
+		final Vector2f oldCorner = banner.getOrigin();
+		assertEquals(new Vector2f(0, 50), oldCorner);
+		assertEquals(banner, column.getWidgetAtPos(new Vector2f(50, 70)), "the banner takes the click before");
+		banner.setVisible(false);
+		layout(column, size);
+		assertEquals(60, field.getOrigin().y(), DELTA, "the field moved up, into the area of the banner");
+		assertEquals(field, column.getWidgetAtPos(new Vector2f(50, 75)), "a click in the old area of the banner");
+		// A hidden widget has no size but keeps its old origin: the pixel of that origin was a dead spot, the
+		// hit-test stopped on the hidden banner there (the button is under this pixel now).
+		assertEquals(button, column.getWidgetAtPos(oldCorner), "the pixel where the banner began");
+	}
+
 	@Test
 	void aVerticalGapSitsBetweenTheChildrenOnly() {
 		final Spacer a = box(40, 10);
