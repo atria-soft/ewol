@@ -75,8 +75,13 @@ public class EwolObject {
 			this.uniqueId = EwolObject.valUID++;
 		}
 		LOGGER.trace("new Object: [{}]", this.uniqueId);
-
-		EwolObject.getObjectManager().add(this);
+		final EwolContext context = Ewol.getContext();
+		if (context == null) {
+			throw new IllegalStateException("No ewol context to create a " + getClass().getSimpleName()
+					+ ": create the widgets in EwolApplication.onCreate(...) or later, once Ewol.run(...) is running"
+					+ " (not in main() nor in a static field); a unit test sets a context up first");
+		}
+		context.getEObjectManager().add(this);
 	}
 
 	/**

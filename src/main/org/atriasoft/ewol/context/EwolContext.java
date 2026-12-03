@@ -43,7 +43,12 @@ public class EwolContext extends GaleApplication {
 	 * @return current reference on the instance.
 	 */
 	public static EwolContext getContext() {
-		final GaleApplication appl = Gale.getContext().getApplication();
+		final GaleContext galeContext = Gale.getContext();
+		if (galeContext == null) {
+			// before Ewol.run(...) (or a test context): no context yet
+			return null;
+		}
+		final GaleApplication appl = galeContext.getApplication();
 		if (appl instanceof final EwolContext elem) {
 			return elem;
 		}
