@@ -166,6 +166,8 @@ public class Test1 {
 		final Insets ins = box.getPadding().getPixel();
 		box.setMinSize(new Dimension2f(new Vector2f(10, 20), Distance.PIXEL));
 		box.setMaxSize(new Dimension2f(new Vector2f(30, 40)));
+		box.setMaxSize(new Dimension2f(new Vector2f(0, 50)));
+		box.maxSize(new Dimension2f(new Vector2f(120.0f, 0f), Distance.PIXEL));
 		box.minSize(new Dimension2f(new Vector2f(50, 25), Distance.POURCENT));
 		box.maxSize(Dimension2f.ZERO);
 		final Vector2f vv = new Vector2f(1, 2);

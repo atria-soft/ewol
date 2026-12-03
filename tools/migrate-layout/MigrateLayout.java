@@ -70,7 +70,8 @@
  * - Image.setImageSize(D) becomes imageSize(w, h); Image.setBorder(D) and border(D) become
  *   border(a); Grid.border(Vector2f) / setBorderSize(Vector2f) become padding(a) when both
  *   components are the same text; Grid.subWidgetRemove(col, row) becomes removeAt(row, col).
- * - A maxSize built from Vector2f.MAX_VALUE becomes clearMaxSize().
+ * - A maxSize built from Vector2f.MAX_VALUE becomes clearMaxSize(). A 0 in a maxSize (no limit
+ *   for the old layouts, a real 0 now) drops that axis: maxSize(0, 50) becomes maxHeight(50).
  * - Statement forms use the fluent method as a statement (w.minSize(a, b);), except for
  *   grow/stretch where the setters are used (w.setGrow(1); w.setStretch(true);).
  *
@@ -1926,6 +1927,22 @@ public final class MigrateLayout {
 				note(start(mi), old, "was a " + (isMin ? "minimum" : "maximum") + " percent of the window, now a percent of the slot the parent hands out", "check the visual result; use " + base + "(w, h) if a fixed size is wanted");
 				return;
 			}
+			if (!isMin && (isZeroLiteral(d.aText) || isZeroLiteral(d.bText))) {
+				// the old layouts did not cap a child to a maximum of 0: it meant "no limit" on that axis, where the new
+				// API takes a real 0 (a toolbar with setMaxSize(0, 50) vanished); the axis is dropped
+				if (isZeroLiteral(d.aText) && isZeroLiteral(d.bText)) {
+					replaceCall(mi, "minmax.clear", "clearMaxSize()");
+				} else {
+					final boolean keepHeight = isZeroLiteral(d.aText);
+					final List<Object> parts = new ArrayList<>();
+					parts.add(keepHeight ? "maxHeight(" : "maxWidth(");
+					parts.addAll(keepHeight ? d.b : d.a);
+					parts.add(")");
+					replaceCall(mi, "minmax.size", parts.toArray());
+				}
+				note(start(mi), old, "a 0 in a maximum size meant no limit on that axis, it is now a real 0", "the axis is dropped; check the visual result (an old Box or leaf widget took its least size there)");
+				return;
+			}
 			final List<Object> parts = new ArrayList<>();
 			parts.add(base + "(");
 			parts.addAll(d.a);
@@ -1935,6 +1952,18 @@ public final class MigrateLayout {
 			replaceCall(mi, "minmax.size", parts.toArray());
 			if (d.unit != null && !d.unit.equals("PIXEL")) {
 				note(start(mi), old, "unit " + d.unit + " was read as pixels by the old code, the number is kept", "convert the value if a physical size was meant");
+			}
+		}
+
+		/** True when the source text of a size is the literal 0 (0, 0f, 0.0f...). */
+		private static boolean isZeroLiteral(final String text) {
+			if (text == null || !text.trim().matches("[0-9.]+[fFdD]?")) {
+				return false;
+			}
+			try {
+				return Double.parseDouble(text.trim()) == 0.0;
+			} catch (final NumberFormatException e) {
+				return false;
 			}
 		}
 

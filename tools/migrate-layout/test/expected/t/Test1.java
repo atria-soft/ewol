@@ -155,8 +155,10 @@ public class Test1 {
 		final Insets ins = box.getPadding().getPixel();
 		box.minSize(10, 20);
 		box.maxSize(30, 40);
+		box.maxHeight(50);
+		box.maxWidth(120.0f);
 		box.widthPercent(50).heightPercent(25);
-		box.maxSize(0, 0);
+		box.clearMaxSize();
 		final Vector2f vv = new Vector2f(1, 2);
 		box.minSize(vv.x(), vv.y());
 		box.minSize(vv.x(), vv.y());
