@@ -385,7 +385,8 @@ public class Window extends Widget {
 		}
 		final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
 		if (top instanceof final Overlay overlay) {
-			overlay.close();
+			// explicit: a bare close() of a dialog takes the result of the button whose action called this
+			overlay.close(CloseResult.CANCELLED);
 		} else {
 			removePopup(top);
 		}
@@ -547,7 +548,7 @@ public class Window extends Widget {
 		if (child instanceof final Widget popup && this.popUpWidgetList.contains(popup)) {
 			// an overlay that is destroyed while shown closes (CANCELLED): its onClose listeners hear it, on every path
 			if (popup instanceof final Overlay overlay) {
-				overlay.close();
+				overlay.close(CloseResult.CANCELLED);
 			}
 			// a widget shown with showPopup, or an overlay that was closing already
 			if (this.popUpWidgetList.remove(popup)) {

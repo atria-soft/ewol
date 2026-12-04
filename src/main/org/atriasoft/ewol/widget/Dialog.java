@@ -566,11 +566,29 @@ public class Dialog extends Popup {
 	 * Close the dialog: {@link CloseResult#CANCELLED}, except when called from the action of a button
 	 * ({@link #button(String, Runnable)}, {@link #primaryButton(String, Runnable)}), where it takes the result of that
 	 * button, {@link CloseResult#CONFIRMED}: an action that closes the dialog itself is still an action, and the
-	 * {@code onConfirm} listeners run. {@link #close(CloseResult)} always closes with the result given.
+	 * {@code onConfirm} listeners run. Not when the action cancels ({@link #cancel()}), closes the top pop-up of the
+	 * window or destroys the dialog: that is {@link CloseResult#CANCELLED}. {@link #close(CloseResult)} always closes
+	 * with the result given.
 	 */
 	@Override
 	public void close() {
 		close(this.buttonResult != null ? this.buttonResult : CloseResult.CANCELLED);
+	}
+
+	/**
+	 * Cancel, as {@link Popup#cancel()} does, also from the action of a button: a bare {@link #close()} in the
+	 * {@link #cancelAction(Runnable) cancel action} closes {@link CloseResult#CANCELLED}, never with the result of the
+	 * button whose action called {@code cancel()}.
+	 */
+	@Override
+	public void cancel() {
+		final CloseResult outer = this.buttonResult;
+		this.buttonResult = CloseResult.CANCELLED;
+		try {
+			super.cancel();
+		} finally {
+			this.buttonResult = outer;
+		}
 	}
 
 	/**

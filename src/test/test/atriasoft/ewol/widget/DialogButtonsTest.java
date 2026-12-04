@@ -149,6 +149,49 @@ class DialogButtonsTest {
 	}
 
 	@Test
+	void cancellingInTheActionOfAButtonClosesCancelledNeverWithTheResultOfTheButton() {
+		final Dialog[] holder = new Dialog[1];
+		holder[0] = Dialog.create().title("Abandon").cancelAction(() -> holder[0].close())
+				.button("Give up", () -> holder[0].cancel());
+		final Probe probe = new Probe(holder[0]);
+		UserInput.click(footer(holder[0]).get(0));
+		assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
+		assertFalse(holder[0].isShowing());
+		// the result of the button is back once the cancel is over: a bare close() of the next action confirms
+		holder[0].button("Save", () -> holder[0].close());
+		probe.events.clear();
+		holder[0].show(this.windows);
+		UserInput.click(footer(holder[0]).get(1));
+		assertEquals(List.of("confirm", "close CONFIRMED"), probe.events);
+	}
+
+	@Test
+	void closingTheTopPopupOrDestroyingInTheActionOfAButtonClosesCancelled() {
+		final Dialog[] holder = new Dialog[1];
+		holder[0] = Dialog.create().title("Top").primaryButton("Go", () -> this.windows.closeTopPopup());
+		final Probe top = new Probe(holder[0]);
+		holder[0].pressPrimaryButton();
+		assertEquals(List.of("cancel", "close CANCELLED"), top.events);
+		holder[0] = Dialog.create().title("Destroy").primaryButton("Go", () -> holder[0].destroy());
+		final Probe destroyed = new Probe(holder[0]);
+		holder[0].pressPrimaryButton();
+		assertEquals(List.of("cancel", "close CANCELLED"), destroyed.events);
+	}
+
+	@Test
+	void aBareCloseAfterAnActionThatThrewClosesCancelled() {
+		final Dialog[] holder = new Dialog[1];
+		holder[0] = Dialog.create().title("Fail").primaryButton("Go", () -> {
+			throw new IllegalStateException("refused");
+		});
+		final Probe probe = new Probe(holder[0]);
+		assertThrows(IllegalStateException.class, () -> holder[0].pressPrimaryButton());
+		assertTrue(holder[0].isShowing());
+		holder[0].close();
+		assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
+	}
+
+	@Test
 	void enterOnAFocusedCancelButtonCancelsWhicheverEnterAwtOrOtherBackendsSend() {
 		for (final char typed : new char[] { '\r', '\n' }) {
 			final List<String> done = new ArrayList<>();
