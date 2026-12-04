@@ -159,6 +159,9 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 - **A pop-up that closes** (`close()`, `closeTopPopup()`, or destroyed) with the focus in it gives it back to the
   widget that had it when it was shown, if that widget is still shown and enabled in what is now on top (the pop-up
   under it, or the main widget when it was the last one); else to the pop-up under it. Tab goes on from there.
+  A popover that closes (`close()`, `Window.closePopup(popover)`, destroyed) does the same with the widget that had the
+  focus when it was shown: if that widget is not shown any more, nobody has the focus (the keys never go on to a field of a
+  popover nobody sees). A `Menu`, a `SelectPopup` and a `Toast` follow: the first two are pop-ups, a toast takes no focus.
 - Control, Alt or Meta held (Ctrl+Tab): left to the application. A held Tab repeats the move.
 - API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isTabStop()`,
   `Widget.collectTabStops(List)` (the stops of a widget in the order of the tree: a widget whose children make a
@@ -476,7 +479,10 @@ colors.clear();                 // every radio, the selection and what waited fo
 
 A group holds the radios it made, and keeps track of them: the inherited mutators (`add(widget)`, `add`,
 `remove`, `clear`, `replace`, `setChildren`...) throw and name the call to use
-(`add(value, widget)`, `remove(value)`, `clear()`), and `getChildren()` is a view that cannot be changed. A radio's
+(`add(value, widget)`, `remove(value)`, `clear()`), and `getChildren()` is empty (the row of the radios is the group's
+own). Unlike the `remove(w)` / `clear()` of a container, which only detach, `remove(value)` and `clear()` destroy the
+radios; the widget given to `add(value, widget)` is not destroyed: it stays in the destroyed radio and leaves it when
+another container takes it. A radio's
 value is never null (null is the value of no radio checked: `getValue()` is null while none is). The selection follows
 its radio when another is removed.
 

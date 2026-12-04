@@ -25,7 +25,7 @@ import org.atriasoft.ewol.theme.StyleState;
  *
  * <p>Structure:</p>
  * <pre>
- * Section (extends Box — provides border, padding, background)
+ * Section (extends AbstractBox — provides border, padding, background)
  *   └── mainSizer (LinearLayout VERTICAL)
  *         ├── headerSizer (LinearLayout HORIZONTAL)
  *         │     ├── [tick] (CheckMark, optional)

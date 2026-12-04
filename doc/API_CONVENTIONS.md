@@ -149,7 +149,7 @@ adds two users and deletes one through the dialog.
 ### Children and overlays
 - Single child: `content(w)` / `getContent()` / `clearContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `setChildren(list)`, `replace(old, w)`, `getChildren()`.
 - Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`, everywhere (`content(null)`, the constructor `new Box(null)`, `add(a, null, b)`, `setChildren`, `replace(old, null)`), checked before anything changes; `clearContent()` empties a single-child container (lot 7).
-- A compound widget (a `CompoundWidget`: `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form`, `NumberField`, `RadioGroup`, `TextField`) has no `setContent` / `add` / `remove`: such a call does not compile; its own methods say what it shows (lot 7). The exception: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are dialogs, they refuse `setContent` / `clearContent` with an `IllegalStateException`.
+- A compound widget (a `CompoundWidget` that is no `SingleContainer` nor `Box`: `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form`, `NumberField`, `RadioGroup`, `TextField`, `CheckMark`, `RadioMark`, `FilePreview`) has no `setContent` / `getContent` / `insert` / `replace` / `setChildren`, and no `add(w)` / `remove(w)` / `clear()` that takes a widget in or out of it: such a call does not compile (lot 7). Its own methods say what it shows, and a few are called `add` / `remove` / `clear` with a meaning of their own: `Section.add(widgets...)` fills the body, `RadioGroup.add(value, text|widget)` makes a radio, `RadioGroup.remove(value)` / `clear()` and `Select.remove(item)` / `clear()` take values or items away. Its `getChildren()` is empty: its parts are its own. The exception: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are dialogs, they refuse `setContent` / `clearContent` with an `IllegalStateException`, and their `getContent()` gives null (their body is their own).
 - Every overlay (`Dialog`, `Popup`, `Popover`, `Menu`, `FileChooser`, `ColorPickerDialog`, `Toast`) has:
   - `show()` (the current window) and `show(Window)`
   - `close()` / `close(result)`
@@ -315,7 +315,9 @@ adds two users and deletes one through the dialog.
     without consuming it), `consumeRedraw()`, `setParent` / `removeParent` / `requestDestroyFromChild`,
     `grabEvents()` / `unGrabEvents()`, `drawWidgetTree`, `px(...)`. A protected method cannot be called on another
     widget from another package: a container reaches its children through the protected static helpers
-    `measureChild`, `placeChild`, `placeChildInSlot`, `drawChild`, `regenerateChild`; `getChildAlign()`,
+    `measureChild`, `placeChild`, `placeChildInSlot`, `drawChild`, `regenerateChild`, `hitChild` (the widget under the pointer
+    among a child and what it holds, in the container's own `getWidgetAtPos(pos)`, the hit-test hook, protected);
+    `getChildAlign()`,
     `notifyTooltipPointer` (a layer that forwards the pointer) and the static `cameraTranslation` (a widget that draws
     its own viewport, a 3D scene) are protected too. The fields an author reads and writes are the layout state of
     `Widget` (`minSize`, `maxSize` in `measure()`, `size`, `origin`, `offset`) and the scroll of a `ScrollableWidget`
@@ -336,7 +338,13 @@ adds two users and deletes one through the dialog.
   registers no listener: `onDraw`, `onRegenerateDisplay`, `onEventInput`, `onGetFocus`...); no public or protected
   method keeps an old name (the rename table, `setPropertyX`, `signalX`); no field of a widget class is public, and
   a protected one is in its list of author fields; a widget class is final unless listed as open. A hook redeclared
-  `public` by a subclass, a public field or a new open class fails it. The internal `extentIn`, `fillsSlot`,
+  `public` by a subclass, a public field or a new open class fails it. The open classes are compared by their qualified
+  name, nested classes included; every public method that gives a widget out of another one is in a list of the test
+  (the application's own widgets: `getContent`, `getChildren`, `Form.getField`...; a new one is a decision), and a
+  compound widget that overrides `getChildren()` to give its parts fails it. `getWidgetAtPos`, `getTooltipOwner`,
+  `isInside` (protected, for a box), `ringRadius`, `getFrameBounds`, `getFocusScope` and `getWidgetAtPosForInspection` are
+  no public method of a widget (the input manager, the tooltips and the inspector reach them through `WidgetInternals`).
+  The internal `extentIn`, `fillsSlot`,
   `getEffectiveAlign` and `collectEmptyWidgets` are package-private, `getCreationTrace` is removed;
   `getSourceLocation()` stays public on purpose (where the widget was built, for a log of the application).
 - **Still public, internal in fact** (they cross ewol's packages: `widget`, `widget.meta`, `widget.notification`,
@@ -346,8 +354,10 @@ adds two users and deletes one through the dialog.
   (`inputEvent*`, `onPointer`, `onKeyboard`, `requestLayout`...) and `EwolObject` (not folded into `Widget`). Downstream
   used one (`getWidgetManager().focusGet()`, now `getFocusedWidget()`).
 - **Children.** `content(w)` / `setContent(w)` / `getContent()` for one child (`SingleContainer`, `Window`, `Popup`,
-  `Dialog`: the body, inside its frame; the frame is `getChildren().get(0)`), `add(w...)`, `insert(i, w)`, `remove(w)`,
-  `clear()`, `replace(a, b)`, `setChildren(list)`, `getChildren()` (a view that cannot be changed) for several;
+  `Dialog`: the body, inside its frame, which is the dialog's own), `add(w...)`, `insert(i, w)`, `remove(w)`,
+  `clear()`, `replace(a, b)`, `setChildren(list)` for several. `getChildren()` gives the widgets the application put in,
+  in a list that cannot be changed (nothing done to it changes the widget): the content of a `SingleContainer`, a `Box`, a
+  `Popup`, a `Dialog`, a `Button` or a `RadioButton`, the children of a layout, and nothing for a `CompoundWidget`;
   `SplitPane.first(w)` / `second(w)` (`setFirst` / `getFirst`...), `Grid.add(w, row, col)` / `remove(w)` / `clear()`.
 - **A compound widget keeps its parts.** A widget built from widgets of its own extends `CompoundWidget` (its part:
   `setPart` / `getPart`, protected) or `AbstractBox` (the same with the look of a box: background, frame, padding,
@@ -356,8 +366,14 @@ adds two users and deletes one through the dialog.
   `TextField`, `CheckMark`, `RadioMark` have no `setContent` / `getContent` / `add` / `insert` / `remove(w)` /
   `replace` / `setChildren`: the call does not compile (lot 7; it threw an `IllegalStateException` before). What they
   show is said by their own methods: `Section.add(widgets...)` fills the body, `CheckBox.text(...)`,
-  `RadioGroup.add(value, widget)`, `Select.items(...)`. `getChildren()` still gives the part (the focus and the tools
-  walk the tree). The exception that stays: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are `Dialog`s, whose
+  `RadioGroup.add(value, widget)`, `Select.items(...)`. `RadioGroup.remove(value)` and `RadioGroup.clear()` destroy
+  the radios (a container's `remove(w)` / `clear()` only detach); the widget given to `add(value, widget)` is not
+  destroyed, it stays in the destroyed radio and leaves it when another container takes it. `getChildren()` gives none of the parts: a part given
+  out could be added to, emptied or have a widget taken out behind the back of its compound (a radio taken out of the row
+  of a `RadioGroup` left the group out of step). Tab, the shortcuts of a window and the layout warnings walk the tree
+  through the package-private `treeChildren()` (ewol's tests reach it through `TestAccess.treeChildren`), which gives the
+  parts too. What still leads to a part from outside is the focus (`getFocusedWidget()` gives the leaf that has it) and
+  `findById` (the ids the application set). The exception that stays: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are `Dialog`s, whose
   content API is public (`Dialog.content(w)`); they refuse `setContent` and `clearContent` with an
   `IllegalStateException` naming `Dialog.create().content(widget)` (a dialog base without the content API would mean
   splitting `Popup` and `Dialog` as `Box` was split: left for later). `RadioButton.content(w)` goes next to the mark. Final: `Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`,
@@ -391,7 +407,10 @@ adds two users and deletes one through the dialog.
   The protected fields of the widgets that became private (`propertyCanFocus`, `propertyHide`, `name`, `parent`...) are
   replaced by their setter or getter when that is exact, and listed otherwise; the layout state (`size`, `origin`...) stays.
   It lists the classes that became `final` and are extended (compose them), the 4-argument `addRectangle` whose second
-  argument is a size now, and the `getChildren()` of a widget that holds one part; `Box.panel(null)` and
+  argument is a size now, and the `getChildren()` of a compound widget (empty now: a NOTE when the result is indexed or iterated),
+  `getWidgetAtPos` / `getTooltipOwner` called on another widget (UNDECIDED: `hitChild(child, pos)` in a container; a public
+  override of `getWidgetAtPos` goes back to protected, and one left public still compiles), an unqualified call renamed
+  inside an inner class that has a method of the new name (UNDECIDED: Java would bind it to the inner class); `Box.panel(null)` and
   `subWidgetReplace(a, null)` become `Box.panel()` and `remove(a)`.
 
 ### Fail loud, one way to build

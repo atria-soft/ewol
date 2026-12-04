@@ -129,6 +129,26 @@ class RadioGroupValueTest {
 	}
 
 	@Test
+	void removeAndClearDestroyTheRadiosButNotTheWidgetGivenToAdd() {
+		final RadioGroup<String> group = RadioGroup.<String>vertical();
+		final Label first = new Label("first");
+		final Label second = new Label("second");
+		group.add("a", first).add("b", second);
+		final RadioButton radio = group.getRadioButtons().get(0);
+		assertTrue(group.remove("a"));
+		assertTrue(radio.isDisposed());
+		assertFalse(first.isDisposed(), "the widget given to add(value, widget) is not destroyed");
+		// it goes elsewhere
+		final Column column = Column.of(first);
+		assertSame(first, column.getChildren().get(0));
+		final RadioButton other = group.getRadioButtons().get(0);
+		group.clear();
+		assertTrue(other.isDisposed());
+		assertFalse(second.isDisposed());
+		assertEquals(List.of(), group.getChildren());
+	}
+
+	@Test
 	void clearTakesAllTheRadiosAndTheSelectionAway() {
 		final RadioGroup<String> group = RadioGroup.<String>vertical().add("a").add("b").value("b");
 		final List<RadioButton> radios = group.getRadioButtons();

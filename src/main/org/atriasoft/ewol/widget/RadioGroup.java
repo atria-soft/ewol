@@ -36,8 +36,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The group lays its radios out in a row or a column (vertical by default, {@link #gap(float)} between them); it
  * holds radios only, made by the group: {@link #add(Object, Widget)} makes a radio of any widget, {@link #remove(Object)}
- * and {@link #clear()} take them away, {@link #getRadioButtons()} lists them. It is a {@link CompoundWidget}: no
- * {@code add(Widget...)}, {@code insert}, {@code remove(Widget)} nor {@code setChildren}.</p>
+ * and {@link #clear()} take them away (and destroy them, where a container's {@code remove(w)} and {@code clear()} only
+ * detach), {@link #getRadioButtons()} lists them. It is a {@link CompoundWidget}: no {@code add(Widget...)},
+ * {@code insert}, {@code remove(Widget)} nor {@code setChildren}, and no children: {@link #getChildren()} is empty.</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
@@ -276,8 +277,10 @@ public final class RadioGroup<T> extends CompoundWidget {
 	}
 
 	/**
-	 * Remove the radio of the first value equal to one, and destroy it. The selection follows its radio: removing the
-	 * radio checked checks none (and tells nothing: a setter never emits).
+	 * Remove the radio of the first value equal to one, and destroy it: unlike {@code remove(w)} of a container, which
+	 * only detaches its child, this destroys the radio. The widget given to {@link #add(Object, Widget)} is not
+	 * destroyed: it stays in the destroyed radio, and leaves it when another container takes it. The selection follows
+	 * its radio: removing the radio checked checks none (and tells nothing: a setter never emits).
 	 * @param value the value to remove (null: nothing, so {@code remove(getValue())} with none checked is safe)
 	 * @return true when there was a radio for it
 	 */
@@ -292,7 +295,9 @@ public final class RadioGroup<T> extends CompoundWidget {
 	}
 
 	/**
-	 * Remove all the radios (they are destroyed), and the selection, an index or a value waiting for its radio too.
+	 * Remove all the radios, and the selection, an index or a value waiting for its radio too. Unlike {@code clear()} of a
+	 * container, which only detaches its children, the radios are destroyed; the widgets given to
+	 * {@link #add(Object, Widget)} are not (see {@link #remove(Object)}).
 	 */
 	public void clear() {
 		for (final RadioButton radio : new ArrayList<>(this.radioButtons)) {
