@@ -72,8 +72,8 @@ public interface Overlay {
 		final Window window = org.atriasoft.ewol.Ewol.getContext().getWindows();
 		if (window == null) {
 			throw new IllegalStateException("Cannot show the " + what.getClass().getSimpleName()
-					+ ": no window is shown yet. Show it once the application has its window (Ewol.run, "
-					+ "context.setWindows), or give the window: show(window)");
+					+ ": no window is shown yet. Show it once the application has its window (Ewol.run(args, "
+					+ "app -> app.show(window))), or give the window: show(window)");
 		}
 		return window;
 	}
