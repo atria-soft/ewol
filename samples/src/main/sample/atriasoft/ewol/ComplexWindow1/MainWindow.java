@@ -13,7 +13,7 @@ public class MainWindow extends Window {
 		setTitle("Simple sample test");
 		//EwolObject.getContext().getFontDefault().setName("FreeSans");
 		LinearLayout sizerMain = new LinearLayout(DisplayMode.VERTICAL);
-		setSubWidget(sizerMain);
+		setContent(sizerMain);
 		
 		LinearLayout sizerHori1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		sizerHori1.setGrow(1);

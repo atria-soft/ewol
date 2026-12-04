@@ -71,7 +71,7 @@ class TooltipTest {
 		for (final Button button : new Button[] { this.first, this.second, this.plain }) {
 			compact(button);
 		}
-		this.windows.setSubWidget(Row.of(this.first, this.second, this.plain).gap(40));
+		this.windows.setContent(Row.of(this.first, this.second, this.plain).gap(40));
 		layOut();
 		this.manager = this.windows.getTooltipManager();
 		// the clicks of the previous test must not count with the next ones
@@ -426,7 +426,7 @@ class TooltipTest {
 	void theCardAtTheEdgeOfTheWindowStaysInside() {
 		final Button edge = Button.create("Edge").tooltip("A tooltip rather long to be wider than the button it is on");
 		compact(edge);
-		this.windows.setSubWidget(Row.of(edge).gap(0));
+		this.windows.setContent(Row.of(edge).gap(0));
 		layOut();
 		// the sizer centers it: put the pointer on its left end
 		rest(edge);
@@ -505,7 +505,7 @@ class TooltipTest {
 		compact(inPanel);
 		final Column panel = Column.of(inPanel);
 		final Row root = Row.of(panel, this.plain).gap(10);
-		this.windows.setSubWidget(root);
+		this.windows.setContent(root);
 		layOut();
 		inPanel.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
@@ -519,7 +519,7 @@ class TooltipTest {
 	void aFocusTooltipGoesWhenItsPanelIsHidden() {
 		final Button inPanel = Button.create("In panel").tooltip("Focus tip");
 		final Column panel = Column.of(inPanel);
-		this.windows.setSubWidget(Row.of(panel, this.plain));
+		this.windows.setContent(Row.of(panel, this.plain));
 		layOut();
 		inPanel.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
@@ -585,7 +585,7 @@ class TooltipTest {
 		final int[] clicks = new int[1];
 		big.onClick(() -> clicks[0]++);
 		compact(top);
-		this.windows.setSubWidget(Column.of(top, big).gap(0));
+		this.windows.setContent(Column.of(top, big).gap(0));
 		layOut();
 		rest(top);
 		assertTrue(this.manager.isShown());

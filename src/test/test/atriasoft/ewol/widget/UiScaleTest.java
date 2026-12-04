@@ -118,7 +118,7 @@ class UiScaleTest {
 			final Label label = Label.create("Hello world");
 			final Spacer spacer = Spacer.create().minSize(40, 10);
 			final TestWindow window = new TestWindow();
-			window.setSubWidget(Column.of(label, spacer).gap(5));
+			window.setContent(Column.of(label, spacer).gap(5));
 			context.show(window);
 			context.setSize(new Vector2f(800, 600));
 			context.forceRedrawAll();
@@ -166,8 +166,8 @@ class UiScaleTest {
 		pathBar.setCrumbs(PathCrumb.split(Path.of("/usr/share"), Path.of("/home")));
 		final ProgressBar progress = ProgressBar.create();
 		final SplitPane split = SplitPane.horizontal();
-		split.setFirstWidget(Spacer.create().minSize(10, 10));
-		split.setSecondWidget(Spacer.create().minSize(10, 10));
+		split.setFirst(Spacer.create().minSize(10, 10));
+		split.setSecond(Spacer.create().minSize(10, 10));
 		final Slider slider = Slider.create();
 		final MenuSeparator separator = MenuSeparator.create();
 		final ColorPreview preview = ColorPreview.create();

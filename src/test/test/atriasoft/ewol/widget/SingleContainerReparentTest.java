@@ -82,9 +82,9 @@ class SingleContainerReparentTest {
 	void aWidgetOfASplitPaneMovedToASizerLeavesThePane() {
 		final Label label = Label.create("pane");
 		final SplitPane split = SplitPane.create();
-		split.setFirstWidget(label);
+		split.setFirst(label);
 		final Column sizer = Column.of(label);
-		assertNull(split.getFirstWidget());
+		assertNull(split.getFirst());
 		assertEquals(List.<Widget>of(label), sizer.getChildren());
 	}
 
@@ -93,7 +93,7 @@ class SingleContainerReparentTest {
 		final Label label = Label.create("main");
 		final Column sizer = Column.of(label);
 		final Window windows = new Window() {};
-		windows.setSubWidget(label);
+		windows.setContent(label);
 		assertEquals(List.of(), sizer.getChildren());
 		assertEquals(List.<Widget>of(label), windows.getChildren());
 	}
@@ -120,16 +120,16 @@ class SingleContainerReparentTest {
 	void aWidgetMovedToTheOtherSideOfASplitPaneLeavesTheFirstSide() {
 		final Label label = Label.create("side");
 		final SplitPane split = new SplitPane();
-		split.setFirstWidget(label);
-		split.setSecondWidget(label);
-		assertNull(split.getFirstWidget());
-		assertSame(label, split.getSecondWidget());
-		split.setFirstWidget(label);
-		assertSame(label, split.getFirstWidget());
-		assertNull(split.getSecondWidget());
+		split.setFirst(label);
+		split.setSecond(label);
+		assertNull(split.getFirst());
+		assertSame(label, split.getSecond());
+		split.setFirst(label);
+		assertSame(label, split.getFirst());
+		assertNull(split.getSecond());
 		// still its parent: taken by a sizer, it leaves the pane
 		Row.of(label);
-		assertNull(split.getFirstWidget());
+		assertNull(split.getFirst());
 	}
 
 	@Test

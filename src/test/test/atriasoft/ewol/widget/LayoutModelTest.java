@@ -197,7 +197,7 @@ class LayoutModelTest {
 		WidgetInternals.onLayout(windows);
 		assertEquals(new Vector2f(640, 480), column.getSize(), "a layout stretches: it fills the window");
 		final TextField field = TextField.create();
-		windows.setSubWidget(field);
+		windows.setContent(field);
 		WidgetInternals.onLayout(windows);
 		final Vector2f size = field.getSize();
 		assertEquals((float) Math.ceil(field.getMeasuredMinSize().x()), size.x(), DELTA, "a control keeps its size");

@@ -83,7 +83,7 @@ public class BasicWindow extends Window {
 
 		// Build UI
 		final LinearLayout sizerMain = new LinearLayout(DisplayMode.VERTICAL);
-		setSubWidget(sizerMain);
+		setContent(sizerMain);
 
 		// MenuBar
 		sizerMain.add(buildMenuBar());

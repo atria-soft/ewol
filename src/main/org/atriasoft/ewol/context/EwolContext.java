@@ -584,9 +584,9 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
-	 * Request a display after call a resize
+	 * Ask the system for a layout of the window at the next frame (what Widget.requestLayout() does).
 	 */
-	public void requestUpdateSize() {
+	public void requestLayout() {
 		final GaleContext context = Gale.getContext();
 		context.requestUpdateSize();
 	}

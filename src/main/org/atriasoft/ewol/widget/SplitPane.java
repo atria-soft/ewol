@@ -467,11 +467,11 @@ public final class SplitPane extends Widget {
 		return List.of();
 	}
 
-	public Widget getFirstWidget() {
+	public Widget getFirst() {
 		return this.firstWidget;
 	}
 
-	public void setFirstWidget(final Widget widget) {
+	public void setFirst(final Widget widget) {
 		if (widget != null && widget == this.secondWidget) {
 			// moved from the other side: it is in one place
 			this.secondWidget = null;
@@ -487,11 +487,11 @@ public final class SplitPane extends Widget {
 		requestLayout();
 	}
 
-	public Widget getSecondWidget() {
+	public Widget getSecond() {
 		return this.secondWidget;
 	}
 
-	public void setSecondWidget(final Widget widget) {
+	public void setSecond(final Widget widget) {
 		if (widget != null && widget == this.firstWidget) {
 			// moved from the other side: it is in one place
 			this.firstWidget = null;
@@ -583,7 +583,7 @@ public final class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane first(final Widget widget) {
-		setFirstWidget(widget);
+		setFirst(widget);
 		return this;
 	}
 
@@ -593,7 +593,7 @@ public final class SplitPane extends Widget {
 	 * @return this split pane for chaining
 	 */
 	public SplitPane second(final Widget widget) {
-		setSecondWidget(widget);
+		setSecond(widget);
 		return this;
 	}
 

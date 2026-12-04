@@ -136,7 +136,7 @@ public class Showcase extends Window {
 		select(this.current);
 
 		final Row body = Row.of(sidebar, this.scroll).gap(12).grow();
-		setSubWidget(Column.of(topBar(), body).gap(12).padding(12));
+		setContent(Column.of(topBar(), body).gap(12).padding(12));
 	}
 
 	private LinearLayout topBar() {

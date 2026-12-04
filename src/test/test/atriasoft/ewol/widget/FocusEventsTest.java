@@ -55,7 +55,7 @@ class FocusEventsTest {
 	void aMoveOfTheFocusBlursTheOldWidgetThenFocusesTheNewOne() {
 		final TextField first = watched(TextField.create(), "A");
 		final TextField second = watched(TextField.create(), "B");
-		this.windows.setSubWidget(Column.of(first, second));
+		this.windows.setContent(Column.of(first, second));
 		first.requestFocus();
 		assertEquals(List.of("focus A"), this.events);
 		this.events.clear();
@@ -71,7 +71,7 @@ class FocusEventsTest {
 		final TextField first = TextField.create();
 		final TextField second = TextField.create();
 		final Column column = watched(Column.of(first, second), "column");
-		this.windows.setSubWidget(column);
+		this.windows.setContent(column);
 		first.requestFocus();
 		assertEquals(List.of("focus column"), this.events);
 		this.events.clear();
@@ -85,7 +85,7 @@ class FocusEventsTest {
 	void aNumberFieldGetsTheFocusOfItsEntryAndLosesItWithIt() {
 		final NumberField number = watched(NumberField.create(), "number");
 		final TextField other = watched(TextField.create(), "other");
-		this.windows.setSubWidget(Column.of(number, other));
+		this.windows.setContent(Column.of(number, other));
 		number.requestFocus();
 		assertEquals(List.of("focus number"), this.events, "keepFocus on the field gives it to its entry");
 		this.events.clear();
@@ -98,7 +98,7 @@ class FocusEventsTest {
 		final TextField first = watched(TextField.create(), "A");
 		final TextField second = watched(TextField.create(), "B");
 		final Column column = watched(Column.of(first, second), "C");
-		this.windows.setSubWidget(column);
+		this.windows.setContent(column);
 		first.requestFocus();
 		final boolean[] takeItBack = { true };
 		first.onBlur(() -> {
@@ -122,7 +122,7 @@ class FocusEventsTest {
 		final TextField first = watched(TextField.create(), "A");
 		final Column column = watched(Column.of(first), "column");
 		final TextField other = watched(TextField.create(), "other");
-		this.windows.setSubWidget(Column.of(column, other));
+		this.windows.setContent(Column.of(column, other));
 		first.requestFocus();
 		column.dispose();
 		this.events.clear();

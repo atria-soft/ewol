@@ -274,7 +274,7 @@ class ThemeWidgetsTest {
 		try {
 			final Button button = new Button();
 			final TestWindow windows = new TestWindow();
-			windows.setSubWidget(button);
+			windows.setContent(button);
 			context.show(windows);
 			final Vector2f before = button.getMeasuredMinSize();
 			assertEquals(new Vector2f(2 * 14 + 2 * 1, 2 * 4 + 2 * 1), before);

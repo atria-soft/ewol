@@ -558,10 +558,10 @@ public class Window extends Widget {
 	}
 	
 	/**
-	 * Set the main widget of the application.
-	 * @param widget Widget to set in the windows.
+	 * Set the content of the window (the one there was leaves).
+	 * @param widget the content, null for an empty window
 	 */
-	public void setSubWidget(final Widget widget) {
+	public void setContent(final Widget widget) {
 		if (this.subWidget != null) {
 			LOGGER.debug("Remove current main windows Widget");
 			this.subWidget.removeParent();
@@ -573,6 +573,13 @@ public class Window extends Widget {
 		}
 		// Regenerate the size calculation :
 		onLayout();
+	}
+
+	/**
+	 * @return the content of the window, null when it is empty
+	 */
+	public Widget getContent() {
+		return this.subWidget;
 	}
 	
 	void sysDraw() {
@@ -765,7 +772,7 @@ public class Window extends Widget {
 	 * @return this windows for chaining
 	 */
 	public Window content(final Widget widget) {
-		setSubWidget(widget);
+		setContent(widget);
 		return this;
 	}
 

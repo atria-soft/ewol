@@ -90,7 +90,7 @@ class MenuShortcutTest {
 		this.dialog = new KeyRecorder();
 		this.entry = new TextField();
 		this.windows = new Window();
-		this.windows.setSubWidget(Column.of(this.bar, this.entry));
+		this.windows.setContent(Column.of(this.bar, this.entry));
 		EwolTestContext.setCurrentWindow(this.windows);
 		Ewol.getContext().getWidgetManager().focusClear();
 	}
@@ -202,7 +202,7 @@ class MenuShortcutTest {
 	@Test
 	void theReleaseOfTheKeyIsTakenWhateverTheModifiersAndAPopUpItOpened() {
 		final KeyRecorder field = new KeyRecorder();
-		this.windows.setSubWidget(Column.of(this.bar, field));
+		this.windows.setContent(Column.of(this.bar, field));
 		field.requestFocus();
 		// Control let go first: the S comes up without it, and is still not the field's
 		Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.down);

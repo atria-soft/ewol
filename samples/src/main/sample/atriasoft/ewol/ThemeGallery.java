@@ -110,7 +110,7 @@ public class ThemeGallery extends Window {
 
 		final ScrollView scroll = ScrollView.create().content(columns);
 
-		setSubWidget(Column.of(header, scroll).gap(12).padding(12));
+		setContent(Column.of(header, scroll).gap(12).padding(12));
 	}
 
 	private void showThemeName() {
@@ -231,8 +231,8 @@ public class ThemeGallery extends Window {
 				.column("Name", 220, TreeView.defaultLabelRenderer());
 		final SplitPane split = SplitPane.horizontal();
 		split.setSplitPosition(0.6f);
-		split.setFirstWidget(tree);
-		split.setSecondWidget(new Label("Split pane"));
+		split.setFirst(tree);
+		split.setSecond(new Label("Split pane"));
 		split.setGrow(1);
 		split.minSize(360, 120);
 		return section("Tree and split pane", split);

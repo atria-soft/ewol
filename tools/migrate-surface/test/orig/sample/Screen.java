@@ -5,7 +5,9 @@ import java.util.List;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 
@@ -32,6 +34,16 @@ public class Screen {
 		label.setMouseLimit(2);
 		inside.requestUpdateSize();
 		return index + (window == shown ? 1 : 0) + (focused == null ? 0 : 1);
+	}
+
+	public static void containers(final Window window, final SplitPane split, final Grid grid, final Label label) {
+		window.setSubWidget(split);
+		split.setFirstWidget(label);
+		split.setSecondWidget(grid);
+		final Widget first = split.getFirstWidget();
+		grid.subWidgetRemove(first);
+		grid.subWidgetRemoveAll();
+		Ewol.getContext().requestUpdateSize();
 	}
 
 	public static void later(final Column panel, final Label label) {

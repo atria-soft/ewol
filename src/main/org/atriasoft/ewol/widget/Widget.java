@@ -1857,7 +1857,7 @@ public class Widget extends EwolObject {
 	 */
 	public void requestLayout() {
 		UiLoop.checkThread(this, "changed");
-		EwolObject.getContext().requestUpdateSize();
+		EwolObject.getContext().requestLayout();
 	}
 
 	/**

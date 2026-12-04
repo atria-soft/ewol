@@ -175,7 +175,7 @@ class MenuKeyboardTest {
 	@Test
 	void leftAndRightSwitchBetweenTheMenusOfABar() {
 		final MenuBar bar = MenuBar.create().menu("File", this::fileMenu).menu("Edit", this::editMenu);
-		this.windows.setSubWidget(bar);
+		this.windows.setContent(bar);
 		WidgetInternals.onLayout(this.windows);
 		final Button file = (Button) bar.getChildren().get(0);
 		final Button edit = (Button) bar.getChildren().get(1);
@@ -196,7 +196,7 @@ class MenuKeyboardTest {
 	@Test
 	void rightFromTheLastMenuWrapsToTheFirstAndLeftGoesBack() {
 		final MenuBar bar = MenuBar.create().menu("File", this::fileMenu).menu("Edit", this::editMenu);
-		this.windows.setSubWidget(bar);
+		this.windows.setContent(bar);
 		WidgetInternals.onLayout(this.windows);
 		final Button file = (Button) bar.getChildren().get(0);
 		final Button edit = (Button) bar.getChildren().get(1);

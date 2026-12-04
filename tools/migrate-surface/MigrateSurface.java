@@ -79,6 +79,9 @@ public final class MigrateSurface {
 	private static final String MULTI = EWOL + "widget.MultiContainer";
 	private static final String BOX = EWOL + "widget.Box";
 	private static final String SELECT = EWOL + "widget.Select";
+	private static final String WINDOW = EWOL + "widget.Window";
+	private static final String SPLIT = EWOL + "widget.SplitPane";
+	private static final String GRID = EWOL + "widget.Grid";
 	private static final String CONTEXT = EWOL + "context.EwolContext";
 	private static final String WIDGET_PACKAGE = EWOL + "widget";
 	private static final String BRIDGE = EWOL + "internal.WidgetInternals";
@@ -185,11 +188,20 @@ public final class MigrateSurface {
 		rename(MULTI, "subWidgetReplace", 2, "replace");
 		rename(MULTI, "getSubWidgets", 0, "getChildren");
 		rename(MULTI, "setSubWidgets", 1, "setChildren");
+		// the containers outside SingleContainer / MultiContainer
+		rename(WINDOW, "setSubWidget", 1, "setContent");
+		rename(SPLIT, "setFirstWidget", 1, "setFirst");
+		rename(SPLIT, "setSecondWidget", 1, "setSecond");
+		rename(SPLIT, "getFirstWidget", 0, "getFirst");
+		rename(SPLIT, "getSecondWidget", 0, "getSecond");
+		rename(GRID, "subWidgetRemove", 1, "remove");
+		rename(GRID, "subWidgetRemoveAll", 0, "clear");
 		// author hooks of the widgets
 		rename(BOX, "calculateMinMaxSizeChild", 1, "measure");
 		rename(SELECT, "updateDisplayLabel", 0, "updateDisplay");
 		// context
 		rename(CONTEXT, "getWindows", 0, "getWindow");
+		rename(CONTEXT, "requestUpdateSize", 0, "requestLayout");
 		gone(CONTEXT, "setInitImage", 1, "remove the call: it did nothing");
 		// the internals now protected (author surface)
 		INTERNALS.put(WIDGET + "#calculateMinMaxSize/0", "measure");

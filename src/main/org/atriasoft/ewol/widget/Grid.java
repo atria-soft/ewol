@@ -402,7 +402,7 @@ public class Grid extends Widget {
 	 * Take a widget out of the grid.
 	 * @param newWidget the widget
 	 */
-	public void subWidgetRemove(final Widget newWidget) {
+	public void remove(final Widget newWidget) {
 		for (int iii = 0; iii < this.cells.size(); iii++) {
 			if (newWidget == this.cells.get(iii).widget) {
 				unParent(this.cells.remove(iii));
@@ -417,7 +417,7 @@ public class Grid extends Widget {
 	/**
 	 * Take every widget out of the grid.
 	 */
-	public void subWidgetRemoveAll() {
+	public void clear() {
 		for (final Cell it : this.cells) {
 			unParent(it);
 		}

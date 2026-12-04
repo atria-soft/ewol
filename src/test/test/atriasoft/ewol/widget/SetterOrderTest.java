@@ -143,22 +143,22 @@ class SetterOrderTest {
 	void aWidgetInAWindowGivesTheSameValueAsOneOutOfIt() {
 		final Slider slider = Slider.create();
 		final Window first = new Window();
-		first.setSubWidget(slider);
+		first.setContent(slider);
 		slider.value(50).range(0, 100);
 		final Slider other = Slider.create().value(50).range(0, 100);
-		new Window().setSubWidget(other);
+		new Window().setContent(other);
 		assertEquals(other.getValue(), slider.getValue(), 0.001);
 		assertEquals(50.0, slider.getValue(), 0.001);
 
 		final NumberField field = NumberField.create();
-		new Window().setSubWidget(field);
+		new Window().setContent(field);
 		field.value(25).range(0, 100).decimals(1);
 		final NumberField out = NumberField.create().value(25).range(0, 100).decimals(1);
 		assertEquals(out.getValue(), field.getValue(), 1e-9);
 		assertEquals(out.getText(), field.getText());
 
 		final Select<String> select = Select.<String>create();
-		new Window().setSubWidget(select);
+		new Window().setContent(select);
 		select.selectedIndex(1).items("a", "b");
 		assertEquals("b", select.getValue());
 	}
