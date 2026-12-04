@@ -58,6 +58,13 @@ public final class UiLoop {
 		}
 	}
 
+	/**
+	 * The longest time between two frames that the frame listeners are told: a frame that comes after a pause (a window
+	 * dragged, a breakpoint, a suspended machine) tells them this, not the whole pause (a toast would be gone, an
+	 * animation would jump).
+	 */
+	private static final Duration MAX_FRAME_DELTA = Duration.ofMillis(100);
+
 	private static final Object LOCK = new Object();
 	/** The tasks posted since the last frame (guarded by LOCK). */
 	private static List<Runnable> pending = new ArrayList<>();
@@ -65,10 +72,17 @@ public final class UiLoop {
 	private static final List<Timer> TIMERS = new CopyOnWriteArrayList<>();
 	/** The thread of the loop, null while no loop runs (before Ewol.run, in a test without loop). */
 	private static volatile Thread uiThread = null;
+	/**
+	 * The loop ended ({@link #unbindUiThread()}) and none runs since: what is posted now would wait for ever, so it is
+	 * dropped. False before the first loop (a task posted by {@code main} waits for it) and in a test without loop.
+	 */
+	private static volatile boolean stopped = false;
 	private static final long WAKE_UP_TIME = System.nanoTime();
 	private static final Clock WAKE_UP_CLOCK = Clock.systemUTC();
-	/** The time of the previous frame (UI thread only), -1 before the first one. */
-	private static long previousFrame = -1;
+	/** The time of the previous frame (UI thread only), meaningful once {@link #hasPreviousFrame}. */
+	private static long previousFrame = 0;
+	/** A frame ran already (System.nanoTime may be negative: no sentinel value). */
+	private static boolean hasPreviousFrame = false;
 
 	private UiLoop() {}
 
@@ -82,6 +96,10 @@ public final class UiLoop {
 			throw new IllegalArgumentException("Ewol.runLater(null): give the task to run on the UI thread");
 		}
 		synchronized (LOCK) {
+			if (stopped) {
+				LOGGER.debug("Ewol.runLater after the end of the loop: the task is dropped");
+				return;
+			}
 			pending.add(task);
 		}
 	}
@@ -109,7 +127,12 @@ public final class UiLoop {
 					+ "than 292 years)", ex);
 		}
 		final Timer timer = new Timer(nanos, action, System.nanoTime());
-		TIMERS.add(timer);
+		if (stopped) {
+			LOGGER.debug("Ewol.every after the end of the loop: the timer never runs");
+			timer.active = false;
+		} else {
+			TIMERS.add(timer);
+		}
 		return timer;
 	}
 
@@ -133,14 +156,21 @@ public final class UiLoop {
 		for (final Runnable task : tasks) {
 			try {
 				task.run();
-			} catch (final RuntimeException ex) {
+			} catch (final Throwable ex) {
+				rethrowIfFatal(ex);
 				LOGGER.error("A task of Ewol.runLater threw; the next tasks run", ex);
 			}
 		}
-		final long previous = previousFrame < 0 ? WAKE_UP_TIME : previousFrame;
+		// no time passed before the first frame (the time since the class was loaded is a load, not a frame), and a
+		// frame after a long pause tells at most MAX_FRAME_DELTA
+		final long previous = hasPreviousFrame ? previousFrame : now;
 		previousFrame = now;
+		hasPreviousFrame = true;
 		if (FRAME.size() > 0) {
-			final Duration delta = Duration.ofNanos(Math.max(0, now - previous));
+			Duration delta = Duration.ofNanos(Math.max(0, now - previous));
+			if (delta.compareTo(MAX_FRAME_DELTA) > 0) {
+				delta = MAX_FRAME_DELTA;
+			}
 			FRAME.emit(new EventTime(clock, WAKE_UP_CLOCK, now, WAKE_UP_TIME, delta, delta));
 		}
 		for (final Timer timer : TIMERS) {
@@ -154,10 +184,18 @@ public final class UiLoop {
 			}
 			try {
 				timer.action.run();
-			} catch (final RuntimeException ex) {
+			} catch (final Throwable ex) {
+				rethrowIfFatal(ex);
 				timer.unsubscribe();
 				LOGGER.error("The action of an Ewol.every timer threw: the timer stops", ex);
 			}
+		}
+	}
+
+	/** An error of the machine (out of memory, stack overflow) is not for the loop to swallow; an assertion is. */
+	private static void rethrowIfFatal(final Throwable error) {
+		if (error instanceof final VirtualMachineError fatal) {
+			throw fatal;
 		}
 	}
 
@@ -167,20 +205,23 @@ public final class UiLoop {
 	 * @param thread the thread of the loop, null when the loop ends (no check any more)
 	 */
 	public static void bindUiThread(final Thread thread) {
+		stopped = false;
 		uiThread = thread;
 	}
 
 	/**
 	 * The loop ended: no UI thread any more, and the tasks and timers left are dropped (they would run in the next
-	 * loop, for an interface that is gone).
+	 * loop, for an interface that is gone), and so is what is posted from now on, until a loop binds again: a thread
+	 * that loads something and hands it over with {@code Ewol.runLater} after the end piles nothing up.
 	 */
 	public static void unbindUiThread() {
 		uiThread = null;
 		synchronized (LOCK) {
+			stopped = true;
 			pending = new ArrayList<>();
 		}
 		TIMERS.clear();
-		previousFrame = -1;
+		hasPreviousFrame = false;
 	}
 
 	/**

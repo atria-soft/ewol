@@ -50,7 +50,10 @@ clock.unsubscribe();
   every 16 ms: a shorter period runs once per frame). A late frame runs it once, not once per period missed. It returns
   the `Subscription` that stops it; nothing else does (no owner: a timer captures what it updates, a weak owner would
   never be collected).
-- A task that throws is logged and the next tasks run; a timer whose action throws is logged and stops.
+- A task that throws is logged and the next tasks run; a timer whose action throws is logged and stops. An `Error` is
+  caught too (an `AssertionError` under `-ea` must not make the next tasks lost), except an error of the machine
+  (`OutOfMemoryError`...). After the end of the loop, what is posted is dropped (a loader thread that finishes late
+  piles nothing up).
 - **In debug** (`-ea`, `-Dewol.debug=true`: the tests), a widget built or changed (a setter, a child added or removed)
   on another thread throws an `IllegalStateException` that names the thread and `Ewol.runLater`. Before the loop runs
   (and in a unit test without loop) there is no UI thread yet, and nothing is checked; nothing is checked in production.

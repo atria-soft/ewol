@@ -226,8 +226,8 @@ adds two users and deletes one through the dialog.
   order posted, from any thread (from the UI thread too: next frame, not now). `Ewol.every(Duration, Runnable)` runs an
   action at the first frame after each period and returns the `Subscription` that stops it; `Duration.ZERO` runs at
   every frame; a late frame runs it once. No owner: a timer captures what it updates, so a weak owner would never be
-  collected; the subscription is the handle. A task that throws is logged and the others run; a timer whose action
-  throws is logged and stops (as a `ScheduledExecutorService`: one error, not one per frame). In debug, building a
+  collected; the subscription is the handle. A task that throws (an `Error` as well, an assertion included) is logged and the others run; a timer whose action
+  throws is logged and stops; after the end of the loop, what is posted is dropped (as a `ScheduledExecutorService`: one error, not one per frame). In debug, building a
   widget or changing one (anything that asks for a redraw or a layout) on another thread throws an
   `IllegalStateException` naming the thread and `Ewol.runLater`; before the loop runs there is no UI thread, so `main`,
   the tests without loop and production check nothing. Why: one rule, checked where every setter passes

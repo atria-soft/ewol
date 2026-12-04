@@ -13,12 +13,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,6 +36,13 @@ class RunLaterEveryTest {
 	@BeforeAll
 	static void setUpClass() {
 		EwolTestContext.init();
+	}
+
+	@BeforeEach
+	void setUp() {
+		// no task, no timer, no frame behind it, and not stopped (a context destroyed by another test class stops the loop)
+		UiLoop.unbindUiThread();
+		UiLoop.bindUiThread(null);
 	}
 
 	@AfterEach
@@ -203,5 +213,81 @@ class RunLaterEveryTest {
 		other.start();
 		other.join();
 		assertEquals(null, failure.get(), "no loop runs: no UI thread to check against");
+	}
+
+	@Test
+	void anAssertionInATaskOrATimerIsLoggedAndTheNextOnesRun() {
+		final List<String> ran = new ArrayList<>();
+		Ewol.runLater(() -> {
+			throw new AssertionError("broken task (expected by the test)");
+		});
+		Ewol.runLater(() -> ran.add("next"));
+		final AtomicInteger runs = new AtomicInteger();
+		Ewol.every(Duration.ZERO, () -> {
+			runs.incrementAndGet();
+			throw new AssertionError("broken timer (expected by the test)");
+		});
+		final long start = System.nanoTime();
+		assertDoesNotThrow(() -> frame(start + 1));
+		frame(start + 2);
+		assertEquals(List.of("next"), ran);
+		assertEquals(1, runs.get(), "the timer stopped after its error");
+	}
+
+	@Test
+	void aFatalErrorOfTheMachineIsNotSwallowed() {
+		Ewol.runLater(() -> {
+			throw new OutOfMemoryError("expected by the test");
+		});
+		assertThrows(OutOfMemoryError.class, () -> frame(System.nanoTime()));
+	}
+
+	private static List<Duration> deltas(final long... times) {
+		final List<Duration> deltas = new ArrayList<>();
+		final Connection connection = UiLoop.FRAME.connect((final EventTime event) -> deltas.add(event.timeDelta()));
+		try {
+			for (final long time : times) {
+				frame(time);
+			}
+		} finally {
+			connection.close();
+		}
+		return deltas;
+	}
+
+	@Test
+	void theFirstFrameHasNoDeltaAndALongPauseTellsAtMostOneTenthOfASecond() {
+		final long start = System.nanoTime();
+		final List<Duration> deltas = deltas(start, start + 16_000_000L, start + 16_000_000L + 30 * SECOND);
+		assertEquals(Duration.ZERO, deltas.get(0), "the time since the class was loaded is not a frame");
+		assertEquals(Duration.ofMillis(16), deltas.get(1));
+		assertEquals(Duration.ofMillis(100), deltas.get(2), "a pause is capped");
+	}
+
+	@Test
+	void theFirstFrameOfANewLoopHasNoDeltaEitherAndTheTimeMayBeNegative() {
+		deltas(-5 * SECOND);
+		UiLoop.unbindUiThread();
+		UiLoop.bindUiThread(Thread.currentThread());
+		final List<Duration> deltas = deltas(-4 * SECOND);
+		assertEquals(Duration.ZERO, deltas.get(0));
+	}
+
+	@Test
+	void whatIsPostedAfterTheEndOfTheLoopIsDroppedAndTheNextLoopStartsClean() {
+		UiLoop.bindUiThread(Thread.currentThread());
+		UiLoop.unbindUiThread();
+		final AtomicInteger runs = new AtomicInteger();
+		Ewol.runLater(runs::incrementAndGet);
+		final Subscription timer = Ewol.every(Duration.ZERO, runs::incrementAndGet);
+		UiLoop.bindUiThread(Thread.currentThread());
+		final long start = System.nanoTime();
+		frame(start + 1);
+		frame(start + 2);
+		assertEquals(0, runs.get(), "nothing posted after the end ran in the next loop");
+		timer.unsubscribe();
+		Ewol.runLater(runs::incrementAndGet);
+		frame(start + 3);
+		assertEquals(1, runs.get(), "a task posted in a running loop runs");
 	}
 }
