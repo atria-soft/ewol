@@ -87,7 +87,7 @@ public class Popup extends Box implements Overlay {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		if (!this.propertyCloseOutEvent) {
 			return false;
 		}

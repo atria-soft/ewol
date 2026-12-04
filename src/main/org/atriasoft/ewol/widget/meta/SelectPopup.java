@@ -315,7 +315,7 @@ public class SelectPopup extends Widget implements Overlay {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		// The box and the list are not children of the popup (no parent, so no requestRedrawTree
 		// reaches the popup): a highlight that moves marks only the list. Ask them every time, each
 		// regenerates only when it was marked.

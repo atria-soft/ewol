@@ -94,7 +94,7 @@ public class SvgLabel extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		//LOGGER.debug("Event on Label ...");
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
@@ -107,7 +107,7 @@ public class SvgLabel extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

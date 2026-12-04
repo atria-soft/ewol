@@ -129,7 +129,7 @@ public class Image extends Widget {
 	}
 	
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		//LOGGER.debug("Event on BT ...");
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
@@ -141,7 +141,7 @@ public class Image extends Widget {
 	}
 	
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

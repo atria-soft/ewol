@@ -13,6 +13,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.AbstractCellList;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -177,7 +178,7 @@ class AbstractCellListKeyboardTest {
 	@Test
 	void aClickOnARowGivesTheListTheFocus() {
 		assertFalse(this.list.isFocused());
-		this.list.onEventInput(new EventInput(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(10, 90),
+		TestAccess.onEventInput(this.list, new EventInput(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(10, 90),
 				new KeySpecial()));
 		assertTrue(this.list.isFocused());
 	}

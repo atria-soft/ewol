@@ -119,7 +119,7 @@ public final class ColorPreview extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f rel = relativePosition(event.pos());
 		if (event.status() == KeyStatus.leave) {
 			setHoverOld(false);
@@ -139,7 +139,7 @@ public final class ColorPreview extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

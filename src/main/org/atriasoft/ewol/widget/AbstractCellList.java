@@ -222,7 +222,7 @@ public class AbstractCellList extends ScrollableWidget {
 	}
 	
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		if (super.onEventInput(event)) {
 			requestFocus();
@@ -401,7 +401,7 @@ public class AbstractCellList extends ScrollableWidget {
 	}
 	
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

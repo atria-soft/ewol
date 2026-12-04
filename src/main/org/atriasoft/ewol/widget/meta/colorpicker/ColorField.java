@@ -100,7 +100,7 @@ public final class ColorField extends TextField {
 	}
 
 	@Override
-	public boolean onEventEntry(final EventEntry event) {
+	protected boolean onEventEntry(final EventEntry event) {
 		if (this.stepWithArrows && event.status() == KeyStatus.down) {
 			final int ten = event.specialKey().getShift() ? 10 : 1;
 			switch (event.type()) {

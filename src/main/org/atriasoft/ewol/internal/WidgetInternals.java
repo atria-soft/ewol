@@ -54,6 +54,8 @@ public final class WidgetInternals {
 
 		void sysDraw(Window window);
 
+		boolean systemEventWindowShortCut(Window window, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
+
 		void onEventClipboard(Widget widget, ClipboardList clipboard);
 
 		void addPopup(Window window, Widget popup);
@@ -163,6 +165,20 @@ public final class WidgetInternals {
 	 */
 	public static boolean removePopup(final Window window, final Widget popup) {
 		return get().removePopup(window, popup);
+	}
+
+	/**
+	 * Offer a key to the shortcuts of a whole window (the items of its menu bar), once the focused widget left it.
+	 * @param window the window shown
+	 * @param special the modifiers held
+	 * @param unicodeValue the character typed (0 or null for a key that types none)
+	 * @param kbMove the key
+	 * @param isDown true for a press
+	 * @return true when a widget of the window used the key
+	 */
+	public static boolean systemEventWindowShortCut(final Window window, final KeySpecial special, final Character unicodeValue,
+			final KeyKeyboard kbMove, final boolean isDown) {
+		return get().systemEventWindowShortCut(window, special, unicodeValue, kbMove, isDown);
 	}
 
 	/**

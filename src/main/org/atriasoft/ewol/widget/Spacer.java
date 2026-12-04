@@ -33,12 +33,12 @@ public class Spacer extends Widget {
 	}
 
 	@Override
-	public void onDraw() {
+	protected void onDraw() {
 		this.vectorialDraw.draw();
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

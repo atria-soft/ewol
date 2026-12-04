@@ -65,7 +65,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 
 		final Widget rightClickArea = new Widget() {
 			@Override
-			public boolean onEventInput(final EventInput event) {
+			protected boolean onEventInput(final EventInput event) {
 				// Right-click = inputId 3 on ewol
 				if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
 					LOGGER.info(">>> Right-click detected at {}", event.pos());

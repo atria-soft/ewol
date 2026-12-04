@@ -84,7 +84,7 @@ public final class CheckMark extends Box {
 	}
 	
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relPos = relativePosition(event.pos());
 		LOGGER.trace("Event on Input: {} relPos = {}", event, relPos);
 		final boolean over = isInside(relPos);
@@ -153,7 +153,7 @@ public final class CheckMark extends Box {
 	}
 	
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}
@@ -161,7 +161,7 @@ public final class CheckMark extends Box {
 	}
 	
 	@Override
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		super.regenerateDisplay();
 		if (this.cachedSvgData == null) {
 			this.cachedSvgData = Uri.getAllDataString(this.uriCheckIcon);

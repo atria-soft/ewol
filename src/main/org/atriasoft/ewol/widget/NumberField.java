@@ -1069,7 +1069,7 @@ public class NumberField extends LinearLayout {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		super.onRegenerateDisplay();
 		final boolean focused = isEntryFocused();
 		if (!consumeRedraw() && focused == this.drawnFocused) {

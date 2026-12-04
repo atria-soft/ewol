@@ -146,7 +146,7 @@ public final class Button extends Box {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relPos = relativePosition(event.pos());
 		final boolean over = isInside(relPos);
 

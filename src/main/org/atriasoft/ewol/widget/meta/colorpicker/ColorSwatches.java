@@ -137,7 +137,7 @@ public final class ColorSwatches extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f rel = relativePosition(event.pos());
 		if (event.status() == KeyStatus.leave) {
 			setHover(-1);
@@ -161,7 +161,7 @@ public final class ColorSwatches extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

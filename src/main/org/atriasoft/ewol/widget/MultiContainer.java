@@ -124,11 +124,11 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		regenerateDisplay();
 	}
 	
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
 				it.systemRegenerateDisplay();

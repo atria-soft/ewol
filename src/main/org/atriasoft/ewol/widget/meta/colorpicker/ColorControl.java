@@ -161,7 +161,7 @@ public abstract class ColorControl extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		if (event.inputId() != 1) {
 			return false;
 		}
@@ -200,7 +200,7 @@ public abstract class ColorControl extends Widget {
 	}
 
 	@Override
-	public boolean onEventEntry(final EventEntry event) {
+	protected boolean onEventEntry(final EventEntry event) {
 		if (event.status() != KeyStatus.down) {
 			return false;
 		}
@@ -226,7 +226,7 @@ public abstract class ColorControl extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

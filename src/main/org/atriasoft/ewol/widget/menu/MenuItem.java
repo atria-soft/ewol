@@ -287,7 +287,7 @@ public final class MenuItem extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relPos = relativePosition(event.pos());
 		final boolean over = isInsideBounds(relPos);
 
@@ -329,7 +329,7 @@ public final class MenuItem extends Widget {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

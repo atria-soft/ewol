@@ -131,7 +131,7 @@ public final class Section extends Box {
 	// ========================================================================
 
 	@Override
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		if (!isLegend()) {
 			// A card: the frame of a Box, the title inside it
 			super.regenerateDisplay();

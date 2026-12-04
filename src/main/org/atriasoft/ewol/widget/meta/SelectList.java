@@ -214,7 +214,7 @@ public final class SelectList extends ScrollableWidget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f rel = relativePosition(event.pos());
 		if (super.onEventInput(event)) {
 			// the scrollbar or the wheel moved the rows
@@ -257,7 +257,7 @@ public final class SelectList extends ScrollableWidget {
 	 * @param event the key
 	 * @return true when the list used it
 	 */
-	public boolean onKey(final EventEntry event) {
+	boolean onKey(final EventEntry event) {
 		return onEventEntry(event);
 	}
 
@@ -340,7 +340,7 @@ public final class SelectList extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -76,7 +77,7 @@ class FileChooserTest {
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertEquals(dir.resolve("maps/valley.emap").toString(), chooser.getFullPath());
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertEquals("valley.emap", chooser.getFile());
 		chooser.showHidden(true);
@@ -93,7 +94,7 @@ class FileChooserTest {
 		Files.createDirectories(dir.resolve("maps/valley"));
 		final FileChooser chooser = FileChooser.openFolder().path(dir.resolve("maps/valley"));
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		chooser.goUp();
@@ -108,7 +109,7 @@ class FileChooserTest {
 		Files.createDirectories(dir.resolve("maps/valley"));
 		final FileChooser chooser = FileChooser.open().path(dir.resolve("maps/valley"));
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		chooser.goUp();
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		// the folder left is selected, to find one's way: Open goes back in
@@ -120,7 +121,7 @@ class FileChooserTest {
 	void theLegacyDialogAddsItsExtensionToATypedName(@TempDir final Path dir) {
 		final FileChooser chooser = FileChooser.create().filterExtension(".mapFactory").path(dir).file("level");
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		chooser.validate();
@@ -162,7 +163,7 @@ class FileChooserTest {
 			throws ReflectiveOperationException {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		final TextField name = entryOf(chooser, "nameEntry");
@@ -181,7 +182,7 @@ class FileChooserTest {
 		Files.createDirectories(dir.resolve("maps"));
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		final java.lang.reflect.Method start = FileChooser.class.getDeclaredMethod("startPathEdit");
@@ -207,7 +208,7 @@ class FileChooserTest {
 		Files.writeString(dir.resolve("other.emap"), "x");
 		final FileChooser chooser = FileChooser.open().path(dir);
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		final TextField search = entryOf(chooser, "searchEntry");
@@ -225,7 +226,7 @@ class FileChooserTest {
 	void escapeCancelsAndEnterValidatesWithTheKeysOfTheDialog(@TempDir final Path dir) {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.show(EwolTestContext.window());
-		chooser.onGetFocus();
+		TestAccess.onGetFocus(chooser);
 		final List<Path> chosen = new ArrayList<>();
 		final int[] cancelled = new int[1];
 		chooser.onConfirmAll(chosen::addAll);
@@ -240,7 +241,7 @@ class FileChooserTest {
 		// Escape cancels
 		final FileChooser other = FileChooser.save().path(dir).file("level.emap");
 		other.show(EwolTestContext.window());
-		other.onGetFocus();
+		TestAccess.onGetFocus(other);
 		other.onCancel(() -> cancelled[0]++);
 		assertTrue(WidgetInternals.systemEventEntry(other, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));
 		assertEquals(1, cancelled[0]);

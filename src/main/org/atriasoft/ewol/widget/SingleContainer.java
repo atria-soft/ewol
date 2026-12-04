@@ -112,11 +112,11 @@ public class SingleContainer extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		regenerateDisplay();
 	}
 
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		if (this.subWidget != null) {
 			this.subWidget.systemRegenerateDisplay();
 		}

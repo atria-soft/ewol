@@ -389,7 +389,7 @@ public final class Popover extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

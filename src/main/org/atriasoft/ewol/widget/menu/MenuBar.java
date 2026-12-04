@@ -147,13 +147,13 @@ public final class MenuBar extends LinearLayout {
 	// ========================================================================
 
 	@Override
-	public void onDraw() {
+	protected void onDraw() {
 		this.background.draw();
 		super.onDraw();
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		this.background.clear();
 		// Background fill
 		final Style style = getStyle();

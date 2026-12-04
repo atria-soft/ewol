@@ -15,6 +15,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.ColorPicker;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TestEvents;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
@@ -94,7 +95,7 @@ class ColorPickerDialogTest {
 
 		void type(final ColorField field, final String text) {
 			for (final char one : text.toCharArray()) {
-				field.onEventEntry(new EventEntry(new KeySpecial(), KeyKeyboard.CHARACTER, KeyStatus.down, one));
+				TestAccess.onEventEntry(field, new EventEntry(new KeySpecial(), KeyKeyboard.CHARACTER, KeyStatus.down, one));
 			}
 		}
 	}

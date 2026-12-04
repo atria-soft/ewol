@@ -234,7 +234,7 @@ public final class SplitPane extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		// Always regenerate sub-widgets first
 		if (this.firstWidget != null) {
 			this.firstWidget.systemRegenerateDisplay();

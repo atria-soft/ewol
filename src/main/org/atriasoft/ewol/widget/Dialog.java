@@ -368,7 +368,7 @@ public class Dialog extends Popup {
 	protected void drawShadow(final BorderRadius radius) {}
 
 	@Override
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		super.regenerateDisplay();
 		if (this.skin != null) {
 			// a skin keeps its plain frame

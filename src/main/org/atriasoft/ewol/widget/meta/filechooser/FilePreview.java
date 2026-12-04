@@ -196,7 +196,7 @@ public final class FilePreview extends Box {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		pollThumbnail();
 		super.onRegenerateDisplay();
 	}

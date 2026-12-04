@@ -477,7 +477,7 @@ public class TreeView<T> extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}
@@ -800,7 +800,7 @@ public class TreeView<T> extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relativePos = relativePosition(
 				new Vector2f(event.pos().x(), event.pos().y()));
 

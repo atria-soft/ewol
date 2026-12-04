@@ -392,7 +392,7 @@ public final class Menu extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		// Always propagate to children — a MenuItem may need redraw (hover state)
 		// even when the popup itself is not marked for redraw.
 		WidgetInternals.systemRegenerateDisplay(this.popupBox);

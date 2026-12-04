@@ -84,7 +84,7 @@ public class ScrollableWidget extends Widget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		LOGGER.trace("event: {}", event);
 		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		// Correction due to the open Gl insertion ...
@@ -425,7 +425,7 @@ public class ScrollableWidget extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		this.compositingScrollbar.clear();
 		if (this.scrollMode == ScrollMode.GAME) {
 			// nothing to do ...

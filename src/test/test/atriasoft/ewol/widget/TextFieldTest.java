@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -43,7 +44,7 @@ class TextFieldTest {
 	}
 
 	private boolean type(final KeySpecial special, final char typed) {
-		return this.entry.onEventEntry(new EventEntry(special, KeyKeyboard.CHARACTER, KeyStatus.down, typed));
+		return TestAccess.onEventEntry(this.entry, new EventEntry(special, KeyKeyboard.CHARACTER, KeyStatus.down, typed));
 	}
 
 	@Test

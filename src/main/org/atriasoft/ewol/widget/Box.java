@@ -337,7 +337,7 @@ public class Box extends SingleContainer {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		// Always regenerate children first (they may need redraw even if we don't)
 		super.regenerateDisplay();
 
@@ -349,7 +349,7 @@ public class Box extends SingleContainer {
 	}
 
 	@Override
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		// Note: super.regenerateDisplay() is called from onRegenerateDisplay() to ensure
 		// children are always regenerated, even when Box itself doesn't need redraw.
 		final Insets localMargin = getMarginPx();

@@ -470,7 +470,7 @@ public class ListView<T> extends ScrollableWidget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f rel = relativePosition(event.pos());
 		if (super.onEventInput(event)) {
 			// the scrollbar or the wheel moved the rows
@@ -580,7 +580,7 @@ public class ListView<T> extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

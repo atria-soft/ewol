@@ -64,7 +64,7 @@ public class Window extends Widget {
 	 */
 	private final Widget inspectorProxy = new Widget() {
 		@Override
-		public boolean onEventInput(final EventInput event) {
+		protected boolean onEventInput(final EventInput event) {
 			return Window.this.widgetInspector.onEventInput(event, Window.this);
 		}
 	};
@@ -203,7 +203,7 @@ public class Window extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (this.subWidget != null) {
 			this.subWidget.systemRegenerateDisplay();
 		}
@@ -298,14 +298,15 @@ public class Window extends Widget {
 	/**
 	 * Offer a key to the shortcuts of the whole window (the items of a menu bar: {@link Widget#onEventWindowShortCut}),
 	 * once the widget that has the focus did not take it as a shortcut of its own. Not while a pop-up is open: a
-	 * dialog keeps the keys, and an open menu runs its own items. INTERNAL EWOL SYSTEM: called by the context.
+	 * dialog keeps the keys, and an open menu runs its own items. Called by the context (through
+	 * {@code WidgetInternals}).
 	 * @param special The modifiers held.
 	 * @param unicodeValue The character typed (0 or null for a key that types none).
 	 * @param kbMove The key.
 	 * @param isDown true for a press, false for a release.
 	 * @return true if a widget of the window used the key
 	 */
-	public boolean systemEventWindowShortCut(
+	boolean systemEventWindowShortCut(
 			final KeySpecial special,
 			final Character unicodeValue,
 			final KeyKeyboard kbMove,

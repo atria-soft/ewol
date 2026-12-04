@@ -516,13 +516,13 @@ public class Slider extends Widget {
 	}
 
 	@Override
-	public void onDraw() {
+	protected void onDraw() {
 		this.trackBackground.draw();
 		this.cursorOverlay.draw();
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relPos = relativePosition(event.pos());
 		LOGGER.trace("Event on Input: {} relPos = {}", event, relPos);
 		final boolean over = isInsideWidget(relPos);
@@ -588,7 +588,7 @@ public class Slider extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

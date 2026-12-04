@@ -245,7 +245,7 @@ public class Icon extends Widget {
 	}
 	
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}
@@ -294,7 +294,7 @@ public class Icon extends Widget {
 	}
 	
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		if (event.inputId() == 1 && event.status() == KeyStatus.pressSingle) {
 			final Vector2f relPos = relativePosition(event.pos());
 			// Check if click is inside widget bounds

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.atriasoft.ewol.object.EwolObject;
@@ -31,11 +32,22 @@ import org.junit.jupiter.api.Test;
  * is a decision, written here and in the doc).
  */
 class PublicSurfaceTest {
-	/** What the framework calls on a widget: protected (author surface) or package-private, never public. */
+	/**
+	 * What the framework calls on a widget, by name: protected (the author surface) or package-private, never public.
+	 * The patterns below catch the families ({@code system*}, the {@code on*} hooks); this list holds the rest.
+	 */
 	private static final Set<String> INTERNALS = Set.of("measure", "onLayout", "setSize", "setOrigin", "setOffset",
-			"layoutInSlot", "systemDraw", "systemRegenerateDisplay", "systemEventInput", "systemEventEntry", "consumeRedraw",
-			"setFocus", "onEventShortCut", "onEventClipboard", "setParent", "removeParent", "requestDestroyFromChild",
-			"drawWidgetTree", "grabEvents", "unGrabEvents", "sysDraw", "addPopup", "removePopup", "onDispose");
+			"layoutInSlot", "consumeRedraw", "setFocus", "setParent", "removeParent", "requestDestroyFromChild",
+			"drawWidgetTree", "grabEvents", "unGrabEvents", "sysDraw", "addPopup", "removePopup", "regenerateDisplay");
+	/** The methods the framework calls to deliver an event or a frame: {@code systemDraw}, {@code systemEventInput}... */
+	private static final Pattern SYSTEM = Pattern.compile("system[A-Z].*");
+	/**
+	 * The hooks a widget author overrides ({@code onDraw}, {@code onRegenerateDisplay}, {@code onEventInput},
+	 * {@code onGetFocus}...): an {@code on*} method that registers no listener (see {@link #isListener(Method)}).
+	 */
+	private static final Pattern HOOK = Pattern.compile("on[A-Z].*");
+	/** The accessors and the events of before lot 2 and lot 4: {@code setPropertyX}, {@code signalX}. */
+	private static final Pattern OLD_PATTERN = Pattern.compile("(set|get|is)Property[A-Z].*|signal[A-Z].*");
 	/**
 	 * The old names of the rename table: no public or protected method of a widget, an object or the context keeps
 	 * one (a text of compositing still has its calculateSize: the size of a text).
@@ -48,7 +60,10 @@ class PublicSurfaceTest {
 			"subWidgetAdd", "subWidgetAddBack", "subWidgetAddEnd", "subWidgetAddStart", "subWidgetAddFront",
 			"subWidgetRemove", "subWidgetUnLink", "subWidgetRemoveAll", "subWidgetRemoveAllDelayed", "subWidgetReplace",
 			"getSubWidgets", "setSubWidgets", "setFirstWidget", "setSecondWidget", "getFirstWidget", "getSecondWidget",
-			"setInitImage", "updateDisplayLabel", "popUpWidgetPush", "popUpWidgetPop");
+			"setInitImage", "updateDisplayLabel", "popUpWidgetPush", "popUpWidgetPop", "popUpCount", "isPopUp",
+			"getNotification", "getNotificationManager", "setContentWidget", "child", "pushPopup", "setWindows",
+			"expand", "fill", "gravity", "hide", "canFocus", "minSizePixel", "setNoMinSize", "setNoMaxSize",
+			"keepConnection", "shortCutAdd", "shortCutClean", "shortCutRemove");
 	/** The widget classes made to be extended by an application: the bases and the containers. */
 	private static final Set<String> BASES = Set.of("Widget", "SingleContainer", "MultiContainer", "Box", "LinearLayout",
 			"Row", "Column", "Stack", "Grid", "ScrollView", "ScrollableWidget", "AbstractCellList", "FileList", "Window",
@@ -84,6 +99,24 @@ class PublicSurfaceTest {
 		assertTrue(CLASSES.size() > 100, "the classes of ewol are found: " + CLASSES.size());
 	}
 
+	/**
+	 * Whether an {@code on*} method registers a listener ({@code onClick(Runnable)}, {@code onChange(Consumer)}): it
+	 * takes a listener (an interface) and returns the widget for the chain. A hook takes an event or nothing.
+	 * @param method the method
+	 * @return true for a listener registration
+	 */
+	private static boolean isListener(final Method method) {
+		if (method.getReturnType() == void.class || method.getReturnType() == boolean.class) {
+			return false;
+		}
+		for (final Class<?> parameter : method.getParameterTypes()) {
+			if (parameter.isInterface()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@Test
 	void theInternalsOfAWidgetAreNoPublicMethod() {
 		final Set<String> found = new TreeSet<>();
@@ -92,8 +125,10 @@ class PublicSurfaceTest {
 				continue;
 			}
 			for (final Method method : type.getMethods()) {
-				if (INTERNALS.contains(method.getName())) {
-					found.add(method.getDeclaringClass().getSimpleName() + "." + method.getName());
+				final String name = method.getName();
+				if (INTERNALS.contains(name) || SYSTEM.matcher(name).matches()
+						|| HOOK.matcher(name).matches() && !isListener(method)) {
+					found.add(method.getDeclaringClass().getSimpleName() + "." + name);
 				}
 			}
 		}
@@ -109,7 +144,8 @@ class PublicSurfaceTest {
 			}
 			for (final Method method : type.getDeclaredMethods()) {
 				final int modifiers = method.getModifiers();
-				if ((Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers)) && OLD_NAMES.contains(method.getName())) {
+				if ((Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers))
+						&& (OLD_NAMES.contains(method.getName()) || OLD_PATTERN.matcher(method.getName()).matches())) {
 					found.add(type.getSimpleName() + "." + method.getName());
 				}
 				// destroy() of a widget is dispose() (the context keeps its own lifecycle)

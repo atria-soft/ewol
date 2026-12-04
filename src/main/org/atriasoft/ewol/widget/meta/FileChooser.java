@@ -1121,7 +1121,7 @@ public final class FileChooser extends Dialog {
 	// ========================================================================
 
 	@Override
-	public void onGetFocus() {
+	protected void onGetFocus() {
 		ensureLoaded();
 		focusMain();
 	}

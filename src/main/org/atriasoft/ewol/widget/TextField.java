@@ -315,7 +315,7 @@ public class TextField extends Box {
 	}
 
 	@Override
-	public boolean onEventEntry(final EventEntry event) {
+	protected boolean onEventEntry(final EventEntry event) {
 		LOGGER.trace("Event on TextField: {}", event);
 		if (event.type() == KeyKeyboard.CHARACTER) {
 			if (event.status() == KeyStatus.down) {
@@ -519,7 +519,7 @@ public class TextField extends Box {
 	}
 	
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}
@@ -527,7 +527,7 @@ public class TextField extends Box {
 	}
 	
 	@Override
-	public void regenerateDisplay() {
+	protected void regenerateDisplay() {
 		super.regenerateDisplay();
 		// calculate the vertical offset to center the text:
 		final float offsetCenter = FMath.max(0.0f,

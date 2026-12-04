@@ -15,6 +15,7 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
@@ -129,12 +130,12 @@ class BuiltInTranslationTest {
 			Files.createDirectories(home.resolve("Downloads"));
 			ETranslate.setLanguage("EN");
 			final FileChooser english = FileChooser.open().path(home);
-			english.onGetFocus();
+			TestAccess.onGetFocus(english);
 			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList englishPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(english, "places");
 			WidgetInternals.measure(englishPlaces);
 			ETranslate.setLanguage("FR");
 			final FileChooser french = FileChooser.open().path(home);
-			french.onGetFocus();
+			TestAccess.onGetFocus(french);
 			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList frenchPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(french, "places");
 			WidgetInternals.measure(frenchPlaces);
 			// "Téléchargements" and "Dossier personnel" need more room than "Downloads" and "Home" (the metrics of

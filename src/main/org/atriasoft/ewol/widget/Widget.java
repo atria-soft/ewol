@@ -704,6 +704,12 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public boolean systemEventWindowShortCut(final Window window, final KeySpecial special, final Character unicodeValue,
+				final KeyKeyboard kbMove, final boolean isDown) {
+			return window.systemEventWindowShortCut(special, unicodeValue, kbMove, isDown);
+		}
+
+		@Override
 		public void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
 			widget.onEventClipboard(clipboard);
 		}

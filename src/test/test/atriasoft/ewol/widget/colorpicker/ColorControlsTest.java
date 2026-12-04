@@ -11,6 +11,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorControl;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorPlane;
@@ -50,7 +51,7 @@ class ColorControlsTest {
 	private static boolean press(final ColorControl control, final KeyKeyboard key, final boolean shift) {
 		final KeySpecial special = new KeySpecial();
 		special.setShiftLeft(shift);
-		return control.onEventEntry(new EventEntry(special, key, KeyStatus.down, null));
+		return TestAccess.onEventEntry(control, new EventEntry(special, key, KeyStatus.down, null));
 	}
 
 	// The square is 300 x 200 with a margin of 9 and a frame of 1: the colors lie in [10, 290] x [10, 190].

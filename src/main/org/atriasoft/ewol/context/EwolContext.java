@@ -351,7 +351,7 @@ public class EwolContext extends GaleApplication {
 			final boolean isDown,
 			final boolean repeat) {
 		if (!isDown || repeat || !isWindowShortCutKey(special, type)
-				|| !this.windowsCurrent.systemEventWindowShortCut(special, value, type, true)) {
+				|| !WidgetInternals.systemEventWindowShortCut(this.windowsCurrent, special, value, type, true)) {
 			return false;
 		}
 		this.windowShortCutType = type;

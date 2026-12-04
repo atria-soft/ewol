@@ -193,7 +193,7 @@ public final class PlacesList extends ScrollableWidget {
 	}
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		if (super.onEventInput(event)) {
 			return true;
 		}
@@ -224,7 +224,7 @@ public final class PlacesList extends ScrollableWidget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
 			return;
 		}

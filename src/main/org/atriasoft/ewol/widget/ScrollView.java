@@ -358,7 +358,7 @@ public class ScrollView extends SingleContainer {
 	// ========================================================================
 
 	@Override
-	public boolean onEventInput(final EventInput event) {
+	protected boolean onEventInput(final EventInput event) {
 		final Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		// Use widget-local coordinates in OpenGL system (Y=0 at bottom)
 		// This matches the scrollbar rect coordinates from getVerticalTrackRect/getHorizontalTrackRect
@@ -675,7 +675,7 @@ public class ScrollView extends SingleContainer {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		// Regenerate child first
 		if (this.subWidget != null) {
 			this.subWidget.systemRegenerateDisplay();

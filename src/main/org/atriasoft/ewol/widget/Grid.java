@@ -243,7 +243,7 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public void onRegenerateDisplay() {
+	protected void onRegenerateDisplay() {
 		for (final Cell it : this.cells) {
 			if (it.widget != null) {
 				it.widget.onRegenerateDisplay();
