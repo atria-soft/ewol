@@ -1,4 +1,7 @@
-# Themes
+# Themes: the reference
+
+How to switch the theme and give a widget a style: [GUIDE.md](GUIDE.md#12-themes-and-styles). This file is the
+reference: the palette, the states, the theme file and the style keys of each widget.
 
 The look of the widgets (colors, borders, radius, padding) comes from the current theme, in
 `org.atriasoft.ewol.theme`. A theme holds a **palette** (named colors: `surface`, `text`, `primary`...),
@@ -8,7 +11,7 @@ The look of the widgets (colors, borders, radius, padding) comes from the curren
 
 **Unit.** Every length of a theme (`padding`, `margin`, `border-width`, `border-radius`, `gap`, `outline-width`,
 `outline-offset`, `shadow-blur`, `shadow-offset`, `font-size`, the metrics) is in **logical pixels**, multiplied by
-the UI scale (`Ewol.setUiScale`, doc/WIDGETS.md). `Style.insets(...)` and `Style.radius(...)` return `Insets` and
+the UI scale (`Ewol.setUiScale`, GUIDE.md §3). `Style.insets(...)` and `Style.radius(...)` return `Insets` and
 `BorderRadius` in logical pixels.
 
 ## Use
@@ -20,14 +23,14 @@ final Subscription sub = ThemeManager.onChange(this, (final MyView self, final T
 ThemeManager.get().color("primary");                  // a palette color of the current theme
 ```
 
-`-Dewol.theme=dark` (or a theme Uri) picks the theme at start. The sample `ThemeGallery` shows every
+`-Dewol.theme=dark` (or a theme Uri) picks the theme at start. The sample `ThemeGallery` (`samples/`) shows every
 variant and state with a light/dark switch.
 
 `set`, `load`, `defineStyle` and `removeStyle` may be called from any thread: the theme is swapped under a
 lock, the `EwolContext` posts the new layout of its window to gale (`requestLayout`), which runs it
 serialized with the drawing, and the widgets read their new style when they are drawn. The listeners of
 `ThemeManager.onChange` run on the thread that made the change: if one touches widgets, make the change on the
-UI thread (an event callback, or `Ewol.runLater(...)`: doc/SIGNALS_AND_CUSTOM_WIDGETS.md, "Threads and timers").
+UI thread (an event callback, or `Ewol.runLater(...)`: GUIDE.md §11).
 The owner is held weakly and passed back to the listener, so the listener does not keep it alive; the listener goes
 with its owner, or earlier with `sub.unsubscribe()`.
 
@@ -138,7 +141,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | Style | Keys |
 |-------|------|
 | `Window` | `background`, `text-color` |
-| `Label` (`Label.muted`, `Label.title`, `Label.heading`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
+| `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
 | `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
@@ -168,7 +171,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `ColorPicker.checker` | `checker-light`, `checker-dark`, `checker-size`: the checkerboard under a transparent color (palette `checkerLight`, `checkerDark`) |
 | `ColorPicker.swatches` | `swatch-1`... `swatch-10` (the palette: text, accents and surface of the theme), `size` (height of a cell), `gap`, `border-color`, `border-radius`, `empty-color` (a free cell of the recent colors), `hover-color`, `selected-color` |
 
-Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
+Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading|error`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
 `SelectPopup.frame`, `NumberField.entry|down|up`, `Dialog` (the veil),
 `Dialog.frame|header|title|content|footer|close|error`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `Menu.frame`,

@@ -836,7 +836,7 @@ public final class CustomWidgets {
 		private double value = 0.5;
 
 		public Gauge() {
-			setMaxClickCount(1);                        // receive single clicks
+			setMaxClickCount(1);                        // each click is a pressSingle, a quick second one too
 		}
 
 		public double getValue() {

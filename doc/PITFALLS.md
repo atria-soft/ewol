@@ -1,6 +1,7 @@
-## Common Pitfalls
+# Pitfalls of ewol's internals (for who modifies ewol)
 
-Problems encountered during development — read these to avoid repeating the same mistakes.
+Problems met while developing ewol, so that they are not met again. The pitfalls of an application are in
+[GUIDE.md](GUIDE.md#18-pitfalls).
 
 ### Event system
 
@@ -43,7 +44,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 ### Layout and positioning
 
-- **A widget has no room: it is 0x0, or it stays small.** The model is one: `grow(weight)` takes the free space along the parent's axis, `stretch()` fills across it, `align(...)` places it in its slot, and **nothing propagates up** (a `Column` of growing children does not grow itself; the old `expand` propagation, `expandIfFree` and `lockExpand` are gone). A `Button` or a `Label` has `grow(0)` and no stretch: it is at its natural size. Fix: give the widget `grow()` or `stretch()`, and the container that must fill its parent `grow()` or `stretch()` too. With `-Dewol.debug=true` (or `-ea`) a widget laid out at 0x0 while it has content logs one warning, with where it was created. Details: doc/WIDGETS.md.
+- **A widget has no room: it is 0x0, or it stays small.** The model is one: `grow(weight)` takes the free space along the parent's axis, `stretch()` fills across it, `align(...)` places it in its slot, and **nothing propagates up** (a `Column` of growing children does not grow itself; the old `expand` propagation, `expandIfFree` and `lockExpand` are gone). A `Button` or a `Label` has `grow(0)` and no stretch: it is at its natural size. Fix: give the widget `grow()` or `stretch()`, and the container that must fill its parent `grow()` or `stretch()` too. With `-Dewol.debug=true` (or `-ea`) a widget laid out at 0x0 while it has content logs one warning, with where it was created, and `HeadlessUi.show` fails on a widget the layout cuts. Details: GUIDE.md §3.
 
 - **A widget sits at the wrong place in its slot.** `align(...)` is the child's; the container's own `align` places the group when nothing grows and is the default of its children (`Row` LEFT, `Column` TOP_LEFT, `Grid` LEFT, `Box`/`Stack`/`Window`/`Dialog`/`Popup` CENTER). There is no `gravity` any more. Fix: set `align(Alignment.X)` on the child, or on the container.
 
@@ -51,7 +52,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A `Grid` form is upside down, or its columns do not share the width.** The old `Gird` went bottom-up and took `add(col, row, w)`. `Grid` goes top-down: `add(w, row, column)` or `addRow(...)`, row 0 at the top. The free width goes to the columns by weight, none by default: `columns(0, 1)` makes the second column take it, and its widgets need `stretch()` to fill the cell.
 
-- **A size is too small or too large at another UI scale.** A size in pixels of the screen was mixed with a logical one. Every public size is a `float` in logical pixels, multiplied by `Ewol.setUiScale`; inside a custom widget the layout works in pixels of the screen, so a length of your own goes through `px(logical)` (doc/SIGNALS_AND_CUSTOM_WIDGETS.md). `widthPercent` / `heightPercent` are a percent of the slot the parent hands out, never of the window.
+- **A size is too small or too large at another UI scale.** A size in pixels of the screen was mixed with a logical one. Every public size is a `float` in logical pixels, multiplied by `Ewol.setUiScale`; inside a custom widget the layout works in pixels of the screen, so a length of your own goes through `px(logical)` (ARCHITECTURE.md, "Writing a widget inside ewol"). `widthPercent` / `heightPercent` are a percent of the slot the parent hands out, never of the window.
 
 - **A text 63.7 px wide is cut by a pixel.** Sizes are rounded up to whole pixels (64), never down; a custom `measure` that truncates loses the last glyph.
 
@@ -93,5 +94,5 @@ Problems encountered during development — read these to avoid repeating the sa
 ### SingleContainer
 
 - **A widget is in one place.** Any container that takes a widget (`setContent`, `add`, the `SingleContainer(Widget)` constructor, which sets the parent) takes it out of the container it was in (`Widget.setParent` → `detachChild`): build a new widget for a second place, never share one. A `null` child is refused (`IllegalArgumentException`, before anything changes: `add(a, null, b)` adds nothing); `clearContent()` empties a single-child container.
-- **Do not loop over a live child list while adding its widgets elsewhere.** `getChildren()` and `getChildren()` of a sizer are its own list: each widget added to another container leaves it during the loop (a `ConcurrentModificationException`, or every other widget skipped). Copy it first, `for (final Widget child : new ArrayList<>(sizer.getChildren()))`; `setChildren(list)` copies the list it is given itself.
-- **A widget keeps its listeners; setters never emit.** `onX(listener)` adds a listener kept as long as the widget (each call adds one more: wire once, not on each refresh); `subscribe(Cls.X, listener)` returns the `Subscription` to remove it. Only the user's input emits: code that calls `setValue`, `setChecked`, `setSelectedIndex`... updates what depends on the value itself (doc/SIGNALS_AND_CUSTOM_WIDGETS.md).
+- **Do not loop over a live child list while adding its widgets elsewhere.** `getChildren()` of a container is its own list: each widget added to another container leaves it during the loop (a `ConcurrentModificationException`, or every other widget skipped). Copy it first, `for (final Widget child : new ArrayList<>(sizer.getChildren()))`; `setChildren(list)` copies the list it is given itself.
+- **A widget keeps its listeners; setters never emit.** `onX(listener)` adds a listener kept as long as the widget (each call adds one more: wire once, not on each refresh); `subscribe(Cls.X, listener)` returns the `Subscription` to remove it. Only the user's input emits: code that calls `setValue`, `setChecked`, `setSelectedIndex`... updates what depends on the value itself (GUIDE.md §5).
