@@ -51,8 +51,8 @@ you read here works as written. The API of each widget, generated from the code,
 </dependencies>
 ```
 
-Run with `mvn compile exec:java -Dexec.mainClass=guide.Hello`, or `java --enable-native-access=ALL-UNNAMED -cp ...`
-(the flag silences the warnings of the OpenGL binding).
+Run with `mvn compile exec:java -Dexec.mainClass=Hello` (the main class, with its package if it has one), or
+`java --enable-native-access=ALL-UNNAMED -cp ... Hello` (the flag silences the warnings of the OpenGL binding).
 
 <!-- example: Hello.java -->
 ```java
