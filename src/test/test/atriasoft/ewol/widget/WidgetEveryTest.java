@@ -191,6 +191,33 @@ class WidgetEveryTest {
 		assertEquals(1, runs.get());
 	}
 
+	/** A widget whose test "is it displayed" throws, as a custom widget with a broken {@code displayParent()} would. */
+	private static final class BrokenWidget extends Widget {
+		private boolean broken = true;
+
+		@Override
+		protected Widget displayParent() {
+			if (this.broken) {
+				throw new IllegalStateException("broken displayParent (expected by the test)");
+			}
+			return super.displayParent();
+		}
+	}
+
+	@Test
+	void aFailureOfTheDisplayedTestStopsTheTimerWithoutRunningTheAction() {
+		final BrokenWidget widget = new BrokenWidget();
+		final AtomicInteger runs = new AtomicInteger();
+		widget.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		widget.broken = false;
+		this.window.content(widget);
+		frame(start + 2);
+		frame(start + 3);
+		assertEquals(0, runs.get(), "the timer stopped at the failure of the test: the action never ran");
+	}
+
 	@Test
 	void aBadArgumentThrowsAndNamesTheCall() {
 		final Label label = Label.create("clock");

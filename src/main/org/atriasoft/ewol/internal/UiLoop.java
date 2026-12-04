@@ -238,11 +238,22 @@ public final class UiLoop {
 		if (!timer.active || now - timer.due < 0) {
 			return;
 		}
-		try {
-			// a widget out of the window waits: it runs once at the first frame after it is shown again
-			if (timer.shown != null && !timer.shown.getAsBoolean()) {
+		// a widget out of the window waits: it runs once at the first frame after it is shown again
+		if (timer.shown != null) {
+			final boolean shown;
+			try {
+				shown = timer.shown.getAsBoolean();
+			} catch (final Throwable ex) {
+				rethrowIfFatal(ex);
+				timer.unsubscribe();
+				LOGGER.error("The test \"is the widget displayed\" of a Widget.every timer threw: the timer stops", ex);
 				return;
 			}
+			if (!shown) {
+				return;
+			}
+		}
+		try {
 			// a late frame runs the action once; the next run is a period after the one that was due
 			timer.due += timer.period;
 			if (timer.due - now <= 0 && timer.period > 0) {
@@ -252,7 +263,8 @@ public final class UiLoop {
 		} catch (final Throwable ex) {
 			rethrowIfFatal(ex);
 			timer.unsubscribe();
-			LOGGER.error("The action of an Ewol.every timer threw: the timer stops", ex);
+			LOGGER.error("The action of {} threw: the timer stops", timer.shown == null ? "an Ewol.every timer"
+					: "a Widget.every timer", ex);
 		}
 	}
 
