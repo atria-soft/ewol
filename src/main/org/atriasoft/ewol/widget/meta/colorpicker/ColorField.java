@@ -41,6 +41,22 @@ public class ColorField extends TextField {
 		return this;
 	}
 
+	/**
+	 * The natural width of the text: the digits it can hold ({@link #getMaxLength()}: 3 for a channel, 9 for a hex
+	 * code), not the twenty characters of any other entry, so that the four channels and the hex code fit a color
+	 * picker of 400 logical px. The wider of the digits and of the hex letters is measured; without a limit, an
+	 * entry's own width.
+	 * @return the width in pixels of the screen
+	 */
+	@Override
+	protected float getNaturalTextWidth() {
+		final int digits = getMaxLength();
+		if (digits <= 0 || digits == Integer.MAX_VALUE) {
+			return super.getNaturalTextWidth();
+		}
+		return Math.max(measureText("0".repeat(digits)), measureText("D".repeat(digits)));
+	}
+
 	public boolean isInvalid() {
 		return this.invalid;
 	}

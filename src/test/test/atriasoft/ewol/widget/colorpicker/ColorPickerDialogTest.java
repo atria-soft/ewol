@@ -67,13 +67,14 @@ class ColorPickerDialogTest {
 		final List<Color> changed = new ArrayList<>();
 		final List<Color> validated = new ArrayList<>();
 		final int[] cancelled = new int[1];
+		final org.atriasoft.ewol.widget.Window window = EwolTestContext.window();
 
 		Probe(final Color color) {
 			this.popup = ColorPickerDialog.create(color);
 			this.popup.onChange(this.changed::add);
 			this.popup.onConfirm(this.validated::add);
 			this.popup.onCancel(() -> this.cancelled[0]++);
-			this.popup.show(EwolTestContext.window());
+			this.popup.show(this.window);
 		}
 
 		ColorField field(final String name) throws ReflectiveOperationException {
@@ -86,6 +87,33 @@ class ColorPickerDialogTest {
 			for (final char one : text.toCharArray()) {
 				field.onEventEntry(new EventEntry(new KeySpecial(), KeyKeyboard.CHARACTER, KeyStatus.down, one));
 			}
+		}
+	}
+
+	@Test
+	void theWholeDialogFitsItsFrameOf400() throws ReflectiveOperationException {
+		final Probe probe = new Probe(ORIGINAL);
+		final org.atriasoft.ewol.widget.Window window = probe.window;
+		window.setSize(new org.atriasoft.etk.math.Vector2f(1280, 900));
+		window.onChangeSize();
+		final org.atriasoft.ewol.widget.Widget frame = probe.popup.getSubWidget();
+		assertEquals(400, frame.getSize().x(), 0.5f, "the frame keeps its 400 px");
+		final float right = frame.getOrigin().x() + frame.getSize().x();
+		// the four channels, the hex code and the buttons of the footer end inside the frame
+		final java.util.List<org.atriasoft.ewol.widget.Widget> inside = new java.util.ArrayList<>(probe.popup.getFooterWidgets());
+		inside.add(probe.field("hexField"));
+		final java.lang.reflect.Field channelsField = ColorPickerDialog.class.getDeclaredField("channels");
+		channelsField.setAccessible(true);
+		for (final Object channel : (java.util.List<?>) channelsField.get(probe.popup)) {
+			final java.lang.reflect.Field one = channel.getClass().getDeclaredField("field");
+			one.setAccessible(true);
+			inside.add((org.atriasoft.ewol.widget.Widget) one.get(channel));
+		}
+		for (final org.atriasoft.ewol.widget.Widget widget : inside) {
+			assertTrue(widget.getOrigin().x() + widget.getSize().x() <= right + 0.5f,
+					widget.getClass().getSimpleName() + " ends at " + (widget.getOrigin().x() + widget.getSize().x())
+							+ ", the frame at " + right);
+			assertTrue(widget.getOrigin().x() >= frame.getOrigin().x() - 0.5f, widget.getClass().getSimpleName());
 		}
 	}
 
