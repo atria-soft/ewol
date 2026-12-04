@@ -25,7 +25,6 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;

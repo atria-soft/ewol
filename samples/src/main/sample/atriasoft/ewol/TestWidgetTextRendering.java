@@ -3,7 +3,6 @@ package sample.atriasoft.ewol;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetTextRendering implements TestWidgetInterface {

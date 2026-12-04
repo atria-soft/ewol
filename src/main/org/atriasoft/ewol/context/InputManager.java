@@ -9,7 +9,6 @@ import java.lang.ref.WeakReference;
 
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;

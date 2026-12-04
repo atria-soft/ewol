@@ -16,7 +16,6 @@ import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;

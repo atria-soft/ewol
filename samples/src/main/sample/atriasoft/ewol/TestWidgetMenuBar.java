@@ -2,7 +2,6 @@ package sample.atriasoft.ewol;
 
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.Menu;

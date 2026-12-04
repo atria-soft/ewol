@@ -3,13 +3,11 @@ package sample.atriasoft.ewol;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Section;

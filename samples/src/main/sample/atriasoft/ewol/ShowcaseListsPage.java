@@ -3,7 +3,6 @@ package sample.atriasoft.ewol;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;

@@ -21,7 +21,6 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Widget;

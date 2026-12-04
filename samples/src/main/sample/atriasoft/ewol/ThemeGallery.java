@@ -21,7 +21,6 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.RadioGroup;

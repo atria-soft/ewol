@@ -1,11 +1,9 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Icon;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 

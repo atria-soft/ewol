@@ -2,8 +2,6 @@ package sample.atriasoft.ewol.ComplexWindow1;
 
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Window;

@@ -1,7 +1,6 @@
 package sample.atriasoft.ewol;
 
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Widget;

@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;

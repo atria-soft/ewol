@@ -8,7 +8,6 @@ import java.util.List;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Spacer;

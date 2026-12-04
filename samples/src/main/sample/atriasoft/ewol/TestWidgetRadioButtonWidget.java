@@ -1,10 +1,8 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;

@@ -2,11 +2,9 @@ package sample.atriasoft.ewol;
 
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.notification.NotificationManager;

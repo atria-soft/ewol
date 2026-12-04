@@ -12,7 +12,6 @@ import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.TextField;
-import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
