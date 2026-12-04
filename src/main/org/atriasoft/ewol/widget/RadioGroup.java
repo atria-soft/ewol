@@ -245,7 +245,7 @@ public final class RadioGroup<T> extends LinearLayout {
 	 * selection follows its radio.
 	 */
 	@Override
-	public void requestDestroyFromChild(final EwolObject child) {
+	protected void requestDestroyFromChild(final EwolObject child) {
 		final int index = child instanceof final RadioButton radio ? this.radioButtons.indexOf(radio) : -1;
 		if (index >= 0) {
 			this.radioButtons.remove(index);

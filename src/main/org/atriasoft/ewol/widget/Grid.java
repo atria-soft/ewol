@@ -428,7 +428,7 @@ public class Grid extends Widget {
 
 	/** A child destroyed leaves its cell (it has the grid as parent: it asks it). */
 	@Override
-	public void requestDestroyFromChild(final EwolObject child) {
+	protected void requestDestroyFromChild(final EwolObject child) {
 		for (int iii = this.cells.size() - 1; iii >= 0; iii--) {
 			if (this.cells.get(iii).widget == child) {
 				unParent(this.cells.remove(iii));

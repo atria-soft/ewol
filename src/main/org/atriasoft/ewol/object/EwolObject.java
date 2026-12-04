@@ -126,7 +126,7 @@ public class EwolObject {
 	/**
 	 * Remove the current parenting.
 	 */
-	public void removeParent() {
+	protected void removeParent() {
 		this.parent = null;
 	}
 
@@ -148,7 +148,7 @@ public class EwolObject {
 	 * Set the Object has new parrent.
 	 * @param newParent Object that requesting the parenting
 	 */
-	public void setParent(final EwolObject newParent) {
+	protected void setParent(final EwolObject newParent) {
 		// TODO : Implement change of parent ...
 		this.parent = new WeakReference<>(newParent);
 	}

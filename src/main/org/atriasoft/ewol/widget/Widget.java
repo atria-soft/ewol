@@ -844,7 +844,7 @@ public class Widget extends EwolObject {
 		}
 	}
 
-	public void drawWidgetTree(final int level) {
+	protected void drawWidgetTree(final int level) {
 		final StringBuilder space = new StringBuilder();
 		for (int iii = 0; iii < level; ++iii) {
 			space.append("    ");
@@ -1582,7 +1582,7 @@ public class Widget extends EwolObject {
 	}
 
 	@Override
-	public void removeParent() {
+	protected void removeParent() {
 		super.removeParent();
 		this.detached = true;
 		tooltipTreeChanged();
@@ -1594,7 +1594,7 @@ public class Widget extends EwolObject {
 	 * @param newParent The widget that holds this one now.
 	 */
 	@Override
-	public void setParent(final EwolObject newParent) {
+	protected void setParent(final EwolObject newParent) {
 		final Widget previous = getParentWidget();
 		if (previous != null && previous != newParent) {
 			previous.detachChild(this);
@@ -2422,14 +2422,14 @@ public class Widget extends EwolObject {
 	 * relative movement, this only suppresses leave/enter events to allow
 	 * smooth drag operations when the cursor exits the widget bounds.
 	 */
-	public void grabEvents() {
+	protected void grabEvents() {
 		EwolObject.getContext().inputEventGrabEvents(this);
 	}
 
 	/**
 	 * Release the event grab. Leave/enter events resume normal behavior.
 	 */
-	public void unGrabEvents() {
+	protected void unGrabEvents() {
 		EwolObject.getContext().inputEventUnGrabEvents();
 	}
 

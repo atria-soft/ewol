@@ -78,7 +78,7 @@ public class Window extends Widget {
 	}
 
 	@Override
-	public void drawWidgetTree(int level) {
+	protected void drawWidgetTree(int level) {
 		super.drawWidgetTree(level);
 		level++;
 		if (this.subWidget != null) {
@@ -519,7 +519,7 @@ public class Window extends Widget {
 	}
 
 	@Override
-	public void requestDestroyFromChild(final EwolObject child) {
+	protected void requestDestroyFromChild(final EwolObject child) {
 		LOGGER.trace("A child has been removed");
 		if (child instanceof final Widget popup && this.popUpWidgetList.contains(popup)) {
 			// an overlay that is destroyed while shown closes (CANCELLED): its onClose listeners hear it, on every path

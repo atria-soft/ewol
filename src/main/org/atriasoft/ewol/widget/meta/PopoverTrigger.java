@@ -293,7 +293,7 @@ public final class PopoverTrigger extends SingleContainer {
 	// ========================================================================
 
 	@Override
-	public void removeParent() {
+	protected void removeParent() {
 		releasePopover();
 		super.removeParent();
 	}

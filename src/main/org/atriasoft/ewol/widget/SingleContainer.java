@@ -53,7 +53,7 @@ public class SingleContainer extends Widget {
 	}
 
 	@Override
-	public void drawWidgetTree(int level) {
+	protected void drawWidgetTree(int level) {
 		super.drawWidgetTree(level);
 		level++;
 		if (this.subWidget != null) {
@@ -123,7 +123,7 @@ public class SingleContainer extends Widget {
 	}
 	
 	@Override
-	public void requestDestroyFromChild(final EwolObject child) {
+	protected void requestDestroyFromChild(final EwolObject child) {
 		if (this.subWidget != child) {
 			return;
 		}

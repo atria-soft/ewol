@@ -14,6 +14,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
@@ -236,9 +237,10 @@ class PopoverTriggerTest {
 
 	@Test
 	void aTriggerRemovedFromItsParentClosesItsPopover() {
+		final Column holder = Column.of(this.trigger);
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
-		this.trigger.removeParent();
+		holder.remove(this.trigger);
 		assertFalse(this.manager.hasActivePopovers());
 		// and nothing runs any more
 		tick(1.0f);

@@ -50,7 +50,7 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public void drawWidgetTree(int level) {
+	protected void drawWidgetTree(int level) {
 		super.drawWidgetTree(level);
 		level++;
 		for (final Widget it : this.subWidget) {
@@ -137,7 +137,7 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public void requestDestroyFromChild(final EwolObject child) {
+	protected void requestDestroyFromChild(final EwolObject child) {
 		ListIterator<Widget> it = this.subWidget.listIterator();
 		while (it.hasNext()) {
 			final Widget elem = it.next();
