@@ -69,6 +69,20 @@ class ListViewTest {
 	}
 
 	@Test
+	void setItemsKeepsTheIndexOfADuplicateThatIsStillThere() {
+		final ProbeList<String> list = list(List.of("A", "B", "A"));
+		list.setSelectedIndex(2);
+		list.setItems(list.getItems());
+		assertEquals(2, list.getSelectedIndex(), "the same list: the selection stays on index 2, not the first A");
+		list.setItems(List.of("C", "B", "A"));
+		assertEquals(2, list.getSelectedIndex(), "the item is still equal at its index");
+		list.setItems(List.of("A", "B", "C", "A"));
+		assertEquals(0, list.getSelectedIndex(), "its index holds another item: the first place of the item");
+		list.setItems(List.of("X"));
+		assertEquals(-1, list.getSelectedIndex(), "the item is gone");
+	}
+
+	@Test
 	void theItemsAreTheOnesOfASelect() {
 		final ListView<String> list = ListView.create("a", "b").add("c");
 		assertEquals(List.of("a", "b", "c"), list.getItems());

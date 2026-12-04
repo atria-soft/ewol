@@ -110,6 +110,19 @@ class SelectItemsTest {
 	}
 
 	@Test
+	void setItemsKeepsTheIndexOfADuplicateThatIsStillThere() {
+		final Select<String> select = Select.create("A", "B", "A").selectedIndex(2);
+		select.setItems(select.getItems());
+		assertEquals(2, select.getSelectedIndex(), "the same list: the selection stays on index 2, not the first A");
+		select.setItems(List.of("C", "B", "A"));
+		assertEquals(2, select.getSelectedIndex(), "the item is still equal at its index");
+		select.setItems(List.of("A", "B", "C", "A"));
+		assertEquals(0, select.getSelectedIndex(), "its index holds another item: the first place of the item");
+		select.setItems(List.of("X"));
+		assertEquals(-1, select.getSelectedIndex(), "the item is gone");
+	}
+
+	@Test
 	void aNullItemOrTextThrowsAndNamesTheFix() {
 		final Select<String> select = Select.create("a");
 		final IllegalArgumentException add = assertThrows(IllegalArgumentException.class, () -> select.add(null));

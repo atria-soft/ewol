@@ -135,8 +135,9 @@ public class ListView<T> extends ScrollableWidget {
 	}
 
 	/**
-	 * Set the items. The selection keeps its item, not its index: the item selected stays selected at its place in the
-	 * new list (the first equal one), and nothing is selected when it is not there. An index asked for by the code before
+	 * Set the items. The selection keeps its item, not its index: the item selected stays selected at its own
+	 * index when that item is still equal there, else at its first place in the new list, and nothing is selected when it
+	 * is not there. An index asked for by the code before
 	 * its items ({@code selectedIndex(1).items(...)}) or an item asked for before it was in the list
 	 * ({@link #setSelectedItem}) waits for them (the rules of {@link Select#setItems}). No event: a setter never emits.
 	 * @param items the items (an empty list for none)
@@ -151,11 +152,20 @@ public class ListView<T> extends ScrollableWidget {
 		}
 		// the selection follows its item; an index that still waits for its items (past the old ones) is kept
 		final T chosen = getSelectedItem();
+		final int previousIndex = this.selectedIndex;
 		final boolean waiting = this.wantedItem == null && this.selectedIndex >= this.items.size();
 		this.items.clear();
 		this.items.addAll(items);
 		if (this.wantedItem == null && !waiting) {
-			this.selectedIndex = chosen == null ? -1 : this.items.indexOf(chosen);
+			// with equal items ([A, B, A]) the selection stays on its own index when its item is still there
+			if (chosen == null) {
+				this.selectedIndex = -1;
+			} else if (previousIndex >= 0 && previousIndex < this.items.size()
+					&& chosen.equals(this.items.get(previousIndex))) {
+				this.selectedIndex = previousIndex;
+			} else {
+				this.selectedIndex = this.items.indexOf(chosen);
+			}
 		}
 		itemsChanged();
 	}

@@ -231,8 +231,9 @@ public class Select<T> extends Box {
 	}
 
 	/**
-	 * Set the list of items. The selection keeps its item, not its index: the value stays selected at its place in the
-	 * new list (the first equal item), and nothing is selected when it is not there. An index asked for by the code
+	 * Set the list of items. The selection keeps its item, not its index: the value stays selected at its own index
+	 * when that item is still equal there, else at its first place in the new list, and nothing is selected when it is not
+	 * there. An index asked for by the code
 	 * before its items ({@code selectedIndex(1).items(...)}) or a value asked for before its item
 	 * ({@link #setValue}) waits for them. No event: a setter never emits.
 	 * @param items the items to set (an empty list for none)
@@ -247,11 +248,20 @@ public class Select<T> extends Box {
 		}
 		// the selection follows its item; an index that still waits for its items (past the old ones) is kept
 		final T chosen = getValue();
+		final int previousIndex = this.propertySelectedIndex;
 		final boolean waiting = this.wantedValue == null && this.propertySelectedIndex >= this.items.size();
 		this.items.clear();
 		this.items.addAll(items);
 		if (this.wantedValue == null && !waiting) {
-			this.propertySelectedIndex = chosen == null ? -1 : this.items.indexOf(chosen);
+			// with equal items ([A, B, A]) the selection stays on its own index when its item is still there
+			if (chosen == null) {
+				this.propertySelectedIndex = -1;
+			} else if (previousIndex >= 0 && previousIndex < this.items.size()
+					&& chosen.equals(this.items.get(previousIndex))) {
+				this.propertySelectedIndex = previousIndex;
+			} else {
+				this.propertySelectedIndex = this.items.indexOf(chosen);
+			}
 		}
 		itemsChanged();
 	}
