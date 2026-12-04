@@ -21,7 +21,8 @@ What it does, for each concrete (public, non-abstract) class that has a widget c
   - the block between `// BEGIN fluent overrides` and `// END fluent overrides` at the end of the class is
     rebuilt from the fluent methods of all the classes above it (nothing is written when it is already right);
   - the imports the block needs are added.
-A method the class declares itself (same name and parameter types) is never generated.
+A method the class declares itself (same name and parameter types) is never generated. The type variables of a
+generic base class become what the class gives them (`extends Select<String>`: `add(final String item)`).
 
 ROOT          source roots whose files are rewritten (default: ewol/src/main, relative to this script).
 --also ROOT   source roots that are only read (the classes above the ones of ROOT, for a downstream repository:
@@ -109,15 +110,15 @@ HEADER = re.compile(
 	r"^\s*(?:@\w+(?:\([^)]*\))?\s*)*((?:public|protected|private|abstract|static|final|synchronized|native|default)\s+)*"
 	r"(?:(<[^>]+>)\s+)?([\w<>\[\],.? ]+?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s[\w.,\s]+)?$", re.S)
 CLASS = re.compile(r"(?:\b(?:public|abstract|final|sealed|non-sealed|static)\s+)*\b(class|interface|enum|record)\s+(\w+)"
-	r"(\s*<[^{]*?>)?(?:\s+extends\s+([\w.]+)(?:\s*<[^{]*?>)?)?")
+	r"(\s*<[^{]*?>)?(?:\s+extends\s+([\w.]+)(\s*<[^{]*?>)?)?")
 
 
-def self_type(name, params):
-	"""The type a fluent method of the class returns: its name with its type parameters ({@code TreeView<T>})."""
+def type_args(params):
+	"""The arguments between the brackets of `<A, B<C>>` (or of type parameters: `<T extends X>`), as texts."""
 	if not params:
-		return name
+		return []
 	inner = params.strip()[1:-1]
-	names = []
+	out = []
 	depth = 0
 	cur = ""
 	for c in inner + ",":
@@ -126,11 +127,30 @@ def self_type(name, params):
 		elif c == ">":
 			depth -= 1
 		if c == "," and depth == 0:
-			names.append(cur.strip().split()[0])
+			out.append(re.sub(r"\s+", " ", cur).strip())
 			cur = ""
 		else:
 			cur += c
-	return "%s<%s>" % (name, ", ".join(names))
+	return out
+
+
+def type_params(params):
+	"""The names of the type parameters of a class: `<T extends X, U>` gives [T, U]."""
+	return [a.split()[0] for a in type_args(params)]
+
+
+def self_type(name, params):
+	"""The type a fluent method of the class returns: its name with its type parameters ({@code TreeView<T>})."""
+	if not params:
+		return name
+	return "%s<%s>" % (name, ", ".join(type_params(params)))
+
+
+def substitute(type_text, mapping):
+	"""A type of a base class seen from a subclass: its type variables replaced by what the subclass gives them."""
+	if not mapping:
+		return type_text
+	return re.sub(r"\b[A-Za-z_]\w*\b", lambda m: mapping.get(m.group(0), m.group(0)), type_text)
 
 
 def split_params(text):
@@ -182,6 +202,8 @@ def parse(path, root):
 	name = cm.group(2)
 	own = self_type(name, cm.group(3))
 	superclass = cm.group(4).split(".")[-1] if cm.group(4) else None
+	class_params = type_params(cm.group(3))
+	super_args = type_args(cm.group(5))
 	# the members at depth 1
 	methods = []
 	declared = set()
@@ -227,6 +249,8 @@ def parse(path, root):
 	t = Type(path, root, package, name, modifiers, superclass, imports, text, methods, declared)
 	t.raw = raw
 	t.own = own
+	t.params = class_params
+	t.super_args = super_args
 	return t
 
 
@@ -263,6 +287,20 @@ def chain(types, t):
 	return out
 
 
+def chain_mappings(types, t):
+	"""For each class of the chain of `t`, what its type variables are seen from `t` (`extends Select<String>`:
+	T is String in the methods of Select). A raw parent keeps its variables."""
+	out = []
+	mapping = {}
+	cur = t
+	for anc in chain(types, t):
+		args = [substitute(a, mapping) for a in cur.super_args]
+		mapping = dict(zip(anc.params, args)) if len(args) == len(anc.params) else {}
+		out.append((anc, mapping))
+		cur = anc
+	return out
+
+
 def is_widget(types, t):
 	return any(a.name == "Widget" for a in chain(types, t)) or t.name == "Widget"
 
@@ -295,15 +333,19 @@ def render(types, t):
 	seen = set()
 	methods = []
 	needed = set()
-	for anc in chain(types, t):
+	for anc, mapping in chain_mappings(types, t):
 		for m in anc.fluent:
-			sig = m.signature()
+			params = [(substitute(pt, mapping), pn) for pt, pn in m.params]
+			sig = Method(m.name, params, None).signature()
 			if sig in seen or sig in t.declared:
 				continue
 			seen.add(sig)
-			methods.append((anc, m))
+			methods.append((anc, m.name, params))
 			for ptype, _ in m.params:
 				for tn in type_names(ptype):
+					if tn in mapping:
+						# a type variable: what replaces it is a type of the subclass, imported there
+						continue
 					q = fqn(types, anc, tn)
 					if q:
 						needed.add((tn.split(".")[0], q))
@@ -311,15 +353,15 @@ def render(types, t):
 		return None
 	lines = [BEGIN]
 	cur = None
-	for anc, m in methods:
+	for anc, name, params in methods:
 		if anc is not cur:
 			cur = anc
 			lines.append("\t// from %s" % anc.name)
-		plist = ", ".join("final %s %s" % (pt, pn) for pt, pn in m.params)
-		args = ", ".join(pn for _, pn in m.params)
+		plist = ", ".join("final %s %s" % (pt, pn) for pt, pn in params)
+		args = ", ".join(pn for _, pn in params)
 		lines.append("\t@Override")
-		lines.append("\tpublic %s %s(%s) {" % (t.own, m.name, plist))
-		lines.append("\t\tsuper.%s(%s);" % (m.name, args))
+		lines.append("\tpublic %s %s(%s) {" % (t.own, name, plist))
+		lines.append("\t\tsuper.%s(%s);" % (name, args))
 		lines.append("\t\treturn this;")
 		lines.append("\t}")
 		lines.append("")
