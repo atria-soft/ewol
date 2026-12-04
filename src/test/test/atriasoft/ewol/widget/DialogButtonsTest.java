@@ -293,6 +293,32 @@ class DialogButtonsTest {
 	}
 
 	@Test
+	void aFrameIsNeverNarrowerThanItsContent() {
+		final Label wide = new Label("A content that cannot be narrower than its width");
+		wide.setMinWidth(500);
+		wide.setMinHeight(200);
+		// a maximum under the content, or a size under it, does not cut it
+		final Dialog capped = Dialog.create().title("Capped").content(wide).maxSize(300, 100).primaryButton("OK");
+		final Vector2f size = frame(capped);
+		assertTrue(size.x() >= 500, "the frame is as wide as its content: " + size);
+		assertTrue(size.y() >= 200, "the frame is as high as its content: " + size);
+		final Label other = new Label("Another content");
+		other.setMinWidth(500);
+		final Dialog sized = Dialog.create().title("Sized").content(other).size(300, 100).primaryButton("OK");
+		assertTrue(frame(sized).x() >= 500, "a size asked for does not cut the content");
+		final Label inPopup = new Label("In a popup");
+		inPopup.setMinWidth(500);
+		final org.atriasoft.ewol.widget.Popup popup = org.atriasoft.ewol.widget.Popup.create().content(inPopup).maxWidth(300);
+		popup.show(this.windows);
+		this.windows.onChangeSize();
+		assertTrue(popup.getSize().x() >= 500, "a popup too: " + popup.getSize());
+		// only the window can cut it
+		final Label huge = new Label("Larger than the window");
+		huge.setMinWidth(2000);
+		assertEquals(WINDOW.x(), frame(Dialog.create().title("Huge").content(huge)).x(), 0.01f);
+	}
+
+	@Test
 	void aDialogClosedIsShownAgainWithItsContentAndListeners() {
 		final Label content = new Label("content");
 		final Probe probe = new Probe(Dialog.create().title("Again").content(content).primaryButton("OK"));

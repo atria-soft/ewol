@@ -30,7 +30,8 @@ import org.atriasoft.gale.key.KeyStatus;
  *
  * <p>Size: the least size of its content; a content that grows ({@code grow()}: a list, a tree, a scroll view, a
  * split pane by default) takes 80 % of the window. A size asked for ({@link #size(float, float)},
- * {@link #sizePercent(float, float)}, {@code minWidth}...) is kept up to the window, never more.</p>
+ * {@link #sizePercent(float, float)}, {@code minWidth}...) is kept up to the window, never more, and never under
+ * what the content needs: a {@code maxWidth} lower than the content leaves the frame as wide as the content.</p>
  */
 public class Popup extends Box implements Overlay {
 	/** The part of the window a content that grows takes, in percent. */
@@ -123,7 +124,8 @@ public class Popup extends Box implements Overlay {
 	/**
 	 * The size of the frame on one axis in the window: the size asked for (fixed, percent of the window), else the
 	 * least size of the content, else {@link #GROWING_CONTENT_PERCENT} of the window for a content that grows; within
-	 * the least and the largest sizes, never more than the window.
+	 * the least and the largest sizes, never more than the window. A frame is never smaller than its content (a
+	 * {@code maxWidth}, or a size asked for, does not cut it): only the window can.
 	 * @param frame the widget that is the frame
 	 * @param content what the frame holds (null for none)
 	 * @param window the size of the window on that axis
@@ -134,7 +136,9 @@ public class Popup extends Box implements Overlay {
 			final boolean horizontal) {
 		final Vector2f min = frame.getCalculateMinSize();
 		final Vector2f max = frame.getCalculateMaxSize();
-		final float least = horizontal ? min.x() : min.y();
+		// the content's own least size: the one of the frame is lowered by a maximum the application asked for
+		final float contentLeast = horizontal ? frame.minSize.x() : frame.minSize.y();
+		final float least = Math.max(horizontal ? min.x() : min.y(), contentLeast);
 		final float largest = Math.max(least, horizontal ? max.x() : max.y());
 		final float percent = horizontal ? frame.getWidthPercent() : frame.getHeightPercent();
 		float wanted = least;
