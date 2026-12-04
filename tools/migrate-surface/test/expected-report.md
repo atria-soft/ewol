@@ -2,10 +2,10 @@
 
 - roots: test
 - options: dry-run=false, bridge=false
-- files scanned: 4 (excluded: 0), files changed: 4
+- files scanned: 7 (excluded: 0), files changed: 5
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 48; UNDECIDED sites (code left as it is): 7
+- REWRITTEN sites: 58; UNDECIDED sites (code left as it is): 18; NOTE sites: 3
 
 ## Counts per rule
 
@@ -13,14 +13,18 @@
 |---|---|
 | chain.getWidgetManager().focusGet()->getFocusedWidget() | 1 |
 | declaration.autoDestroy->onDispose | 1 |
-| declaration.calculateMinMaxSize->measure | 2 |
+| declaration.calculateMinMaxSize->measure | 3 |
 | declaration.calculateMinMaxSizeChild->measure | 1 |
-| declaration.onChangeSize->onLayout | 2 |
+| declaration.onChangeSize->onLayout | 3 |
+| declaration.subWidgetRemoveAll->clear | 1 |
 | declaration.updateDisplayLabel->updateDisplay | 1 |
 | field.subWidget->getChildren() | 3 |
 | gone.calculateSize | 1 |
+| note.newname.add | 1 |
+| note.newname.clear | 1 |
+| note.newname.measure | 1 |
 | rename.autoDestroy->onDispose | 1 |
-| rename.calculateMinMaxSize->measure | 2 |
+| rename.calculateMinMaxSize->measure | 4 |
 | rename.calculateMinMaxSizeChild->measure | 1 |
 | rename.child->content | 1 |
 | rename.destroy->dispose | 1 |
@@ -34,7 +38,7 @@
 | rename.markToRedraw->requestRedraw | 1 |
 | rename.markToRedraw->requestRedraw (reference) | 1 |
 | rename.needRedraw->consumeRedraw | 1 |
-| rename.onChangeSize->onLayout | 1 |
+| rename.onChangeSize->onLayout | 2 |
 | rename.requestUpdateSize->requestLayout | 3 |
 | rename.setFirstWidget->setFirst | 1 |
 | rename.setMouseLimit->setMaxClickCount | 1 |
@@ -43,23 +47,41 @@
 | rename.subWidgetAdd->add | 2 |
 | rename.subWidgetAdd->add (reference, result unused) | 1 |
 | rename.subWidgetRemove->remove | 2 |
-| rename.subWidgetRemoveAll->clear | 2 |
+| rename.subWidgetRemoveAll->clear | 6 |
 | rename.updateDisplayLabel->updateDisplay | 1 |
 | template.keepFocusFromKeyboard->requestFocus(FocusCause.KEYBOARD) | 1 |
 | template.subWidgetAddStart->insert(0, w) | 1 |
 | template.subWidgetRemove->setContent(null) | 1 |
+| undecided.captured.calculateMinMaxSize->measure | 1 |
+| undecided.captured.getSubWidget->getContent | 5 |
+| undecided.captured.setSubWidget->setContent | 1 |
+| undecided.captured.subWidgetAdd->add | 1 |
+| undecided.captured.subWidgetRemoveAll->clear | 1 |
 | undecided.field.subWidget(change) | 1 |
 | undecided.internal.calculateMinMaxSize | 1 |
 | undecided.internal.onChangeSize | 1 |
 | undecided.internal.setOrigin | 1 |
 | undecided.internal.setSize | 1 |
+| undecided.self.subWidgetAdd->add | 1 |
+| undecided.self.subWidgetRemoveAll->clear | 1 |
 | undecided.subWidgetAdd(result used) | 1 |
 
 ## UNDECIDED sites
 
 | site | old code | reason | suggestion |
 |---|---|---|---|
+| test/sample/Captures.java:12 | `subWidgetAdd(widget);` | inside add(...), subWidgetAdd renamed would call add itself | super.add(...) for the inherited one, or the field of the container |
+| test/sample/Captures.java:16 | `this.subWidgetRemoveAll();` | inside clear(...), subWidgetRemoveAll renamed would call clear itself | super.clear(...) for the inherited one, or the field of the container |
+| test/sample/Captures.java:20 | `this.subWidgetAdd(widget);` | Shelf already has a method add(...), which is not subWidgetAdd: renamed, the call would reach that one | rename your add(...) first, or call super.add(...) if the ewol method is meant |
+| test/sample/Captures.java:21 | `other.subWidgetRemoveAll();` | Shelf already has a method clear(...), which is not subWidgetRemoveAll: renamed, the call would reach that one | rename your clear(...) first, or call super.clear(...) if the ewol method is meant |
+| test/sample/Captures.java:45 | `calculateMinMaxSize();` | Metered already has a method measure(...), which is not calculateMinMaxSize: renamed, the call would reach that one | rename your measure(...) first, or call super.measure(...) if the ewol method is meant |
 | test/sample/CustomGauge.java:42 | `calculateSize();` | calculateSize is gone | remove the call: it did nothing (measure() and onLayout() do the work) |
+| test/sample/Notice.java:10 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
+| test/sample/Notice.java:14 | `return other.getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
+| test/sample/Notice.java:21 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
+| test/sample/Notice.java:27 | `final Widget inside = getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
+| test/sample/Notice.java:28 | `final Widget again = Notice.this.getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
+| test/sample/Notice.java:29 | `setSubWidget(new Label("x"));` | Dialog already has a method setContent(...), which is not setSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else setContent |
 | test/sample/Screen.java:18 | `final int index = panel.subWidgetAdd(new Label("x"));` | subWidgetAdd returned a value, add returns the container | add(w) returns the container, not an index: getChildren().indexOf(w) after the add |
 | test/sample/TwoPanes.java:13 | `piece.calculateMinMaxSize();` | calculateMinMaxSize() is protected now (the surface of a widget author) | in a container, the protected static helpers of Widget: measureChild(child), placeChild(child, origin, size) (origin, size, then its layout), drawChild(child, displayProp), regenerateChild(child); elsewhere child.requestLayout() (the next frame measures and lays out the window) |
 | test/sample/TwoPanes.java:22 | `piece.setOrigin(this.origin);` | setOrigin() is protected now (the surface of a widget author) | in a container, the protected static helpers of Widget: measureChild(child), placeChild(child, origin, size) (origin, size, then its layout), drawChild(child, displayProp), regenerateChild(child); elsewhere child.requestLayout() (the next frame measures and lays out the window) |
@@ -67,10 +89,28 @@
 | test/sample/TwoPanes.java:24 | `piece.onChangeSize();` | onChangeSize() is protected now (the surface of a widget author) | in a container, the protected static helpers of Widget: measureChild(child), placeChild(child, origin, size) (origin, size, then its layout), drawChild(child, displayProp), regenerateChild(child); elsewhere child.requestLayout() (the next frame measures and lays out the window) |
 | test/sample/TwoPanes.java:29 | `this.subWidget.clear();` | the list of the children is read-only from outside: getChildren() | add(w) / insert(i, w) / remove(w) / clear() / setChildren(list) of the container |
 
+## NOTE sites
+
+| site | code | note | suggestion |
+|---|---|---|---|
+| test/sample/Captures.java:11 | `public void add(final Widget widget) {` | add(...) is also the new name of subWidgetAdd(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+| test/sample/Captures.java:15 | `public void clear() {` | clear(...) is also the new name of subWidgetRemoveAll(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+| test/sample/Captures.java:41 | `public void measure() {` | measure(...) is also the new name of calculateMinMaxSize(...) of Widget: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+
 ## REWRITTEN sites
 
 | site | rule | old code | new code |
 |---|---|---|---|
+| test/sample/Captures.java:22 | rename.subWidgetRemoveAll->clear | `column.subWidgetRemoveAll();` | `column.clear();` |
+| test/sample/Captures.java:29 | declaration.subWidgetRemoveAll->clear | `public void subWidgetRemoveAll() {` | `public void clear() {` |
+| test/sample/Captures.java:30 | rename.subWidgetRemoveAll->clear | `super.subWidgetRemoveAll();` | `super.clear();` |
+| test/sample/Captures.java:34 | rename.subWidgetRemoveAll->clear | `subWidgetRemoveAll();` | `clear();` |
+| test/sample/Captures.java:35 | rename.subWidgetRemoveAll->clear | `this.subWidgetRemoveAll ();` | `this.clear ();` |
+| test/sample/Captures.java:46 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize();` | `super.measure();` |
+| test/sample/Captures.java:53 | declaration.calculateMinMaxSize->measure | `public void calculateMinMaxSize () {` | `public void measure () {` |
+| test/sample/Captures.java:54 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize ();` | `super.measure ();` |
+| test/sample/Captures.java:59 | declaration.onChangeSize->onLayout | `public void /* onChangeSize( */ onChangeSize () {` | `public void /* onChangeSize( */ onLayout () {` |
+| test/sample/Captures.java:60 | rename.onChangeSize->onLayout | `super.onChangeSize();` | `super.onLayout();` |
 | test/sample/CustomGauge.java:12 | rename.markToRedraw->requestRedraw | `markToRedraw();` | `requestRedraw();` |
 | test/sample/CustomGauge.java:13 | rename.requestUpdateSize->requestLayout | `requestUpdateSize();` | `requestLayout();` |
 | test/sample/CustomGauge.java:17 | declaration.calculateMinMaxSize->measure | `public void calculateMinMaxSize() {` | `public void measure() {` |

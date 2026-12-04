@@ -370,7 +370,8 @@ adds two users and deletes one through the dialog.
 - **Migration.** `tools/migrate-surface` rewrites the call sites (attributed by javac against the ewol of before lot 7)
   and lists what it cannot decide: an internal called on another widget (use the helpers, or `requestLayout()`), a
   result of `subWidgetAdd` used as an index, a write to a `subWidget` field, a subclass whose own `getContent` /
-  `setContent` already meant something else.
+  `setContent` (or `add`, `clear`, `measure`... any new name) already meant something else, a call that would call the
+  method it is in. A method of yours that has the new name of an ewol method is listed as a NOTE.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.

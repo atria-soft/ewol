@@ -10,6 +10,14 @@
  * used where the new method returns something else, a write of a field, an internal called on another widget)
  * is left as it is and listed in the report as UNDECIDED, with the fix to make by hand.
  *
+ * A rename that would change what a call does is not made: a method of the code being migrated that already has
+ * the new name (a user's add(w), clear(), measure()... in the class the call reaches, found from the receiver's
+ * static type, or, without a receiver, from the class around the call that has the method: an anonymous or local
+ * class reaches the one around it), a Dialog's getContent() / setContent(w) (its content, not its frame), a call
+ * that would call the method it is in. Those are UNDECIDED. A method of the code being migrated that has the new
+ * name of an ewol method without overriding one already is a NOTE (once migrated, it overrides the ewol one).
+ * The NOTE sites are listed in their own section of the report.
+ *
  * With --bridge (ewol itself only: its tests and its packages other than org.atriasoft.ewol.widget), an internal
  * called on another widget goes through org.atriasoft.ewol.internal.WidgetInternals. Downstream code does not use
  * the bridge: a container lays out its children with the protected static helpers of Widget (measureChild,
@@ -43,6 +51,7 @@ import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
@@ -53,6 +62,7 @@ import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
 import com.sun.source.tree.AssignmentTree;
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.ExpressionStatementTree;
@@ -114,11 +124,13 @@ public final class MigrateSurface {
 
 	private static final Map<String, Rule> RULES = new LinkedHashMap<>();
 	/**
-	 * The new names that a subclass may already have with another meaning: Dialog.getContent() / setContent(w) are
-	 * its content, inside the frame that SingleContainer.getSubWidget() / setSubWidget(w) gave. (The add(w) of a
-	 * layout, the content(w) of a window or a popup were already what the old method did.)
+	 * The methods of ewol that already have the new name with another meaning than the old one: Dialog.getContent() /
+	 * setContent(w) are its content, inside the frame that SingleContainer.getSubWidget() / setSubWidget(w) gave. (The
+	 * other ewol methods of a new name, like the add(w) of a layout or the content(w) of a window, are what the old
+	 * method did.) A method of the new name declared outside ewol (the code being migrated, a library built on it) is
+	 * always a capture.
 	 */
-	private static final Set<String> CAPTURE_CHECKED = Set.of("getContent", "setContent");
+	private static final Set<String> CAPTURE_IN_EWOL = Set.of("getContent", "setContent");
 	/** The internals now protected, called on another widget: old "owner#name/arity" -> the name of the new method. */
 	private static final Map<String, String> INTERNALS = new LinkedHashMap<>();
 	private static final String CONTAINER_HELPERS = "in a container, the protected static helpers of Widget: measureChild(child), "
@@ -560,6 +572,12 @@ public final class MigrateSurface {
 			}
 		}
 
+		private void note(final long pos, final String rule, final String reason, final String suggestion) {
+			if (!inSkipped(pos)) {
+				site(SiteKind.NOTE, pos, rule, reason, suggestion);
+			}
+		}
+
 		private void addImports() {
 			for (final String imp : this.imports) {
 				final String simple = imp.substring(imp.lastIndexOf('.') + 1);
@@ -612,22 +630,48 @@ public final class MigrateSurface {
 			return receiver instanceof final MemberSelectTree ms && (ms.getIdentifier().contentEquals("this") || ms.getIdentifier().contentEquals("super"));
 		}
 
-		/** The class whose code this is (the outermost one), as javac sees it. */
-		private TypeElement enclosingType() {
+		/** Whether the receiver is the instance whose code this is: no receiver, this, Outer.this (not super). */
+		private boolean isEnclosingInstance(final ExpressionTree receiver) {
+			if (receiver == null) {
+				return true;
+			}
+			if (receiver instanceof final IdentifierTree id) {
+				return id.getName().contentEquals("this");
+			}
+			return receiver instanceof final MemberSelectTree ms && ms.getIdentifier().contentEquals("this");
+		}
+
+		private TypeElement typeElementOf(final TypeMirror mirror) {
+			if (mirror == null) {
+				return null;
+			}
+			return this.env.types.erasure(mirror) instanceof final DeclaredType declared && declared.asElement() instanceof final TypeElement t ? t : null;
+		}
+
+		private boolean isSubtype(final TypeElement type, final TypeElement of) {
+			return type != null && of != null && this.env.types.isSubtype(this.env.types.erasure(type.asType()), this.env.types.erasure(of.asType()));
+		}
+
+		private boolean isSubtype(final TypeElement type, final String qualifiedName) {
+			return isSubtype(type, this.env.elements.getTypeElement(qualifiedName));
+		}
+
+		/**
+		 * The class that a call reaches: the static type of its receiver (the superclass for super.), and, without a
+		 * receiver, the innermost class around the call that has the method (a call in an anonymous class reaches the
+		 * method of the class around it).
+		 */
+		private TypeElement receiverType(final ExpressionTree receiver, final ExecutableElement m) {
+			if (receiver != null) {
+				return typeElementOf(this.trees.getTypeMirror(new TreePath(getCurrentPath(), receiver)));
+			}
+			final TypeElement owner = m.getEnclosingElement() instanceof final TypeElement t ? t : null;
 			for (TreePath p = getCurrentPath(); p != null; p = p.getParentPath()) {
-				if (p.getLeaf() instanceof com.sun.source.tree.ClassTree) {
-					final Element e = this.trees.getElement(p);
-					if (e instanceof final TypeElement t) {
-						return t;
-					}
+				if (p.getLeaf() instanceof ClassTree && this.trees.getElement(p) instanceof final TypeElement t && (owner == null || isSubtype(t, owner))) {
+					return t;
 				}
 			}
 			return null;
-		}
-
-		private boolean isWidgetSubclass(final TypeElement type) {
-			final TypeElement widget = this.env.elements.getTypeElement(WIDGET);
-			return type != null && widget != null && this.env.types.isSubtype(this.env.types.erasure(type.asType()), this.env.types.erasure(widget.asType()));
 		}
 
 		// ------------------------------------------------------------------ calls
@@ -666,17 +710,20 @@ public final class MigrateSurface {
 			final long at = select instanceof MemberSelectTree ? end(select) - name.length() : start(select);
 			final boolean resultUsed = isResultUsed();
 			if (rule.kind != Kind.GONE) {
-				final String captured = !CAPTURE_CHECKED.contains(rule.to) ? null : capturedBy(receiver, rule.to, rule.kind == Kind.TEMPLATE ? -1 : m.getParameters().size());
-				if (captured != null) {
-					undecided(start(node), "undecided.captured." + name + "->" + rule.to, captured + " already has a method " + rule.to
-							+ ", which is not " + name + " (a Dialog's getContent() is its content, not its frame)",
-							"the call meant: getChildren().get(0) for the frame of a dialog or a popup, else " + rule.to);
-					return;
-				}
 				final String self = enclosingMethodName();
-				if (receiver == null && rule.to.equals(self)) {
+				if (isEnclosingInstance(receiver) && rule.to.equals(self)) {
 					undecided(start(node), "undecided.self." + name + "->" + rule.to, "inside " + self + "(...), " + name + " renamed would call "
 							+ self + " itself", "super." + rule.to + "(...) for the inherited one, or the field of the container");
+					return;
+				}
+				final ExecutableElement captured = capturedBy(receiver, m, rule.to, newArity(key, rule));
+				if (captured != null) {
+					final String where = ((TypeElement) captured.getEnclosingElement()).getSimpleName().toString();
+					final boolean dialog = CAPTURE_IN_EWOL.contains(rule.to);
+					undecided(start(node), "undecided.captured." + name + "->" + rule.to, where + " already has a method " + rule.to + "(...), which is not " + name
+							+ ": renamed, the call would reach that one" + (dialog ? " (a Dialog's getContent() is its content, not its frame)" : ""),
+							dialog ? "the call meant: getChildren().get(0) for the frame of a dialog or a popup, else " + rule.to
+									: "rename your " + rule.to + "(...) first, or call super." + rule.to + "(...) if the ewol method is meant");
 					return;
 				}
 			}
@@ -713,30 +760,36 @@ public final class MigrateSurface {
 		}
 
 		/**
-		 * A class between the type of the call and the old method that already has a method of the new name, other
-		 * than the old one (a Dialog's getContent() is its content, while SingleContainer.getSubWidget() gave its frame).
-		 * @param arity the number of parameters of the new method, -1 for any
-		 * @return the name of that class, null when none
+		 * A method of the type of the call that already has the new name, other than the old method: the call renamed
+		 * would reach it instead of the ewol one (a user's add(w), clear(), measure()...; a Dialog's getContent() is its
+		 * content, while SingleContainer.getSubWidget() gave its frame).
+		 * @param arity the number of parameters of the new method
+		 * @return that method, null when none
 		 */
-		private String capturedBy(final ExpressionTree receiver, final String to, final int arity) {
-			TypeElement type = null;
-			if (receiver == null || isThisOrSuper(receiver)) {
-				type = enclosingType();
-			} else if (this.trees.getTypeMirror(new TreePath(getCurrentPath(), receiver)) instanceof final DeclaredType declared
-					&& declared.asElement() instanceof final TypeElement t) {
-				type = t;
-			}
+		private ExecutableElement capturedBy(final ExpressionTree receiver, final ExecutableElement called, final String to, final int arity) {
+			final TypeElement type = receiverType(receiver, called);
 			if (type == null) {
 				return null;
 			}
 			for (final Element member : this.env.elements.getAllMembers(type)) {
 				if (member instanceof final ExecutableElement other && member.getKind() == ElementKind.METHOD && other.getSimpleName().contentEquals(to)
-						&& (arity < 0 || other.getParameters().size() == arity) && this.env.keyOf(other, RULES) == null
-						&& !((TypeElement) other.getEnclosingElement()).getQualifiedName().toString().equals("java.lang.Object")) {
-					return ((TypeElement) other.getEnclosingElement()).getSimpleName().toString();
+						&& (other.getParameters().size() == arity || other.isVarArgs() && other.getParameters().size() <= arity + 1)
+						&& this.env.keyOf(other, RULES) == null && other.getEnclosingElement() instanceof final TypeElement declaring) {
+					final String q = declaring.getQualifiedName().toString();
+					if (!q.equals("java.lang.Object") && (!q.startsWith(EWOL) || CAPTURE_IN_EWOL.contains(to))) {
+						return other;
+					}
 				}
 			}
 			return null;
+		}
+
+		/** The number of parameters of the new method of a rule. */
+		private int newArity(final String key, final Rule rule) {
+			if (rule.kind == Kind.TEMPLATE) {
+				return rule.args.isBlank() ? 0 : rule.args.split(",").length;
+			}
+			return Integer.parseInt(key.substring(key.indexOf('/') + 1));
 		}
 
 		/** The name of the method whose code this is, null outside a method. */
@@ -817,16 +870,81 @@ public final class MigrateSurface {
 				final Rule rule = key == null ? null : RULES.get(key);
 				final String name = node.getName().toString();
 				if (rule != null && (rule.kind == Kind.RENAME || rule.kind == Kind.TEMPLATE) && !rule.resultChanges && rule.args == null) {
-					final int at = this.text.indexOf(name + "(", (int) (node.getReturnType() == null ? start(node) : end(node.getReturnType())));
+					final int at = declarationNameStart(node, name);
 					if (at >= 0) {
 						rewrite("declaration." + name + "->" + rule.to, new Edit(at, at + name.length(), rule.to));
+					} else {
+						undecided(start(node), "undecided.declaration." + name, "the name of the declaration of " + name + " was not found in the text", "rename it to " + rule.to + " by hand");
 					}
 				} else if (rule != null) {
 					undecided(start(node), "undecided.override." + name, name + " overrides a method that is " + (rule.kind == Kind.GONE ? "gone" : "replaced"),
 							rule.suggestion == null ? rule.to + "(" + rule.args + ")" : rule.suggestion);
+				} else {
+					declaredWithNewName(node, m);
 				}
 			}
 			return super.visitMethod(node, unused);
+		}
+
+		/**
+		 * The offset of the name of a method declaration, from the tree: after its return type, past the blanks and the
+		 * comments (a space before the parenthesis, a comment with the name in it, a longer name do not matter).
+		 * @return -1 when the text there is not the name
+		 */
+		private int declarationNameStart(final MethodTree node, final String name) {
+			int pos = (int) (node.getReturnType() == null ? start(node) : end(node.getReturnType()));
+			while (pos < this.text.length()) {
+				final char c = this.text.charAt(pos);
+				if (Character.isWhitespace(c)) {
+					pos++;
+				} else if (this.text.startsWith("//", pos)) {
+					final int e = this.text.indexOf('\n', pos);
+					pos = e < 0 ? this.text.length() : e + 1;
+				} else if (this.text.startsWith("/*", pos)) {
+					final int e = this.text.indexOf("*/", pos + 2);
+					pos = e < 0 ? this.text.length() : e + 2;
+				} else {
+					break;
+				}
+			}
+			final int after = pos + name.length();
+			return this.text.startsWith(name, pos) && (after >= this.text.length() || !Character.isJavaIdentifierPart(this.text.charAt(after))) ? pos : -1;
+		}
+
+		/**
+		 * A method of the code being migrated that has the name of a new method of ewol, without overriding an ewol
+		 * method of that name already: once migrated, it overrides the new method (or hides it).
+		 */
+		private void declaredWithNewName(final MethodTree node, final ExecutableElement m) {
+			if (!(m.getEnclosingElement() instanceof final TypeElement in) || m.getModifiers().contains(Modifier.STATIC) || overridesEwol(m, in)) {
+				return;
+			}
+			final String name = m.getSimpleName().toString();
+			for (final Map.Entry<String, Rule> e : RULES.entrySet()) {
+				final Rule rule = e.getValue();
+				if (rule.kind == Kind.GONE || !name.equals(rule.to) || newArity(e.getKey(), rule) != m.getParameters().size()) {
+					continue;
+				}
+				final String owner = e.getKey().substring(0, e.getKey().indexOf('#'));
+				if (isSubtype(in, owner) && !in.getQualifiedName().contentEquals(owner)) {
+					note(start(node), "note.newname." + name, name + "(...) is also the new name of " + e.getKey().substring(e.getKey().indexOf('#') + 1, e.getKey().indexOf('/'))
+							+ "(...) of " + owner.substring(owner.lastIndexOf('.') + 1) + ": once migrated, this method overrides the ewol one",
+							"rename this method, or keep it if it is meant as the override");
+					return;
+				}
+			}
+		}
+
+		/** Whether a method overrides, in an ewol class, a method of the same name (a method that was already one of the API). */
+		private boolean overridesEwol(final ExecutableElement m, final TypeElement in) {
+			for (final Element member : this.env.elements.getAllMembers(in)) {
+				if (member instanceof final ExecutableElement other && member.getKind() == ElementKind.METHOD && !other.equals(m)
+						&& other.getSimpleName().contentEquals(m.getSimpleName()) && other.getEnclosingElement() instanceof final TypeElement declaring
+						&& declaring.getQualifiedName().toString().startsWith(EWOL) && this.env.elements.overrides(m, other, in)) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		// ------------------------------------------------------------------ the fields of the containers
@@ -879,6 +997,7 @@ public final class MigrateSurface {
 		final Comparator<Site> bySite = Comparator.comparing((Site x) -> x.path).thenComparingInt(x -> x.line);
 		final List<Site> rewritten = this.sites.stream().filter(s -> s.kind == SiteKind.REWRITTEN).sorted(bySite).collect(Collectors.toList());
 		final List<Site> undecided = this.sites.stream().filter(s -> s.kind == SiteKind.UNDECIDED).sorted(bySite).collect(Collectors.toList());
+		final List<Site> notes = this.sites.stream().filter(s -> s.kind == SiteKind.NOTE).sorted(bySite).collect(Collectors.toList());
 		try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(this.options.report, StandardCharsets.UTF_8))) {
 			w.println("# Public surface migration report (lot 7)");
 			w.println();
@@ -887,7 +1006,7 @@ public final class MigrateSurface {
 			w.println("- files scanned: " + fileCount + " (excluded: " + this.filesExcluded + "), files changed: " + this.newTexts.size());
 			w.println("- javac errors while attributing (type resolution may be degraded around them): " + this.errorCount);
 			w.println("- edit conflicts dropped: " + this.conflicts);
-			w.println("- REWRITTEN sites: " + rewritten.size() + "; UNDECIDED sites (code left as it is): " + undecided.size());
+			w.println("- REWRITTEN sites: " + rewritten.size() + "; UNDECIDED sites (code left as it is): " + undecided.size() + "; NOTE sites: " + notes.size());
 			w.println();
 			w.println("## Counts per rule");
 			w.println();
@@ -906,6 +1025,14 @@ public final class MigrateSurface {
 			w.println("| site | old code | reason | suggestion |");
 			w.println("|---|---|---|---|");
 			for (final Site s : undecided) {
+				w.println("| " + s.path + ":" + s.line + " | `" + esc(s.old.replace("`", "'")) + "` | " + esc(s.reason) + " | " + esc(s.suggestion) + " |");
+			}
+			w.println();
+			w.println("## NOTE sites");
+			w.println();
+			w.println("| site | code | note | suggestion |");
+			w.println("|---|---|---|---|");
+			for (final Site s : notes) {
 				w.println("| " + s.path + ":" + s.line + " | `" + esc(s.old.replace("`", "'")) + "` | " + esc(s.reason) + " | " + esc(s.suggestion) + " |");
 			}
 			w.println();
