@@ -658,13 +658,15 @@ public class Select extends Box {
 	 * Add a listener of the choice of the user that takes its index and its item together: it is called once for each
 	 * item the user chooses (on {@link #INDEX_CHANGE}, with the item the index points at). It lives as long as the
 	 * widget, with nothing to keep. {@code onChange(v -> ...)} (the item alone) and {@code onChange((i, v) -> ...)} are
-	 * told apart by the number of parameters of the lambda.
+	 * told apart by the number of parameters of the lambda. A reference to an overloaded method
+	 * ({@code onChange(list::add)}) fits both and does not compile: write the lambda, {@code v -> list.add(v)}.
+	 * {@code subscribe(INDEX_CHANGE, listener)} returns a subscription that removes a listener.
 	 * @param listener called with the index and the item chosen (not null)
 	 * @return this select for chaining
 	 */
 	public Select onChange(final BiConsumer<Integer, String> listener) {
-		Objects.requireNonNull(listener, "listener");
-		subscribe(INDEX_CHANGE, (final Integer index) -> listener.accept(index, getSelectedValue()));
+		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener
+				.accept(index, index >= 0 && index < this.items.size() ? this.items.get(index) : null));
 		return this;
 	}
 
