@@ -166,7 +166,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   `onConfirmAll(Consumer<List<Path>>)`; `Dialog.onCancel(Runnable)` for the other way. Why: a listener of the value
   can never receive null, and a dialog subclass needs no generic parameter.
 - **`onClose` runs once per closing, on every path**, after the overlay left the window; the `onConfirm` listeners of
-  a value run before it. `onClose(Runnable)` (lot 4) goes: one listener type.
+  a value run before it. `onClose(Runnable)` (lot 4) goes: one listener type. A `close()` while the listeners are
+  told does nothing (it is closed already); once a listener showed it again, a `close()` is a new closing.
 - **`show()` uses the window of the context** and throws an `IllegalStateException` naming `show(window)` when there
   is none yet; `show(null)` throws an `IllegalArgumentException`. Showing an overlay already shown does nothing (in
   another window it throws: close it first).

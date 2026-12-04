@@ -43,8 +43,6 @@ public class Popup extends Box implements Overlay {
 	protected boolean propertyCloseOutEvent = false;
 	/** What Escape (and the close paths that cancel) does instead of closing, null to close. */
 	private Runnable cancelAction = null;
-	/** The pop-up is closing: a late key or click does not close it again. */
-	private boolean closing = false;
 
 	/**
 	 * Constructor
@@ -234,18 +232,15 @@ public class Popup extends Box implements Overlay {
 	@Override
 	public void close(final CloseResult result) {
 		Overlay.checkResult(result);
+		// It is out of the window before anything is told: a close() during the broadcast of onClose (a late key, a
+		// listener) finds it not shown and does nothing; one after a listener showed it again closes it again.
 		final Window window = getShownWindow();
-		if (window == null || this.closing) {
+		if (window == null) {
 			return;
 		}
-		this.closing = true;
-		try {
-			window.removePopup(this);
-			onClosing(result);
-			emit(CLOSE, result);
-		} finally {
-			this.closing = false;
-		}
+		window.removePopup(this);
+		onClosing(result);
+		emit(CLOSE, result);
 	}
 
 	/**

@@ -158,6 +158,32 @@ class OverlayTest {
 	}
 
 	@Test
+	void aCloseDuringTheOnCloseOfAClosingDoesNothingButOneAfterAReopeningCloses() {
+		for (final Overlay overlay : overlays()) {
+			final String who = overlay.getClass().getSimpleName();
+			final List<String> events = new ArrayList<>();
+			final boolean[] reopen = { true };
+			overlay.onClose(result -> {
+				events.add("first " + result);
+				// a close() while the closing is told: it is closed already, nothing happens
+				overlay.close();
+			});
+			overlay.onClose(result -> {
+				if (reopen[0]) {
+					reopen[0] = false;
+					overlay.show();
+					// shown again by a listener: a close() now is a real closing, heard by every listener
+					overlay.close(CloseResult.CONFIRMED);
+				}
+			});
+			overlay.show();
+			overlay.close();
+			assertFalse(overlay.isShowing(), who);
+			assertEquals(List.of("first CANCELLED", "first CONFIRMED"), events, who);
+		}
+	}
+
+	@Test
 	void escapeClosesAPopupCancelled() {
 		final Popup popup = Popup.create().content(new Label("popup"));
 		final List<CloseResult> results = new ArrayList<>();
