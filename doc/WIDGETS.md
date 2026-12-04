@@ -719,8 +719,8 @@ Form.create()
 ```
 
 A form is made of rows only: it has no `add` / `put` (it is no grid), the `setSubWidget` and `child` it inherits throw
-and name `row(...)`, a null label or field throws; `getRowCount()`, `getLabel(row)` and `getField(row)` read it back. The label is a `Label` made by the form (the text is the application's, translated by
-it).
+and name `row(...)`, a null label or field throws; `getRowCount()`, `getLabelText(row)` and `getField(row)` read it back. The label is a `Label` made by the form and stays inside it (the text is the application's, translated by
+it): `getLabelText` gives its text, not the widget, which could be moved to another container.
 
 
 ### ScrollView

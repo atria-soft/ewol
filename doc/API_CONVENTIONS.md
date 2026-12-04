@@ -276,7 +276,7 @@ adds two users and deletes one through the dialog.
   fills the width of its column (the form decides, the field's own `stretch` is not touched); a widget alone keeps its
   size. Defaults `gap(12, 8)` (no column gap while no row has a label), the tweaks stay (`gap`, `columnWidth(0, w)` to
   align two forms, `padding`) with the common fluent; the label of a field at least twice as high as the label sits at
-  the top of its row. `getRowCount()`, `getLabel(row)`, `getField(row)` read it. The `setSubWidget` and `child` it
+  the top of its row. `getRowCount()`, `getLabelText(row)` (the label stays the form's: a widget is in one place), `getField(row)` read it. The `setSubWidget` and `child` it
   inherits throw and name `row(...)`. Labels are made by the form from the text; label-for (a click on the label
   focuses the field) is not in lot 6.
 - **Start.** `Ewol.run(String[] args, EwolApplication application)` is the one entry point: a lambda is the whole `main` of an

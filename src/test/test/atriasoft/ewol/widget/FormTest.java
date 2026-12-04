@@ -2,7 +2,6 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,7 +12,6 @@ import java.util.Map;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
-import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Widget;
@@ -34,6 +32,11 @@ class FormTest {
 		return Spacer.create().minSize(width, height);
 	}
 
+	/** The label widget of a row, for its place: the form gives its text only, the label stays inside it. */
+	private static Widget label(final Form form, final int row) {
+		return ((Grid) form.getChildWidgets().get(0)).getAt(row, 0);
+	}
+
 	private static void layout(final Form form, final float width, final float height) {
 		form.calculateMinMaxSize();
 		form.setOrigin(Vector2f.ZERO);
@@ -47,12 +50,11 @@ class FormTest {
 		final Spacer admin = box(20, 20);
 		final Form form = Form.create().row("Name", name).row(admin);
 		assertEquals(2, form.getRowCount());
-		final Widget label = form.getLabel(0);
-		assertInstanceOf(Label.class, label);
-		assertEquals("Name", ((Label) label).getText());
+		assertEquals("Name", form.getLabelText(0));
 		assertSame(name, form.getField(0));
 		assertSame(admin, form.getField(1), "a widget alone is in the column of the fields");
-		assertEquals(null, form.getLabel(1));
+		assertEquals(null, form.getLabelText(1));
+		assertEquals(null, form.getLabelText(2), "past the rows");
 	}
 
 	@Test
@@ -62,8 +64,8 @@ class FormTest {
 		final Spacer admin = box(20, 20);
 		final Form form = Form.create().row("Name", name).row("A longer label", mail).row(admin);
 		layout(form, 600, 200);
-		final Widget shortLabel = form.getLabel(0);
-		final Widget longLabel = form.getLabel(1);
+		final Widget shortLabel = label(form, 0);
+		final Widget longLabel = label(form, 1);
 		// the labels: a column as wide as the widest, 12 px before the fields
 		final float fieldsLeft = longLabel.getSize().x() + Form.COLUMN_GAP;
 		assertEquals(0.0f, shortLabel.getOrigin().x());
@@ -112,8 +114,8 @@ class FormTest {
 		final Spacer line = box(200, 40);
 		final Form form = Form.create().row("Notes", tall).row("Name", line);
 		layout(form, 600, 300);
-		final Widget notes = form.getLabel(0);
-		final Widget name = form.getLabel(1);
+		final Widget notes = label(form, 0);
+		final Widget name = label(form, 1);
 		// the row of the tall field is as high as the field; the label is at its top
 		assertEquals(tall.getOrigin().y() + tall.getSize().y(), notes.getOrigin().y() + notes.getSize().y(), 0.5f);
 		// the row of the line is as high as the field; the label is centered against it, as before
@@ -135,7 +137,7 @@ class FormTest {
 		final Spacer button = box(40, 20);
 		final Form mixed = Form.create().row(button).row("Name", field);
 		layout(mixed, 400, 100);
-		assertEquals(mixed.getLabel(1).getSize().x() + Form.COLUMN_GAP, button.getOrigin().x(), 1.0f);
+		assertEquals(label(mixed, 1).getSize().x() + Form.COLUMN_GAP, button.getOrigin().x(), 1.0f);
 		assertEquals(button.getOrigin().x(), field.getOrigin().x(), 0.5f);
 	}
 
@@ -147,7 +149,7 @@ class FormTest {
 		layout(form, 600, 200);
 		assertEquals(10.0f + 90.0f + 20.0f, name.getOrigin().x(), 1.0f);
 		assertEquals(5.0f, name.getOrigin().y() - (mail.getOrigin().y() + mail.getSize().y()), 0.5f);
-		assertEquals(10.0f, form.getLabel(0).getOrigin().x(), 0.5f);
+		assertEquals(10.0f, label(form, 0).getOrigin().x(), 0.5f);
 		// stretches across its slot as a layout does, grows when told to
 		assertTrue(form.fillsSlot());
 	}

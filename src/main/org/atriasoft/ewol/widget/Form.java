@@ -145,11 +145,13 @@ public final class Form extends SingleContainer {
 	}
 
 	/**
+	 * The text of the label of a row. The label itself stays the form's (a widget in one place: given out, it could be
+	 * moved to another container and break the composition).
 	 * @param row the index of a row, from 0
-	 * @return the label of the row, null for a row of a widget alone (or past the rows)
+	 * @return the text of the label of the row, null for a row of a widget alone (or past the rows)
 	 */
-	public Widget getLabel(final int row) {
-		return this.grid.getAt(row, 0);
+	public String getLabelText(final int row) {
+		return this.grid.getAt(row, 0) instanceof final Label label ? label.getText() : null;
 	}
 
 	/**
