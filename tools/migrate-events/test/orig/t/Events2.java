@@ -1,0 +1,271 @@
+package t;
+
+import java.util.List;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.ColorPicker;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Icon;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.RadioButton;
+import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.Section;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.TreeNode;
+import org.atriasoft.ewol.widget.TreeView;
+import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
+import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.etk.Color;
+
+/** Renamed methods, the double API, texts, and the setters that do not emit any more. */
+public class Events2 {
+	private float amount = 0.0f;
+	private String name = "";
+	private long count = 0;
+	private final Slider slider = Slider.create();
+	private final Select select = Select.create("a", "b");
+	private final CheckBox check = CheckBox.create("c");
+	private final NumberField field = NumberField.create();
+	private TreeView tree = null;
+	private final boolean open = true;
+
+	private static void onValue(final Events2 self, final float value) {
+		self.amount = value;
+	}
+
+	private void changed(final float value) {
+		this.amount = value;
+	}
+
+	private Select pick() {
+		return this.select;
+	}
+
+	private void pickedBoth(final Integer index, final String value) {
+		this.amount = index + value.length();
+	}
+
+	private void picked(final int index) {
+		this.amount = index;
+	}
+
+	void renames() {
+		final Button button = Button.create("b");
+		button.onDown(() -> this.amount = 1.0f);
+		button.onUp(() -> this.amount = 2.0f).onClick(() -> this.amount = 3.0f);
+		final Label label = Label.create("l");
+		label.onPressed(() -> this.amount = 4.0f);
+		final TextField text = new TextField();
+		text.onModify(s -> this.amount = s.length());
+		text.onEnter(s -> this.amount = s.length());
+		final CheckBox box = CheckBox.create("x");
+		box.onValueChange(on -> this.amount = on ? 1.0f : 0.0f);
+		final RadioButton radio = new RadioButton("r");
+		radio.onValueChange(on -> this.amount = on ? 1.0f : 0.0f);
+		final Slider s = Slider.create();
+		s.onValueChange(v -> this.amount = v);
+		s.onValueChange((final Float v) -> this.changed(v));
+		s.onValueChange((final Float v) -> {
+			final float local = v;
+			this.amount = v + local;
+			this.name = String.format("%.2f", v);
+		});
+		s.onValueChange(this::changed);
+		final NumberField n = NumberField.create();
+		n.onValueChange(v -> this.amount = v);
+		n.onDoubleValueChange(v -> this.amount = v.floatValue());
+		n.onValueChange((final Long v) -> this.count = v);
+		final ColorPicker picker = ColorPicker.create();
+		picker.onColorChanged(c -> this.amount = c.r());
+		final ColorPickerDialog colorDialog = ColorPickerDialog.create();
+		colorDialog.onColorChanged(c -> this.amount = c.r()).onCancel(() -> this.amount = 0.0f);
+		final Select sel = Select.create("a");
+		sel.onSelectionChanged((final Integer index) -> this.amount = index);
+		sel.onSelectionChanged(this::picked);
+		sel.onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length());
+		sel.onSelectionChanged((index, value) -> this.amount = index);
+		sel.onSelectionChanged((final Integer index, final String value) -> this.name = value);
+		sel.onSelectionChanged((final Integer index, final String value) -> {
+			if (index != null && index >= 0) {
+				this.name = value;
+			}
+		});
+		sel.onSelectionChanged((final Integer index, final String value) -> {
+			if (value.isEmpty() && index == null) {
+				this.amount = 0.0f;
+			}
+		});
+		this.select.onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length());
+		pick().onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length());
+		sel.onSelectionChanged(this::pickedBoth);
+		final RadioGroup group = new RadioGroup();
+		group.onSelectionChanged(index -> this.amount = index);
+		final SplitPane split = SplitPane.create();
+		split.onSplitChange(p -> this.amount = p);
+		final Dialog dialog = Dialog.create();
+		dialog.onCancel(() -> this.amount = 0.0f);
+		final FileChooser chooser = FileChooser.create();
+		chooser.onCancel(() -> this.amount = 0.0f);
+		final Section section = Section.create("s");
+		section.onActivate(() -> this.amount = 1.0f);
+		section.onDeactivate(() -> {
+			this.amount = 0.0f;
+		});
+		section.onActivate(this::open);
+		final MenuItem item = MenuItem.create("i");
+		item.onSelect(() -> this.amount = 1.0f);
+		item.enabled(true);
+		item.enabled(false);
+		item.enabled(this.open);
+		item.enabled(!this.open);
+		item.enabled(this.amount > 1.0f);
+		final boolean enabled = item.isItemEnabled();
+		final boolean disabled = !item.isItemEnabled();
+		final boolean both = item.isItemEnabled() && this.open;
+		final double shown = n.getValueAsDouble();
+		final String escaped = Label.escape("a<b");
+	}
+
+	private void open() {
+		this.amount = 1.0f;
+	}
+
+	void numbers(final long count, final int decimals) {
+		final NumberField a = NumberField.create().range(0, 10000).value(150).increment(5).decimals(2);
+		final NumberField b = NumberField.create().decimals(1).min(-50).max(500);
+		b.setValue(25);
+		b.range(0, 100);
+		final NumberField c = NumberField.create().decimals(0).range(0, 100).value(3);
+		final NumberField d = NumberField.create().range(0, 100).value(3).increment(1);
+		final NumberField e = NumberField.create().decimals(2).value(count);
+		final NumberField f = NumberField.create().range(0, 100).value(30).decimals(decimals);
+		this.field.decimals(3);
+		this.field.setValue(1500);
+		final NumberField g = NumberField.create().decimals(1);
+		g.value(10);
+		g.setDecimals(2);
+		final long l = d.getValue();
+		final int i = c.getValue() > 0 ? 1 : 0;
+		final long m = c.getValue();
+		final int n = (int) c.getMax();
+		final long scaled = a.getValue();
+		final double dd = a.getValue();
+		final float ff = (float) a.getValue();
+		final long unknown = unknownField().getValue();
+		this.amount = a.getValue();
+		takesLong(c.getMax());
+	}
+
+	private NumberField unknownField() {
+		return this.field;
+	}
+
+	private void takesLong(final long value) {
+		this.amount = value;
+	}
+
+	void sliders(final Slider s) {
+		final float f = s.getValue();
+		final Float boxed = s.getMax();
+		final double d = s.getMin();
+		final int i = s.getValue().intValue();
+		final float ff = s.getStep().floatValue();
+		final float g = this.slider.getValue();
+		final double dd = s.getValue().doubleValue();
+		s.markers(List.of(0.1f, 0.5f));
+		s.markers(0.1f, 0.5f);
+		s.setMarkers(new java.util.ArrayList<Float>());
+		final List<Float> markers = s.getMarkers();
+		this.amount = s.getValue();
+		takesFloat(s.getValue());
+	}
+
+	private void takesFloat(final float value) {
+		this.amount = value;
+	}
+
+	void labels(final String name) {
+		final Label a = new Label("<b>bold</b>");
+		final Label b = new Label("plain");
+		final Label c = Label.create("one<br/>two");
+		final Label d = Label.create(name);
+		a.setText("<i>x</i>");
+		a.setText("x");
+		a.setText(name);
+		a.text("<font color=\"#ff0000\">red</font>").grow();
+		final Label e = new Label("<b>" + name + "</b>");
+		final Label f = new Label(name + " and more");
+		final Label g = new Label("Tom &amp; Jerry");
+		final Label h = new Label("1 < 2");
+		final Label k = new Label("<center>x</center>") {
+			@Override
+			public void onRegenerateDisplay() {
+				super.onRegenerateDisplay();
+			}
+		};
+		final Button button = Button.create("<b>no</b>");
+		button.label("<u>no</u>");
+		final CheckBox box = CheckBox.create("<i>no</i>");
+		final CheckBox box2 = new CheckBox("<b>no</b>");
+		box2.setText("<b>no</b>");
+		final RadioButton radio = new RadioButton("<b>no</b>");
+		final Icon icon = Icon.create("x");
+		icon.setSecondaryTint(null);
+		a.setText(null);
+	}
+
+	void setters(final Select sel, final TreeNode<String> node) {
+		final Slider local = Slider.create();
+		local.setValue(1.0f);
+		local.onValueChange(v -> this.amount = v);
+		local.setValue(2.0f);
+		this.slider.setValue(3.0f);
+		this.slider.onValueChange(v -> this.amount = v);
+		this.slider.setValue(4.0f);
+		this.slider.value(5.0f);
+		this.select.setSelectedIndex(1);
+		this.select.setItems(List.of("x"));
+		this.select.onSelectionChanged(i -> this.amount = i);
+		this.select.setSelectedIndex(2);
+		this.select.setSelectedValue("x");
+		this.select.addItem("y");
+		sel.setSelectedIndex(0);
+		this.check.setChecked(true);
+		this.check.toggle();
+		this.check.onValueChange(on -> this.amount = 1.0f);
+		this.check.setChecked(false);
+		this.check.checked(true);
+		this.field.setValue(1);
+		this.field.onValueChange(v -> this.amount = v);
+		this.field.setValue(2);
+		final SplitPane split = SplitPane.create();
+		split.onSplitChange(p -> this.amount = p);
+		split.setSplitPosition(0.5f);
+		final ColorPicker picker = ColorPicker.create();
+		picker.onColorChanged(c -> this.amount = c.r());
+		picker.setValue(Color.RED);
+		final Section section = Section.create("s");
+		section.onActivate(() -> this.amount = 1.0f);
+		section.setChecked(true);
+		if (this.tree != null) {
+			this.tree.onSelect(n -> this.amount = 1.0f);
+			this.tree.setSelectedNode(node);
+		}
+	}
+
+	void trees() {
+		final TreeView view = new TreeView();
+		view.onSelect(n -> this.amount = 1.0f);
+		final TreeView made = TreeView.create();
+		final List<TreeView> views = List.of(view, made);
+		final Object o = view;
+		if (o instanceof TreeView) {
+			this.amount = 1.0f;
+		}
+	}
+}
