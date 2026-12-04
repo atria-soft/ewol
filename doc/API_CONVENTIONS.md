@@ -181,7 +181,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   overlays call: an application uses `show()` / `close()`.
 - **The focus after a closing** goes back to the widget that had it before the overlay opened, if it is still shown and
   enabled in what is now on top (the dialog below, or the window when no pop-up is left); else to the pop-up on top
-  (a dialog: the keys reach it, Tab goes to its first field).
+  (a dialog: the keys reach it, Tab goes to its first field). An overlay closed while another is above it hands the
+  focus it remembered to the one above (the focus of that one was in it).
 - **Keys and clicks**, the defaults:
 
   | Overlay | Escape | click outside | Enter |

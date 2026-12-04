@@ -421,6 +421,14 @@ public class Window extends Widget {
 			return;
 		}
 		final WeakReference<Widget> beforeRef = this.focusBeforePopUp.remove(removed);
+		// A pop-up above the removed one remembers a focus that was in it: that focus is gone with it, so it goes
+		// back to what the removed pop-up itself remembered (the pop-up closed is not the one on top).
+		for (final Map.Entry<Widget, WeakReference<Widget>> entry : this.focusBeforePopUp.entrySet()) {
+			final Widget remembered = entry.getValue().get();
+			if (remembered != null && isInside(remembered, removed)) {
+				entry.setValue(beforeRef != null ? beforeRef : new WeakReference<>(null));
+			}
+		}
 		final WidgetManager manager = getWidgetManager();
 		final Widget current = manager.focusGet();
 		// nothing, or the window itself (the focus when nobody asked for it): nobody is to be left
@@ -453,6 +461,15 @@ public class Window extends Widget {
 		if (canGoBack && isInMainTree(before)) {
 			before.keepFocus();
 		}
+	}
+
+	/** Whether a widget is a container or inside it. */
+	private static boolean isInside(final Widget widget, final Widget container) {
+		Widget it = widget;
+		while (it != null && it != container) {
+			it = it.getParentWidget();
+		}
+		return it == container;
 	}
 
 	/** Whether a widget is a pop-up, or shown and alive in it. */

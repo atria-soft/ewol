@@ -341,6 +341,29 @@ class FocusTraversalTest {
 	}
 
 	@Test
+	void closingAnOverlayThatIsNotOnTopLeavesTheFocusWhereItWillGoBack() {
+		final TextField field = TextField.create();
+		this.windows.setSubWidget(Column.of(field, Button.create("other")));
+		field.keepFocus();
+		final TextField inA = TextField.create();
+		final Dialog below = Dialog.create().title("Below").content(Column.of(inA)).addFooter(Button.create("OK"));
+		below.show(this.windows);
+		inA.keepFocus();
+		final Dialog above = Dialog.create().title("Above").content(Column.of(TextField.create()))
+				.addFooter(Button.create("OK"));
+		above.show(this.windows);
+		tab();
+		assertTrue(isIn(above, focused()));
+		// the one below closes while the one above stays: the focus stays in the one above
+		below.close();
+		assertTrue(isIn(above, focused()));
+		// then the one above closes: what it remembered was in the one below, gone: the field of the window has it
+		above.close();
+		assertSame(field, focused());
+		assertEquals(0, this.windows.getPopupCount());
+	}
+
+	@Test
 	void focusFirstOnTabGivesTheFocusFromNothing() {
 		final Button one = Button.create("one");
 		final Button two = Button.create("two");
