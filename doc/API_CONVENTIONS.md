@@ -153,6 +153,56 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   - `onClose(...)`
 - Dialogs: `button(label, action)` closes after the action; `primaryButton(...)` = add + default; `cancelButton(...)`. Size to content, capped at 80%. Ready-made `Dialog.confirm/alert/prompt`.
 
+### Overlays: the precise rules (lot 5, decided 2026-12-04)
+- **One contract**, the interface `Overlay`, on `Popup` (so `Dialog`, `PromptDialog`, `ColorPickerDialog`,
+  `FileChooser`), `Popover`, `Menu`, the list of a `Select` and `Toast`: `show()`, `show(Window)`, `close()`,
+  `close(CloseResult)`, `isShowing()`, `onClose(Consumer<CloseResult>)`. The fluent ones return the concrete type.
+- **The result is how it closed, never a value**: `CloseResult.CONFIRMED` when an action of the overlay ran (a
+  dialog button other than the cancel one, Enter on the primary button, a menu item, a value chosen in a picker or a
+  select list), `CANCELLED` otherwise (Escape, the close button, a click outside, the cancel button, the end of a
+  toast's delay, `close()`). It is never null, and the widget classes stay without a type parameter. A value goes
+  through a typed `onConfirm`: `Dialog.onConfirm(Runnable)`, `PromptDialog.onConfirm(Consumer<String>)`,
+  `ColorPickerDialog.onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` (once per path chosen) and
+  `onConfirmAll(Consumer<List<Path>>)`; `Dialog.onCancel(Runnable)` for the other way. Why: a listener of the value
+  can never receive null, and a dialog subclass needs no generic parameter.
+- **`onClose` runs once per closing, on every path**, after the overlay left the window; the `onConfirm` listeners of
+  a value run before it. `onClose(Runnable)` (lot 4) goes: one listener type.
+- **`show()` uses the window of the context** and throws an `IllegalStateException` naming `show(window)` when there
+  is none yet; `show(null)` throws an `IllegalArgumentException`. Showing an overlay already shown does nothing (in
+  another window it throws: close it first).
+- **A closed overlay can be shown again.** Closing takes it out of the window; it is not destroyed and keeps its
+  content, its state and its listeners (a picker starts again from its current value). `close()` on an overlay that is
+  not shown does nothing.
+- **Keys and clicks**, the defaults:
+
+  | Overlay | Escape | click outside | Enter |
+  |---|---|---|---|
+  | `Dialog` and its subclasses | `cancel()` | nothing (`closeOnOutsideClick(true)`: `cancel()`) | the primary button |
+  | `Popup` | `cancel()` | nothing (`closeOnOutsideClick(true)`: `cancel()`) | — |
+  | `Popover` | closes | closes (`closeOnOutsideClick(false)` keeps it) | — |
+  | `Menu`, the list of a `Select` | closes | closes | runs the item highlighted |
+  | `Toast` | — | — | — (its close icon, or its delay) |
+
+  `cancel()` runs the `cancelAction` when one is set (to ask before losing a form, or to refuse: a loading dialog),
+  else closes `CANCELLED`. The close button of a dialog and its cancel button call `cancel()` too. A key first goes to
+  the widget that has the focus (an `Enter` that validates a field, an `Escape` that leaves a search).
+- **Dialog buttons**: `button(label[, action])` (secondary), `primaryButton(label[, action])` (the default button:
+  Enter, the primary look, the last at the right), `cancelButton([label])`; each closes after its action (a button
+  `CONFIRMED`, the cancel one through `cancel()`); an action that throws keeps the dialog open. `confirmButton(label[,
+  variant])` changes the label (and the look: `ButtonVariant.DANGER` stays red) of the primary button of a ready-made
+  dialog. A second primary or cancel button, or `confirmButton` without a primary button, throws an
+  `IllegalStateException` naming the call to use. `addFooter(widget)` puts any widget in the footer (it closes
+  nothing); a subclass whose button closes by itself makes it the default with the protected `setPrimaryButton`.
+- **Size**: the frame takes the least size of its content; a content that grows (`grow()`: lists, trees, scroll views
+  and split panes grow by default) takes 80 % of the window. The sizes asked for (`size(w, h)`, `sizePercent(w, h)`,
+  `minWidth`... which size the frame on a `Dialog`) are kept up to the window. A frame is never larger than the
+  window. A `Popup` follows the same rule.
+- **Ready-made dialogs**: `Dialog.confirm(title, message)` (Cancel and OK), `Dialog.alert(title, message)` (OK) and
+  `Dialog.prompt(title, label)`, a `PromptDialog` (a field that has the focus, `text`, `placeholder`,
+  `validator(text -> error or null)` which keeps it open with the message, `onConfirm(Consumer<String>)`).
+- **Toasts**: `Toast.info/warning/error(title, text)` or `Toast.create(type, title, text)`, then `show()`;
+  `window.notifications().info(title, text)` shows one at once and returns it.
+
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
 - An unknown XML attribute or tag, or an unknown style key, throws in debug and logs once in production.
@@ -183,6 +233,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `LabelOnSVG` | `SvgLabel` | |
 | `PopUp` | `Popup` | |
 | `ColorPickerPopup` | `ColorPickerDialog` | it is a `Dialog` |
+| `MenuPopup` | `Menu` | an overlay (lot 5) |
+| (new) | `Overlay`, `CloseResult`, `PromptDialog` | the overlay contract, how it closed, `Dialog.prompt` (lot 5) |
 | `Composer` | `XmlLayout` | |
 | `WidgetScrolled` | `ScrollableWidget` | |
 | `WidgetList` | `AbstractCellList` (+ new `ListView<T>`) | |
@@ -227,7 +279,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 ### Containers and children
 | Old | New |
 |---|---|
-| `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` |
+| `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` (`Dialog.setContent` / `getContent`: lot 5) |
 | `getSubWidget()` | `getContent()` |
 | `subWidgetAdd/AddBack/AddEnd`, `Sizer.add`, `Layer.add`, `FieldSet.add` | `add(Widget...)` (returns `this`) |
 | `subWidgetAddFront/AddStart` | `insert(0, w)` |
@@ -243,10 +295,12 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `Gird.setGravityButtom/gravityBottom/gravityTop` | remove (top-down) |
 | `SplitPane.first/second/left/right/top/bottom/setFirstWidget/setSecondWidget` | `first(w)` / `second(w)` |
 | `RadioGroup.addRadio/addRadioWidget` | `add(label)` / `add(widget)` (and the inherited `add` belongs to the group) |
-| `Windows.popUpWidgetPush(w)` / `pushPopup(w)` | `dialog.show()` / `window.showPopup(w)` |
-| `Windows.popUpWidgetPop()` | `window.closeTopPopup()` (runs `onClose`) |
-| `Windows.popUpCount()` / `isPopUp` | `getPopupCount()` / `isPopup` |
-| `Windows.getNotification()` / `getNotificationManager()` | `notifications()` (never null) |
+| `Windows.popUpWidgetPush(w)` / `pushPopup(w)`, `FileChooser.show(windows)`, `MenuPopup.show(windows)` | `overlay.show()` / `show(window)`; `window.showPopup(w)` for a widget that is no overlay (lot 5) |
+| `Windows.popUpWidgetPop()` | `window.closeTopPopup()` (an overlay closes `CANCELLED`: its `onClose` runs) (lot 5) |
+| `Windows.popUpCount()` / `isPopUp` | `getPopupCount()` / `isPopup` (lot 5) |
+| `Windows.getNotification()` / `getNotificationManager()` | `notifications()` (never null) (lot 5) |
+| `Dialog.destroy()` / `autoDestroy()` (to close), `Dialog.handleClose()`, `MenuPopup/SelectPopup.close()`, `Popover.closePopup()`, `NotificationManager.dismiss(toast)` | `close()` / `close(CloseResult)`; a subclass that decided what Escape and the close button do overrides `cancel()` (lot 5) |
+| `NotificationManager.showToast(type, title, text)`, `Toast.overridePosition/Width/Timeout` | `notifications().show(type, title, text)` or `Toast.create(type, title, text).show()`; the overrides keep their names (lot 5) |
 | `Windows.sysDraw()` | internal |
 
 ### Events and signals
@@ -275,8 +329,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `TreeView.onSelect/onActivate/onExpand/onCollapse/onColumnAction` | keep (already consistent) |
 | `Dialog.onCancel(action)` (replaces the closing) / `setCancelAction` | `cancelAction(action)` |
 | `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
-| `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<Result>)` everywhere (lot 5; lot 4: `onClose(Runnable)` on `Dialog`, `Popover`, `MenuPopup`, `SelectPopup`, the toast's dismissal is internal) |
-| `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<V>)` (`V` = `Color`, `Path`, `List<Path>`) (lot 5; lot 4: `onValidate(Consumer<Color>)`, `FileChooser.onValidate(Consumer<Path>)` / `onValidateAll(Consumer<List<Path>>)`) |
+| `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<CloseResult>)` everywhere, `Dialog.onConfirm(Runnable)` / `onCancel(Runnable)` (lot 5; lot 4 had `onClose(Runnable)`) |
+| `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` / `onConfirmAll(Consumer<List<Path>>)`; the `VALIDATE` events are `CONFIRM`, the `CANCEL` events go (`onCancel`, `Dialog.CLOSE`) (lot 5) |
 | `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` (lot 6) |
 | `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals (esignal, not done: ewol's global events hold their owner themselves) |
 
@@ -314,10 +368,10 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `ImageDisplay.isPropertyKeepRatio` (XML `ratio`) | `isKeepAspectRatio` (XML `keep-aspect-ratio`) |
 | `ImageDisplay.setPropertyPosStart/Stop` (XML `part-start/stop`) | `cropStart/cropEnd` |
 | `PopUp.setPropertyCloseOutEvent` / `closeOnOutside` (XML `out-click-remove`) | `closeOnOutsideClick` everywhere |
-| `Dialog.setDialogSize(4 floats)` / `dialogSize` | `minSize` / `maxSize` of the frame; `size(w, h)` |
-| `Dialog.setDialogSizePercent` / `dialogSizePercent` | `sizePercent(w, h)` |
-| `Dialog.addFooterWidget` / `footer` | `button(...)`, `addFooter(w)` |
-| `Dialog.setDefaultButton` / `defaultButton` | `primaryButton(label, action)` |
+| `Dialog.setDialogSize(4 floats)` / `dialogSize` | `minSize` / `maxSize` of the frame; `size(w, h)` (lot 5) |
+| `Dialog.setDialogSizePercent` / `dialogSizePercent` | `sizePercent(w, h)` (lot 5) |
+| `Dialog.addFooterWidget` / `footer` | `button(...)`, `addFooter(w)` (lot 5) |
+| `Dialog.setDefaultButton` / `defaultButton`, `getDefaultButton`, `activateDefaultButton` | `primaryButton(label, action)`; protected `setPrimaryButton(button)` for a subclass; `getPrimaryButton`, `pressPrimaryButton` (lot 5) |
 | `ColorPickerPopup.selectLabel`, `FileChooser.validateLabel`, `setPropertyLabelSelect/Validate` | `confirmLabel` |
 | `FileChooser.setPropertyLabelTitle` / `getPropertyLabelTitle` | `setTitle` |
 | `TreeView.setShowAlternateRowBackground` / `alternateRowBackground` | `stripedRows` |
