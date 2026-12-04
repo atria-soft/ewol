@@ -122,7 +122,7 @@ class FluentListenerTest {
 		widgets.add(CheckMark.create());
 		widgets.add(RadioMark.create());
 		widgets.add(RadioButton.create("r"));
-		widgets.add(RadioGroup.vertical());
+		widgets.add(RadioGroup.<String>vertical());
 		widgets.add(Label.create("l"));
 		widgets.add(Icon.create("add"));
 		widgets.add(Image.create());

@@ -29,7 +29,7 @@ EwolObject                    -- Base object with naming, parent tracking
     SplitPane                 -- Resizable split panel (two children)
     CheckBox                  -- Checkbox (CheckMark + Label composite)
     RadioButton               -- Radio button (RadioMark + arbitrary Widget composite)
-    RadioGroup                -- Exclusive selection group of RadioButtons (extends LinearLayout)
+    RadioGroup<T>             -- Exclusive selection: one radio per value of type T (extends LinearLayout)
     ProgressBar               -- Progress indicator (0.0 to 1.0)
     Spacer                    -- Empty space widget (flex() = grow(1), of(size))
     Grid                      -- Rows from the top, columns by weight (extends Widget)

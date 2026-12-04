@@ -11,41 +11,46 @@ import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
- * RadioGroup manages a group of {@link RadioButton} widgets with exclusive selection.
- * When one radio button is selected, all others are automatically deselected.
+ * A group of {@link RadioButton}s, one checked at a time: the choice of one value among a few, each radio standing
+ * for a value of type {@code T} (an enum, a string, a number).
  *
- * <p>Extends {@link LinearLayout} for layout (vertical by default).</p>
- *
- * <p>Example usage:</p>
  * <pre>{@code
- * RadioGroup group = RadioGroup.vertical()
- *     .addRadio("Option A")
- *     .addRadio("Option B")
- *     .addRadio("Option C")
- *     .selectedIndex(0)
- *     .onChange((final String text) -> System.out.println("Selected: " + text));
+ * final RadioGroup<Quality> quality = RadioGroup.<Quality>vertical()
+ *         .add(Quality.LOW, "Low")
+ *         .add(Quality.HIGH, "High")
+ *         .value(Quality.HIGH)
+ *         .onChange(chosen -> settings.setQuality(chosen));
+ * RadioGroup.<String>horizontal().add("Small").add("Large");      // a radio's text: String.valueOf(value)
  * }</pre>
  *
- * <p>Events (the user checked another radio, by the mouse or the arrows; the setters never emit): {@link #CHANGE}
- * ({@link #onChange}, the text of the radio) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index).</p>
+ * <p>The value is the value of the radio checked ({@link #getValue()}, null for none); {@link #getSelectedIndex()} is
+ * its position. Events (the user checked another radio, by the mouse or the arrows; the setters never emit):
+ * {@link #CHANGE} ({@link #onChange}, the value) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index). A value
+ * or an index given before its radio is added is checked when the radio arrives.</p>
+ *
+ * <p>The group lays its radios out as a {@link LinearLayout} (vertical by default); it holds radios only:
+ * {@link #add(Object, Widget)} makes a radio of any widget, and the {@code add(Widget)} of the layout throws.</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
+ *
+ * @param <T> the type of the values
  */
-public class RadioGroup extends LinearLayout {
+public class RadioGroup<T> extends LinearLayout {
 
-	/**
-	 * The user checked another radio of the group (never a setter): its text ({@link RadioButton#getText()}, null for
-	 * a radio whose content is not a label: listen to {@link #INDEX_CHANGE} then).
-	 */
-	public static final WidgetEvent<String> CHANGE = WidgetEvent.of(RadioGroup.class, "CHANGE");
+	/** The user checked another radio of the group (never a setter): its value (a {@code T}: {@link #onChange} gives it typed). */
+	public static final WidgetEvent<Object> CHANGE = WidgetEvent.of(RadioGroup.class, "CHANGE");
 	/** The user checked another radio of the group (never a setter): its index. */
 	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(RadioGroup.class, "INDEX_CHANGE");
 
 	private final List<RadioButton> radioButtons = new ArrayList<>();
+	/** The value of each radio, in the order of the radios. */
+	private final List<T> values = new ArrayList<>();
 	private int selectedIndex = -1;
 	/** The index the code asked for before its radio was added (-1: none): applied when it arrives. */
 	private int pendingIndex = -1;
+	/** The value the code asked for before its radio was added (null: none): checked when it arrives. */
+	private T pendingValue = null;
 	private boolean updating = false;
 
 	/**
@@ -66,50 +71,92 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	/**
-	 * Add a RadioButton to this group.
-	 * The button is connected for exclusive selection management.
-	 * @param radioButton the radio button to add
+	 * Add a radio for a value, with its text: {@code String.valueOf(value)}.
+	 * @param value the value of the radio (not null)
 	 * @return this group for chaining
+	 * @throws IllegalArgumentException for a null value
 	 */
-	public RadioGroup addRadio(final RadioButton radioButton) {
-		if (radioButton == null) {
-			throw new IllegalArgumentException("RadioGroup.addRadio: the radio button is null");
+	public RadioGroup<T> add(final T value) {
+		return add(value, value == null ? "" : String.valueOf(value));
+	}
+
+	/**
+	 * Add a radio for a value, with the text it shows.
+	 * @param value the value of the radio (not null)
+	 * @param text the text of the radio
+	 * @return this group for chaining
+	 * @throws IllegalArgumentException for a null value
+	 */
+	public RadioGroup<T> add(final T value, final String text) {
+		checkValue(value, "add");
+		return addRadio(value, new RadioButton(text));
+	}
+
+	/**
+	 * Add a radio for a value, whose content is any widget (an icon and a text, a color swatch...).
+	 * @param value the value of the radio (not null)
+	 * @param content what the radio shows beside its mark
+	 * @return this group for chaining
+	 * @throws IllegalArgumentException for a null value or content
+	 */
+	public RadioGroup<T> add(final T value, final Widget content) {
+		checkValue(value, "add");
+		if (content == null) {
+			throw new IllegalArgumentException("RadioGroup.add(" + value + ", null): give the widget the radio shows");
 		}
+		return addRadio(value, new RadioButton(content));
+	}
+
+	/**
+	 * A group holds radios only: {@code add(value, widget)} makes a radio of a widget.
+	 * @param widget a widget
+	 * @return never
+	 * @throws IllegalStateException always
+	 */
+	@Override
+	public RadioGroup<T> add(final Widget widget) {
+		throw new IllegalStateException("RadioGroup.add(" + (widget == null ? "null" : widget.getClass().getSimpleName())
+				+ "): a radio group holds radios; add(value, text) or add(value, widget) makes one");
+	}
+
+	/**
+	 * A group holds radios only: {@code add(value, widget)} makes a radio of a widget.
+	 * @param widgets widgets
+	 * @return never
+	 * @throws IllegalStateException always
+	 */
+	@Override
+	public RadioGroup<T> add(final Widget... widgets) {
+		throw new IllegalStateException("RadioGroup.add(widgets...): a radio group holds radios; add(value, text) or "
+				+ "add(value, widget) makes one");
+	}
+
+	private static void checkValue(final Object value, final String call) {
+		if (value == null) {
+			throw new IllegalArgumentException("RadioGroup." + call + "(null, ...): a radio has a value (null is the "
+					+ "value of no radio checked: setValue(null))");
+		}
+	}
+
+	private RadioGroup<T> addRadio(final T value, final RadioButton radioButton) {
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
+		this.values.add(value);
 		subWidgetAdd(radioButton);
 		// the user checked it (a radio cannot be unchecked by the user): the others go
-		radioButton.onChange((final Boolean value) -> {
-			if (!this.updating && Boolean.TRUE.equals(value)) {
+		radioButton.onChange((final Boolean checked) -> {
+			if (!this.updating && Boolean.TRUE.equals(checked)) {
 				selectIndex(index, true);
 			}
 		});
-		if (this.pendingIndex == index) {
-			this.pendingIndex = -1;
+		if (this.pendingValue != null && this.pendingValue.equals(value)) {
+			this.pendingValue = null;
 			selectIndex(index, false);
-		} else if (radioButton.isChecked()) {
-			// a radio checked before it joined: the group follows it
+		} else if (this.pendingIndex == index) {
+			this.pendingIndex = -1;
 			selectIndex(index, false);
 		}
 		return this;
-	}
-
-	/**
-	 * Add a radio button with a text label.
-	 * @param label the label text
-	 * @return this group for chaining
-	 */
-	public RadioGroup addRadio(final String label) {
-		return addRadio(new RadioButton(label));
-	}
-
-	/**
-	 * Add a radio button with an arbitrary widget content.
-	 * @param content the widget content
-	 * @return this group for chaining
-	 */
-	public RadioGroup addRadioWidget(final Widget content) {
-		return addRadio(new RadioButton(content));
 	}
 
 	/**
@@ -138,7 +185,7 @@ public class RadioGroup extends LinearLayout {
 			this.updating = false;
 		}
 		if (byUser && index >= 0) {
-			emit(CHANGE, this.radioButtons.get(index).getText());
+			emit(CHANGE, (Object) this.values.get(index));
 			emit(INDEX_CHANGE, index);
 		}
 	}
@@ -174,8 +221,7 @@ public class RadioGroup extends LinearLayout {
 
 	/**
 	 * Check a radio from the code: {@link #CHANGE} and {@link #INDEX_CHANGE} are not emitted. An index past the radios
-	 * added so far is kept and applied when its radio is added ({@code selectedIndex(1)} before {@code addRadio}
-	 * works).
+	 * added so far is kept and applied when its radio is added ({@code selectedIndex(1)} before {@code add} works).
 	 * @param index the index of the radio, -1 to uncheck them all
 	 * @throws IllegalArgumentException for an index under -1
 	 */
@@ -184,6 +230,7 @@ public class RadioGroup extends LinearLayout {
 			throw new IllegalArgumentException("RadioGroup.setSelectedIndex(" + index
 					+ "): give the index of a radio (0 for the first one), or -1 to uncheck them all");
 		}
+		this.pendingValue = null;
 		if (index >= this.radioButtons.size()) {
 			this.pendingIndex = index;
 			selectIndex(-1, false);
@@ -194,10 +241,39 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	/**
-	 * Get the currently selected RadioButton (or null if none).
-	 * @return the selected radio button
+	 * The value: the value of the radio checked.
+	 * @return it, null when no radio is checked
 	 */
-	public RadioButton getSelected() {
+	public T getValue() {
+		return this.selectedIndex >= 0 && this.selectedIndex < this.values.size() ? this.values.get(this.selectedIndex)
+				: null;
+	}
+
+	/**
+	 * Check the first radio of a value, from the code ({@link #CHANGE} is not emitted). A value whose radio is not added
+	 * yet is kept and checked when it arrives ({@code value(HIGH)} before {@code add(HIGH, "High")} works).
+	 * @param value the value, null to uncheck them all
+	 */
+	public void setValue(final T value) {
+		if (value == null) {
+			setSelectedIndex(-1);
+			return;
+		}
+		final int index = this.values.indexOf(value);
+		if (index >= 0) {
+			setSelectedIndex(index);
+			return;
+		}
+		this.pendingIndex = -1;
+		this.pendingValue = value;
+		selectIndex(-1, false);
+	}
+
+	/**
+	 * Get the radio checked (the widget; {@link #getValue()} is its value).
+	 * @return the radio checked, null for none
+	 */
+	public RadioButton getSelectedRadio() {
 		if (this.selectedIndex >= 0 && this.selectedIndex < this.radioButtons.size()) {
 			return this.radioButtons.get(this.selectedIndex);
 		}
@@ -299,28 +375,54 @@ public class RadioGroup extends LinearLayout {
 	// Factory methods and Fluent API
 	// ========================================================================
 
-	public static RadioGroup vertical() {
-		return new RadioGroup(DisplayMode.VERTICAL);
+	/**
+	 * A group whose radios are one under the other: {@code RadioGroup.<Quality>vertical()}.
+	 * @param <T> the type of the values
+	 * @return a new group
+	 */
+	public static <T> RadioGroup<T> vertical() {
+		return new RadioGroup<>(DisplayMode.VERTICAL);
 	}
 
-	public static RadioGroup horizontal() {
-		return new RadioGroup(DisplayMode.HORIZONTAL);
+	/**
+	 * A group whose radios are side by side: {@code RadioGroup.<String>horizontal()}.
+	 * @param <T> the type of the values
+	 * @return a new group
+	 */
+	public static <T> RadioGroup<T> horizontal() {
+		return new RadioGroup<>(DisplayMode.HORIZONTAL);
 	}
 
-	public RadioGroup selectedIndex(final int index) {
+	/**
+	 * Fluent method to check a radio by its index ({@link #setSelectedIndex}).
+	 * @param index the index, -1 for none
+	 * @return this group for chaining
+	 */
+	public RadioGroup<T> selectedIndex(final int index) {
 		setSelectedIndex(index);
 		return this;
 	}
 
 	/**
-	 * Add a listener of {@link #CHANGE}, called for each choice the user makes, with the text of the radio (null for a
-	 * radio whose content is not a label). It lives as long as the widget, with nothing to keep;
-	 * {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * Fluent method to check the radio of a value ({@link #setValue}).
+	 * @param value the value, null for none
+	 * @return this group for chaining
+	 */
+	public RadioGroup<T> value(final T value) {
+		setValue(value);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #CHANGE}, called for each choice the user makes, with the value of the radio. It lives
+	 * as long as the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that
+	 * removes it.
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public RadioGroup onChange(final Consumer<String> listener) {
-		subscribe(CHANGE, listener);
+	@SuppressWarnings("unchecked")
+	public RadioGroup<T> onChange(final Consumer<? super T> listener) {
+		subscribe(CHANGE, listener == null ? null : (final Object value) -> listener.accept((T) value));
 		return this;
 	}
 
@@ -331,7 +433,7 @@ public class RadioGroup extends LinearLayout {
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public RadioGroup onIndexChange(final IntConsumer listener) {
+	public RadioGroup<T> onIndexChange(final IntConsumer listener) {
 		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener.accept(index));
 		return this;
 	}
@@ -339,188 +441,176 @@ public class RadioGroup extends LinearLayout {
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from LinearLayout
 	@Override
-	public RadioGroup gap(final float gap) {
+	public RadioGroup<T> gap(final float gap) {
 		super.gap(gap);
 		return this;
 	}
 
 	@Override
-	public RadioGroup padding(final float padding) {
+	public RadioGroup<T> padding(final float padding) {
 		super.padding(padding);
-		return this;
-	}
-
-	@Override
-	public RadioGroup add(final Widget widget) {
-		super.add(widget);
-		return this;
-	}
-
-	@Override
-	public RadioGroup add(final Widget... widgets) {
-		super.add(widgets);
 		return this;
 	}
 
 	// from Widget
 	@Override
-	public RadioGroup onFocus(final Runnable listener) {
+	public RadioGroup<T> onFocus(final Runnable listener) {
 		super.onFocus(listener);
 		return this;
 	}
 
 	@Override
-	public RadioGroup onBlur(final Runnable listener) {
+	public RadioGroup<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
 		return this;
 	}
 
 	@Override
-	public RadioGroup tooltip(final String text) {
+	public RadioGroup<T> tooltip(final String text) {
 		super.tooltip(text);
 		return this;
 	}
 
 	@Override
-	public RadioGroup tooltip(final String title, final String text) {
+	public RadioGroup<T> tooltip(final String title, final String text) {
 		super.tooltip(title, text);
 		return this;
 	}
 
 	@Override
-	public RadioGroup shortcut(final String keys, final Runnable action) {
+	public RadioGroup<T> shortcut(final String keys, final Runnable action) {
 		super.shortcut(keys, action);
 		return this;
 	}
 
 	@Override
-	public RadioGroup visible(final boolean visible) {
+	public RadioGroup<T> visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public RadioGroup grow() {
+	public RadioGroup<T> grow() {
 		super.grow();
 		return this;
 	}
 
 	@Override
-	public RadioGroup grow(final float weight) {
+	public RadioGroup<T> grow(final float weight) {
 		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public RadioGroup stretch() {
+	public RadioGroup<T> stretch() {
 		super.stretch();
 		return this;
 	}
 
 	@Override
-	public RadioGroup stretch(final boolean stretch) {
+	public RadioGroup<T> stretch(final boolean stretch) {
 		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public RadioGroup align(final Alignment align) {
+	public RadioGroup<T> align(final Alignment align) {
 		super.align(align);
 		return this;
 	}
 
 	@Override
-	public RadioGroup minSize(final float width, final float height) {
+	public RadioGroup<T> minSize(final float width, final float height) {
 		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup minWidth(final float width) {
+	public RadioGroup<T> minWidth(final float width) {
 		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public RadioGroup minHeight(final float height) {
+	public RadioGroup<T> minHeight(final float height) {
 		super.minHeight(height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxSize(final float width, final float height) {
+	public RadioGroup<T> maxSize(final float width, final float height) {
 		super.maxSize(width, height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxWidth(final float width) {
+	public RadioGroup<T> maxWidth(final float width) {
 		super.maxWidth(width);
 		return this;
 	}
 
 	@Override
-	public RadioGroup maxHeight(final float height) {
+	public RadioGroup<T> maxHeight(final float height) {
 		super.maxHeight(height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup width(final float width) {
+	public RadioGroup<T> width(final float width) {
 		super.width(width);
 		return this;
 	}
 
 	@Override
-	public RadioGroup height(final float height) {
+	public RadioGroup<T> height(final float height) {
 		super.height(height);
 		return this;
 	}
 
 	@Override
-	public RadioGroup widthPercent(final float percent) {
+	public RadioGroup<T> widthPercent(final float percent) {
 		super.widthPercent(percent);
 		return this;
 	}
 
 	@Override
-	public RadioGroup heightPercent(final float percent) {
+	public RadioGroup<T> heightPercent(final float percent) {
 		super.heightPercent(percent);
 		return this;
 	}
 
 	@Override
-	public RadioGroup clearMinSize() {
+	public RadioGroup<T> clearMinSize() {
 		super.clearMinSize();
 		return this;
 	}
 
 	@Override
-	public RadioGroup clearMaxSize() {
+	public RadioGroup<T> clearMaxSize() {
 		super.clearMaxSize();
 		return this;
 	}
 
 	@Override
-	public RadioGroup focusable(final boolean canFocus) {
+	public RadioGroup<T> focusable(final boolean canFocus) {
 		super.focusable(canFocus);
 		return this;
 	}
 
 	@Override
-	public RadioGroup tabStop(final boolean tabStop) {
+	public RadioGroup<T> tabStop(final boolean tabStop) {
 		super.tabStop(tabStop);
 		return this;
 	}
 
 	@Override
-	public RadioGroup style(final String styleName) {
+	public RadioGroup<T> style(final String styleName) {
 		super.style(styleName);
 		return this;
 	}
 
 	@Override
-	public RadioGroup disabled(final boolean disabled) {
+	public RadioGroup<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
 		return this;
 	}

@@ -13,14 +13,14 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		final RadioGroup group = RadioGroup.vertical();
+		final RadioGroup<String> group = RadioGroup.<String>vertical();
 		group.setGrow(1);
 		group.setStretch(true);
 
 		// Option 1: Label with colored text
 		final Label coloredLabel = new Label("").markup("<font color='#E91E63'>Pink option</font> with <b>formatted</b> text");
 		coloredLabel.setAlign(Alignment.LEFT);
-		group.addRadio(new RadioButton(coloredLabel));
+		group.add("pink", coloredLabel);
 
 		// Option 2: Horizontal sizer with icon + label
 		final Row iconRow = Row.create();
@@ -31,12 +31,12 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 		iconLabel.setGrow(1);
 		iconLabel.setAlign(Alignment.LEFT);
 		iconRow.subWidgetAdd(iconLabel);
-		group.addRadio(new RadioButton(iconRow));
+		group.add("home", iconRow);
 
 		// Option 3: Multi-line label
 		final Label multiLine = new Label("").markup("Multi-line option<br/><font color='#808080'>with a description below</font>");
 		multiLine.setAlign(Alignment.LEFT);
-		group.addRadio(new RadioButton(multiLine));
+		group.add("multi-line", multiLine);
 
 		group.selectedIndex(0);
 		return group;

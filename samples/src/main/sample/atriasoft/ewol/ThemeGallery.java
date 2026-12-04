@@ -157,9 +157,9 @@ public class ThemeGallery extends Window {
 	private static Section choices() {
 		final CheckBox disabled = CheckBox.create("Disabled, checked").checked(true);
 		disabled.setDisabled(true);
-		final RadioGroup radios = RadioGroup.horizontal().addRadio("Small").addRadio("Medium").addRadio("Large")
+		final RadioGroup<String> radios = RadioGroup.<String>horizontal().add("Small").add("Medium").add("Large")
 				.selectedIndex(1);
-		final RadioGroup radiosOff = RadioGroup.horizontal().addRadio("Off A").addRadio("Off B").selectedIndex(0);
+		final RadioGroup<String> radiosOff = RadioGroup.<String>horizontal().add("Off A").add("Off B").selectedIndex(0);
 		radiosOff.setDisabled(true);
 		radios.gap(12);
 		radiosOff.gap(12);

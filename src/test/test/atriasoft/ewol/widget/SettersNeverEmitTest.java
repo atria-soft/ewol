@@ -104,9 +104,9 @@ class SettersNeverEmitTest {
 	void aRadioGroupTellsTheUserOnly() {
 		final List<String> texts = new ArrayList<>();
 		final List<Integer> indexes = new ArrayList<>();
-		final RadioGroup group = RadioGroup.vertical().onChange(texts::add).onIndexChange(indexes::add);
+		final RadioGroup<String> group = RadioGroup.<String>vertical().onChange(texts::add).onIndexChange(indexes::add);
 		group.setSelectedIndex(1);
-		group.addRadio("a").addRadio("b").addRadio("c");
+		group.add("a").add("b").add("c");
 		group.setSelectedIndex(2);
 		group.setSelectedIndex(-1);
 		group.getRadioButtons().get(0).setChecked(true);

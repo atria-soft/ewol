@@ -11,7 +11,6 @@ import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
-import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
@@ -107,10 +106,10 @@ class FailLoudTest {
 
 	@Test
 	void aRadioGroupRefusesAnIndexAndANullRadio() {
-		fails(IllegalArgumentException.class, () -> RadioGroup.vertical().setSelectedIndex(-2),
+		fails(IllegalArgumentException.class, () -> RadioGroup.<String>vertical().setSelectedIndex(-2),
 				"RadioGroup.setSelectedIndex(-2)", "or -1 to uncheck them all");
-		fails(IllegalArgumentException.class, () -> RadioGroup.vertical().addRadio((RadioButton) null),
-				"RadioGroup.addRadio", "the radio button is null");
+		fails(IllegalArgumentException.class, () -> RadioGroup.<String>vertical().add((String) null),
+				"RadioGroup.add(null", "a radio has a value");
 	}
 
 	@Test

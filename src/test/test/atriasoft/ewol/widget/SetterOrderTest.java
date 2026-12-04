@@ -70,12 +70,12 @@ class SetterOrderTest {
 
 	@Test
 	void aRadioGroupGivesTheSameSelectionBeforeOrAfterItsRadios() {
-		final RadioGroup before = RadioGroup.vertical();
+		final RadioGroup<String> before = RadioGroup.<String>vertical();
 		before.setSelectedIndex(1);
-		before.addRadio("a").addRadio("b").addRadio("c");
-		final RadioGroup after = RadioGroup.vertical().addRadio("a").addRadio("b").addRadio("c");
+		before.add("a").add("b").add("c");
+		final RadioGroup<String> after = RadioGroup.<String>vertical().add("a").add("b").add("c");
 		after.setSelectedIndex(1);
-		for (final RadioGroup group : List.of(before, after)) {
+		for (final RadioGroup<String> group : List.of(before, after)) {
 			assertEquals(1, group.getSelectedIndex());
 			assertFalse(group.getRadioButtons().get(0).isChecked());
 			assertTrue(group.getRadioButtons().get(1).isChecked());

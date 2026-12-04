@@ -441,34 +441,39 @@ click, press or release event.
 
 ### RadioButton / RadioGroup
 
-Exclusive selection radio buttons. A `RadioButton` combines a circular `RadioMark` with an arbitrary content widget. A `RadioGroup` manages exclusive selection among multiple `RadioButton` children.
+Exclusive selection radio buttons. A `RadioButton` combines a circular `RadioMark` with an arbitrary content widget.
+A `RadioGroup<T>` makes the radios and checks one at a time: each radio stands for a value of type `T` (a string, an
+enum, a record...), and the value of the group is the value of the radio checked.
 
 ```java
-// Simple text radio group
-RadioGroup.vertical()
-    .addRadio("Option A")
-    .addRadio("Option B")
-    .addRadio("Option C")
-    .selectedIndex(0)
-    .onChange(text -> System.out.println("Selected: " + text))       // the text of the radio
+// a value and its text (a value alone shows String.valueOf(value))
+RadioGroup.<Quality>vertical()
+    .add(Quality.LOW, "Low")
+    .add(Quality.HIGH, "High")
+    .value(Quality.HIGH)                                   // before or after the radios
+    .onChange(quality -> settings.setQuality(quality))     // Consumer<? super T>
     .onIndexChange(index -> System.out.println("Index: " + index))
 
-// Radio group with custom widget content
-RadioGroup group = RadioGroup.vertical();
-group.addRadio(new RadioButton(myCustomWidget));
-group.addRadio(new RadioButton(anotherWidget));
-group.selectedIndex(0);
+// a radio whose content is any widget
+RadioGroup<String> colors = RadioGroup.<String>horizontal()
+    .add("pink", coloredLabel)
+    .add("home", iconRow);
 
 // Setter API
-group.setSelectedIndex(1);
-group.getSelectedIndex();   // int (-1 if none)
-group.getSelected();                // RadioButton or null
+colors.setValue("home");        // checks the first radio of that value; null unchecks them all
+colors.getValue();              // T, null for none
+colors.setSelectedIndex(1);
+colors.getSelectedIndex();      // int (-1 if none)
+colors.getSelectedRadio();      // the RadioButton checked, or null
 ```
 
-**Events:** `RadioGroup.CHANGE` (`String`, `onChange`: the text of the radio checked, `null` for a radio whose
-content is not a label), `RadioGroup.INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its index),
-`RadioButton.CHANGE` (`Boolean`, `onChange`). The user's input only: `setSelectedIndex` never emits. An index below -1
-throws; an index past the radios waits for the radio to be added.
+A group holds radios only: the inherited `add(widget)` throws and names `add(value, widget)`. A value is never null
+(null is the value of no radio checked).
+
+**Events:** `RadioGroup.CHANGE` (`onChange(Consumer<? super T>)`: the value of the radio checked),
+`RadioGroup.INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its index), `RadioButton.CHANGE` (`Boolean`,
+`onChange`). The user's input only: `setValue` and `setSelectedIndex` never emit. An index below -1 throws; an index
+past the radios, or a value without radio yet, waits for its radio to be added.
 
 **RadioMark:** Internal circular indicator widget (extends `Box`). Draws an empty circle when unselected, filled dot when selected. Unlike `CheckMark`, clicking always sets to `true` (deselection managed by `RadioGroup`).
 

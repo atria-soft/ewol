@@ -40,7 +40,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
 		final String[] sizes = { tr("showcase.form.size.small"), tr("showcase.form.size.medium"),
 				tr("showcase.form.size.large") };
-		final RadioGroup size = RadioGroup.horizontal().addRadio(sizes[0]).addRadio(sizes[1]).addRadio(sizes[2])
+		final RadioGroup<String> size = RadioGroup.<String>horizontal().add(sizes[0]).add(sizes[1]).add(sizes[2])
 				.selectedIndex(1);
 		size.gap(12).align(Alignment.LEFT);
 		final Slider volume = Slider.create().range(0, 100).step(1.0f).value(40.0f);

@@ -242,6 +242,11 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   An item is never null. Factories: `Select.create(T...)`, `Select.create(List)`, `Select.<T>create()` (no item yet:
   the type is given). The event constants are `WidgetEvent<Object>` (a static constant has no `T`); `onChange(Consumer<?
   super T>)` gives the item typed. Downstream that used strings writes `Select<String>`.
+- **`RadioGroup<T>`.** As `Select<T>`: each radio stands for a value, `getValue()/setValue(T)/value(T)` is the value of
+  the radio checked, `onChange(Consumer<? super T>)`. A radio is made by the group: `add(value)` (text
+  `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` throws (a group holds radios,
+  and a radio without value would break `getValue`). `getSelected()` becomes `getSelectedRadio()` (the widget, beside
+  the value). The value is never null; a value set before its radio is checked when it arrives (as `selectedIndex`).
 - **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
   lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
   abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces
@@ -340,7 +345,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `Gird.setColNumber/setColSize/setRowSize/rowSize` | `columns(weights...)`, `rowHeight` |
 | `Gird.setGravityButtom/gravityBottom/gravityTop` | remove (top-down) |
 | `SplitPane.first/second/left/right/top/bottom/setFirstWidget/setSecondWidget` | `first(w)` / `second(w)` |
-| `RadioGroup.addRadio/addRadioWidget` | `add(label)` / `add(widget)` (and the inherited `add` belongs to the group) |
+| `RadioGroup.addRadio/addRadioWidget` | `add(value)` / `add(value, text)` / `add(value, widget)` (lot 6: each radio has a value; the inherited `add(widget)` throws) |
 | `Windows.popUpWidgetPush(w)` / `pushPopup(w)`, `FileChooser.show(windows)`, `MenuPopup.show(windows)` | `overlay.show()` / `show(window)`; `window.showPopup(w)` for a widget that is no overlay (lot 5) |
 | `Windows.popUpWidgetPop()` | `window.closeTopPopup()` (an overlay closes `CANCELLED`: its `onClose` runs) (lot 5) |
 | `Windows.popUpCount()` / `isPopUp` | `getPopupCount()` / `isPopup` (lot 5) |

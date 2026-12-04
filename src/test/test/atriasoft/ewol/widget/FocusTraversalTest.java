@@ -447,7 +447,7 @@ class FocusTraversalTest {
 	@Test
 	void aRadioGroupIsOneStopAndTheArrowsMoveInIt() {
 		final Button before = Button.create("before");
-		final RadioGroup group = RadioGroup.vertical().addRadio("small").addRadio("medium").addRadio("large");
+		final RadioGroup<String> group = RadioGroup.<String>vertical().add("small").add("medium").add("large");
 		final Button after = Button.create("after");
 		this.windows.setSubWidget(Column.of(before, group, after));
 		final List<RadioButton> radios = group.getRadioButtons();
