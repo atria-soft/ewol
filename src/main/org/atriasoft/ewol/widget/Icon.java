@@ -8,8 +8,6 @@ package org.atriasoft.ewol.widget;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Unset;
@@ -84,8 +82,6 @@ public class Icon extends Widget {
 	// Property accessors
 	// ========================================================================
 	
-	@JsonProperty("src")
-	@JacksonXmlProperty(isAttribute = true, localName = "src")
 	public Uri getSource() {
 		return this.propertySource;
 	}
@@ -102,8 +98,6 @@ public class Icon extends Widget {
 		requestUpdateSize();
 	}
 	
-	@JsonProperty("icon")
-	@JacksonXmlProperty(isAttribute = true, localName = "icon")
 	public String getIcon() {
 		return this.propertyIcon;
 	}
@@ -124,8 +118,6 @@ public class Icon extends Widget {
 		requestUpdateSize();
 	}
 	
-	@JsonProperty("fill-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
 	public Color getTint() {
 		if (Unset.isSet(this.propertyFillColor)) {
 			return this.propertyFillColor;
@@ -148,8 +140,6 @@ public class Icon extends Widget {
 		markToRedraw();
 	}
 	
-	@JsonProperty("background-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "background-color")
 	public Color getSecondaryTint() {
 		return this.propertyBackgroundColor;
 	}
@@ -171,8 +161,6 @@ public class Icon extends Widget {
 		markToRedraw();
 	}
 	
-	@JsonProperty("icon-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "icon-size")
 	public float getIconSize() {
 		return this.propertyIconSize;
 	}

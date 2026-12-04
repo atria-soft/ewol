@@ -1,7 +1,5 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
@@ -56,8 +54,6 @@ public class Box extends SingleContainer {
 	 * The border width, in logical pixels: the one set on the box, else the style's {@code border-width}.
 	 * @return the width of each side
 	 */
-	@JsonProperty("border-width")
-	@JacksonXmlProperty(isAttribute = true, localName = "border-width")
 	public Insets getBorderWidth() {
 		return resolveInsets(this.propertyBorderWidth, "border-width");
 	}
@@ -82,8 +78,6 @@ public class Box extends SingleContainer {
 	 * The corner radius, in logical pixels: the one set on the box, else the style's {@code border-radius}.
 	 * @return the radius of each corner
 	 */
-	@JsonProperty("border-radius")
-	@JacksonXmlProperty(isAttribute = true, localName = "border-radius")
 	public BorderRadius getCornerRadius() {
 		if (Unset.isSet(this.propertyBorderRadius)) {
 			return this.propertyBorderRadius;
@@ -110,8 +104,6 @@ public class Box extends SingleContainer {
 	 * The border color: the one set on the box, else the style's {@code border-color} in the current state.
 	 * @return the color
 	 */
-	@JsonProperty("border-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "border-color")
 	public Color getBorderColor() {
 		return resolveColor(this.propertyBorderColor, "border-color");
 	}
@@ -136,8 +128,6 @@ public class Box extends SingleContainer {
 	 * The background color: the one set on the box, else the style's {@code background} in the current state.
 	 * @return the color
 	 */
-	@JsonProperty("color")
-	@JacksonXmlProperty(isAttribute = true, localName = "color")
 	public Color getBackground() {
 		return resolveColor(this.propertyColor, "background");
 	}
@@ -174,8 +164,6 @@ public class Box extends SingleContainer {
 	 * The margin, in logical pixels: the one set on the box, else the style's {@code margin}.
 	 * @return the margin of each side
 	 */
-	@JsonProperty("margin")
-	@JacksonXmlProperty(isAttribute = true, localName = "margin")
 	public Insets getMargin() {
 		return resolveInsets(this.propertyMargin, "margin");
 	}
@@ -202,8 +190,6 @@ public class Box extends SingleContainer {
 	 * The padding, in logical pixels: the one set on the box, else the style's {@code padding}.
 	 * @return the padding of each side
 	 */
-	@JsonProperty("padding")
-	@JacksonXmlProperty(isAttribute = true, localName = "padding")
 	public Insets getPadding() {
 		return resolveInsets(this.propertyPadding, "padding");
 	}

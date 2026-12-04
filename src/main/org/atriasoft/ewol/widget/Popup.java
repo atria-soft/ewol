@@ -9,8 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -51,8 +49,6 @@ public class Popup extends Box implements Overlay {
 		// its content's size (see extentIn), centered
 	}
 
-	@JsonProperty("out-click-remove")
-	@JacksonXmlProperty(isAttribute = true, localName = "out-click-remove")
 	public boolean isCloseOnOutsideClick() {
 		return this.propertyCloseOutEvent;
 	}

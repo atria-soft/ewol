@@ -8,8 +8,6 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.math.Vector2f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -105,14 +103,10 @@ public class LinearLayout extends MultiContainer {
 		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
 	}
 
-	@JsonProperty("padding")
-	@JacksonXmlProperty(isAttribute = true, localName = "padding")
 	public float getPadding() {
 		return this.propertyPadding;
 	}
 
-	@JsonProperty("mode")
-	@JacksonXmlProperty(isAttribute = true, localName = "mode")
 	public DisplayMode getMode() {
 		return this.propertyMode;
 	}
@@ -219,8 +213,6 @@ public class LinearLayout extends MultiContainer {
 		markToRedraw();
 	}
 
-	@JsonProperty("gap")
-	@JacksonXmlProperty(isAttribute = true, localName = "gap")
 	public float getGap() {
 		return this.propertyGap;
 	}

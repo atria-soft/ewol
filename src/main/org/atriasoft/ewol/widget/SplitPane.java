@@ -8,9 +8,6 @@ package org.atriasoft.ewol.widget;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -392,8 +389,6 @@ public class SplitPane extends Widget {
 	// Property getters and setters
 	// ========================================================================
 
-	@JsonProperty("orientation")
-	@JacksonXmlProperty(isAttribute = true, localName = "orientation")
 	public Orientation getOrientation() {
 		return this.propertyOrientation;
 	}
@@ -407,8 +402,6 @@ public class SplitPane extends Widget {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("split-position")
-	@JacksonXmlProperty(isAttribute = true, localName = "split-position")
 	public float getSplitPosition() {
 		return this.propertySplitPosition;
 	}
@@ -427,8 +420,6 @@ public class SplitPane extends Widget {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("separator-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "separator-size")
 	public float getSeparatorSize() {
 		return this.propertySeparatorSize;
 	}
@@ -442,8 +433,6 @@ public class SplitPane extends Widget {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("min-first-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "min-first-size")
 	public float getMinFirstSize() {
 		return this.propertyMinFirstSize;
 	}
@@ -455,8 +444,6 @@ public class SplitPane extends Widget {
 		this.propertyMinFirstSize = Math.max(0.0f, size);
 	}
 
-	@JsonProperty("min-second-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "min-second-size")
 	public float getMinSecondSize() {
 		return this.propertyMinSecondSize;
 	}
@@ -468,14 +455,8 @@ public class SplitPane extends Widget {
 		this.propertyMinSecondSize = Math.max(0.0f, size);
 	}
 
-	/**
-	 * Get the list of sub-widgets for XML parsing.
-	 * Returns a list containing firstWidget and secondWidget (if set).
-	 * @return list of child widgets
-	 */
-	@JsonProperty
-	@JacksonXmlElementWrapper(useWrapping = false)
-	public List<Widget> getSubWidgets() {
+	@Override
+	public List<Widget> getChildWidgets() {
 		if (this.firstWidget != null && this.secondWidget != null) {
 			return List.of(this.firstWidget, this.secondWidget);
 		} else if (this.firstWidget != null) {
@@ -484,29 +465,6 @@ public class SplitPane extends Widget {
 			return List.of(this.secondWidget);
 		}
 		return List.of();
-	}
-
-	@Override
-	public List<Widget> getChildWidgets() {
-		return getSubWidgets();
-	}
-
-	/**
-	 * Set the sub-widgets from XML parsing.
-	 * The first widget in the list becomes the first widget,
-	 * the second becomes the second widget.
-	 * @param widgets list of widgets to add
-	 */
-	public void setSubWidgets(final List<Widget> widgets) {
-		if (widgets == null || widgets.isEmpty()) {
-			return;
-		}
-		if (widgets.size() >= 1) {
-			setFirstWidget(widgets.get(0));
-		}
-		if (widgets.size() >= 2) {
-			setSecondWidget(widgets.get(1));
-		}
 	}
 
 	public Widget getFirstWidget() {

@@ -5,8 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
@@ -238,8 +236,6 @@ public class Slider extends Widget {
 	/**
 	 * @return the maximum (10 by default)
 	 */
-	@JsonProperty("maximum")
-	@JacksonXmlProperty(isAttribute = true, localName = "maximum")
 	public double getMax() {
 		return this.propertyMaximum;
 	}
@@ -260,8 +256,6 @@ public class Slider extends Widget {
 	/**
 	 * @return the minimum (0 by default)
 	 */
-	@JsonProperty("minimum")
-	@JacksonXmlProperty(isAttribute = true, localName = "minimum")
 	public double getMin() {
 		return this.propertyMinimum;
 	}
@@ -298,8 +292,6 @@ public class Slider extends Widget {
 	/**
 	 * @return the step (0.1 by default; 0: any value)
 	 */
-	@JsonProperty("step")
-	@JacksonXmlProperty(isAttribute = true, localName = "step")
 	public double getStep() {
 		return this.propertyStep;
 	}
@@ -321,8 +313,6 @@ public class Slider extends Widget {
 	/**
 	 * @return the value, in the range and on a step
 	 */
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public double getValue() {
 		return this.propertyValue;
 	}
@@ -356,8 +346,6 @@ public class Slider extends Widget {
 	// Color properties
 	// ========================================================================
 
-	@JsonProperty("track-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "track-color")
 	public Color getTrackColor() {
 		return resolveColor(this.propertyTrackColor, "track-color", Color.GRAY);
 	}
@@ -372,8 +360,6 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("fill-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "fill-color")
 	public Color getFillColor() {
 		return resolveColor(this.propertyFillColor, "fill-color", Color.BLUE);
 	}
@@ -387,8 +373,6 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("cursor-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "cursor-color")
 	public Color getCursorColor() {
 		return resolveColor(this.propertyCursorColor, "cursor-color", Color.WHITE);
 	}
@@ -402,8 +386,6 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("cursor-border-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "cursor-border-color")
 	public Color getCursorBorderColor() {
 		return resolveColor(this.propertyCursorBorderColor, "cursor-border-color", Color.BLUE);
 	}
@@ -417,8 +399,6 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("marker-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "marker-color")
 	public Color getMarkerColor() {
 		return resolveColor(this.propertyMarkerColor, "marker-color", Color.GRAY);
 	}
@@ -433,8 +413,6 @@ public class Slider extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("marker-radius")
-	@JacksonXmlProperty(isAttribute = true, localName = "marker-radius")
 	public float getMarkerRadius() {
 		return this.propertyMarkerRadius;
 	}

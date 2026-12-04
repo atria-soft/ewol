@@ -1,7 +1,5 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -41,8 +39,6 @@ public class ProgressBar extends Widget {
 		markToRedraw();
 	}
 
-	@JsonProperty("color-off")
-	@JacksonXmlProperty(isAttribute = true, localName = "color-off")
 	public Color getTrackColor() {
 		return resolve(this.propertyColorOff, "track-color");
 	}
@@ -54,20 +50,14 @@ public class ProgressBar extends Widget {
 		return getStyle().color(key, getStyleState(), Color.NONE);
 	}
 
-	@JsonProperty("color-on")
-	@JacksonXmlProperty(isAttribute = true, localName = "color-on")
 	public Color getFillColor() {
 		return resolve(this.propertyColorOn, "fill-color");
 	}
 
-	@JsonProperty("color-border")
-	@JacksonXmlProperty(isAttribute = true, localName = "color-border")
 	public Color getBorderColor() {
 		return resolve(this.propertyColorBorder, "border-color");
 	}
 
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public float getProgress() {
 		return this.propertyValue;
 	}

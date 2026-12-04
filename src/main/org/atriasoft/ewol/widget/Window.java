@@ -11,8 +11,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
@@ -51,12 +49,8 @@ public class Window extends Widget {
 	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
 	protected boolean propertyFocusFirstOnTab = false;
 	
-	@JsonProperty("file-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "file-color")
 	/** A color file of the application with a "background" color, null to take the theme's ("Window" style). */
 	public Uri propertyColorConfiguration = null;
-	@JsonProperty("title")
-	@JacksonXmlProperty(isAttribute = true, localName = "title")
 	public String propertyTitle = "No title";
 
 	protected ResourceColorFile resourceColor = null;
@@ -302,8 +296,6 @@ public class Window extends Widget {
 	 * gives it to the first tab stop (Shift+Tab: the last one).
 	 * @return the property, off by default
 	 */
-	@JsonProperty("focus-first-on-tab")
-	@JacksonXmlProperty(isAttribute = true, localName = "focus-first-on-tab")
 	public boolean isTabFromNothing() {
 		return this.propertyFocusFirstOnTab;
 	}

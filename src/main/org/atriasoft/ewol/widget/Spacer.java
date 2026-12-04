@@ -1,7 +1,5 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 
 /** @file
  * @author Edouard DUPIN
@@ -16,8 +14,6 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 
 public class Spacer extends Widget {
 	private final CompositingDrawing vectorialDraw = new CompositingGC(); //!< Compositing drawing element
-	@JsonProperty("color")
-	@JacksonXmlProperty(isAttribute = true, localName = "color")
 	protected Color propertyColor = Color.NONE; //!< Background color
 
 	/**

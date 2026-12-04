@@ -116,7 +116,7 @@ adds two users and deletes one through the dialog.
 
 ### Naming
 - English and whole words, no abbreviations (`Grid`, not `Gird`; `decimals`, not `mantis`). Use the names an AI already knows from Swing, JavaFX, Android and Flutter: `Window`, `Row`, `Column`, `Stack`, `Grid`, `TextField`, `NumberField`, `ListView`, `Image`, `Popup`, `Dialog`.
-- **One concept, one name**, the same everywhere: Java getter and setter, fluent method, XML attribute and theme key (kebab-case of the same words: `placeholder` ↔ `placeholder`, `closeOnOutsideClick` ↔ `close-on-outside-click`).
+- **One concept, one name**, the same everywhere: Java getter and setter, fluent method and theme key (kebab-case of the same words: `placeholder` ↔ `placeholder`, `closeOnOutsideClick` ↔ `close-on-outside-click`).
 - JavaBean accessors: `getX()`, `setX()`, `isX()` for booleans. No `Property` infix. The fluent method is `x(value)` and returns the concrete type.
 - Positive booleans: `visible`, `enabled`, `focusable`, `checked`. Never a negative pair (`hide` / `disabled`) next to a positive one (`enabled`) on the same object.
 - Factories are static and named by what they build (`Button.primary(...)`, `Label.title(...)`). No instance method shares a name with a static factory.
@@ -289,7 +289,7 @@ adds two users and deletes one through the dialog.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
-- An unknown XML attribute or tag, or an unknown style key, throws in debug and logs once in production.
+- An unknown style key throws in debug and logs once in production.
 - All widget calls happen on the UI thread; `Ewol.runLater(Runnable)` comes from elsewhere, and a periodic update is `widget.every(Duration, Runnable)` (or `Ewol.every` for the application's). In debug, an assertion checks the thread.
 - Java fluent is the only way: widget XML is removed.
 - The internals are not public: managers, `system*`, `calculateMinMaxSize`, `setSize`, `setOrigin`, `onChangeSize`. A `module-info` exports `widget`, `theme`, `event` and `compositing` only.
@@ -313,13 +313,13 @@ adds two users and deletes one through the dialog.
 | `NumberInput` | `NumberField` | double API, `decimals` |
 | `Tick` | `CheckMark` (internal to `CheckBox`) | |
 | `RadioIndicator` | `RadioMark` (internal) | |
-| `ImageDisplay` | `Image` | XML tag already `Image` |
+| `ImageDisplay` | `Image` | |
 | `LabelOnSVG` | `SvgLabel` | |
 | `PopUp` | `Popup` | |
 | `ColorPickerPopup` | `ColorPickerDialog` | it is a `Dialog` |
 | `MenuPopup` | `Menu` | an overlay (lot 5) |
 | (new) | `Overlay`, `CloseResult`, `PromptDialog` | the overlay contract, how it closed, `Dialog.prompt` (lot 5) |
-| `Composer` | `XmlLayout` | |
+| `Composer` | removed (lot 7: widget XML is gone) | |
 | `WidgetScrolled` | `ScrollableWidget` | |
 | `WidgetList` | `AbstractCellList` (+ new `ListView<T>`) | |
 | `FieldSet` | `Section` | `checkable`, `checked` |
@@ -448,11 +448,11 @@ adds two users and deletes one through the dialog.
 | `Icon.background(Color)` / `setPropertyBackgroundColor` | `secondaryTint(Color)` |
 | `Icon.size(Dimension2f)` / `setPropertyIconSize` | `iconSize(float)` |
 | `Icon.icon(name)` / `source(Uri)` | `Icon.named(name)` / `Icon.from(Uri)` |
-| `ImageDisplay.setPropertySource` (XML `src`) | `source` / `src` → one name |
+| `ImageDisplay.setPropertySource` | `setSource` / `source` |
 | `ImageDisplay.setCustumSource` | `setSource(BufferedImage)` |
-| `ImageDisplay.isPropertyKeepRatio` (XML `ratio`) | `isKeepAspectRatio` (XML `keep-aspect-ratio`) |
-| `ImageDisplay.setPropertyPosStart/Stop` (XML `part-start/stop`) | `cropStart/cropEnd` |
-| `PopUp.setPropertyCloseOutEvent` / `closeOnOutside` (XML `out-click-remove`) | `closeOnOutsideClick` everywhere |
+| `ImageDisplay.isPropertyKeepRatio` | `isKeepAspectRatio` |
+| `ImageDisplay.setPropertyPosStart/Stop` | `cropStart/cropEnd` |
+| `PopUp.setPropertyCloseOutEvent` / `closeOnOutside` | `closeOnOutsideClick` everywhere |
 | `Dialog.setDialogSize(4 floats)` / `dialogSize` | `minSize` / `maxSize` of the frame; `size(w, h)` (lot 5) |
 | `Dialog.setDialogSizePercent` / `dialogSizePercent` | `sizePercent(w, h)` (lot 5) |
 | `Dialog.addFooterWidget` / `footer` | `button(...)`, `addFooter(w)` (lot 5) |
@@ -462,7 +462,7 @@ adds two users and deletes one through the dialog.
 | `TreeView.setShowAlternateRowBackground` / `alternateRowBackground` | `stripedRows` |
 | `Windows.setPropertyTitle` / `title` | `setTitle` / `title` |
 | `Windows.focusFirstOnTab` | `tabFromNothing(boolean)` |
-| `Windows.setPropertyColorConfiguration` (XML `file-color`) | remove (theme) |
+| `Windows.setPropertyColorConfiguration` | remove (theme) |
 | `Spacer.color` / `setPropertyColor` | `background` |
 
 ### Constants, enums, typos, context

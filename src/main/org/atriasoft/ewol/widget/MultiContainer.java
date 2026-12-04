@@ -10,11 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ListIterator;
 
-import com.fasterxml.jackson.annotation.JsonAnySetter;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.object.EwolObject;
@@ -80,7 +75,6 @@ public class MultiContainer extends Widget {
 		return null;
 	}
 
-	@JsonIgnore
 	public List<Widget> getSubWidgets() {
 		return this.subWidget;
 	}
@@ -88,19 +82,6 @@ public class MultiContainer extends Widget {
 	@Override
 	public List<Widget> getChildWidgets() {
 		return this.subWidget;
-	}
-
-	/**
-	 * Jackson XML deserialization: capture any unknown element as a child widget.
-	 * Widget types (LinearLayout, Label, etc.) appear as XML elements whose names are the
-	 * widget type, not a fixed property name. @JsonAnySetter captures these.
-	 */
-	@JsonAnySetter
-	public void addChildWidget(final String name, final Widget widget) {
-		if (widget != null) {
-			widget.setParent(this);
-			this.subWidget.add(widget);
-		}
 	}
 
 	@Override

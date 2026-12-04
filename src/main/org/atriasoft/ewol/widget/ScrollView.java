@@ -5,8 +5,6 @@
  */
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -97,8 +95,6 @@ public class ScrollView extends SingleContainer {
 	// Properties
 	// ========================================================================
 
-	@JsonProperty("show-horizontal")
-	@JacksonXmlProperty(isAttribute = true, localName = "show-horizontal")
 	public boolean isShowHorizontal() {
 		return this.propertyShowHorizontal;
 	}
@@ -112,8 +108,6 @@ public class ScrollView extends SingleContainer {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("show-vertical")
-	@JacksonXmlProperty(isAttribute = true, localName = "show-vertical")
 	public boolean isShowVertical() {
 		return this.propertyShowVertical;
 	}

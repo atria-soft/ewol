@@ -7,8 +7,6 @@ package org.atriasoft.ewol.widget;
 
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -65,8 +63,6 @@ public class ColorPicker extends Box {
 		setSubWidget(this.colorPreview);
 	}
 
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public Color getValue() {
 		return this.propertyValue;
 	}

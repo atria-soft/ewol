@@ -35,7 +35,7 @@ with its owner, or earlier with `sub.unsubscribe()`.
 
 A value the application sets (`setBackground`, `setBorderColor`, `setBorderWidth`,
 `setCornerRadius`, `setPadding`, `setMargin`, `Label.setTextColor`,
-`Icon.setTint`, the `Slider` and `ProgressBar` colors, an XML/JSON attribute) wins over the
+`Icon.setTint`, the `Slider` and `ProgressBar` colors) wins over the
 theme, before and after a switch. Setting `null` gives the property back to the theme. The getters return
 the effective value (set, else the theme's). A `Box` whose border color is set draws no theme focus ring.
 `DialogSkin` is such a value for dialogs: a dialog without skin follows the theme, `dialog.skin(...)` or
@@ -92,7 +92,7 @@ of a `CheckBox` / `RadioButton` is the `gap` of the styles of that name, from th
 
 ## Which style a widget takes
 
-`setStyleName("Button.primary")` (XML attribute `style`) names it; else the implicit style of the widget
+`setStyleName("Button.primary")` (or `style("Button.primary")`) names it; else the implicit style of the widget
 if the theme has it (`Button.icon`); else the first style named after the widget's class or a superclass,
 **among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton extends Button` takes `Button`, and an
 application class named `Toast`, `Select` or `Dialog` does not silently take ewol's style of that name (it

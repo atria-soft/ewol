@@ -5,9 +5,6 @@
  */
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlText;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -241,8 +238,6 @@ public class Label extends Widget {
 		this.textCompose.flush();
 	}
 	
-	@JsonProperty("auto-translate")
-	@JacksonXmlProperty(isAttribute = true, localName = "auto-translate")
 	public void setAutoTranslate(final boolean propertyAutoTranslate) {
 		if (this.propertyAutoTranslate == propertyAutoTranslate) {
 			return;
@@ -267,8 +262,6 @@ public class Label extends Widget {
 	 * (the {@code text-color} of the label's style or of the widgets around it).
 	 * @return the color
 	 */
-	@JsonProperty("text-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "text-color")
 	public Color getTextColor() {
 		return getInheritedTextColor();
 	}
@@ -301,8 +294,6 @@ public class Label extends Widget {
 	 * @param fontSize the size, 0 for the one of the theme (then the system's)
 	 * @throws IllegalArgumentException for a negative size or one that is not a number
 	 */
-	@JsonProperty("font-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "font-size")
 	public void setFontSize(final float fontSize) {
 		if (!(fontSize >= 0.0f) || Float.isInfinite(fontSize)) {
 			throw new IllegalArgumentException("Label.setFontSize(" + fontSize
@@ -322,8 +313,6 @@ public class Label extends Widget {
 	 * @param text the text ("" for none)
 	 * @throws IllegalArgumentException for a null text
 	 */
-	@JsonProperty("value")
-	@JacksonXmlText
 	public void setText(final String text) {
 		applyText("setText", text, false);
 	}

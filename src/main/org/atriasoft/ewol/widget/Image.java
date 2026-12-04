@@ -5,9 +5,6 @@
  */
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import java.awt.image.BufferedImage;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
@@ -94,50 +91,34 @@ public class Image extends Widget {
 		markToRedraw();
 	}
 	
-	@JsonProperty("image-border")
-	@JacksonXmlProperty(isAttribute = true, localName = "image-border")
 	public float getBorder() {
 		return this.propertyBorder;
 	}
 	
-	@JsonProperty("image-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "image-size")
 	public Vector2f getImageSize() {
 		return this.propertyImageSize;
 	}
 	
-	@JsonProperty("part-start")
-	@JacksonXmlProperty(isAttribute = true, localName = "part-start")
 	public Vector2f getCropStart() {
 		return this.propertyPosStart;
 	}
 	
-	@JsonProperty("part-stop")
-	@JacksonXmlProperty(isAttribute = true, localName = "part-stop")
 	public Vector2f getCropEnd() {
 		return this.propertyPosStop;
 	}
 	
-	@JsonProperty("src")
-	@JacksonXmlProperty(isAttribute = true, localName = "src")
 	public Uri getSource() {
 		return this.propertySource;
 	}
 	
-	@JsonProperty("ratio")
-	@JacksonXmlProperty(isAttribute = true, localName = "ratio")
 	public boolean isKeepAspectRatio() {
 		return this.propertyKeepRatio;
 	}
 	
-	@JsonProperty("smooth")
-	@JacksonXmlProperty(isAttribute = true, localName = "smooth")
 	public boolean isSmooth() {
 		return this.propertySmooth;
 	}
 	
-	@JsonProperty("use-theme-color")
-	@JacksonXmlProperty(isAttribute = true, localName = "use-theme-color")
 	public boolean isUseThemeColor() {
 		return this.propertyUseThemeColor;
 	}
@@ -232,7 +213,6 @@ public class Image extends Widget {
 	 * Set an image with direct elements
 	 * @param image Image to set in the display
 	 */
-	@JsonIgnore
 	public void setSource(final BufferedImage image) {
 		// TODO : Better interfacing of all element internal ==> this is a temporary prototype
 		this.compositing.setSource(image);

@@ -94,7 +94,6 @@ class RadioGroupValueTest {
 		calls.put("subWidgetReplace", () -> group.subWidgetReplace(first, other));
 		calls.put("subWidgetUnLink", () -> group.subWidgetUnLink(first));
 		calls.put("setSubWidgets", () -> group.setSubWidgets(List.of(other)));
-		calls.put("addChildWidget", () -> group.addChildWidget("x", other));
 		calls.put("the live list", () -> group.getSubWidgets().clear());
 		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
 			final RuntimeException refused = assertThrows(RuntimeException.class, () -> call.getValue().run(), call.getKey());

@@ -5,8 +5,6 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
@@ -436,8 +434,6 @@ public class NumberField extends LinearLayout {
 	/**
 	 * @return the step of the buttons and the keys (one unit of the last decimal unless set)
 	 */
-	@JsonProperty("increment")
-	@JacksonXmlProperty(isAttribute = true, localName = "increment")
 	public double getIncrement() {
 		return unscale(this.propertyIncrement);
 	}
@@ -445,8 +441,6 @@ public class NumberField extends LinearLayout {
 	/**
 	 * @return the number of decimals shown and typed
 	 */
-	@JsonProperty("mantis")
-	@JacksonXmlProperty(isAttribute = true, localName = "mantis")
 	public int getDecimals() {
 		return this.propertyMantis;
 	}
@@ -454,8 +448,6 @@ public class NumberField extends LinearLayout {
 	/**
 	 * @return the maximum ({@link Double#POSITIVE_INFINITY} for none)
 	 */
-	@JsonProperty("max")
-	@JacksonXmlProperty(isAttribute = true, localName = "max")
 	public double getMax() {
 		return this.requestedMax;
 	}
@@ -463,8 +455,6 @@ public class NumberField extends LinearLayout {
 	/**
 	 * @return the minimum ({@link Double#NEGATIVE_INFINITY} for none)
 	 */
-	@JsonProperty("min")
-	@JacksonXmlProperty(isAttribute = true, localName = "min")
 	public double getMin() {
 		return this.requestedMin;
 	}
@@ -472,8 +462,6 @@ public class NumberField extends LinearLayout {
 	/**
 	 * @return the value, rounded to the decimals and in the range
 	 */
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public double getValue() {
 		return unscale(this.propertyValue);
 	}
@@ -593,8 +581,6 @@ public class NumberField extends LinearLayout {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("spin-mode")
-	@JacksonXmlProperty(isAttribute = true, localName = "spin-mode")
 	public SpinPosition getSpinMode() {
 		return this.propertySpinMode;
 	}

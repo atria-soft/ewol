@@ -7,8 +7,6 @@ package org.atriasoft.ewol.widget;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonAnySetter;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.object.EwolObject;
@@ -78,7 +76,6 @@ public class SingleContainer extends Widget {
 	 * get the main node widget
 	 * @return the requested pointer on the node
 	 */
-	@JsonIgnore
 	public Widget getSubWidget() {
 		return this.subWidget;
 	}
@@ -86,17 +83,6 @@ public class SingleContainer extends Widget {
 	@Override
 	public List<Widget> getChildWidgets() {
 		return this.subWidget == null ? List.of() : List.of(this.subWidget);
-	}
-
-	/**
-	 * Jackson XML deserialization: capture any unknown element as the child widget.
-	 * Widget types appear as XML elements whose names are the widget type.
-	 */
-	@JsonAnySetter
-	public void setChildWidget(final String name, final Widget widget) {
-		if (widget != null) {
-			setSubWidget(widget);
-		}
 	}
 
 	@Override
@@ -109,51 +95,6 @@ public class SingleContainer extends Widget {
 		}
 		return this;
 	}
-
-	//	@Override
-	//	public boolean loadXML(final XmlElement node) {
-	//		if (node == null) {
-	//			return false;
-	//		}
-	//		// parse generic properties:
-	//		super.loadXML(node);
-	//		// remove previous element:
-	//		subWidgetRemove();
-	//		// parse all the elements:
-	//		for (XmlNode it : node.getNodes()) {
-	//			if (!it.isElement()) {
-	//				// trash here all that is not element
-	//				continue;
-	//			}
-	//			XmlElement pNode = it.toElement();
-	//			String widgetName = pNode.getValue();
-	//			LOGGER.trace("[" + getId() + "] t=" + getClass().getCanonicalName() + " Load node name : '" + widgetName + "'");
-	//			if (!getWidgetManager().exist(widgetName)) {
-	//				LOGGER.error("Unknown basic node='" + widgetName + "' not in : [" + getWidgetManager().list() + "]");
-	//				continue;
-	//			}
-	//			if (getSubWidget() != null) {
-	//				LOGGER.error("Can only have one subWidget ??? node='" + widgetName + "'");
-	//				continue;
-	//			}
-	//			LOGGER.debug("try to create subwidget : '" + widgetName + "'");
-	//			Widget tmpWidget = getWidgetManager().create(widgetName, pNode);
-	//			if (tmpWidget == null) {
-	//				LOGGER.error("Can not create the widget : '" + widgetName + "'");
-	//				continue;
-	//			}
-	//			// add widget :
-	//			setSubWidget(tmpWidget);
-	//			if (!tmpWidget.loadXML(pNode)) {
-	//				LOGGER.error("can not load widget properties : '" + widgetName + "'");
-	//				return false;
-	//			}
-	//		}
-	//		if (node.getNodes().size() != 0 && this.subWidget == null) {
-	//			LOGGER.warn("Load container with no data inside");
-	//		}
-	//		return true;
-	//	}
 
 	@Override
 	public void onChangeSize() {

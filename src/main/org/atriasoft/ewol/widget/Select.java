@@ -14,8 +14,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -386,8 +384,6 @@ public class Select<T> extends Box {
 	/**
 	 * @return the index of the selected item, -1 when none is (or when the index asked for has no item yet)
 	 */
-	@JsonProperty("selected-index")
-	@JacksonXmlProperty(isAttribute = true, localName = "selected-index")
 	public int getSelectedIndex() {
 		if (this.wantedValue != null || this.propertySelectedIndex >= this.items.size()) {
 			return -1;
@@ -447,8 +443,6 @@ public class Select<T> extends Box {
 		markToRedraw();
 	}
 
-	@JsonProperty("placeholder")
-	@JacksonXmlProperty(isAttribute = true, localName = "placeholder")
 	public String getPlaceholder() {
 		return this.propertyPlaceholder;
 	}

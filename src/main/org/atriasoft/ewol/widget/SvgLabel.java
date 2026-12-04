@@ -5,8 +5,6 @@
  */
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -160,8 +158,6 @@ public class SvgLabel extends Widget {
 		this.text.flush();
 	}
 
-	@JsonProperty("auto-translate")
-	@JacksonXmlProperty(isAttribute = true, localName = "auto-translate")
 	public void setAutoTranslate(final boolean propertyAutoTranslate) {
 		if (this.propertyAutoTranslate == propertyAutoTranslate) {
 			return;
@@ -176,8 +172,6 @@ public class SvgLabel extends Widget {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("font-size")
-	@JacksonXmlProperty(isAttribute = true, localName = "font-size")
 	public void setFontSize(final int propertyFontSize) {
 		if (this.propertyFontSize == propertyFontSize) {
 			return;
@@ -187,8 +181,6 @@ public class SvgLabel extends Widget {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public void setText(final String propertyValue) {
 		if (this.propertyValue.equals(propertyValue)) {
 			return;

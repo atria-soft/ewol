@@ -10,8 +10,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -254,8 +252,6 @@ public class TreeView<T> extends ScrollableWidget {
 	// Display options
 	// ========================================================================
 
-	@JsonProperty("show-root")
-	@JacksonXmlProperty(isAttribute = true, localName = "show-root")
 	public boolean isShowRoot() {
 		return this.showRoot;
 	}
@@ -268,8 +264,6 @@ public class TreeView<T> extends ScrollableWidget {
 		markToRedraw();
 	}
 
-	@JsonProperty("show-headers")
-	@JacksonXmlProperty(isAttribute = true, localName = "show-headers")
 	public boolean isShowHeaders() {
 		return this.showHeaders;
 	}
@@ -282,8 +276,6 @@ public class TreeView<T> extends ScrollableWidget {
 		markToRedraw();
 	}
 
-	@JsonProperty("show-alternate-row-background")
-	@JacksonXmlProperty(isAttribute = true, localName = "show-alternate-row-background")
 	public boolean isStripedRows() {
 		return this.showAlternateRowBackground;
 	}

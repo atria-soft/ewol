@@ -1,7 +1,5 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -86,8 +84,6 @@ public class Button extends Box {
 	 * @return the value set, null by default
 	 */
 	@Deprecated
-	@JsonProperty("config")
-	@JacksonXmlProperty(isAttribute = true, localName = "config")
 	public Uri getConfig() {
 		return this.propertyConfig;
 	}
@@ -303,8 +299,6 @@ public class Button extends Box {
 	/**
 	 * @return true when the button shows as checked (the "checked" state of its style)
 	 */
-	@JsonProperty("checked")
-	@JacksonXmlProperty(isAttribute = true, localName = "checked")
 	public boolean isChecked() {
 		return this.propertyChecked;
 	}

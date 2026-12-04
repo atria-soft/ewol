@@ -78,12 +78,6 @@ the place where it was created. That is the sign of a parent that hands it no ro
 | tooltip | `setTooltip(String)` | `.tooltip(text)` | A small card shown when the pointer rests on the widget (see Tooltip below); null or empty removes it |
 | tab-stop | `setTabStop(boolean)` | `.tabStop(b)` | Tab and Shift+Tab stop on it (see below); on for the fields, buttons, lists of ewol, off for any other widget |
 
-### XML attributes (Composer)
-
-`grow="1"`, `stretch="true"`, `align="center|top-left|..."`, `min-width`, `min-height`, `max-width`, `max-height`,
-`width`, `height`, `width-percent`, `height-percent`, `padding`, `gap`. The old `expand`, `fill`, `gravity`, `lock`,
-`min-size` and `max-size` attributes are no longer read, and an unknown attribute of a container fails the load.
-
 ### Migrating an old call site
 
 A migration tool, `tools/migrate-layout/migrate-layout.sh`, rewrites the call sites and lists the ones it cannot
@@ -135,7 +129,7 @@ widget.
 ### Alignment values
 
 `Alignment.CENTER`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT`. The names
-read on the screen (`TOP` is the top of the slot) although the y axis goes up. In XML: `align="top-left"`.
+read on the screen (`TOP` is the top of the slot) although the y axis goes up.
 
 ## Keyboard focus: Tab and Shift+Tab
 
@@ -892,7 +886,7 @@ popup.show();                         // a closed overlay can be shown again, wi
 A subclass: `onShowing()` / `onShown()` (each time it is shown: get the state ready, give the focus),
 `onClosing(result)` (it left the window, before the `CLOSE` listeners: emit a value), `onEscape()` (a state to leave
 first, then `cancel()`), `isInsideFrame(pos)` and `onOutsideClick()` (default `cancel()`). `Popup` stays the bare
-overlay (also the `Popup` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
+overlay; `Dialog` is its subclass and adds the structure and the keyboard.
 
 ### Dialog
 
@@ -1368,7 +1362,7 @@ dialog's first widget) opens nothing. Tab and Shift+Tab give the focus on behalf
 
 ### Tooltip
 
-`widget.tooltip("Show hidden files")` (or `setTooltip(text)`, XML attribute `tooltip`; `getTooltip()`;
+`widget.tooltip("Show hidden files")` (or `setTooltip(text)`; `getTooltip()`;
 null or empty removes it) gives any widget a tooltip. The widget keeps the text and nothing else: the card is built
 when it is shown, by the `TooltipManager` of the window (`windows.getTooltipManager()`), in a layer of its own above
 the popups, the popovers and the toasts. The text is plain (`<` is a `<`), goes through `ETranslate` when shown, and
@@ -1381,7 +1375,7 @@ Column.of(...).tooltip("Everything here is saved");  // any widget
 Button.icon("save", () -> save()).tooltip("Save", "Writes the project to disk");  // a bold title, then the text
 ```
 
-`tooltip(title, text)` (or `setTooltip(title, text)`, XML attribute `tooltip-title`) shows the title as a
+`tooltip(title, text)` (or `setTooltip(title, text)`) shows the title as a
 bold first line over the text; both are plain texts, escaped, translated and wrapped. A title alone is shown in bold,
 `hasTooltip()` tells whether a widget has either. A word wider than the card is cut where it stops fitting, and a
 line feed is `\n`, `\r\n` or `\r`.

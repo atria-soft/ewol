@@ -2,8 +2,6 @@ package org.atriasoft.ewol.widget.meta;
 
 import java.util.function.Supplier;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
@@ -41,13 +39,6 @@ import org.slf4j.LoggerFactory;
  *     .hoverDelay(0.2f)
  *     .position(PopoverPosition.TOP);
  * </pre>
- *
- * <p>Usage (XML):</p>
- * <pre>{@code
- * <PopoverTrigger hover-delay="0.2" position="AUTO">
- *     <Label>Hover me</Label>
- * </PopoverTrigger>
- * }</pre>
  */
 public class PopoverTrigger extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PopoverTrigger.class);
@@ -90,11 +81,9 @@ public class PopoverTrigger extends SingleContainer {
 	}
 
 	// ========================================================================
-	// Properties (XML-bindable)
+	// Properties
 	// ========================================================================
 
-	@JsonProperty("hover-delay")
-	@JacksonXmlProperty(isAttribute = true, localName = "hover-delay")
 	public float getHoverDelaySeconds() {
 		return this.hoverDelaySeconds;
 	}
@@ -103,8 +92,6 @@ public class PopoverTrigger extends SingleContainer {
 		this.hoverDelaySeconds = hoverDelaySeconds;
 	}
 
-	@JsonProperty("position")
-	@JacksonXmlProperty(isAttribute = true, localName = "position")
 	public PopoverPosition getPreferredPosition() {
 		return this.preferredPosition;
 	}

@@ -2,12 +2,10 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
-import org.atriasoft.ewol.widget.Composer;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.ProgressBar;
@@ -38,16 +36,6 @@ class WidgetAccessorsTest {
 		assertTrue(label.isVisible());
 		assertFalse(label.visible(false).isVisible(), "the fluent visible(false) hides");
 		assertTrue(label.visible(true).isVisible(), "the fluent visible(true) shows");
-	}
-
-	@Test
-	void visibleAttributeOfTheXml() {
-		final Widget shown = Composer.composerGenerateString("<Composer><Label visible=\"true\">a</Label></Composer>");
-		assertNotNull(shown);
-		assertTrue(shown.isVisible());
-		final Widget hidden = Composer.composerGenerateString("<Composer><Label visible=\"false\">a</Label></Composer>");
-		assertNotNull(hidden);
-		assertFalse(hidden.isVisible(), "visible=\"false\" hides the widget");
 	}
 
 	@Test

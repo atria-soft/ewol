@@ -4,11 +4,6 @@ import java.lang.ref.WeakReference;
 
 import org.atriasoft.ewol.Ewol;
 
-import com.fasterxml.jackson.annotation.JsonAutoDetect;
-import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.ewol.context.EwolContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,8 +18,6 @@ import org.slf4j.LoggerFactory;
  * Basic message classes for ewol system
  * this class permit at every Object to communicate between them.
  */
-@JsonIgnoreProperties(ignoreUnknown = true)
-@JsonAutoDetect(getterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE, fieldVisibility = Visibility.NONE)
 public class EwolObject {
 	private static final Logger LOGGER = LoggerFactory.getLogger(EwolObject.class);
 	private static Integer valUID = 0; //!< Static used for the unique ID definition
@@ -117,8 +110,6 @@ public class EwolObject {
 		return this.uniqueId;
 	}
 
-	@JsonProperty("name")
-	@JacksonXmlProperty(isAttribute = true, localName = "name")
 	public String getName() {
 		return this.name;
 	}

@@ -9,7 +9,6 @@ import java.util.List;
 
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
-import org.atriasoft.ewol.widget.Composer;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
@@ -99,18 +98,6 @@ class SingleContainerReparentTest {
 		windows.setSubWidget(label);
 		assertEquals(List.of(), sizer.getSubWidgets());
 		assertEquals(List.<Widget>of(label), windows.getChildWidgets());
-	}
-
-	@Test
-	void theContentMovedOutOfAComposerDoesNotDestroyIt() {
-		final Label label = Label.create("content");
-		final Composer composer = Composer.create();
-		composer.setRemoveIfUnderRemove(true);
-		composer.setSubWidget(label);
-		final Column sizer = Column.of(label);
-		assertNull(composer.getSubWidget());
-		assertFalse(composer.isDestroyed());
-		assertEquals(List.<Widget>of(label), sizer.getSubWidgets());
 	}
 
 	@Test

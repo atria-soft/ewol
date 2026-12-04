@@ -1,18 +1,19 @@
 package sample.atriasoft.ewol;
 
-import org.atriasoft.ewol.widget.Composer;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Widget;
 
 public class TestWidgetButtonToggle implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		return Composer.composerGenerateString("""
-					<Button name='My name is Bob' toggle='true' fill='true,false' expand='true'>
-					<Label>hello, how are you</Label>
-					<Label>You <br/>Click - Me <b>!?<!--kjlkjlkjlkj-->d</b></Label>
-				</Button>
-				""");
+		// A button that stays checked after a click, and shows another text, until the next click
+		final Button button = Button.create("hello, how are you");
+		button.onClick(() -> {
+			button.setChecked(!button.isChecked());
+			button.label(button.isChecked() ? "You clicked me" : "hello, how are you");
+		});
+		return button;
 	}
 
 	@Override

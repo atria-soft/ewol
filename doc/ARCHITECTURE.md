@@ -60,7 +60,7 @@ EwolObject                    -- Base object with naming, parent tracking
 |---------|-------------|
 | `org.atriasoft.ewol` | Main entry point (`Ewol`: `init`, `run`, `runLater`, `every`, `setUiScale`, `isDebug`), `Padding`, `DrawProperty` |
 | `org.atriasoft.ewol.widget` | All widgets, and `Alignment` (where a widget sits in its slot; replaces the `Gravity` classes) |
-| `org.atriasoft.ewol.widget.meta` | Composite widgets (`FileChooser`, `SelectPopup`, `ColorPickerDialog`) — all pure Java, no XML |
+| `org.atriasoft.ewol.widget.meta` | Composite widgets (`FileChooser`, `SelectPopup`, `ColorPickerDialog`) |
 | `org.atriasoft.ewol.widget.menu` | Menu system (`Menu`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
@@ -68,7 +68,7 @@ EwolObject                    -- Base object with naming, parent tracking
 | `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont` |
-| `org.atriasoft.ewol.internal` | Internal: `UiLoop` (the UI thread, the tasks of `runLater`, the timers of `every`, the frame tick of ewol's widgets), `OwnerListeners`, the XML deserializer |
+| `org.atriasoft.ewol.internal` | Internal: `UiLoop` (the UI thread, the tasks of `runLater`, the timers of `every`, the frame tick of ewol's widgets), `OwnerListeners`, `JsonHelper` (the JSON of the themes, the color files and the translations) |
 
 
 ## File Structure
@@ -97,7 +97,7 @@ ewol/
       EwolObject.java            -- Base object with ID, name, parent
       ObjectManager.java         -- Lifecycle management
     event/                       -- WidgetEvent, Subscription, input event types
-    internal/                    -- UiLoop (UI thread, runLater, every, frame tick), OwnerListeners, XML deserializer
+    internal/                    -- UiLoop (UI thread, runLater, every, frame tick), OwnerListeners, JsonHelper
     compositing/                 -- Rendering primitives
     resource/                    -- Resource loaders (fonts, colors, configs)
   samples/                       -- Example applications

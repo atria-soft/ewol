@@ -4,8 +4,6 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -645,8 +643,6 @@ public class TextField extends Box {
 		markToRedraw();
 	}
 
-	@JsonProperty("max")
-	@JacksonXmlProperty(isAttribute = true, localName = "max")
 	public void setMaxLength(final int propertyMaxCharacter) {
 		if (this.propertyMaxCharacter == propertyMaxCharacter) {
 			return;
@@ -655,8 +651,6 @@ public class TextField extends Box {
 		onChangePropertyMaxCharacter();
 	}
 
-	@JsonProperty("password")
-	@JacksonXmlProperty(isAttribute = true, localName = "password")
 	public void setPassword(final boolean propertyPassword) {
 		if (this.propertyPassword == propertyPassword) {
 			return;
@@ -665,8 +659,6 @@ public class TextField extends Box {
 		onChangePropertyPassword();
 	}
 
-	@JsonProperty("regex")
-	@JacksonXmlProperty(isAttribute = true, localName = "regex")
 	public void setRegex(final String propertyRegex) {
 		if (this.propertyRegex.equals(propertyRegex)) {
 			return;
@@ -675,8 +667,6 @@ public class TextField extends Box {
 		onChangePropertyRegex();
 	}
 
-	@JsonProperty("empty-text")
-	@JacksonXmlProperty(isAttribute = true, localName = "empty-text")
 	public void setPlaceholder(final String propertyTextWhenNothing) {
 		if (propertyTextWhenNothing == null) {
 			if (this.propertyTextWhenNothing == null) {
@@ -691,8 +681,6 @@ public class TextField extends Box {
 		requestUpdateSize();
 	}
 
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public void setText(final String propertyValue) {
 		final String newValue = propertyValue != null ? propertyValue : "";
 		if (this.propertyValue.equals(newValue)) {

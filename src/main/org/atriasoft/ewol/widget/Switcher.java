@@ -7,9 +7,6 @@ package org.atriasoft.ewol.widget;
 
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Padding;
@@ -84,8 +81,6 @@ public class Switcher extends Widget {
 		return null;
 	}
 	
-	@JsonProperty
-	@JacksonXmlElementWrapper(useWrapping = false)
 	public Widget[] getSubWidgets() {
 		return this.subWidget;
 	}
@@ -161,7 +156,6 @@ public class Switcher extends Widget {
 		onChangeSize();
 	}
 	
-	@JsonIgnore
 	public void setSubWidget(final Widget newWidget) {
 		setSubWidget(newWidget, 0);
 	}

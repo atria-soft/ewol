@@ -13,13 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.ewol.internal.UiLoop;
-import org.atriasoft.ewol.internal.WidgetDeserializer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -63,7 +57,6 @@ import org.slf4j.LoggerFactory;
  * :** Receive Event (keyboard / mouse / ...)
  *
  */
-@JsonDeserialize(using = WidgetDeserializer.class)
 public class Widget extends EwolObject {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Widget.class);
 	/** The package of the widgets a theme names by their class (see {@link #getStyle()}). */
@@ -825,8 +818,6 @@ public class Widget extends EwolObject {
 		return this.origin;
 	}
 
-	@JsonProperty("focus")
-	@JacksonXmlProperty(isAttribute = true, localName = "focus")
 	public boolean isFocusable() {
 		return this.propertyCanFocus;
 	}
@@ -835,8 +826,6 @@ public class Widget extends EwolObject {
 	 * Whether the widget is shown (the flag of the widget itself: a hidden parent hides it too).
 	 * @return true when shown
 	 */
-	@JsonProperty("visible")
-	@JacksonXmlProperty(isAttribute = true, localName = "visible")
 	public boolean isVisible() {
 		return !this.propertyHide;
 	}
@@ -1008,8 +997,6 @@ public class Widget extends EwolObject {
 	 * The name of the theme style chosen for this widget.
 	 * @return the name, null when the widget takes the style of its class
 	 */
-	@JsonProperty("style")
-	@JacksonXmlProperty(isAttribute = true, localName = "style")
 	public String getStyleName() {
 		return this.propertyStyle;
 	}
@@ -1142,7 +1129,6 @@ public class Widget extends EwolObject {
 	 * Tab never reaches them.
 	 * @return the children, never null
 	 */
-	@JsonIgnore
 	public List<Widget> getChildWidgets() {
 		return List.of();
 	}
@@ -1246,8 +1232,6 @@ public class Widget extends EwolObject {
 	 * {@link TooltipManager}).
 	 * @return the text, null when the widget has none (it may have a title alone, see {@link #hasTooltip()})
 	 */
-	@JsonProperty("tooltip")
-	@JacksonXmlProperty(isAttribute = true, localName = "tooltip")
 	public String getTooltip() {
 		return this.propertyTooltip;
 	}
@@ -1255,8 +1239,6 @@ public class Widget extends EwolObject {
 	/**
 	 * @return the bold first line of the tooltip, null when it has none
 	 */
-	@JsonProperty("tooltip-title")
-	@JacksonXmlProperty(isAttribute = true, localName = "tooltip-title")
 	public String getTooltipTitle() {
 		return this.propertyTooltipTitle;
 	}
@@ -1456,8 +1438,6 @@ public class Widget extends EwolObject {
 	 * Whether the widget itself is disabled.
 	 * @return the property
 	 */
-	@JsonProperty("disabled")
-	@JacksonXmlProperty(isAttribute = true, localName = "disabled")
 	public boolean isSelfDisabled() {
 		return this.propertyDisabled;
 	}
@@ -1811,8 +1791,6 @@ public class Widget extends EwolObject {
 	 * boxes, lists... of ewol are tab stops; a widget of an application that takes the focus is not, unless it asks.
 	 * @param tabStop true to stop on it
 	 */
-	@JsonProperty("tab-stop")
-	@JacksonXmlProperty(isAttribute = true, localName = "tab-stop")
 	public void setTabStop(final boolean tabStop) {
 		this.propertyTabStop = tabStop;
 	}
@@ -1827,8 +1805,6 @@ public class Widget extends EwolObject {
 	 * slot. 0 (the default of every widget but the lists, trees and scroll views) keeps the natural size.
 	 * @return the weight
 	 */
-	@JsonProperty("grow")
-	@JacksonXmlProperty(isAttribute = true, localName = "grow")
 	public float getGrow() {
 		return this.propertyGrow;
 	}
@@ -1854,8 +1830,6 @@ public class Widget extends EwolObject {
 	 * lists, the trees and the scroll views.
 	 * @return true when it stretches
 	 */
-	@JsonProperty("stretch")
-	@JacksonXmlProperty(isAttribute = true, localName = "stretch")
 	public boolean isStretch() {
 		return this.propertyStretch;
 	}
@@ -1877,8 +1851,6 @@ public class Widget extends EwolObject {
 	 * its group of children sits and the alignment of the children that have none.
 	 * @return the alignment, null when the parent's is used
 	 */
-	@JsonProperty("align")
-	@JacksonXmlProperty(isAttribute = true, localName = "align")
 	public Alignment getAlign() {
 		return this.propertyAlign;
 	}
@@ -1896,8 +1868,6 @@ public class Widget extends EwolObject {
 	}
 
 	/** @return the least width asked for, in logical pixels (0: the content's) */
-	@JsonProperty("min-width")
-	@JacksonXmlProperty(isAttribute = true, localName = "min-width")
 	public float getMinWidth() {
 		return this.propertyMinWidth;
 	}
@@ -1913,8 +1883,6 @@ public class Widget extends EwolObject {
 	}
 
 	/** @return the least height asked for, in logical pixels (0: the content's) */
-	@JsonProperty("min-height")
-	@JacksonXmlProperty(isAttribute = true, localName = "min-height")
 	public float getMinHeight() {
 		return this.propertyMinHeight;
 	}
@@ -1930,8 +1898,6 @@ public class Widget extends EwolObject {
 	}
 
 	/** @return the largest width asked for, in logical pixels ({@link Float#MAX_VALUE}: none) */
-	@JsonProperty("max-width")
-	@JacksonXmlProperty(isAttribute = true, localName = "max-width")
 	public float getMaxWidth() {
 		return this.propertyMaxWidth;
 	}
@@ -1947,8 +1913,6 @@ public class Widget extends EwolObject {
 	}
 
 	/** @return the largest height asked for, in logical pixels ({@link Float#MAX_VALUE}: none) */
-	@JsonProperty("max-height")
-	@JacksonXmlProperty(isAttribute = true, localName = "max-height")
 	public float getMaxHeight() {
 		return this.propertyMaxHeight;
 	}
@@ -1968,8 +1932,6 @@ public class Widget extends EwolObject {
 	 * what is asked, not the width the widget was given by the layout.
 	 * @return the width, 0 when none
 	 */
-	@JsonProperty("width")
-	@JacksonXmlProperty(isAttribute = true, localName = "width")
 	public float getWidth() {
 		return this.propertyWidth;
 	}
@@ -1988,8 +1950,6 @@ public class Widget extends EwolObject {
 	 * The fixed height asked for, in logical pixels ({@link #getWidth()}).
 	 * @return the height, 0 when none
 	 */
-	@JsonProperty("height")
-	@JacksonXmlProperty(isAttribute = true, localName = "height")
 	public float getHeight() {
 		return this.propertyHeight;
 	}
@@ -2009,8 +1969,6 @@ public class Widget extends EwolObject {
 	 * the parent's inside), never of the window. The least and largest widths still hold.
 	 * @return the percent, 0 when none
 	 */
-	@JsonProperty("width-percent")
-	@JacksonXmlProperty(isAttribute = true, localName = "width-percent")
 	public float getWidthPercent() {
 		return this.propertyWidthPercent;
 	}
@@ -2029,8 +1987,6 @@ public class Widget extends EwolObject {
 	 * The height in percent of the slot the parent hands out ({@link #getWidthPercent()}).
 	 * @return the percent, 0 when none
 	 */
-	@JsonProperty("height-percent")
-	@JacksonXmlProperty(isAttribute = true, localName = "height-percent")
 	public float getHeightPercent() {
 		return this.propertyHeightPercent;
 	}

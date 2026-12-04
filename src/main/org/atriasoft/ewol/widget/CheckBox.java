@@ -1,7 +1,5 @@
 package org.atriasoft.ewol.widget;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
@@ -68,14 +66,10 @@ public class CheckBox extends SingleContainer {
 		super.calculateMinMaxSize();
 	}
 
-	@JsonProperty("label")
-	@JacksonXmlProperty(isAttribute = true, localName = "label")
 	public String getText() {
 		return this.label.getText();
 	}
 
-	@JsonProperty("value")
-	@JacksonXmlProperty(isAttribute = true, localName = "value")
 	public boolean isChecked() {
 		return this.tick.isChecked();
 	}

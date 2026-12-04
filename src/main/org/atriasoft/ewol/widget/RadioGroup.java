@@ -323,12 +323,6 @@ public class RadioGroup<T> extends LinearLayout {
 		throw refuse("setSubWidgets(widgets)", "clear() then add(value, text) for each value sets the radios");
 	}
 
-	/** The radios are made by the group: {@code add(value, text)}. */
-	@Override
-	public void addChildWidget(final String name, final Widget widget) {
-		throw refuse("addChildWidget(name, widget)", "add(value, text) or add(value, widget) makes a radio");
-	}
-
 	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
 	@Override
 	public List<Widget> getSubWidgets() {
