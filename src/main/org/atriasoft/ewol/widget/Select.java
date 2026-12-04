@@ -20,6 +20,8 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -73,6 +75,8 @@ public class Select<T> extends Box {
 	protected int propertySelectedIndex = -1;
 	/** A value asked for before its item existed, null for none: selected (and forgotten) when its item arrives. */
 	private T wantedValue = null;
+	/** The first drawing checked (in debug) that what was asked for is among the items. */
+	private boolean waitingChecked = false;
 
 	// Placeholder text when no selection
 	protected String propertyPlaceholder = "";
@@ -122,6 +126,34 @@ public class Select<T> extends Box {
 
 		setSubWidget(this.contentSizer);
 		updateDisplayLabel();
+	}
+
+	/**
+	 * In debug, at the first drawing, a value or an index asked for that still has no item is logged (once): a typo in
+	 * {@code value(x)} otherwise shows the placeholder without a word.
+	 */
+	@Override
+	public void systemDraw(final DrawProperty displayProp) {
+		if (!this.waitingChecked && !this.propertyHide) {
+			this.waitingChecked = true;
+			if (Ewol.isDebug()) {
+				warnWaiting();
+			}
+		}
+		super.systemDraw(displayProp);
+	}
+
+	private void warnWaiting() {
+		final String what;
+		if (this.wantedValue != null) {
+			what = "value(" + this.wantedValue + ")";
+		} else if (this.propertySelectedIndex >= this.items.size()) {
+			what = "selectedIndex(" + this.propertySelectedIndex + ")";
+		} else {
+			return;
+		}
+		LOGGER.warn("Select.{} waits for an item, and none matches at the first drawing ({} items: {}): nothing is "
+				+ "selected, the placeholder shows. Created at {}", what, this.items.size(), texts(), getSourceLocation());
 	}
 
 	/**

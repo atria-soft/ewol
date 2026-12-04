@@ -248,7 +248,9 @@ adds two users and deletes one through the dialog.
   `getItems()` (a copy), `getItemCount()`, `items(...)`/`setItems(...)`; `addItem`, `item`, `removeItem`, `clearItems` go.
   An item is never null. Factories: `Select.create(T...)`, `Select.create(List)`, `Select.<T>create()` (no item yet:
   the type is given). The event constants are `WidgetEvent<Object>` (a static constant has no `T`); `onChange(Consumer<?
-  super T>)` gives the item typed. Downstream that used strings writes `Select<String>`.
+  super T>)` gives the item typed. Downstream that used strings writes `Select<String>`. In debug (`-ea`), a `value(x)` or
+  `selectedIndex(n)` that still has no item at the first drawing is logged once (a typo would otherwise show the
+  placeholder without a word); the same for a `RadioGroup`.
 - **`RadioGroup<T>`.** As `Select<T>`: each radio stands for a value, `getValue()/setValue(T)/value(T)` is the value of
   the radio checked, `onChange(Consumer<? super T>)`. A radio is made by the group: `add(value)` (text
   `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` and the other mutators of the layout

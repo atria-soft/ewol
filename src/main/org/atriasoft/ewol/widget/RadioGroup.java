@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A group of {@link RadioButton}s, one checked at a time: the choice of one value among a few, each radio standing
@@ -41,6 +45,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * @param <T> the type of the values
  */
 public class RadioGroup<T> extends LinearLayout {
+	private static final Logger LOGGER = LoggerFactory.getLogger(RadioGroup.class);
 
 	/** The user checked another radio of the group (never a setter): its value (a {@code T}: {@link #onChange} gives it typed). */
 	public static final WidgetEvent<Object> CHANGE = WidgetEvent.of(RadioGroup.class, "CHANGE");
@@ -56,6 +61,8 @@ public class RadioGroup<T> extends LinearLayout {
 	/** The value the code asked for before its radio was added (null: none): checked when it arrives. */
 	private T pendingValue = null;
 	private boolean updating = false;
+	/** The first drawing checked (in debug) that what was asked for has its radio. */
+	private boolean waitingChecked = false;
 
 	/**
 	 * Constructor with default vertical layout.
@@ -332,6 +339,34 @@ public class RadioGroup<T> extends LinearLayout {
 	@Override
 	public List<Widget> getChildWidgets() {
 		return Collections.unmodifiableList(super.getChildWidgets());
+	}
+
+	/**
+	 * In debug, at the first drawing, a value or an index asked for that still has no radio is logged (once): a typo in
+	 * {@code value(x)} otherwise leaves every radio unchecked without a word.
+	 */
+	@Override
+	public void systemDraw(final DrawProperty displayProp) {
+		if (!this.waitingChecked && !this.propertyHide) {
+			this.waitingChecked = true;
+			if (Ewol.isDebug()) {
+				warnWaiting();
+			}
+		}
+		super.systemDraw(displayProp);
+	}
+
+	private void warnWaiting() {
+		final String what;
+		if (this.pendingValue != null) {
+			what = "value(" + this.pendingValue + ")";
+		} else if (this.pendingIndex >= 0) {
+			what = "selectedIndex(" + this.pendingIndex + ")";
+		} else {
+			return;
+		}
+		LOGGER.warn("RadioGroup.{} waits for a radio, and none matches at the first drawing ({} radios: {}): none is "
+				+ "checked. Created at {}", what, this.values.size(), this.values, getSourceLocation());
 	}
 
 	/**

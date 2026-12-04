@@ -656,7 +656,8 @@ index): the user's input only. `setItems`, `add`, `remove`, `setSelectedIndex` a
 `Select.CHANGE` is a `WidgetEvent<Object>` (a constant has no `T`): `onChange` gives the item typed. The item is kept
 when the items change (`setItems`): the value stays selected at its new place, and nothing is selected when it is not in
 the new list. An index the code asked for before the items exist selects nothing until the item exists
-(`getSelectedIndex()` is -1 meanwhile), and a value given before its item is chosen when the item arrives. Removing the selected item selects none;
+(`getSelectedIndex()` is -1 meanwhile), and a value given before its item is chosen when the item arrives; in debug a value or an index that
+still has no item at the first drawing is logged once (as for a `RadioGroup` and its radios). Removing the selected item selects none;
 an index below -1, a null item or list, or a text function that gives null throws (the message names the fix).
 
 **Keyboard.** Closed (the select has the focus): Space or Alt+Up/Alt+Down open the list (Enter does not: it goes on, so a dialog's default button takes it); Up/Down change the value
