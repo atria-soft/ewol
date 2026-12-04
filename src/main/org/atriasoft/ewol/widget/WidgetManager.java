@@ -75,7 +75,8 @@ public class WidgetManager {
 	private void focusMoved() {
 		while (true) {
 			final List<Widget> entered = new ArrayList<>();
-			for (Widget up = focusGet(); up != null; up = up.getParentWidget()) {
+			// a destroyed widget ends the chain: it hears nothing more, and counting it would add it again and again
+			for (Widget up = focusGet(); up != null && !up.isDestroyed(); up = up.getParentWidget()) {
 				entered.add(up);
 			}
 			Widget left = null;

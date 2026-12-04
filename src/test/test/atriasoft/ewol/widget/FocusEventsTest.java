@@ -116,4 +116,20 @@ class FocusEventsTest {
 		second.keepFocus();
 		assertEquals(List.of("blur A", "focus B"), this.events);
 	}
+
+	@Test
+	void aFocusUnderADestroyedWidgetEndsItsChainThere() {
+		final TextField first = watched(TextField.create(), "A");
+		final Column column = watched(Column.of(first), "column");
+		final TextField other = watched(TextField.create(), "other");
+		this.windows.setSubWidget(Column.of(column, other));
+		first.keepFocus();
+		column.destroy();
+		this.events.clear();
+		// the focus stays on A, under the destroyed column: this looped forever, adding the column again and again
+		first.keepFocus();
+		assertEquals(List.of(), this.events, "the destroyed column hears nothing, A keeps the focus");
+		other.keepFocus();
+		assertEquals(List.of("blur A", "focus other"), this.events);
+	}
 }
