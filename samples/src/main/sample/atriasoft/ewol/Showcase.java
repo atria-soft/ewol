@@ -118,6 +118,8 @@ public class Showcase extends Window {
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();
+	/** The page shown, null before the first one. */
+	private ShowcasePage shown = null;
 
 	public Showcase() {
 		// A form: Tab from nothing goes to the first field.
@@ -184,9 +186,13 @@ public class Showcase extends Window {
 		return bar;
 	}
 
-	/** Shows a page: it is built again each time, so it starts as new. */
+	/** Shows a page: it is built again each time, so it starts as new; the page shown before stops what it started. */
 	private void select(final int index) {
+		if (this.shown != null) {
+			this.shown.leave();
+		}
 		this.current = index;
+		this.shown = this.pages.get(index);
 		for (int iii = 0; iii < this.sideButtons.size(); iii++) {
 			this.sideButtons.get(iii).checked(iii == index);
 		}

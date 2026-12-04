@@ -1,10 +1,12 @@
 package sample.atriasoft.ewol;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
@@ -12,7 +14,10 @@ import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
-/** A form: entry, number inputs, select, check box, radio group, slider, and a Submit that shows the values. */
+/**
+ * A form: entry, number inputs, select, check box, radio group, slider, and a Submit that shows the values; then a
+ * Form with a Select and a RadioGroup of enums.
+ */
 final class ShowcaseFormPage extends ShowcasePage {
 	/** 30 items: the list scrolls, and the letters typed jump to a name. */
 	static final String[] CITIES = { "Amsterdam", "Athens", "Barcelona", "Berlin", "Bern", "Brussels", "Bucharest",
@@ -27,7 +32,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("form", 7);
+		return helpKeys("form", 8);
 	}
 
 	@Override
@@ -61,5 +66,38 @@ final class ShowcaseFormPage extends ShowcasePage {
 				field(tr("showcase.form.size"), size),
 				field(tr("showcase.form.volume"), volume),
 				row(submit)));
+
+		// The same kind of form with Form: the labels make a column, the fields fill the other; a Select and a
+		// RadioGroup of enums (their value is the constant, their text a translation).
+		final TextField login = TextField.create().placeholder(tr("showcase.form2.login.placeholder"));
+		final Select<Quality> quality = Select.create(Quality.values())
+				.itemText(item -> tr("showcase.form2.quality." + item.key())).value(Quality.MEDIUM);
+		final RadioGroup<Role> role = RadioGroup.<Role>horizontal().add(Role.VIEWER, tr("showcase.form2.role.viewer"))
+				.add(Role.EDITOR, tr("showcase.form2.role.editor")).add(Role.ADMIN, tr("showcase.form2.role.admin"))
+				.value(Role.EDITOR);
+		role.gap(12);
+		final CheckBox active = CheckBox.create(tr("showcase.form2.active")).checked(true);
+		final Button save = Button.primary(tr("showcase.form2.save"),
+				() -> info(tr("showcase.form.submitted"), tr("showcase.form2.values", login.getText(),
+						quality.getValue(), role.getValue(), active.isChecked() ? tr("showcase.form.yes")
+								: tr("showcase.form.no"))));
+		final Form form = Form.create().row(tr("showcase.form2.login"), login).row(tr("showcase.form2.quality"), quality)
+				.row(tr("showcase.form2.role"), role).row(active).row(save);
+		form.maxWidth(560);
+		sections.add(section(tr("showcase.form2.section"), form));
+	}
+
+	/** The quality of a Select of enum constants. */
+	private enum Quality {
+		LOW, MEDIUM, HIGH;
+
+		String key() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+	}
+
+	/** The role of a RadioGroup of enum constants. */
+	private enum Role {
+		VIEWER, EDITOR, ADMIN
 	}
 }

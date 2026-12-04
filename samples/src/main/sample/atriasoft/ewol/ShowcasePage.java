@@ -40,6 +40,9 @@ abstract class ShowcasePage {
 	/** Adds the sections (cards) of the page. */
 	abstract void fill(List<Widget> sections);
 
+	/** The page goes away (another page, a new language): what it started stops (a timer: its Subscription). */
+	void leave() {}
+
 	/**
 	 * Builds the page.
 	 * @return a new widget: the title, the help and the sections

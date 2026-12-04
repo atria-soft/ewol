@@ -5,13 +5,17 @@ import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 
-/** Lists and trees: a TreeView, a AbstractCellList, both driven by the keyboard, and a MenuBar with menus. */
+/** Lists and trees: a TreeView, a AbstractCellList, both driven by the keyboard, a MenuBar with menus, a ListView. */
 final class ShowcaseListsPage extends ShowcasePage {
 	@Override
 	String titleKey() {
@@ -20,7 +24,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("lists", 5);
+		return helpKeys("lists", 7);
 	}
 
 	@Override
@@ -66,6 +70,27 @@ final class ShowcaseListsPage extends ShowcasePage {
 				index -> info(tr("showcase.lists.activated"), items.get(index)));
 		list.minSize(280, 240);
 		sections.add(row(treeSection, section(tr("showcase.lists.list"), list, listStatus).grow()));
+
+		// A ListView: items of any type (here the cities of the form page), added and removed by the buttons.
+		final Label viewStatus = Label.muted(tr("showcase.lists.nothing"));
+		final ListView<String> cities = ListView.create(ShowcaseFormPage.CITIES)
+				.placeholder(tr("showcase.lists.view.empty"))
+				.onSelect(city -> viewStatus.setText(tr("showcase.lists.selected", city)))
+				.onActivate(city -> info(tr("showcase.lists.activated"), city));
+		cities.minHeight(240);
+		final TextField newCity = TextField.create().placeholder(tr("showcase.lists.view.new"));
+		final Runnable addCity = () -> {
+			final String text = newCity.getText().strip();
+			if (!text.isEmpty()) {
+				cities.add(text).selectedItem(text);
+				newCity.setText("");
+			}
+		};
+		newCity.onSubmit(text -> addCity.run());
+		final LinearLayout controls = row(newCity.grow(), Button.create(tr("showcase.lists.view.add"), addCity),
+				Button.create(tr("showcase.lists.view.remove"), () -> cities.remove(cities.getSelectedItem())),
+				Button.create(tr("showcase.lists.view.clear"), cities::clear));
+		sections.add(section(tr("showcase.lists.view"), cities, viewStatus, controls));
 	}
 
 	private static void picked(final Label status, final String path) {
