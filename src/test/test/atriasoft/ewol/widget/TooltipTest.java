@@ -92,10 +92,18 @@ class TooltipTest {
 		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 0, pos, KeyStatus.move);
 	}
 
-	/** Make the periodic call of the objects run for that long. */
+	/**
+	 * Make the periodic call of the objects run for that long: in frames of at most 100 ms, as a real loop (a frame
+	 * after a longer pause tells the listeners 100 ms only).
+	 */
 	private static void tick(final float seconds) {
-		clockNanos += (long) (seconds * 1e9f);
-		UiLoop.frame(Clock.systemUTC(), clockNanos);
+		long remaining = (long) (seconds * 1e9f);
+		while (remaining > 0) {
+			final long step = Math.min(remaining, 100_000_000L);
+			clockNanos += step;
+			UiLoop.frame(Clock.systemUTC(), clockNanos);
+			remaining -= step;
+		}
 	}
 
 	private static Vector2f center(final Widget widget) {
