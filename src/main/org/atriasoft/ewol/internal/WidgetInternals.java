@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.internal;
 
+import java.util.List;
+
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EntrySystem;
@@ -69,6 +71,10 @@ public final class WidgetInternals {
 		Widget getWidgetAtPosForInspection(Window window, Vector2f pos);
 
 		boolean removePopup(Window window, Widget popup);
+
+		List<Widget> treeChildren(Widget widget);
+
+		Widget parentOf(Widget widget);
 	}
 
 	private static Access access = null;
@@ -242,5 +248,23 @@ public final class WidgetInternals {
 	 */
 	public static void sysDraw(final Window window) {
 		get().sysDraw(window);
+	}
+
+	/**
+	 * The widgets the tree walks of ewol go through: the ones of {@link Widget#getChildren()}, and the parts of a compound
+	 * widget too (the headless test driver searches them).
+	 * @param widget the widget
+	 * @return the widgets in it, never null
+	 */
+	public static List<Widget> treeChildren(final Widget widget) {
+		return get().treeChildren(widget);
+	}
+
+	/**
+	 * @param widget the widget
+	 * @return the widget it is in (its container), null for a root or a widget out of the tree
+	 */
+	public static Widget parentOf(final Widget widget) {
+		return get().parentOf(widget);
 	}
 }

@@ -754,6 +754,16 @@ public class Widget extends EwolObject {
 		public boolean removePopup(final Window window, final Widget popup) {
 			return window.removePopup(popup);
 		}
+
+		@Override
+		public List<Widget> treeChildren(final Widget widget) {
+			return widget.treeChildren();
+		}
+
+		@Override
+		public Widget parentOf(final Widget widget) {
+			return widget.getParentObject() instanceof final Widget parent ? parent : null;
+		}
 	}
 
 	static {

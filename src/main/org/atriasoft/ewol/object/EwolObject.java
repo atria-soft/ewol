@@ -62,7 +62,7 @@ public class EwolObject {
 		if (context == null) {
 			throw new IllegalStateException("No ewol context to create a " + getClass().getSimpleName()
 					+ ": create the widgets in EwolApplication.onCreate(...) or later, once Ewol.run(...) is running"
-					+ " (not in main() nor in a static field); a unit test sets a context up first");
+					+ " (not in main() nor in a static field); a test calls HeadlessUi.start() first");
 		}
 		context.getObjectManager().add(this);
 	}

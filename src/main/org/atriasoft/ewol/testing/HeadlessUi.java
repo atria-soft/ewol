@@ -1,0 +1,540 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.testing;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.event.EventShortCut;
+import org.atriasoft.ewol.internal.UiLoop;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.ScrollableWidget;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
+import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.gale.context.GaleContext;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
+
+/**
+ * Drive an interface in a test, without a screen: the window is shown, laid out and given the user's clicks and keys
+ * through the same path as on a screen (a click goes to the widget under the pointer, a key to the widget that has the
+ * focus or to a shortcut), but nothing is drawn. It needs no display: a test runs it under {@code mvn test} as it is.
+ * <pre>{@code
+ * final HeadlessUi ui = HeadlessUi.show(ContactsApp::window);    // built, shown and laid out at its size
+ * ui.click(ui.button("Add"));
+ * ui.type("Alice").press("enter");
+ * assertEquals(1, ui.find(ListView.class).getItemCount());
+ * }</pre>
+ * <p>{@link #show(Window)} fails (an {@link AssertionError}) when a widget is laid out smaller than its least size
+ * (a widget with content at 0x0) or sticks out of its container or of the window: it would be invisible or cut on a
+ * screen.
+ * {@link #click(Widget)} fails when the widget can not be clicked (hidden, 0x0, or another widget over it: a dialog).
+ * Each action runs a frame after it: the tasks of {@code Ewol.runLater}, the timers that are due, the layout.</p>
+ * <p>All calls happen on the thread of the test, which stands for the UI thread. A thread of the application that
+ * hands its result over with {@code Ewol.runLater} is waited for with {@link #waitUntil(BooleanSupplier, Duration)}.</p>
+ */
+public final class HeadlessUi {
+	/** The size of a window that does not give one. */
+	public static final float DEFAULT_WIDTH = 800;
+	/** The height of a window that does not give one. */
+	public static final float DEFAULT_HEIGHT = 600;
+	/** The time between two frames of {@link #waitFor} and {@link #waitUntil}. */
+	private static final long FRAME_MILLIS = 16;
+
+	/** The context without a screen, made by the first {@link #show(Window)} when no context of ewol exists. */
+	private static final class HeadlessContext extends GaleContext {
+		HeadlessContext(final EwolContext application) {
+			super(application, new String[0]);
+		}
+
+		@Override
+		public int run() {
+			return 0;
+		}
+	}
+
+	private final EwolContext context;
+	private final Window window;
+
+	private HeadlessUi(final EwolContext context, final Window window) {
+		this.context = context;
+		this.window = window;
+	}
+
+	/**
+	 * Start ewol without a screen, once: widgets can be built from now on (a later call does nothing). A test calls it
+	 * before it builds a widget ({@code @BeforeAll}); {@link #show(Supplier)} calls it itself.
+	 */
+	public static synchronized void start() {
+		if (EwolContext.getContext() == null) {
+			Ewol.init();
+			new HeadlessContext(new EwolContext(application -> {}));
+		}
+		// a test is no loop: nothing checks the thread, and Ewol.runLater accepts tasks (a previous loop may have ended)
+		UiLoop.bindUiThread(null);
+	}
+
+	/**
+	 * Start ewol without a screen ({@link #start()}), build a window and show it: the method that builds the screen
+	 * of the application, {@code HeadlessUi.show(ContactsApp::window)}. See {@link #show(Window)}.
+	 * @param screen what builds the window (not null)
+	 * @return the driver of the window
+	 * @throws AssertionError when the layout cuts a widget (see {@link #checkLayout()})
+	 */
+	public static HeadlessUi show(final Supplier<? extends Window> screen) {
+		if (screen == null) {
+			throw new IllegalArgumentException("HeadlessUi.show(null): give what builds the window, HeadlessUi.show(MyApp::window)");
+		}
+		start();
+		return show(screen.get());
+	}
+
+	/**
+	 * Show a window without a screen: it becomes the window of the application, at its size ({@code Window.size(w, h)}),
+	 * else {@value #DEFAULT_WIDTH} x {@value #DEFAULT_HEIGHT}, is laid out and its layout checked. A later call shows
+	 * another window in place of this one. The window is built after {@link #start()}.
+	 * @param window the window to show (not null)
+	 * @return the driver of the window
+	 * @throws IllegalArgumentException for a null window
+	 * @throws AssertionError when the layout cuts a widget (see {@link #checkLayout()})
+	 */
+	public static synchronized HeadlessUi show(final Window window) {
+		if (window == null) {
+			throw new IllegalArgumentException("HeadlessUi.show(null): give the window of the screen to test, "
+					+ "Window.create(\"Title\").content(...)");
+		}
+		start();
+		final EwolContext context = EwolContext.getContext();
+		if (window.getWidth() <= 0 || window.getHeight() <= 0) {
+			final float scale = Ewol.getUiScale();
+			context.setSize(new Vector2f(DEFAULT_WIDTH * scale, DEFAULT_HEIGHT * scale));
+		}
+		context.show(window);
+		final HeadlessUi ui = new HeadlessUi(context, window);
+		ui.frame();
+		ui.checkLayout();
+		return ui;
+	}
+
+	/**
+	 * @return the window shown
+	 */
+	public Window getWindow() {
+		return this.window;
+	}
+
+	/**
+	 * One frame, as the loop runs it before it draws: the tasks posted with {@code Ewol.runLater}, the timers that are
+	 * due ({@code widget.every}, {@code Ewol.every}), then the layout of the window and of its pop-ups.
+	 * @return this driver
+	 */
+	public HeadlessUi frame() {
+		if (this.context.getWindow() != this.window) {
+			throw new IllegalStateException("HeadlessUi: another window is shown now (" + this.context.getWindow()
+					+ "): use the HeadlessUi that HeadlessUi.show returned for it");
+		}
+		UiLoop.frame(Clock.systemUTC(), System.nanoTime());
+		this.context.forceRedrawAll();
+		WidgetInternals.systemRegenerateDisplay(this.window);
+		return this;
+	}
+
+	/**
+	 * Run the frames of a while, in real time (a toast that goes after its delay, a timer of a widget).
+	 * @param time how long
+	 * @return this driver
+	 */
+	public HeadlessUi waitFor(final Duration time) {
+		final long end = System.nanoTime() + time.toNanos();
+		do {
+			sleepOneFrame();
+			frame();
+		} while (System.nanoTime() - end < 0);
+		return this;
+	}
+
+	/**
+	 * Run frames until a condition holds: the result of a thread of the application, handed over with
+	 * {@code Ewol.runLater}, has arrived.
+	 * @param condition what is waited for (read on the thread of the test, between two frames)
+	 * @param timeout how long to wait at most
+	 * @return this driver
+	 * @throws AssertionError when the condition does not hold within the timeout
+	 */
+	public HeadlessUi waitUntil(final BooleanSupplier condition, final Duration timeout) {
+		final long end = System.nanoTime() + timeout.toNanos();
+		frame();
+		while (!condition.getAsBoolean()) {
+			if (System.nanoTime() - end > 0) {
+				throw new AssertionError("HeadlessUi.waitUntil: the condition does not hold after " + timeout);
+			}
+			sleepOneFrame();
+			frame();
+		}
+		return this;
+	}
+
+	private static void sleepOneFrame() {
+		try {
+			Thread.sleep(FRAME_MILLIS);
+		} catch (final InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("HeadlessUi: interrupted while waiting", ex);
+		}
+	}
+
+	/**
+	 * A click of the left button at the center of a widget, given to the window as the mouse gives it: it goes to the
+	 * widget under the pointer.
+	 * @param widget the widget to click (it, or a widget inside it, must be under its center)
+	 * @return this driver
+	 * @throws AssertionError when the widget is hidden, not laid out, or under another widget (a dialog)
+	 */
+	public HeadlessUi click(final Widget widget) {
+		return clicks(widget, 1);
+	}
+
+	/**
+	 * A double click of the left button at the center of a widget (a list activates its row).
+	 * @param widget the widget to click
+	 * @return this driver
+	 * @throws AssertionError when the widget is hidden, not laid out, or under another widget
+	 */
+	public HeadlessUi doubleClick(final Widget widget) {
+		return clicks(widget, 2);
+	}
+
+	private HeadlessUi clicks(final Widget widget, final int count) {
+		frame();
+		final Vector2f center = clickable(widget);
+		for (int iii = 0; iii < count; iii++) {
+			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, center, KeyStatus.down);
+			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, center, KeyStatus.up);
+		}
+		// the next click is a new one, whatever the time between them (the mouse would make it a double click)
+		this.context.resetIOEvent();
+		return frame();
+	}
+
+	/** @return the center of a widget the user can click, in the coordinates of the window */
+	private Vector2f clickable(final Widget widget) {
+		if (widget == null) {
+			throw new IllegalArgumentException("HeadlessUi.click(null): give the widget to click (find(...), button(...))");
+		}
+		for (Widget it = widget; it != null; it = parentOf(it)) {
+			if (!it.isVisible()) {
+				throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: "
+						+ (it == widget ? "it is hidden" : describe(it) + " around it is hidden"));
+			}
+		}
+		if (widget.getWindow() != this.window && !isShownOverlayContent(widget)) {
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " is not in the window shown");
+		}
+		final Vector2f size = widget.getSize();
+		if (size.x() <= 0 || size.y() <= 0) {
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: it is laid out at "
+					+ size.x() + "x" + size.y() + " (its parent gives it no room: grow(), stretch() or a size would)");
+		}
+		final Vector2f origin = widget.getOrigin();
+		final Vector2f center = new Vector2f(origin.x() + size.x() * 0.5f, origin.y() + size.y() * 0.5f);
+		final Widget hit = WidgetInternals.getWidgetAtPos(this.window, center);
+		if (!isInside(hit, widget)) {
+			final String why;
+			if (hit != null) {
+				why = describe(hit) + " is over it";
+			} else if (WidgetInternals.treeChildren(this.window).size() > 1) {
+				why = "a pop-up is open over the window (a dialog, a menu) and takes the click";
+			} else {
+				why = "nothing takes the click at its center";
+			}
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: " + why + " ("
+					+ center + " in the window)");
+		}
+		return center;
+	}
+
+	private boolean isShownOverlayContent(final Widget widget) {
+		// the content of a popover is drawn by the window without being its child
+		return widget.getWindow() == null && this.window.getPopoverManager().hasActivePopovers();
+	}
+
+	private static Widget parentOf(final Widget widget) {
+		return WidgetInternals.parentOf(widget);
+	}
+
+	private static boolean isInside(final Widget hit, final Widget widget) {
+		for (Widget it = hit; it != null; it = parentOf(it)) {
+			if (it == widget) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Characters typed on the keyboard: they go to the widget that has the focus (click a field first, or
+	 * {@code field.requestFocus()}).
+	 * @param text what is typed
+	 * @return this driver
+	 */
+	public HeadlessUi type(final String text) {
+		for (int iii = 0; iii < text.length(); iii++) {
+			final char value = text.charAt(iii);
+			this.context.onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, value, KeyStatus.down);
+			this.context.onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, value, KeyStatus.up);
+		}
+		return frame();
+	}
+
+	/**
+	 * A key pressed and released, with its modifiers, written as a shortcut: {@code "enter"}, {@code "escape"},
+	 * {@code "tab"}, {@code "shift+tab"}, {@code "down"}, {@code "ctrl+s"}, {@code "F5"}. It goes where the key of a
+	 * keyboard goes: the shortcuts of the window, then the widget that has the focus and its own shortcuts.
+	 * @param keys the key and its modifiers, joined by {@code +}
+	 * @return this driver
+	 * @throws IllegalArgumentException when the text names no key
+	 */
+	public HeadlessUi press(final String keys) {
+		final EventShortCut key = EventShortCut.parse(null, keys);
+		if (key == null) {
+			throw new IllegalArgumentException("HeadlessUi.press(\"" + keys + "\"): no key; write it as a shortcut, "
+					+ "\"enter\", \"escape\", \"tab\", \"down\", \"ctrl+s\", \"F5\"");
+		}
+		final KeyKeyboard type = key.keyboardMoveValue() == KeyKeyboard.UNKNOWN ? KeyKeyboard.CHARACTER
+				: key.keyboardMoveValue();
+		this.context.onKeyboard(new KeySpecial(key.specialKey()), type, key.unicodeValue(), KeyStatus.down);
+		this.context.onKeyboard(new KeySpecial(key.specialKey()), type, key.unicodeValue(), KeyStatus.up);
+		return frame();
+	}
+
+	/**
+	 * Choose an item of the menu that is open (a menu of a {@code MenuBar} the test opened with
+	 * {@code click(button("File"))}, a context menu), as the user does with the keyboard: Down until the item is
+	 * highlighted, then Enter. Disabled items are passed over, as they are by the keys.
+	 * @param text the text of the item
+	 * @return this driver
+	 * @throws AssertionError when no menu is open, or when it has no enabled item of that text
+	 */
+	public HeadlessUi chooseMenuItem(final String text) {
+		final Menu menu = find(Menu.class);
+		final List<String> seen = new ArrayList<>();
+		while (true) {
+			final MenuItem item = menu.getHighlightedItem();
+			if (item != null) {
+				if (text.equals(item.getText())) {
+					return press("enter");
+				}
+				if (seen.contains(item.getText())) {
+					throw new AssertionError("HeadlessUi: the open menu has no enabled item \"" + text + "\"; its items: "
+							+ seen);
+				}
+				seen.add(item.getText());
+			} else if (seen.size() > 0 || !menu.isShowing()) {
+				throw new AssertionError("HeadlessUi: the menu has no item \"" + text + "\" (items: " + seen + ")");
+			}
+			press("down");
+		}
+	}
+
+	/**
+	 * @return the widget that has the keyboard focus, null when none has it
+	 */
+	public Widget focused() {
+		return this.context.getFocusedWidget();
+	}
+
+	/**
+	 * The first widget of a type that is shown: in the pop-up on top first (a dialog, a menu), then below, then in the
+	 * window; inside a widget, in the order of its children.
+	 * @param type the class of the widget
+	 * @param <W> the class of the widget
+	 * @return the widget
+	 * @throws AssertionError when no widget of that type is shown
+	 */
+	public <W extends Widget> W find(final Class<W> type) {
+		return first(type, widget -> true, "");
+	}
+
+	/**
+	 * The first widget of a type that is shown and matches, in the order of {@link #find(Class)}.
+	 * @param type the class of the widget
+	 * @param test what it must match
+	 * @param <W> the class of the widget
+	 * @return the widget
+	 * @throws AssertionError when no such widget is shown
+	 */
+	public <W extends Widget> W find(final Class<W> type, final Predicate<? super W> test) {
+		return first(type, test, " that matches");
+	}
+
+	private <W extends Widget> W first(final Class<W> type, final Predicate<? super W> test, final String matches) {
+		final List<W> all = findAll(type, test);
+		if (all.isEmpty()) {
+			throw new AssertionError("HeadlessUi: no " + type.getSimpleName() + matches + " is shown in the window \""
+					+ this.window.getTitle() + "\" nor in its pop-ups");
+		}
+		return all.get(0);
+	}
+
+	/**
+	 * Every widget of a type that is shown, in the order of {@link #find(Class)}.
+	 * @param type the class of the widget
+	 * @param <W> the class of the widget
+	 * @return the widgets, maybe none
+	 */
+	public <W extends Widget> List<W> findAll(final Class<W> type) {
+		return findAll(type, widget -> true);
+	}
+
+	private <W extends Widget> List<W> findAll(final Class<W> type, final Predicate<? super W> test) {
+		final List<W> out = new ArrayList<>();
+		final List<Widget> layers = new ArrayList<>(WidgetInternals.treeChildren(this.window));
+		// the pop-up on top first
+		Collections.reverse(layers);
+		for (final Widget layer : layers) {
+			collect(layer, type, test, out);
+		}
+		return out;
+	}
+
+	private static <W extends Widget> void collect(final Widget root, final Class<W> type, final Predicate<? super W> test,
+			final List<W> out) {
+		if (root == null || !root.isVisible()) {
+			return;
+		}
+		if (type.isInstance(root) && test.test(type.cast(root))) {
+			out.add(type.cast(root));
+		}
+		for (final Widget child : WidgetInternals.treeChildren(root)) {
+			collect(child, type, test, out);
+		}
+	}
+
+	/**
+	 * The button that shows a text (its label, as the user reads it), in the order of {@link #find(Class)}.
+	 * @param text the text of the button
+	 * @return the button
+	 * @throws AssertionError when no shown button has that text
+	 */
+	public Button button(final String text) {
+		final List<Button> all = findAll(Button.class, button -> hasText(button, text));
+		if (all.isEmpty()) {
+			final List<String> texts = new ArrayList<>();
+			for (final Button button : findAll(Button.class)) {
+				for (final Label label : labelsOf(button)) {
+					texts.add("\"" + label.getText() + "\"");
+				}
+			}
+			throw new AssertionError("HeadlessUi: no button \"" + text + "\" is shown; the buttons shown read " + texts);
+		}
+		return all.get(0);
+	}
+
+	private static boolean hasText(final Widget widget, final String text) {
+		for (final Label label : labelsOf(widget)) {
+			if (text.equals(label.getText())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static List<Label> labelsOf(final Widget widget) {
+		final List<Label> out = new ArrayList<>();
+		collect(widget, Label.class, label -> true, out);
+		return out;
+	}
+
+	/**
+	 * Check the layout of the window and of its pop-ups: every widget shown got the room it needs and lies inside its
+	 * container and the window, where it is not cut ({@link #show(Window)} checks it; call it again after a change of
+	 * the screen). The content of a scroll view may go past it: it scrolls.
+	 * @return this driver
+	 * @throws AssertionError when a widget is laid out smaller than its least size, or sticks out of its container
+	 */
+	public HeadlessUi checkLayout() {
+		final List<String> problems = new ArrayList<>();
+		final Vector2f windowSize = this.window.getSize();
+		for (final Widget layer : WidgetInternals.treeChildren(this.window)) {
+			checkLayout(layer, Vector2f.ZERO, windowSize, "the window", problems);
+		}
+		if (!problems.isEmpty()) {
+			throw new AssertionError("HeadlessUi: the layout cuts these widgets (grow(), stretch(), a size on them or "
+					+ "on their container, a scroll view, or a larger window, would give them room):\n  "
+					+ String.join("\n  ", problems));
+		}
+		return this;
+	}
+
+	/**
+	 * @param widget the widget to check
+	 * @param areaOrigin the origin of the area it must lie in (its container), null when it is scrolled
+	 * @param areaSize the size of that area
+	 * @param area what the area is, for the message
+	 * @param problems where the problems go
+	 */
+	private static void checkLayout(final Widget widget, final Vector2f areaOrigin, final Vector2f areaSize,
+			final String area, final List<String> problems) {
+		if (widget == null || !widget.isVisible()) {
+			return;
+		}
+		final Vector2f size = widget.getSize();
+		final Vector2f least = widget.getMeasuredMinSize();
+		// a pixel of rounding is no cut
+		if (size.x() + 1.0f < least.x() || size.y() + 1.0f < least.y()) {
+			problems.add(describe(widget) + " is " + size.x() + "x" + size.y() + ", it needs " + least.x() + "x"
+					+ least.y());
+			return;
+		}
+		final Vector2f origin = widget.getOrigin();
+		if (areaOrigin != null && size.x() > 0 && size.y() > 0 && (origin.x() + 1.0f < areaOrigin.x()
+				|| origin.y() + 1.0f < areaOrigin.y() || origin.x() + size.x() > areaOrigin.x() + areaSize.x() + 1.0f
+				|| origin.y() + size.y() > areaOrigin.y() + areaSize.y() + 1.0f)) {
+			problems.add(describe(widget) + " (" + size.x() + "x" + size.y() + " at " + origin.x() + "," + origin.y()
+					+ ") sticks out of " + area + " (" + areaSize.x() + "x" + areaSize.y() + " at " + areaOrigin.x() + ","
+					+ areaOrigin.y() + ")");
+			return;
+		}
+		// the content of a scroll view or of a list is scrolled: it may be larger than them (and its widgets are moved
+		// by the scroll, not their container: no area is checked inside)
+		final boolean scrolls = areaOrigin == null || widget instanceof ScrollView || widget instanceof ScrollableWidget;
+		for (final Widget child : WidgetInternals.treeChildren(widget)) {
+			checkLayout(child, scrolls ? null : origin, size, describe(widget), problems);
+		}
+	}
+
+	private static String describe(final Widget widget) {
+		final StringBuilder out = new StringBuilder(widget.getClass().getSimpleName());
+		if (widget.getId() != null && !widget.getId().isEmpty()) {
+			out.append(" '").append(widget.getId()).append('\'');
+		} else if (widget instanceof final Label label) {
+			out.append(" \"").append(label.getText()).append('"');
+		} else if (widget instanceof final Button button && !labelsOf(button).isEmpty()) {
+			out.append(" \"").append(labelsOf(button).get(0).getText()).append('"');
+		}
+		final StackTraceElement where = widget.getSourceLocation();
+		if (where != null) {
+			out.append(" (built at ").append(where.getFileName()).append(':').append(where.getLineNumber()).append(')');
+		}
+		return out.toString();
+	}
+}
