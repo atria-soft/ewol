@@ -60,7 +60,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | `doc/WIDGETS.md` | Widget properties (the layout model `grow` / `stretch` / `align`, sizes in logical px, the UI scale, percent, XML attributes) and the reference widget by widget: Window, Row/Column/LinearLayout, Grid, Label, Button, TextField, NumberField, CheckBox, RadioButton/RadioGroup, Section, Slider, ColorPicker/ColorPickerDialog, Select, ScrollView, SplitPane, Image, Icon, ProgressBar, SingleContainer, Box, Popup, Dialog, Spacer, TreeView, AbstractCellList, FileChooser, Toast, Menu system (context menu, menu bar), Popover/PopoverTrigger, Tooltip (`widget.tooltip("text")`); the keyboard of each |
 | `doc/I18N.md` | Translations: `ETranslate` keys and `_T{key}` markers, English and French files, the language (`-Dewol.lang=fr`), adding a language, an application's own strings, the keys of ewol |
 | `doc/THEMES.md` | Themes: switch light/dark, what the application sets wins, button variants and states, application styles, theme JSON format, the style keys of each widget |
-| `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Signal system (esignal), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, sizes in a custom widget (`px`, `layoutInSlot`), URI system, keyboard shortcuts |
+| `doc/SIGNALS_AND_CUSTOM_WIDGETS.md` | Events (`WidgetEvent`, `onX`, `subscribe`, setters never emit), widget lifecycle, creating a custom widget, key override methods, rendering with compositing, sizes in a custom widget (`px`, `layoutInSlot`), URI system, keyboard shortcuts |
 | `doc/PITFALLS.md` | Full detail (with code) of the pitfalls below |
 
 ## Dependencies
@@ -69,7 +69,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 |---------|---------|
 | `gale` | Windowing wrapper, OpenGL rendering, input events |
 | `etk` | Core utilities (Vector2f, Color, Insets, Uri, etc.) |
-| `esignal` | Signal/slot event system (weak pointer based) |
+| `esignal` | Signal/slot system (weak pointers), used inside ewol only: widgets expose `onX` events |
 | `aknot` | Annotation system for properties (@AknotAttribute, @AknotSignal, etc.) |
 | `esvg` | SVG rendering |
 | `egami` | Image handling (ToolImage wraps javax.imageio) |
@@ -88,7 +88,7 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 - `systemDrawWidget()` sets the viewport outside push/pop: clip overlays with `displayProp.withLimit()`; layer order is main, popups, popovers, toasts, tooltip. → doc/PITFALLS.md#rendering
 - Split static (cached `CompositingGC`) and dynamic rendering; cache `Uri.getAllDataString()` results. → doc/PITFALLS.md#rendering
 - Resources (gale `create()`/`keep()`/`release()`): widgets have no destruction step, give each resource an owner (`OwnedResources`, `own(...)`), use `ResourceColorFile.create(...)` not `new`. → doc/PITFALLS.md#resources-gale-createkeeprelease
-- A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through the fluent `onX(...)` (kept as long as the widget) or keep the `Connection` of a `connect(...)` (held weakly: dropped, the listener goes at the next GC). → doc/PITFALLS.md#singlecontainer
+- A widget is in one place: a container that takes it takes it out of the previous one; a `null` child throws. Listen through `onX(...)`: the widget keeps the listener as long as itself (each call adds one), `subscribe(...)` returns a `Subscription` to remove it; setters never emit, only the user's input does. → doc/PITFALLS.md#singlecontainer
 - Accessors are `getX()` / `setX(v)` / `isX()` plus a fluent `x(v)` that returns the concrete type: each concrete widget overrides the fluent methods it inherits in a generated block (`python3 tools/gen-fluent.py`, checked by `FluentTypingTest`). A new widget class, or a new fluent method on a base class, means running it. → doc/SIGNALS_AND_CUSTOM_WIDGETS.md
 - Colors, borders, radius and padding come from the theme (`ThemeManager`, `getStyle()`): never hard-code one in a widget; an application value wins, `null` gives it back to the theme. → doc/THEMES.md
 - A text the user reads is never a literal in a widget: give it a key in `translate/ewol/EN.json` and `FR.json` and use `ETranslate.tr(key)`; a label that fits in English may not in French, so size from the text, not a fixed width. → doc/I18N.md

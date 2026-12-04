@@ -16,7 +16,7 @@ the UI scale (`Ewol.setUiScale`, doc/WIDGETS.md). `Style.insets(...)` and `Style
 ```java
 ThemeManager.set(Theme.DARK);                         // live: the whole tree restyles, relayouts, redraws
 ThemeManager.set(ThemeManager.load(new Uri("DATA", "theme/mine.json", "my-app")));
-ThemeManager.signalThemeChanged.connect(theme -> ...); // after each switch
+final Subscription sub = ThemeManager.onChange(this, (final MyView self, final Theme theme) -> self.refresh()); // after each switch
 ThemeManager.get().color("primary");                  // a palette color of the current theme
 ```
 
@@ -26,9 +26,10 @@ variant and state with a light/dark switch.
 `set`, `load`, `defineStyle` and `removeStyle` may be called from any thread: the theme is swapped under a
 lock, the `EwolContext` posts the new layout of its window to gale (`requestUpdateSize`), which runs it
 serialized with the drawing, and the widgets read their new style when they are drawn. The listeners of
-`signalThemeChanged` run on the thread that made the change: if one touches widgets, make the change from
+`ThemeManager.onChange` run on the thread that made the change: if one touches widgets, make the change from
 an event callback (gale runs events serialized with the drawing too).
-A context disconnects from the signal in `onDestroy` (and the signal holds it weakly).
+The owner is held weakly and passed back to the listener, so the listener does not keep it alive; the listener goes
+with its owner, or earlier with `sub.unsubscribe()`.
 
 ## What the application sets wins
 

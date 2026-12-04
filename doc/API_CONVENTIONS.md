@@ -131,7 +131,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 - Coordinates in application code: y-down from the top left, or y-up documented in big letters. One rule, stated in the `Widget` javadoc.
 
 ### One way to wire events
-- Only `onX(listener)` methods on widgets. The listener lives as long as the widget, with no `Connection` to keep. An `onX` that returns `this` adds a listener; a `subscribe(...)` returns a `Subscription` for anyone who wants to disconnect.
+- Only `onX(listener)` methods on widgets. The listener lives as long as the widget, with no `Connection` to keep. An `onX` that returns `this` adds a listener; a `subscribe(Cls.X, listener)` (each event is a `public static final WidgetEvent<V>` constant of its widget class) returns a `Subscription` for anyone who wants to disconnect. A null listener, or a listener given to a destroyed widget, throws; the listeners go with the widget.
 - Vocabulary:
   - `onClick(Runnable)`
   - `onChange(Consumer<V>)`: the value changed **through the user**, never through a setter
@@ -141,6 +141,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   - `onFocus/onBlur`, `onHoverEnter/onHoverLeave`
 - Global signals (theme, timer) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly.
 - Setters never emit. A single typed value per input: `getValue()/setValue()/value(v)` (`String` for `TextField`, `boolean` for `CheckBox`, `double` for `Slider`/`NumberField`, `T` for `Select<T>`/`RadioGroup<T>`).
+- Setters work in any order, before or after the widget is attached: a value asked for outside the range is kept and shown when the range allows it (`range(0, 10).value(25).range(0, 100)` shows 25). A bad value (null, NaN, an inverted `range`, an unknown index) throws an `IllegalArgumentException` whose message names the fix.
 
 ### Children and overlays
 - Single child: `content(w)` / `getContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `getChildren()`.
@@ -251,7 +252,15 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 ### Events and signals
 | Old | New |
 |---|---|
-| `signalX` public non-final fields (37) | internal, or `final`; the public API is `onX` |
+| `signalX` public non-final fields (37) | removed: a `WidgetEvent<V>` constant per event (`Button.CLICK`), `onX(listener)` and `subscribe(Cls.X, listener)` → `Subscription`; `emit` is protected |
+| `Widget.keepConnection(...)` | remove (the widget keeps its listeners) |
+| `Button.onDown/onUp`, `signalDown/signalUp` | `onPress` / `onRelease` |
+| `CheckBox/CheckMark/RadioButton.signalClick/signalDown/signalUp`, `TextField.signalClick`, `ProgressBar.signalValue` | remove (`onChange` for the boxes: a click on the label toggles) |
+| `Widget.signalShortcut`, `shortCutAdd/shortCutClean/shortCutRemove` (protected) | `shortcut(keys, action)` (public, fluent, throws for unknown keys) |
+| (new) | `onFocus(Runnable)` / `onBlur(Runnable)`: the focus came into / left the widget or one under it |
+| `ThemeManager.signalThemeChanged` | `ThemeManager.onChange(owner, (owner, theme) -> …)` → `Subscription` |
+| `TreeView` (raw), `onSelect(Consumer<TreeNode<?>>)`... | `TreeView<T>`, listeners `Consumer<TreeNode<T>>`; a `TreeNode` change redraws its view |
+| `SelectPopup.signalSelectionChanged`, `SelectList.signalChoose/signalCancel`, the signals of the parts of the color and file dialogs | `onChoose(IntConsumer)`, `onCancel`, `onChange`, `onPick`, `onCommit`, `onStep`, `onSelect`, `onNavigate`... (internal parts) |
 | `Button.signalEnter` / `signalLeave` | `onHoverEnter` / `onHoverLeave` |
 | `Entry.signalEnter` / `onEnter` | `onSubmit` |
 | `Entry.signalModify` / `onModify` | `onChange` |
@@ -260,21 +269,21 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `CheckBox/RadioButton/Slider/NumberInput.onValueChange` | `onChange` |
 | `NumberInput.onDoubleValueChange` / `signalValueDouble` | `onChange(Consumer<Double>)` (single) |
 | `ColorPicker/ColorPickerPopup.onColorChanged` | `onChange` |
-| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)` |
+| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)` (lot 4: `T` is `String`; `Select<T>`, `RadioGroup<T>` in lot 6) |
 | `SplitPane.onSplitChange` / `signalSplitChanged` | `onChange` |
 | `FieldSet.onActivate/onDeactivate` | `Section.onCheckedChange(Consumer<Boolean>)` |
 | `TreeView.onSelect/onActivate/onExpand/onCollapse/onColumnAction` | keep (already consistent) |
 | `Dialog.onCancel(action)` (replaces the closing) / `setCancelAction` | `cancelAction(action)` |
 | `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
-| `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<Result>)` everywhere |
-| `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<V>)` (`V` = `Color`, `Path`, `List<Path>`) |
-| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` |
-| `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals |
+| `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<Result>)` everywhere (lot 5; lot 4: `onClose(Runnable)` on `Dialog`, `Popover`, `MenuPopup`, `SelectPopup`, the toast's dismissal is internal) |
+| `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<V>)` (`V` = `Color`, `Path`, `List<Path>`) (lot 5; lot 4: `onValidate(Consumer<Color>)`, `FileChooser.onValidate(Consumer<Path>)` / `onValidateAll(Consumer<List<Path>>)`) |
+| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` (lot 6) |
+| `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals (esignal, not done: ewol's global events hold their owner themselves) |
 
 ### Widget properties
 | Old | New |
 |---|---|
-| `Label.setPropertyValue` / `text` | `setText` / `text` (plain) + `markup(String)` |
+| `Label.setPropertyValue` / `text` | `setText` / `text` (plain) + `markup(String)`; `Label.escape` → `TextBase.escapeMarkup` |
 | `Label.setPropertyFontSize(int)` / `fontSize` | `fontSize(float)` (state the unit) |
 | `Label.isPropertyAutoTranslate` | `isAutoTranslate` |
 | `Entry.setPropertyValue` / `value` | `setText` / `text` |
@@ -345,7 +354,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 1. Names (classes, typos, constants). Done (2026-12-03): the class renames, `Sizer` as `LinearLayout` with `Row` / `Column`, the typos and theme keys.
 2. Accessors (`setPropertyX` → `setX`/`x()`, self-typed fluent API). Done (2026-12-03), downstream migrated: the accessors and the pure renames of "Widget properties", covariant fluent overrides generated by `tools/gen-fluent.py`; the lines that change a type or a behaviour (`Label.markup`, `fontSize(float)`, `MenuItem.enabled`, the `NumberField` double API, `Dimension2f` setters) go with their lot.
 3. Layout and units. Done (2026-12-04), downstream migrated: the model, the units and the UI scale, `Alignment` (replaces the `Gravity` classes), the top-down `Grid`, the XML attributes; a migration tool (`tools/migrate-layout`) rewrites the call sites. The old-to-new table is in doc/WIDGETS.md.
-4. Events and setters.
+4. Events and setters. ewol done (2026-12-04), downstream pending: a `WidgetEvent` constant, `onX(listener)` and `subscribe` per event ("Events and signals" above), setters that never emit and work in any order, the `Label.markup`, `fontSize(float)`, `MenuItem.enabled` and `NumberField` / `Slider` double lines of "Widget properties", `TreeView<T>`, `onFocus` / `onBlur`, `Widget.shortcut`; a migration tool (`tools/migrate-events`) rewrites the call sites. The result-typed `onClose` / `onConfirm` of the overlays go with lot 5, `Ewol.every` with lot 6.
 5. Overlays and dialogs.
 6. New pieces (`ListView`, `Form`, `Grid`, shortcuts, threads).
 7. Public surface and XML removal.

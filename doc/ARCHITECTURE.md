@@ -3,8 +3,8 @@
 ### Class Hierarchy
 
 ```
-EwolObject                    -- Base object with signals, naming, parent tracking
-  Widget                      -- Base widget (position, size, focus, events, shortcuts)
+EwolObject                    -- Base object with naming, parent tracking
+  Widget                      -- Base widget (position, size, focus, events: WidgetEvent / onX / subscribe, shortcuts)
     SingleContainer                 -- Single child widget container
       Box                     -- SingleContainer with border/padding/margin/color/radius drawing
         Button                -- Clickable button (contains a sub-widget, typically Label)
@@ -38,7 +38,7 @@ EwolObject                    -- Base object with signals, naming, parent tracki
     TreeNode<T>               -- Generic tree data node (parent/children/expanded/leaf)
     TreeColumn                -- Column definition (name, width, renderer)
     TreeCellRenderer          -- Functional interface for rendering a cell
-    TreeColumnAction<T>       -- Record for column action signals
+    TreeColumnAction<T>       -- Record for column action events
   meta/
     ColorPickerDialog          -- Color picker dialog (extends Dialog, pure Java)
     colorpicker/              -- Its parts: ColorPlane, ColorStrip, ColorPreview, ColorSwatches, ColorField, HsvColor, ColorHex, RecentColors
@@ -59,7 +59,7 @@ EwolObject                    -- Base object with signals, naming, parent tracki
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
 | `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager`, `Worker` |
-| `org.atriasoft.ewol.event` | `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
+| `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont` |
 
@@ -81,15 +81,15 @@ ewol/
       TreeNode.java              -- Generic tree data node
       TreeColumn.java            -- Column definition
       TreeCellRenderer.java      -- Functional interface for cell rendering
-      TreeColumnAction.java      -- Record for column action signals
+      TreeColumnAction.java      -- Record for column action events
       meta/                      -- Composite widgets (FileChooser, SelectPopup, ColorPickerDialog)
       menu/                      -- Menu system (MenuPopup, MenuItem, MenuBar, MenuSeparator, ShortcutBadge, ShortcutFormatter)
       notification/              -- Toast notification system (NotificationManager, Toast, ToastType, ToastConfig)
     object/
-      EwolObject.java            -- Base object with ID, name, parent, signals
+      EwolObject.java            -- Base object with ID, name, parent
       ObjectManager.java         -- Lifecycle management
       Worker.java                -- Background tasks
-    event/                       -- Event types
+    event/                       -- WidgetEvent, Subscription, input event types
     compositing/                 -- Rendering primitives
     resource/                    -- Resource loaders (fonts, colors, configs)
   samples/                       -- Example applications

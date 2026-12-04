@@ -111,7 +111,7 @@ and one fluent method `x(v)` that returns the concrete type of the widget, so a 
 
 ```java
 Button.create("OK").grow().onClick(() -> save());                       // Button all along
-TextField.create().text("x").stretch().onModify(v -> check(v));          // TextField all along
+TextField.create().text("x").stretch().onChange(v -> check(v));          // TextField all along
 label.setText("two");  label.getText();   button.setVisible(false);  button.isVisible();
 ```
 
@@ -226,7 +226,7 @@ s.subWidgetRemoveAll();
 
 ### Label
 
-Text display. Supports decorated text with HTML-like tags: `<b>bold</b>`, `<i>italic</i>`, `<font color="#FF0000">color</font>`.
+Text display. `setText` / `text` take plain text (tags show as typed); `setMarkup` / `markup` take decorated text with HTML-like tags: `<b>bold</b>`, `<i>italic</i>`, `<font color="#FF0000">color</font>`. `TextBase.escapeMarkup(s)` escapes a text to put in a markup.
 A new line is `<br/>`: a `\n` in the text breaks no line (the text stays on one line, the `\n` drawn as a missing
 glyph), so `"First<br/>Second"`, never `"First\nSecond"`.
 The text is markup: a literal `<`, `>` or `&` is written `&lt;`, `&gt;`, `&amp;` (numeric `&#233;` works too), or
@@ -235,17 +235,18 @@ font atlas on first use). `label.setTextColor(color)` overrides the theme colour
 
 ```java
 // Factory
-Label.create("Hello <b>World</b>")
+Label.create("Hello")
 
 // Fluent API
 new Label("text")
     .text("new text")
     .fontSize(14)             // logical px (times the UI scale); 0 = the theme's
     .autoTranslate(false)     // disable translation of the _T{key} markers (doc/I18N.md)
-    .onPressed(() -> ...)     // click callback
+    .onClick(() -> ...)       // click callback (Label.CLICK)
 
 // Setter API
-label.setText("text");
+label.setText("text");        // plain text: "<b>x</b>" shows the tags
+label.setMarkup("Hello <b>World</b>");   // text with markup tags (fluent: markup(String))
 label.setFontSize(14);   // logical px; wins over the font size of the theme's style
 
 // Ready-made styles of the theme (doc/THEMES.md): larger and bold, or quiet
@@ -266,26 +267,28 @@ Button.create("Save", () -> save())      // label and click action
 Button.primary("Save", () -> save())     // ButtonVariant.PRIMARY
 Button.danger("Delete", () -> delete())  // ButtonVariant.DANGER
 Button.icon("settings", () -> open())    // icon only (name in theme/icon/): compact style Button.icon
+// the action of these factories may be null (no click listener)
 
 // Fluent API
 Button.create("OK")
     .onClick(() -> doSomething())
-    .onDown(() -> ...)
-    .onUp(() -> ...)
+    .onPress(() -> ...)
+    .onRelease(() -> ...)
+    .onHoverEnter(() -> ...)       // mouse enters
+    .onHoverLeave(() -> ...)       // mouse leaves
 
 // Setter API
 Button b = Button.createLabelButton("text");
-b.signalClick.connect(() -> ...);
-b.signalDown.connect(() -> ...);
-b.signalUp.connect(() -> ...);
-b.signalEnter.connect(() -> ...);  // mouse enters
-b.signalLeave.connect(() -> ...);  // mouse leaves
+b.onClick(() -> ...);
 
 // Look (doc/THEMES.md)
 Button.create("Save").variant(ButtonVariant.PRIMARY);  // DEFAULT, PRIMARY, SECONDARY, FLAT, DANGER
 b.checked(true);                   // "checked" state: selected item, open menu, toggle look
 b.setDisabled(true);       // drawn disabled, clicks ignored
 ```
+
+**Events:** `CLICK`, `PRESS`, `RELEASE`, `HOVER_ENTER`, `HOVER_LEAVE` (no value; `onClick`, `onPress`, `onRelease`,
+`onHoverEnter`, `onHoverLeave`): the user's input only.
 
 A button is at its natural size (`grow(0)`, no stretch): give it `grow()` or `stretch()` to widen it. The look comes from the theme (style `Button` and its variants, hover/pressed/focused states). A button
 holding only an `Icon` takes the compact style `Button.icon` by itself (its padding with a variant too).
@@ -304,8 +307,8 @@ TextField.create()
     .password(true)
     .maxLength(100)
     .regex("[a-zA-Z]*")
-    .onModify(text -> System.out.println("Changed: " + text))
-    .onEnter(text -> System.out.println("Enter: " + text))
+    .onChange(text -> System.out.println("Changed: " + text))
+    .onSubmit(text -> System.out.println("Enter: " + text))
 
 // Setter API
 TextField e = new TextField();
@@ -313,20 +316,22 @@ e.setText("text");
 e.setPlaceholder("<i>placeholder</i>");
 e.setPassword(true);
 e.setMaxLength(100);
-e.signalModify.connect(text -> ...);   // Signal<String>
-e.signalEnter.connect(text -> ...);    // Signal<String>
-e.signalClick.connect(() -> ...);
+e.onChange(text -> ...);   // Consumer<String>
+e.onSubmit(text -> ...);   // Consumer<String>
 e.select(0, 5);                         // select a part (what is typed next replaces it)
 e.selectAll();
 ```
 
+**Events:** `CHANGE` (`String`, `onChange`: the text the user typed or deleted), `SUBMIT` (`String`, `onSubmit`:
+Enter). The user's input only: `setText` never emits.
+
 **Enter.** A single-line entry validates its value as it is (a selected text is not replaced), emits
-`signalEnter`, then **lets the key go on**: inside a `Dialog` the default button is pressed once, after the
-listeners (so a single Enter commits the field and validates the dialog). A `signalEnter` listener that did
+`SUBMIT`, then **lets the key go on**: inside a `Dialog` the default button is pressed once, after the
+listeners (so a single Enter commits the field and validates the dialog). An `onSubmit` listener that did
 the job of the Enter itself, or had to correct the value (so the user sees it first), calls
 `entry.consumeEnter()` while it runs: the key stops there and the button is not pressed (the next Enter,
 the value being clean, goes on). `entry.submitPassesToDialog(false)` / `setSubmitPassesToDialog(false)` keeps the Enter for
-the entry alone. Do not wire `signalEnter` to the action of the default button: it would run twice.
+the entry alone. Do not wire `onSubmit` to the action of the default button: it would run twice.
 `NumberField` and the fields of `ColorPickerDialog` consume the Enter when the value was corrected.
 A multi-line text widget keeps Enter for the new line.
 
@@ -334,7 +339,7 @@ Shortcuts `ctrl+a` (select all), `ctrl+c`, `ctrl+x`, `ctrl+v` and `ctrl+w` (clea
 nothing yet: gale's `ClipBoard` is a stub, and a cut must never erase a selection it did not copy. `ctrl+z`, `ctrl+y`
 and `ctrl+shift+z` are caught too (no undo in the field yet): they never reach the Undo of a menu while the field has
 the focus.
-Connect `signalShortcut` to `onCallbackShortCut` once `ClipBoard` works.
+Give them to the field with `shortcut(keys, action)` once `ClipBoard` works.
 
 Text typed: a printable character typed without Control, or with Control and AltGr (X11 hands AltGr
 without Control, Window with it). gale hands a letter typed with Control alone as the letter (Ctrl+Z
@@ -347,31 +352,39 @@ An entry and its two step buttons (`-` and `+`, spin modes in `SpinPosition`) fo
 
 ```java
 NumberField.create()
-    .range(25, 400).value(100).increment(25).decimals(2)   // 0.25 .. 4.00, shows "1.00"
-    .onValueChange(v -> ...)                             // Long, the scaled value
-    .onDoubleValueChange(d -> ...);                      // Double, 1.0
-input.getValue();                                // 100: the scaled long
-input.getValueAsDouble();                                // 1.0
+    .range(0, 4).value(1).increment(0.25).decimals(2)   // 0.00 .. 4.00, shows "1.00"
+    .onChange(v -> ...);                                 // Consumer<Double>: 1.0
+input.getValue();                                        // 1.0, the number shown
 input.keepFocus();                                       // the focus goes to its entry (a dialog opens on the number)
 ```
 
-**The value is a scaled long**: `decimals` is the number of decimals, `value`, `min`, `max` and `increment` are
-all multiplied by 10^decimals (`.decimals(2).value(150)` is 1.50). The entry shows the decimals ("1.00", "-0.05")
-and takes a decimal point or comma when typed ("2.5" gives 250). A text with more decimals than `decimals` ("2.5"
-with none, "1,000": a thousands separator is not read) is `invalid` while typed and rounded on commit.
-`NumberField.format(value, mantis)` and `NumberField.parse(text, mantis)` do the conversion.
+**The value is a double**: `decimals` (0 to 18, default 0) is the number of decimals shown and typed; `value`,
+`min`, `max` and `increment` are plain numbers (`.range(0, 10).value(2.5).decimals(1)` shows "2.5"). `getValue()` is
+the number shown: rounded to the decimals and kept in the range. `increment` is one unit of the last decimal unless
+set (`decimals(2)` steps by 0.01). The entry takes a decimal point or comma when typed ("2.5"). A text with more
+decimals than `decimals` ("2.5" with none, "1,000": a thousands separator is not read) is `invalid` while typed and
+rounded on commit. `NumberField.format(value, mantis)` and `NumberField.parse(text, mantis)` do the conversion of a
+scaled `long`.
 
-- **Typing**: a text that is a number inside the range is applied at once (signals emitted). Anything else
+**Events:** `CHANGE` (`Double`, `onChange`): the user's input only (typing, a step, a key, the wheel); setters never
+emit.
+
+**Bad values throw:** NaN, a range with `min` above `max`, `decimals` outside 0..18, an `increment` that is not above 0,
+an infinite value, a number that does not fit with the decimals (the field counts in units of the last decimal, at
+most about 9.2e18 of them: `range(0, 100).decimals(18)` throws) throw `IllegalArgumentException`.
+
+- **Typing**: a text that is a number inside the range is applied at once (`CHANGE` emitted). Anything else
   (out of the range, too many decimals, "-", "abc", empty) is not applied and puts the entry in the `invalid` style state (red
   border and ring in the themes). The range is enforced on commit: Enter, loss of the focus, a step, `commit()`.
   Out of the range the value is moved into it, not a number the last value is shown again.
-  Enter in a dialog: a value that went through as typed is committed (the listeners of `signalValue` see it)
+  Enter in a dialog: a value that went through as typed is committed (the listeners of `onChange` see it)
   and the default button is pressed after them; a corrected value (out of the range, not a number, decimals
   rounded) only shows the correction, the button waits for the next Enter.
-- **Setting by code**: `setValue` / `value(...)` clamp, show the value and emit no signal; `checkValue`
-  does the same as a commit. A change of `min`/`max` that moves the value emits.
+- **Setting by code**: `setValue` / `value(...)` show the value (kept in the range) and emit nothing, nor does a
+  change of `min`, `max`, `range` or `decimals` that moves it. The value asked for is kept: `range(0, 10).value(25)`
+  shows 10, and a later `range(0, 100)` shows 25. The setters work in any order.
 - **Steps**: a step starts from the typed text when it is a number, is clamped to the range and saturates at
-  the limits of a long (no overflow). `-` is disabled at the minimum and `+` at the maximum (the focus stays in
+  the limits of what the decimals can hold (no overflow). `-` is disabled at the minimum and `+` at the maximum (the focus stays in
   the input).
 - **Keys** (focus in the input, taken before the widgets around it): Up/Down one increment, Page Up/Down ten,
   Home/End the minimum/maximum (only when the range has that bound; else they move the text cursor). Tab goes
@@ -396,16 +409,19 @@ CheckBox.create("Accept terms")
 // Fluent API
 CheckBox.create("Enable feature")
     .checked(true)
-    .onValueChange(value -> System.out.println("Checked: " + value))
-    .onClick(() -> ...)
+    .onChange(value -> System.out.println("Checked: " + value))
 
 // Setter API
 CheckBox cb = new CheckBox("label");
 cb.setChecked(true);
 cb.toggle();
 cb.isChecked();
-cb.signalValue.connect(value -> ...);   // Signal<Boolean>
+cb.onChange(value -> ...);   // Consumer<Boolean>
 ```
+
+**Events:** `CHANGE` (`Boolean`, `onChange`): the user toggled it. `setChecked` and `toggle` never emit. A click on
+the label toggles the box too. `CheckMark`, `RadioMark` and `RadioButton` have `CHANGE` / `onChange` too, and no
+click, press or release event.
 
 ### RadioButton / RadioGroup
 
@@ -418,7 +434,8 @@ RadioGroup.vertical()
     .addRadio("Option B")
     .addRadio("Option C")
     .selectedIndex(0)
-    .onSelectionChanged(index -> System.out.println("Selected: " + index))
+    .onChange(text -> System.out.println("Selected: " + text))       // the text of the radio
+    .onIndexChange(index -> System.out.println("Index: " + index))
 
 // Radio group with custom widget content
 RadioGroup group = RadioGroup.vertical();
@@ -432,7 +449,10 @@ group.getSelectedIndex();   // int (-1 if none)
 group.getSelected();                // RadioButton or null
 ```
 
-**Signals:** `RadioGroup.signalSelectionChanged` (`Signal<Integer>` — selected index), `RadioButton.signalValue` (`Signal<Boolean>`), `RadioButton.signalClick` (`SignalEmpty`).
+**Events:** `RadioGroup.CHANGE` (`String`, `onChange`: the text of the radio checked, `null` for a radio whose
+content is not a label), `RadioGroup.INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its index),
+`RadioButton.CHANGE` (`Boolean`, `onChange`). The user's input only: `setSelectedIndex` never emits. An index below -1
+throws; an index past the radios waits for the radio to be added.
 
 **RadioMark:** Internal circular indicator widget (extends `Box`). Draws an empty circle when unselected, filled dot when selected. Unlike `CheckMark`, clicking always sets to `true` (deselection managed by `RadioGroup`).
 
@@ -455,13 +475,12 @@ Section.create("Lighting")
     .checked(false)
     .add(intensitySlider)
     .add(colorPicker)
-    .onActivate(() -> enableLighting())
-    .onDeactivate(() -> disableLighting())
+    .onCheckedChange(on -> setLighting(on))
 
 // Setter API
 Section fs = new Section("title");
 fs.setTitle("New Title");
-fs.setChecked(true);             // check/uncheck tick (no-op if no tick)
+fs.setChecked(true);             // check/uncheck tick; works before checkable(true) too
 fs.isChecked();                  // true if no tick
 ```
 
@@ -469,7 +488,8 @@ fs.isChecked();                  // true if no tick
 
 **Look:** the theme draws a section as a card, its title (style `Section.title`, bold) inside it above the content (`"legend": false`); `"legend": true` puts the title in the border, the classic `<fieldset>`. The `gap` of the style is the room between the title and the content.
 
-**Signals:** `signalActivate` (section enabled), `signalDeactivate` (section disabled).
+**Events:** `CHECKED_CHANGE` (`Boolean`, `onCheckedChange`): the user checked (`true`) or unchecked (`false`) the tick.
+`setChecked` / `checked(...)` never emit. `checkable(false)` removes the tick.
 
 **Content visibility:** When the tick is unchecked, the content sizer is hidden via `setVisible(true)`. The layout collapses automatically.
 
@@ -482,21 +502,24 @@ Value slider with range.
 Slider.create()
     .range(0, 100)          // min, max
     .value(50)
-    .step(1.0f)
-    .onValueChange(v -> System.out.println("Value: " + v))
+    .step(1.0)
+    .onChange(v -> System.out.println("Value: " + v))     // Consumer<Double>
     .trackColor(Color.GRAY)
     .fillColor(Color.BLUE)
     .cursorColor(Color.WHITE)
-    .markers(25f, 50f, 75f)  // marker dots on track
+    .markers(25, 50, 75)     // marker dots on track (double..., or a List<Double>)
 
 // Setter API
 Slider s = new Slider();
-s.setMin(0f);
-s.setMax(100f);
-s.setStep(1f);
-s.setValue(50f);
-s.signalValue.connect(v -> ...);   // Signal<Float>
+s.setMin(0);
+s.setMax(100);
+s.setStep(1);
+s.setValue(50);
+s.onChange(v -> ...);   // Consumer<Double>
 ```
+
+The value, the range and the step are `double`. **Events:** `CHANGE` (`Double`, `onChange`): the user moved the
+slider; `setValue` never emits. A negative or NaN step, and a range with `min` above `max`, throw.
 
 **Keyboard** (when it has the focus; a held key repeats): Left/Down decrease and Right/Up increase by a
 step (a hundredth of the range without a step), PageDown/PageUp by a tenth of the range, Home/End go to the
@@ -523,26 +546,26 @@ focused cursor has a ring (`focus-ring-color` of the `focused` state of the styl
   colors** (`RecentColors`: the 10 colors chosen with Select, kept in memory for the session).
 
 ```java
-ColorPicker.create(Color.CORAL).onColorChanged(c -> ...)     // the swatch button
+ColorPicker.create(Color.CORAL).onChange(c -> ...)     // the swatch button
 
 ColorPickerDialog.create(Color.CORAL)                          // the dialog alone
     .title("Pick a color")                                    // default "Choose a color"
     .confirmLabel("OK").cancelLabel("Cancel")
-    .onColorChanged(color -> ...)     // live: every change, to preview it
+    .onChange(color -> ...)           // live: every change, to preview it
     .onValidate(color -> ...)         // Select (or Enter)
     .onCancel(() -> ...)              // Cancel, Escape, the close button
 windows.popUpWidgetPush(picker);
 
-// Signals: signalColorChanged (Signal<Color>), signalValidate (Signal<Color>), signalCancel (SignalEmpty)
-picker.pick(color);          // as if the user chose it (emits signalColorChanged)
+// Events: CHANGE (Color), VALIDATE (Color), CANCEL (no value)
+picker.pick(color);          // as the user does with a swatch: shows it, emits CHANGE if it is a new color
 picker.getCurrentColor();    // the color now; getOriginalColor(): the one it was opened on
 ```
 
 **Cancel gives the color back.** The popup emits the live colors as the user works, so that a scene can preview
-them. On a cancel (Cancel, Escape, the close button) it emits `signalColorChanged` once more with the original
-color if the color had moved, then `signalCancel`: a listener that applied the live colors is back to what it was
+them. On a cancel (Cancel, Escape, the close button) it emits `CHANGE` once more with the original
+color if the color had moved, then `CANCEL`: a listener that applied the live colors is back to what it was
 without doing anything. `ColorPicker` does it for its own value (it takes the original color back and emits
-`signalColorChanged` with it). A listener that wants a different undo uses `signalCancel`. The emitted colors are
+`CHANGE` with it). A listener that wants a different undo uses `onCancel`. The emitted colors are
 rounded to 8 bits per channel (a hex code can say them); the original color is given back as it was.
 
 **Keyboard:** Escape cancels, Enter selects (also from the hex and channel fields, which are put in their normal
@@ -550,8 +573,9 @@ form first, through the default button: once; a hex code or a channel that was n
 color and the Enter stops there); the footer is Cancel then Select (primary).
 
 **Parts** (package `widget.meta.colorpicker`, usable alone): `ColorPlane`, `ColorStrip` (`hue()`, `alpha()`) and
-`ColorPreview` work on an `HsvColor` (`setModel`, `signalChanged`); `ColorSwatches` (`themePalette(n)`, `colors(n)`,
-`signalPick`); `ColorField` (an `TextField` with the `invalid` state and a commit signal); `ColorHex.parse/format`;
+`ColorPreview` work on an `HsvColor` (`setModel`; `CHANGE` / `onChange(Consumer<HsvColor>)`, and `OLD_CLICK` /
+`onOldClick` for the preview); `ColorSwatches` (`themePalette(n)`, `colors(n)`, `PICK` / `onPick`); `ColorField` (an
+`TextField` with the `invalid` state, `COMMIT` / `onCommit` and `STEP` / `onStep`); `ColorHex.parse/format`;
 `RecentColors.push/get`. The old `ColorGradient` (HSL, saturation forced to 1) is gone.
 
 ### Select (Dropdown / ComboBox)
@@ -568,8 +592,8 @@ Select.create()
     .items("Red", "Green", "Blue")
     .selectedIndex(0)
     .placeholder("Choose a color...")
-    .onSelectionChanged(index -> ...)
-    .onSelectionChanged((index, value) -> ...)    // with value
+    .onChange(value -> ...)               // Consumer<String>, the item chosen
+    .onIndexChange(index -> ...)          // IntConsumer
 
 // Setter API
 Select sel = new Select();
@@ -577,15 +601,21 @@ sel.addItem("item");
 sel.setSelectedIndex(0);
 sel.getSelectedValue();             // returns String or null
 sel.setSelectedValue("Green");
-sel.signalSelectionChanged.connect(index -> ...);   // Signal<Integer>
+sel.onChange(value -> ...);
+sel.removeItem(0);                  // IndexOutOfBoundsException when there is no such item
 ```
+
+**Events:** `CHANGE` (`String`, `onChange`: the item) and `INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its
+index): the user's input only. `setItems`, `addItem`, `setSelectedIndex` and `setSelectedValue` never emit. The index
+is kept when the items change: an index past the items selects nothing until the item exists (`getSelectedIndex()`
+is -1 meanwhile). Removing the selected item selects none; an index below -1 throws.
 
 **Keyboard.** Closed (the select has the focus): Space or Alt+Up/Alt+Down open the list (Enter does not: it goes on, so a dialog's default button takes it); Up/Down change the value
 at once, without opening (stopping at the first and the last item), Home/End go to the first/last; letters jump to the
 next item that starts with them (letters typed less than a second apart make a word, the same letter again goes to the
-next one of that letter). Each change emits `signalSelectionChanged`. Open (the list has the focus): Up/Down, Home/End,
-Page up/down move the highlight, Enter or Space choose it (emits `signalSelectionChanged`, closes), Escape or a click
-outside closes without changing the value; letters type-ahead as above. The mouse moves the highlight, a click chooses. Choosing the current value closes the list without a signal. When the list
+next one of that letter). Each change emits `CHANGE` and `INDEX_CHANGE`. Open (the list has the focus): Up/Down, Home/End,
+Page up/down move the highlight, Enter or Space choose it (emits `CHANGE` and `INDEX_CHANGE`, closes), Escape or a click
+outside closes without changing the value; letters type-ahead as above. The mouse moves the highlight, a click chooses. Choosing the current value closes the list without an event. When the list
 closes the focus goes back to the select if the select is still in its window (not destroyed, not taken out of its parent);
 destroying a select closes its list.
 
@@ -661,8 +691,8 @@ SplitPane.vertical()
     .first(topWidget)
     .second(bottomWidget)
 
-// Signal
-splitPane.signalSplitChanged.connect(ratio -> ...);  // Signal<Float>
+// Event: CHANGE (Float), the user dragged the separator; setSplitPosition never emits
+splitPane.onChange((final Float ratio) -> ...);
 ```
 
 ### Image
@@ -675,7 +705,7 @@ img.setSource(new Uri("DATA", "images/photo.png", "my-app"));
 img.setImageSize(200, 200);          // logical px (fluent: imageSize(w, h), border(float))
 img.setKeepAspectRatio(true);
 img.setSmooth(true);
-img.signalPressed.connect(() -> ...);
+img.onClick(() -> ...);   // Image.CLICK
 ```
 
 ### Icon
@@ -691,8 +721,10 @@ Icon.create("Search")
     .tint(Color.RED)              // replaces black in SVG
     .secondaryTint(Color.TRANSPARENT)  // replaces white in SVG
     .iconSize(32)                 // logical px
-    .onPressed(() -> ...)
+    .onClick(() -> ...)           // Icon.CLICK
 ```
+
+`secondaryTint(null)` throws: `Color.NONE` for none.
 
 ### ProgressBar
 
@@ -791,10 +823,10 @@ Dialog.create()
     .footer(cancelButton)         // secondary buttons first...
     .footer(okButton)
     .defaultButton(okButton)      // ...the primary one last, at the right: Enter presses it
-    .onCancel(() -> ...)          // what Escape does (replaces the closing)
+    .cancelAction(() -> ...)      // what Escape does (replaces the closing)
     .closeOnOutsideClick(true)    // a click on the veil cancels (default: no)
     .dialogSizePercent(50, 50)    // percent of the window; default: 80%x80%
-    .onClose(() -> ...)           // callback of signalClose (close button X, Escape without onCancel)
+    .onClose(() -> ...)           // listener of CLOSE (close button X, Escape without cancelAction)
 
 // Show as popup
 windows.popUpWidgetPush(dialog);
@@ -808,14 +840,15 @@ d.setDialogSizePercent(50, 50);
 d.setDialogSize(400, 300, 800, 600);  // logical px, min/max
 ```
 
-**Signals:** `signalClose` (emitted when close button clicked).
+**Events:** `CLOSE` (no value, `onClose(Runnable)`): the dialog closes (close button, Escape without a
+`cancelAction`, `handleClose()`).
 
 **Keyboard and primary button:**
 
 | Key | Effect |
 |-----|--------|
-| Escape | `cancel()`: runs the action of `onCancel(Runnable)` if one is set, else `handleClose()` (emits `signalClose`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
-| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `TextField` validates its value and `signalEnter` fires, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `enterPassesOn(false)`. |
+| Escape | `cancel()`: runs the action of `cancelAction(Runnable)` if one is set, else `handleClose()` (emits `CLOSE`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
+| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `TextField` validates its value and `SUBMIT` is emitted, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `submitPassesToDialog(false)`. |
 
 - `defaultButton(Button)` / `setDefaultButton` / `getDefaultButton()`: the main action. The button gets the
   `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of the footer, at the
@@ -835,7 +868,7 @@ d.setDialogSize(400, 300, 800, 600);  // logical px, min/max
 - Tab and Shift+Tab go round the fields and buttons of the dialog on top, never out of it; from the dialog itself
   Tab goes to its first one. The close button of the title is no tab stop (see Keyboard focus).
 
-**Subclassing:** Override `handleClose()` to customize close behavior (default: emit `signalClose` + `autoDestroy()`).
+**Subclassing:** Override `handleClose()` to customize close behavior (default: emit `CLOSE` + `autoDestroy()`).
 
 ```java
 public class MyDialog extends Dialog {
@@ -865,18 +898,18 @@ Empty space widget for layout spacing. `Spacer.flex()` is a flexible one: it tak
 
 ### TreeView
 
-Generic tree view widget with configurable columns. Extends `ScrollableWidget`. Draws everything via `CompositingGC` + `CompositingText` (no child widgets per row). Features: expand/collapse chevrons, column headers with resize, selection highlight, vertical indent guide lines with hover/click.
+Generic tree view widget (`TreeView<T>`) with configurable columns. Extends `ScrollableWidget`. Draws everything via `CompositingGC` + `CompositingText` (no child widgets per row). Features: expand/collapse chevrons, column headers with resize, selection highlight, vertical indent guide lines with hover/click.
 
 ```java
-// Fluent API
-TreeView.create()
-    .rootNode(rootNode)
+// Fluent API: create(root) infers TreeView<T> from the root;
+// TreeView.create().rootNode(root) needs TreeView.<String>create()
+TreeView.create(rootNode)
     .showRoot(false)
     .showHeaders(true)
     .stripedRows(true)
     .column("Name", 250, TreeView.defaultLabelRenderer())
     .column("Info", 100, myCustomRenderer)
-    .onSelect(node -> System.out.println("Selected: " + node.getLabel()))
+    .onSelect(node -> System.out.println("Selected: " + node.getLabel()))   // Consumer<TreeNode<T>>
     .onExpand(node -> loadChildren(node))
     .onCollapse(node -> ...)
     .onColumnAction(action -> ...)
@@ -885,7 +918,7 @@ TreeView.create()
 TreeNode<MyData> root = new TreeNode<>(data, "Root");
 TreeNode<MyData> child = new TreeNode<>(data, "Child");
 root.addChild(child);
-child.setExpanded(true);
+child.setExpanded(true);        // a change of a node (addChild, removeChild, setLabel, setExpanded...) redraws its views
 
 // TreeCellRenderer — functional interface for custom column rendering
 TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
@@ -894,12 +927,16 @@ TreeCellRenderer renderer = (gc, text, node, pos, size, selected) -> {
 };
 ```
 
-**Signals:** `signalSelect` (node selected), `signalExpand` (node expanded), `signalCollapse` (node collapsed), `signalColumnAction` (column clicked), `signalActivate` (Enter on the selected node, or a double click on a node; `onActivate(callback)`).
+**Events:** `SELECT` (node selected), `EXPAND` (node expanded), `COLLAPSE` (node collapsed), `COLUMN_ACTION` (column
+clicked), `ACTIVATE` (Enter on the selected node, or a double click on a node): `onSelect`, `onExpand`, `onCollapse`,
+`onActivate` take a `Consumer<TreeNode<T>>`, `onColumnAction` a `Consumer<TreeColumnAction<T>>`. The user's input
+only: `setSelectedNode` never emits, and throws for a node that is not in the tree; `setRootNode` keeps a selection
+that is inside the new tree; `expandAll()` / `collapseAll()` without a root throw `IllegalStateException`.
 
 **Keyboard** (when it has the focus; a held key repeats the moves, not Enter): Up/Down move the selection (Up
 from nothing selects the last row), Home/End the first/last row, PageUp/PageDown by a page, Left collapses the
 selected node or goes to its parent, Right expands it or goes to its first child, Enter toggles a node that has
-children and emits `signalActivate` (not taken when it would do nothing: no selection, a leaf nobody listens to). The selected row is scrolled into view, and drawn with the `selected`
+children and emits `ACTIVATE` (not taken when it would do nothing: no selection, a leaf nobody listens to). The selected row is scrolled into view, and drawn with the `selected`
 color of the `focused` state while the tree has the focus.
 
 **Indent guide lines:** Vertical gray lines at each indent level for expanded folders with more siblings below. Turn blue on hover. Single-click scrolls to the next sibling at that depth. Double-click toggles expand/collapse of the folder at that depth.
@@ -960,11 +997,12 @@ a typed name is taken as is, with the extension of `filterExtension(".x")` added
 with "All files" chosen).
 `title()`, `confirmLabel()`, `cancelLabel()`, `path(String)`, `file()`, `filterExtension()`,
 `directoryOnly(true)` (= the folder mode), `getFullPath()`, the `getX` / `setX` pairs,
-`signalValidate` (`Signal<String>`, once per path) and `signalCancel` keep their meaning.
+keep their meaning.
+Events: `VALIDATE` (`List<Path>`) with `onValidate(Consumer<Path>)` (once per path) and
+`onValidateAll(Consumer<List<Path>>)` (once, all the paths), and `CANCEL` with `onCancel(Runnable)`.
 New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSelect()`, `showHidden()`,
-`showPreview()`, `onValidate()`, `onValidateAll(Consumer<List<Path>>)`, `onCancel()`, `show(windows)`,
-`goUp()`, `goBack()`, `goForward()`, `validate()` (the primary button), `signalValidatePaths`
-(`Signal<List<Path>>`). What the primary button does is decided by `ChooserChoice` (no widget: tested
+`showPreview()`, `show(windows)`,
+`goUp()`, `goBack()`, `goForward()`, `validate()` (the primary button). What the primary button does is decided by `ChooserChoice` (no widget: tested
 headless).
 
 **Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file (in the name field it goes on to
@@ -1029,7 +1067,8 @@ myWindows.setNotificationManager(new MyCustomNotificationManager());
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
 - `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)
 - `ToastConfig` - global configuration with fluent setters
-- `Toast` - individual toast widget (Box: type icon, title and description, close icon)
+- `Toast` - individual toast widget (Box: type icon, title and description, close icon); it has no event: the
+  notification manager dismisses it
 - `NotificationManager` - abstract base class
 - `DefaultNotificationManager` - default implementation
 
@@ -1107,9 +1146,9 @@ a field; a letter without Control is its own), for the keys held with Control, A
 modifier pressed alone is none). A held key runs it once: its repeats and its release go nowhere else, even when the
 item opened a pop-up. The bar keeps the shortcuts seen in each build of a menu (when it opens, at the first key
 offered, at each run) and builds a menu again only for a key it shows, to run the item as it would show now: an item
-disabled since (`.enabled(false)`, `disabledItem`, a disabled widget) is not run. An item that comes and goes (an Undo
+disabled since (`.disabled(true)`, `disabledItem`, a disabled widget) is not run. An item that comes and goes (an Undo
 present only when there is something to undo) is known once seen: give it its shortcut when disabled too,
-`MenuItem.create("Undo").shortcut("ctrl+z").enabled(false)`, rather than `disabledItem("Undo")`. Not while a pop-up is
+`MenuItem.create("Undo").shortcut("ctrl+z").disabled(true)`, rather than `disabledItem("Undo")`. Not while a pop-up is
 open (a dialog keeps the keys); an open menu runs its own items by their shortcut. A hidden or disabled bar runs
 nothing.
 
@@ -1133,9 +1172,9 @@ nothing.
 |--------|-------------|
 | `MenuItem.create(text)` | Factory to create an item |
 | `.icon(iconName)` | Set SVG icon from `THEME/icon/` |
-| `.shortcut(shortcut)` | Set shortcut badge (e.g. `"ctrl+s"`) |
-| `.enabled(boolean)` | Enable/disable the item |
-| `.onSelect(Runnable)` | Connect a click callback |
+| `.shortcut(shortcut)` | Set shortcut badge (e.g. `"ctrl+s"`); the action is `onClick` (`shortcut(keys, action)` of `Widget` throws on an item) |
+| `.disabled(boolean)` | Disable (gray out) the item: the `Widget` flag, `isDisabled()` |
+| `.onClick(Runnable)` | Add a listener of `CLICK` (the user chose the item) |
 
 **Behaviors:**
 - **Hover highlighting** on `MenuItem` (a rounded row) and `MenuBar` buttons (a pill under the mouse and while
