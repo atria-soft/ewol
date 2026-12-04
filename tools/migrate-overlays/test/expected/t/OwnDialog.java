@@ -2,6 +2,7 @@ package t;
 
 import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
@@ -13,7 +14,7 @@ public class OwnDialog extends Dialog {
 
 	private static void onValidateClicked(final OwnDialog self) {
 		self.signalValidate.emit();
-		self.close();
+		self.close(CloseResult.CONFIRMED);
 	}
 
 	private static void onCancelClicked(final OwnDialog self) {
@@ -22,6 +23,10 @@ public class OwnDialog extends Dialog {
 	}
 
 	public OwnDialog() {
+		cancelAction(() -> {
+			this.signalCancel.emit();
+			close();
+		});
 		setTitle("Own");
 		setContent(Column.of(Label.create("Name")));
 		sizePercent(50, 60);
@@ -42,17 +47,14 @@ public class OwnDialog extends Dialog {
 		cancel();
 	}
 
-	@Override
-	public void cancel() {
-		this.signalCancel.emit();
-		close();
-	}
-
 	/** A subclass of the subclass. */
 	public static class Twice extends OwnDialog {
 		@Override
 		public void cancel() {
-			close();
+			if (!isShowing()) {
+				return;
+			}
+			super.cancel();
 		}
 	}
 }

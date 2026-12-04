@@ -52,13 +52,23 @@
  *    itself only, else UNDECIDED: build the button with primaryButton(label, action)); getDefaultButton() ->
  *    getPrimaryButton(); activateDefaultButton() -> pressPrimaryButton(); setDialogSize(a, b, c, d) /
  *    dialogSize(a, b, c, d) -> minSize(a, b).maxSize(c, d); setDialogSizePercent(w, h) / dialogSizePercent(w, h)
- *    -> sizePercent(w, h).
- * 3. Closing: autoDestroy() / destroy() on an overlay -> close() (CANCELLED: when the dialog's onConfirm
- *    listeners must run, write close(CloseResult.CONFIRMED) by hand); Popover / SelectPopup closePopup() ->
- *    close(); NotificationManager.dismiss(t) -> t.close(); showToast(type, title, text) -> show(type, title,
- *    text). A subclass of Dialog that overrides `protected void handleClose()` overrides `public void cancel()`
- *    now (Escape, the close button and the cancel button call it); its calls handleClose() / this::handleClose
- *    become cancel() / this::cancel, super.handleClose() becomes close().
+ *    -> sizePercent(w, h). A NOTE on setDialogSize(a, b, c, d): the old frame filled its slot up to the largest
+ *    size, the new one takes the size of its content within [minSize, maxSize].
+ * 3. Closing: autoDestroy() / destroy() on an overlay -> close() (CANCELLED), or close(CloseResult.CONFIRMED) (and the
+ *    import) when the call is in the action of the button given to setDefaultButton / defaultButton: a lambda, a
+ *    method reference, or a method of the same file that these call (the validate path of the dialog). Before lot 5
+ *    these calls ran nothing; close() runs the onClose listeners: a NOTE on each closing (autoDestroy, popUpWidgetPop ->
+ *    closeTopPopup, which closes whatever is on top) that visits a dialog that has onClose / onCancel listeners (found
+ *    by variable, or by class of the application; any listener of the sources for closeTopPopup). Popover /
+ *    SelectPopup closePopup() -> close(); NotificationManager.dismiss(t) -> t.close(); dismissAll() -> closeAll();
+ *    showToast(type, title, text) -> show(type, title, text). A subclass of Dialog that overrides
+ *    `protected void handleClose()`: its body becomes `cancelAction(() -> { ... })` in its constructors (after super(...);
+ *    the method and its comment go) when it can, i.e. the class has a constructor of its own that does not delegate
+ *    with this(...), sets no cancelAction, has no superclass of the application with its own handleClose() / cancel(),
+ *    and the body names no parameter of a constructor (it would hide a field). Else the override stays as
+ *    `public void cancel()` with the guard `if (!isShowing()) { return; }` (Popup.cancel() did nothing for a dialog
+ *    that is not shown) and a NOTE. Calls handleClose() / this::handleClose become cancel() / this::cancel,
+ *    super.handleClose() becomes close() (Dialog's own) or super.cancel() (the handleClose of a class of the application).
  * 4. onClose(Runnable) of Dialog (and subclasses), MenuPopup, SelectPopup, Popover -> onClose(Consumer<CloseResult>):
  *    `() -> body` becomes `result -> body`, a method reference `x::m` becomes `result -> x.m()`, any other
  *    Runnable `r` becomes `result -> r.run()` (the name `result` is changed when it is taken).
@@ -75,9 +85,11 @@
  *
  * Known limits
  * ------------
- * - autoDestroy() in a "validate" path closes CANCELLED; the tool cannot tell an OK button from a Cancel one.
- * - A class that overrides handleClose and sets a cancelAction: the cancelAction is not run any more unless the
- *   new cancel() calls super.cancel().
+ * - autoDestroy() is CONFIRMED only when the tool can follow the call from the default button (a lambda, a method
+ *   reference, methods of the same file, 6 calls deep); a validate path through another file stays CANCELLED.
+ * - A closing visits "a dialog that has listeners" by variable and class: a dialog reached through a method result or
+ *   a collection is not recognised (no NOTE).
+ * - A handleClose body that cannot move keeps cancel(): a cancelAction set elsewhere in the class is not run past it.
  * ============================================================================================
  */
 
@@ -115,6 +127,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -160,6 +173,7 @@ public final class MigrateOverlays {
 	private static final String COLOR_DIALOG = EWOL + "widget.meta.ColorPickerDialog";
 	private static final String NOTIFICATIONS = EWOL + "widget.notification.NotificationManager";
 	private static final String NEW_MENU = EWOL + "widget.menu.Menu";
+	private static final String CLOSE_RESULT = EWOL + "widget.CloseResult";
 
 	/** The overlay classes of the old API (an instance of a subclass is an Overlay now). */
 	private static final List<String> OVERLAYS = List.of(POPUP, MENU_POPUP, SELECT_POPUP, POPOVER);
@@ -247,6 +261,32 @@ public final class MigrateOverlays {
 		}
 	}
 
+	/** A closing the tool rewrote: the dialog it visits is named by its keys ("*": whatever is on top of the window). */
+	private static final class CloseTarget {
+		final String path;
+		final int line;
+		final String old;
+		final String what;
+		final Set<String> keys;
+
+		CloseTarget(final String path, final int line, final String old, final String what, final Set<String> keys) {
+			this.path = path;
+			this.line = line;
+			this.old = old;
+			this.what = what;
+			this.keys = keys;
+		}
+	}
+
+	/** A part of an Edit: the range of the source rendered with its inner edits, one tab deeper from its second line. */
+	private static final class Reindented {
+		final int[] range;
+
+		Reindented(final int[] range) {
+			this.range = range;
+		}
+	}
+
 	/** A textual edit: replace [start, end) by parts (a String, or an int[2] range of the source rendered with its inner edits). */
 	private static final class Edit {
 		final int start;
@@ -255,6 +295,8 @@ public final class MigrateOverlays {
 		final String rule;
 		final List<Edit> children = new ArrayList<>();
 		Site site = null;
+		/** The edit whose inner edits are rendered in the ranges of this one (a body moved from there), null for its own. */
+		Edit borrow = null;
 
 		Edit(final int start, final int end, final String rule, final List<Object> parts) {
 			this.start = start;
@@ -270,6 +312,10 @@ public final class MigrateOverlays {
 
 	private final Options options;
 	private final List<Site> sites = new ArrayList<>();
+	/** The closings rewritten (autoDestroy, popUpWidgetPop): they run onClose listeners now; a NOTE when the dialog has some. */
+	private final List<CloseTarget> closeTargets = new ArrayList<>();
+	/** What an onClose / onCancel listener was added to (variables and classes, see UnitProcessor.keysOf). */
+	private final Set<String> listenerKeys = new HashSet<>();
 	private final Map<String, Integer> counts = new TreeMap<>();
 	private final Map<Path, String> newTexts = new LinkedHashMap<>();
 	private final List<String> diagnostics = new ArrayList<>();
@@ -353,8 +399,20 @@ public final class MigrateOverlays {
 				Files.writeString(e.getKey(), e.getValue(), StandardCharsets.UTF_8);
 			}
 		}
+		addListenerNotes();
 		writeReport(files.size());
 		System.err.println("done: " + this.newTexts.size() + " files changed, " + count(SiteKind.REWRITTEN) + " rewritten, " + count(SiteKind.UNDECIDED) + " undecided, " + count(SiteKind.NOTE) + " notes, report " + this.options.report);
+	}
+
+	/** A NOTE on each closing rewritten that visits a dialog with onClose / onCancel listeners: they run now. */
+	private void addListenerNotes() {
+		for (final CloseTarget t : this.closeTargets) {
+			final boolean any = t.keys.contains("*") ? !this.listenerKeys.isEmpty() : !Collections.disjoint(t.keys, this.listenerKeys);
+			if (any) {
+				this.sites.add(new Site(SiteKind.NOTE, t.path, t.line, t.old, t.what + ": this dialog has onClose / onCancel listeners, which run now (the old call ran none)", "check each listener is right to run here; a closing that is a 'done' is close(CloseResult.CONFIRMED)"));
+				this.counts.merge("note.closing-with-listeners", 1, Integer::sum);
+			}
+		}
 	}
 
 	private long count(final SiteKind k) {
@@ -505,6 +563,9 @@ public final class MigrateOverlays {
 				if (this.text.contains("import " + MENU_POPUP + ";")) {
 					out = placeImport(out, "import " + NEW_MENU + ";");
 				}
+				if (this.needsCloseResultImport) {
+					out = addImport(out, "import " + CLOSE_RESULT + ";");
+				}
 			}
 			MigrateOverlays.this.sites.addAll(this.localSites);
 			for (final Map.Entry<String, Integer> e : this.localCounts.entrySet()) {
@@ -513,6 +574,33 @@ public final class MigrateOverlays {
 			if (!out.equals(this.text)) {
 				MigrateOverlays.this.newTexts.put(this.file, out);
 			}
+		}
+
+		/** An import the rewrites need: in its place in the sorted block of imports, none when it is there already. */
+		private static String addImport(final String source, final String line) {
+			if (source.contains(line + "\n") || source.contains(line + "\r\n")) {
+				return source;
+			}
+			final List<String> lines = new ArrayList<>(List.of(source.split("\n", -1)));
+			int lastImport = -1;
+			for (int i = 0; i < lines.size(); i++) {
+				final String l = lines.get(i);
+				if (l.startsWith("import ") && !l.startsWith("import static ")) {
+					if (lastImport >= 0 && l.compareTo(line) > 0 && lines.get(lastImport).compareTo(line) < 0) {
+						lines.add(i, line);
+						return String.join("\n", lines);
+					}
+					lastImport = i;
+				}
+			}
+			if (lastImport >= 0) {
+				lines.add(lastImport + 1, line);
+				return String.join("\n", lines);
+			}
+			final int pkg = lines.indexOf(lines.stream().filter(l -> l.startsWith("package ")).findFirst().orElse(""));
+			lines.add(pkg + 1, "");
+			lines.add(pkg + 2, line);
+			return String.join("\n", lines);
 		}
 
 		/**
@@ -861,15 +949,7 @@ public final class MigrateOverlays {
 			}
 			final String name = node.getName().toString();
 			if (name.equals("handleClose") && node.getParameters().isEmpty() && this.env.isSub(owner.asType(), DIALOG)) {
-				final int nameAt = this.text.indexOf("handleClose", node.getReturnType() == null ? start(node) : end(node.getReturnType()));
-				final int from = start(node.getModifiers()) < 0 ? nameAt : start(node.getModifiers());
-				final String header = this.text.substring(from, nameAt);
-				final int prot = indexOfWord(header, "protected");
-				if (prot >= 0) {
-					addEdit(new Edit(from + prot, nameAt + "handleClose".length(), "handleClose-override->cancel", parts("public", rangeOf(from + prot + "protected".length(), nameAt), "cancel")));
-				} else {
-					addEdit(new Edit(nameAt, nameAt + "handleClose".length(), "handleClose-override->cancel", parts("cancel")));
-				}
+				handleCloseOverride(node, cur, owner);
 				return;
 			}
 			for (final Map.Entry<String, String> g : GONE_OVERRIDES.entrySet()) {
@@ -879,6 +959,211 @@ public final class MigrateOverlays {
 					undecided(start(node), snippet(start(node), node.getBody() == null ? end(node) : start(node.getBody())), "overrides " + g.getKey() + ", which is gone", g.getValue());
 					return;
 				}
+			}
+		}
+
+		/**
+		 * An override of handleClose() in a dialog of the application. Its body becomes a cancelAction(() -> { ... }) set in
+		 * the constructor when that can be done without changing what the body means; else the method stays, as
+		 * `public void cancel()`, with the guard Popup.cancel() has (nothing when the dialog is not shown).
+		 */
+		private void handleCloseOverride(final MethodTree node, final TreePath cur, final TypeElement owner) {
+			final String why = cancelActionObstacle(node, cur, owner);
+			if (why == null) {
+				moveBodyToCancelAction(node, cur, owner);
+				return;
+			}
+			final int nameAt = this.text.indexOf("handleClose", node.getReturnType() == null ? start(node) : end(node.getReturnType()));
+			final int from = start(node.getModifiers()) < 0 ? nameAt : start(node.getModifiers());
+			final String header = this.text.substring(from, nameAt);
+			final int prot = indexOfWord(header, "protected");
+			if (prot >= 0) {
+				addEdit(new Edit(from + prot, nameAt + "handleClose".length(), "handleClose-override->cancel", parts("public", rangeOf(from + prot + "protected".length(), nameAt), "cancel")));
+			} else {
+				addEdit(new Edit(nameAt, nameAt + "handleClose".length(), "handleClose-override->cancel", parts("cancel")));
+			}
+			final List<? extends StatementTree> statements = node.getBody() == null ? List.of() : node.getBody().getStatements();
+			if (!statements.isEmpty()) {
+				// Popup.cancel() did nothing for a dialog that is not shown; the override replaced it
+				final int at = start(statements.get(0));
+				final String indent = indentAt(at);
+				this.edits.add(new Edit(at, at, "handleClose-override->cancel", parts("if (!isShowing()) {\n" + indent + "\treturn;\n" + indent + "}\n" + indent)));
+				this.localSites.add(new Site(SiteKind.REWRITTEN, this.rel, line(at), "(first line of the body of handleClose)", "handleClose-override->cancel (guard)", "if (!isShowing()) { return; }"));
+				localCount("handleClose-override->cancel (guard)");
+			}
+			note(start(node), snippet(start(node), nameAt + "handleClose".length() + 2), "the override of handleClose() stays as cancel() with the guard `if (!isShowing()) { return; }` of Popup.cancel(): " + why, "a cancelAction(() -> ...) set in the constructor is the cleaner form: move the body there by hand");
+		}
+
+		/** A constructor written in the source (javac adds a default one, and a `super();` call, without a position). */
+		private boolean isWritten(final MethodTree ctor) {
+			return ctor.getName().contentEquals("<init>") && ctor.getBody() != null && start(ctor.getBody()) >= 0 && end(ctor.getBody()) >= 0;
+		}
+
+		/** The statements of a constructor as written (without the `super();` javac adds). */
+		private List<StatementTree> writtenStatements(final MethodTree ctor) {
+			final List<StatementTree> out = new ArrayList<>();
+			for (final StatementTree st : ctor.getBody().getStatements()) {
+				if (start(st) >= 0 && end(st) >= 0) {
+					out.add(st);
+				}
+			}
+			return out;
+		}
+
+		private static boolean callsThis(final List<StatementTree> st, final String what) {
+			return !st.isEmpty() && st.get(0) instanceof ExpressionStatementTree es && es.getExpression() instanceof MethodInvocationTree mi && mi.getMethodSelect() instanceof IdentifierTree id && id.getName().contentEquals(what);
+		}
+
+		/** The whitespace at the start of the line of a position (the indentation of the code there). */
+		private String indentAt(final int pos) {
+			final int lineStart = this.text.lastIndexOf('\n', pos - 1) + 1;
+			final String before = this.text.substring(lineStart, pos);
+			return before.isBlank() ? before : "\t\t";
+		}
+
+		/** Why the body of handleClose cannot be the cancelAction of the constructor, null when it can. */
+		private String cancelActionObstacle(final MethodTree node, final TreePath cur, final TypeElement owner) {
+			if (node.getBody() == null || !(cur.getParentPath().getLeaf() instanceof ClassTree cls)) {
+				return "it has no body";
+			}
+			for (TypeMirror sup = owner.getSuperclass(); sup.getKind() == TypeKind.DECLARED; ) {
+				final TypeElement st = (TypeElement) this.env.types.asElement(sup);
+				if (st.getQualifiedName().toString().startsWith(EWOL)) {
+					break;
+				}
+				for (final Element m : st.getEnclosedElements()) {
+					if (m.getKind() == ElementKind.METHOD && (m.getSimpleName().contentEquals("handleClose") || m.getSimpleName().contentEquals("cancel")) && ((ExecutableElement) m).getParameters().isEmpty()) {
+						return "its superclass " + st.getSimpleName() + " has its own " + m.getSimpleName() + "() (a cancelAction would not run past it)";
+					}
+				}
+				sup = st.getSuperclass();
+			}
+			if (cls.getSimpleName().length() == 0) {
+				return "the class is anonymous";
+			}
+			final List<MethodTree> targets = new ArrayList<>();
+			boolean any = false;
+			for (final Tree m : cls.getMembers()) {
+				if (m instanceof MethodTree mt && isWritten(mt)) {
+					any = true;
+					if (!callsThis(writtenStatements(mt), "this")) {
+						targets.add(mt);
+					}
+				}
+			}
+			if (!any) {
+				return "the class has no explicit constructor to set it in";
+			}
+			if (targets.isEmpty()) {
+				return "every constructor delegates with this(...)";
+			}
+			final String classText = this.text.substring(start(cls), end(cls));
+			if (Pattern.compile("\\b(set)?[cC]ancelAction\\(").matcher(classText).find()) {
+				return "the class sets a cancelAction already";
+			}
+			final Set<String> used = new HashSet<>();
+			new TreePathScanner<Void, Void>() {
+				@Override
+				public Void visitIdentifier(final IdentifierTree id, final Void v) {
+					used.add(id.getName().toString());
+					return null;
+				}
+
+				@Override
+				public Void visitMethodInvocation(final MethodInvocationTree mi, final Void v) {
+					// the name of a method called without receiver is no variable
+					if (mi.getMethodSelect() instanceof MemberSelectTree ms) {
+						scan(ms.getExpression(), null);
+					}
+					scan(mi.getArguments(), null);
+					return null;
+				}
+
+				@Override
+				public Void visitVariable(final VariableTree vt, final Void v) {
+					used.add(vt.getName().toString());
+					return super.visitVariable(vt, v);
+				}
+			}.scan(new TreePath(cur, node.getBody()), null);
+			for (final MethodTree ctor : targets) {
+				if (writtenStatements(ctor).isEmpty()) {
+					return "a constructor has an empty body";
+				}
+				for (final VariableTree prm : ctor.getParameters()) {
+					if (used.contains(prm.getName().toString())) {
+						return "its body uses the name `" + prm.getName() + "`, a parameter of a constructor, which would hide the field";
+					}
+				}
+			}
+			return null;
+		}
+
+		private void moveBodyToCancelAction(final MethodTree node, final TreePath cur, final TypeElement owner) {
+			final ClassTree cls = (ClassTree) cur.getParentPath().getLeaf();
+			// the method goes: with its comment, its line, and a blank line so that none is left double
+			int from = this.text.lastIndexOf('\n', start(node) - 1) + 1;
+			while (from > 0) {
+				final int prevEnd = from - 1;
+				final int prevStart = this.text.lastIndexOf('\n', prevEnd - 1) + 1;
+				final String prev = this.text.substring(prevStart, prevEnd).trim();
+				if (prev.startsWith("//")) {
+					from = prevStart;
+				} else if (prev.endsWith("*/")) {
+					final int open = this.text.lastIndexOf("/*", prevEnd);
+					final int openLine = open < 0 ? -1 : this.text.lastIndexOf('\n', open - 1) + 1;
+					if (open < 0 || !this.text.substring(openLine, open).isBlank()) {
+						break;
+					}
+					from = openLine;
+				} else {
+					break;
+				}
+			}
+			int to = end(node);
+			while (to < this.text.length() && (this.text.charAt(to) == ' ' || this.text.charAt(to) == '\t')) {
+				to++;
+			}
+			if (to < this.text.length() && this.text.charAt(to) == '\n') {
+				to++;
+			}
+			int next = to;
+			while (next < this.text.length() && Character.isWhitespace(this.text.charAt(next)) && this.text.charAt(next) != '\n') {
+				next++;
+			}
+			final boolean prevBlank = from >= 2 && this.text.charAt(from - 1) == '\n' && this.text.charAt(from - 2) == '\n';
+			final boolean nextBlankOrClose = next < this.text.length() && (this.text.charAt(next) == '\n' || this.text.charAt(next) == '}');
+			if (prevBlank && nextBlankOrClose) {
+				from--;
+			}
+			final Edit removed = new Edit(from, to, "handleClose-override->cancelAction", parts());
+			addEdit(removed);
+			final String className = cls.getSimpleName().toString();
+			for (final Tree m : cls.getMembers()) {
+				if (!(m instanceof MethodTree ctor) || !isWritten(ctor)) {
+					continue;
+				}
+				final List<StatementTree> st = writtenStatements(ctor);
+				if (callsThis(st, "this")) {
+					continue;
+				}
+				final boolean explicitSuper = callsThis(st, "super");
+				final Edit put;
+				if (explicitSuper) {
+					final int at = end(st.get(0));
+					final String indent = indentAt(start(st.get(0)));
+					put = new Edit(at, at, "handleClose-override->cancelAction", parts("\n" + indent + "cancelAction(() -> ", new Reindented(new int[] { start(node.getBody()), end(node.getBody()) }), ");"));
+				} else {
+					final int at = start(st.get(0));
+					final String indent = indentAt(at);
+					put = new Edit(at, at, "handleClose-override->cancelAction", parts("cancelAction(() -> ", new Reindented(new int[] { start(node.getBody()), end(node.getBody()) }), ");\n" + indent));
+				}
+				put.borrow = removed;
+				if (inSkipped(put.start)) {
+					continue;
+				}
+				this.edits.add(put);
+				this.localSites.add(new Site(SiteKind.REWRITTEN, this.rel, line(put.start), "(constructor of " + className + ")", "handleClose-override->cancelAction (installed)", "cancelAction(() -> { <the body of handleClose> });"));
+				localCount("handleClose-override->cancelAction (installed)");
 			}
 		}
 
@@ -919,7 +1204,8 @@ public final class MigrateOverlays {
 			final String name = ee.getSimpleName().toString();
 			final int arity = node.getArguments().size();
 			if (isHandleClose(ee)) {
-				if (explicitSuper(node)) {
+				if (explicitSuper(node) && declFqn(ee).startsWith(EWOL)) {
+					// the handleClose of Dialog itself closed it
 					addEdit(new Edit(start(node), end(node), "super.handleClose->close", parts("close()")));
 				} else {
 					rename(node, name, "cancel", "handleClose->cancel");
@@ -930,9 +1216,20 @@ public final class MigrateOverlays {
 			if (!dfq.startsWith(EWOL)) {
 				return;
 			}
+			if ((name.equals("onClose") || name.equals("onCancel")) && arity == 1 && this.env.isOverlay(receiverType(node, cur))) {
+				listenerAdded(node, cur);
+			}
 			final String key = classKey((TypeElement) ee.getEnclosingElement(), name, arity);
 			if (key.equals("Window.popUpWidgetPush/1")) {
 				popUpWidgetPush(node, cur);
+				return;
+			}
+			if (key.equals("Window.popUpWidgetPop/0")) {
+				rename(node, name, "closeTopPopup", "rename.popUpWidgetPop->closeTopPopup");
+				closingRewritten(start(node), snippet(node), "popUpWidgetPop() -> closeTopPopup() (an overlay on top closes CANCELLED)", Set.of("*"));
+				if (inDefaultArea(start(node))) {
+					note(start(node), snippet(node), "popUpWidgetPop() is in the action of the default button: closeTopPopup() closes CANCELLED", "close the dialog itself with close(CloseResult.CONFIRMED) when its onConfirm / onClose listeners must see a confirmation");
+				}
 				return;
 			}
 			if (key.equals("Window.pushPopup/1")) {
@@ -950,6 +1247,7 @@ public final class MigrateOverlays {
 			if ((name.equals("setDialogSize") || name.equals("dialogSize")) && arity == 4 && this.env.isSub(dfqType(dfq), DIALOG)) {
 				final List<? extends ExpressionTree> a = node.getArguments();
 				addEdit(new Edit(nameStart(node), end(node), "dialogSize->minSize.maxSize", parts("minSize(", range(a.get(0)), ", ", range(a.get(1)), ").maxSize(", range(a.get(2)), ", ", range(a.get(3)), ")")));
+				note(start(node), snippet(node), "the old dialog box FILLED its slot up to the largest size; the frame now takes the size of its content within [minSize, maxSize]", "look at the dialog: size(w, h) gives the fixed frame the old call made, minWidth(w) a floor, sizePercent(w, h) a share of the window");
 				return;
 			}
 			if (name.equals("onClose") && arity == 1 && isRunnableParam(ee) && (this.env.isSub(dfqType(dfq), DIALOG) || dfq.equals(MENU_POPUP) || dfq.equals(SELECT_POPUP) || dfq.equals(POPOVER))) {
@@ -961,8 +1259,14 @@ public final class MigrateOverlays {
 				if (this.env.isOverlay(rt)) {
 					if (explicitSuper(node)) {
 						undecided(start(node), snippet(node), "super." + name + "() on an overlay", "an overlay closes with close(); port the override by hand");
+					} else if (inDefaultArea(start(node))) {
+						// the action of the button the dialog gave to setDefaultButton: a validation, not a cancel
+						addEdit(new Edit(nameStart(node), end(node), "autoDestroy->close(CONFIRMED)", parts("close(CloseResult.CONFIRMED)")));
+						this.needsCloseResultImport = true;
+						closingRewritten(start(node), snippet(node), name + "() in the action of the default button -> close(CloseResult.CONFIRMED)", receiverKeys(node, cur));
 					} else {
 						rename(node, name, "close", "autoDestroy->close");
+						closingRewritten(start(node), snippet(node), name + "() -> close() (CANCELLED)", receiverKeys(node, cur));
 					}
 				}
 				return;
@@ -1117,9 +1421,23 @@ public final class MigrateOverlays {
 			if ((name.equals("autoDestroy") || name.equals("destroy")) && ee.getParameters().isEmpty()) {
 				final TypeMirror qt = typeOf(sub(cur, node.getQualifierExpression()));
 				if (this.env.isOverlay(qt)) {
-					addEdit(new Edit(nameAt, end(node), "autoDestroy->close", parts("close")));
+					final Set<String> keys = keysOf(sub(cur, node.getQualifierExpression()));
+					if (inDefaultArea(start(node))) {
+						addEdit(new Edit(start(node), end(node), "autoDestroy->close(CONFIRMED)", parts("() -> ", atom(node.getQualifierExpression()), ".close(CloseResult.CONFIRMED)")));
+						this.needsCloseResultImport = true;
+						closingRewritten(start(node), snippet(node), name + " reference as the action of the default button -> close(CloseResult.CONFIRMED)", keys);
+					} else {
+						addEdit(new Edit(nameAt, end(node), "autoDestroy->close", parts("close")));
+						closingRewritten(start(node), snippet(node), name + " reference -> close (CANCELLED)", keys);
+					}
 				}
 				return;
+			}
+			if (key.equals("Window.popUpWidgetPop/0")) {
+				closingRewritten(start(node), snippet(node), "popUpWidgetPop reference -> closeTopPopup (an overlay on top closes CANCELLED)", Set.of("*"));
+				if (inDefaultArea(start(node))) {
+					note(start(node), snippet(node), "popUpWidgetPop is the action of the default button: closeTopPopup closes CANCELLED", "close the dialog itself with close(CloseResult.CONFIRMED) when its onConfirm / onClose listeners must see a confirmation");
+				}
 			}
 			final String to = RENAMES.get(key);
 			if (to != null) {
@@ -1191,11 +1509,261 @@ public final class MigrateOverlays {
 			return super.visitLiteral(node, p);
 		}
 
+
+		// ------------------------------------------------------------------ closings: who they visit, and the default button
+
+		/** Set when the file now names CloseResult. */
+		boolean needsCloseResultImport = false;
+		private List<int[]> defaultAreas = null;
+
+		/** A key for a variable or a field: the same variable gives the same key in every file. */
+		private String variableKey(final Element e) {
+			if (e.getKind() == ElementKind.FIELD) {
+				return "field:" + declFqn(e) + "." + e.getSimpleName();
+			}
+			final TreePath dp = this.trees.getPath(e);
+			return "local:" + this.rel + ":" + e.getSimpleName() + "@" + (dp == null ? -1 : start(dp.getLeaf()));
+		}
+
+		/** A key for a class of the application (an ewol class is too general to tell one dialog from another). */
+		private void addTypeKey(final TypeMirror t, final Set<String> keys) {
+			if (t == null || t.getKind() != TypeKind.DECLARED) {
+				return;
+			}
+			final String fqn = String.valueOf(this.env.types.erasure(t));
+			if (!fqn.startsWith(EWOL) && !fqn.startsWith("java.")) {
+				keys.add("type:" + fqn);
+			}
+		}
+
+		private static boolean isVariable(final Element e) {
+			return e != null && (e.getKind() == ElementKind.LOCAL_VARIABLE || e.getKind() == ElementKind.PARAMETER || e.getKind() == ElementKind.FIELD || e.getKind() == ElementKind.EXCEPTION_PARAMETER || e.getKind() == ElementKind.RESOURCE_VARIABLE);
+		}
+
+		/** What an expression stands for: the variable or field it reads, its class (the application's), the one the chain started from. */
+		void collectKeys(final TreePath p, final Set<String> keys) {
+			final Tree leaf = p.getLeaf();
+			if (leaf instanceof ParenthesizedTree pt) {
+				collectKeys(sub(p, pt.getExpression()), keys);
+				return;
+			}
+			if (leaf instanceof IdentifierTree id) {
+				if (id.getName().contentEquals("this") || id.getName().contentEquals("super")) {
+					final TypeElement c = enclosingClass(p);
+					if (c != null) {
+						addTypeKey(c.asType(), keys);
+					}
+					return;
+				}
+				final Element el = elementOf(p);
+				if (isVariable(el)) {
+					keys.add(variableKey(el));
+					addTypeKey(typeOf(p), keys);
+				}
+				return;
+			}
+			if (leaf instanceof MemberSelectTree ms) {
+				final Element el = elementOf(p);
+				if (isVariable(el)) {
+					keys.add(variableKey(el));
+					addTypeKey(typeOf(p), keys);
+				}
+				return;
+			}
+			if (leaf instanceof MethodInvocationTree mi) {
+				addTypeKey(typeOf(p), keys);
+				if (mi.getMethodSelect() instanceof MemberSelectTree ms) {
+					collectKeys(sub(sub(p, ms), ms.getExpression()), keys);
+				} else {
+					final TypeElement c = enclosingClass(p);
+					if (c != null) {
+						addTypeKey(c.asType(), keys);
+					}
+				}
+				return;
+			}
+			if (leaf instanceof NewClassTree) {
+				addTypeKey(typeOf(p), keys);
+			}
+		}
+
+		/** The keys of an expression, and of the variable that holds the chain it ends (`final Dialog d = Dialog.create().title(..)`). */
+		Set<String> keysOf(final TreePath p) {
+			final Set<String> keys = new HashSet<>();
+			collectKeys(p, keys);
+			TreePath top = p;
+			TreePath up = p.getParentPath();
+			while (up != null) {
+				final Tree leaf = up.getLeaf();
+				if (leaf instanceof ParenthesizedTree || leaf instanceof MemberSelectTree ms && ms.getExpression() == top.getLeaf() || leaf instanceof MethodInvocationTree mi && mi.getMethodSelect() == top.getLeaf()) {
+					top = up;
+					up = up.getParentPath();
+					continue;
+				}
+				if (leaf instanceof VariableTree vt && vt.getInitializer() == top.getLeaf()) {
+					final Element el = elementOf(up);
+					if (isVariable(el)) {
+						keys.add(variableKey(el));
+					}
+				}
+				break;
+			}
+			return keys;
+		}
+
+		/** The keys of the receiver of a call (implicit: the class around it). */
+		Set<String> receiverKeys(final MethodInvocationTree node, final TreePath cur) {
+			if (node.getMethodSelect() instanceof MemberSelectTree ms) {
+				return keysOf(sub(sub(cur, ms), ms.getExpression()));
+			}
+			final Set<String> keys = new HashSet<>();
+			final TypeElement c = enclosingClass(cur);
+			if (c != null) {
+				addTypeKey(c.asType(), keys);
+			}
+			return keys;
+		}
+
+		/** A closing rewritten: remembered, a NOTE follows at the end when its dialog has onClose / onCancel listeners. */
+		void closingRewritten(final int pos, final String old, final String what, final Set<String> keys) {
+			if (inSkipped(pos)) {
+				return;
+			}
+			MigrateOverlays.this.closeTargets.add(new CloseTarget(this.rel, line(pos), old, what, keys));
+		}
+
+		/** A call to onClose / onCancel of an overlay: the dialog it is on has listeners. */
+		void listenerAdded(final MethodInvocationTree node, final TreePath cur) {
+			MigrateOverlays.this.listenerKeys.addAll(receiverKeys(node, cur));
+		}
+
+		/** The positions of the actions of the buttons given to setDefaultButton / defaultButton, and what they call in this file. */
+		boolean inDefaultArea(final int pos) {
+			if (this.defaultAreas == null) {
+				computeDefaultAreas();
+			}
+			for (final int[] r : this.defaultAreas) {
+				if (pos >= r[0] && pos < r[1]) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private void computeDefaultAreas() {
+			this.defaultAreas = new ArrayList<>();
+			final List<TreePath> buttons = new ArrayList<>();
+			final List<TreePath> calls = new ArrayList<>();
+			new TreePathScanner<Void, Void>() {
+				@Override
+				public Void visitMethodInvocation(final MethodInvocationTree node, final Void v) {
+					calls.add(getCurrentPath());
+					final Element me = elementOf(sub(getCurrentPath(), node.getMethodSelect()));
+					if (me instanceof ExecutableElement ee && node.getArguments().size() == 1 && (ee.getSimpleName().contentEquals("setDefaultButton") || ee.getSimpleName().contentEquals("defaultButton")) && declFqn(ee).startsWith(EWOL)) {
+						buttons.add(sub(getCurrentPath(), node.getArguments().get(0)));
+					}
+					return super.visitMethodInvocation(node, v);
+				}
+			}.scan(new TreePath(this.cu), null);
+			final List<TreePath> actions = new ArrayList<>();
+			for (final TreePath b : buttons) {
+				final Tree arg = strip((ExpressionTree) b.getLeaf());
+				final Element el = arg instanceof IdentifierTree || arg instanceof MemberSelectTree ? elementOf(sub(b.getParentPath(), arg)) : null;
+				if (!isVariable(el)) {
+					collectActions(sub(b.getParentPath(), arg), actions);
+					continue;
+				}
+				final String key = variableKey(el);
+				final TreePath decl = this.trees.getPath(el);
+				if (decl != null && decl.getLeaf() instanceof VariableTree vt && vt.getInitializer() != null && decl.getCompilationUnit() == this.cu) {
+					collectActions(sub(decl, vt.getInitializer()), actions);
+				}
+				// every call made on that button (btn.onClick(...)): its arguments are its actions
+				for (final TreePath c : calls) {
+					final MethodInvocationTree mi = (MethodInvocationTree) c.getLeaf();
+					if (mi.getMethodSelect() instanceof MemberSelectTree ms && keysOf(sub(sub(c, ms), ms.getExpression())).contains(key)) {
+						for (final ExpressionTree a : mi.getArguments()) {
+							collectActions(sub(c, a), actions);
+						}
+					}
+				}
+			}
+			final Set<Element> seen = new HashSet<>();
+			for (final TreePath a : actions) {
+				addArea(a, seen);
+			}
+		}
+
+		/** The lambdas and the method references inside a tree. */
+		private void collectActions(final TreePath root, final List<TreePath> out) {
+			new TreePathScanner<Void, Void>() {
+				@Override
+				public Void visitLambdaExpression(final LambdaExpressionTree node, final Void v) {
+					out.add(getCurrentPath());
+					return super.visitLambdaExpression(node, v);
+				}
+
+				@Override
+				public Void visitMemberReference(final MemberReferenceTree node, final Void v) {
+					out.add(getCurrentPath());
+					return super.visitMemberReference(node, v);
+				}
+			}.scan(root, null);
+		}
+
+		/** A lambda or a method reference is an area; so is each method of this file that it calls (and those they call). */
+		private void addArea(final TreePath action, final Set<Element> seen) {
+			final List<Element> called = new ArrayList<>();
+			this.defaultAreas.add(new int[] { start(action.getLeaf()), end(action.getLeaf()) });
+			if (action.getLeaf() instanceof MemberReferenceTree) {
+				called.add(elementOf(action));
+			} else {
+				called.addAll(calledBy(action));
+			}
+			for (final Element e : called) {
+				followMethod(e, seen, 0);
+			}
+		}
+
+		private void followMethod(final Element e, final Set<Element> seen, final int depth) {
+			if (e == null || e.getKind() != ElementKind.METHOD || depth > 6 || !seen.add(e)) {
+				return;
+			}
+			final TreePath mp = this.trees.getPath(e);
+			if (mp == null || mp.getCompilationUnit() != this.cu || !(mp.getLeaf() instanceof MethodTree mt) || mt.getBody() == null) {
+				return;
+			}
+			this.defaultAreas.add(new int[] { start(mt.getBody()), end(mt.getBody()) });
+			for (final Element c : calledBy(sub(mp, mt.getBody()))) {
+				followMethod(c, seen, depth + 1);
+			}
+		}
+
+		/** The methods called, or referenced, inside a tree. */
+		private List<Element> calledBy(final TreePath root) {
+			final List<Element> out = new ArrayList<>();
+			new TreePathScanner<Void, Void>() {
+				@Override
+				public Void visitMethodInvocation(final MethodInvocationTree node, final Void v) {
+					out.add(elementOf(new TreePath(getCurrentPath(), node.getMethodSelect())));
+					return super.visitMethodInvocation(node, v);
+				}
+
+				@Override
+				public Void visitMemberReference(final MemberReferenceTree node, final Void v) {
+					out.add(elementOf(getCurrentPath()));
+					return super.visitMemberReference(node, v);
+				}
+			}.scan(root, null);
+			return out;
+		}
+
 		// ------------------------------------------------------------------ edit application
 
 		private String apply() {
 			final List<Edit> sorted = new ArrayList<>(this.edits);
-			sorted.sort(Comparator.<Edit>comparingInt(e -> e.start).thenComparing(Comparator.<Edit>comparingInt(e -> e.end).reversed()));
+			// at one position: an insertion (nothing replaced) first, so that it is not taken for an edit inside the next one
+			sorted.sort(Comparator.<Edit>comparingInt(e -> e.start).thenComparing(e -> e.end == e.start ? 0 : 1).thenComparing(Comparator.<Edit>comparingInt(e -> e.end).reversed()));
 			final List<Edit> top = new ArrayList<>();
 			final List<Edit> stack = new ArrayList<>();
 			for (final Edit e : sorted) {
@@ -1238,6 +1806,15 @@ public final class MigrateOverlays {
 				for (final Object part : ed.parts) {
 					if (part instanceof String str) {
 						out.append(str);
+					} else if (part instanceof Reindented re) {
+						final List<Edit> inner = new ArrayList<>();
+						for (final Edit c : (ed.borrow != null ? ed.borrow : ed).children) {
+							if (c.start >= re.range[0] && c.end <= re.range[1]) {
+								inner.add(c);
+							}
+						}
+						final String body = renderRange(re.range[0], re.range[1], directChildren(inner));
+						out.append(body.replaceAll("\n(?=[^\n])", "\n\t"));
 					} else {
 						final int[] r = (int[]) part;
 						final List<Edit> inner = new ArrayList<>();
