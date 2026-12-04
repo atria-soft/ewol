@@ -53,7 +53,8 @@ public class DefaultNotificationManager extends NotificationManager {
 	@Override
 	public void show(final Toast toast) {
 		if (toast == null) {
-			throw new IllegalArgumentException("Cannot show a null toast");
+			throw new IllegalArgumentException("show(toast): the toast is null; build one with Toast.info(title, text) "
+					+ "(or warning, error) and show() it, or call notifications().info(title, text)");
 		}
 		for (final ToastEntry entry : this.activeToasts) {
 			if (entry.toast == toast) {
@@ -87,12 +88,14 @@ public class DefaultNotificationManager extends NotificationManager {
 	}
 
 	@Override
-	public void dismissAll() {
+	public void closeAll() {
+		// each toast leaves through close(): a toast an onClose listener shows meanwhile stays (and is drawn)
 		for (final ToastEntry entry : List.copyOf(this.activeToasts)) {
 			entry.toast.close();
 		}
-		this.activeToasts.clear();
-		stopPeriodicCall();
+		if (this.activeToasts.isEmpty()) {
+			stopPeriodicCall();
+		}
 		markGlobalRedraw();
 	}
 

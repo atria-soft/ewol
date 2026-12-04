@@ -58,7 +58,7 @@ final class ShowcasePopoversPage extends ShowcasePage {
 							notifications().warning("2/3", tr("showcase.popovers.warning.text"));
 							notifications().error("3/3", tr("showcase.popovers.error.text"));
 						}),
-						Button.create(tr("showcase.popovers.dismiss"), () -> notifications().dismissAll()))));
+						Button.create(tr("showcase.popovers.dismiss"), () -> notifications().closeAll()))));
 	}
 
 	private static NotificationManager notifications() {

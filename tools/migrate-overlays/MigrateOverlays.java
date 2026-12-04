@@ -196,6 +196,7 @@ public final class MigrateOverlays {
 		RENAMES.put("FileChooser.onValidateAll/1", "onConfirmAll");
 		RENAMES.put("ColorPickerDialog.onValidate/1", "onConfirm");
 		RENAMES.put("NotificationManager.showToast/3", "show");
+		RENAMES.put("NotificationManager.dismissAll/0", "closeAll");
 		GONE_OVERRIDES.put("Dialog.activateDefaultButton", "Enter presses the primary button: override onEnter() (protected)");
 		GONE_OVERRIDES.put("Dialog.setDefaultButton", "setPrimaryButton(Button) is protected: override it");
 		GONE_OVERRIDES.put("Dialog.getDefaultButton", "getPrimaryButton()");
@@ -835,7 +836,7 @@ public final class MigrateOverlays {
 				note(pos, "class " + node.getSimpleName() + " extends Dialog", "a dialog is as large as its content now (a content with grow() gets 80% of the window, an explicit size is kept)", "check its size; give one with size(w, h), sizePercent(w, h) or minWidth(w) if the content alone is too small");
 			}
 			if (superFqn.equals(NOTIFICATIONS)) {
-				note(pos, "class " + node.getSimpleName() + " extends NotificationManager", "show(Toast), remove(Toast) and dismissAll() are the abstract methods now; show(type, title, text) builds the toast", "port the class by hand (DefaultNotificationManager is the model)");
+				note(pos, "class " + node.getSimpleName() + " extends NotificationManager", "show(Toast), remove(Toast) and closeAll() are the abstract methods now; show(type, title, text) builds the toast", "port the class by hand (DefaultNotificationManager is the model)");
 			}
 		}
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.atriasoft.etk.Insets;
@@ -54,7 +55,7 @@ class ToastTest {
 		assertEquals(config.getWidth(), size.x(), 0.01f);
 		assertEquals(WINDOW.x() - config.getEdgeMargin().x(), frame.x() + size.x(), 0.01f);
 		assertEquals(config.getEdgeMargin().y(), frame.y(), 0.01f);
-		manager.dismissAll();
+		manager.closeAll();
 	}
 
 	@Test
@@ -69,7 +70,7 @@ class ToastTest {
 		// in the shadow, under the card and beside it
 		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() + 20, frame.y() - 4)));
 		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() - 3, frame.y() + 10)));
-		manager.dismissAll();
+		manager.closeAll();
 	}
 
 	@Test
@@ -84,6 +85,30 @@ class ToastTest {
 		// the next ones have nothing to build again, nor ask for another frame
 		manager.onRegenerateDisplay();
 		assertFalse(widgetManager.isDrawingNeeded());
-		manager.dismissAll();
+		manager.closeAll();
+	}
+
+	@Test
+	void closeAllKeepsAToastShownByAnOnCloseListener() {
+		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
+		manager.onWindowChangeSize(WINDOW);
+		final Toast[] later = new Toast[1];
+		final Toast first = manager.show(ToastType.INFO, "First", "closes, then says so");
+		first.onClose(result -> later[0] = manager.show(ToastType.INFO, "Then", "shown by the listener"));
+		manager.show(ToastType.INFO, "Second", "closed too");
+		manager.closeAll();
+		assertFalse(first.isShowing());
+		assertNotNull(later[0]);
+		assertTrue(later[0].isShowing(), "the toast of the listener is not lost");
+		assertTrue(manager.hasActiveToasts());
+		manager.closeAll();
+		assertFalse(manager.hasActiveToasts());
+	}
+
+	@Test
+	void showingNoToastNamesTheFix() {
+		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
+		final IllegalArgumentException none = assertThrows(IllegalArgumentException.class, () -> manager.show((Toast) null));
+		assertTrue(none.getMessage().contains("Toast.info(title, text)"), none.getMessage());
 	}
 }

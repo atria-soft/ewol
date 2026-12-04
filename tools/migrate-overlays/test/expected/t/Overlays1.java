@@ -55,7 +55,7 @@ public class Overlays1 extends Window {
 	public void references(final Dialog dialog) {
 		final Button cancel = Button.create("Cancel", this::closeTopPopup);
 		final Button close = Button.create("Close", dialog::close);
-		final Button notify = Button.create("Notify", notifications()::dismissAll);
+		final Button notify = Button.create("Notify", notifications()::closeAll);
 		this.log.add(cancel.toString() + close + notify);
 	}
 

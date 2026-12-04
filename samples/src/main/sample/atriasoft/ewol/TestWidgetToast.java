@@ -82,7 +82,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row2.subWidgetAdd(Button.create("Dismiss All").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.notifications().dismissAll();
+				windows.notifications().closeAll();
 			}
 		}));
 

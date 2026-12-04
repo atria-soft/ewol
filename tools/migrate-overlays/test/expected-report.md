@@ -5,7 +5,7 @@
 - files scanned: 4 (excluded: 0), files changed: 2
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 60; UNDECIDED sites (code left as it is): 6; NOTE sites (to check by hand): 3
+- REWRITTEN sites: 61; UNDECIDED sites (code left as it is): 6; NOTE sites (to check by hand): 3
 
 ## Counts per rule
 
@@ -25,6 +25,7 @@
 | rename.addFooterWidget->addFooter | 3 |
 | rename.closePopup->close | 1 |
 | rename.dialogSizePercent->sizePercent | 1 |
+| rename.dismissAll->closeAll | 1 |
 | rename.footer->addFooter | 1 |
 | rename.getDefaultButton->getPrimaryButton | 1 |
 | rename.getNotification->notifications | 3 |
@@ -80,6 +81,7 @@
 | test/t/Overlays1.java:47 | rename.pushPopup->showPopup | `pushPopup` | `showPopup` |
 | test/t/Overlays1.java:56 | rename.popUpWidgetPop->closeTopPopup | `popUpWidgetPop` | `closeTopPopup` |
 | test/t/Overlays1.java:57 | autoDestroy->close | `destroy` | `close` |
+| test/t/Overlays1.java:58 | rename.dismissAll->closeAll | `dismissAll` | `closeAll` |
 | test/t/Overlays1.java:58 | rename.getNotification->notifications | `getNotification` | `notifications` |
 | test/t/Overlays1.java:64 | rename.onValidate->onConfirm | `onValidate` | `onConfirm` |
 | test/t/Overlays1.java:65 | rename.onValidateAll->onConfirmAll | `onValidateAll` | `onConfirmAll` |

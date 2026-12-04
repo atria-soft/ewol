@@ -1106,7 +1106,7 @@ myWindows.setNotificationManager(new MyCustomNotificationManager());
 
 A toast takes no key and no click but its close icon. A closed toast can be shown again (its delay starts again).
 
-**Architecture:** `NotificationManager` (abstract) defines the interface (`show(toast)`, `dismissAll()`...).
+**Architecture:** `NotificationManager` (abstract) defines the interface (`show(toast)`, `closeAll()`...).
 `DefaultNotificationManager` is the default implementation. `Window.notifications()` creates a
 `DefaultNotificationManager` when it is first asked, and is never null; `Toast.show(window)` hands the toast to it. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
 

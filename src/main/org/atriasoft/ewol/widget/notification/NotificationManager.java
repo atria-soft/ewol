@@ -98,7 +98,7 @@ public abstract class NotificationManager {
 	/**
 	 * Close every toast shown ({@link CloseResult#CANCELLED}: their {@code onClose} listeners run).
 	 */
-	public abstract void dismissAll();
+	public abstract void closeAll();
 
 	// -- Rendering interface (called by Window) --
 
