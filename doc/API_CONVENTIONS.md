@@ -322,7 +322,10 @@ adds two users and deletes one through the dialog.
     (`scrollOrigin`, `maxSize`); every other field of a widget is private or package-private (the flags are set with
     `setFocusable`, `setTabStop`, `setStretch`, `setVisible`, which redraw and lay out). A container of an application
     extends `SingleContainer` or `MultiContainer` (they parent the children). `AuthorWidgetTest` is such code, in a
-    package of its own. Hooks of a widget: `Select.setDisplay(widget)` / `updateDisplay()`,
+    package of its own: a widget that draws, a container that places, draws and regenerates its child with the helpers, a
+    widget that replaces the system drawing like the 3D scene of ege; the test composes their painters into a picture
+    and reads its pixels, and `tools/author-render.sh` draws the same widgets with OpenGL (Xvfb, Mesa) and checks the
+    pixels of the real frame. Hooks of a widget: `Select.setDisplay(widget)` / `updateDisplay()`,
     `Dialog.setPrimaryButton(button)`.
   - *Internal*: package-private (`Window.addPopup` / `removePopup` / `sysDraw`, `Widget.setFocus`, the `subWidget`
     fields of the containers; the title, the child and the pop-ups of a `Window` are private: `getTitle()`,
