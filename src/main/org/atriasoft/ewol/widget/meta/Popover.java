@@ -1,5 +1,7 @@
 package org.atriasoft.ewol.widget.meta;
 
+import java.util.function.Consumer;
+
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
@@ -9,13 +11,14 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.CloseResult;
+import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.backend3d.OpenGL;
@@ -33,7 +36,7 @@ import org.slf4j.LoggerFactory;
  * <p>Usage pattern follows {@link SelectPopup}: extends Widget, pushed onto
  * the popup stack, manages its own internal Box for visible content.</p>
  */
-public class Popover extends Widget {
+public class Popover extends Widget implements Overlay {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Popover.class);
 
 
@@ -77,8 +80,11 @@ public class Popover extends Widget {
 	private Vector2f hoverZoneSize = Vector2f.ZERO;
 
 	// Events
-	/** The popover closed (Escape, a click outside, its trigger, the code). */
-	public static final WidgetEvent<Void> CLOSE = WidgetEvent.of(Popover.class, "CLOSE");
+	/** The popover closed (Escape, a click outside, its trigger, the code): how it closed. */
+	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(Popover.class, "CLOSE");
+
+	/** The window the popover is shown over, null when it is not shown. */
+	private Window shownIn = null;
 
 	public Popover() {
 		this.propertyCanFocus = true;
@@ -502,14 +508,14 @@ public class Popover extends Widget {
 				&& event.inputId() == 1
 				&& event.status() == KeyStatus.pressSingle) {
 			LOGGER.debug("Click outside popover - closing");
-			closePopup();
+			close();
 			return true;
 		}
 		// Close when hover leaves the extended zone (popup + arrow + anchor + margin)
 		if (this.closeOnHoverLeave && event.inputId() == 0) {
 			if (!isInsideHoverZone(event.pos())) {
 				LOGGER.debug("Hover left extended zone - closing");
-				closePopup();
+				close();
 				return true;
 			}
 		}
@@ -565,9 +571,9 @@ public class Popover extends Widget {
 	 * Close the popover because the user asked it with the keyboard (Escape). A trigger then does not
 	 * open it again while the mouse stays on it.
 	 */
-	public void closeByKey() {
+	void closeByKey() {
 		this.closedByKey = true;
-		closePopup();
+		close();
 	}
 
 	/**
@@ -577,31 +583,58 @@ public class Popover extends Widget {
 		return this.closedByKey;
 	}
 
+	@Override
+	public void close() {
+		close(CloseResult.CANCELLED);
+	}
+
 	/**
-	 * Close the popover and remove from the popover layer.
+	 * Close the popover: it leaves the popover layer, then {@link #CLOSE} is emitted. Nothing when it is not shown.
+	 * @param result how it closed
 	 */
-	public void closePopup() {
-		notifyClosed();
-		final Window windows = Ewol.getContext().getWindows();
-		if (windows != null) {
-			windows.getPopoverManager().remove(this);
+	@Override
+	public void close(final CloseResult result) {
+		Overlay.checkResult(result);
+		final Window window = this.shownIn;
+		if (window == null) {
+			return;
 		}
+		this.shownIn = null;
+		window.getPopoverManager().remove(this);
+		emit(CLOSE, result);
 	}
 
-	/** Emit {@link #CLOSE}: the popover closed, or its layer took it away ({@link PopoverManager#removeAll()}). */
-	void notifyClosed() {
-		emit(CLOSE);
+	@Override
+	public boolean isShowing() {
+		return this.shownIn != null;
 	}
 
 	/**
-	 * Show the popover via the dedicated popover layer (not the popup stack).
+	 * Show the popover over the window of the context, in the popover layer (above the dialogs).
 	 * @return this popover for chaining
 	 */
+	@Override
 	public Popover show() {
-		final Window windows = Ewol.getContext().getWindows();
-		if (windows != null) {
-			windows.getPopoverManager().show(this);
+		return show(Overlay.currentWindow(this));
+	}
+
+	/**
+	 * Show the popover over a window, in its popover layer (above the dialogs).
+	 * @param window the window (not null)
+	 * @return this popover for chaining
+	 */
+	@Override
+	public Popover show(final Window window) {
+		Overlay.checkWindow(window);
+		if (this.shownIn == window) {
+			return this;
 		}
+		if (this.shownIn != null) {
+			throw new IllegalStateException("The popover is shown over another window: close() it first");
+		}
+		this.closedByKey = false;
+		this.shownIn = window;
+		window.getPopoverManager().show(this);
 		return this;
 	}
 
@@ -716,12 +749,13 @@ public class Popover extends Widget {
 	}
 
 	/**
-	 * Add a listener of {@link #CLOSE}, called for each closing of the popover. It lives as long as the widget, with
-	 * nothing to keep; {@code subscribe(CLOSE, listener)} returns a subscription that removes it.
+	 * Add a listener of {@link #CLOSE}, called for each closing of the popover with how it closed. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CLOSE, listener)} returns a subscription that removes it.
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public Popover onClose(final Runnable listener) {
+	@Override
+	public Popover onClose(final Consumer<CloseResult> listener) {
 		subscribe(CLOSE, listener);
 		return this;
 	}

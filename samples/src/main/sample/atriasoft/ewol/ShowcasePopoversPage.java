@@ -62,7 +62,7 @@ final class ShowcasePopoversPage extends ShowcasePage {
 	}
 
 	private static NotificationManager notifications() {
-		return windows().getNotification();
+		return windows().notifications();
 	}
 
 	/** A button that opens, on a click, a popover of its own on the side asked. */

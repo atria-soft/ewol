@@ -13,6 +13,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.SelectList;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -182,6 +183,8 @@ class SelectTest {
 
 	private static SelectPopup popup(final List<String> items, final int current) {
 		final SelectPopup popup = SelectPopup.create(items, current).anchorPosition(new Vector2f(100, 400), new Vector2f(160, 32));
+		// shown over a window (closing a list that is not shown does nothing), then laid out as in a 800x600 one
+		popup.show(new Window() {});
 		popup.calculateMinMaxSize();
 		popup.setSize(WINDOW);
 		popup.onChangeSize();
@@ -233,7 +236,7 @@ class SelectTest {
 		final List<Integer> chosen = new ArrayList<>();
 		final int[] closed = { 0 };
 		popup.onChoose(chosen::add);
-		popup.onClose(() -> closed[0]++);
+		popup.onClose(result -> closed[0]++);
 		key(popup, KeyKeyboard.DOWN);
 		assertTrue(typed(popup, (char) 0x1B));
 		assertTrue(chosen.isEmpty());
@@ -248,7 +251,7 @@ class SelectTest {
 	void aClickOutsideClosesWithoutAChoice() {
 		final SelectPopup popup = popup(FRUITS, 2);
 		final int[] closed = { 0 };
-		popup.onClose(() -> closed[0]++);
+		popup.onClose(result -> closed[0]++);
 		assertTrue(popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(700, 100), popup, 0,
 				new KeySpecial())));
 		assertEquals(1, closed[0]);

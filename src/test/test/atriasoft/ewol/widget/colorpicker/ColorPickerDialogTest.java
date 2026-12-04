@@ -8,12 +8,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.TestEvents;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
@@ -62,7 +62,7 @@ class ColorPickerDialogTest {
 		return key('\r');
 	}
 
-	/** A popup and what it said. */
+	/** A popup shown over a window, and what it said. */
 	private static final class Probe {
 		final ColorPickerDialog popup;
 		final List<Color> changed = new ArrayList<>();
@@ -72,8 +72,9 @@ class ColorPickerDialogTest {
 		Probe(final Color color) {
 			this.popup = ColorPickerDialog.create(color);
 			this.popup.onChange(this.changed::add);
-			this.popup.onValidate(this.validated::add);
+			this.popup.onConfirm(this.validated::add);
 			this.popup.onCancel(() -> this.cancelled[0]++);
+			this.popup.show(new Window() {});
 		}
 
 		ColorField field(final String name) throws ReflectiveOperationException {
@@ -171,7 +172,7 @@ class ColorPickerDialogTest {
 		probe.popup.pick(RED);
 		// the preview tells the popup, which goes back to the original color
 		final org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview preview = findPreview(probe.popup);
-		UserInput.mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(2, 8));
+		UserInput.mouse(preview, KeyStatus.pressSingle, 1, preview.getOrigin().add(2, 8));
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
 		assertEquals(ORIGINAL, probe.changed.get(probe.changed.size() - 1));
 	}
@@ -455,10 +456,12 @@ class ColorPickerDialogTest {
 	// ColorPicker, the button
 	// ----------------------------------------------------------------------------------------------------
 
-	/** A ColorPicker that gives its popup (it has no window to push it in). */
+	/** A ColorPicker that gives its popup, shown over a window of its own. */
 	private static final class OpenPicker extends ColorPicker {
 		ColorPickerDialog open() {
-			return createPopup();
+			final ColorPickerDialog popup = createPopup();
+			popup.show(new Window() {});
+			return popup;
 		}
 	}
 

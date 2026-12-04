@@ -21,8 +21,8 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -461,7 +461,7 @@ class TooltipTest {
 	@Test
 	void aTooltipOnAMenuItemShows() {
 		final MenuItem item = MenuItem.create("Open").tooltip("Open a file");
-		final MenuPopup menu = MenuPopup.create().item(item).item("Close", () -> {
+		final Menu menu = Menu.create().item(item).item("Close", () -> {
 		}).anchorAt(new Vector2f(300, 300));
 		menu.show(this.windows);
 		this.windows.onChangeSize();

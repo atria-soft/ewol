@@ -19,8 +19,8 @@ import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -107,7 +107,7 @@ public class BasicWindow extends Window {
 	private MenuBar buildMenuBar() {
 		final MenuBar menuBar = MenuBar.create();
 		// File menu with Quit
-		menuBar.menu("File", () -> MenuPopup.create()
+		menuBar.menu("File", () -> Menu.create()
 				.item("Home", "home", () -> showLandingPage())
 				.separator()
 				.item("Quit", "close", "alt+F4", () -> Ewol.getContext().exit(0)));
@@ -120,7 +120,7 @@ public class BasicWindow extends Window {
 				continue;
 			}
 			menuBar.menu(category, () -> {
-				final MenuPopup popup = MenuPopup.create();
+				final Menu popup = Menu.create();
 				for (final TestWidgetInterface test : tests) {
 					final TestWidgetInterface capturedTest = test;
 					popup.item(test.getTitle(), () -> showTest(capturedTest));

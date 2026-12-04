@@ -5,53 +5,54 @@
  */
 package org.atriasoft.ewol.widget;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.event.EntrySystem;
-import org.atriasoft.ewol.event.EventEntry;
-import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
-import org.atriasoft.gale.key.KeyKeyboard;
-import org.atriasoft.gale.key.KeyStatus;
 
 /**
  * Dialog is a structured popup with a title bar (including a close button),
  * a content area, and a footer button bar.
  *
+ * <pre>{@code
+ * Dialog.create().title("Settings").content(form)
+ *     .cancelButton()                                   // Escape, or the close button: the same
+ *     .primaryButton("Save", () -> save(form))          // Enter; closes after the action
+ *     .show();
+ * Dialog.confirm("Delete the user?", "This cannot be undone.")
+ *     .confirmButton("Delete", ButtonVariant.DANGER)
+ *     .onConfirm(() -> delete())
+ *     .show();
+ * }</pre>
+ *
  * <p>Structure:</p>
  * <pre>
- * Dialog (overlay)
- *   └── dialogBox (centered, 80%x80% by default)
+ * Dialog (the veil over the window)
+ *   └── dialogBox (the frame, centered: its content's size, 80 % of the window for a content that grows)
  *         └── mainSizer (vertical)
  *               ├── titleBar (title label + close icon)
  *               ├── contentBox (user content)
  *               └── footerBox (user buttons)
  * </pre>
  *
- * <p>Example usage:</p>
- * <pre>{@code
- * Dialog dialog = Dialog.create()
- *     .title("My Dialog")
- *     .content(myContentWidget)
- *     .footer(Button.create("OK").onClick(() -> dialog.autoDestroy()))
- *     .footer(Button.create("Cancel").onClick(() -> dialog.autoDestroy()));
+ * <p>It is an {@link Overlay}: {@link #show()}, {@link #close()} / {@link #close(CloseResult)}, {@link #onClose}
+ * (every closing), {@link #onConfirm(Runnable)} (closed by an action), {@link #onCancel(Runnable)} (closed without
+ * one). A closed dialog can be shown again.</p>
  *
- * windows.popUpWidgetPush(dialog);
- * }</pre>
+ * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #cancelAction(Runnable) cancel action} if one is set,
+ * else the dialog closes {@link CloseResult#CANCELLED}), Enter presses the {@link #primaryButton primary button}
+ * unless the focused widget took the key (a {@link TextField} that validates, a button, a list). The primary button
+ * has the PRIMARY variant and stays the last of the footer, at the right, after the secondary ones.</p>
  *
- * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #cancelAction(Runnable) cancel action} if
- * one is set, else the dialog closes), Enter runs the {@link #defaultButton(Button) default button}
- * unless the focused widget took the key (an {@link TextField} that validates, a button, a list).
- * The default button is the primary one: it gets the PRIMARY variant and stays the last of the
- * footer, at the right, after the secondary ones.</p>
+ * <p>Size: {@code minWidth}, {@code maxSize}, {@link #size(float, float)}, {@link #sizePercent(float, float)}... size
+ * the frame, not the veil.</p>
  */
 public class Dialog extends Popup {
 
@@ -66,6 +67,8 @@ public class Dialog extends Popup {
 	private static final String SKINNED_FRAME_STYLE = "Box";
 	/** The label style of the title. */
 	public static final String TITLE_STYLE = "Dialog.title";
+	/** The least width of the buttons the dialog makes ({@link #button}, {@link #primaryButton}...), logical px. */
+	public static final float BUTTON_MIN_WIDTH = 88.0f;
 	// The measures a skinned dialog keeps (the theme's when the skins were made): its look does not
 	// move with the theme.
 	private static final Insets SKIN_BAR_PADDING = new Insets(8, 12, 8, 12);
@@ -96,13 +99,6 @@ public class Dialog extends Popup {
 	}
 
 	// ========================================================================
-	// Event
-	// ========================================================================
-
-	/** The dialog closed (Escape, its close button, a click outside). */
-	public static final WidgetEvent<Void> CLOSE = WidgetEvent.of(Dialog.class, "CLOSE");
-
-	// ========================================================================
 	// Internal widgets
 	// ========================================================================
 
@@ -117,11 +113,9 @@ public class Dialog extends Popup {
 	/** The skin set on this dialog, null when it follows the theme. */
 	private DialogSkin skin = null;
 	/** The button Enter presses, null when none is chosen. */
-	private Button defaultButton = null;
-	/** What Escape does instead of closing, null to close. */
-	private Runnable cancelAction = null;
-	/** The dialog is closing (or closed): {@link #handleClose()} does nothing more. */
-	private boolean closing = false;
+	private Button primaryButton = null;
+	/** The button of {@link #cancelButton(String)}, null when none was added. */
+	private Button cancelButton = null;
 
 	// ========================================================================
 	// Properties
@@ -134,9 +128,7 @@ public class Dialog extends Popup {
 	// ========================================================================
 
 	public Dialog() {
-		// Not the 80 % of a pop-up: the dialog fills the whole window (the veil), its frame is 80 % of it
-		this.propertyWidthPercent = 0.0f;
-		this.propertyHeightPercent = 0.0f;
+		// The dialog fills the whole window (the veil), its frame is centered in it
 		this.propertyStretch = true;
 
 		// The overlay, the frame, its bars and the close button take their look
@@ -146,7 +138,7 @@ public class Dialog extends Popup {
 		this.titleLabel = new Label(this.propertyTitle);
 		this.titleLabel.setStyleName(TITLE_STYLE);
 
-		// Close button (X)
+		// Close button (X): it cancels, as Escape does
 		final Icon closeIcon = Icon.create("close");
 		this.closeIcon = closeIcon;
 		closeIcon.setIconSize(16);
@@ -155,7 +147,7 @@ public class Dialog extends Popup {
 		// Escape closes too: Tab goes from the content to the footer, not to the title bar
 		this.closeButton.setTabStop(false);
 		this.closeButton.setSubWidget(closeIcon);
-		this.closeButton.onClick(() -> onCloseClicked(this));
+		this.closeButton.onClick(this::cancel);
 
 		// Content area
 		this.contentBox = new Box();
@@ -243,11 +235,12 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * A click on the veil, when {@link #closeOnOutsideClick(boolean)} is set, is a cancel.
+	 * The veil fills the window, never more: a frame asked larger than the window is kept to it (the frame takes its
+	 * content's size: {@link #onChangeSize()}).
 	 */
 	@Override
-	protected void onOutsideClick() {
-		cancel();
+	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+		return slot;
 	}
 
 	@Override
@@ -256,6 +249,109 @@ public class Dialog extends Popup {
 		this.footerSizer.setGap(
 				this.skin != null ? 0.0f : this.footerBox.getStyle().number("gap", StyleState.NORMAL, 0.0f));
 		super.calculateMinMaxSize();
+	}
+
+	/**
+	 * The veil takes the window; the frame, centered, the least size of its content, or 80 % of the window for a
+	 * content that grows, or the size asked for (kept up to the window).
+	 */
+	@Override
+	public void onChangeSize() {
+		super.onChangeSize();
+		if (this.propertyHide) {
+			return;
+		}
+		final Vector2f room = this.insidePositionStop.less(this.insidePositionStart);
+		final Widget content = this.contentBox.getSubWidget();
+		final Vector2f frame = new Vector2f(wholePixels(frameExtent(this.dialogBox, content, room.x(), true)),
+				wholePixels(frameExtent(this.dialogBox, content, room.y(), false)));
+		final Vector2f start = this.insidePositionStart.add(room.less(frame).multiply(0.5f)).clipInteger();
+		// placed as computed: its own percent is already in the frame (layoutInSlot would take it a second time)
+		this.dialogBox.setOrigin(start);
+		this.dialogBox.setSize(frame);
+		this.dialogBox.onChangeSize();
+	}
+
+	// The sizes asked for are the frame's: the veil always fills the window
+
+	@Override
+	public float getMinWidth() {
+		return this.dialogBox.getMinWidth();
+	}
+
+	@Override
+	public void setMinWidth(final float width) {
+		this.dialogBox.setMinWidth(width);
+	}
+
+	@Override
+	public float getMinHeight() {
+		return this.dialogBox.getMinHeight();
+	}
+
+	@Override
+	public void setMinHeight(final float height) {
+		this.dialogBox.setMinHeight(height);
+	}
+
+	@Override
+	public float getMaxWidth() {
+		return this.dialogBox.getMaxWidth();
+	}
+
+	@Override
+	public void setMaxWidth(final float width) {
+		this.dialogBox.setMaxWidth(width);
+	}
+
+	@Override
+	public float getMaxHeight() {
+		return this.dialogBox.getMaxHeight();
+	}
+
+	@Override
+	public void setMaxHeight(final float height) {
+		this.dialogBox.setMaxHeight(height);
+	}
+
+	@Override
+	public float getWidth() {
+		return this.dialogBox.getWidth();
+	}
+
+	@Override
+	public void setWidth(final float width) {
+		this.dialogBox.setWidth(width);
+	}
+
+	@Override
+	public float getHeight() {
+		return this.dialogBox.getHeight();
+	}
+
+	@Override
+	public void setHeight(final float height) {
+		this.dialogBox.setHeight(height);
+	}
+
+	@Override
+	public float getWidthPercent() {
+		return this.dialogBox.getWidthPercent();
+	}
+
+	@Override
+	public void setWidthPercent(final float percent) {
+		this.dialogBox.setWidthPercent(percent);
+	}
+
+	@Override
+	public float getHeightPercent() {
+		return this.dialogBox.getHeightPercent();
+	}
+
+	@Override
+	public void setHeightPercent(final float percent) {
+		this.dialogBox.setHeightPercent(percent);
 	}
 
 	// ========================================================================
@@ -325,11 +421,7 @@ public class Dialog extends Popup {
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
 		dialog.setStyleName(FRAME_STYLE);
-		// 80 % of the window by default (or its content, when larger); it fills its slot within its largest size
-		// when a size in pixels is asked (setDialogSize)
-		dialog.setWidthPercent(80.0f);
-		dialog.setHeightPercent(80.0f);
-		dialog.setStretch(true);
+		// its size is given by the dialog (onChangeSize): the content's, 80 % of the window for a content that grows
 
 		final LinearLayout mainSizer = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
 		dialog.setSubWidget(mainSizer);
@@ -342,80 +434,32 @@ public class Dialog extends Popup {
 	}
 
 	// ========================================================================
-	// Close behavior
+	// Keyboard: Enter presses the primary button (Escape: Popup)
 	// ========================================================================
 
-	static void onCloseClicked(final Dialog self) {
-		self.handleClose();
+	@Override
+	protected boolean usesEnter() {
+		return true;
+	}
+
+	@Override
+	protected void onEnter() {
+		pressPrimaryButton();
 	}
 
 	/**
-	 * Called when the close button is clicked.
-	 * Default: emit {@link #CLOSE} and destroy.
-	 * Subclasses can override to add pre-close logic.
-	 */
-	protected void handleClose() {
-		// once: a key or a click that arrives late must not emit CLOSE again
-		if (this.closing || isDestroyed()) {
-			return;
-		}
-		this.closing = true;
-		emit(CLOSE);
-		autoDestroy();
-	}
-
-	// ========================================================================
-	// Keyboard: Escape cancels, Enter presses the default button
-	// ========================================================================
-
-	/**
-	 * Cancel the dialog, as Escape does: run the cancel action set with {@link #cancelAction(Runnable)},
-	 * else close ({@link #handleClose()}: {@link #CLOSE} is emitted and the dialog destroyed).
-	 * The cancel action replaces the closing: it closes the dialog itself ({@code dialog::destroy}),
-	 * or does not (to ask for a confirmation first).
-	 */
-	public void cancel() {
-		if (isDestroyed()) {
-			return;
-		}
-		final Runnable action = this.cancelAction;
-		if (action != null) {
-			action.run();
-		} else {
-			handleClose();
-		}
-	}
-
-	/**
-	 * Set what Escape (and a click outside, with {@link #closeOnOutsideClick(boolean)}) does.
-	 * @param action the action, replacing the closing; null to close again
-	 */
-	public void setCancelAction(final Runnable action) {
-		this.cancelAction = action;
-	}
-
-	/**
-	 * Fluent method to set what Escape does (an action, not a listener: there is one, the last one set).
-	 * @param action the action, replacing the closing (it must close the dialog if it should close); null to close
-	 * @return this dialog for chaining
-	 */
-	public Dialog cancelAction(final Runnable action) {
-		setCancelAction(action);
-		return this;
-	}
-
-	/**
-	 * Choose the button Enter presses: the main action of the dialog. It gets the PRIMARY variant
-	 * (a DANGER one keeps its look: a destructive main action stays red) and takes the last place of
-	 * the footer, at the right; the buttons added afterwards are placed before it.
+	 * Make a button of the footer the primary one, the one Enter presses: it gets the PRIMARY variant (a DANGER one
+	 * keeps its look: a destructive main action stays red) and takes the last place of the footer, at the right; the
+	 * buttons added afterwards are placed before it. For a subclass whose button closes the dialog itself (an
+	 * application uses {@link #primaryButton(String, Runnable)}, which closes after its action).
 	 * @param button the button, null for none
 	 */
-	public void setDefaultButton(final Button button) {
-		final Button previous = this.defaultButton;
+	protected void setPrimaryButton(final Button button) {
+		final Button previous = this.primaryButton;
 		if (previous == button) {
 			return;
 		}
-		this.defaultButton = button;
+		this.primaryButton = button;
 		if (previous != null && ButtonVariant.PRIMARY.styleName().equals(previous.getStyleName())) {
 			previous.setVariant(null);
 		}
@@ -425,42 +469,32 @@ public class Dialog extends Popup {
 		if (!ButtonVariant.DANGER.styleName().equals(button.getStyleName())) {
 			button.setVariant(ButtonVariant.PRIMARY);
 		}
-		moveDefaultButtonLast();
+		movePrimaryButtonLast();
 	}
 
 	/**
-	 * @return the button Enter presses, null when none is chosen
+	 * @return the button Enter presses, null when there is none
 	 */
-	public Button getDefaultButton() {
-		return this.defaultButton;
+	public Button getPrimaryButton() {
+		return this.primaryButton;
 	}
 
 	/**
-	 * Fluent method to choose the button Enter presses.
-	 * @param button the main button of the dialog (primary variant, last of the footer)
-	 * @return this dialog for chaining
+	 * Press the primary button, as Enter does.
+	 * @return true when the dialog is shown and its primary button enabled (it has been clicked)
 	 */
-	public Dialog defaultButton(final Button button) {
-		setDefaultButton(button);
-		return this;
-	}
-
-	/**
-	 * Press the default button, as Enter does.
-	 * @return true when there is one and it is enabled (it has been clicked)
-	 */
-	public boolean activateDefaultButton() {
-		final Button button = this.defaultButton;
-		if (isDestroyed() || button == null || button.isDisabled() || !button.isVisible()) {
+	public boolean pressPrimaryButton() {
+		final Button button = this.primaryButton;
+		if (!isShowing() || button == null || button.isDisabled() || !button.isVisible()) {
 			return false;
 		}
 		button.activate();
 		return true;
 	}
 
-	/** Keep the default button the last of the footer. */
-	private void moveDefaultButtonLast() {
-		final Button button = this.defaultButton;
+	/** Keep the primary button the last of the footer. */
+	private void movePrimaryButtonLast() {
+		final Button button = this.primaryButton;
 		final List<Widget> widgets = this.footerSizer.getSubWidgets();
 		if (button == null || widgets.isEmpty() || !widgets.contains(button)
 				|| widgets.get(widgets.size() - 1) == button) {
@@ -470,76 +504,193 @@ public class Dialog extends Popup {
 		this.footerSizer.subWidgetAdd(button);
 	}
 
+	// ========================================================================
+	// Buttons: each one closes after its action
+	// ========================================================================
+
+	private static String checkLabel(final String label, final String call) {
+		if (label == null) {
+			throw new IllegalArgumentException(call + "(label, ...): the label is null");
+		}
+		return label;
+	}
+
+	private static Runnable checkAction(final Runnable action, final String call) {
+		if (action == null) {
+			throw new IllegalArgumentException(call + "(label, action): the action is null; " + call
+					+ "(label) is a button that only closes the dialog");
+		}
+		return action;
+	}
+
 	/**
-	 * What Escape does. Default: {@link #cancel()}. A subclass with a state to leave first (a field
-	 * being edited, a search to clear) takes the key here and gives it back with {@code cancel()}.
-	 * @return true when the key was used
+	 * A button of the footer, at least {@link #BUTTON_MIN_WIDTH} wide.
+	 * @param label its text
+	 * @param action what it does
+	 * @return the button
 	 */
-	protected boolean onEscape() {
-		cancel();
-		return true;
+	protected static Button footerButton(final String label, final Runnable action) {
+		final Button button = Button.create(label, action);
+		button.setMinWidth(BUTTON_MIN_WIDTH);
+		return button;
 	}
 
-	private static boolean isKey(final EventEntry event, final char key) {
-		return event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down
-				&& event.getChar() != null && event.getChar() == key;
-	}
-
-	private static boolean isEnter(final EventEntry event) {
-		return isKey(event, '\r') || isKey(event, '\n');
+	/** Run the action of a button, then close {@link CloseResult#CONFIRMED} (an action that throws keeps it open). */
+	private void runThenClose(final Runnable action) {
+		action.run();
+		close(CloseResult.CONFIRMED);
 	}
 
 	/**
-	 * Escape and Enter of the dialog. A key reaches the widget that has the focus through its
-	 * parents, the outermost first: the dialog would see Enter before an {@link TextField} that
-	 * validates with it, Escape before a widget that leaves its own state with it. So these two keys
-	 * (a real press: an auto-repeat is for the widgets, it must not confirm a dialog again or close
-	 * the ones below) are offered first to the focused widget and the widgets around it up to the
-	 * dialog, the closest first, once; only a key none of them used is the dialog's: Escape cancels
-	 * ({@link #onEscape()}), Enter presses the default button. A dialog that is destroyed takes no key.
+	 * Add a button to the footer: its action runs, then the dialog closes {@link CloseResult#CONFIRMED} (an action that
+	 * throws keeps the dialog open). It goes before the primary button.
+	 * @param label the text of the button (not null)
+	 * @param action what it does (not null)
+	 * @return this dialog for chaining
 	 */
-	@Override
-	public boolean systemEventEntry(final EntrySystem event) {
-		if (isDestroyed()) {
-			return false;
-		}
-		final EventEntry entry = event.event();
-		final boolean escape = isKey(entry, (char) 0x1B);
-		if (entry.repeat() || !(escape || isEnter(entry))) {
-			return super.systemEventEntry(event);
-		}
-		final Widget up = getParentWidget();
-		if (up != null && up.systemEventEntry(event)) {
-			return true;
-		}
-		if (!offerToFocusedWidget(entry) && !isDisabled()) {
-			if (escape) {
-				onEscape();
-			} else {
-				activateDefaultButton();
-			}
-		}
-		// every widget of the chain had its turn: the key is not offered a second time
-		return true;
+	public Dialog button(final String label, final Runnable action) {
+		checkLabel(label, "button");
+		checkAction(action, "button");
+		addFooter(footerButton(label, () -> runThenClose(action)));
+		return this;
 	}
 
-	private boolean offerToFocusedWidget(final EventEntry event) {
-		// the widgets from the focused one up to this dialog; none when the focus is elsewhere
-		final List<Widget> path = new ArrayList<>();
-		Widget widget = getWidgetManager().focusGet();
-		while (widget != null && widget != this) {
-			path.add(widget);
-			widget = widget.getParentWidget();
+	/**
+	 * Add a button to the footer that closes the dialog {@link CloseResult#CONFIRMED} (its {@code onConfirm} listeners
+	 * run).
+	 * @param label the text of the button (not null)
+	 * @return this dialog for chaining
+	 */
+	public Dialog button(final String label) {
+		return button(label, () -> {});
+	}
+
+	/**
+	 * Add the primary button: Enter presses it, it has the primary look and the last place, at the right. Its action
+	 * runs, then the dialog closes {@link CloseResult#CONFIRMED}.
+	 * @param label the text of the button (not null)
+	 * @param action what it does (not null)
+	 * @return this dialog for chaining
+	 * @throws IllegalStateException when the dialog has a primary button already
+	 */
+	public Dialog primaryButton(final String label, final Runnable action) {
+		checkLabel(label, "primaryButton");
+		checkAction(action, "primaryButton");
+		if (this.primaryButton != null) {
+			throw new IllegalStateException("The dialog has a primary button already: add the other ones with "
+					+ "button(label, action), or change it with confirmButton(label)");
 		}
-		if (widget == null) {
-			return false;
+		final Button button = footerButton(label, () -> runThenClose(action));
+		addFooter(button);
+		setPrimaryButton(button);
+		return this;
+	}
+
+	/**
+	 * Add the primary button, which closes the dialog {@link CloseResult#CONFIRMED} (its {@code onConfirm} listeners
+	 * run): see {@link #primaryButton(String, Runnable)}.
+	 * @param label the text of the button (not null)
+	 * @return this dialog for chaining
+	 */
+	public Dialog primaryButton(final String label) {
+		return primaryButton(label, () -> {});
+	}
+
+	/**
+	 * Add the cancel button: it does what Escape does ({@link #cancel()}: the cancel action, else close
+	 * {@link CloseResult#CANCELLED}). It goes before the primary button.
+	 * @param label the text of the button (not null)
+	 * @return this dialog for chaining
+	 * @throws IllegalStateException when the dialog has a cancel button already
+	 */
+	public Dialog cancelButton(final String label) {
+		checkLabel(label, "cancelButton");
+		if (this.cancelButton != null) {
+			throw new IllegalStateException("The dialog has a cancel button already: add the other ones with "
+					+ "button(label, action)");
 		}
-		for (final Widget it : path) {
-			if (!it.isDisabled() && it.onEventEntry(event)) {
-				return true;
+		this.cancelButton = footerButton(label, this::cancel);
+		addFooter(this.cancelButton);
+		return this;
+	}
+
+	/**
+	 * Add the cancel button, labelled "Cancel" in the language of the user: see {@link #cancelButton(String)}.
+	 * @return this dialog for chaining
+	 */
+	public Dialog cancelButton() {
+		return cancelButton(ETranslate.tr("ewol.common.cancel"));
+	}
+
+	/**
+	 * Change the text of the primary button (the OK of {@link #confirm} and {@link #prompt}).
+	 * @param label the text (not null)
+	 * @return this dialog for chaining
+	 * @throws IllegalStateException when the dialog has no primary button
+	 */
+	public Dialog confirmButton(final String label) {
+		return confirmButton(label, ButtonVariant.PRIMARY);
+	}
+
+	/**
+	 * Change the text and the look of the primary button (the OK of {@link #confirm} and {@link #prompt}):
+	 * {@code confirmButton("Delete", ButtonVariant.DANGER)} for a destructive action.
+	 * @param label the text (not null)
+	 * @param variant the look (null: primary)
+	 * @return this dialog for chaining
+	 * @throws IllegalStateException when the dialog has no primary button
+	 */
+	public Dialog confirmButton(final String label, final ButtonVariant variant) {
+		checkLabel(label, "confirmButton");
+		final Button button = this.primaryButton;
+		if (button == null) {
+			throw new IllegalStateException("The dialog has no primary button to change: add one with "
+					+ "primaryButton(label, action)");
+		}
+		button.label(label);
+		button.setVariant(variant == null ? ButtonVariant.PRIMARY : variant);
+		return this;
+	}
+
+	// ========================================================================
+	// Listeners of the closing
+	// ========================================================================
+
+	/**
+	 * Add a listener of a closing {@link CloseResult#CONFIRMED}: a button other than the cancel one, Enter. It runs
+	 * with the {@link #CLOSE} listeners, in the order they were added; it lives as long as the dialog.
+	 * @param listener the listener (not null)
+	 * @return this dialog for chaining
+	 */
+	public Dialog onConfirm(final Runnable listener) {
+		if (listener == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ": the listener of onConfirm is null");
+		}
+		subscribe(CLOSE, (final CloseResult result) -> {
+			if (result == CloseResult.CONFIRMED) {
+				listener.run();
 			}
+		});
+		return this;
+	}
+
+	/**
+	 * Add a listener of a closing {@link CloseResult#CANCELLED}: Escape, the close or cancel button, a click outside,
+	 * {@link #close()}. It runs with the {@link #CLOSE} listeners, in the order they were added; it lives as long as
+	 * the dialog.
+	 * @param listener the listener (not null)
+	 * @return this dialog for chaining
+	 */
+	public Dialog onCancel(final Runnable listener) {
+		if (listener == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ": the listener of onCancel is null");
 		}
-		return false;
+		subscribe(CLOSE, (final CloseResult result) -> {
+			if (result == CloseResult.CANCELLED) {
+				listener.run();
+			}
+		});
+		return this;
 	}
 
 	// ========================================================================
@@ -550,8 +701,15 @@ public class Dialog extends Popup {
 	 * Set the content widget displayed in the dialog body.
 	 * @param widget the content widget
 	 */
-	public void setContentWidget(final Widget widget) {
+	public void setContent(final Widget widget) {
 		this.contentBox.setSubWidget(widget);
+	}
+
+	/**
+	 * @return the content of the dialog body, null when none is set
+	 */
+	public Widget getContent() {
+		return this.contentBox.getSubWidget();
 	}
 
 	/**
@@ -563,14 +721,16 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * Add a widget to the footer button bar, at the right end, before the {@link #setDefaultButton
-	 * default button} that stays the last.
-	 * @param widget the widget to add (typically a Button or Spacer)
+	 * Add a widget to the footer, at the right end, before the primary button that stays the last. It closes nothing
+	 * by itself: {@link #button(String, Runnable)} adds a button that closes.
+	 * @param widget the widget to add (a label, a field, a spacer, a button that does not close)
+	 * @return this dialog for chaining
 	 */
-	public void addFooterWidget(final Widget widget) {
+	public Dialog addFooter(final Widget widget) {
 		this.footerSizer.subWidgetAdd(widget);
 		// the primary button stays the last, at the right: the secondary ones go before it
-		moveDefaultButtonLast();
+		movePrimaryButtonLast();
+		return this;
 	}
 
 	/**
@@ -597,36 +757,14 @@ public class Dialog extends Popup {
 	}
 
 	public void setTitle(final String title) {
+		if (title == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ": the title is null (\"\" for none)");
+		}
 		if (this.propertyTitle.equals(title)) {
 			return;
 		}
 		this.propertyTitle = title;
 		this.titleLabel.setText(this.propertyTitle);
-	}
-
-	/**
-	 * Set the dialog box size using pixel dimensions.
-	 * @param minWidth minimum width in pixels
-	 * @param minHeight minimum height in pixels
-	 * @param maxWidth maximum width in pixels
-	 * @param maxHeight maximum height in pixels
-	 */
-	public void setDialogSize(final float minWidth, final float minHeight,
-	                           final float maxWidth, final float maxHeight) {
-		this.dialogBox.setWidthPercent(0.0f);
-		this.dialogBox.setHeightPercent(0.0f);
-		this.dialogBox.minSize(minWidth, minHeight).maxSize(maxWidth, maxHeight);
-	}
-
-	/**
-	 * Set the dialog box size using percentage dimensions.
-	 * @param widthPercent width as percentage (0-100)
-	 * @param heightPercent height as percentage (0-100)
-	 */
-	public void setDialogSizePercent(final float widthPercent, final float heightPercent) {
-		this.dialogBox.clearMinSize().clearMaxSize();
-		this.dialogBox.setWidthPercent(widthPercent);
-		this.dialogBox.setHeightPercent(heightPercent);
 	}
 
 	// ========================================================================
@@ -664,6 +802,52 @@ public class Dialog extends Popup {
 	}
 
 	/**
+	 * The text of a ready-made dialog, as plain text.
+	 * @param text the text
+	 * @param call the call and the name of the text, for the message: "confirm(title, message)", "message"
+	 */
+	static Label message(final String text, final String call, final String name) {
+		if (text == null) {
+			throw new IllegalArgumentException("Dialog." + call + ": the " + name + " is null");
+		}
+		return new Label(text);
+	}
+
+	/**
+	 * A dialog that asks to confirm: the message, Cancel and OK (the primary button, Enter).
+	 * {@link #confirmButton(String, ButtonVariant)} changes OK, {@link #onConfirm(Runnable)} gets the confirmation.
+	 * @param title the title (not null)
+	 * @param message the question, plain text (not null)
+	 * @return a new dialog, to show
+	 */
+	public static Dialog confirm(final String title, final String message) {
+		final Dialog dialog = create().title(title).content(message(message, "confirm(title, message)", "message"));
+		dialog.cancelButton();
+		dialog.primaryButton(ETranslate.tr("ewol.common.ok"));
+		return dialog;
+	}
+
+	/**
+	 * A dialog that tells something: the message and OK (Enter, Escape).
+	 * @param title the title (not null)
+	 * @param message the message, plain text (not null)
+	 * @return a new dialog, to show
+	 */
+	public static Dialog alert(final String title, final String message) {
+		return create().title(title).content(message(message, "alert(title, message)", "message")).primaryButton(ETranslate.tr("ewol.common.ok"));
+	}
+
+	/**
+	 * A dialog that asks for a text: a label, a field that has the focus, Cancel and OK. See {@link PromptDialog}.
+	 * @param title the title (not null)
+	 * @param label what to type, plain text (not null)
+	 * @return a new dialog, to show
+	 */
+	public static PromptDialog prompt(final String title, final String label) {
+		return new PromptDialog(title, label);
+	}
+
+	/**
 	 * Fluent method to set the title.
 	 * @param title the dialog title
 	 * @return this dialog for chaining
@@ -682,59 +866,48 @@ public class Dialog extends Popup {
 	 */
 	@Override
 	public Dialog content(final Widget widget) {
-		setContentWidget(widget);
-		return this;
-	}
-
-	/**
-	 * Fluent method to add a footer widget.
-	 * @param widget the widget to add to the footer
-	 * @return this dialog for chaining
-	 */
-	public Dialog footer(final Widget widget) {
-		addFooterWidget(widget);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set dialog size in pixels.
-	 * @param minW minimum width
-	 * @param minH minimum height
-	 * @param maxW maximum width
-	 * @param maxH maximum height
-	 * @return this dialog for chaining
-	 */
-	public Dialog dialogSize(final float minW, final float minH,
-	                          final float maxW, final float maxH) {
-		setDialogSize(minW, minH, maxW, maxH);
-		return this;
-	}
-
-	/**
-	 * Fluent method to set dialog size in percentage.
-	 * @param widthPercent width percentage
-	 * @param heightPercent height percentage
-	 * @return this dialog for chaining
-	 */
-	public Dialog dialogSizePercent(final float widthPercent, final float heightPercent) {
-		setDialogSizePercent(widthPercent, heightPercent);
-		return this;
-	}
-
-	/**
-	 * Add a listener of {@link #CLOSE}, called when the dialog closes (Escape, its close button, a click outside, the
-	 * code). It lives as long as the widget, with nothing to keep; {@code subscribe(CLOSE, listener)} returns a
-	 * subscription that removes it.
-	 * @param listener the listener (not null)
-	 * @return this dialog for chaining
-	 */
-	public Dialog onClose(final Runnable listener) {
-		subscribe(CLOSE, listener);
+		setContent(widget);
 		return this;
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Popup
+	@Override
+	public Dialog size(final float width, final float height) {
+		super.size(width, height);
+		return this;
+	}
+
+	@Override
+	public Dialog sizePercent(final float widthPercent, final float heightPercent) {
+		super.sizePercent(widthPercent, heightPercent);
+		return this;
+	}
+
+	@Override
+	public Dialog show() {
+		super.show();
+		return this;
+	}
+
+	@Override
+	public Dialog show(final Window window) {
+		super.show(window);
+		return this;
+	}
+
+	@Override
+	public Dialog onClose(final Consumer<CloseResult> listener) {
+		super.onClose(listener);
+		return this;
+	}
+
+	@Override
+	public Dialog cancelAction(final Runnable action) {
+		super.cancelAction(action);
+		return this;
+	}
+
 	@Override
 	public Dialog closeOnOutsideClick(final boolean closeOnOutside) {
 		super.closeOnOutsideClick(closeOnOutside);

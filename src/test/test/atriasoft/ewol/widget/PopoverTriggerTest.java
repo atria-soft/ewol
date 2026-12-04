@@ -266,8 +266,8 @@ class PopoverTriggerTest {
 	void anOpenTooltipDoesNotEatTheEscapeOfADialog() {
 		final Dialog dialog = Dialog.create();
 		final int[] closed = new int[1];
-		dialog.onClose(() -> closed[0]++);
-		this.windows.popUpWidgetPush(dialog);
+		dialog.onClose(result -> closed[0]++);
+		dialog.show(this.windows);
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
 		final Widget focused = Ewol.getContext().getWidgetManager().focusGet();

@@ -21,7 +21,9 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
 import org.atriasoft.ewol.widget.Label;
@@ -29,6 +31,7 @@ import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorPlane;
@@ -54,17 +57,18 @@ import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
  * </ul>
  *
  * <p>The popup tells each change while the user works ({@link #CHANGE}, so that a scene can preview
- * the color). Select ({@link #VALIDATE}) confirms it and puts it in the recent colors. Cancel, Escape and the
- * close button give the original color back ({@link #CHANGE} with it, if the color had moved), then
- * emit {@link #CANCEL}: a listener that applied the live colors is back to what it was.</p>
+ * the color). Select ({@link #CONFIRM}) confirms it, puts it in the recent colors and closes
+ * {@link CloseResult#CONFIRMED}. Cancel, Escape and the close button give the original color back ({@link #CHANGE}
+ * with it, if the color had moved), then close {@link CloseResult#CANCELLED}: a listener that applied the live colors
+ * is back to what it was. Shown again, the picker starts from its color of now.</p>
  *
  * <p>Example usage:</p>
  * <pre>{@code
- * ColorPickerDialog picker = ColorPickerDialog.create(Color.CORAL);
- * picker.onChange((final Color color) -> preview(color))
- *       .onValidate((final Color color) -> apply(color))
- *       .onCancel(() -> revert());
- * windows.popUpWidgetPush(picker);
+ * ColorPickerDialog.create(Color.CORAL)
+ *     .onChange((final Color color) -> preview(color))
+ *     .onConfirm((final Color color) -> apply(color))
+ *     .onCancel(() -> revert())
+ *     .show();
  * }</pre>
  *
  * <p>Theme styles: {@code ColorPicker.plane}, {@code ColorPicker.strip}, {@code ColorPicker.preview},
@@ -98,10 +102,8 @@ public class ColorPickerDialog extends Dialog {
 
 	/** The user picked a color (live, before the confirmation; the original color again on a cancel): the color. */
 	public static final WidgetEvent<Color> CHANGE = WidgetEvent.of(ColorPickerDialog.class, "CHANGE");
-	/** The user confirmed a color: the color. */
-	public static final WidgetEvent<Color> VALIDATE = WidgetEvent.of(ColorPickerDialog.class, "VALIDATE");
-	/** The dialog closed without a color confirmed. */
-	public static final WidgetEvent<Void> CANCEL = WidgetEvent.of(ColorPickerDialog.class, "CANCEL");
+	/** The user confirmed a color: the color (before the {@link #CLOSE} listeners). */
+	public static final WidgetEvent<Color> CONFIRM = WidgetEvent.of(ColorPickerDialog.class, "CONFIRM");
 
 	// ========================================================================
 	// Properties
@@ -123,7 +125,7 @@ public class ColorPickerDialog extends Dialog {
 	private boolean touched = false;
 	/** The alpha a hex code without alpha keeps: the one the color has, except for what the hex field itself made. */
 	private float hexBaseAlpha = 1.0f;
-	/** Selected or cancelled: nothing more to say. */
+	/** Selected or cancelled: shown again, the picker starts from its color of now. */
 	private boolean finished = false;
 
 	// ========================================================================
@@ -201,7 +203,9 @@ public class ColorPickerDialog extends Dialog {
 
 	public ColorPickerDialog() {
 		super.setTitle(this.propertyLabelTitle);
-		setDialogSize(400, 400, 400, 640);
+		// 400 wide, up to 640 high (the plane takes the height)
+		minSize(400, 400);
+		maxSize(400, 640);
 
 		for (int iii = 0; iii < 4; iii++) {
 			this.channels.add(new Channel(this, iii));
@@ -227,12 +231,15 @@ public class ColorPickerDialog extends Dialog {
 			channel.field.onSubmit((final String text) -> Channel.onEnter(channel, text));
 		}
 
-		setContentWidget(buildContent());
+		final LinearLayout content = buildContent();
+		// it takes the room it is given (the plane grows), up to the largest size of the frame
+		content.setGrow(1.0f);
+		setContent(content);
 
 		// Cancel, then Select (the primary one, last at the right); Enter selects, Escape cancels
-		addFooterWidget(this.cancelButton);
-		addFooterWidget(this.selectButton);
-		setDefaultButton(this.selectButton);
+		addFooter(this.cancelButton);
+		addFooter(this.selectButton);
+		setPrimaryButton(this.selectButton);
 
 		this.recentSwatches.setColors(RecentColors.get());
 		this.preview.setOldColor(this.originalColor);
@@ -496,37 +503,52 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	/**
-	 * Select the color now: it goes first in the recent colors, {@link #VALIDATE} is emitted and the popup closes.
+	 * Select the color now (the Select button, Enter): the dialog closes {@link CloseResult#CONFIRMED}, the color goes
+	 * first in the recent colors and {@link #CONFIRM} is emitted.
 	 */
 	public void select() {
-		if (this.finished || isDestroyed()) {
-			return;
-		}
-		this.finished = true;
-		if (this.touched) {
-			RecentColors.push(this.currentColor);
-		}
-		emit(VALIDATE, this.currentColor);
-		autoDestroy();
+		close(CloseResult.CONFIRMED);
 	}
 
 	/**
-	 * Cancel (Escape, the Cancel button, the close button): the original color is given back to the listeners of
-	 * {@link #CHANGE} if the color had moved, then {@link #CANCEL} is emitted.
+	 * Shown again after a closing: the picker starts from its color of now (the "old" half of the preview, what a
+	 * cancel gives back).
 	 */
 	@Override
-	protected void handleClose() {
-		if (isDestroyed() || this.finished) {
+	protected void onShowing() {
+		if (!this.finished) {
 			return;
 		}
+		this.finished = false;
+		this.touched = false;
+		this.originalColor = this.currentColor;
+		this.lastEmitted = this.currentColor;
+		this.preview.setOldColor(this.currentColor);
+		showModel(null);
+	}
+
+	/**
+	 * Confirmed: the color goes first in the recent colors, {@link #CONFIRM} is emitted. Cancelled (Escape, the Cancel
+	 * button, the close button, {@code close()}): the original color is given back to the listeners of
+	 * {@link #CHANGE} if the color had moved.
+	 */
+	@Override
+	protected void onClosing(final CloseResult result) {
 		this.finished = true;
+		if (result == CloseResult.CONFIRMED) {
+			if (this.touched) {
+				RecentColors.push(this.currentColor);
+			}
+			emit(CONFIRM, this.currentColor);
+			return;
+		}
 		if (!this.lastEmitted.equals(this.originalColor)) {
 			this.lastEmitted = this.originalColor;
 			this.currentColor = this.originalColor;
+			this.hsv = HsvColor.fromColor(this.originalColor, this.hsv);
+			showModel(null);
 			emit(CHANGE, this.originalColor);
 		}
-		emit(CANCEL);
-		super.handleClose();
 	}
 
 	// ========================================================================
@@ -672,25 +694,15 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	/**
-	 * Add a listener of {@link #VALIDATE}, called when the user confirms a color, with the color. It lives as long as
-	 * the widget, with nothing to keep; {@code subscribe(VALIDATE, listener)} returns a subscription that removes it.
+	 * Add a listener of {@link #CONFIRM}, called when the user confirms a color, with the color, before the
+	 * {@link #CLOSE} listeners. It lives as long as the widget, with nothing to keep; {@code subscribe(CONFIRM,
+	 * listener)} returns a subscription that removes it. {@code onCancel(Runnable)} hears the other way, after the
+	 * original color is given back.
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public ColorPickerDialog onValidate(final Consumer<Color> listener) {
-		subscribe(VALIDATE, listener);
-		return this;
-	}
-
-	/**
-	 * Add a listener of {@link #CANCEL}, called when the dialog closes without a color confirmed (Cancel, Escape, the
-	 * close button), after the original color is given back. It lives as long as the widget, with nothing to keep;
-	 * {@code subscribe(CANCEL, listener)} returns a subscription that removes it.
-	 * @param listener the listener (not null)
-	 * @return this widget for chaining
-	 */
-	public ColorPickerDialog onCancel(final Runnable listener) {
-		subscribe(CANCEL, listener);
+	public ColorPickerDialog onConfirm(final Consumer<Color> listener) {
+		subscribe(CONFIRM, listener);
 		return this;
 	}
 
@@ -703,14 +715,68 @@ public class ColorPickerDialog extends Dialog {
 	}
 
 	@Override
-	public ColorPickerDialog cancelAction(final Runnable action) {
-		super.cancelAction(action);
+	public ColorPickerDialog button(final String label, final Runnable action) {
+		super.button(label, action);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog defaultButton(final Button button) {
-		super.defaultButton(button);
+	public ColorPickerDialog button(final String label) {
+		super.button(label);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog primaryButton(final String label, final Runnable action) {
+		super.primaryButton(label, action);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog primaryButton(final String label) {
+		super.primaryButton(label);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog cancelButton(final String label) {
+		super.cancelButton(label);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog cancelButton() {
+		super.cancelButton();
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog confirmButton(final String label) {
+		super.confirmButton(label);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog confirmButton(final String label, final ButtonVariant variant) {
+		super.confirmButton(label, variant);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog onConfirm(final Runnable listener) {
+		super.onConfirm(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog onCancel(final Runnable listener) {
+		super.onCancel(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog addFooter(final Widget widget) {
+		super.addFooter(widget);
 		return this;
 	}
 
@@ -720,31 +786,43 @@ public class ColorPickerDialog extends Dialog {
 		return this;
 	}
 
+	// from Popup
 	@Override
-	public ColorPickerDialog footer(final Widget widget) {
-		super.footer(widget);
+	public ColorPickerDialog size(final float width, final float height) {
+		super.size(width, height);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog dialogSize(final float minW, final float minH, final float maxW, final float maxH) {
-		super.dialogSize(minW, minH, maxW, maxH);
+	public ColorPickerDialog sizePercent(final float widthPercent, final float heightPercent) {
+		super.sizePercent(widthPercent, heightPercent);
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog dialogSizePercent(final float widthPercent, final float heightPercent) {
-		super.dialogSizePercent(widthPercent, heightPercent);
+	public ColorPickerDialog show() {
+		super.show();
 		return this;
 	}
 
 	@Override
-	public ColorPickerDialog onClose(final Runnable listener) {
+	public ColorPickerDialog show(final Window window) {
+		super.show(window);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog onClose(final Consumer<CloseResult> listener) {
 		super.onClose(listener);
 		return this;
 	}
 
-	// from Popup
+	@Override
+	public ColorPickerDialog cancelAction(final Runnable action) {
+		super.cancelAction(action);
+		return this;
+	}
+
 	@Override
 	public ColorPickerDialog closeOnOutsideClick(final boolean closeOnOutside) {
 		super.closeOnOutsideClick(closeOnOutside);

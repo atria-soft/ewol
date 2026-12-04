@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget.notification;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Widget;
 
 /**
@@ -31,38 +32,73 @@ public abstract class NotificationManager {
 
 	/**
 	 * Show a WARNING toast.
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return the toast shown (to listen to its closing)
 	 */
-	public abstract void warning(String title, String description);
+	public Toast warning(final String title, final String description) {
+		return show(ToastType.WARNING, title, description);
+	}
 
 	/**
 	 * Show an INFO toast.
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return the toast shown (to listen to its closing)
 	 */
-	public abstract void info(String title, String description);
+	public Toast info(final String title, final String description) {
+		return show(ToastType.INFO, title, description);
+	}
 
 	/**
 	 * Show an ERROR toast.
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return the toast shown (to listen to its closing)
 	 */
-	public abstract void error(String title, String description);
+	public Toast error(final String title, final String description) {
+		return show(ToastType.ERROR, title, description);
+	}
 
 	/**
-	 * Show a toast with explicit type.
+	 * Show a toast of a type.
+	 * @param type the kind of toast (not null)
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return the toast shown (to listen to its closing)
 	 */
-	public abstract void show(ToastType type, String title, String description);
+	public Toast show(final ToastType type, final String title, final String description) {
+		final Toast toast = Toast.create(type, title, description);
+		show(toast);
+		return toast;
+	}
 
 	/**
-	 * Show a toast with explicit type and return it for per-toast overrides.
+	 * Show a toast (what {@link Toast#show()} calls): a manager that is subclassed adds it to what it draws, after
+	 * {@link #attach(Toast)}. A toast shown already does not move.
+	 * @param toast the toast (not null)
 	 */
-	public abstract Toast showToast(ToastType type, String title, String description);
+	public abstract void show(Toast toast);
 
 	/**
-	 * Dismiss all active toasts.
+	 * Give a toast the configuration of this manager and start its delay: a subclass calls it from
+	 * {@link #show(Toast)}.
+	 * @param toast the toast
+	 */
+	protected final void attach(final Toast toast) {
+		toast.attach(this, this.config);
+	}
+
+	/**
+	 * Take a toast away without closing it (INTERNAL: {@link Toast#close()} calls it; use {@code toast.close()}).
+	 * @param toast the toast
+	 */
+	public abstract void remove(Toast toast);
+
+	/**
+	 * Close every toast shown ({@link CloseResult#CANCELLED}: their {@code onClose} listeners run).
 	 */
 	public abstract void dismissAll();
-
-	/**
-	 * Dismiss a specific toast.
-	 */
-	public abstract void dismiss(Toast toast);
 
 	// -- Rendering interface (called by Window) --
 

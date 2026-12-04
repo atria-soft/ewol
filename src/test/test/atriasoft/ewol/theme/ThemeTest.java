@@ -181,7 +181,7 @@ class ThemeTest {
 			final Theme theme = Theme.parse("""
 					{ "name": "sepia", "extends": "%s", "palette": { "surface": "#F5ECD9", "border": "#D8C9A8" } }
 					""".formatted(parent));
-			final Color raised = theme.style("MenuPopup.frame").color("background", StyleState.NORMAL);
+			final Color raised = theme.style("Menu.frame").color("background", StyleState.NORMAL);
 			final Color controlFrame = theme.style("Button").color("border-color", StyleState.NORMAL);
 			// the popups float on the new surface, not on the white (or dark grey) of the parent
 			assertEquals(theme.color("surfaceRaised"), raised, parent);

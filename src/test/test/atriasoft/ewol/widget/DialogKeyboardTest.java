@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 import test.atriasoft.ewol.EwolTestContext;
 
 /**
- * The keys of a dialog (Escape cancels, Enter presses the default button, unless the focused widget
+ * The keys of a dialog (Escape cancels, Enter presses the primary button, unless the focused widget
  * takes it), the place of its primary button, and the close on a click outside.
  */
 class DialogKeyboardTest {
@@ -71,18 +71,31 @@ class DialogKeyboardTest {
 		return mouse(dest, KeyStatus.pressSingle, 1, pos);
 	}
 
-	/** A dialog with a Cancel and a default OK, and what it did. */
+	/** A dialog subclass chooses its primary button among its own buttons (setPrimaryButton is protected). */
+	private static final class ProbeDialog extends Dialog {
+		void primary(final Button button) {
+			setPrimaryButton(button);
+		}
+	}
+
+	/** A dialog shown over a window, with a Cancel and a primary OK that do not close it, and what it did. */
 	private static final class Probe {
-		final Dialog dialog = Dialog.create();
+		final ProbeDialog dialog = new ProbeDialog();
 		final int[] closed = new int[1];
 		final int[] clicked = new int[1];
 		final Button ok = Button.create("OK");
 		final Button cancel = Button.create("Cancel");
 
 		Probe() {
-			this.dialog.onClose(() -> this.closed[0]++);
+			this(new Window() {});
+		}
+
+		Probe(final Window windows) {
+			this.dialog.onClose(result -> this.closed[0]++);
 			this.ok.onClick(() -> this.clicked[0]++);
-			this.dialog.footer(this.cancel).footer(this.ok).defaultButton(this.ok);
+			this.dialog.addFooter(this.cancel).addFooter(this.ok);
+			this.dialog.primary(this.ok);
+			this.dialog.show(windows);
 		}
 	}
 
@@ -121,7 +134,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterPressesTheDefaultButton() {
+	void enterPressesThePrimaryButton() {
 		final Probe probe = new Probe();
 		assertTrue(probe.dialog.systemEventEntry(enter()));
 		assertEquals(1, probe.clicked[0]);
@@ -132,7 +145,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterFromAFocusedWidgetThatIgnoresItPressesTheDefaultButton() {
+	void enterFromAFocusedWidgetThatIgnoresItPressesThePrimaryButton() {
 		final Probe probe = new Probe();
 		final Label label = new Label("text");
 		label.setFocusable(true);
@@ -144,7 +157,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterInAFocusedEntryValidatesItThenPressesTheDefaultButtonOnce() {
+	void enterInAFocusedEntryValidatesItThenPressesThePrimaryButtonOnce() {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed");
 		final List<String> events = new ArrayList<>();
@@ -153,7 +166,7 @@ class DialogKeyboardTest {
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.systemEventEntry(enter()));
-		// the entry validated first, the default button then, once
+		// the entry validated first, the primary button then, once
 		assertEquals(List.of("enter:typed", "click"), events);
 		assertEquals(1, probe.clicked[0]);
 		// a held Enter does not press it again
@@ -163,7 +176,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterConsumedByAListenerOfTheEntryDoesNotPressTheDefaultButton() {
+	void enterConsumedByAListenerOfTheEntryDoesNotPressThePrimaryButton() {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed");
 		final List<String> validated = new ArrayList<>();
@@ -185,7 +198,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void anEntryThatKeepsItsEnterDoesNotPressTheDefaultButton() {
+	void anEntryThatKeepsItsEnterDoesNotPressThePrimaryButton() {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed").submitPassesToDialog(false);
 		final List<String> validated = new ArrayList<>();
@@ -211,7 +224,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterInANumberInputCommitsItThenPressesTheDefaultButton() {
+	void enterInANumberInputCommitsItThenPressesThePrimaryButton() {
 		final Probe probe = new Probe();
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
@@ -229,7 +242,7 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void enterInANumberInputWithNothingTypedPressesTheDefaultButton() {
+	void enterInANumberInputWithNothingTypedPressesThePrimaryButton() {
 		final Probe probe = new Probe();
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
@@ -290,44 +303,46 @@ class DialogKeyboardTest {
 	}
 
 	@Test
-	void aDisabledOrMissingDefaultButtonTakesNoEnter() {
+	void aDisabledOrMissingPrimaryButtonTakesNoEnter() {
 		final Probe probe = new Probe();
 		probe.ok.setDisabled(true);
 		probe.dialog.systemEventEntry(enter());
 		assertEquals(0, probe.clicked[0]);
 		probe.ok.setDisabled(false);
-		probe.dialog.setDefaultButton(null);
-		assertNull(probe.dialog.getDefaultButton());
+		probe.dialog.primary(null);
+		assertNull(probe.dialog.getPrimaryButton());
 		probe.dialog.systemEventEntry(enter());
 		assertEquals(0, probe.clicked[0]);
 	}
 
 	@Test
-	void theDefaultButtonIsPrimaryAndLastOfTheFooter() {
-		final Dialog dialog = Dialog.create();
+	void thePrimaryButtonHasThePrimaryLookAndIsLastOfTheFooter() {
+		final ProbeDialog dialog = new ProbeDialog();
 		final Button ok = Button.create("OK");
 		final Button cancel = Button.create("Cancel");
 		// added first, the others go before it
-		dialog.footer(ok).defaultButton(ok);
-		dialog.footer(cancel).footer(Button.create("More"));
-		assertSame(ok, dialog.getDefaultButton());
+		dialog.addFooter(ok);
+		dialog.primary(ok);
+		dialog.addFooter(cancel).addFooter(Button.create("More"));
+		assertSame(ok, dialog.getPrimaryButton());
 		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getStyleName());
 		assertSame(ok, last(dialog));
-		dialog.footer(Button.create("Third"));
+		dialog.addFooter(Button.create("Third"));
 		assertSame(ok, last(dialog));
 		assertEquals(4, dialog.getFooterWidgets().size());
 		// chosen after: moved at the end, and the previous one is not primary any more
-		dialog.defaultButton(cancel);
+		dialog.primary(cancel);
 		assertSame(cancel, last(dialog));
 		assertEquals(4, dialog.getFooterWidgets().size());
 		assertFalse(ButtonVariant.PRIMARY.styleName().equals(ok.getStyleName()));
 	}
 
 	@Test
-	void aDangerousDefaultButtonKeepsItsLook() {
-		final Dialog dialog = Dialog.create();
+	void aDangerousPrimaryButtonKeepsItsLook() {
+		final ProbeDialog dialog = new ProbeDialog();
 		final Button replace = Button.danger("Replace", () -> {});
-		dialog.footer(replace).defaultButton(replace);
+		dialog.addFooter(replace);
+		dialog.primary(replace);
 		assertEquals(ButtonVariant.DANGER.styleName(), replace.getStyleName());
 	}
 
@@ -373,7 +388,7 @@ class DialogKeyboardTest {
 	void aClickOnTheVeilOfADialogCancelsIt() {
 		final Probe probe = new Probe();
 		probe.dialog.content(new Label("content"));
-		probe.dialog.setDialogSizePercent(50, 50);
+		probe.dialog.sizePercent(50, 50);
 		layOut(probe.dialog);
 		final int[] cancelled = new int[1];
 		probe.dialog.cancelAction(() -> cancelled[0]++);
@@ -457,13 +472,14 @@ class DialogKeyboardTest {
 	@Test
 	void aClosedDialogTakesNoMoreKeys() {
 		final Probe probe = new Probe();
-		probe.dialog.destroy();
+		probe.dialog.close();
+		assertEquals(1, probe.closed[0]);
 		assertFalse(probe.dialog.systemEventEntry(enter()));
 		assertFalse(probe.dialog.systemEventEntry(escape()));
 		probe.dialog.cancel();
-		assertFalse(probe.dialog.activateDefaultButton());
+		assertFalse(probe.dialog.pressPrimaryButton());
 		assertEquals(0, probe.clicked[0]);
-		assertEquals(0, probe.closed[0]);
+		assertEquals(1, probe.closed[0]);
 	}
 
 	@Test
@@ -477,20 +493,18 @@ class DialogKeyboardTest {
 	@Test
 	void theFocusGoesBackToTheDialogBelowWhenOneCloses() {
 		final Window windows = new Window() {};
-		final Probe parent = new Probe();
-		final Probe child = new Probe();
+		final Probe parent = new Probe(windows);
+		assertTrue(parent.dialog.isFocused());
+		final Probe child = new Probe(windows);
 		final TextField entry = TextField.create();
 		child.dialog.content(entry);
-		windows.popUpWidgetPush(parent.dialog);
-		assertTrue(parent.dialog.isFocused());
-		windows.popUpWidgetPush(child.dialog);
 		entry.keepFocus();
 		assertTrue(entry.isFocused());
 		// Escape on the child: it closes, the focus is the parent's
 		assertTrue(entry.systemEventEntry(escape()));
 		assertEquals(1, child.closed[0]);
 		assertEquals(0, parent.closed[0]);
-		assertEquals(1, windows.popUpCount());
+		assertEquals(1, windows.getPopupCount());
 		assertFalse(entry.isFocused());
 		assertTrue(parent.dialog.isFocused());
 		assertSame(parent.dialog, parent.dialog.getWidgetManager().focusGet());

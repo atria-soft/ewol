@@ -9,7 +9,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +46,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 			LOGGER.info(">>> Context Menu button clicked");
 			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				MenuPopup.create()
+				Menu.create()
 						.item("Cut", null, "ctrl+x", () -> LOGGER.info(">>> Context > Cut"))
 						.item("Copy", null, "ctrl+c", () -> LOGGER.info(">>> Context > Copy"))
 						.item("Paste", null, "ctrl+v", () -> LOGGER.info(">>> Context > Paste"))
@@ -72,7 +72,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 					LOGGER.info(">>> Right-click detected at {}", event.pos());
 					final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 					if (windows != null) {
-						MenuPopup.create()
+						Menu.create()
 								.item("Inspect Element", "search", null, () -> LOGGER.info(">>> Inspect"))
 								.item("View Source", "file", null, () -> LOGGER.info(">>> View Source"))
 								.separator()
@@ -106,7 +106,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		row2.subWidgetAdd(Button.create("Mixed Enabled/Disabled").onClick(() -> {
 			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				MenuPopup.create()
+				Menu.create()
 						.item("Enabled Item 1", "edit", () -> LOGGER.info(">>> Item 1"))
 						.disabledItem("Disabled Item", "settings")
 						.item("Enabled Item 2", "home", () -> LOGGER.info(">>> Item 2"))

@@ -12,8 +12,8 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.AbstractCellList;
-import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -163,18 +163,17 @@ class AbstractCellListKeyboardTest {
 	}
 
 	@Test
-	void enterInAListOfADialogPressesTheDefaultButton() {
-		final Dialog dialog = Dialog.create();
-		final Button ok = Button.create("OK");
+	void enterInAListOfADialogPressesThePrimaryButton() {
 		final int[] clicked = new int[1];
-		ok.onClick(() -> clicked[0]++);
 		this.list.ignoreDouble = true;
-		dialog.content(this.list).footer(ok).defaultButton(ok);
+		final Dialog dialog = Dialog.create().content(this.list).primaryButton("OK", () -> clicked[0]++);
+		dialog.show(new Window() {});
 		this.list.keepFocus();
 		key(KeyKeyboard.DOWN);
 		assertTrue(this.list.systemEventEntry(
 				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', false)));
 		assertEquals(1, clicked[0]);
+		assertFalse(dialog.isShowing(), "the primary button closes the dialog after its action");
 	}
 
 	@Test

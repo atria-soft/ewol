@@ -15,6 +15,7 @@ import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -26,7 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Horizontal menu bar that contains labelled buttons, each opening a {@link MenuPopup} dropdown.
+ * Horizontal menu bar that contains labelled buttons, each opening a {@link Menu} dropdown.
  *
  * <p>When a menu is open and the user hovers over another button, the open menu
  * switches to the new dropdown (walk-through behavior).</p>
@@ -34,13 +35,13 @@ import org.slf4j.LoggerFactory;
  * <p>Usage:</p>
  * <pre>
  * MenuBar.create()
- *     .menu("File", () -> MenuPopup.create()
+ *     .menu("File", () -> Menu.create()
  *         .item("New", "file-new", "ctrl+n", () -> newFile())
  *         .item("Open", "folder-open", "ctrl+o", () -> openFile())
  *         .separator()
  *         .item("Quit", null, "alt+F4", () -> quit())
  *     )
- *     .menu("Edit", () -> MenuPopup.create()
+ *     .menu("Edit", () -> Menu.create()
  *         .item("Cut", "cut", "ctrl+x", () -> cut())
  *         .item("Copy", "copy", "ctrl+c", () -> copy())
  *         .item("Paste", "paste", "ctrl+v", () -> paste())
@@ -55,25 +56,25 @@ public class MenuBar extends LinearLayout {
 
 	private final CompositingDrawing background = new CompositingGC();
 
-	private MenuPopup activeMenu = null;
+	private Menu activeMenu = null;
 	private Button activeButton = null;
 
 	private final List<MenuEntry> entries = new ArrayList<>();
 
 	private static class MenuEntry {
 		final String label;
-		final Supplier<MenuPopup> menuFactory;
+		final Supplier<Menu> menuFactory;
 		Button button;
 		/** The shortcuts seen in the builds of its menu, by their text in lower case; null before the first build. */
 		Map<String, EventShortCut> knownShortcuts = null;
 
-		MenuEntry(final String label, final Supplier<MenuPopup> menuFactory) {
+		MenuEntry(final String label, final Supplier<Menu> menuFactory) {
 			this.label = label;
 			this.menuFactory = menuFactory;
 		}
 
 		/** Keep the shortcuts its menu shows now, with the ones seen before. */
-		void learn(final MenuPopup menu) {
+		void learn(final Menu menu) {
 			if (this.knownShortcuts == null) {
 				this.knownShortcuts = new HashMap<>();
 			}
@@ -115,10 +116,10 @@ public class MenuBar extends LinearLayout {
 	/**
 	 * Add a menu entry to the bar.
 	 * @param label the button label
-	 * @param menuFactory factory creating the MenuPopup (called each time the menu opens)
+	 * @param menuFactory factory creating the Menu (called each time the menu opens)
 	 * @return this bar for chaining
 	 */
-	public MenuBar menu(final String label, final Supplier<MenuPopup> menuFactory) {
+	public MenuBar menu(final String label, final Supplier<Menu> menuFactory) {
 		final MenuEntry entry = new MenuEntry(label, menuFactory);
 
 		final Button btn = new Button();
@@ -193,7 +194,7 @@ public class MenuBar extends LinearLayout {
 	}
 
 	/**
-	 * Called by MenuPopup when the mouse moves outside the popup area.
+	 * Called by Menu when the mouse moves outside the popup area.
 	 * Checks if the position is over one of the menu bar buttons and
 	 * triggers walk-through if so.
 	 * @param pos absolute position
@@ -268,7 +269,7 @@ public class MenuBar extends LinearLayout {
 				continue;
 			}
 			// never built yet (its shortcuts are learnt), or a key it shows: the menu as it is now
-			final MenuPopup menu = entry.menuFactory.get();
+			final Menu menu = entry.menuFactory.get();
 			if (menu == null) {
 				continue;
 			}
@@ -288,13 +289,13 @@ public class MenuBar extends LinearLayout {
 			return;
 		}
 
-		final MenuPopup menu = entry.menuFactory.get();
+		final Menu menu = entry.menuFactory.get();
 		entry.learn(menu);
 		menu.anchorBelow(entry.button);
 		menu.setMenuBar(this);
 		final Button btn = entry.button;
 		btn.setChecked(true);
-		menu.onClose(() -> {
+		menu.onClose((final CloseResult result) -> {
 			if (this.activeButton == btn) {
 				btn.setChecked(false);
 			}

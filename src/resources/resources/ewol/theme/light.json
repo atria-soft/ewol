@@ -587,6 +587,10 @@
 		"FileChooser.error": {
 			"text-color": "@danger",
 		},
+		// the message under the field of a prompt that refuses the text (Dialog.prompt(...).validator(...))
+		"Dialog.error": {
+			"text-color": "@danger",
+		},
 		"SplitPane": {
 			"separator": "@border",
 			"separator-hover": "@borderStrong",
@@ -705,7 +709,7 @@
 				"checked": { "background": "@hover", "text-color": "@text" },
 			},
 		},
-		"MenuPopup.frame": {
+		"Menu.frame": {
 			"extends": "Box",
 			"background": "@surfaceRaised",
 			"border-color": "@border",

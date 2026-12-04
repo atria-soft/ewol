@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget.menu;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
@@ -16,6 +17,8 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
+import org.atriasoft.ewol.widget.CloseResult;
+import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -25,25 +28,26 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Menu popup overlay widget.
+ * A menu: a context menu, or the menu of a {@link MenuBar}. It is an {@link Overlay}: a chosen item closes it
+ * {@link CloseResult#CONFIRMED} (after its action), Escape and a click outside {@link CloseResult#CANCELLED}. A closed
+ * menu can be shown again.
  *
  * <p>Follows the SelectPopup pattern: fills the entire window, but only
- * renders the popup box at the anchor position. Clicking outside closes
- * the menu.</p>
+ * renders the popup box at the anchor position.</p>
  *
  * <p>Usage:</p>
  * <pre>
- * MenuPopup.create()
+ * Menu.create()
  *     .item("Cut", "cut", "ctrl+x", () -> cut())
  *     .item("Copy", "copy", "ctrl+c", () -> copy())
  *     .separator()
  *     .item("Select All", null, "ctrl+a", () -> selectAll())
  *     .anchorAt(mousePosition)
- *     .show(getWindows());
+ *     .show();
  * </pre>
  */
-public class MenuPopup extends Widget {
-	private static final Logger LOGGER = LoggerFactory.getLogger(MenuPopup.class);
+public class Menu extends Widget implements Overlay {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Menu.class);
 
 	private static final float POPUP_MAX_HEIGHT = 400.0f;
 	private static final float POPUP_MIN_WIDTH = 150.0f;
@@ -51,8 +55,8 @@ public class MenuPopup extends Widget {
 	private static final float DROPDOWN_GAP = 2.0f;
 
 	// Signal
-	/** The menu closed (an item chosen, Escape, a click outside). */
-	public static final WidgetEvent<Void> CLOSE = WidgetEvent.of(MenuPopup.class, "CLOSE");
+	/** The menu closed: CONFIRMED when an item was chosen, CANCELLED otherwise (Escape, a click outside). */
+	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(Menu.class, "CLOSE");
 
 	// Anchor
 	private Vector2f anchorOrigin = Vector2f.ZERO;
@@ -75,8 +79,10 @@ public class MenuPopup extends Widget {
 	// The item the keyboard (or the mouse) is on, an index in menuWidgets, -1 for none: it is drawn
 	// as a hovered item
 	private int highlight = -1;
+	/** The menu is closing (or closed): a late key or click does not close it again. */
+	private boolean closing = false;
 
-	public MenuPopup() {
+	public Menu() {
 		this.propertyCanFocus = true;
 		setKeyboardRepeat(true);
 		setMouseLimit(1);
@@ -84,8 +90,8 @@ public class MenuPopup extends Widget {
 		this.propertyStretch = true;
 
 		this.popupBox = new Box();
-		// frame look: the theme's "MenuPopup.frame" style
-		this.popupBox.setStyleName("MenuPopup.frame");
+		// frame look: the theme's "Menu.frame" style
+		this.popupBox.setStyleName("Menu.frame");
 
 		this.itemsContainer = Column.create();
 
@@ -96,8 +102,8 @@ public class MenuPopup extends Widget {
 	// Factory and fluent API
 	// ========================================================================
 
-	public static MenuPopup create() {
-		return new MenuPopup();
+	public static Menu create() {
+		return new Menu();
 	}
 
 	/**
@@ -106,7 +112,7 @@ public class MenuPopup extends Widget {
 	 * @param action callback on click
 	 * @return this popup for chaining
 	 */
-	public MenuPopup item(final String text, final Runnable action) {
+	public Menu item(final String text, final Runnable action) {
 		return item(text, null, null, action);
 	}
 
@@ -117,7 +123,7 @@ public class MenuPopup extends Widget {
 	 * @param action callback on click
 	 * @return this popup for chaining
 	 */
-	public MenuPopup item(final String text, final String iconName, final Runnable action) {
+	public Menu item(final String text, final String iconName, final Runnable action) {
 		return item(text, iconName, null, action);
 	}
 
@@ -129,7 +135,7 @@ public class MenuPopup extends Widget {
 	 * @param action callback on click
 	 * @return this popup for chaining
 	 */
-	public MenuPopup item(final String text, final String iconName, final String shortcut, final Runnable action) {
+	public Menu item(final String text, final String iconName, final String shortcut, final Runnable action) {
 		final MenuItem menuItem = MenuItem.create(text);
 		if (iconName != null) {
 			menuItem.icon(iconName);
@@ -141,7 +147,7 @@ public class MenuPopup extends Widget {
 			if (action != null) {
 				action.run();
 			}
-			close();
+			close(CloseResult.CONFIRMED);
 		});
 		return addWidget(menuItem);
 	}
@@ -151,8 +157,8 @@ public class MenuPopup extends Widget {
 	 * @param menuItem the item
 	 * @return this popup for chaining
 	 */
-	public MenuPopup item(final MenuItem menuItem) {
-		menuItem.onClick(this::close);
+	public Menu item(final MenuItem menuItem) {
+		menuItem.onClick(() -> close(CloseResult.CONFIRMED));
 		return addWidget(menuItem);
 	}
 
@@ -160,7 +166,7 @@ public class MenuPopup extends Widget {
 	 * Add a separator line.
 	 * @return this popup for chaining
 	 */
-	public MenuPopup separator() {
+	public Menu separator() {
 		return addWidget(MenuSeparator.create());
 	}
 
@@ -169,7 +175,7 @@ public class MenuPopup extends Widget {
 	 * @param text the label
 	 * @return this popup for chaining
 	 */
-	public MenuPopup disabledItem(final String text) {
+	public Menu disabledItem(final String text) {
 		return disabledItem(text, null);
 	}
 
@@ -179,7 +185,7 @@ public class MenuPopup extends Widget {
 	 * @param iconName icon name (nullable)
 	 * @return this popup for chaining
 	 */
-	public MenuPopup disabledItem(final String text, final String iconName) {
+	public Menu disabledItem(final String text, final String iconName) {
 		final MenuItem menuItem = MenuItem.create(text).disabled(true);
 		if (iconName != null) {
 			menuItem.icon(iconName);
@@ -187,7 +193,7 @@ public class MenuPopup extends Widget {
 		return addWidget(menuItem);
 	}
 
-	private MenuPopup addWidget(final Widget widget) {
+	private Menu addWidget(final Widget widget) {
 		// every item is as wide as the menu
 		widget.setStretch(true);
 		this.menuWidgets.add(widget);
@@ -214,7 +220,7 @@ public class MenuPopup extends Widget {
 	 * @param position the anchor point
 	 * @return this popup for chaining
 	 */
-	public MenuPopup anchorAt(final Vector2f position) {
+	public Menu anchorAt(final Vector2f position) {
 		this.anchorOrigin = position;
 		this.anchorSize = Vector2f.ZERO;
 		return this;
@@ -225,7 +231,7 @@ public class MenuPopup extends Widget {
 	 * @param widget the widget to anchor below
 	 * @return this popup for chaining
 	 */
-	public MenuPopup anchorBelow(final Widget widget) {
+	public Menu anchorBelow(final Widget widget) {
 		this.anchorOrigin = widget.getOrigin();
 		this.anchorSize = widget.getSize();
 		return this;
@@ -235,15 +241,27 @@ public class MenuPopup extends Widget {
 	// Show / Close
 	// ========================================================================
 
+	@Override
+	public Menu show() {
+		return show(Overlay.currentWindow(this));
+	}
+
 	/**
-	 * Show the menu popup by pushing it onto the window's popup stack.
-	 * @param windows the windows to push onto
+	 * Show the menu over a window (it takes the keys: Up, Down, Enter, Escape).
+	 * @param window the window (not null)
+	 * @return this menu
 	 */
-	public void show(final Window windows) {
-		if (windows == null) {
-			LOGGER.error("Cannot show MenuPopup: windows is null");
-			return;
+	@Override
+	public Menu show(final Window window) {
+		Overlay.checkWindow(window);
+		final Window shown = getShownWindow();
+		if (shown == window) {
+			return this;
 		}
+		if (shown != null) {
+			throw new IllegalStateException("The menu is shown over another window: close() it first");
+		}
+		this.closing = false;
 		// Check if any MenuItem has an icon — if so, reserve icon space on all items for alignment
 		boolean hasAnyIcon = false;
 		for (final Widget widget : this.menuWidgets) {
@@ -259,15 +277,37 @@ public class MenuPopup extends Widget {
 				}
 			}
 		}
-		windows.popUpWidgetPush(this);
+		window.addPopup(this);
+		return this;
 	}
 
-	/**
-	 * Close the menu popup.
-	 */
+	/** @return the window the menu is shown over, null when it is not shown */
+	private Window getShownWindow() {
+		final Widget up = getParentWidget();
+		return up instanceof final Window window && window.isPopup(this) ? window : null;
+	}
+
+	@Override
+	public boolean isShowing() {
+		return getShownWindow() != null;
+	}
+
+	@Override
 	public void close() {
-		emit(CLOSE);
-		autoDestroy();
+		close(CloseResult.CANCELLED);
+	}
+
+	@Override
+	public void close(final CloseResult result) {
+		Overlay.checkResult(result);
+		final Window window = getShownWindow();
+		if (window == null || this.closing) {
+			return;
+		}
+		this.closing = true;
+		setHighlight(-1);
+		window.removePopup(this);
+		emit(CLOSE, result);
 	}
 
 	// ========================================================================
@@ -650,12 +690,14 @@ public class MenuPopup extends Widget {
 	}
 
 	/**
-	 * Add a listener of {@link #CLOSE}, called for each closing of the menu. It lives as long as the widget, with
-	 * nothing to keep; {@code subscribe(CLOSE, listener)} returns a subscription that removes it.
+	 * Add a listener of {@link #CLOSE}, called for each closing of the menu with how it closed (CONFIRMED: an item was
+	 * chosen). It lives as long as the widget, with nothing to keep; {@code subscribe(CLOSE, listener)} returns a
+	 * subscription that removes it.
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public MenuPopup onClose(final Runnable listener) {
+	@Override
+	public Menu onClose(final Consumer<CloseResult> listener) {
 		subscribe(CLOSE, listener);
 		return this;
 	}
@@ -663,163 +705,163 @@ public class MenuPopup extends Widget {
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Widget
 	@Override
-	public MenuPopup onFocus(final Runnable listener) {
+	public Menu onFocus(final Runnable listener) {
 		super.onFocus(listener);
 		return this;
 	}
 
 	@Override
-	public MenuPopup onBlur(final Runnable listener) {
+	public Menu onBlur(final Runnable listener) {
 		super.onBlur(listener);
 		return this;
 	}
 
 	@Override
-	public MenuPopup tooltip(final String text) {
+	public Menu tooltip(final String text) {
 		super.tooltip(text);
 		return this;
 	}
 
 	@Override
-	public MenuPopup tooltip(final String title, final String text) {
+	public Menu tooltip(final String title, final String text) {
 		super.tooltip(title, text);
 		return this;
 	}
 
 	@Override
-	public MenuPopup shortcut(final String keys, final Runnable action) {
+	public Menu shortcut(final String keys, final Runnable action) {
 		super.shortcut(keys, action);
 		return this;
 	}
 
 	@Override
-	public MenuPopup visible(final boolean visible) {
+	public Menu visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public MenuPopup grow() {
+	public Menu grow() {
 		super.grow();
 		return this;
 	}
 
 	@Override
-	public MenuPopup grow(final float weight) {
+	public Menu grow(final float weight) {
 		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public MenuPopup stretch() {
+	public Menu stretch() {
 		super.stretch();
 		return this;
 	}
 
 	@Override
-	public MenuPopup stretch(final boolean stretch) {
+	public Menu stretch(final boolean stretch) {
 		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public MenuPopup align(final Alignment align) {
+	public Menu align(final Alignment align) {
 		super.align(align);
 		return this;
 	}
 
 	@Override
-	public MenuPopup minSize(final float width, final float height) {
+	public Menu minSize(final float width, final float height) {
 		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup minWidth(final float width) {
+	public Menu minWidth(final float width) {
 		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public MenuPopup minHeight(final float height) {
+	public Menu minHeight(final float height) {
 		super.minHeight(height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxSize(final float width, final float height) {
+	public Menu maxSize(final float width, final float height) {
 		super.maxSize(width, height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxWidth(final float width) {
+	public Menu maxWidth(final float width) {
 		super.maxWidth(width);
 		return this;
 	}
 
 	@Override
-	public MenuPopup maxHeight(final float height) {
+	public Menu maxHeight(final float height) {
 		super.maxHeight(height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup width(final float width) {
+	public Menu width(final float width) {
 		super.width(width);
 		return this;
 	}
 
 	@Override
-	public MenuPopup height(final float height) {
+	public Menu height(final float height) {
 		super.height(height);
 		return this;
 	}
 
 	@Override
-	public MenuPopup widthPercent(final float percent) {
+	public Menu widthPercent(final float percent) {
 		super.widthPercent(percent);
 		return this;
 	}
 
 	@Override
-	public MenuPopup heightPercent(final float percent) {
+	public Menu heightPercent(final float percent) {
 		super.heightPercent(percent);
 		return this;
 	}
 
 	@Override
-	public MenuPopup clearMinSize() {
+	public Menu clearMinSize() {
 		super.clearMinSize();
 		return this;
 	}
 
 	@Override
-	public MenuPopup clearMaxSize() {
+	public Menu clearMaxSize() {
 		super.clearMaxSize();
 		return this;
 	}
 
 	@Override
-	public MenuPopup focusable(final boolean canFocus) {
+	public Menu focusable(final boolean canFocus) {
 		super.focusable(canFocus);
 		return this;
 	}
 
 	@Override
-	public MenuPopup tabStop(final boolean tabStop) {
+	public Menu tabStop(final boolean tabStop) {
 		super.tabStop(tabStop);
 		return this;
 	}
 
 	@Override
-	public MenuPopup style(final String styleName) {
+	public Menu style(final String styleName) {
 		super.style(styleName);
 		return this;
 	}
 
 	@Override
-	public MenuPopup disabled(final boolean disabled) {
+	public Menu disabled(final boolean disabled) {
 		super.disabled(disabled);
 		return this;
 	}

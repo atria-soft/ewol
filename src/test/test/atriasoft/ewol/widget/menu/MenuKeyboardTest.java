@@ -14,9 +14,9 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -52,13 +52,13 @@ class MenuKeyboardTest {
 		this.windows.onChangeSize();
 	}
 
-	private MenuPopup fileMenu() {
-		return MenuPopup.create().item("New", () -> this.actions.add("new")).item("Open", () -> this.actions.add("open"))
+	private Menu fileMenu() {
+		return Menu.create().item("New", () -> this.actions.add("new")).item("Open", () -> this.actions.add("open"))
 				.separator().disabledItem("Recent").item("Quit", () -> this.actions.add("quit"));
 	}
 
-	private MenuPopup editMenu() {
-		return MenuPopup.create().item("Cut", () -> this.actions.add("cut")).item("Copy", () -> this.actions.add("copy"));
+	private Menu editMenu() {
+		return Menu.create().item("Cut", () -> this.actions.add("cut")).item("Copy", () -> this.actions.add("copy"));
 	}
 
 	private static EntrySystem key(final KeyKeyboard type) {
@@ -83,7 +83,7 @@ class MenuKeyboardTest {
 
 	@Test
 	void downSkipsTheSeparatorAndTheDisabledItemAndWraps() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		assertNull(popup.getHighlightedItem());
 		popup.systemEventEntry(key(KeyKeyboard.DOWN));
@@ -101,7 +101,7 @@ class MenuKeyboardTest {
 
 	@Test
 	void theHighlightIsDrawnAsAHover() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		popup.systemEventEntry(key(KeyKeyboard.DOWN));
 		final MenuItem first = popup.getHighlightedItem();
@@ -113,7 +113,7 @@ class MenuKeyboardTest {
 
 	@Test
 	void upFromNothingGoesToTheLastItemAndHomeEndGoToTheEnds() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		popup.systemEventEntry(key(KeyKeyboard.UP));
 		assertEquals("Quit", popup.getHighlightedItem().getText());
@@ -125,7 +125,7 @@ class MenuKeyboardTest {
 
 	@Test
 	void enterAndSpaceActivateTheHighlightedItem() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		// nothing highlighted: nothing happens
 		popup.systemEventEntry(character('\r', false));
@@ -135,7 +135,7 @@ class MenuKeyboardTest {
 		popup.systemEventEntry(character('\r', false));
 		assertEquals(List.of("open"), this.actions);
 
-		final MenuPopup other = fileMenu();
+		final Menu other = fileMenu();
 		layOut(other);
 		other.systemEventEntry(key(KeyKeyboard.DOWN));
 		other.systemEventEntry(character(' ', false));
@@ -144,7 +144,7 @@ class MenuKeyboardTest {
 
 	@Test
 	void aHeldEnterActivatesOnlyOnce() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		popup.systemEventEntry(key(KeyKeyboard.DOWN));
 		popup.systemEventEntry(character('\r', true));
@@ -153,17 +153,19 @@ class MenuKeyboardTest {
 
 	@Test
 	void escapeClosesTheMenu() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		final int[] closed = new int[1];
-		popup.onClose(() -> closed[0]++);
+		popup.onClose(result -> closed[0]++);
+		popup.show(this.windows);
 		layOut(popup);
 		assertTrue(popup.systemEventEntry(character((char) 0x1B, false)));
 		assertEquals(1, closed[0]);
+		assertFalse(popup.isShowing());
 	}
 
 	@Test
 	void leftAndRightDoNothingOutsideAMenuBar() {
-		final MenuPopup popup = fileMenu();
+		final Menu popup = fileMenu();
 		layOut(popup);
 		assertFalse(popup.systemEventEntry(key(KeyKeyboard.LEFT)));
 		assertFalse(popup.systemEventEntry(key(KeyKeyboard.RIGHT)));

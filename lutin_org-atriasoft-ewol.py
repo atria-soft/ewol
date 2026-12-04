@@ -92,7 +92,7 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/widget/Stack.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuBar.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuItem.java',
-	    'src/org/atriasoft/ewol/widget/menu/MenuPopup.java',
+	    'src/org/atriasoft/ewol/widget/menu/Menu.java',
 	    'src/org/atriasoft/ewol/widget/menu/MenuSeparator.java',
 	    'src/org/atriasoft/ewol/widget/menu/ShortcutBadge.java',
 	    'src/org/atriasoft/ewol/widget/menu/ShortcutFormatter.java',

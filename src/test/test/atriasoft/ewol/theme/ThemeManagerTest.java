@@ -213,7 +213,7 @@ class ThemeManagerTest {
 					"ColorPicker.preview", "Section", "Section.title", "ScrollView", "ScrollableWidget", "AbstractCellList",
 					"ListFileSystem", "TreeView", "SplitPane", "Dialog", "Dialog.frame", "Dialog.header",
 					"Dialog.title", "Dialog.content", "Dialog.footer", "Dialog.close", "Popover.frame", "MenuBar", "MenuBar.button",
-					"MenuPopup.frame", "MenuItem", "MenuSeparator", "ShortcutBadge", "NumberField.entry",
+					"Menu.frame", "MenuItem", "MenuSeparator", "ShortcutBadge", "NumberField.entry",
 					"NumberField.down", "NumberField.up", "Toast", "Toast.info", "Toast.warning", "Toast.error",
 					"Toast.description", "Toast.close" }) {
 				assertTrue(theme.hasStyle(name), themeName + " has no style " + name);

@@ -185,7 +185,7 @@ public class MenuItem extends Widget {
 
 	/**
 	 * Set whether this item should reserve space for an icon column,
-	 * even if it has no icon itself. Used by MenuPopup to align all items
+	 * even if it has no icon itself. Used by Menu to align all items
 	 * when at least one item in the menu has an icon.
 	 * @param reserve true to reserve icon space
 	 */
@@ -198,7 +198,7 @@ public class MenuItem extends Widget {
 	}
 
 	// ========================================================================
-	// Hover state (used by MenuPopup for manual hover routing)
+	// Hover state (used by Menu for manual hover routing)
 	// ========================================================================
 
 	public void setHovered(final boolean hovered) {

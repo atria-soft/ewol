@@ -37,8 +37,8 @@ import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 
 /**
@@ -203,25 +203,20 @@ public class ThemeGallery extends Window {
 	private Section overlays() {
 		final Button dialog = Button.create("Open a dialog", this::openDialog);
 		final Button toast = Button.create("Show toasts", () -> {
-			getNotification().info("Information", "The theme colors the toasts.");
-			getNotification().warning("Warning", "An accent icon tells the kind.");
-			getNotification().error("Error", "The text stays on the surface.");
+			notifications().info("Information", "The theme colors the toasts.");
+			notifications().warning("Warning", "An accent icon tells the kind.");
+			notifications().error("Error", "The text stays on the surface.");
 		});
 		return section("Overlays", row(dialog, toast));
 	}
 
 	private void openDialog() {
-		final Dialog dialog = Dialog.create().title("A themed dialog")
+		// As large as its content; the buttons at the right end of the footer, the primary one last.
+		Dialog.create().title("A themed dialog")
 				.content(new Label("Header, content and footer follow the theme."))
-				.dialogSizePercent(44, 28);
-		// Buttons of their own width, at the right end of the footer, the main action last.
-		final Button cancel = Button.create("Cancel", this::popUpWidgetPop).variant(ButtonVariant.SECONDARY);
-		final Button ok = Button.primary("OK", this::popUpWidgetPop);
-		for (final Button one : new Button[] { cancel, ok }) {
-			one.minSize(88, 0);
-		}
-		dialog.footer(cancel).footer(ok);
-		popUpWidgetPush(dialog);
+				.cancelButton("Cancel")
+				.primaryButton("OK")
+				.show(this);
 	}
 
 	private static Section lists() {
@@ -246,12 +241,12 @@ public class ThemeGallery extends Window {
 
 	private static MenuBar menuBar() {
 		return MenuBar.create()
-				.menu("File", () -> MenuPopup.create()
+				.menu("File", () -> Menu.create()
 						.item("New", null, "ctrl+n", () -> {})
 						.item("Open", null, "ctrl+o", () -> {})
 						.separator()
 						.disabledItem("Recent"))
-				.menu("Edit", () -> MenuPopup.create()
+				.menu("Edit", () -> Menu.create()
 						.item("Undo", null, "ctrl+z", () -> {})
 						.item("Redo", null, "ctrl+shift+z", () -> {}));
 	}

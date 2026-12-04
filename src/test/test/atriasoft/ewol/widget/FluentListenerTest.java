@@ -50,8 +50,9 @@ import org.atriasoft.ewol.widget.TreeColumnAction;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.Popover;
@@ -83,7 +84,7 @@ import test.atriasoft.ewol.EwolTestContext;
 class FluentListenerTest {
 
 	/** The extra methods that listen to an event, besides the {@code on} + the name of the constant. */
-	private static final Map<String, String> EXTRA_METHODS = Map.of("FileChooser.VALIDATE", "onValidateAll");
+	private static final Map<String, String> EXTRA_METHODS = Map.of("FileChooser.CONFIRM", "onConfirmAll");
 
 	/** A listener given to an event of a widget, and the calls it got. */
 	private record Probe(String name, Widget widget, WidgetEvent<?> event, Object value, AtomicInteger calls) {}
@@ -137,8 +138,9 @@ class FluentListenerTest {
 		widgets.add(ColorPickerDialog.create());
 		widgets.add(TreeView.<String>create());
 		widgets.add(MenuItem.create("m"));
-		widgets.add(MenuPopup.create());
+		widgets.add(Menu.create());
 		widgets.add(Dialog.create());
+		widgets.add(Dialog.prompt("title", "label"));
 		widgets.add(FileChooser.create());
 		widgets.add(Popover.create());
 		widgets.add(SelectPopup.create(List.of("a", "b"), 0));
@@ -242,13 +244,27 @@ class FluentListenerTest {
 	}
 
 	/** The method {@code name} of a widget, public with one parameter (a bridge method is the last choice). */
-	private static Method listenerMethod(final Widget widget, final String name) {
+	/**
+	 * The public method {@code name(listener)} of a widget for an event: among its overloads, the one whose listener
+	 * takes the value of the event (a Runnable for a Void event, a Consumer or an IntConsumer else): Dialog's
+	 * onConfirm(Runnable) is not the onConfirm(Consumer) of ColorPickerDialog.CONFIRM.
+	 */
+	private static Method listenerMethod(final Widget widget, final String name, final Type valueType) {
 		Method found = null;
+		int best = Integer.MIN_VALUE;
 		for (final Method method : widget.getClass().getMethods()) {
-			if (method.getName().equals(name) && method.getParameterCount() == 1) {
-				if (found == null || found.isBridge() && !method.isBridge()) {
-					found = method;
-				}
+			if (!method.getName().equals(name) || method.getParameterCount() != 1) {
+				continue;
+			}
+			final Class<?> parameter = method.getParameterTypes()[0];
+			int score = method.isBridge() ? -1 : 0;
+			if (valueType == Void.class ? parameter == Runnable.class
+					: parameter == Consumer.class || parameter == IntConsumer.class) {
+				score += 2;
+			}
+			if (score > best) {
+				best = score;
+				found = method;
 			}
 		}
 		return found;
@@ -307,7 +323,7 @@ class FluentListenerTest {
 					names.add(extra);
 				}
 				for (final String name : names) {
-					final Method method = listenerMethod(widget, name);
+					final Method method = listenerMethod(widget, name, valueType);
 					if (method == null) {
 						failures.add(who + " has no public " + name + "(listener) for " + event);
 						continue;
@@ -400,7 +416,7 @@ class FluentListenerTest {
 
 	private static WeakReference<Object> listenWithPayload(final Dialog dialog, final AtomicInteger calls) {
 		final Object payload = new Object();
-		dialog.onClose(() -> calls.addAndGet(payload.hashCode() == 0 ? 2 : 1));
+		dialog.onClose(result -> calls.addAndGet(payload.hashCode() == 0 ? 2 : 1));
 		return new WeakReference<>(payload);
 	}
 
@@ -411,10 +427,14 @@ class FluentListenerTest {
 		final WeakReference<Object> payload = listenWithPayload(dialog, calls);
 		collectGarbage();
 		assertNotNull(payload.get(), "the listener of a live widget was collected");
-		// the close is emitted before the end of the dialog: its listener runs
+		// closed, a dialog can be shown again: it keeps its listener
+		dialog.show(new Window() {});
 		dialog.cancel();
 		assertEquals(1, calls.get());
-		// the dialog, still referenced here, holds its listener no more
+		collectGarbage();
+		assertNotNull(payload.get(), "a closed dialog lost its listener");
+		// destroyed, the dialog, still referenced here, holds its listener no more
+		dialog.destroy();
 		collectGarbageUntilCleared(payload);
 		assertNull(payload.get(), "a destroyed dialog still holds its listener");
 	}

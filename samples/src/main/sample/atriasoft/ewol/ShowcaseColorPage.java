@@ -45,10 +45,10 @@ final class ShowcaseColorPage extends ShowcasePage {
 			final ColorPickerDialog popup = ColorPickerDialog.create(Color.CORAL);
 			popup.onChange(color -> events.setText(
 					tr("showcase.color.events.live", ColorHex.format(color))));
-			popup.onValidate(color -> events.setText(
+			popup.onConfirm(color -> events.setText(
 					tr("showcase.color.events.validated", ColorHex.format(color))));
 			popup.onCancel(() -> events.setText(tr("showcase.color.events.canceled")));
-			windows().popUpWidgetPush(popup);
+			popup.show(windows());
 		});
 		sections.add(section(tr("showcase.color.popup"), buttons(open), events));
 	}

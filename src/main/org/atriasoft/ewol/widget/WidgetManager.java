@@ -292,7 +292,7 @@ public class WidgetManager {
 			return false;
 		}
 		final Widget current = focusGet();
-		final boolean fromForm = current != null && (current.isTabStop() || windows.isPopUp(current));
+		final boolean fromForm = current != null && (current.isTabStop() || windows.isPopup(current));
 		final boolean fromNothing = (current == null || current == windows) && windows.isTabFromNothing();
 		if (!fromForm && !fromNothing) {
 			return false;

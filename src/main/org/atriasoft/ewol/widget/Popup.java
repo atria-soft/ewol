@@ -5,28 +5,51 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
- * Pop-up Display a sub element in a field inside the whole size (id set in pup-up windows)
+ * A frame shown over the window: {@code Popup.create().content(widget).show()}. It is an {@link Overlay}: it closes
+ * with {@link #close()} or Escape ({@link #cancel()}), and with a click outside of it when
+ * {@link #closeOnOutsideClick(boolean)} is set; {@link #onClose(Consumer)} hears every closing. A closed pop-up can be
+ * shown again.
+ *
+ * <p>Size: the least size of its content; a content that grows ({@code grow()}: a list, a tree, a scroll view, a
+ * split pane by default) takes 80 % of the window. A size asked for ({@link #size(float, float)},
+ * {@link #sizePercent(float, float)}, {@code minWidth}...) is kept up to the window, never more.</p>
  */
-public class Popup extends Box {
+public class Popup extends Box implements Overlay {
+	/** The part of the window a content that grows takes, in percent. */
+	public static final float GROWING_CONTENT_PERCENT = 80.0f;
+
+	/** The pop-up closed (every path: Escape, a button, a click outside, the code): how it closed. */
+	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(Popup.class, "CLOSE");
+
 	protected boolean propertyCloseOutEvent = false;
+	/** What Escape (and the close paths that cancel) does instead of closing, null to close. */
+	private Runnable cancelAction = null;
+	/** The pop-up is closing: a late key or click does not close it again. */
+	private boolean closing = false;
 
 	/**
 	 * Constructor
 	 */
 	public Popup() {
-		// 80 % of the window, or its content when larger, centered
-		this.propertyWidthPercent = 80.0f;
-		this.propertyHeightPercent = 80.0f;
+		// its content's size (see extentIn), centered
 	}
 
 	@JsonProperty("out-click-remove")
@@ -49,10 +72,10 @@ public class Popup extends Box {
 
 	/**
 	 * Called when the pop-up closes on a click outside of its frame ({@link #closeOnOutsideClick(boolean)}).
-	 * Default: the pop-up is destroyed.
+	 * Default: {@link #cancel()}.
 	 */
 	protected void onOutsideClick() {
-		autoDestroy();
+		cancel();
 	}
 
 	/**
@@ -91,6 +114,276 @@ public class Popup extends Box {
 			return;
 		}
 		this.propertyCloseOutEvent = propertyCloseOutEvent;
+	}
+
+	// ========================================================================
+	// Size: the content's, 80 % of the window for a content that grows
+	// ========================================================================
+
+	/**
+	 * The size of the frame on one axis in the window: the size asked for (fixed, percent of the window), else the
+	 * least size of the content, else {@link #GROWING_CONTENT_PERCENT} of the window for a content that grows; within
+	 * the least and the largest sizes, never more than the window.
+	 * @param frame the widget that is the frame
+	 * @param content what the frame holds (null for none)
+	 * @param window the size of the window on that axis
+	 * @param horizontal the axis: true for the width
+	 * @return the size of the frame
+	 */
+	protected static float frameExtent(final Widget frame, final Widget content, final float window,
+			final boolean horizontal) {
+		final Vector2f min = frame.getCalculateMinSize();
+		final Vector2f max = frame.getCalculateMaxSize();
+		final float least = horizontal ? min.x() : min.y();
+		final float largest = Math.max(least, horizontal ? max.x() : max.y());
+		final float percent = horizontal ? frame.getWidthPercent() : frame.getHeightPercent();
+		float wanted = least;
+		if (percent > 0.0f) {
+			wanted = window * percent / 100.0f;
+		} else if (content != null && content.isVisible() && content.getGrow() > 0.0f) {
+			wanted = window * GROWING_CONTENT_PERCENT / 100.0f;
+		}
+		return Math.min(window, Math.min(largest, Math.max(least, wanted)));
+	}
+
+	/** A pop-up is its own frame: in the window, it takes its content's size (see {@link #frameExtent}). */
+	@Override
+	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+		return frameExtent(this, this.subWidget, slot, horizontal);
+	}
+
+	/**
+	 * Fluent method to set the size of the frame, in logical pixels (kept up to the window).
+	 * @param width the width
+	 * @param height the height
+	 * @return this pop-up for chaining
+	 */
+	public Popup size(final float width, final float height) {
+		setWidth(width);
+		setHeight(height);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the size of the frame in percent of the window.
+	 * @param widthPercent the width (0 to 100)
+	 * @param heightPercent the height (0 to 100)
+	 * @return this pop-up for chaining
+	 */
+	public Popup sizePercent(final float widthPercent, final float heightPercent) {
+		setWidthPercent(widthPercent);
+		setHeightPercent(heightPercent);
+		return this;
+	}
+
+	// ========================================================================
+	// Overlay: show, close, cancel
+	// ========================================================================
+
+	/**
+	 * @return the window this pop-up is shown over, null when it is not shown
+	 */
+	protected Window getShownWindow() {
+		final Widget up = getParentWidget();
+		return up instanceof final Window window && window.isPopup(this) ? window : null;
+	}
+
+	@Override
+	public boolean isShowing() {
+		return getShownWindow() != null;
+	}
+
+	@Override
+	public Popup show() {
+		return show(Overlay.currentWindow(this));
+	}
+
+	@Override
+	public Popup show(final Window window) {
+		Overlay.checkWindow(window);
+		if (isDestroyed()) {
+			throw new IllegalStateException(getClass().getSimpleName() + " is destroyed: build a new one to show it "
+					+ "(close() closes an overlay that can be shown again; destroy() is for good)");
+		}
+		final Window shown = getShownWindow();
+		if (shown == window) {
+			return this;
+		}
+		if (shown != null) {
+			throw new IllegalStateException(getClass().getSimpleName() + " is shown over another window: close() it "
+					+ "first");
+		}
+		onShowing();
+		window.addPopup(this);
+		onShown();
+		return this;
+	}
+
+	/** Called before the pop-up is shown (each time): a subclass gets its state ready. */
+	protected void onShowing() {}
+
+	/** Called once the pop-up is shown (each time): a subclass gives the focus to one of its widgets. */
+	protected void onShown() {}
+
+	@Override
+	public void close() {
+		close(CloseResult.CANCELLED);
+	}
+
+	@Override
+	public void close(final CloseResult result) {
+		Overlay.checkResult(result);
+		final Window window = getShownWindow();
+		if (window == null || this.closing) {
+			return;
+		}
+		this.closing = true;
+		try {
+			window.removePopup(this);
+			onClosing(result);
+			emit(CLOSE, result);
+		} finally {
+			this.closing = false;
+		}
+	}
+
+	/**
+	 * Called when the pop-up closes, once it left the window and before the {@link #CLOSE} listeners: a subclass
+	 * emits its value (the color, the paths) to its {@code onConfirm} listeners here.
+	 * @param result how it closed
+	 */
+	protected void onClosing(final CloseResult result) {}
+
+	@Override
+	public Popup onClose(final Consumer<CloseResult> listener) {
+		subscribe(CLOSE, listener);
+		return this;
+	}
+
+	/**
+	 * Cancel, as Escape does (and a click outside with {@link #closeOnOutsideClick(boolean)}, the close and cancel
+	 * buttons of a dialog): run the {@link #cancelAction(Runnable) cancel action} when one is set, else
+	 * {@link #close()} ({@link CloseResult#CANCELLED}). Nothing when the pop-up is not shown. A subclass that decides
+	 * what these do overrides it.
+	 */
+	public void cancel() {
+		if (isDestroyed() || !isShowing()) {
+			return;
+		}
+		final Runnable action = this.cancelAction;
+		if (action != null) {
+			action.run();
+		} else {
+			close(CloseResult.CANCELLED);
+		}
+	}
+
+	/**
+	 * Set what Escape (and the other ways to cancel: {@link #cancel()}) does instead of closing.
+	 * @param action the action, replacing the closing (it calls {@code close()} itself if it should close, nothing to
+	 *     refuse: a loading dialog); null to close again
+	 */
+	public void setCancelAction(final Runnable action) {
+		this.cancelAction = action;
+	}
+
+	/**
+	 * Fluent method to set what Escape does (an action, not a listener: there is one, the last one set).
+	 * @param action the action, replacing the closing (it must close the pop-up if it should close); null to close
+	 * @return this pop-up for chaining
+	 */
+	public Popup cancelAction(final Runnable action) {
+		setCancelAction(action);
+		return this;
+	}
+
+	// ========================================================================
+	// Keyboard: Escape cancels
+	// ========================================================================
+
+	/**
+	 * What Escape does. Default: {@link #cancel()}. A subclass with a state to leave first (a field
+	 * being edited, a search to clear) takes the key here and gives it back with {@code cancel()}.
+	 * @return true when the key was used
+	 */
+	protected boolean onEscape() {
+		cancel();
+		return true;
+	}
+
+	/**
+	 * What Enter does when no widget of the pop-up used it. Default: nothing ({@link Dialog} presses its primary
+	 * button).
+	 * @return true when the pop-up uses Enter
+	 */
+	protected boolean usesEnter() {
+		return false;
+	}
+
+	/** Enter, when {@link #usesEnter()}: the pop-up's own action. */
+	protected void onEnter() {}
+
+	private static boolean isKey(final EventEntry event, final char key) {
+		return event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down
+				&& event.getChar() != null && event.getChar() == key;
+	}
+
+	private static boolean isEnter(final EventEntry event) {
+		return isKey(event, '\r') || isKey(event, '\n');
+	}
+
+	/**
+	 * Escape (and Enter for a pop-up that uses it) of the pop-up. A key reaches the widget that has the focus through
+	 * its parents, the outermost first: the pop-up would see Enter before a {@link TextField} that validates with it,
+	 * Escape before a widget that leaves its own state with it. So these keys (a real press: an auto-repeat is for the
+	 * widgets, it must not confirm a dialog again or close the ones below) are offered first to the focused widget
+	 * and the widgets around it up to the pop-up, the closest first, once; only a key none of them used is the
+	 * pop-up's: Escape cancels ({@link #onEscape()}), Enter runs {@link #onEnter()}. A pop-up that is not shown takes
+	 * no key.
+	 */
+	@Override
+	public boolean systemEventEntry(final EntrySystem event) {
+		if (isDestroyed() || !isShowing()) {
+			return false;
+		}
+		final EventEntry entry = event.event();
+		final boolean escape = isKey(entry, (char) 0x1B);
+		final boolean enter = usesEnter() && isEnter(entry);
+		if (entry.repeat() || !(escape || enter)) {
+			return super.systemEventEntry(event);
+		}
+		final Widget up = getParentWidget();
+		if (up != null && up.systemEventEntry(event)) {
+			return true;
+		}
+		if (!offerToFocusedWidget(entry) && !isDisabled()) {
+			if (escape) {
+				onEscape();
+			} else {
+				onEnter();
+			}
+		}
+		// every widget of the chain had its turn: the key is not offered a second time
+		return true;
+	}
+
+	private boolean offerToFocusedWidget(final EventEntry event) {
+		// the widgets from the focused one up to this pop-up; none when the focus is elsewhere
+		final List<Widget> path = new ArrayList<>();
+		Widget widget = getWidgetManager().focusGet();
+		while (widget != null && widget != this) {
+			path.add(widget);
+			widget = widget.getParentWidget();
+		}
+		if (widget == null) {
+			return false;
+		}
+		for (final Widget it : path) {
+			if (!it.isDisabled() && it.onEventEntry(event)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// ========================================================================

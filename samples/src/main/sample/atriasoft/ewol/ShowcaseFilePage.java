@@ -44,7 +44,7 @@ final class ShowcaseFilePage extends ShowcasePage {
 		if (start != null) {
 			chooser.path(start);
 		}
-		chooser.onValidateAll(paths -> result.setMarkup(describe(paths)))
+		chooser.onConfirmAll(paths -> result.setMarkup(describe(paths)))
 				.onCancel(() -> result.setText(tr("showcase.files.canceled")));
 		chooser.show(windows());
 	}

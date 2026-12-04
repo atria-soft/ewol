@@ -48,7 +48,7 @@ class ToastTest {
 		final ToastConfig config = new ToastConfig();
 		final DefaultNotificationManager manager = new DefaultNotificationManager(config);
 		manager.onWindowChangeSize(WINDOW);
-		final Toast toast = manager.showToast(ToastType.INFO, "Saved", "The map is saved");
+		final Toast toast = manager.show(ToastType.INFO, "Saved", "The map is saved");
 		final Vector2f frame = frameOrigin(toast);
 		final Vector2f size = frameSize(toast);
 		assertEquals(config.getWidth(), size.x(), 0.01f);
@@ -61,7 +61,7 @@ class ToastTest {
 	void theShadowAroundTheCardLeavesTheClicksToWhatIsUnder() {
 		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
 		manager.onWindowChangeSize(WINDOW);
-		final Toast toast = manager.showToast(ToastType.WARNING, "Low memory", "Close a map");
+		final Toast toast = manager.show(ToastType.WARNING, "Low memory", "Close a map");
 		final Vector2f frame = frameOrigin(toast);
 		final Vector2f size = frameSize(toast);
 		assertTrue(toast.getShadowMargin().bottom() > 4, "the toast keeps room for its shadow");
@@ -76,7 +76,7 @@ class ToastTest {
 	void anIdleToastDoesNotAskForARedraw() {
 		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
 		manager.onWindowChangeSize(WINDOW);
-		manager.showToast(ToastType.ERROR, "Failed", "The file is locked");
+		manager.show(ToastType.ERROR, "Failed", "The file is locked");
 		final WidgetManager widgetManager = Ewol.getContext().getWidgetManager();
 		// the first frame builds the toast
 		manager.onRegenerateDisplay();

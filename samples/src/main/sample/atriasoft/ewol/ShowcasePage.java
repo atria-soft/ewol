@@ -7,10 +7,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Box;
-import org.atriasoft.ewol.widget.Button;
-import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Column;
-import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
@@ -73,7 +70,7 @@ abstract class ShowcasePage {
 	}
 
 	static void info(final String title, final String text) {
-		windows().getNotification().info(title, text);
+		windows().notifications().info(title, text);
 	}
 
 	/** A card with a title (a Section) around widgets stacked one under the other. */
@@ -104,16 +101,5 @@ abstract class ShowcasePage {
 		text.minWidth(150);
 		widget.grow();
 		return row(text, widget);
-	}
-
-	/** A button of the footer of a dialog. */
-	static Button footerButton(final String text, final Runnable action, final ButtonVariant variant) {
-		final Button button = Button.create(text, action).variant(variant);
-		return button;
-	}
-
-	/** A dialog sized in percent of the window, closed by Escape. */
-	static Dialog dialog(final String title, final Widget content, final int percentWidth, final int percentHeight) {
-		return Dialog.create().title(title).content(content).dialogSizePercent(percentWidth, percentHeight);
 	}
 }

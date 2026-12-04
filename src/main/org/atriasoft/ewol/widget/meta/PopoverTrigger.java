@@ -15,7 +15,9 @@ import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.SingleContainer;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -338,6 +340,10 @@ public class PopoverTrigger extends SingleContainer {
 		if (this.currentPopover != null) {
 			return; // already showing
 		}
+		final Window window = getWindows();
+		if (window == null) {
+			return; // not in a window: nothing to show over
+		}
 
 		final Popover popover = Popover.create()
 				.content(this.popoverContentFactory.get())
@@ -361,15 +367,16 @@ public class PopoverTrigger extends SingleContainer {
 		}
 
 		this.currentPopover = popover;
-		this.dismissSubscription = popover.subscribe(Popover.CLOSE, this::onPopoverDismissed);
-		popover.show();
+		this.dismissSubscription = popover.subscribe(Popover.CLOSE,
+				(final CloseResult result) -> onPopoverDismissed());
+		popover.show(window);
 		startWatch();
 		LOGGER.debug("Popover shown for trigger {}", getId());
 	}
 
 	private void closePopover() {
 		if (this.currentPopover != null) {
-			this.currentPopover.closePopup();
+			this.currentPopover.close();
 			// onPopoverDismissed is called by its CLOSE event
 		}
 	}

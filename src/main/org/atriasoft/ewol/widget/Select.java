@@ -457,17 +457,6 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Whether this select is still in a window (a select taken out of its parent is not).
-	 */
-	private boolean isInTree() {
-		Widget widget = this;
-		while (widget != null && !(widget instanceof Window)) {
-			widget = widget.getParentWidget();
-		}
-		return widget != null;
-	}
-
-	/**
 	 * Opens the selection popup.
 	 */
 	protected void openSelectPopup() {
@@ -491,14 +480,14 @@ public class Select extends Box {
 		final SelectPopup popup = SelectPopup.create(this.items, getSelectedIndex())
 				.anchorPosition(selectOrigin, selectSize);
 		popup.onChoose(this::selectByUser);
-		popup.onClose(this::popupClosed);
+		popup.onClose((final CloseResult result) -> popupClosed());
 
 		// Update state
 		this.openPopup = popup;
 		this.popupOpen = true;
 		updateArrowIcon();
 
-		windows.popUpWidgetPush(popup);
+		popup.show(windows);
 	}
 
 	/**
@@ -508,35 +497,31 @@ public class Select extends Box {
 		return this.popupOpen;
 	}
 
-	/** A select that is destroyed closes its list (which would answer a select that is gone). */
+	/**
+	 * A select that is destroyed closes its list (which would answer a select that is gone), once it is gone: the
+	 * window does not give the focus back to it.
+	 */
 	@Override
 	protected void autoDestroy() {
 		this.destroying = true;
 		final SelectPopup popup = this.openPopup;
+		super.autoDestroy();
 		if (popup != null) {
 			popup.close();
 		}
-		super.autoDestroy();
 	}
 
 	/**
-	 * The list is closing. The keyboard goes back to the select when the focus was on the popup
-	 * (or its list) and the select is still in the window: this runs before the popup leaves the
-	 * window, which then finds the focus elsewhere and leaves it there (else it goes to the pop-up
-	 * below). A select that is gone or taken out of the tree is left alone.
+	 * The list closed. The window gave the keyboard back to the widget that had it when the list opened (the select,
+	 * when it is still shown and enabled); the arrow turns back.
 	 */
 	private void popupClosed() {
-		final SelectPopup popup = this.openPopup;
 		this.openPopup = null;
 		this.popupOpen = false;
-		updateArrowIcon();
-		if (popup == null || this.destroying || isDestroyed() || !isInTree()) {
+		if (this.destroying || isDestroyed()) {
 			return;
 		}
-		final Widget focused = getWidgetManager().focusGet();
-		if (focused != null && (focused == popup || focused == popup.getList())) {
-			keepFocus();
-		}
+		updateArrowIcon();
 	}
 
 	// ========================================================================

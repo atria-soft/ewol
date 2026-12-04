@@ -32,10 +32,10 @@ import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.menu.MenuBar;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -280,8 +280,8 @@ class FocusTraversalTest {
 		final TextField login = TextField.create();
 		final TextField password = TextField.create();
 		final Button ok = Button.create("OK");
-		final Dialog dialog = Dialog.create().title("Sign in").content(Column.of(login, password)).footer(ok);
-		this.windows.popUpWidgetPush(dialog);
+		final Dialog dialog = Dialog.create().title("Sign in").content(Column.of(login, password)).addFooter(ok);
+		dialog.show(this.windows);
 		// the dialog itself has the focus: Tab goes to its first field (the close button of its title is no stop)
 		assertSame(dialog, focused());
 		tab();
@@ -303,7 +303,7 @@ class FocusTraversalTest {
 		tab();
 		assertSame(login, focused());
 		// the dialog closed, the focus goes back to the widget that had it before: Tab goes on from there
-		this.windows.popUpWidgetPop();
+		this.windows.closeTopPopup();
 		assertSame(below, focused());
 		tab();
 		assertInstanceOf(Button.class, focused());
@@ -316,27 +316,27 @@ class FocusTraversalTest {
 		this.windows.setSubWidget(Column.of(field, Button.create("other")));
 		field.keepFocus();
 		final TextField first = TextField.create();
-		final Dialog outer = Dialog.create().title("Outer").content(Column.of(first)).footer(Button.create("OK"));
-		this.windows.popUpWidgetPush(outer);
+		final Dialog outer = Dialog.create().title("Outer").content(Column.of(first)).addFooter(Button.create("OK"));
+		outer.show(this.windows);
 		first.keepFocus();
 		final Dialog inner = Dialog.create().title("Inner").content(Column.of(TextField.create()))
-				.footer(Button.create("OK"));
-		this.windows.popUpWidgetPush(inner);
+				.addFooter(Button.create("OK"));
+		inner.show(this.windows);
 		tab();
 		assertTrue(isIn(inner, focused()));
-		// a pop-up on a pop-up: the one under it gets the focus, as before
-		this.windows.popUpWidgetPop();
-		assertSame(outer, focused());
+		// a pop-up on a pop-up: the widget of the one under it that had the focus gets it back
+		this.windows.closeTopPopup();
+		assertSame(first, focused());
 		// the last one: the field of the main widget has it again
-		this.windows.popUpWidgetPop();
+		this.windows.closeTopPopup();
 		assertSame(field, focused());
 		// a widget disabled while the dialog was open does not get it back
 		final Dialog again = Dialog.create().title("Again").content(Column.of(TextField.create()))
-				.footer(Button.create("OK"));
-		this.windows.popUpWidgetPush(again);
+				.addFooter(Button.create("OK"));
+		again.show(this.windows);
 		field.setDisabled(true);
 		tab();
-		this.windows.popUpWidgetPop();
+		this.windows.closeTopPopup();
 		assertNull(focused());
 	}
 
@@ -459,8 +459,8 @@ class FocusTraversalTest {
 
 	@Test
 	void theButtonsOfAMenuBarAreNoStops() {
-		final MenuBar bar = MenuBar.create().menu("File", () -> MenuPopup.create().item("New", () -> {}))
-				.menu("Edit", () -> MenuPopup.create().item("Copy", () -> {}));
+		final MenuBar bar = MenuBar.create().menu("File", () -> Menu.create().item("New", () -> {}))
+				.menu("Edit", () -> Menu.create().item("Copy", () -> {}));
 		final TextField entry = TextField.create();
 		final Button button = Button.create("button");
 		this.windows.setSubWidget(Column.of(bar, entry, button));
@@ -620,7 +620,7 @@ class FocusTraversalTest {
 	void tabCompletesThePathTypedInTheFileChooser(@TempDir final Path dir) throws IOException {
 		Files.createDirectories(dir.resolve("maps"));
 		final FileChooser chooser = FileChooser.open().path(dir);
-		this.windows.popUpWidgetPush(chooser);
+		chooser.show(this.windows);
 		final KeySpecial control = new KeySpecial();
 		control.setCtrlLeft(true);
 		Ewol.getContext().onKeyboard(control, KeyKeyboard.CHARACTER, 'l', KeyStatus.down);

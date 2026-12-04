@@ -28,7 +28,7 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 	private LinearLayout root;
 
 	private void show(final FileChooser chooser) {
-		chooser.onValidateAll(this::chosen).onCancel(() -> this.result.setText("Canceled"));
+		chooser.onConfirmAll(this::chosen).onCancel(() -> this.result.setText("Canceled"));
 		chooser.show(this.root.getWindows());
 	}
 

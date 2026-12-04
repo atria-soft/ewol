@@ -10,8 +10,8 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -74,7 +74,7 @@ class PopupPlacementTest {
 		final Button file = new Button();
 		file.setOrigin(new Vector2f(0, WINDOW.y() - 30));
 		file.setSize(new Vector2f(48, 30));
-		final MenuPopup popup = MenuPopup.create().item("New", () -> {}).item("Open", () -> {}).anchorBelow(file);
+		final Menu popup = Menu.create().item("New", () -> {}).item("Open", () -> {}).anchorBelow(file);
 		layOut(popup);
 		final Vector2f frame = popup.getFrameOrigin();
 		final Vector2f frameSize = popup.getFrameSize();
@@ -90,7 +90,7 @@ class PopupPlacementTest {
 	void aMouseOnTheLineBetweenTwoRowsHoversOneRow() {
 		final MenuItem first = MenuItem.create("New");
 		final MenuItem second = MenuItem.create("Open");
-		final MenuPopup popup = MenuPopup.create().item(first).item(second).anchorAt(new Vector2f(100, 400));
+		final Menu popup = Menu.create().item(first).item(second).anchorAt(new Vector2f(100, 400));
 		layOut(popup);
 		// The rows touch: the bottom of the first is the top of the second (y goes up).
 		final float line = first.getOrigin().y();
@@ -102,7 +102,7 @@ class PopupPlacementTest {
 
 	@Test
 	void aContextMenuAtTheRightEdgeStaysInTheWindow() {
-		final MenuPopup popup = MenuPopup.create().item("Cut", () -> {}).anchorAt(new Vector2f(WINDOW.x() - 2, 300));
+		final Menu popup = Menu.create().item("Cut", () -> {}).anchorAt(new Vector2f(WINDOW.x() - 2, 300));
 		layOut(popup);
 		assertEquals(WINDOW.x(), popup.getFrameOrigin().x() + popup.getFrameSize().x(), 0.01f);
 	}

@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget.meta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import org.atriasoft.etk.Insets;
@@ -19,7 +20,10 @@ import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.CloseResult;
+import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -36,7 +40,7 @@ import org.slf4j.LoggerFactory;
  * <p>The popup positions itself below or above the anchor widget depending on available space,
  * and is at least as wide as the anchor.</p>
  */
-public class SelectPopup extends Widget {
+public class SelectPopup extends Widget implements Overlay {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectPopup.class);
 
 	// Look: the theme's "SelectPopup.frame" (the box) and "SelectList" (the rows) styles
@@ -47,8 +51,8 @@ public class SelectPopup extends Widget {
 	/** The user chose an item of the list: its index. */
 	public static final WidgetEvent<Integer> CHOOSE = WidgetEvent.of(SelectPopup.class, "CHOOSE");
 
-	/** The list closed (an item chosen, Escape, a click outside). */
-	public static final WidgetEvent<Void> CLOSE = WidgetEvent.of(SelectPopup.class, "CLOSE");
+	/** The list closed: CONFIRMED when an item was chosen, CANCELLED otherwise (Escape, a click outside). */
+	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(SelectPopup.class, "CLOSE");
 
 	// Items
 	protected final List<String> items = new ArrayList<>();
@@ -66,7 +70,7 @@ public class SelectPopup extends Widget {
 	protected Vector2f popupOrigin = Vector2f.ZERO;
 	protected Vector2f popupSize = Vector2f.ZERO;
 
-	/** The popup is closed: it answers nothing more (a second click, a key repeated). */
+	/** The popup is closing or closed: it answers nothing more (a second click, a key repeated) until shown again. */
 	private boolean closed = false;
 
 	/**
@@ -86,7 +90,7 @@ public class SelectPopup extends Widget {
 
 		this.list = new SelectList();
 		this.list.onChoose(this::onItemChosen);
-		this.list.onCancel(this::closePopup);
+		this.list.onCancel(this::close);
 		this.popupBox.setSubWidget(this.list);
 	}
 
@@ -144,26 +148,58 @@ public class SelectPopup extends Widget {
 		}
 		LOGGER.debug("Item chosen: {} ({})", index, this.items.get(index));
 		emit(CHOOSE, index);
-		closePopup();
+		close(CloseResult.CONFIRMED);
+	}
+
+	@Override
+	public SelectPopup show() {
+		return show(Overlay.currentWindow(this));
+	}
+
+	@Override
+	public SelectPopup show(final Window window) {
+		Overlay.checkWindow(window);
+		final Window shown = getShownWindow();
+		if (shown == window) {
+			return this;
+		}
+		if (shown != null) {
+			throw new IllegalStateException("The list is shown over another window: close() it first");
+		}
+		this.closed = false;
+		window.addPopup(this);
+		return this;
+	}
+
+	/** @return the window the list is shown over, null when it is not shown */
+	private Window getShownWindow() {
+		final Widget up = getParentWidget();
+		return up instanceof final Window window && window.isPopup(this) ? window : null;
+	}
+
+	@Override
+	public boolean isShowing() {
+		return getShownWindow() != null;
 	}
 
 	/**
 	 * Close the popup without a choice (what Escape does).
 	 */
+	@Override
 	public void close() {
-		closePopup();
+		close(CloseResult.CANCELLED);
 	}
 
-	/**
-	 * Close the popup and emit {@link #CLOSE}.
-	 */
-	protected void closePopup() {
-		if (this.closed) {
+	@Override
+	public void close(final CloseResult result) {
+		Overlay.checkResult(result);
+		final Window window = getShownWindow();
+		if (window == null || this.closed) {
 			return;
 		}
 		this.closed = true;
-		emit(CLOSE);
-		autoDestroy();
+		window.removePopup(this);
+		emit(CLOSE, result);
 	}
 
 	/**
@@ -324,7 +360,7 @@ public class SelectPopup extends Widget {
 		// Close popup when clicking outside
 		if (!inside && event.inputId() == 1 && event.status() == KeyStatus.pressSingle) {
 			LOGGER.debug("Click outside popup - closing");
-			closePopup();
+			close();
 			return true;
 		}
 		return false;
@@ -342,7 +378,7 @@ public class SelectPopup extends Widget {
 		final KeySpecial special = event.specialKey();
 		if (special != null && special.getAlt() && event.status() == KeyStatus.down
 				&& (event.type() == KeyKeyboard.UP || event.type() == KeyKeyboard.DOWN)) {
-			closePopup();
+			close();
 			return true;
 		}
 		return this.list.onKey(event);
@@ -415,12 +451,14 @@ public class SelectPopup extends Widget {
 	}
 
 	/**
-	 * Add a listener of {@link #CLOSE}, called for each closing of the list. It lives as long as the widget, with
-	 * nothing to keep; {@code subscribe(CLOSE, listener)} returns a subscription that removes it.
+	 * Add a listener of {@link #CLOSE}, called for each closing of the list with how it closed (CONFIRMED: an item was
+	 * chosen). It lives as long as the widget, with nothing to keep; {@code subscribe(CLOSE, listener)} returns a
+	 * subscription that removes it.
 	 * @param listener the listener (not null)
 	 * @return this widget for chaining
 	 */
-	public SelectPopup onClose(final Runnable listener) {
+	@Override
+	public SelectPopup onClose(final Consumer<CloseResult> listener) {
 		subscribe(CLOSE, listener);
 		return this;
 	}

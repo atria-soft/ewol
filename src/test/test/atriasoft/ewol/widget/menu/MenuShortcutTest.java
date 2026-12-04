@@ -11,9 +11,9 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
 import org.atriasoft.ewol.widget.menu.MenuItem;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -69,19 +69,19 @@ class MenuShortcutTest {
 		this.bar = MenuBar.create()
 				.menu("File", () -> {
 					this.builds++;
-					return MenuPopup.create()
+					return Menu.create()
 							.item("New", null, "ctrl+n", () -> this.ran.add("new"))
 							.item(MenuItem.create("Save").shortcut("Ctrl+S").disabled(!this.saveEnabled)
 									.onClick(() -> this.ran.add("save")))
 							.item("Open", null, "ctrl+o", () -> {
 								this.ran.add("open");
-								this.windows.popUpWidgetPush(this.dialog);
+								this.windows.showPopup(this.dialog);
 							})
 							.item("Reload", null, "F5", () -> this.ran.add("reload"));
 				})
 				.menu("Edit", () -> {
 					this.builds++;
-					return MenuPopup.create()
+					return Menu.create()
 							.item("Undo", null, "ctrl+z", () -> this.ran.add("undo"))
 							.item("Copy", null, "ctrl+c", () -> this.ran.add("copy"))
 							.item(MenuItem.create("Grayed").shortcut("ctrl+g").disabled(true)
@@ -240,14 +240,14 @@ class MenuShortcutTest {
 	@Test
 	void aPopUpKeepsTheKeysAndAnOpenMenuRunsItsOwnItems() {
 		final List<String> inPopup = new ArrayList<>();
-		final MenuPopup open = MenuPopup.create().item("Here", null, "ctrl+h", () -> inPopup.add("here"));
+		final Menu open = Menu.create().item("Here", null, "ctrl+h", () -> inPopup.add("here"));
 		open.show(this.windows);
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
 		assertEquals(List.of(), this.ran);
 		press(ctrl(), KeyKeyboard.CHARACTER, 'h');
 		assertEquals(List.of("here"), inPopup);
 		// the item closed its menu: the bar's shortcuts are back
-		assertEquals(0, this.windows.popUpCount());
+		assertEquals(0, this.windows.getPopupCount());
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
 		assertEquals(List.of("save"), this.ran);
 	}

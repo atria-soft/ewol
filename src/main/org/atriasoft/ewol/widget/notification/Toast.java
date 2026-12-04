@@ -1,5 +1,9 @@
 package org.atriasoft.ewol.widget.notification;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -8,17 +12,29 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Window;
 
 /**
- * Individual toast notification widget.
- * Composed of a Box containing a title, description, and close button.
+ * A toast: a short message at an edge of the window that goes after a delay.
+ *
+ * <pre>{@code
+ * Toast.info("Saved", "map.emap").show();              // or window.notifications().info("Saved", "map.emap")
+ * Toast.error("Cannot open", reason).overrideTimeout(8).onClose(result -> ...).show();
+ * }</pre>
+ *
+ * <p>It is an {@link Overlay}: its close icon, the end of its delay and {@link #close()} close it
+ * {@link CloseResult#CANCELLED}; it takes no key. A closed toast can be shown again (its delay starts again). Its
+ * frame is a Box holding a title, a description and the close icon, in the theme's {@code Toast.info},
+ * {@code Toast.warning}, {@code Toast.error} styles.</p>
  */
-public class Toast {
+public class Toast implements Overlay {
 	/** The style of the description (its text color); the toast's style when the theme has none. */
 	private static final String DESCRIPTION_STYLE = "Toast.description";
 	/** The style of the close icon (its text color). */
@@ -47,21 +63,90 @@ public class Toast {
 	private float timeoutSeconds;
 	private float elapsedSeconds = 0.0f;
 
-	private final Box rootBox;
-	/** What the close icon does (the manager dismisses the toast), null until the manager shows it. */
-	private Runnable dismissAction = null;
+	/** The frame, built with the configuration of the manager that shows the toast first (or the one given). */
+	private Box rootBox = null;
+	/** The manager that shows the toast, null when it is not shown. */
+	private NotificationManager shownBy = null;
+	/** The listeners of the closings. */
+	private final List<Consumer<CloseResult>> closeListeners = new ArrayList<>();
 
 	// Per-toast overrides (null = use global default)
 	private Alignment overridePosition;
 	private Float overrideWidth;
 	private Float overrideTimeout;
 
+	/**
+	 * A toast built with a configuration (its sizes and its delay); {@link #create} leaves it to the manager that
+	 * shows it.
+	 * @param type the kind of toast (not null)
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @param config the sizes and the delay (not null)
+	 */
 	public Toast(final ToastType type, final String title, final String description,
 			final ToastConfig config) {
+		this(type, title, description);
+		build(config);
+	}
+
+	private Toast(final ToastType type, final String title, final String description) {
+		if (type == null) {
+			throw new IllegalArgumentException("Toast: the type is null (ToastType.INFO, WARNING or ERROR)");
+		}
 		this.type = type;
 		this.title = title;
 		this.description = description;
-		this.timeoutSeconds = config.getTimeoutSeconds();
+	}
+
+	/**
+	 * A toast of a type, to show: {@code Toast.create(ToastType.INFO, "Saved", name).show()}.
+	 * @param type the kind of toast (not null)
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return a new toast, not shown
+	 */
+	public static Toast create(final ToastType type, final String title, final String description) {
+		return new Toast(type, title, description);
+	}
+
+	/**
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return a new information toast, not shown
+	 */
+	public static Toast info(final String title, final String description) {
+		return create(ToastType.INFO, title, description);
+	}
+
+	/**
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return a new warning toast, not shown
+	 */
+	public static Toast warning(final String title, final String description) {
+		return create(ToastType.WARNING, title, description);
+	}
+
+	/**
+	 * @param title the title, plain text
+	 * @param description the description, plain text
+	 * @return a new error toast, not shown
+	 */
+	public static Toast error(final String title, final String description) {
+		return create(ToastType.ERROR, title, description);
+	}
+
+	/** Build the frame with a configuration, once (the delay asked for with overrideTimeout wins). */
+	private void build(final ToastConfig config) {
+		if (this.rootBox != null) {
+			return;
+		}
+		if (this.overrideTimeout == null) {
+			this.timeoutSeconds = config.getTimeoutSeconds();
+		}
+		final ToastType type = this.type;
+		final String title = this.title;
+		final String description = this.description;
 
 		// Title label (bold), in the text color of the toast's style
 		final Label titleLabel = new Label("")
@@ -93,7 +178,7 @@ public class Toast {
 		closeIcon.setIconSize(CLOSE_ICON_SIZE);
 		closeIcon.minSize(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE);
 		closeIcon.setAlign(Alignment.TOP);
-		closeIcon.onClick(this::onCloseClicked);
+		closeIcon.onClick(this::close);
 
 		// Text column: vertical sizer with title + description
 		final Column textColumn = Column.create()
@@ -126,11 +211,99 @@ public class Toast {
 		this.rootBox.setSubWidget(mainRow);
 	}
 
+	/** The frame, built with the default configuration when no manager built it yet. */
+	private Box frame() {
+		build(new ToastConfig());
+		return this.rootBox;
+	}
+
+	// ========================================================================
+	// Overlay
+	// ========================================================================
+
+	@Override
+	public Toast show() {
+		return show(Overlay.currentWindow(this));
+	}
+
+	/**
+	 * Show the toast over a window, through its {@link Window#notifications() notification manager}.
+	 * @param window the window (not null)
+	 * @return this toast
+	 */
+	@Override
+	public Toast show(final Window window) {
+		Overlay.checkWindow(window);
+		final NotificationManager manager = window.notifications();
+		if (this.shownBy == manager) {
+			return this;
+		}
+		if (this.shownBy != null) {
+			throw new IllegalStateException("The toast is shown over another window: close() it first");
+		}
+		manager.show(this);
+		return this;
+	}
+
+	/**
+	 * The manager shows the toast (INTERNAL: called by {@link NotificationManager#show(Toast)}): its frame is built
+	 * with the manager's configuration, its delay starts.
+	 * @param manager the manager
+	 * @param config its configuration
+	 */
+	void attach(final NotificationManager manager, final ToastConfig config) {
+		build(config);
+		this.shownBy = manager;
+		this.elapsedSeconds = 0.0f;
+	}
+
+	@Override
+	public boolean isShowing() {
+		return this.shownBy != null;
+	}
+
+	@Override
+	public void close() {
+		close(CloseResult.CANCELLED);
+	}
+
+	/**
+	 * Close the toast: it leaves its manager, then the {@link #onClose} listeners run. Nothing when it is not shown.
+	 * @param result how it closed
+	 */
+	@Override
+	public void close(final CloseResult result) {
+		Overlay.checkResult(result);
+		final NotificationManager manager = this.shownBy;
+		if (manager == null) {
+			return;
+		}
+		this.shownBy = null;
+		manager.remove(this);
+		for (final Consumer<CloseResult> listener : List.copyOf(this.closeListeners)) {
+			listener.accept(result);
+		}
+	}
+
+	/**
+	 * Add a listener of each closing (its close icon, the end of its delay, the code). It lives as long as the toast.
+	 * @param listener the listener, given how it closed (not null)
+	 * @return this toast
+	 */
+	@Override
+	public Toast onClose(final Consumer<CloseResult> listener) {
+		if (listener == null) {
+			throw new IllegalArgumentException("Toast: the listener of onClose is null");
+		}
+		this.closeListeners.add(listener);
+		return this;
+	}
+
 	/**
 	 * @return the room kept around the frame of the toast for its shadow (the margin of its box)
 	 */
 	public Insets getShadowMargin() {
-		return this.rootBox.getMarginPx();
+		return frame().getMarginPx();
 	}
 
 	/**
@@ -146,20 +319,6 @@ public class Toast {
 		return this.elapsedSeconds >= this.timeoutSeconds;
 	}
 
-	private void onCloseClicked() {
-		if (this.dismissAction != null) {
-			this.dismissAction.run();
-		}
-	}
-
-	/**
-	 * Give what the close icon does: the manager that shows the toast dismisses it.
-	 * @param action run when the user clicks the close icon (null: nothing)
-	 */
-	void setDismissAction(final Runnable action) {
-		this.dismissAction = action;
-	}
-
 	public ToastType getType() {
 		return this.type;
 	}
@@ -173,25 +332,27 @@ public class Toast {
 	}
 
 	public Box getRootBox() {
-		return this.rootBox;
+		return frame();
 	}
 
 	/**
 	 * Position and size the toast at the given location.
 	 */
 	public void layoutAt(final Vector2f origin, final Vector2f size) {
-		this.rootBox.calculateMinMaxSize();
-		this.rootBox.setOrigin(origin);
-		this.rootBox.setSize(size);
-		this.rootBox.onChangeSize();
+		final Box box = frame();
+		box.calculateMinMaxSize();
+		box.setOrigin(origin);
+		box.setSize(size);
+		box.onChangeSize();
 	}
 
 	/**
 	 * Get the calculated minimum size of the toast.
 	 */
 	public Vector2f getCalculatedMinSize() {
-		this.rootBox.calculateMinMaxSize();
-		return this.rootBox.getCalculateMinSize();
+		final Box box = frame();
+		box.calculateMinMaxSize();
+		return box.getCalculateMinSize();
 	}
 
 	/**
@@ -200,14 +361,14 @@ public class Toast {
 	 * the whole toast here rebuilt its frame and its shadow on each frame, and asked for one more.
 	 */
 	public void regenerate() {
-		this.rootBox.systemRegenerateDisplay();
+		frame().systemRegenerateDisplay();
 	}
 
 	/**
 	 * Draw the toast.
 	 */
 	public void draw(final DrawProperty displayProp) {
-		this.rootBox.systemDraw(displayProp);
+		frame().systemDraw(displayProp);
 	}
 
 	// Per-toast overrides (fluent API)

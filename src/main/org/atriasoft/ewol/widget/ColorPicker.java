@@ -137,7 +137,7 @@ public class ColorPicker extends Box {
 			return;
 		}
 
-		windows.popUpWidgetPush(createPopup());
+		createPopup().show(windows);
 	}
 
 	/**
@@ -150,7 +150,7 @@ public class ColorPicker extends Box {
 		this.lastEmitted = this.propertyValue;
 		final ColorPickerDialog popup = ColorPickerDialog.create(this.propertyValue);
 		popup.onChange(this::popupColorChanged);
-		popup.onValidate(this::popupValidated);
+		popup.onConfirm(this::popupValidated);
 		popup.onCancel(this::popupCancelled);
 		return popup;
 	}

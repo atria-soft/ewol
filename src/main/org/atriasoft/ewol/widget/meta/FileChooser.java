@@ -24,6 +24,8 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
@@ -63,8 +65,8 @@ import org.slf4j.LoggerFactory;
  *     .title("Open a map")
  *     .filter("Maps", "*.emap", "*.mapFactory")       // "All files" is added in open mode
  *     .bookmark("Maps", mapsFolder)
- *     .onValidate(path -> load(path))
- *     .show(getWindows());                            // or windows.popUpWidgetPush(chooser)
+ *     .onConfirm(path -> load(path))                  // onConfirmAll(paths -> ...) for several at once
+ *     .show();                                        // or show(window)
  * }</pre>
  *
  * <p>A sidebar of places (home and its folders, devices, the application's bookmarks, the folders
@@ -78,7 +80,7 @@ import org.slf4j.LoggerFactory;
  * field: a typed name is taken as is, with the extension of {@link #filterExtension} added
  * when it has none. {@link #save()} asks before replacing a file.</p>
  *
- * <p>Each dialog is made for one use: create a new one each time it is shown.</p>
+ * <p>Shown again, the dialog opens on the folder it was left in.</p>
  */
 public class FileChooser extends Dialog {
 	private static final Logger LOGGER = LoggerFactory.getLogger(FileChooser.class);
@@ -115,10 +117,8 @@ public class FileChooser extends Dialog {
 	// Events
 	// ========================================================================
 
-	/** The dialog is closed without a choice. */
-	public static final WidgetEvent<Void> CANCEL = WidgetEvent.of(FileChooser.class, "CANCEL");
-	/** The user chose: the paths chosen, all at once (one for a single choice). */
-	public static final WidgetEvent<List<Path>> VALIDATE = WidgetEvent.of(FileChooser.class, "VALIDATE");
+	/** The user chose: the paths chosen, all at once (one for a single choice), before the {@link #CLOSE} listeners. */
+	public static final WidgetEvent<List<Path>> CONFIRM = WidgetEvent.of(FileChooser.class, "CONFIRM");
 
 	// ========================================================================
 	// Properties
@@ -140,6 +140,8 @@ public class FileChooser extends Dialog {
 	private Path folder = null;
 	private boolean loaded = false;
 	private final NavigationHistory history = new NavigationHistory();
+	/** The paths chosen, given to the {@link #CONFIRM} listeners when the dialog closes. */
+	private List<Path> chosen = List.of();
 
 	// ========================================================================
 	// Widgets
@@ -221,7 +223,9 @@ public class FileChooser extends Dialog {
 		final Column main = Column.of(topBar, body).gap(10);
 		main.setGrow(1.0f);
 		final Row content = Row.of(this.places, main).gap(14);
-		setContentWidget(content);
+		// the chooser takes the room a growing content gets: 80 % of the window
+		content.setGrow(1.0f);
+		setContent(content);
 
 		// Footer: [Name: ______] [type] ........ [Cancel] [Open]
 		this.nameLabel = new Label(ETranslate.tr("ewol.filechooser.name"));
@@ -238,24 +242,15 @@ public class FileChooser extends Dialog {
 		this.cancelButton = Button.create(this.propertyLabelCancel, this::cancel);
 		this.validateButton = Button.primary(ETranslate.tr("ewol.filechooser.button.open"), this::validate);
 		this.validateButton.minSize(88, 10);
-		addFooterWidget(this.nameLabel);
-		addFooterWidget(this.nameEntry);
-		addFooterWidget(this.filterSelect);
-		addFooterWidget(this.errorLabel);
-		addFooterWidget(Spacer.flex());
-		addFooterWidget(this.cancelButton);
-		addFooterWidget(this.validateButton);
-		setDefaultButton(this.validateButton);
+		addFooter(this.nameLabel);
+		addFooter(this.nameEntry);
+		addFooter(this.filterSelect);
+		addFooter(this.errorLabel);
+		addFooter(Spacer.flex());
+		addFooter(this.cancelButton);
+		addFooter(this.validateButton);
+		setPrimaryButton(this.validateButton);
 		applyMode();
-	}
-
-	/**
-	 * @param button a button of a footer
-	 * @return the button, at its own size
-	 */
-	private static Button fixed(final Button button) {
-		button.minSize(88, 10);
-		return button;
 	}
 
 	private static Spacer gap(final float width) {
@@ -447,47 +442,26 @@ public class FileChooser extends Dialog {
 	}
 
 	/**
-	 * Add a listener of {@link #VALIDATE} that takes the paths one by one: called with each path the user chose. It
-	 * lives as long as the widget, with nothing to keep.
+	 * Add a listener of {@link #CONFIRM} that takes the paths one by one: called with each path the user chose (once
+	 * for a single choice), before the {@link #CLOSE} listeners. It lives as long as the widget, with nothing to keep.
+	 * {@code onCancel(Runnable)} hears a closing without a choice.
 	 * @param listener called with the path chosen, once per path (not null)
 	 * @return this
 	 */
-	public FileChooser onValidate(final Consumer<Path> listener) {
-		subscribe(VALIDATE, listener == null ? null : (final List<Path> paths) -> paths.forEach(listener));
+	public FileChooser onConfirm(final Consumer<Path> listener) {
+		subscribe(CONFIRM, listener == null ? null : (final List<Path> paths) -> paths.forEach(listener));
 		return this;
 	}
 
 	/**
-	 * Add a listener of {@link #VALIDATE}: called once with all the paths the user chose. It lives as long as the
-	 * widget, with nothing to keep; {@code subscribe(VALIDATE, listener)} returns a subscription that removes it.
+	 * Add a listener of {@link #CONFIRM}: called once with all the paths the user chose, before the {@link #CLOSE}
+	 * listeners. It lives as long as the widget, with nothing to keep; {@code subscribe(CONFIRM, listener)} returns a
+	 * subscription that removes it.
 	 * @param listener called once with all the paths chosen (not null)
 	 * @return this
 	 */
-	public FileChooser onValidateAll(final Consumer<List<Path>> listener) {
-		subscribe(VALIDATE, listener);
-		return this;
-	}
-
-	/**
-	 * Add a listener of {@link #CANCEL}: called when the dialog is closed without a choice. It lives as long as the
-	 * widget, with nothing to keep; {@code subscribe(CANCEL, listener)} returns a subscription that removes it.
-	 * @param listener the listener (not null)
-	 * @return this
-	 */
-	public FileChooser onCancel(final Runnable listener) {
-		subscribe(CANCEL, listener);
-		return this;
-	}
-
-	/**
-	 * Show the dialog over a window.
-	 * @param windows the window
-	 * @return this
-	 */
-	public FileChooser show(final Window windows) {
-		if (windows != null) {
-			windows.popUpWidgetPush(this);
-		}
+	public FileChooser onConfirmAll(final Consumer<List<Path>> listener) {
+		subscribe(CONFIRM, listener);
 		return this;
 	}
 
@@ -1017,66 +991,42 @@ public class FileChooser extends Dialog {
 	}
 
 	private void confirmReplace(final Path target) {
-		final Window windows = getWindows();
+		final Window windows = getShownWindow();
 		if (windows == null) {
 			finish(List.of(target));
 			return;
 		}
 		final Path parent = target.getParent();
-		final Dialog confirm = Dialog.create().title(ETranslate.tr("ewol.filechooser.replace.title", target.getFileName()));
 		final Column message = Column.of(
 				new Label(ETranslate.tr("ewol.filechooser.replace.message",
 						parent.getFileName() == null ? parent : parent.getFileName())),
 				Label.muted(ETranslate.tr("ewol.filechooser.replace.detail"))).gap(6);
-		confirm.setContentWidget(message);
 		// Escape or Cancel gives the focus back to the chooser; Enter replaces
-		confirm.onClose(this::focusMain);
-		final Button replace = fixed(Button.danger(ETranslate.tr("ewol.filechooser.replace.button"), () -> {
-			confirm.destroy();
-			finish(List.of(target));
-		}));
-		confirm.addFooterWidget(fixed(Button.create(ETranslate.tr("ewol.common.cancel"), confirm::cancel)));
-		confirm.addFooterWidget(replace);
-		confirm.setDefaultButton(replace);
-		confirm.setDialogSize(420, 170, 520, 220);
-		windows.popUpWidgetPush(confirm);
+		Dialog.confirm(ETranslate.tr("ewol.filechooser.replace.title", target.getFileName()), "")
+				.content(message)
+				.confirmButton(ETranslate.tr("ewol.filechooser.replace.button"), ButtonVariant.DANGER)
+				.onConfirm(() -> finish(List.of(target)))
+				.onCancel(this::focusMain)
+				.minWidth(420)
+				.show(windows);
 	}
 
 	private void askNewFolder() {
-		final Window windows = getWindows();
+		final Window windows = getShownWindow();
 		if (windows == null || this.folder == null) {
 			return;
 		}
-		final Dialog ask = Dialog.create().title(ETranslate.tr("ewol.filechooser.newFolder.title"));
-		final TextField name = TextField.create().text(ETranslate.tr("ewol.filechooser.newFolder.default"));
-		name.setStretch(true);
-		final Label error = new Label("");
-		error.setStyleName("FileChooser.error");
-		error.setVisible(false);
-		final Column column = Column.of(Label.muted(ETranslate.tr("ewol.filechooser.newFolder.message", folderName())),
-				name, error).gap(8);
-		ask.setContentWidget(column);
-		final Runnable create = () -> {
-			final String problem = createFolder(name.getText());
-			if (problem == null) {
-				ask.destroy();
-				this.fileList.keepFocus();
-			} else {
-				error.setText(problem);
-				error.setVisible(true);
-			}
-		};
-		// Escape or Cancel gives the focus back to the chooser; Enter creates (also from the name: it goes on to
-		// the default button)
-		ask.onClose(this::focusMain);
-		final Button createButton = fixed(Button.primary(ETranslate.tr("ewol.filechooser.newFolder.button"), create));
-		ask.addFooterWidget(fixed(Button.create(ETranslate.tr("ewol.common.cancel"), ask::cancel)));
-		ask.addFooterWidget(createButton);
-		ask.setDefaultButton(createButton);
-		ask.setDialogSize(400, 180, 480, 240);
-		windows.popUpWidgetPush(ask);
-		name.keepFocus();
-		name.selectAll();
+		// Enter creates (also from the name); a name refused, or a folder that cannot be made, keeps it open with why;
+		// Escape or Cancel gives the focus back to the chooser
+		Dialog.prompt(ETranslate.tr("ewol.filechooser.newFolder.title"),
+				ETranslate.tr("ewol.filechooser.newFolder.message", folderName()))
+				.text(ETranslate.tr("ewol.filechooser.newFolder.default"))
+				.validator(this::createFolder)
+				.confirmButton(ETranslate.tr("ewol.filechooser.newFolder.button"))
+				.onConfirm(() -> this.fileList.keepFocus())
+				.onCancel(this::focusMain)
+				.minWidth(400)
+				.show(windows);
 	}
 
 	/** Give the focus back to the part of the chooser a key goes to. */
@@ -1139,8 +1089,18 @@ public class FileChooser extends Dialog {
 			this.propertyFile = first.getFileName().toString();
 		}
 		LOGGER.trace("Chosen: {}", paths);
-		emit(VALIDATE, List.copyOf(paths));
-		autoDestroy();
+		this.chosen = List.copyOf(paths);
+		close(CloseResult.CONFIRMED);
+	}
+
+	/** Confirmed: the paths chosen go to the {@link #CONFIRM} listeners (a confirm without a choice gives none). */
+	@Override
+	protected void onClosing(final CloseResult result) {
+		final List<Path> paths = this.chosen;
+		this.chosen = List.of();
+		if (result == CloseResult.CONFIRMED && !paths.isEmpty()) {
+			emit(CONFIRM, paths);
+		}
 	}
 
 	private static void remember(final Path chosen) {
@@ -1168,15 +1128,6 @@ public class FileChooser extends Dialog {
 	public void onChangeSize() {
 		ensureLoaded();
 		super.onChangeSize();
-	}
-
-	@Override
-	protected void handleClose() {
-		if (isDestroyed()) {
-			return;
-		}
-		emit(CANCEL);
-		super.handleClose();
 	}
 
 	/**
@@ -1263,14 +1214,68 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
-	public FileChooser cancelAction(final Runnable action) {
-		super.cancelAction(action);
+	public FileChooser button(final String label, final Runnable action) {
+		super.button(label, action);
 		return this;
 	}
 
 	@Override
-	public FileChooser defaultButton(final Button button) {
-		super.defaultButton(button);
+	public FileChooser button(final String label) {
+		super.button(label);
+		return this;
+	}
+
+	@Override
+	public FileChooser primaryButton(final String label, final Runnable action) {
+		super.primaryButton(label, action);
+		return this;
+	}
+
+	@Override
+	public FileChooser primaryButton(final String label) {
+		super.primaryButton(label);
+		return this;
+	}
+
+	@Override
+	public FileChooser cancelButton(final String label) {
+		super.cancelButton(label);
+		return this;
+	}
+
+	@Override
+	public FileChooser cancelButton() {
+		super.cancelButton();
+		return this;
+	}
+
+	@Override
+	public FileChooser confirmButton(final String label) {
+		super.confirmButton(label);
+		return this;
+	}
+
+	@Override
+	public FileChooser confirmButton(final String label, final ButtonVariant variant) {
+		super.confirmButton(label, variant);
+		return this;
+	}
+
+	@Override
+	public FileChooser onConfirm(final Runnable listener) {
+		super.onConfirm(listener);
+		return this;
+	}
+
+	@Override
+	public FileChooser onCancel(final Runnable listener) {
+		super.onCancel(listener);
+		return this;
+	}
+
+	@Override
+	public FileChooser addFooter(final Widget widget) {
+		super.addFooter(widget);
 		return this;
 	}
 
@@ -1280,31 +1285,43 @@ public class FileChooser extends Dialog {
 		return this;
 	}
 
+	// from Popup
 	@Override
-	public FileChooser footer(final Widget widget) {
-		super.footer(widget);
+	public FileChooser size(final float width, final float height) {
+		super.size(width, height);
 		return this;
 	}
 
 	@Override
-	public FileChooser dialogSize(final float minW, final float minH, final float maxW, final float maxH) {
-		super.dialogSize(minW, minH, maxW, maxH);
+	public FileChooser sizePercent(final float widthPercent, final float heightPercent) {
+		super.sizePercent(widthPercent, heightPercent);
 		return this;
 	}
 
 	@Override
-	public FileChooser dialogSizePercent(final float widthPercent, final float heightPercent) {
-		super.dialogSizePercent(widthPercent, heightPercent);
+	public FileChooser show() {
+		super.show();
 		return this;
 	}
 
 	@Override
-	public FileChooser onClose(final Runnable listener) {
+	public FileChooser show(final Window window) {
+		super.show(window);
+		return this;
+	}
+
+	@Override
+	public FileChooser onClose(final Consumer<CloseResult> listener) {
 		super.onClose(listener);
 		return this;
 	}
 
-	// from Popup
+	@Override
+	public FileChooser cancelAction(final Runnable action) {
+		super.cancelAction(action);
+		return this;
+	}
+
 	@Override
 	public FileChooser closeOnOutsideClick(final boolean closeOnOutside) {
 		super.closeOnOutsideClick(closeOnOutside);

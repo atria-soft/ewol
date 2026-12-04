@@ -16,8 +16,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Test widget for the Dialog component.
  *
- * Demonstrates how to use Dialog with title, content, footer buttons,
- * close behavior, and custom sizing.
+ * Demonstrates how to use Dialog with title, content, footer buttons (each one closes the dialog after its
+ * action; Enter presses the primary one, Escape cancels) and the listeners of the closing. The dialog is as
+ * large as its content.
  *
  * The onX(...) listeners of the widgets are kept by the widget, as long as it lives.
  */
@@ -57,24 +58,17 @@ public class TestWidgetDialog implements TestWidgetInterface {
 		content.subWidgetAdd(sliderRow);
 		content.subWidgetAdd(this.enableCheck);
 
-		// Build dialog
-		this.currentDialog = Dialog.create().title("Sample Dialog");
-		this.currentDialog.content(content);
+		// Build the dialog: Cancel, then OK (the primary button, the last one)
+		this.currentDialog = Dialog.create().title("Sample Dialog").content(content)
+				.cancelButton("Cancel")
+				.primaryButton("OK", this::onOkClicked)
+				.onCancel(() -> LOGGER.info("Dialog cancelled"));
 
-		// Footer buttons
-		final Button btnOk = Button.create("OK");
-		btnOk.onClick(this::onOkClicked);
-		this.currentDialog.footer(btnOk);
-
-		final Button btnCancel = Button.create("Cancel");
-		btnCancel.onClick(this::onCancelClicked);
-		this.currentDialog.footer(btnCancel);
-
-		// Show as popup
+		// Show it over the window of the button
 		final Window windows = this.openButton.getWindows();
 		if (windows != null) {
-			windows.popUpWidgetPush(this.currentDialog);
-			LOGGER.info("Dialog pushed to popup stack");
+			this.currentDialog.show(windows);
+			LOGGER.info("Dialog shown");
 		} else {
 			LOGGER.error("Cannot open Dialog: windows is null");
 		}
@@ -89,14 +83,6 @@ public class TestWidgetDialog implements TestWidgetInterface {
 				this.nameEntry.getText(),
 				this.volumeSlider.getValue(),
 				this.enableCheck.isChecked());
-		this.currentDialog.destroy();
-		this.currentDialog = null;
-	}
-
-	private void onCancelClicked() {
-		LOGGER.info("Dialog Cancel clicked");
-		this.currentDialog.destroy();
-		this.currentDialog = null;
 	}
 
 	@Override

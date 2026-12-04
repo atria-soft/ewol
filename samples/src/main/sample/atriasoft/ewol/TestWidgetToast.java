@@ -9,6 +9,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.ewol.widget.notification.ToastType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +42,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 			LOGGER.info(">>> Info Toast button CLICKED");
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().info("Information", "This is an info notification.");
+				windows.notifications().info("Information", "This is an info notification.");
 			}
 		}));
 
@@ -49,7 +50,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 			LOGGER.info(">>> Warning Toast button CLICKED");
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().warning("Warning", "Something needs your attention.");
+				windows.notifications().warning("Warning", "Something needs your attention.");
 			}
 		}));
 
@@ -57,7 +58,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 			LOGGER.info(">>> Error Toast button CLICKED");
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().error("Error", "Something went wrong!");
+				windows.notifications().error("Error", "Something went wrong!");
 			}
 		}));
 
@@ -71,7 +72,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row2.subWidgetAdd(Button.create("3 Toasts").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				final var nm = windows.getNotification();
+				final var nm = windows.notifications();
 				nm.info("Step 1", "First notification in the stack.");
 				nm.warning("Step 2", "Second notification, stacked above.");
 				nm.error("Step 3", "Third notification, on top of all.");
@@ -81,7 +82,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row2.subWidgetAdd(Button.create("Dismiss All").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().dismissAll();
+				windows.notifications().dismissAll();
 			}
 		}));
 
@@ -95,24 +96,24 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3.subWidgetAdd(Button.create("Bottom-Left").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.BOTTOM_LEFT);
-				windows.getNotification().info("Bottom-Left", "Position changed to bottom-left.");
+				windows.notifications().getConfig().position(Alignment.BOTTOM_LEFT);
+				windows.notifications().info("Bottom-Left", "Position changed to bottom-left.");
 			}
 		}));
 
 		row3.subWidgetAdd(Button.create("Bottom-Center").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.BOTTOM);
-				windows.getNotification().info("Bottom-Center", "Position changed to bottom-center.");
+				windows.notifications().getConfig().position(Alignment.BOTTOM);
+				windows.notifications().info("Bottom-Center", "Position changed to bottom-center.");
 			}
 		}));
 
 		row3.subWidgetAdd(Button.create("Bottom-Right").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.BOTTOM_RIGHT);
-				windows.getNotification().info("Bottom-Right", "Position changed to bottom-right.");
+				windows.notifications().getConfig().position(Alignment.BOTTOM_RIGHT);
+				windows.notifications().info("Bottom-Right", "Position changed to bottom-right.");
 			}
 		}));
 
@@ -122,24 +123,24 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row3b.subWidgetAdd(Button.create("Top-Left").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.TOP_LEFT);
-				windows.getNotification().info("Top-Left", "Position changed to top-left.");
+				windows.notifications().getConfig().position(Alignment.TOP_LEFT);
+				windows.notifications().info("Top-Left", "Position changed to top-left.");
 			}
 		}));
 
 		row3b.subWidgetAdd(Button.create("Top-Center").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.TOP);
-				windows.getNotification().info("Top-Center", "Position changed to top-center.");
+				windows.notifications().getConfig().position(Alignment.TOP);
+				windows.notifications().info("Top-Center", "Position changed to top-center.");
 			}
 		}));
 
 		row3b.subWidgetAdd(Button.create("Top-Right").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().position(Alignment.TOP_RIGHT);
-				windows.getNotification().info("Top-Right", "Position changed to top-right.");
+				windows.notifications().getConfig().position(Alignment.TOP_RIGHT);
+				windows.notifications().info("Top-Right", "Position changed to top-right.");
 			}
 		}));
 
@@ -153,27 +154,27 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row4.subWidgetAdd(Button.create("1s Timeout").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification()
-						.showToast(ToastType.INFO, "Quick", "Disappears in 1 second.")
-						.overrideTimeout(1.0f);
+				Toast.create(ToastType.INFO, "Quick", "Disappears in 1 second.")
+						.overrideTimeout(1.0f)
+						.show(windows);
 			}
 		}));
 
 		row4.subWidgetAdd(Button.create("10s Timeout").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification()
-						.showToast(ToastType.WARNING, "Persistent", "Stays for 10 seconds.")
-						.overrideTimeout(10.0f);
+				Toast.create(ToastType.WARNING, "Persistent", "Stays for 10 seconds.")
+						.overrideTimeout(10.0f)
+						.show(windows);
 			}
 		}));
 
 		row4.subWidgetAdd(Button.create("No Timeout").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification()
-						.showToast(ToastType.ERROR, "Manual Close", "Only closes via the X button.")
-						.overrideTimeout(0f);
+				Toast.create(ToastType.ERROR, "Manual Close", "Only closes via the X button.")
+						.overrideTimeout(0f)
+						.show(windows);
 			}
 		}));
 
@@ -187,24 +188,24 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row5.subWidgetAdd(Button.create("Narrow (250px)").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().width(250f);
-				windows.getNotification().info("Narrow", "Width set to 250px.");
+				windows.notifications().getConfig().width(250f);
+				windows.notifications().info("Narrow", "Width set to 250px.");
 			}
 		}));
 
 		row5.subWidgetAdd(Button.create("Default (350px)").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().width(350f);
-				windows.getNotification().info("Default", "Width set to 350px.");
+				windows.notifications().getConfig().width(350f);
+				windows.notifications().info("Default", "Width set to 350px.");
 			}
 		}));
 
 		row5.subWidgetAdd(Button.create("Wide (500px)").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				windows.getNotification().getConfig().width(500f);
-				windows.getNotification().info("Wide", "Width set to 500px. This toast has more room for longer descriptions.");
+				windows.notifications().getConfig().width(500f);
+				windows.notifications().info("Wide", "Width set to 500px. This toast has more room for longer descriptions.");
 			}
 		}));
 

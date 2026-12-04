@@ -323,15 +323,14 @@ public class Window extends Widget {
 	 * @param widget the widget
 	 * @return true for a pop-up
 	 */
-	public boolean isPopUp(final Widget widget) {
+	public boolean isPopup(final Widget widget) {
 		return widget != null && this.popUpWidgetList.contains(widget);
 	}
 
 	/**
-	 * Get the number of pop-up
-	 * @return Count of pop-up
+	 * @return the number of pop-ups shown over the window (dialogs, menus, widgets of {@link #showPopup(Widget)})
 	 */
-	public int popUpCount() {
+	public int getPopupCount() {
 		return this.popUpWidgetList.size();
 	}
 
@@ -378,22 +377,44 @@ public class Window extends Widget {
 	}
 	
 	/**
-	 * Remove the pop-up on top.
+	 * Close the pop-up on top: an {@link Overlay} closes {@link CloseResult#CANCELLED} (its {@code onClose} listeners
+	 * run), a widget shown with {@link #showPopup(Widget)} is taken away. Nothing without a pop-up.
 	 */
-	public void popUpWidgetPop() {
-		if (this.popUpWidgetList.size() == 0) {
+	public void closeTopPopup() {
+		if (this.popUpWidgetList.isEmpty()) {
 			return;
 		}
-		final Widget removed = this.popUpWidgetList.remove(this.popUpWidgetList.size() - 1);
-		focusAfterRemoval(removed);
+		final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+		if (top instanceof final Overlay overlay) {
+			overlay.close();
+		} else {
+			removePopup(top);
+		}
+	}
+
+	/**
+	 * Take a pop-up off the window, without closing it (INTERNAL: an {@link Overlay} calls it when it closes; use
+	 * {@link #closeTopPopup()} or {@code overlay.close()}). The focus goes back where it was before the pop-up.
+	 * @param widget the pop-up
+	 * @return true when it was a pop-up of this window
+	 */
+	public boolean removePopup(final Widget widget) {
+		if (widget == null || !this.popUpWidgetList.remove(widget)) {
+			return false;
+		}
+		widget.removeParent();
+		markToRedraw();
+		focusAfterRemoval(widget);
+		return true;
 	}
 
 	/**
 	 * A pop-up that leaves must not keep the focus (the keys would go on to a widget nobody sees:
-	 * Enter would press a button of a closed dialog again). When the focus was in it, it goes to
-	 * the pop-up now on top (a dialog that opened this one); with no pop-up left, back to the widget
-	 * that had it when the pop-up was pushed (Tab goes on from there), if it is still in the main
-	 * widget, shown and enabled; else nowhere.
+	 * Enter would press a button of a closed dialog again). When the focus was in it, it goes back to
+	 * the widget that had it when the pop-up was shown (Tab goes on from there: the select of a dialog
+	 * whose list closes), if it is still shown and enabled in the pop-up now on top, or in the main
+	 * widget when no pop-up is left; else to the pop-up now on top (a dialog that opened this one);
+	 * else nowhere.
 	 * @param removed the pop-up that was removed
 	 */
 	private void focusAfterRemoval(final Widget removed) {
@@ -413,20 +434,38 @@ public class Window extends Widget {
 			// the focus is out of the pop-up (in another one, in the main widget): it stays there
 			return;
 		}
+		final Widget before = beforeRef == null ? null : beforeRef.get();
+		final boolean canGoBack = before != null && before.propertyCanFocus && !before.isDisabled();
 		if (!this.popUpWidgetList.isEmpty()) {
 			if (!nowhere) {
 				manager.focusClear();
-				this.popUpWidgetList.get(this.popUpWidgetList.size() - 1).keepFocus();
+				final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+				if (canGoBack && isShownIn(before, top)) {
+					before.keepFocus();
+				} else {
+					top.keepFocus();
+				}
 			}
 			return;
 		}
 		if (current != this) {
 			manager.focusClear();
 		}
-		final Widget before = beforeRef == null ? null : beforeRef.get();
-		if (before != null && before.propertyCanFocus && isInMainTree(before) && !before.isDisabled()) {
+		if (canGoBack && isInMainTree(before)) {
 			before.keepFocus();
 		}
+	}
+
+	/** Whether a widget is a pop-up, or shown and alive in it. */
+	private static boolean isShownIn(final Widget widget, final Widget popup) {
+		Widget it = widget;
+		while (it != null && it != popup) {
+			if (it.propertyHide || it.isDestroyed()) {
+				return false;
+			}
+			it = it.getParentWidget();
+		}
+		return it == popup;
 	}
 
 	/** Whether a widget is this window, or shown and alive in its main widget (not in a pop-up that left). */
@@ -446,12 +485,34 @@ public class Window extends Widget {
 	}
 	
 	/**
-	 * Add a pop-up on the Window.
-	 * @param widget Widget to set on top of the pop-up (not null: IllegalArgumentException).
+	 * Show a widget over the window, as a pop-up (it gets the focus; Escape and the clicks are its own), taken away
+	 * with {@link #closeTopPopup()}: a widget that is not an {@link Overlay} (the pause menu of a game). An overlay
+	 * (a dialog, a menu) is shown with its own {@code show(window)}, which this calls. A widget already shown does
+	 * not move.
+	 * @param widget the widget to show on top (not null: IllegalArgumentException)
 	 */
-	public void popUpWidgetPush(final Widget widget) {
+	public void showPopup(final Widget widget) {
 		if (widget == null) {
-			throw new IllegalArgumentException("Cannot push a null pop-up");
+			throw new IllegalArgumentException("showPopup(widget): the widget is null");
+		}
+		if (widget instanceof final Overlay overlay) {
+			overlay.show(this);
+			return;
+		}
+		addPopup(widget);
+	}
+
+	/**
+	 * Put a pop-up on the window (INTERNAL: an {@link Overlay} calls it from its {@code show}; use
+	 * {@link #showPopup(Widget)} or {@code overlay.show()}). It gets the focus; a widget already shown does not move.
+	 * @param widget the pop-up (not null)
+	 */
+	public void addPopup(final Widget widget) {
+		if (widget == null) {
+			throw new IllegalArgumentException("addPopup(widget): the widget is null");
+		}
+		if (this.popUpWidgetList.contains(widget)) {
+			return;
 		}
 		this.focusBeforePopUp.put(widget, new WeakReference<>(getWidgetManager().focusGet()));
 		this.popUpWidgetList.add(widget);
@@ -647,14 +708,6 @@ public class Window extends Widget {
 	// ========================================================================
 
 	/**
-	 * Get the notification manager for this window.
-	 * @return the notification manager, or null if not set
-	 */
-	public NotificationManager getNotificationManager() {
-		return this.notificationManager;
-	}
-
-	/**
 	 * Set the notification manager for this window.
 	 * @param manager the notification manager
 	 */
@@ -666,11 +719,11 @@ public class Window extends Widget {
 	}
 
 	/**
-	 * Get or create the default notification manager.
-	 * Lazily creates a DefaultNotificationManager on first call.
-	 * @return the notification manager
+	 * The toasts of this window: {@code notifications().info(title, text)}. A {@link DefaultNotificationManager} is
+	 * made the first time, unless one was set ({@link #setNotificationManager(NotificationManager)}).
+	 * @return the notification manager (never null)
 	 */
-	public NotificationManager getNotification() {
+	public NotificationManager notifications() {
 		if (this.notificationManager == null) {
 			setNotificationManager(new DefaultNotificationManager());
 		}
@@ -709,16 +762,6 @@ public class Window extends Widget {
 	 */
 	public Window content(final Widget widget) {
 		setSubWidget(widget);
-		return this;
-	}
-
-	/**
-	 * Fluent method to push a popup.
-	 * @param widget the popup widget
-	 * @return this windows for chaining
-	 */
-	public Window pushPopup(final Widget widget) {
-		popUpWidgetPush(widget);
 		return this;
 	}
 

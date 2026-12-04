@@ -5,8 +5,8 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +32,7 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 
 		// MenuBar
 		final MenuBar menuBar = MenuBar.create()
-				.menu("File", () -> MenuPopup.create()
+				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> LOGGER.info(">>> File > New"))
 						.item("Open", "folder", "ctrl+o", () -> LOGGER.info(">>> File > Open"))
 						.item("Save", "save", "ctrl+s", () -> LOGGER.info(">>> File > Save"))
@@ -43,7 +43,7 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 						.disabledItem("Recent Files")
 						.separator()
 						.item("Quit", "close", "alt+F4", () -> LOGGER.info(">>> File > Quit")))
-				.menu("Edit", () -> MenuPopup.create()
+				.menu("Edit", () -> Menu.create()
 						.item("Undo", null, "ctrl+z", () -> LOGGER.info(">>> Edit > Undo"))
 						.item("Redo", null, "ctrl+shift+z", () -> LOGGER.info(">>> Edit > Redo"))
 						.separator()
@@ -52,14 +52,14 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 						.item("Paste", null, "ctrl+v", () -> LOGGER.info(">>> Edit > Paste"))
 						.separator()
 						.item("Select All", "check", "ctrl+a", () -> LOGGER.info(">>> Edit > Select All")))
-				.menu("View", () -> MenuPopup.create()
+				.menu("View", () -> Menu.create()
 						.item("Zoom In", null, "ctrl++", () -> LOGGER.info(">>> View > Zoom In"))
 						.item("Zoom Out", null, "ctrl+-", () -> LOGGER.info(">>> View > Zoom Out"))
 						.item("Reset Zoom", null, "ctrl+0", () -> LOGGER.info(">>> View > Reset Zoom"))
 						.separator()
 						.disabledItem("Full Screen")
 						.disabledItem("Status Bar"))
-				.menu("Help", () -> MenuPopup.create()
+				.menu("Help", () -> Menu.create()
 						.item("About", null, null, () -> LOGGER.info(">>> Help > About"))
 						.item("Documentation", null, "F1", () -> LOGGER.info(">>> Help > Documentation")));
 		mainSizer.subWidgetAdd(menuBar);

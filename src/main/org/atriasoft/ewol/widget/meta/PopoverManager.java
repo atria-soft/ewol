@@ -59,14 +59,13 @@ public class PopoverManager {
 	 * Remove all active popovers.
 	 */
 	public void removeAll() {
+		// each one closes (CANCELLED): its owner (a PopoverTrigger) and its listeners know it is gone
+		for (final Popover popover : List.copyOf(this.activePopovers)) {
+			popover.close();
+		}
 		if (!this.activePopovers.isEmpty()) {
-			final List<Popover> removed = List.copyOf(this.activePopovers);
 			this.activePopovers.clear();
 			markGlobalRedraw();
-			// their owners (a PopoverTrigger) must know they are gone
-			for (final Popover popover : removed) {
-				popover.notifyClosed();
-			}
 		}
 	}
 

@@ -48,49 +48,33 @@ public class DefaultNotificationManager extends NotificationManager {
 		super(config);
 	}
 
-	// -- Convenience API --
+	// -- Showing, removing --
 
 	@Override
-	public void warning(final String title, final String description) {
-		show(ToastType.WARNING, title, description);
-	}
-
-	@Override
-	public void info(final String title, final String description) {
-		show(ToastType.INFO, title, description);
-	}
-
-	@Override
-	public void error(final String title, final String description) {
-		show(ToastType.ERROR, title, description);
-	}
-
-	@Override
-	public void show(final ToastType type, final String title, final String description) {
-		showToast(type, title, description);
-	}
-
-	@Override
-	public Toast showToast(final ToastType type, final String title, final String description) {
-		final Toast toast = new Toast(type, title, description, this.config);
-		toast.setDismissAction(() -> dismiss(toast));
-		final ToastEntry entry = new ToastEntry(toast);
-		this.activeToasts.add(entry);
+	public void show(final Toast toast) {
+		if (toast == null) {
+			throw new IllegalArgumentException("Cannot show a null toast");
+		}
+		for (final ToastEntry entry : this.activeToasts) {
+			if (entry.toast == toast) {
+				return;
+			}
+		}
+		attach(toast);
+		this.activeToasts.add(new ToastEntry(toast));
 
 		ensurePeriodicCallActive();
 		relayout();
 		markGlobalRedraw();
 
-		LOGGER.debug("Toast shown: [{}] {} (activeToasts={})", type, title,
+		LOGGER.debug("Toast shown: [{}] {} (activeToasts={})", toast.getType(), toast.getTitle(),
 				this.activeToasts.size());
-		return toast;
 	}
 
 	@Override
-	public void dismiss(final Toast toast) {
+	public void remove(final Toast toast) {
 		for (final ToastEntry entry : this.activeToasts) {
 			if (entry.toast == toast) {
-				entry.toast.setDismissAction(null);
 				this.activeToasts.remove(entry);
 				break;
 			}
@@ -104,8 +88,8 @@ public class DefaultNotificationManager extends NotificationManager {
 
 	@Override
 	public void dismissAll() {
-		for (final ToastEntry entry : this.activeToasts) {
-			entry.toast.setDismissAction(null);
+		for (final ToastEntry entry : List.copyOf(this.activeToasts)) {
+			entry.toast.close();
 		}
 		this.activeToasts.clear();
 		stopPeriodicCall();
@@ -138,13 +122,9 @@ public class DefaultNotificationManager extends NotificationManager {
 		final float delta = event.getTimeDeltaCallSecond();
 		final ToastEntry front = this.activeToasts.get(0);
 		if (front.toast.advanceTime(delta)) {
-			dismiss(front.toast);
+			// the end of its delay: it closes CANCELLED
+			front.toast.close();
 		}
-	}
-
-	private void removeEntry(final ToastEntry entry) {
-		entry.toast.setDismissAction(null);
-		this.activeToasts.remove(entry);
 	}
 
 	/**

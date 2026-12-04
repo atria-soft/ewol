@@ -8,8 +8,8 @@ import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
-import org.atriasoft.ewol.widget.menu.MenuPopup;
 
 /** Lists and trees: a TreeView, a AbstractCellList, both driven by the keyboard, and a MenuBar with menus. */
 final class ShowcaseListsPage extends ShowcasePage {
@@ -27,7 +27,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 	void fill(final List<Widget> sections) {
 		final Label menuStatus = Label.muted(tr("showcase.lists.menu.none"));
 		final MenuBar bar = MenuBar.create()
-				.menu(tr("showcase.lists.menu.file"), () -> MenuPopup.create()
+				.menu(tr("showcase.lists.menu.file"), () -> Menu.create()
 						.item(tr("showcase.lists.menu.new"), null, "ctrl+n", () -> picked(menuStatus, "File > New"))
 						.item(tr("showcase.lists.menu.open"), "folder", "ctrl+o", () -> picked(menuStatus, "File > Open"))
 						.item(tr("showcase.lists.menu.save"), "save", "ctrl+s", () -> picked(menuStatus, "File > Save"))
@@ -35,13 +35,13 @@ final class ShowcaseListsPage extends ShowcasePage {
 						.disabledItem(tr("showcase.lists.menu.recent"))
 						.separator()
 						.item(tr("showcase.lists.menu.quit"), null, "alt+F4", () -> picked(menuStatus, "File > Quit")))
-				.menu(tr("showcase.lists.menu.edit"), () -> MenuPopup.create()
+				.menu(tr("showcase.lists.menu.edit"), () -> Menu.create()
 						.item(tr("showcase.lists.menu.undo"), null, "ctrl+z", () -> picked(menuStatus, "Edit > Undo"))
 						.item(tr("showcase.lists.menu.redo"), null, "ctrl+shift+z", () -> picked(menuStatus, "Edit > Redo"))
 						.separator()
 						.item(tr("showcase.lists.menu.copy"), null, "ctrl+c", () -> picked(menuStatus, "Edit > Copy"))
 						.item(tr("showcase.lists.menu.paste"), null, "ctrl+v", () -> picked(menuStatus, "Edit > Paste")))
-				.menu(tr("showcase.lists.menu.help"), () -> MenuPopup.create()
+				.menu(tr("showcase.lists.menu.help"), () -> Menu.create()
 						.item(tr("showcase.lists.menu.about"), () -> picked(menuStatus, "Help > About")));
 		bar.stretch(false).align(Alignment.LEFT);
 		sections.add(section(tr("showcase.lists.menu"), bar, menuStatus));
