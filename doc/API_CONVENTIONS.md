@@ -142,7 +142,7 @@ adds two users and deletes one through the dialog.
   - `onSelect(Consumer<T>)` and `onActivate(Consumer<T>)`: lists and trees
   - `onClose(Consumer<R>)`: every closing path
   - `onFocus/onBlur`, `onHoverEnter/onHoverLeave`
-- Global signals (the theme) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly. A timer takes none (`Ewol.every` returns its `Subscription`: lot 6 below).
+- Global signals (the theme) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly. A timer of a widget belongs to it (`widget.every(...)`), one of the application is stopped by the `Subscription` that `Ewol.every` returns (lot 6 below).
 - Setters never emit. A single typed value per input: `getValue()/setValue()/value(v)` (`String` for `TextField`, `boolean` for `CheckBox`, `double` for `Slider`/`NumberField`, `T` for `Select<T>`/`RadioGroup<T>`).
 - Setters work in any order, before or after the widget is attached: a value asked for outside the range is kept and shown when the range allows it (`range(0, 10).value(25).range(0, 100)` shows 25). A bad value (null, NaN, an inverted `range`, an unknown index) throws an `IllegalArgumentException` whose message names the fix.
 
@@ -223,10 +223,14 @@ adds two users and deletes one through the dialog.
 ### New pieces: the precise rules (lot 6, decided 2026-12-04)
 - **Threads.** The UI thread is the thread of the loop (it runs `onCreate`, the input, the listeners and the frames;
   with AWT, the AWT event thread). `Ewol.runLater(Runnable)` runs a task once at the start of the next frame, in the
-  order posted, from any thread (from the UI thread too: next frame, not now). `Ewol.every(Duration, Runnable)` runs an
-  action at the first frame after each period and returns the `Subscription` that stops it; `Duration.ZERO` runs at
-  every frame; a late frame runs it once. No owner: a timer captures what it updates, so a weak owner would never be
-  collected; the subscription is the handle. A task that throws (an `Error` as well, an assertion included) is logged and the others run; a timer whose action
+  order posted, from any thread (from the UI thread too: next frame, not now). A timer is one of two calls, by what it
+  refreshes: `widget.every(Duration, Runnable)` for an action that updates a widget (the widget holds the timer like its
+  listeners, the loop holds it weakly, the action runs only while the widget is in the displayed window, `destroy()` or
+  the collection of the widget stops it: nothing to unsubscribe), and `Ewol.every(Duration, Runnable)` for what lives as
+  long as the application (the timer holds its action, so what it captures, until the `Subscription` it returns is
+  unsubscribed). Both run the action at the first frame after each period; `Duration.ZERO` runs at every frame; a late
+  frame runs it once. A timer takes no owner: the widget is the owner of its own timer, and the application's timer is
+  the application's. A task that throws (an `Error` as well, an assertion included) is logged and the others run; a timer whose action
   throws is logged and stops; after the end of the loop, what is posted is dropped (as a `ScheduledExecutorService`: one error, not one per frame). In debug, building a
   widget or changing one (anything that asks for a redraw or a layout) on another thread throws an
   `IllegalStateException` naming the thread and `Ewol.runLater`; before the loop runs there is no UI thread, so `main`,
@@ -276,7 +280,7 @@ adds two users and deletes one through the dialog.
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
 - An unknown XML attribute or tag, or an unknown style key, throws in debug and logs once in production.
-- All widget calls happen on the UI thread; `Ewol.runLater(Runnable)` and `Ewol.every(Duration, Runnable)` come from elsewhere. In debug, an assertion checks the thread.
+- All widget calls happen on the UI thread; `Ewol.runLater(Runnable)` comes from elsewhere, and a periodic update is `widget.every(Duration, Runnable)` (or `Ewol.every` for the application's). In debug, an assertion checks the thread.
 - Java fluent is the only way: widget XML is removed.
 - The internals are not public: managers, `system*`, `calculateMinMaxSize`, `setSize`, `setOrigin`, `onChangeSize`. A `module-info` exports `widget`, `theme`, `event` and `compositing` only.
 

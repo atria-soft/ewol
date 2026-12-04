@@ -120,6 +120,18 @@ Booleans are positive: `visible(false)` hides, `focusable(false)` takes the focu
 the widgets that hold it, `isSelfDisabled()` the flag of the widget alone. `getStyle()` is the resolved `Style`,
 `getStyleName()` / `setStyleName(name)` / `style(name)` the name an application gave.
 
+### Timers: `widget.every` or `Ewol.every`
+
+A widget that refreshes itself (a clock, a view that animates) starts its timer with
+`widget.every(Duration, Runnable)`, which returns the `Subscription` that stops it:
+`view.every(Duration.ofMillis(100), view::markToRedraw)`. The widget holds the timer as it holds its listeners, the
+loop holds it only weakly, so nothing keeps the widget alive: a widget nobody holds is collected with its timer, and
+`destroy()` stops it. The action runs on the UI thread, and only while the widget is in the window that is displayed
+(not hidden, not taken out of its parent): out of it the timer waits and runs again, once, when the widget is back.
+`Ewol.every(Duration, Runnable)` is for what lives as long as the application (a poll, a clock of the title bar): it
+holds its action, so what the action captures, until `unsubscribe()`; never use it for an action that refreshes a
+widget.
+
 ### Alignment values
 
 `Alignment.CENTER`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_RIGHT`. The names

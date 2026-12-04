@@ -6,10 +6,12 @@
 package org.atriasoft.ewol.internal;
 
 import java.time.Clock;
+import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 
 import org.atriasoft.esignal.Signal;
 import org.atriasoft.ewol.Ewol;
@@ -37,27 +39,6 @@ public final class UiLoop {
 	 */
 	public static final Signal<EventTime> FRAME = new Signal<>();
 
-	/** A timer of {@link Ewol#every}: due at {@code due} (System.nanoTime), then every {@code period}. */
-	private static final class Timer implements Subscription {
-		private final long period;
-		private final Runnable action;
-		/** UI thread only (and its creation). */
-		private long due;
-		private volatile boolean active = true;
-
-		Timer(final long period, final Runnable action, final long now) {
-			this.period = period;
-			this.action = action;
-			this.due = now + period;
-		}
-
-		@Override
-		public void unsubscribe() {
-			this.active = false;
-			TIMERS.remove(this);
-		}
-	}
-
 	/**
 	 * The longest time between two frames that the frame listeners are told: a frame that comes after a pause (a window
 	 * dragged, a breakpoint, a suspended machine) tells them this, not the whole pause (a toast would be gone, an
@@ -65,11 +46,48 @@ public final class UiLoop {
 	 */
 	private static final Duration MAX_FRAME_DELTA = Duration.ofMillis(100);
 
+	/**
+	 * A timer: due at {@code due} (System.nanoTime), then every {@code period}. The timers of {@link Ewol#every} are
+	 * held by {@link #TIMERS} (they live as long as the application); the timers of a widget are held by the widget
+	 * alone, {@link #WIDGET_TIMERS} only knows them weakly, and they run only while {@code shown} says so.
+	 */
+	private static final class Timer implements Subscription {
+		private final long period;
+		private final Runnable action;
+		/** Whether the timer may run now (the widget is shown), null for a timer of the application. */
+		private final BooleanSupplier shown;
+		/** UI thread only (and its creation). */
+		private long due;
+		private volatile boolean active = true;
+
+		Timer(final long period, final Runnable action, final BooleanSupplier shown, final long now) {
+			this.period = period;
+			this.action = action;
+			this.shown = shown;
+			this.due = now + period;
+		}
+
+		@Override
+		public void unsubscribe() {
+			this.active = false;
+			TIMERS.remove(this);
+			WIDGET_TIMERS.removeIf(reference -> {
+				final Timer timer = reference.get();
+				return timer == null || timer == this;
+			});
+		}
+	}
+
 	private static final Object LOCK = new Object();
 	/** The tasks posted since the last frame (guarded by LOCK). */
 	private static List<Runnable> pending = new ArrayList<>();
 	/** Added and removed from any thread, walked on the UI thread (a walk sees a copy). */
 	private static final List<Timer> TIMERS = new CopyOnWriteArrayList<>();
+	/**
+	 * The timers of the widgets, held weakly: the widget keeps its timers, so a widget nobody holds any more is
+	 * collected with them (an entry whose timer is gone is dropped at the next frame).
+	 */
+	private static final List<WeakReference<Timer>> WIDGET_TIMERS = new CopyOnWriteArrayList<>();
 	/** The thread of the loop, null while no loop runs (before Ewol.run, in a test without loop). */
 	private static volatile Thread uiThread = null;
 	/**
@@ -112,28 +130,56 @@ public final class UiLoop {
 	 * @throws IllegalArgumentException for a null or negative period, or a null action
 	 */
 	public static Subscription every(final Duration period, final Runnable action) {
+		return start(period, action, null);
+	}
+
+	/**
+	 * Run an action on the UI thread every period, for as long as a widget wants it ({@code Widget.every}): the loop
+	 * holds the timer weakly, the widget holds it, and the action runs only while {@code shown} says true (the widget
+	 * is in the window that is displayed): what the widget refreshes costs nothing while nobody sees it, and a widget
+	 * nobody holds is collected with its timer.
+	 * @param period the period, zero for every frame
+	 * @param action the action (not null)
+	 * @param shown whether the action may run now (not null)
+	 * @return the timer: the caller keeps it (the loop does not), {@code unsubscribe()} stops it
+	 * @throws IllegalArgumentException for a null or negative period, or a null action or condition
+	 */
+	public static Subscription everyWhileShown(final Duration period, final Runnable action,
+			final BooleanSupplier shown) {
+		if (shown == null) {
+			throw new IllegalArgumentException("Widget.every(" + period + ", ...): no condition to run under");
+		}
+		return start(period, action, shown);
+	}
+
+	private static Subscription start(final Duration period, final Runnable action, final BooleanSupplier shown) {
+		final long nanos = checkTimer(shown == null ? "Ewol.every" : "Widget.every", period, action);
+		final Timer timer = new Timer(nanos, action, shown, System.nanoTime());
+		if (stopped) {
+			LOGGER.debug("A timer started after the end of the loop: it never runs");
+			timer.active = false;
+		} else if (shown == null) {
+			TIMERS.add(timer);
+		} else {
+			WIDGET_TIMERS.add(new WeakReference<>(timer));
+		}
+		return timer;
+	}
+
+	private static long checkTimer(final String who, final Duration period, final Runnable action) {
 		if (period == null || period.isNegative()) {
-			throw new IllegalArgumentException("Ewol.every(" + period
+			throw new IllegalArgumentException(who + "(" + period
 					+ ", ...): give a period of zero or more (Duration.ofSeconds(1); Duration.ZERO runs at every frame)");
 		}
 		if (action == null) {
-			throw new IllegalArgumentException("Ewol.every(" + period + ", null): give the action to run");
+			throw new IllegalArgumentException(who + "(" + period + ", null): give the action to run");
 		}
-		final long nanos;
 		try {
-			nanos = period.toNanos();
+			return period.toNanos();
 		} catch (final ArithmeticException ex) {
-			throw new IllegalArgumentException("Ewol.every(" + period + ", ...): the period is too long (give fewer "
+			throw new IllegalArgumentException(who + "(" + period + ", ...): the period is too long (give fewer "
 					+ "than 292 years)", ex);
 		}
-		final Timer timer = new Timer(nanos, action, System.nanoTime());
-		if (stopped) {
-			LOGGER.debug("Ewol.every after the end of the loop: the timer never runs");
-			timer.active = false;
-		} else {
-			TIMERS.add(timer);
-		}
-		return timer;
 	}
 
 	/**
@@ -174,21 +220,39 @@ public final class UiLoop {
 			FRAME.emit(new EventTime(clock, WAKE_UP_CLOCK, now, WAKE_UP_TIME, delta, delta));
 		}
 		for (final Timer timer : TIMERS) {
-			if (!timer.active || now - timer.due < 0) {
-				continue;
+			runIfDue(timer, now);
+		}
+		if (!WIDGET_TIMERS.isEmpty()) {
+			// the timers of the widgets nobody holds any more are gone
+			WIDGET_TIMERS.removeIf(reference -> reference.get() == null);
+			for (final WeakReference<Timer> reference : WIDGET_TIMERS) {
+				final Timer timer = reference.get();
+				if (timer != null) {
+					runIfDue(timer, now);
+				}
+			}
+		}
+	}
+
+	private static void runIfDue(final Timer timer, final long now) {
+		if (!timer.active || now - timer.due < 0) {
+			return;
+		}
+		try {
+			// a widget out of the window waits: it runs once at the first frame after it is shown again
+			if (timer.shown != null && !timer.shown.getAsBoolean()) {
+				return;
 			}
 			// a late frame runs the action once; the next run is a period after the one that was due
 			timer.due += timer.period;
 			if (timer.due - now <= 0 && timer.period > 0) {
 				timer.due = now + timer.period;
 			}
-			try {
-				timer.action.run();
-			} catch (final Throwable ex) {
-				rethrowIfFatal(ex);
-				timer.unsubscribe();
-				LOGGER.error("The action of an Ewol.every timer threw: the timer stops", ex);
-			}
+			timer.action.run();
+		} catch (final Throwable ex) {
+			rethrowIfFatal(ex);
+			timer.unsubscribe();
+			LOGGER.error("The action of an Ewol.every timer threw: the timer stops", ex);
 		}
 	}
 
@@ -221,6 +285,7 @@ public final class UiLoop {
 			pending = new ArrayList<>();
 		}
 		TIMERS.clear();
+		WIDGET_TIMERS.clear();
 		hasPreviousFrame = false;
 	}
 

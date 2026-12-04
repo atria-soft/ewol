@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
@@ -14,10 +13,8 @@ import org.atriasoft.ewol.widget.meta.PopoverPosition;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 
-/** Tooltips, popovers and toasts; a timer and a load on another thread (Ewol.every, Ewol.runLater). */
+/** Tooltips, popovers and toasts; a timer and a load on another thread (widget.every, Ewol.runLater). */
 final class ShowcasePopoversPage extends ShowcasePage {
-	/** The timer of the page while it is shown. */
-	private Subscription timer = null;
 
 	@Override
 	String titleKey() {
@@ -66,11 +63,11 @@ final class ShowcasePopoversPage extends ShowcasePage {
 						}),
 						Button.create(tr("showcase.popovers.dismiss"), () -> notifications().closeAll()))));
 
-		// A timer of the UI thread, stopped when the page goes (leave), and a load on a thread of its own that hands
-		// its result over with Ewol.runLater.
+		// A timer of the label (widget.every: it runs while the label is on screen, and goes with it), and a load on a
+		// thread of its own that hands its result over with Ewol.runLater.
 		final Label shown = new Label(tr("showcase.popovers.shown", 0));
 		final long start = System.nanoTime();
-		this.timer = Ewol.every(Duration.ofSeconds(1),
+		shown.every(Duration.ofSeconds(1),
 				() -> shown.setText(tr("showcase.popovers.shown", (System.nanoTime() - start) / 1_000_000_000L)));
 		final Label loadStatus = Label.muted(tr("showcase.popovers.load.none"));
 		final Button load = Button.create(tr("showcase.popovers.load"), () -> {
@@ -84,14 +81,6 @@ final class ShowcasePopoversPage extends ShowcasePage {
 			loader.start();
 		});
 		sections.add(section(tr("showcase.popovers.threads"), shown, row(load, loadStatus)));
-	}
-
-	@Override
-	void leave() {
-		if (this.timer != null) {
-			this.timer.unsubscribe();
-			this.timer = null;
-		}
 	}
 
 	/** What a loader does: something slow (a second and a half), off the UI thread. */

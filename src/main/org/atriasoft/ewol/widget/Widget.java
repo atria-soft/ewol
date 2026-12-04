@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -89,6 +90,8 @@ public class Widget extends EwolObject {
 	private OwnedResources ownedResources = null;
 	/** The listeners of the events of this widget ({@link #subscribe}), by event; built at the first one. */
 	private Map<WidgetEvent<?>, List<Listener>> listeners = null;
+	/** The timers of {@link #every}: held by the widget alone (the loop knows them weakly); built at the first one. */
+	private List<Subscription> timers = null;
 	/** The name of the theme style chosen for this widget, null for the one of its class. */
 	private String propertyStyle = null;
 	/** The style of the theme this widget takes, resolved for {@link #cachedStyleGeneration}. */
@@ -299,6 +302,74 @@ public class Widget extends EwolObject {
 				}
 			}
 		};
+	}
+
+	/**
+	 * Run an action on the UI thread every period, for this widget: a widget that refreshes itself (a clock, a view
+	 * that animates: {@code widget.every(Duration.ofMillis(100), widget::markToRedraw)}). The widget holds the timer, as
+	 * it holds its listeners, and the loop holds it only weakly: nothing keeps the widget alive for its timer, a widget
+	 * nobody holds any more is collected with it, and {@code destroy()} stops it. The action runs only while the widget
+	 * is in the window that is displayed (and itself and what holds it are visible): out of it (taken out of its parent,
+	 * its window not shown, hidden) the timer waits, and runs again, once, at the first frame after the widget is back.
+	 * A widget in the page of a {@code Switcher} that is not selected is in the window all the same. Same rules as
+	 * {@link org.atriasoft.ewol.Ewol#every(Duration, Runnable)}: first run one period from now, {@code Duration.ZERO}
+	 * runs at every frame, a late frame runs it once, an action that throws is logged and stops its timer.
+	 *
+	 * <p>For what lives as long as the application (a clock in the title bar, a poll of a server) use
+	 * {@code Ewol.every}: it holds its action and runs until {@code unsubscribe()}, whatever happens to the widgets.</p>
+	 * @param period the time between two runs, zero for every frame
+	 * @param action what to run on the UI thread (not null); it may use this widget freely
+	 * @return the subscription that stops the timer before the widget goes
+	 * @throws IllegalArgumentException for a null or negative period, or a null action
+	 * @throws IllegalStateException when the widget is destroyed (the timer would never run)
+	 */
+	public final Subscription every(final Duration period, final Runnable action) {
+		if (isDestroyed()) {
+			throw new IllegalStateException(getClass().getSimpleName() + " is destroyed: a timer started now would never "
+					+ "run; build a new widget");
+		}
+		UiLoop.checkThread(this, "changed");
+		final Subscription timer = UiLoop.everyWhileShown(period, action, this::isInDisplayedWindow);
+		if (this.timers == null) {
+			this.timers = new ArrayList<>();
+		}
+		this.timers.add(timer);
+		return () -> {
+			timer.unsubscribe();
+			if (this.timers != null) {
+				this.timers.remove(timer);
+			}
+		};
+	}
+
+	/**
+	 * @return whether this widget is in the window that is displayed: neither it nor a widget that holds it is
+	 *         destroyed, hidden or taken out of its parent, and the top of its tree is the current window
+	 */
+	private boolean isInDisplayedWindow() {
+		Widget widget = this;
+		int depth = 0;
+		while (widget != null && depth++ < 256) {
+			if (widget.propertyHide || widget.destroy || widget.detached) {
+				return false;
+			}
+			if (widget instanceof final Window window) {
+				return window == EwolObject.getContext().getWindows();
+			}
+			widget = widget.getParentWidget();
+		}
+		return false;
+	}
+
+	/** Stop every timer of {@link #every}: the widget is destroyed. */
+	private void stopTimers() {
+		if (this.timers == null) {
+			return;
+		}
+		for (final Subscription timer : new ArrayList<>(this.timers)) {
+			timer.unsubscribe();
+		}
+		this.timers = null;
 	}
 
 	/**
@@ -1306,6 +1377,7 @@ public class Widget extends EwolObject {
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
 		clearListeners();
+		stopTimers();
 	}
 
 	@Override

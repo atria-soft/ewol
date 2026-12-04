@@ -38,18 +38,28 @@ new Thread(() -> {
 	Ewol.runLater(() -> users.setItems(names));
 }, "loader").start();
 
-// every second, until unsubscribe(); Duration.ZERO runs at every frame (a view that animates)
-final Subscription clock = Ewol.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));
+// a clock of the widget: it runs while the label is on screen and goes with it
+time.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));
+
+// a timer of the application (a poll): until unsubscribe()
+final Subscription poll = Ewol.every(Duration.ofSeconds(30), () -> status.setText(server.status()));
 ...
-clock.unsubscribe();
+poll.unsubscribe();
 ```
 
 - `Ewol.runLater(task)` runs the task once, at the start of the next frame (before the layout and the drawing: what it
   changes shows in that frame), in the order posted. From the UI thread too: it then runs at the next frame, not now.
-- `Ewol.every(period, action)` runs the action at the first frame after each period, from now on (a frame comes about
-  every 16 ms: a shorter period runs once per frame). A late frame runs it once, not once per period missed. It returns
-  the `Subscription` that stops it; nothing else does (no owner: a timer captures what it updates, a weak owner would
-  never be collected).
+- `widget.every(period, action)` is the timer of a widget that refreshes itself (a clock, a view that animates:
+  `view.every(Duration.ofMillis(100), view::markToRedraw)`; `Duration.ZERO` runs at every frame). It runs the action
+  at the first frame after each period, from now on (a frame comes about every 16 ms: a shorter period runs once per
+  frame; a late frame runs it once, not once per period missed), and only while the widget is in the window that is
+  displayed (not hidden, not taken out of its parent; a page of a `Switcher` that is not selected is in the window all
+  the same). The widget holds the timer, like its listeners; the loop holds it weakly: a widget nobody holds is
+  collected with its timer, and `destroy()` stops it, with no `unsubscribe()` to remember. The `Subscription` it
+  returns stops it earlier.
+- `Ewol.every(period, action)` is for what lives as long as the application (a poll, a clock of the title bar): it
+  holds its action, and so what the action captures, until the `Subscription` it returns is unsubscribed. An action
+  that updates a widget does not belong there: the widget would never be freed.
 - A task that throws is logged and the next tasks run; a timer whose action throws is logged and stops. An `Error` is
   caught too (an `AssertionError` under `-ea` must not make the next tasks lost), except an error of the machine
   (`OutOfMemoryError`...). After the end of the loop, what is posted is dropped (a loader thread that finishes late
@@ -58,7 +68,7 @@ clock.unsubscribe();
   on another thread throws an `IllegalStateException` that names the thread and `Ewol.runLater`. Before the loop runs
   (and in a unit test without loop) there is no UI thread yet, and nothing is checked; nothing is checked in production.
 - The time of each frame, for ewol's own widgets (tooltips, toasts, the repeat of a held button), is
-  `org.atriasoft.ewol.internal.UiLoop.FRAME`: internal, an application uses `Ewol.every`.
+  `org.atriasoft.ewol.internal.UiLoop.FRAME`: internal, an application uses `widget.every` or `Ewol.every`.
 
 ### A custom widget's events
 

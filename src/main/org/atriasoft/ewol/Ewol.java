@@ -24,7 +24,9 @@ import org.atriasoft.gale.Gale;
  *
  * <p><b>All widget calls happen on the UI thread</b>: the thread of the loop, which runs {@code onCreate}, the input
  * and the frames (with the AWT backend, the AWT event thread). Another thread (a loader, a network client) hands its
- * result over with {@link #runLater(Runnable)}; a periodic update is {@link #every(Duration, Runnable)}. In debug
+ * result over with {@link #runLater(Runnable)}; a periodic update of a widget is
+ * {@link org.atriasoft.ewol.widget.Widget#every(Duration, Runnable) widget.every(...)}, one of the application is
+ * {@link #every(Duration, Runnable)}. In debug
  * ({@code -ea}, {@code -Dewol.debug=true}) a widget built or changed on another thread throws an
  * {@code IllegalStateException} that says so.</p>
  * <pre>{@code
@@ -32,7 +34,8 @@ import org.atriasoft.gale.Gale;
  *     final List<String> names = loadNames();           // the slow part, on this thread
  *     Ewol.runLater(() -> users.setItems(names));        // the widget, on the UI thread
  * }, "loader").start();
- * final Subscription clock = Ewol.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));
+ * time.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));   // a widget refreshing itself
+ * final Subscription poll = Ewol.every(Duration.ofSeconds(30), () -> status.setText(server.status()));   // the application's
  * }</pre>
  */
 public class Ewol {
@@ -108,6 +111,12 @@ public class Ewol {
 	 * animates). A late frame runs it once, not once per period missed. Callable from any thread. The timer runs until
 	 * {@link Subscription#unsubscribe()} (from any thread; a second call does nothing): keep the subscription to stop
 	 * it. An action that throws is logged and its timer stops (as a {@code ScheduledExecutorService}).
+	 *
+	 * <p><b>For what lives as long as the application</b> (a poll, a clock of the title bar): the timer holds its
+	 * action, so what the action captures, until {@code unsubscribe()}: an action that refreshes a widget keeps it alive
+	 * for ever. A widget that refreshes itself uses {@link org.atriasoft.ewol.widget.Widget#every(Duration, Runnable)
+	 * widget.every(...)}: the widget holds that timer, which runs only while the widget is in the displayed window and
+	 * goes with the widget.</p>
 	 * @param period the time between two runs, zero for every frame
 	 * @param action what to run on the UI thread (not null)
 	 * @return the subscription that stops the timer
