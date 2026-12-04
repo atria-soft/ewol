@@ -45,12 +45,11 @@ Maven module of the multi-module project (see the root `CLAUDE.md` for the build
 | Library | Purpose |
 |---------|---------|
 | `gale` | Windowing wrapper, OpenGL rendering, input events |
-| `etk` | Core utilities (Vector2f, Color, Insets, Uri, etc.) |
+| `etk` | Core utilities (Vector2f, Color, Insets, Uri, etc.); comes through `gale`, not declared in `pom.xml` |
 | `esignal` | Signal/slot system (weak pointers), used inside ewol only: widgets expose `onX` events |
-| `aknot` | Annotation system for properties (@AknotAttribute, @AknotSignal, etc.) |
 | `esvg` | SVG rendering |
-| `egami` | Image handling (ToolImage wraps javax.imageio) |
-| `ejson` | JSON parsing (configs, color files) |
+| `loader3d` | 3D object loading |
+| `jackson-databind` | JSON (configs, color files) |
 
 ## Common Pitfalls (details: `doc/PITFALLS.md`)
 
