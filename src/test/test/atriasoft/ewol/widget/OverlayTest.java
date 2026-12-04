@@ -16,9 +16,11 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.CloseResult;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Popup;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -303,5 +305,61 @@ class OverlayTest {
 		assertTrue(toast.isShowing());
 		toast.close();
 		assertFalse(manager.hasActiveToasts());
+	}
+
+	private static Widget focused() {
+		return Ewol.getContext().getWidgetManager().focusGet();
+	}
+
+	@Test
+	void aDialogDestroyedWhileStackedGivesTheFocusBackLikeAClose() {
+		final TextField main = TextField.create();
+		this.windows.setContent(Column.of(main));
+		main.requestFocus();
+		final TextField field1 = TextField.create();
+		final Popup popup1 = Popup.create().content(field1);
+		popup1.show();
+		field1.requestFocus();
+		final TextField field2 = TextField.create();
+		final Popup popup2 = Popup.create().content(field2);
+		popup2.show();
+		field2.requestFocus();
+		assertSame(field2, focused());
+		// dispose() ends like close(): the dialog below has the focus again, in its field
+		popup2.dispose();
+		assertSame(field1, focused());
+		// the last one: the widget that had the focus before the dialog
+		popup1.dispose();
+		assertSame(main, focused());
+	}
+
+	@Test
+	void aDialogDestroyedAloneGivesTheFocusBackToTheWidgetBeforeIt() {
+		final TextField main = TextField.create();
+		this.windows.setContent(Column.of(main));
+		main.requestFocus();
+		final TextField field = TextField.create();
+		final Popup popup = Popup.create().content(field);
+		popup.show();
+		field.requestFocus();
+		popup.dispose();
+		assertSame(main, focused());
+	}
+
+	@Test
+	void anOrdinaryWidgetDestroyedWithTheFocusDoesNotKeepIt() {
+		final TextField field = TextField.create();
+		final Column column = Column.of(field);
+		this.windows.setContent(column);
+		field.requestFocus();
+		assertSame(field, focused());
+		field.dispose();
+		assertTrue(focused() != field);
+		final TextField other = TextField.create();
+		final Column second = Column.of(other);
+		this.windows.setContent(second);
+		other.requestFocus();
+		second.dispose();
+		assertTrue(focused() != other);
 	}
 }

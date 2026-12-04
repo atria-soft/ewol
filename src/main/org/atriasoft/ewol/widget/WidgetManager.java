@@ -70,7 +70,8 @@ public class WidgetManager {
 	 * entered get FOCUS (each the nearest first). A move inside a widget tells it nothing. One change at a time,
 	 * recorded before its emit: a listener that moves the focus again runs this again, and every widget hears
 	 * FOCUS and BLUR in turn, ending with where the focus is (a widget taken out of the tree with the focus hears
-	 * BLUR at the next move away, not a second FOCUS).
+	 * BLUR at the next move away, not a second FOCUS; a widget destroyed with the focus in it hears its BLUR when
+	 * the focus leaves it, before its listeners go).
 	 */
 	private void focusMoved() {
 		while (true) {
@@ -82,7 +83,7 @@ public class WidgetManager {
 			Widget left = null;
 			for (final Iterator<WeakReference<Widget>> it = this.focusWithin.iterator(); it.hasNext();) {
 				final Widget widget = it.next().get();
-				if (widget == null || widget.isDisposed()) {
+				if (widget == null) {
 					it.remove();
 				} else if (left == null && !entered.contains(widget)) {
 					left = widget;
