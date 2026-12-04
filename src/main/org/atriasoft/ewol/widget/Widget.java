@@ -858,8 +858,7 @@ public class Widget extends EwolObject {
 	/**
 	 * The largest size of the widget, in pixels of the screen: the one of its content ({@link #measure()})
 	 * within the sizes the application asks for. Never under {@link #getMeasuredMinSize()}.
-	 * @return the largest size
-	 * @note : INTERNAL EWOL SYSTEM
+	 * @return the largest size; what a parent reads to share its room (the whole range when hidden)
 	 */
 	public Vector2f getMeasuredMaxSize() {
 		if (this.propertyHide) {
@@ -873,8 +872,7 @@ public class Widget extends EwolObject {
 	/**
 	 * The least size of the widget, in pixels of the screen: the one of its content ({@link #measure()})
 	 * raised to the minimum the application asks for and lowered to its maximum; a fixed size wins.
-	 * @return the least size (0x0 when hidden)
-	 * @note : INTERNAL EWOL SYSTEM
+	 * @return the least size (0x0 when hidden); what a parent reads to share its room
 	 */
 	public Vector2f getMeasuredMinSize() {
 		if (this.propertyHide) {
@@ -986,9 +984,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the widget size
-	 * @return Requested size
-	 * @note : INTERNAL EWOL SYSTEM
+	 * The size the parent gave the widget at its last layout, in pixels of the screen (0x0 when hidden). Read it in a
+	 * draw or a layout; the parent sets it, a widget does not ({@link #setSize(Vector2f)}).
+	 * @return the size in pixels of the screen
 	 */
 	public Vector2f getSize() {
 		if (!this.propertyHide) {
@@ -998,12 +996,11 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-			 * get the widget at the specific windows absolute position
-			 * @param pos gAbsolute position of the requested widget knowledge
-			 * @return null No widget found
-			 * @return pointer on the widget found
-			 * @note : INTERNAL EWOL SYSTEM
-			 */
+	 * The widget that receives the mouse events at a position: this one (null when hidden), or the child under it for
+	 * a container. Called by the window for every mouse event; a widget that returns null is transparent to the mouse.
+	 * @param pos absolute position in the window, in pixels of the screen
+	 * @return the widget found, null if none
+	 */
 	public Widget getWidgetAtPos(final Vector2f pos) {
 		if (!this.propertyHide) {
 			return this;
@@ -1658,8 +1655,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Parent have set the size and the origin. The container need to update the child widget property
-	 * @note INTERNAL EWOL SYSTEM
+	 * The parent has set the size and the origin of this widget (in pixels of the screen): a container places its
+	 * children here (with {@code placeChild}), a widget updates what depends on its size. Called by the parent, not
+	 * by the application.
 	 */
 	protected void onLayout() {
 		LOGGER.trace("[{}] {{}} update size: {}", getUid(), getClass().getCanonicalName(), this.size);
@@ -1751,8 +1749,7 @@ public class Widget extends EwolObject {
 	 * that shows the key. Only the presses of keys held with Control, Alt or Meta, and of F1 to F12, come here (the
 	 * others belong to the widgets; a modifier pressed alone never comes), never repeated, never while a pop-up is
 	 * open; the context takes the repeats and the release of a key used here. Return true for a key used: the walk
-	 * stops. INTERNAL EWOL SYSTEM: {@link Window} offers it to its widgets shown and enabled, a widget before what it
-	 * holds.
+	 * stops. Offered by {@link Window} to its widgets shown and enabled, a widget before what it holds.
 	 * @param special The modifiers held.
 	 * @param unicodeValue The character typed (0 or null for a key that types none).
 	 * @param kbMove The key.
@@ -1947,10 +1944,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Set origin at the widget (must be an parent widget that set this parameter).
-	 * This represent the absolute origin in the program windows.
+	 * Set the origin of the widget: its absolute position in the window, in pixels of the screen. Called by the parent
+	 * that places the widget (a container uses {@code placeChild}); a widget does not move itself.
 	 * @param pos Position of the origin.
-	 * @note : INTERNAL EWOL SYSTEM
 	 */
 	protected void setOrigin(final Vector2f pos) {
 		this.origin = pos;
@@ -2199,9 +2195,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * set the widget size
-	 * @return Requested size
-	 * @note : INTERNAL EWOL SYSTEM Do not modify the size yourself: calculation is complex and need knowledge of around widget
+	 * Set the size of the widget, in pixels of the screen. Called by the parent that places the widget (a container
+	 * uses {@code placeChild}); a widget does not size itself, it says what it needs in {@code measure()}.
+	 * @param value the size in pixels of the screen
 	 */
 	protected void setSize(final Vector2f value) {
 		this.size = value;
@@ -2256,10 +2252,10 @@ public class Widget extends EwolObject {
 	/**
 	 * {SYSTEM} extern interface to request a draw ...  (called by the drawing thread [Android, X11, ...])
 	 * This function generate a clipping with the view-port openGL system. Like this a widget draw can not draw over an
-	 * other widget
+	 * other widget. Called by the parent of the widget (a container draws its children with {@code drawChild}); a
+	 * widget draws in {@code onDraw()}.
 	 * @note This function is  for the scrolled widget, and the more complicated openGL widget
 	 * @param displayProp properties of the current display
-	 * @note : INTERNAL EWOL SYSTEM
 	                                                              /-. displayProp.this.windowsSize
 	      *------------------------------------------------------*
 	      |                                                      |
