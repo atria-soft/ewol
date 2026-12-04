@@ -7,8 +7,12 @@ package org.atriasoft.ewol.widget;
 
 
 /**
- * A {@link LinearLayout} that starts horizontal: its children are laid out left to right. The orientation is only the
- * initial one: {@link #setMode(DisplayMode)} still changes it at runtime.
+ * Widgets side by side, from left to right.
+ * <pre>{@code
+ * Row.of(Label.create("Search"), TextField.create().grow(), Button.create("Go")).gap(8);    // the field takes the free width
+ * Row.of(Spacer.flex(), Button.create("Cancel"), Button.primary("OK", () -> save())).gap(8); // the buttons on the right
+ * }</pre>
+ * <p>A {@link LinearLayout} that starts horizontal: {@link #setMode(DisplayMode)} still changes it at runtime.</p>
  */
 public class Row extends LinearLayout {
 

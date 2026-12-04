@@ -218,7 +218,7 @@ public class Widget extends EwolObject {
 		return this;
 	}
 
-	/** The focus came into (true) or went out of (false) this widget. INTERNAL EWOL SYSTEM: the focus manager. */
+	/** The focus came into (true) or went out of (false) this widget; called by the focus manager of ewol. */
 	void focusWithinChanged(final boolean within) {
 		emit(within ? FOCUS : BLUR);
 	}
@@ -1353,7 +1353,7 @@ public class Widget extends EwolObject {
 	/**
 	 * The widgets the tree walks of ewol go through (Tab, the shortcuts of a window, the layout warnings): the ones
 	 * of {@link #getChildren()}, and for a {@link CompoundWidget} its part too, which {@code getChildren()} does not
-	 * give to the application. INTERNAL EWOL SYSTEM.
+	 * give to the application. Internal to ewol (the bridge {@code WidgetInternals.treeChildren} for its other packages).
 	 * @return the widgets in this one, never null
 	 */
 	List<Widget> treeChildren() {
@@ -1991,8 +1991,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the number of mouse event supported
-	 * @param numberState The number of event that the mouse supported [0..3]
+	 * How many quick clicks in a row the widget tells apart: 1, each click is a {@code KeyStatus.pressSingle}; 2, a
+	 * quick second one is a {@code pressDouble}; 3 (the default), a third one a {@code pressTriple}.
+	 * @param numberState the number of clicks told apart [0..3]
 	 */
 	public void setMaxClickCount(final int numberState) {
 		this.limitMouseEvent = numberState;

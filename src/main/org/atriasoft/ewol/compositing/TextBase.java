@@ -1041,10 +1041,9 @@ public abstract class TextBase extends Compositing {
 	 *        <br/>
 	 *        <justify> Un exemple de text </justify> [/code]
 	 *
-	 * @note This is parsed with tiny xml, then be carfull that the XML is correct,
-	 *       and all balises are closed ... otherwite the display can not be done
+	 * @note The tags are read by the small parser of {@link #printHTML(String)}, not by an XML parser; a text of the
+	 *       user goes through {@link #escapeMarkup(String)} first.
 	 * @param text The string to display.
-	 * @TODO : implementation not done ....
 	 */
 	public void printDecorated(final String text) {
 		final StringBuilder tmpData = new StringBuilder("<html><body>");

@@ -18,11 +18,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * ScrollView widget - A container with optional horizontal and vertical scrollbars.
- *
- * This widget can contain a single child widget and provides scrollable area
- * when the child's size exceeds the viewport. Scrollbars can be independently
- * enabled or disabled for horizontal and vertical directions.
+ * A widget larger than its room, scrolled with scrollbars, the wheel or the keys.
+ * <pre>{@code
+ * final Column lines = Column.create();
+ * Column.of(header, ScrollView.create().content(lines), footer);   // it grows and stretches: the free height is its own
+ * }</pre>
+ * <p>{@link #showHorizontal(boolean)} and {@link #showVertical(boolean)} turn a scrollbar off.</p>
  */
 public class ScrollView extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ScrollView.class);

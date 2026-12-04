@@ -7,8 +7,12 @@ package org.atriasoft.ewol.widget;
 
 
 /**
- * A {@link LinearLayout} that starts vertical: its children are laid out top to bottom. The orientation is only the
- * initial one: {@link #setMode(DisplayMode)} still changes it at runtime.
+ * Widgets one under the other, from top to bottom.
+ * <pre>{@code
+ * Column.of(Label.title("Contacts"), ListView.create(names), status).gap(8).padding(12);   // the list takes the free height
+ * Column.create().add(Label.create("One"), Label.create("Two"));
+ * }</pre>
+ * <p>A {@link LinearLayout} that starts vertical: {@link #setMode(DisplayMode)} still changes it at runtime.</p>
  */
 public class Column extends LinearLayout {
 

@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * before it, in their order, then the frame listeners, then the timers that are due. The context of ewol calls it at
  * the start of each frame, before the layout and the drawing: what a task changes shows in that frame.
  *
- * <p>INTERNAL EWOL SYSTEM: applications use {@code Ewol.runLater} and {@code Ewol.every}; a widget of ewol that needs
+ * <p>Internal to ewol: applications use {@code Ewol.runLater} and {@code Ewol.every}; a widget of ewol that needs
  * the time of each frame listens to {@link #FRAME}.</p>
  */
 public final class UiLoop {

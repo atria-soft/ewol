@@ -21,20 +21,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Icon widget that displays SVG icons with customizable fill and background colors.
- *
- * The colors are applied by replacing reference colors in the SVG:
- * - Black colors (#000, #000000, black) are replaced with fillColor
- * - White colors (#FFF, #FFFFFF, white) are replaced with backgroundColor
- *
- * Example usage:
- * <pre>
- * Icon.create("Home")
- *     .fill(Color.RED)
- *     .background(Color.TRANSPARENT)
- *     .iconSize(32)
- *     .onPressed(() -> navigateHome());
- * </pre>
+ * An icon: an SVG of the theme by its name (the list: {@code doc/REFERENCE.md}), or any SVG by its {@link Uri}.
+ * <pre>{@code
+ * Icon.create("home");                                        // in the text color around it
+ * Icon.create("alert").tint(Color.ORANGE).iconSize(32);       // logical pixels
+ * Icon.create(new Uri("DATA", "logo.svg")).onClick(() -> showAbout());
+ * }</pre>
+ * <p>The colors replace those of the SVG: black takes the {@link #tint(Color) tint}, white the
+ * {@link #secondaryTint(Color) second tint} (the background of a two-color icon).</p>
  */
 public class Icon extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Icon.class);

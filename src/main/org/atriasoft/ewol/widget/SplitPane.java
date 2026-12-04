@@ -23,8 +23,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A split pane widget that divides its space between two child widgets
- * with a draggable separator to resize them dynamically.
+ * Two panes and a bar between them that the user drags.
+ * <pre>{@code
+ * SplitPane.horizontal().first(tree).second(editor).splitPosition(0.3f)   // 0..1: where the bar is
+ *         .onChange(position -> settings.setSplit(position));           // the user dragged it
+ * }</pre>
+ * <p>It grows and stretches by default; {@code SplitPane.vertical()} puts the panes one over the other.</p>
  */
 public final class SplitPane extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SplitPane.class);

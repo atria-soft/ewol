@@ -6,8 +6,11 @@ import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import java.util.function.Consumer;
 
 /**
- * CheckBox widget combining a CheckMark (checkbox indicator) and a Label.
- * Clicking on either the tick or the label toggles the checkbox state.
+ * A box the user ticks, and its text (a click on either toggles it).
+ * <pre>{@code
+ * CheckBox.create("Send me the newsletter").checked(true)
+ *         .onChange(checked -> settings.setNewsletter(checked));
+ * }</pre>
  *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks or unchecks the box; {@link #setChecked} never
  * emits it.</p>

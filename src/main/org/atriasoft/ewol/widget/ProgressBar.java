@@ -8,7 +8,11 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 
 /**
- * ProgressBar widget displaying a progress value between 0 and 1 (no event: the code sets the progress).
+ * A progress from 0 to 1, set by the application (it has no event).
+ * <pre>{@code
+ * final ProgressBar progress = ProgressBar.create().stretch();
+ * Ewol.runLater(() -> progress.setProgress(done / (float) total));    // from the thread that does the work
+ * }</pre>
  */
 public class ProgressBar extends Widget {
 	private static final int DOT_RADIUS = 6;

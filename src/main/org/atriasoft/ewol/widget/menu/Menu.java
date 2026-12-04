@@ -38,8 +38,8 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * <p>Usage:</p>
  * <pre>
  * Menu.create()
- *     .item("Cut", "cut", "ctrl+x", () -> cut())
- *     .item("Copy", "copy", "ctrl+c", () -> copy())
+ *     .item("Cut", null, "ctrl+x", () -> cut())   // no icon: null
+ *     .item("Copy", null, "ctrl+c", () -> copy())
  *     .separator()
  *     .item("Select All", null, "ctrl+a", () -> selectAll())
  *     .anchorAt(mousePosition)

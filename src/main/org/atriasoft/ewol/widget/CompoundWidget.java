@@ -19,6 +19,13 @@ import org.slf4j.LoggerFactory;
  * of a title and a body of a section): it measures, places, draws and hands the input to its part as a container does
  * to its child, but the part is not the application's. A compound widget has no {@code setContent}, {@code add} nor
  * {@code remove}: what it shows is said by its own methods ({@code CheckBox.text(label)}, {@code Section.add(widgets...)}).
+ * <pre>{@code
+ * public final class Readout extends CompoundWidget {
+ *     private final Label value = Label.create("");
+ *     public Readout(final String name) { setPart(Row.of(Label.muted(name), Spacer.flex(), this.value).gap(8)); }
+ *     public Readout value(final String text) { this.value.setText(text); return this; }
+ * }
+ * }</pre>
  *
  * <p>An author builds a compound widget the same way: extend this class, build the part in the constructor and give it
  * with {@link #setPart(Widget)}. {@link SingleContainer} is the compound widget whose part is the application's: its

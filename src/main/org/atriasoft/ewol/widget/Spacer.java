@@ -12,6 +12,13 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 
+/**
+ * Empty room in a layout: {@link #flex()} takes the free room (it grows), {@link #of(float)} is a fixed gap.
+ * <pre>{@code
+ * Row.of(Label.create("Total"), Spacer.flex(), Label.create("42"));    // the amount on the right
+ * Column.of(title, Spacer.of(24), form);
+ * }</pre>
+ */
 public class Spacer extends Widget {
 	private final CompositingDrawing vectorialDraw = new CompositingGC(); //!< Compositing drawing element
 	private Color propertyColor = Color.NONE; //!< Background color

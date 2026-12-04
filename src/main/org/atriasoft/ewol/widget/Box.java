@@ -11,9 +11,13 @@ import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 
 /**
- * A container of one widget of the application with the look of the theme around it: a background, a frame (a border
- * and its radius), a padding and a margin ({@link AbstractBox}); {@code Box.panel(child)} makes a card of the theme.
- * Its content: {@code content(widget)}, {@link #getContent()}, {@link #clearContent()}.
+ * One widget of the application with the look of a box around it: a background, a frame (a border and its radius), a
+ * padding and a margin ({@link AbstractBox}).
+ * <pre>{@code
+ * Box.panel(Label.create("A card of the theme"));                              // the card style of the theme
+ * new Box(content).background(Color.BLACK).border(1, Color.GRAY).padding(8);    // a look set by the application
+ * }</pre>
+ * <p>Its content: {@code content(widget)}, {@link #getContent()}, {@link #clearContent()}.</p>
  */
 public class Box extends AbstractBox {
 

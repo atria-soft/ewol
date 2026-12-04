@@ -125,8 +125,10 @@ public class Ewol {
 		return UiLoop.every(period, action);
 	}
 
+	/**
+	 * @return the context of the application (the one {@code Ewol.run} passes to its lambda), null before it starts
+	 */
 	public static EwolContext getContext() {
-		// TODO Auto-generated method stub
 		return EwolContext.getContext();
 	}
 	

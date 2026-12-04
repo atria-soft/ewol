@@ -29,6 +29,10 @@ import org.slf4j.LoggerFactory;
 /**
  * NumberField widget allowing the user to select a numeric value using +/- buttons, the keyboard, the
  * mouse wheel or direct entry.
+ * <pre>{@code
+ * NumberField.create().range(0, 130).value(30)
+ *         .onChange(age -> person.setAge(age.intValue()));    // a double
+ * }</pre>
  *
  * <p>The value, the range and the step are numbers ({@code double}); {@link #decimals(int)} says how many
  * decimals are shown and typed: {@code NumberField.create().range(0, 1).decimals(2).value(0.5)} shows "0.50" and

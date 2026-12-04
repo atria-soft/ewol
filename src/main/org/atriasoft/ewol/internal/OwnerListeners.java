@@ -16,7 +16,7 @@ import org.atriasoft.ewol.event.Subscription;
  * The listeners of a global event (the theme...) that live as long as their owner: the owner is held weakly, the
  * listener strongly, and the listener gets the owner as its first argument, so that it does not have to capture it (a
  * listener that captures its owner keeps it alive for ever). When the owner is collected its listener goes at the next
- * emission. INTERNAL EWOL SYSTEM: the public face is a static {@code onX(owner, listener)}, such as
+ * emission. Internal to ewol: the public face is a static {@code onX(owner, listener)}, such as
  * {@code ThemeManager.onChange}.
  *
  * @param <V> the value given to the listeners

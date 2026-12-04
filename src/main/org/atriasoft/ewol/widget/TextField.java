@@ -25,14 +25,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * @ingroup ewolWidgetGroup
- * TextField box display :
- *
- * ~~~~~~~~~~~~~~~~~~~~~~
- * 	----------------------------------------------
- * 	| Editable Text                              |
- * 	----------------------------------------------
- * ~~~~~~~~~~~~~~~~~~~~~~
+ * A field of one line of text.
+ * <pre>{@code
+ * TextField.create().placeholder("Your name")
+ *         .onChange(text -> filter(text))        // each edit of the user
+ *         .onSubmit(text -> save());             // Enter
+ * name.setInvalid(true);                          // the danger frame of the theme: the text is no valid value
+ * }</pre>
+ * <p>{@link #password(boolean)} hides the text, {@link #maxLength(int)} limits it, {@link #regex(String)} filters what
+ * is typed. The setters never emit.</p>
  */
 public class TextField extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextField.class);

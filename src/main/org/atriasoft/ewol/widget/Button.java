@@ -15,7 +15,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Button widget that can be clicked by the user.
+ * A button: a text (or any widget) the user clicks, or presses with Enter or Space when it has the focus.
+ * <pre>{@code
+ * Button.create("Cancel", () -> dialog.close());
+ * Button.primary("Save", () -> save());                 // the accent of the theme; Button.danger: destructive
+ * Button.icon("delete", () -> remove()).tooltip("Delete");
+ * }</pre>
  *
  * <p>Events: {@link #CLICK} ({@link #onClick}, a click or Enter), {@link #PRESS} ({@link #onPress}) and
  * {@link #RELEASE} ({@link #onRelease}) of the mouse button, {@link #HOVER_ENTER} ({@link #onHoverEnter}) and

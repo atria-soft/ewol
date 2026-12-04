@@ -32,13 +32,12 @@ import org.slf4j.LoggerFactory;
  * focus (while the mouse is not on it). It closes when the mouse has left both the child and the
  * popover for a short while, when the child loses the focus that opened it, or on Escape.</p>
  *
- * <p>Usage (programmatic):</p>
- * <pre>
- * PopoverTrigger.create(new Label("Hover me"))
- *     .popoverContent(new Label("Tooltip text"))
- *     .hoverDelay(0.2f)
- *     .position(PopoverPosition.TOP);
- * </pre>
+ * <pre>{@code
+ * PopoverTrigger.create(Label.create("What is a seed?"))
+ *         .popoverContent(() -> Label.create("The number the map is generated from."))   // built at each opening
+ *         .hoverDelay(0.2f)
+ *         .position(PopoverPosition.RIGHT);
+ * }</pre>
  */
 public final class PopoverTrigger extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PopoverTrigger.class);

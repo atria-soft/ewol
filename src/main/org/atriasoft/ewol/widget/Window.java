@@ -35,7 +35,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Window basic interface
+ * The window of the application: a title, a size in logical pixels and one content; dialogs, menus, popovers and
+ * toasts are drawn over the content.
+ * <pre>{@code
+ * Ewol.run(args, app -> app.show(Window.create("Contacts").size(800, 600)
+ *         .content(Column.of(toolbar, list).gap(8).padding(12))
+ *         .shortcut("ctrl+q", () -> Ewol.getContext().exit(0))));     // a shortcut of the whole window
+ * }</pre>
+ * <p>A form application adds {@link #tabFromNothing(boolean) tabFromNothing(true)}: Tab then goes to the first field
+ * before anything has the focus. {@link #notifications()} holds the toasts.</p>
  */
 public class Window extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Window.class);

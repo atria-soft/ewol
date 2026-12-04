@@ -17,6 +17,14 @@ import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * An image: PNG, JPEG or SVG, drawn at the size the application gives (logical pixels), its ratio kept.
+ * <pre>{@code
+ * Uri.setApplication(Main.class, "myapp/");                       // DATA: is /myapp/data/ in the resources
+ * Image.create(new Uri("DATA", "photo.png")).imageSize(160, 120);
+ * }</pre>
+ * <p>An icon of the theme is an {@link Icon}. Event: {@link #CLICK} ({@link #onClick}).</p>
+ */
 public class Image extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Image.class);
 	private int colorId = -1;

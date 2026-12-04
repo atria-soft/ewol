@@ -22,9 +22,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A text. {@link #setText(String)} shows a plain text as it is ({@code "a < b"} shows its '&lt;');
- * {@link #setMarkup(String)} parses the text as markup ({@code "<b>bold</b> <i>italic</i>"}, {@code <font color=...>},
- * {@code <br/>}...). A key of the translations ({@code _T{key}}) is translated in both (see {@link #setAutoTranslate}).
+ * A text. {@link #setText(String)} shows it as it is, {@link #setMarkup(String)} reads {@code <b>}, {@code <i>},
+ * {@code <font color=...>} and {@code <br/>}.
+ * <pre>{@code
+ * Label.create("Bob <admin>");                                  // shown as it is
+ * Label.create("").markup("<b>Bold</b> and <i>italic</i>");
+ * Label.title("Settings");  Label.muted("A quiet note");  Label.error("The name is required");
+ * }</pre>
+ * <p>A key of the translations ({@code _T{key}}) is translated in both (see {@link #setAutoTranslate}). A text of the
+ * user put in a markup goes through {@code TextBase.escapeMarkup} first.</p>
  *
  * <p>Event: {@link #CLICK} ({@link #onClick}), when the user clicks the label.</p>
  */

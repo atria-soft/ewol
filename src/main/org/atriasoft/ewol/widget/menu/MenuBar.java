@@ -36,14 +36,14 @@ import org.slf4j.LoggerFactory;
  * <pre>
  * MenuBar.create()
  *     .menu("File", () -> Menu.create()
- *         .item("New", "file-new", "ctrl+n", () -> newFile())
+ *         .item("New", "add", "ctrl+n", () -> newFile())
  *         .item("Open", "folder-open", "ctrl+o", () -> openFile())
  *         .separator()
  *         .item("Quit", null, "alt+F4", () -> quit())
  *     )
  *     .menu("Edit", () -> Menu.create()
- *         .item("Cut", "cut", "ctrl+x", () -> cut())
- *         .item("Copy", "copy", "ctrl+c", () -> copy())
+ *         .item("Cut", null, "ctrl+x", () -> cut())
+ *         .item("Copy", null, "ctrl+c", () -> copy())
  *         .item("Paste", "paste", "ctrl+v", () -> paste())
  *     );
  * </pre>

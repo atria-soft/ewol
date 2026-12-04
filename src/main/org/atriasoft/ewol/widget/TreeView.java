@@ -27,9 +27,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Generic tree view widget with configurable columns.
- * Extends ScrollableWidget for scroll management.
- * Draws everything via CompositingGC + CompositingText (no child widgets per row).
+ * A tree of {@link TreeNode}s the user expands, collapses and selects; with {@link #column columns}, a tree table.
+ * <pre>{@code
+ * final TreeNode<File> root = new TreeNode<>(null, "Files");
+ * root.addChild(new TreeNode<>(file, file.getName(), true));         // true: a leaf
+ * TreeView.create(root).showRoot(false).onSelect(node -> open(node.getData()));
+ * }</pre>
  *
  * <p>The tree is a {@link TreeNode} model: a change of a node of the tree (a child added or removed, a label, an
  * expanded state) redraws the view by itself.</p>

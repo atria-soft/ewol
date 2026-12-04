@@ -18,10 +18,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * ColorPicker widget that displays a color preview and opens a popup for color selection.
+ * A button that shows a color and opens the color picker dialog.
+ * <pre>{@code
+ * ColorPicker.create(Color.CORAL).onChange(color -> preview.setBackground(color));
+ * }</pre>
  *
- * This is a simple widget that shows the current color as a colored rectangle (over a checkerboard, so that
- * a transparent color shows). When clicked, it opens a ColorPickerDialog for detailed color selection.
+ * <p>The color is drawn over a checkerboard, so that a transparent color shows.</p>
  *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user changes the color, while the popup is open as well
  * (a live preview); if the popup is cancelled, the color the picker had when it was opened is given back (the value

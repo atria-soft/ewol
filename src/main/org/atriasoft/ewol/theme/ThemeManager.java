@@ -19,6 +19,12 @@ import org.slf4j.LoggerFactory;
 /**
  * The current theme of the application, and the styles the application
  * defined on top of every theme.
+ * <pre>{@code
+ * ThemeManager.set(Theme.DARK);                                    // every widget takes its style again
+ * ThemeManager.defineStyle("Button.success", StyleDefinition.create()
+ *         .extend("Button.primary").set("background", "@success"));
+ * button.style("Button.success");
+ * }</pre>
  * <p>
  * Switching theme ({@link #set(Theme)}) bumps a generation number: every
  * widget compares it with the one it was drawn with, takes its style again,

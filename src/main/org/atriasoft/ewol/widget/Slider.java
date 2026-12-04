@@ -23,7 +23,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Slider widget allowing the user to select a value within a range.
+ * A value in a range, chosen by dragging a cursor.
+ * <pre>{@code
+ * Slider.create().range(0, 100).value(50)
+ *         .onChange(volume -> player.setVolume(volume));     // a double
+ * }</pre>
  *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user moves the slider (a drag, a click, the keys, the
  * wheel); the setters never emit.</p>

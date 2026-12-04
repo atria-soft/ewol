@@ -11,9 +11,13 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Generic tree node holding a payload of type T.
- * Manages parent-child relationships, expand/collapse state. A change of a node of a tree that a
- * {@link TreeView} shows (a child added or removed, the label, the data, a state) redraws the view.
+ * A node of the tree a {@link TreeView} shows: its data, its label, its children, expanded or not.
+ * <pre>{@code
+ * final TreeNode<City> france = new TreeNode<>(null, "France");      // data, label
+ * france.addChild(new TreeNode<>(paris, "Paris", true));            // true: a leaf
+ * france.setExpanded(true);
+ * }</pre>
+ * <p>A change of a node (a child added or removed, the label, the data, a state) redraws the view.</p>
  * @param <T> The type of data stored in this node.
  */
 public class TreeNode<T> {

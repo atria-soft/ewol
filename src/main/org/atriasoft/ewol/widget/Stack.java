@@ -8,9 +8,14 @@ package org.atriasoft.ewol.widget;
 import org.atriasoft.etk.math.Vector2f;
 
 /**
- * Stack container that stacks widgets on top of each other: every child has the same slot, the whole stack. A child
- * that grows or stretches fills it; the others keep their natural size and sit by their {@link #align} (centered by
- * default). The stack itself stretches across its parent's axis by default, like every layout.
+ * Widgets on top of each other, each placed in the whole stack by its own {@link #align} (centered by default).
+ * <pre>{@code
+ * Stack.create().add(
+ *         Box.panel(Label.create("Card")).minSize(160, 80),
+ *         Label.muted("new").align(Alignment.TOP_RIGHT));     // a badge in the corner of the card
+ * }</pre>
+ * <p>A child that grows or stretches fills the stack; the stack stretches across its parent's axis, like every
+ * layout.</p>
  */
 public class Stack extends MultiContainer {
 	/**
