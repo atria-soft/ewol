@@ -20,10 +20,42 @@ textField.onSubmit((final String text) -> search(text));
   `setSelectedNode`...): code that sets a value updates what depends on it itself.
 - **Fail loud.** A null listener throws an `IllegalArgumentException`, a listener given to a destroyed widget an
   `IllegalStateException`.
-- **On the UI thread.** Listeners run on the thread of the input, the UI thread: a listener can change widgets.
+- **On the UI thread.** Listeners run on the thread of the input, the UI thread: a listener can change widgets
+  (see "Threads and timers" below for the other threads).
 - `onFocus(Runnable)` / `onBlur(Runnable)` (on every widget): the focus came into, or left, the widget or one under it.
 - Global events take an owner held weakly, and pass it back: `ThemeManager.onChange(this, (final MyView self, final
   Theme theme) -> self.refresh())` returns a `Subscription`; the listener goes with its owner.
+
+### Threads and timers
+
+**All widget calls happen on the UI thread**: the thread of the loop, which runs `onCreate`, the input, the listeners
+and the frames (with the AWT backend, the AWT event thread). Two calls come back to it from anywhere:
+
+```java
+// a loader thread: the slow part on its thread, the widgets on the UI thread
+new Thread(() -> {
+	final List<String> names = loadNames();
+	Ewol.runLater(() -> users.setItems(names));
+}, "loader").start();
+
+// every second, until unsubscribe(); Duration.ZERO runs at every frame (a view that animates)
+final Subscription clock = Ewol.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));
+...
+clock.unsubscribe();
+```
+
+- `Ewol.runLater(task)` runs the task once, at the start of the next frame (before the layout and the drawing: what it
+  changes shows in that frame), in the order posted. From the UI thread too: it then runs at the next frame, not now.
+- `Ewol.every(period, action)` runs the action at the first frame after each period, from now on (a frame comes about
+  every 16 ms: a shorter period runs once per frame). A late frame runs it once, not once per period missed. It returns
+  the `Subscription` that stops it; nothing else does (no owner: a timer captures what it updates, a weak owner would
+  never be collected).
+- A task that throws is logged and the next tasks run; a timer whose action throws is logged and stops.
+- **In debug** (`-ea`, `-Dewol.debug=true`: the tests), a widget built or changed (a setter, a child added or removed)
+  on another thread throws an `IllegalStateException` that names the thread and `Ewol.runLater`. Before the loop runs
+  (and in a unit test without loop) there is no UI thread yet, and nothing is checked; nothing is checked in production.
+- The time of each frame, for ewol's own widgets (tooltips, toasts, the repeat of a held button), is
+  `org.atriasoft.ewol.internal.UiLoop.FRAME`: internal, an application uses `Ewol.every`.
 
 ### A custom widget's events
 

@@ -14,8 +14,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
-import org.atriasoft.ewol.object.EwolObject;
-import org.atriasoft.ewol.object.ObjectManager;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Overlay;
@@ -251,17 +250,16 @@ class OverlayTest {
 
 	@Test
 	void aToastClosesCancelledAtTheEndOfItsDelay() {
-		final ObjectManager objects = EwolObject.getObjectManager();
 		final Clock clock = Clock.systemUTC();
 		final long start = System.nanoTime();
-		objects.timeCall(clock, start);
+		UiLoop.frame(clock, start);
 		final List<CloseResult> results = new ArrayList<>();
 		final Toast toast = Toast.info("Saved", "The map is saved").overrideTimeout(1.0f).onClose(results::add).show();
 		final NotificationManager manager = this.windows.notifications();
 		assertTrue(manager.hasActiveToasts());
-		objects.timeCall(clock, start + 500_000_000L);
+		UiLoop.frame(clock, start + 500_000_000L);
 		assertTrue(toast.isShowing());
-		objects.timeCall(clock, start + 1_500_000_000L);
+		UiLoop.frame(clock, start + 1_500_000_000L);
 		assertFalse(toast.isShowing());
 		assertEquals(List.of(CloseResult.CANCELLED), results);
 		assertFalse(manager.hasActiveToasts());

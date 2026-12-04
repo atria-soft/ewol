@@ -6,14 +6,34 @@ package org.atriasoft.ewol;
  * @license MPL v2.0 (see license file)
  */
 
+import java.time.Duration;
+
 import org.atriasoft.esvg.Esvg;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.Gale;
 
+/**
+ * The entry point of ewol: {@link #run}, the UI scale, the debug mode, and the calls that come back to the UI thread.
+ *
+ * <p><b>All widget calls happen on the UI thread</b>: the thread of the loop, which runs {@code onCreate}, the input
+ * and the frames (with the AWT backend, the AWT event thread). Another thread (a loader, a network client) hands its
+ * result over with {@link #runLater(Runnable)}; a periodic update is {@link #every(Duration, Runnable)}. In debug
+ * ({@code -ea}, {@code -Dewol.debug=true}) a widget built or changed on another thread throws an
+ * {@code IllegalStateException} that says so.</p>
+ * <pre>{@code
+ * new Thread(() -> {
+ *     final List<String> names = loadNames();           // the slow part, on this thread
+ *     Ewol.runLater(() -> users.setItems(names));        // the widget, on the UI thread
+ * }, "loader").start();
+ * final Subscription clock = Ewol.every(Duration.ofSeconds(1), () -> time.setText(LocalTime.now().toString()));
+ * }</pre>
+ */
 public class Ewol {
 	/** The smallest and the largest UI scale. */
 	public static final float MIN_UI_SCALE = 0.25f;
@@ -64,6 +84,34 @@ public class Ewol {
 		}
 		uiScale = value;
 		ThemeManager.refresh();
+	}
+
+	/**
+	 * Run a task once on the UI thread, at the start of the next frame (before the layout and the drawing: what it
+	 * changes shows in that frame). Callable from any thread, the UI thread included (the task then runs at the next
+	 * frame, not now); the tasks run in the order they were posted, and a task posted by a task runs at the frame after.
+	 * Posted before the loop runs (in {@code main}, in {@code onCreate}), it waits for the first frame. A task that
+	 * throws is logged with its stack trace, and the next tasks run.
+	 * @param task what to run on the UI thread (not null)
+	 * @throws IllegalArgumentException for a null task
+	 */
+	public static void runLater(final Runnable task) {
+		UiLoop.post(task);
+	}
+
+	/**
+	 * Run an action on the UI thread every period, from now on: at the first frame after each period (a frame comes
+	 * about every 16 ms, so a shorter period runs once per frame; {@code Duration.ZERO} runs at every frame: a view that
+	 * animates). A late frame runs it once, not once per period missed. Callable from any thread. The timer runs until
+	 * {@link Subscription#unsubscribe()} (from any thread; a second call does nothing): keep the subscription to stop
+	 * it. An action that throws is logged and its timer stops (as a {@code ScheduledExecutorService}).
+	 * @param period the time between two runs, zero for every frame
+	 * @param action what to run on the UI thread (not null)
+	 * @return the subscription that stops the timer
+	 * @throws IllegalArgumentException for a null or negative period, or a null action
+	 */
+	public static Subscription every(final Duration period, final Runnable action) {
+		return UiLoop.every(period, action);
 	}
 
 	public static EwolContext getContext() {

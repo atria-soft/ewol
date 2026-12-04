@@ -9,7 +9,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Alignment;
@@ -105,8 +105,7 @@ public class DefaultNotificationManager extends NotificationManager {
 		if (this.periodicConnection != null && this.periodicConnection.isConnected()) {
 			return;
 		}
-		this.periodicConnection = EwolObject.getObjectManager().periodicCall
-				.connect(this::onPeriodicCall);
+		this.periodicConnection = UiLoop.FRAME.connect(this::onPeriodicCall);
 	}
 
 	private void stopPeriodicCall() {

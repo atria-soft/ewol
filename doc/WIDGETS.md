@@ -399,7 +399,7 @@ most about 9.2e18 of them: `range(0, 100).decimals(18)` throws) throw `IllegalAr
   take the wheel, so a ScrollView around keeps scrolling when the pointer only passes over.
 - **Press and hold** on `-`/`+`: after 0.4 s the step repeats (every 0.15 s, then faster down to 0.03 s) until
   the button is released, the pointer leaves it or the limit is reached; the click that follows a hold is not a
-  step. The repeat runs on `ObjectManager.periodicCall`, connected only while a button is held.
+  step. The repeat runs at each frame (`UiLoop.FRAME`, on the UI thread), connected only while a button is held.
 
 Styles: `NumberField` (the ring of the whole input: `focused` and `invalid` states), `NumberField.entry`,
 `NumberField.down`, `NumberField.up` (see THEMES.md).
@@ -1108,7 +1108,7 @@ A toast takes no key and no click but its close icon. A closed toast can be show
 
 **Architecture:** `NotificationManager` (abstract) defines the interface (`show(toast)`, `closeAll()`...).
 `DefaultNotificationManager` is the default implementation. `Window.notifications()` creates a
-`DefaultNotificationManager` when it is first asked, and is never null; `Toast.show(window)` hands the toast to it. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
+`DefaultNotificationManager` when it is first asked, and is never null; `Toast.show(window)` hands the toast to it. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are counted at each frame (on the UI thread): only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
 - `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)

@@ -15,6 +15,7 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.object.ObjectManager;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -247,6 +248,8 @@ public class EwolContext extends GaleApplication {
 		 * forceOrientation(ewol::screenPortrait); #else
 		 * forceOrientation(ewol::screenAuto); #endif
 		 */
+		// the loop runs on this thread from now on: the UI thread (Ewol.runLater, the check of debug)
+		UiLoop.bindUiThread(Thread.currentThread());
 		final EwolApplication appl = this.application;
 		if (appl == null) {
 			LOGGER.error(" == > Create without application");
@@ -261,6 +264,8 @@ public class EwolContext extends GaleApplication {
 		LOGGER.trace(" == > Ewol system destroy (BEGIN)");
 		// The theme signal is static: a destroyed context must not receive it any more.
 		this.themeSubscription.unsubscribe();
+		// no UI thread any more; the tasks and timers left would run for an interface that is gone
+		UiLoop.unbindUiThread();
 		// Remove current windows
 		this.windowsCurrent = null;
 		// clean all widget and sub widget with their resources:
@@ -459,9 +464,13 @@ public class EwolContext extends GaleApplication {
 		LOGGER.info(" == > Ewol system pause (END)");
 	}
 	
+	/**
+	 * The periodic call of gale, on its own thread: nothing here. The timers of ewol run on the UI thread, at each
+	 * frame ({@link #onRegenerateDisplay}).
+	 */
 	@Override
 	public void onPeriod(final Clock clock, final long time) {
-		this.objectManager.timeCall(clock, time);
+		// the widgets are not touched outside the UI thread
 	}
 	
 	@Override
@@ -506,6 +515,8 @@ public class EwolContext extends GaleApplication {
 	
 	@Override
 	public void onRegenerateDisplay(final GaleContext context) {
+		// the tasks of Ewol.runLater, the frame listeners and the timers, before the layout and the drawing
+		UiLoop.frame(Clock.systemUTC(), System.nanoTime());
 		// check if the user selected a windows
 		final Window window = this.windowsCurrent;
 		if (window == null) {

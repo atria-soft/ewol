@@ -12,6 +12,7 @@ import java.time.Clock;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -94,7 +95,7 @@ class TooltipTest {
 	/** Make the periodic call of the objects run for that long. */
 	private static void tick(final float seconds) {
 		clockNanos += (long) (seconds * 1e9f);
-		Ewol.getContext().onPeriod(Clock.systemUTC(), clockNanos);
+		UiLoop.frame(Clock.systemUTC(), clockNanos);
 	}
 
 	private static Vector2f center(final Widget widget) {

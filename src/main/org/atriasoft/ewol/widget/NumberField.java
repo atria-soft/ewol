@@ -19,7 +19,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
-import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.model.SpinPosition;
@@ -858,9 +858,7 @@ public class NumberField extends LinearLayout {
 		this.holdWait = HOLD_DELAY;
 		this.holdInterval = HOLD_INTERVAL_START;
 		this.holdRepeated = false;
-		if (EwolObject.getObjectManager() != null) {
-			this.holdPeriodic = EwolObject.getObjectManager().periodicCall.connect(this::onHoldPeriodic);
-		}
+		this.holdPeriodic = UiLoop.FRAME.connect(this::onHoldPeriodic);
 	}
 
 	protected void stopHold() {

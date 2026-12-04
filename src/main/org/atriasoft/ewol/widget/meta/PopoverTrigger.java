@@ -12,7 +12,7 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.Subscription;
-import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.CloseResult;
@@ -195,8 +195,7 @@ public class PopoverTrigger extends SingleContainer {
 	private void startHoverTimer() {
 		this.hoverElapsed = 0.0f;
 		if (this.periodicConnection == null || !this.periodicConnection.isConnected()) {
-			this.periodicConnection = EwolObject.getObjectManager().periodicCall
-					.connect(this::onPeriodicCall);
+			this.periodicConnection = UiLoop.FRAME.connect(this::onPeriodicCall);
 		}
 	}
 
@@ -230,7 +229,7 @@ public class PopoverTrigger extends SingleContainer {
 	private void startWatch() {
 		this.idleElapsed = 0.0f;
 		if (this.watchConnection == null || !this.watchConnection.isConnected()) {
-			this.watchConnection = EwolObject.getObjectManager().periodicCall.connect(this::onWatchCall);
+			this.watchConnection = UiLoop.FRAME.connect(this::onWatchCall);
 		}
 	}
 

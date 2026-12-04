@@ -17,6 +17,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetDeserializer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
@@ -149,6 +150,7 @@ public class Widget extends EwolObject {
 	 * @return (no exception generated (not managed in embedded platform))
 	 */
 	public Widget() {
+		UiLoop.checkThread(this, "built");
 		this.creationTrace = Thread.currentThread().getStackTrace();
 	}
 
@@ -854,6 +856,7 @@ public class Widget extends EwolObject {
 	 * The widget mark itself that it need to regenerate the nest time.
 	 */
 	public void markToRedraw() {
+		UiLoop.checkThread(this, "changed");
 		if (this.needRegenerateDisplay) {
 			return;
 		}
@@ -1582,6 +1585,7 @@ public class Widget extends EwolObject {
 	 * widget positions.
 	 */
 	public void requestUpdateSize() {
+		UiLoop.checkThread(this, "changed");
 		EwolObject.getContext().requestUpdateSize();
 	}
 

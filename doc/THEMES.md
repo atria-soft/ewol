@@ -26,8 +26,8 @@ variant and state with a light/dark switch.
 `set`, `load`, `defineStyle` and `removeStyle` may be called from any thread: the theme is swapped under a
 lock, the `EwolContext` posts the new layout of its window to gale (`requestUpdateSize`), which runs it
 serialized with the drawing, and the widgets read their new style when they are drawn. The listeners of
-`ThemeManager.onChange` run on the thread that made the change: if one touches widgets, make the change from
-an event callback (gale runs events serialized with the drawing too).
+`ThemeManager.onChange` run on the thread that made the change: if one touches widgets, make the change on the
+UI thread (an event callback, or `Ewol.runLater(...)`: doc/SIGNALS_AND_CUSTOM_WIDGETS.md, "Threads and timers").
 The owner is held weakly and passed back to the listener, so the listener does not keep it alive; the listener goes
 with its owner, or earlier with `sub.unsubscribe()`.
 

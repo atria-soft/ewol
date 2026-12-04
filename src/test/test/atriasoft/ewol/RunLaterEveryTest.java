@@ -1,0 +1,207 @@
+package test.atriasoft.ewol;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.UiLoop;
+import org.atriasoft.ewol.widget.Label;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/**
+ * {@code Ewol.runLater} and {@code Ewol.every}: what runs at a frame, in which order, on which thread, and the check of
+ * debug that refuses a widget used outside the UI thread. A frame is driven by hand ({@code UiLoop.frame}), as the
+ * context does at the start of each frame.
+ */
+class RunLaterEveryTest {
+	private static final long SECOND = 1_000_000_000L;
+	private static final Clock CLOCK = Clock.systemUTC();
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	@AfterEach
+	void tearDown() {
+		// nothing left for the next test
+		UiLoop.bindUiThread(null);
+		UiLoop.frame(CLOCK, System.nanoTime());
+	}
+
+	private static void frame(final long time) {
+		UiLoop.frame(CLOCK, time);
+	}
+
+	@Test
+	void aTaskRunsAtTheNextFrameInTheOrderPosted() {
+		final List<String> ran = new ArrayList<>();
+		Ewol.runLater(() -> ran.add("a"));
+		Ewol.runLater(() -> ran.add("b"));
+		assertEquals(List.of(), ran, "nothing runs before the frame");
+		frame(System.nanoTime());
+		assertEquals(List.of("a", "b"), ran);
+		frame(System.nanoTime());
+		assertEquals(List.of("a", "b"), ran, "a task runs once");
+	}
+
+	@Test
+	void aTaskPostedOnAnotherThreadRunsOnTheThreadOfTheFrame() throws InterruptedException {
+		final AtomicReference<Thread> ranOn = new AtomicReference<>();
+		final Thread loader = new Thread(() -> Ewol.runLater(() -> ranOn.set(Thread.currentThread())), "loader");
+		loader.start();
+		loader.join();
+		frame(System.nanoTime());
+		assertSame(Thread.currentThread(), ranOn.get());
+	}
+
+	@Test
+	void aTaskPostedByATaskRunsAtTheFrameAfter() {
+		final List<String> ran = new ArrayList<>();
+		Ewol.runLater(() -> {
+			ran.add("first");
+			Ewol.runLater(() -> ran.add("second"));
+		});
+		frame(System.nanoTime());
+		assertEquals(List.of("first"), ran);
+		frame(System.nanoTime());
+		assertEquals(List.of("first", "second"), ran);
+	}
+
+	@Test
+	void aTaskThatThrowsLetsTheNextOnesRun() {
+		final List<String> ran = new ArrayList<>();
+		Ewol.runLater(() -> {
+			throw new IllegalStateException("broken task (expected by the test)");
+		});
+		Ewol.runLater(() -> ran.add("next"));
+		assertDoesNotThrow(() -> frame(System.nanoTime()));
+		assertEquals(List.of("next"), ran);
+	}
+
+	@Test
+	void aTimerRunsAfterEachPeriodOnceAndNotBefore() {
+		final AtomicInteger runs = new AtomicInteger();
+		final Subscription timer = Ewol.every(Duration.ofSeconds(1), runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + SECOND / 2);
+		assertEquals(0, runs.get(), "not before one period");
+		frame(start + SECOND + SECOND / 5);
+		assertEquals(1, runs.get());
+		frame(start + SECOND + SECOND / 2);
+		assertEquals(1, runs.get(), "once per period");
+		frame(start + 2 * SECOND + SECOND / 5);
+		assertEquals(2, runs.get());
+		timer.unsubscribe();
+	}
+
+	@Test
+	void aLateFrameRunsTheActionOnceNotOncePerPeriodMissed() {
+		final AtomicInteger runs = new AtomicInteger();
+		final Subscription timer = Ewol.every(Duration.ofMillis(100), runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 10 * SECOND);
+		assertEquals(1, runs.get());
+		frame(start + 10 * SECOND + SECOND / 20);
+		assertEquals(1, runs.get(), "the next run is a period after the late one");
+		frame(start + 10 * SECOND + SECOND / 5);
+		assertEquals(2, runs.get());
+		timer.unsubscribe();
+	}
+
+	@Test
+	void aZeroPeriodRunsAtEveryFrame() {
+		final AtomicInteger runs = new AtomicInteger();
+		final Subscription timer = Ewol.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		frame(start + 2);
+		frame(start + 3);
+		assertEquals(3, runs.get());
+		timer.unsubscribe();
+	}
+
+	@Test
+	void anUnsubscribedTimerRunsNoMoreEvenFromItsOwnAction() {
+		final AtomicInteger runs = new AtomicInteger();
+		final AtomicReference<Subscription> self = new AtomicReference<>();
+		self.set(Ewol.every(Duration.ZERO, () -> {
+			runs.incrementAndGet();
+			self.get().unsubscribe();
+		}));
+		final long start = System.nanoTime();
+		frame(start + 1);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+		assertDoesNotThrow(() -> self.get().unsubscribe(), "a second unsubscribe does nothing");
+	}
+
+	@Test
+	void aTimerWhoseActionThrowsStops() {
+		final AtomicInteger runs = new AtomicInteger();
+		Ewol.every(Duration.ZERO, () -> {
+			runs.incrementAndGet();
+			throw new IllegalStateException("broken timer (expected by the test)");
+		});
+		final long start = System.nanoTime();
+		assertDoesNotThrow(() -> frame(start + 1));
+		frame(start + 2);
+		assertEquals(1, runs.get());
+	}
+
+	@Test
+	void aBadArgumentThrowsAndNamesTheFix() {
+		final IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
+				() -> Ewol.every(Duration.ofSeconds(-1), () -> {}));
+		assertTrue(negative.getMessage().contains("Duration.ZERO"), negative.getMessage());
+		assertThrows(IllegalArgumentException.class, () -> Ewol.every(null, () -> {}));
+		assertThrows(IllegalArgumentException.class, () -> Ewol.every(Duration.ofSeconds(1), null));
+		assertThrows(IllegalArgumentException.class, () -> Ewol.runLater(null));
+	}
+
+	@Test
+	void inDebugAWidgetBuiltOrChangedOnAnotherThreadThrowsAndNamesRunLater() {
+		assertTrue(Ewol.isDebug(), "the tests run with the assertions on");
+		final Label label = Label.create("before");
+		// the loop runs on another thread
+		UiLoop.bindUiThread(new Thread(() -> {}, "ui"));
+		final IllegalStateException changed = assertThrows(IllegalStateException.class, () -> label.setText("after"));
+		assertTrue(changed.getMessage().contains("Ewol.runLater"), changed.getMessage());
+		assertTrue(changed.getMessage().contains("'ui'"), changed.getMessage());
+		final IllegalStateException built = assertThrows(IllegalStateException.class, () -> Label.create("new"));
+		assertTrue(built.getMessage().contains("Label was built"), built.getMessage());
+		// on the UI thread, all is well
+		UiLoop.bindUiThread(Thread.currentThread());
+		assertDoesNotThrow(() -> label.setText("after"));
+		assertDoesNotThrow(() -> Label.create("new"));
+	}
+
+	@Test
+	void withoutLoopNoThreadIsChecked() throws InterruptedException {
+		final Label label = Label.create("before");
+		final AtomicReference<Throwable> failure = new AtomicReference<>();
+		final Thread other = new Thread(() -> {
+			try {
+				label.setText("after");
+			} catch (final Throwable ex) {
+				failure.set(ex);
+			}
+		}, "other");
+		other.start();
+		other.join();
+		assertEquals(null, failure.get(), "no loop runs: no UI thread to check against");
+	}
+}

@@ -10,7 +10,7 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventTime;
-import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Label;
@@ -363,7 +363,7 @@ public class TooltipManager {
 
 	private void startTick() {
 		if (this.tickConnection == null || !this.tickConnection.isConnected()) {
-			this.tickConnection = EwolObject.getObjectManager().periodicCall.connect(this::onPeriodicCall);
+			this.tickConnection = UiLoop.FRAME.connect(this::onPeriodicCall);
 		}
 	}
 

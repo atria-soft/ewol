@@ -139,7 +139,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   - `onSelect(Consumer<T>)` and `onActivate(Consumer<T>)`: lists and trees
   - `onClose(Consumer<R>)`: every closing path
   - `onFocus/onBlur`, `onHoverEnter/onHoverLeave`
-- Global signals (theme, timer) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly.
+- Global signals (the theme) take an owner: `ThemeManager.onChange(owner, (owner, theme) -> …)`, which holds the owner weakly. A timer takes none (`Ewol.every` returns its `Subscription`: lot 6 below).
 - Setters never emit. A single typed value per input: `getValue()/setValue()/value(v)` (`String` for `TextField`, `boolean` for `CheckBox`, `double` for `Slider`/`NumberField`, `T` for `Select<T>`/`RadioGroup<T>`).
 - Setters work in any order, before or after the widget is attached: a value asked for outside the range is kept and shown when the range allows it (`range(0, 10).value(25).range(0, 100)` shows 25). A bad value (null, NaN, an inverted `range`, an unknown index) throws an `IllegalArgumentException` whose message names the fix.
 
@@ -216,6 +216,21 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   `validator(text -> error or null)` which keeps it open with the message, `onConfirm(Consumer<String>)`).
 - **Toasts**: `Toast.info/warning/error(title, text)` or `Toast.create(type, title, text)`, then `show()`;
   `window.notifications().info(title, text)` shows one at once and returns it.
+
+### New pieces: the precise rules (lot 6, decided 2026-12-04)
+- **Threads.** The UI thread is the thread of the loop (it runs `onCreate`, the input, the listeners and the frames;
+  with AWT, the AWT event thread). `Ewol.runLater(Runnable)` runs a task once at the start of the next frame, in the
+  order posted, from any thread (from the UI thread too: next frame, not now). `Ewol.every(Duration, Runnable)` runs an
+  action at the first frame after each period and returns the `Subscription` that stops it; `Duration.ZERO` runs at
+  every frame; a late frame runs it once. No owner: a timer captures what it updates, so a weak owner would never be
+  collected; the subscription is the handle. A task that throws is logged and the others run; a timer whose action
+  throws is logged and stops (as a `ScheduledExecutorService`: one error, not one per frame). In debug, building a
+  widget or changing one (anything that asks for a redraw or a layout) on another thread throws an
+  `IllegalStateException` naming the thread and `Ewol.runLater`; before the loop runs there is no UI thread, so `main`,
+  the tests without loop and production check nothing. Why: one rule, checked where every setter passes
+  (`markToRedraw`, `requestUpdateSize`, the constructor), rather than a lock nobody can hold right. The frame tick of
+  ewol's own widgets moved from gale's periodic thread to the UI thread (`UiLoop.FRAME`, internal), so no widget is
+  touched elsewhere; `ObjectManager.periodicCall` / `timeCall` are gone.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
@@ -345,7 +360,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
 | `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<CloseResult>)` everywhere, `Dialog.onConfirm(Runnable)` / `onCancel(Runnable)` (lot 5; lot 4 had `onClose(Runnable)`) |
 | `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` / `onConfirmAll(Consumer<List<Path>>)`; the `VALIDATE` events are `CONFIRM`, the `CANCEL` events go (`onCancel`, `Dialog.CLOSE`) (lot 5) |
-| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` (lot 6) |
+| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription`; `Duration.ZERO` for every frame (lot 6) |
+| (new) | `Ewol.runLater(Runnable)`: back to the UI thread from any thread (lot 6) |
 | `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals (esignal, not done: ewol's global events hold their owner themselves) |
 
 ### Widget properties

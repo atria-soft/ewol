@@ -12,6 +12,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.TextField;
@@ -80,7 +81,7 @@ class PopoverTriggerTest {
 	/** Make the periodic call of the objects run for that long. */
 	private static void tick(final float seconds) {
 		clockNanos += (long) (seconds * 1e9f);
-		Ewol.getContext().onPeriod(Clock.systemUTC(), clockNanos);
+		UiLoop.frame(Clock.systemUTC(), clockNanos);
 	}
 
 	private void mouse(final KeyStatus status, final Vector2f pos) {

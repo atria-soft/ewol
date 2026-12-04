@@ -1,0 +1,217 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.internal;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.atriasoft.esignal.Signal;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.event.Subscription;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The loop of the interface as ewol sees it: the UI thread, the tasks of {@link Ewol#runLater(Runnable)}, the timers
+ * of {@link Ewol#every(Duration, Runnable)} and the frame listeners of ewol's own widgets (tooltips, toasts, the
+ * repeat of a held button...). One frame ({@link #frame(Clock, long)}) runs, on the UI thread: the tasks posted
+ * before it, in their order, then the frame listeners, then the timers that are due. The context of ewol calls it at
+ * the start of each frame, before the layout and the drawing: what a task changes shows in that frame.
+ *
+ * <p>INTERNAL EWOL SYSTEM: applications use {@code Ewol.runLater} and {@code Ewol.every}; a widget of ewol that needs
+ * the time of each frame listens to {@link #FRAME}.</p>
+ */
+public final class UiLoop {
+	private static final Logger LOGGER = LoggerFactory.getLogger(UiLoop.class);
+
+	/**
+	 * Each frame, on the UI thread, with the time since the previous one. For the widgets of ewol (keep the
+	 * {@code Connection}: the signal holds its listeners weakly); an application uses {@code Ewol.every}.
+	 */
+	public static final Signal<EventTime> FRAME = new Signal<>();
+
+	/** A timer of {@link Ewol#every}: due at {@code due} (System.nanoTime), then every {@code period}. */
+	private static final class Timer implements Subscription {
+		private final long period;
+		private final Runnable action;
+		/** UI thread only (and its creation). */
+		private long due;
+		private volatile boolean active = true;
+
+		Timer(final long period, final Runnable action, final long now) {
+			this.period = period;
+			this.action = action;
+			this.due = now + period;
+		}
+
+		@Override
+		public void unsubscribe() {
+			this.active = false;
+			TIMERS.remove(this);
+		}
+	}
+
+	private static final Object LOCK = new Object();
+	/** The tasks posted since the last frame (guarded by LOCK). */
+	private static List<Runnable> pending = new ArrayList<>();
+	/** Added and removed from any thread, walked on the UI thread (a walk sees a copy). */
+	private static final List<Timer> TIMERS = new CopyOnWriteArrayList<>();
+	/** The thread of the loop, null while no loop runs (before Ewol.run, in a test without loop). */
+	private static volatile Thread uiThread = null;
+	private static final long WAKE_UP_TIME = System.nanoTime();
+	private static final Clock WAKE_UP_CLOCK = Clock.systemUTC();
+	/** The time of the previous frame (UI thread only), -1 before the first one. */
+	private static long previousFrame = -1;
+
+	private UiLoop() {}
+
+	/**
+	 * Run a task once on the UI thread, at the next frame ({@link Ewol#runLater(Runnable)}).
+	 * @param task the task (not null)
+	 * @throws IllegalArgumentException for a null task
+	 */
+	public static void post(final Runnable task) {
+		if (task == null) {
+			throw new IllegalArgumentException("Ewol.runLater(null): give the task to run on the UI thread");
+		}
+		synchronized (LOCK) {
+			pending.add(task);
+		}
+	}
+
+	/**
+	 * Run an action on the UI thread every period ({@link Ewol#every(Duration, Runnable)}).
+	 * @param period the period, zero for every frame
+	 * @param action the action (not null)
+	 * @return what stops it
+	 * @throws IllegalArgumentException for a null or negative period, or a null action
+	 */
+	public static Subscription every(final Duration period, final Runnable action) {
+		if (period == null || period.isNegative()) {
+			throw new IllegalArgumentException("Ewol.every(" + period
+					+ ", ...): give a period of zero or more (Duration.ofSeconds(1); Duration.ZERO runs at every frame)");
+		}
+		if (action == null) {
+			throw new IllegalArgumentException("Ewol.every(" + period + ", null): give the action to run");
+		}
+		final long nanos;
+		try {
+			nanos = period.toNanos();
+		} catch (final ArithmeticException ex) {
+			throw new IllegalArgumentException("Ewol.every(" + period + ", ...): the period is too long (give fewer "
+					+ "than 292 years)", ex);
+		}
+		final Timer timer = new Timer(nanos, action, System.nanoTime());
+		TIMERS.add(timer);
+		return timer;
+	}
+
+	/**
+	 * One frame, on the UI thread: the tasks posted before it (a task posted by a task waits for the next frame), the
+	 * frame listeners, then the timers that are due. A task that throws is logged, the others run; a timer whose
+	 * action throws is logged and stops (as a {@code ScheduledExecutorService}: one error, not one per frame).
+	 * @param clock the clock of the frame
+	 * @param now the time of the frame ({@link System#nanoTime()})
+	 */
+	public static void frame(final Clock clock, final long now) {
+		final List<Runnable> tasks;
+		synchronized (LOCK) {
+			if (pending.isEmpty()) {
+				tasks = List.of();
+			} else {
+				tasks = pending;
+				pending = new ArrayList<>();
+			}
+		}
+		for (final Runnable task : tasks) {
+			try {
+				task.run();
+			} catch (final RuntimeException ex) {
+				LOGGER.error("A task of Ewol.runLater threw; the next tasks run", ex);
+			}
+		}
+		final long previous = previousFrame < 0 ? WAKE_UP_TIME : previousFrame;
+		previousFrame = now;
+		if (FRAME.size() > 0) {
+			final Duration delta = Duration.ofNanos(Math.max(0, now - previous));
+			FRAME.emit(new EventTime(clock, WAKE_UP_CLOCK, now, WAKE_UP_TIME, delta, delta));
+		}
+		for (final Timer timer : TIMERS) {
+			if (!timer.active || now - timer.due < 0) {
+				continue;
+			}
+			// a late frame runs the action once; the next run is a period after the one that was due
+			timer.due += timer.period;
+			if (timer.due - now <= 0 && timer.period > 0) {
+				timer.due = now + timer.period;
+			}
+			try {
+				timer.action.run();
+			} catch (final RuntimeException ex) {
+				timer.unsubscribe();
+				LOGGER.error("The action of an Ewol.every timer threw: the timer stops", ex);
+			}
+		}
+	}
+
+	/**
+	 * The loop of the interface starts on this thread (the context calls it from {@code onCreate}, the first call of
+	 * the loop): from now on, in debug, a widget built or changed on another thread throws.
+	 * @param thread the thread of the loop, null when the loop ends (no check any more)
+	 */
+	public static void bindUiThread(final Thread thread) {
+		uiThread = thread;
+	}
+
+	/**
+	 * The loop ended: no UI thread any more, and the tasks and timers left are dropped (they would run in the next
+	 * loop, for an interface that is gone).
+	 */
+	public static void unbindUiThread() {
+		uiThread = null;
+		synchronized (LOCK) {
+			pending = new ArrayList<>();
+		}
+		TIMERS.clear();
+		previousFrame = -1;
+	}
+
+	/**
+	 * @return the thread of the loop, null while no loop runs
+	 */
+	public static Thread getUiThread() {
+		return uiThread;
+	}
+
+	/**
+	 * In debug, check that a widget is used on the UI thread: building one, or changing one (a setter, a child added
+	 * or removed: whatever asks for a redraw or a layout), from another thread throws. Nothing is checked in
+	 * production, nor while no loop runs (before {@code Ewol.run}, a unit test without loop).
+	 * @param widget the widget used
+	 * @param what what was done to it ("built", "changed")
+	 * @throws IllegalStateException on another thread, in debug
+	 */
+	public static void checkThread(final Object widget, final String what) {
+		if (!Ewol.isDebug()) {
+			return;
+		}
+		final Thread ui = uiThread;
+		if (ui == null) {
+			return;
+		}
+		final Thread current = Thread.currentThread();
+		if (current != ui) {
+			throw new IllegalStateException("A " + widget.getClass().getSimpleName() + " was " + what
+					+ " on the thread '" + current.getName() + "': widgets live on the UI thread ('" + ui.getName()
+					+ "'); hand the call over with Ewol.runLater(() -> ...), and do the slow work (loading, computing) "
+					+ "before it, on your thread");
+		}
+	}
+}

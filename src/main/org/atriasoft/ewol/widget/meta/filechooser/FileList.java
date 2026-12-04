@@ -26,7 +26,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.WidgetEvent;
-import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.ScrollableWidget;
@@ -314,8 +314,8 @@ public class FileList extends ScrollableWidget {
 	private void settleLater() {
 		this.settleWait = SETTLE_DELAY;
 		this.settlePending = true;
-		if (this.settlePeriodic == null && EwolObject.getObjectManager() != null) {
-			this.settlePeriodic = EwolObject.getObjectManager().periodicCall.connect(this::onSettlePeriodic);
+		if (this.settlePeriodic == null) {
+			this.settlePeriodic = UiLoop.FRAME.connect(this::onSettlePeriodic);
 		}
 	}
 
