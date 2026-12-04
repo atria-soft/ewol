@@ -631,7 +631,7 @@ adds two users and deletes one through the dialog.
    pieces: the precise rules" above); `Grid` came with lot 3 and the shortcuts (`Widget.shortcut`) with lot 4. The
    example "With the target API" compiles and runs as written. A migration tool (`tools/migrate-pieces`) rewrites the
    call sites and reports the ones left to the hand (the `periodicCall` timers, the radios without a value).
-7. Public surface and XML removal. Done (2026-12-04) in ewol ("Public surface: the precise rules" above): the widget XML,
+7. Public surface and XML removal. Done (2026-12-04), downstream migrated ("Public surface: the precise rules" above): the widget XML,
    `Switcher` and the dead members removed, the renames of "Widget (common)" and "Containers and children", the
    internals protected or package-private, the children API, the compound widgets final, `CompositingGC` strokes
    inside; `PublicSurfaceTest` and `AuthorWidgetTest` hold the rules. A migration tool (`tools/migrate-surface`)
