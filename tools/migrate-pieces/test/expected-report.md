@@ -1,0 +1,96 @@
+# New pieces migration report (lot 6)
+
+- roots: test
+- options: dry-run=false
+- files scanned: 3 (excluded: 0), files changed: 2
+- javac errors while attributing (type resolution may be degraded around them): 0
+- edit conflicts dropped: 0
+- REWRITTEN sites: 36; UNDECIDED sites (code left as it is): 7; NOTE sites (to check by hand): 0
+
+## Counts per rule
+
+| rule | count |
+|---|---|
+| factory.RadioGroup.horizontal()->RadioGroup.<String>horizontal() | 1 |
+| factory.RadioGroup.vertical()->RadioGroup.<String>vertical() | 1 |
+| factory.Select.create()->Select.<String>create() | 2 |
+| new.Select->Select<String> | 1 |
+| rename.addItem->add | 2 |
+| rename.addRadio(String)->add(String) | 3 |
+| rename.clearItems->clear | 1 |
+| rename.getSelected->getSelectedRadio | 1 |
+| rename.getSelectedValue->getValue | 2 |
+| rename.item->add | 3 |
+| rename.removeItem->removeAt | 1 |
+| rename.selectedValue->value | 1 |
+| rename.setSelectedValue->setValue | 2 |
+| rename.setSelectedValue->setValue (reference) | 1 |
+| rename.setWindows->show | 1 |
+| type.RadioGroup->RadioGroup<?> | 1 |
+| type.RadioGroup->RadioGroup<String> | 4 |
+| type.Select->Select<String> | 8 |
+| undecided.RadioGroup.CHANGE | 1 |
+| undecided.Select.CHANGE | 1 |
+| undecided.addRadio(RadioButton) | 1 |
+| undecided.addRadioWidget | 1 |
+| undecided.override.addItem | 1 |
+| undecided.periodicCall | 1 |
+| undecided.setWindows(null) | 1 |
+
+## UNDECIDED sites
+
+| site | old code | reason | suggestion |
+|---|---|---|---|
+| test/t/CitySelect.java:12 | `@Override` | Select.addItem is gone: this method overrides nothing now | add(T) (fluent) |
+| test/t/Screens.java:41 | `this.mode.addRadio(new RadioButton("Slow"));` | a radio is made by the group, with a value | add(value, content): the content of the RadioButton, and the value the group gives back (getValue, onChange) |
+| test/t/Screens.java:42 | `this.mode.addRadioWidget(content);` | a radio is made by the group, with a value | add(value, widget): the value the group gives back (getValue, onChange; the old CHANGE gave null for it) |
+| test/t/Screens.java:53 | `this.quality.subscribe(Select.CHANGE, (final String text) -> System.out.println(text));` | Select.CHANGE carries an Object now (a static constant has no T) | onChange(Consumer<? super T>) gives the value typed; subscribe(Select.CHANGE, (Object value) -> ...) keeps a Subscription |
+| test/t/Screens.java:54 | `this.mode.subscribe(RadioGroup.CHANGE, (final String text) -> System.out.println(text));` | RadioGroup.CHANGE carries an Object now (a static constant has no T) | onChange(Consumer<? super T>) gives the value typed; subscribe(RadioGroup.CHANGE, (Object value) -> ...) keeps a Subscription |
+| test/t/Screens.java:61 | `Ewol.getContext().setWindows(null);` | show(null) throws: an application shows a window | show the next window (show(window)) instead of none |
+| test/t/Ticker.java:13 | `this.handle = EwolObject.getObjectManager().periodicCall.connect(this, Ticker::tick);` | the frame tick of the ObjectManager is gone: Ewol.every(Duration.ofMillis(100), action) runs it on the UI thread (the old period; Duration.ZERO: every frame) and returns the Subscription that stops it (keep it where the Connection was, unsubscribe() where it was closed: the timer holds its action, so the widget, until then) | Ewol.every(Duration.ofMillis(100), this::markToRedraw) |
+
+## NOTE sites
+
+| site | old code | note | suggestion |
+|---|---|---|---|
+
+## REWRITTEN sites
+
+| site | rule | old code | new code |
+|---|---|---|---|
+| test/t/CitySelect.java:6 | type.Select->Select<String> | `public class CitySelect extends Select {` | `Select<String>` |
+| test/t/CitySelect.java:9 | rename.setSelectedValue->setValue | `setSelectedValue("Paris");` | `setValue("Paris");` |
+| test/t/CitySelect.java:14 | rename.addItem->add | `super.addItem(item.trim());` | `super.add(item.trim());` |
+| test/t/CitySelect.java:18 | rename.getSelectedValue->getValue | `return getSelectedValue();` | `return getValue();` |
+| test/t/Screens.java:16 | type.Select->Select<String> | `private final Select quality = Select.create();` | `Select<String>` |
+| test/t/Screens.java:16 | factory.Select.create()->Select.<String>create() | `private final Select quality = Select.create();` | `Select.<String>create()` |
+| test/t/Screens.java:17 | type.RadioGroup->RadioGroup<String> | `private final RadioGroup mode = RadioGroup.vertical();` | `RadioGroup<String>` |
+| test/t/Screens.java:17 | factory.RadioGroup.vertical()->RadioGroup.<String>vertical() | `private final RadioGroup mode = RadioGroup.vertical();` | `RadioGroup.<String>vertical()` |
+| test/t/Screens.java:18 | type.Select->Select<String> | `private org.atriasoft.ewol.widget.Select full = null;` | `org.atriasoft.ewol.widget.Select<String>` |
+| test/t/Screens.java:19 | type.Select->Select<String> | `private final List<Select> all = new ArrayList<>();` | `Select<String>` |
+| test/t/Screens.java:20 | rename.setSelectedValue->setValue (reference) | `private final Consumer<String> setter = this.quality::setSelectedValue;` | `private final Consumer<String> setter = this.quality::setValue;` |
+| test/t/Screens.java:22 | type.Select->Select<String> | `public Select build() {` | `Select<String>` |
+| test/t/Screens.java:23 | type.Select->Select<String> | `final Select select = new Select();` | `Select<String>` |
+| test/t/Screens.java:23 | new.Select->Select<String> | `final Select select = new Select();` | `Select<String>` |
+| test/t/Screens.java:24 | rename.addItem->add | `select.addItem("Low");` | `select.add("Low");` |
+| test/t/Screens.java:25 | rename.selectedValue->value | `select.item("High").selectedValue("High");` | `select.item("High").value("High");` |
+| test/t/Screens.java:25 | rename.item->add | `select.item("High").selectedValue("High");` | `select.add("High").selectedValue("High");` |
+| test/t/Screens.java:26 | rename.removeItem->removeAt | `select.removeItem(0);` | `select.removeAt(0);` |
+| test/t/Screens.java:27 | rename.clearItems->clear | `select.clearItems();` | `select.clear();` |
+| test/t/Screens.java:28 | rename.getSelectedValue->getValue | `final String value = select.getSelectedValue();` | `final String value = select.getValue();` |
+| test/t/Screens.java:29 | rename.setSelectedValue->setValue | `select.setSelectedValue(value);` | `select.setValue(value);` |
+| test/t/Screens.java:31 | type.Select->Select<String> | `final Select named = Select.create("a", "b");` | `Select<String>` |
+| test/t/Screens.java:32 | type.Select->Select<String> | `final Select chained = Select.create().item("x").item("y");` | `Select<String>` |
+| test/t/Screens.java:32 | rename.item->add | `final Select chained = Select.create().item("x").item("y");` | `final Select chained = Select.create().add("x").add("y");` |
+| test/t/Screens.java:32 | rename.item->add | `final Select chained = Select.create().item("x").item("y");` | `final Select chained = Select.create().add("x").add("y");` |
+| test/t/Screens.java:32 | factory.Select.create()->Select.<String>create() | `final Select chained = Select.create().item("x").item("y");` | `Select.<String>create()` |
+| test/t/Screens.java:40 | rename.addRadio(String)->add(String) | `this.mode.addRadio("Fast");` | `this.mode.add("Fast");` |
+| test/t/Screens.java:43 | type.RadioGroup->RadioGroup<String> | `final RadioGroup row = RadioGroup.horizontal().addRadio("A").addRadio("B");` | `RadioGroup<String>` |
+| test/t/Screens.java:43 | rename.addRadio(String)->add(String) | `final RadioGroup row = RadioGroup.horizontal().addRadio("A").addRadio("B");` | `final RadioGroup row = RadioGroup.horizontal().add("A").add("B");` |
+| test/t/Screens.java:43 | rename.addRadio(String)->add(String) | `final RadioGroup row = RadioGroup.horizontal().addRadio("A").addRadio("B");` | `final RadioGroup row = RadioGroup.horizontal().add("A").add("B");` |
+| test/t/Screens.java:43 | factory.RadioGroup.horizontal()->RadioGroup.<String>horizontal() | `final RadioGroup row = RadioGroup.horizontal().addRadio("A").addRadio("B");` | `RadioGroup.<String>horizontal()` |
+| test/t/Screens.java:44 | type.RadioGroup->RadioGroup<?> | `if (content instanceof RadioGroup) {` | `RadioGroup<?>` |
+| test/t/Screens.java:45 | type.RadioGroup->RadioGroup<String> | `final RadioGroup cast = (RadioGroup) content;` | `RadioGroup<String>` |
+| test/t/Screens.java:45 | type.RadioGroup->RadioGroup<String> | `final RadioGroup cast = (RadioGroup) content;` | `RadioGroup<String>` |
+| test/t/Screens.java:49 | rename.getSelected->getSelectedRadio | `return this.mode.getSelected();` | `return this.mode.getSelectedRadio();` |
+| test/t/Screens.java:60 | rename.setWindows->show | `Ewol.getContext().setWindows(window);` | `Ewol.getContext().show(window);` |

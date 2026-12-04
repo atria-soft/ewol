@@ -401,7 +401,7 @@ adds two users and deletes one through the dialog.
 | `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
 | `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<CloseResult>)` everywhere, `Dialog.onConfirm(Runnable)` / `onCancel(Runnable)` (lot 5; lot 4 had `onClose(Runnable)`) |
 | `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` / `onConfirmAll(Consumer<List<Path>>)`; the `VALIDATE` events are `CONFIRM`, the `CANCEL` events go (`onCancel`, `Dialog.CLOSE`) (lot 5) |
-| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription`; `Duration.ZERO` for every frame (lot 6) |
+| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` (the old tick: `Duration.ofMillis(100)`; `Duration.ZERO` for every frame); unsubscribe where the `Connection` was closed (lot 6) |
 | (new) | `Ewol.runLater(Runnable)`: back to the UI thread from any thread (lot 6) |
 | `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals (esignal, not done: ewol's global events hold their owner themselves) |
 
@@ -484,6 +484,10 @@ adds two users and deletes one through the dialog.
    sizes, `Dialog.confirm/alert/prompt`, `Toast.show()`, `Menu`, the window calls and the focus after a closing ("Overlays:
    the precise rules" above); a migration tool (`tools/migrate-overlays`) rewrites the call sites and reports what it
    cannot decide. Downstream is not migrated yet.
-6. New pieces (`ListView`, `Form`, `Grid`, shortcuts, threads).
+6. New pieces. Done in ewol (2026-12-04), downstream not migrated: `Select<T>`, `RadioGroup<T>`, `ListView<T>`, `Form`,
+   `Ewol.runLater` / `Ewol.every` and the UI-thread check of debug, `Ewol.run(args, app -> app.show(window))` ("New
+   pieces: the precise rules" above); `Grid` came with lot 3 and the shortcuts (`Widget.shortcut`) with lot 4. The
+   example "With the target API" compiles and runs as written. A migration tool (`tools/migrate-pieces`) rewrites the
+   call sites and reports the ones left to the hand (the `periodicCall` timers, the radios without a value).
 7. Public surface and XML removal.
 8. Docs: one guide, rewritten for the first try, checked by a cold-start test.
