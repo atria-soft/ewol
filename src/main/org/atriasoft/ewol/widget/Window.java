@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
@@ -22,7 +21,6 @@ import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.object.EwolObject;
-import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.widget.debug.WidgetInspector;
 import org.atriasoft.ewol.widget.meta.PopoverManager;
 import org.atriasoft.ewol.widget.meta.TooltipManager;

@@ -1,9 +1,7 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.Uri;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;

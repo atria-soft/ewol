@@ -8,8 +8,6 @@ package org.atriasoft.ewol.widget.meta.colorpicker;
 import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.BorderRadius;
-import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
