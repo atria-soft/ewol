@@ -9,8 +9,9 @@ EwolObject                    -- Base object with naming, parent tracking
       Box                     -- SingleContainer with border/padding/margin/color/radius drawing
         Button                -- Clickable button (contains a sub-widget, typically Label)
         TextField                 -- Text input field
-        Popup                 -- Popup overlay widget
-          Dialog              -- Structured dialog (title bar + content + footer buttons)
+        Popup                 -- A frame over the window, an Overlay (show / close(CloseResult) / onClose)
+          Dialog              -- Structured dialog (title bar + content + footer buttons), confirm / alert / prompt
+            PromptDialog      -- A dialog that asks for a text (Dialog.prompt)
         Section              -- Grouping container with border, legend, optional icon and checkbox
         Select                -- Dropdown / ComboBox
       ScrollView              -- Scrollable single-child container with scrollbars (grows and stretches by default)
@@ -19,6 +20,8 @@ EwolObject                    -- Base object with naming, parent tracking
         Row                          -- LinearLayout that starts horizontal (Row.create / Row.of)
         Column                       -- LinearLayout that starts vertical (Column.create / Column.of)
     Window                   -- Top-level window (has subWidget + popUp stack + NotificationManager)
+    Overlay                   -- The interface of every overlay: show(), show(Window), close(CloseResult), onClose
+    CloseResult               -- How an overlay closed: CONFIRMED (an action ran) or CANCELLED
     Label                     -- Text display
     Slider                    -- Value slider with range (cached track + dynamic cursor)
     Image              -- Image display widget
@@ -42,8 +45,9 @@ EwolObject                    -- Base object with naming, parent tracking
   meta/
     ColorPickerDialog          -- Color picker dialog (extends Dialog, pure Java)
     colorpicker/              -- Its parts: ColorPlane, ColorStrip, ColorPreview, ColorSwatches, ColorField, HsvColor, ColorHex, RecentColors
-    FileChooser               -- File browser dialog (extends Popup, pure Java)
-    SelectPopup               -- Selection popup (frame + SelectList)
+    FileChooser               -- File browser dialog (extends Dialog, pure Java)
+    SelectPopup               -- Selection popup (frame + SelectList), an Overlay
+    Popover                   -- Content with an arrow next to an anchor, in its own layer, an Overlay
     SelectList                -- The rows of a select: one widget drawing the visible rows
     SelectListModel           -- Items, current value, highlight, type-ahead, visible rows
 ```
@@ -55,7 +59,7 @@ EwolObject                    -- Base object with naming, parent tracking
 | `org.atriasoft.ewol` | Main entry point (`Ewol`: `init`, `run`, `setUiScale`, `isDebug`), `Padding`, `DrawProperty` |
 | `org.atriasoft.ewol.widget` | All widgets, and `Alignment` (where a widget sits in its slot; replaces the `Gravity` classes) |
 | `org.atriasoft.ewol.widget.meta` | Composite widgets (`FileChooser`, `SelectPopup`, `ColorPickerDialog`) — all pure Java, no XML |
-| `org.atriasoft.ewol.widget.menu` | Menu system (`MenuPopup`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
+| `org.atriasoft.ewol.widget.menu` | Menu system (`Menu`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
 | `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager`, `Worker` |
@@ -83,7 +87,7 @@ ewol/
       TreeCellRenderer.java      -- Functional interface for cell rendering
       TreeColumnAction.java      -- Record for column action events
       meta/                      -- Composite widgets (FileChooser, SelectPopup, ColorPickerDialog)
-      menu/                      -- Menu system (MenuPopup, MenuItem, MenuBar, MenuSeparator, ShortcutBadge, ShortcutFormatter)
+      menu/                      -- Menu system (Menu, MenuItem, MenuBar, MenuSeparator, ShortcutBadge, ShortcutFormatter)
       notification/              -- Toast notification system (NotificationManager, Toast, ToastType, ToastConfig)
     object/
       EwolObject.java            -- Base object with ID, name, parent

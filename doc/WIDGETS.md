@@ -152,9 +152,9 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
   each `ScrollView` around the stop scrolls the least that shows it (`scrollToShow`). A stop that the field left
   disables, hides or removes (its commit on the loss of the focus) is passed over: the next one takes it; when
   none can, the field keeps the focus, else the default focus: Tab never leaves the focus nowhere.
-- **A pop-up that closes** (`popUpWidgetPop`, or destroyed: a dialog that closes) with the focus in it gives it to the pop-up
-  under it; the last one gives it back to the widget that had it when it was pushed, if it is still in the main
-  widget, shown, enabled: Tab goes on from there.
+- **A pop-up that closes** (`close()`, `closeTopPopup()`, or destroyed) with the focus in it gives it back to the
+  widget that had it when it was shown, if that widget is still shown and enabled in what is now on top (the pop-up
+  under it, or the main widget when it was the last one); else to the pop-up under it. Tab goes on from there.
 - Control, Alt or Meta held (Ctrl+Tab): left to the application. A held Tab repeats the move.
 - API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isTabStop()`,
   `Widget.collectTabStops(List)` (the stops of a widget in the order of the tree: a widget whose children make a
@@ -177,12 +177,18 @@ says so).
 Window w = new Window();
 w.setTitle("My App");
 w.setSubWidget(mainLayout);          // Set main content
-w.popUpWidgetPush(popupWidget);      // Show popup on top
+w.showPopup(pauseScreen);            // a widget that is no overlay, on top (an overlay: overlay.show(), see Popup)
+w.closeTopPopup();                   // the one on top goes (an overlay closes CANCELLED: its onClose runs)
+w.getPopupCount(); w.isPopup(widget);
+w.notifications().info("Saved", "map.emap");   // the toasts of the window (never null, see Toast)
 
 // Fluent API
 new Window().title("My App").content(mainLayout);
 new Window().tabFromNothing(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
 ```
+
+When a pop-up closes, the focus goes back to the widget that had it before, if that widget is still shown and enabled
+in what is now on top (the dialog below, or the main tree when no pop-up is left); else to the pop-up on top.
 
 ### Row, Column and LinearLayout (Layout)
 
@@ -552,24 +558,28 @@ ColorPickerDialog.create(Color.CORAL)                          // the dialog alo
     .title("Pick a color")                                    // default "Choose a color"
     .confirmLabel("OK").cancelLabel("Cancel")
     .onChange(color -> ...)           // live: every change, to preview it
-    .onValidate(color -> ...)         // Select (or Enter)
-    .onCancel(() -> ...)              // Cancel, Escape, the close button
-windows.popUpWidgetPush(picker);
+    .onConfirm(color -> ...)          // Select (or Enter): closes CONFIRMED
+    .onCancel(() -> ...)              // Cancel, Escape, the close button: closes CANCELLED
+    .show();                          // over the window of the context; show(window) to give it
 
-// Events: CHANGE (Color), VALIDATE (Color), CANCEL (no value)
+// Events: CHANGE (Color), CONFIRM (Color), CLOSE (CloseResult, every closing)
 picker.pick(color);          // as the user does with a swatch: shows it, emits CHANGE if it is a new color
+picker.select();             // as the Select button: closes CONFIRMED
 picker.getCurrentColor();    // the color now; getOriginalColor(): the one it was opened on
 ```
 
+A closed picker can be shown again: it starts from its current color (the "old" half of the preview, what a cancel
+gives back).
+
 **Cancel gives the color back.** The popup emits the live colors as the user works, so that a scene can preview
 them. On a cancel (Cancel, Escape, the close button) it emits `CHANGE` once more with the original
-color if the color had moved, then `CANCEL`: a listener that applied the live colors is back to what it was
+color if the color had moved, then closes `CANCELLED`: a listener that applied the live colors is back to what it was
 without doing anything. `ColorPicker` does it for its own value (it takes the original color back and emits
 `CHANGE` with it). A listener that wants a different undo uses `onCancel`. The emitted colors are
 rounded to 8 bits per channel (a hex code can say them); the original color is given back as it was.
 
 **Keyboard:** Escape cancels, Enter selects (also from the hex and channel fields, which are put in their normal
-form first, through the default button: once; a hex code or a channel that was not valid is put back to the
+form first, through the primary button: once; a hex code or a channel that was not valid is put back to the
 color and the Enter stops there); the footer is Cancel then Select (primary).
 
 **Parts** (package `widget.meta.colorpicker`, usable alone): `ColorPlane`, `ColorStrip` (`hue()`, `alpha()`) and
@@ -754,7 +764,7 @@ container.child(widget);
 **A widget is in one place.** Added to a container (`setSubWidget`, `subWidgetAdd`, a constructor such as
 `new Box(child)`, `Column.of(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
 the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
-`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Grid` cell, `Window.popUpWidgetPush`);
+`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Grid` cell, `Window.showPopup`);
 `setSubWidget(null)` empties a single-child container.
 
 ### Box
@@ -787,106 +797,135 @@ content with `setLeastInside(w, h)` (protected, logical px): the theme's padding
 
 ### Popup
 
-Popup overlay. Push it onto the Window pop-up stack.
+A frame shown over the window. Every overlay (`Popup` and `Dialog` with its kinds, `Menu`, the list of a `Select`,
+`Popover`, `Toast`) is an `Overlay` and keeps the same contract:
 
 ```java
-Popup popup = new Popup();
-popup.setSubWidget(contentWidget);
-popup.setCloseOnOutsideClick(true);  // close on outside click (fluent: popup.closeOnOutsideClick(true))
-windows.popUpWidgetPush(popup);        // show
-windows.popUpWidgetPop();              // hide top popup
+final Popup popup = Popup.create().content(contentWidget)
+    .closeOnOutsideClick(true)        // a click outside of the frame cancels (default: no)
+    .onClose(result -> ...);          // every closing, once it left the window: CONFIRMED or CANCELLED
+popup.show();                         // over the window of the context; show(window) to give it
+popup.isShowing();
+popup.close();                        // CANCELLED; close(CloseResult.CONFIRMED) for an action that ran
+popup.show();                         // a closed overlay can be shown again, with its content and listeners
 ```
 
-`closeOnOutsideClick(true)` closes the pop-up on a click (first button, pressed and released) outside of its frame;
-a click inside, or the press alone, does nothing. Outside its frame the pop-up takes the click (without it,
-`getWidgetAtPos` gives nobody and the click is lost). Override `isInsideFrame(pos)` to say what the frame is
-and `onOutsideClick()` to change what happens (default `autoDestroy()`). `Popup` stays the bare overlay (also
-the `Popup` tag of the XML layouts); its content is centered, and `widthPercent` / `heightPercent` are a percent of the window; `Dialog` is its subclass and adds the structure and the keyboard.
+- `show()` without a window yet throws an `IllegalStateException` that names `show(window)`; `show(null)` and
+  `close(null)` throw an `IllegalArgumentException`. Showing an overlay already shown does nothing; over another
+  window it throws (close it first). `close()` on an overlay that is not shown does nothing, and it takes no key.
+- `onClose` runs once per closing, on every path (Escape, a button, a click outside, `close()`), after the overlay
+  left the window. `CloseResult.CONFIRMED` means an action of the overlay ran, `CANCELLED` anything else.
+- Escape calls `cancel()`: the action of `cancelAction(Runnable)` when one is set (it decides: it calls `close()`
+  itself, asks first, or refuses, as a loading pop-up), else `close()`. A click outside with `closeOnOutsideClick(true)`
+  is a `cancel()` too.
+- `destroy()` is for good: a destroyed overlay cannot be shown again.
+- **Size**: the least size of its content; a content that grows (`grow()`: a list, a tree, a scroll view, a split pane
+  by default) takes 80 % of the window (`Popup.GROWING_CONTENT_PERCENT`). A size asked for (`size(w, h)`,
+  `sizePercent(w, h)`, `minWidth`...) is kept up to the window, never more. The frame is centered.
+
+A subclass: `onShowing()` / `onShown()` (each time it is shown: get the state ready, give the focus),
+`onClosing(result)` (it left the window, before the `CLOSE` listeners: emit a value), `onEscape()` (a state to leave
+first, then `cancel()`), `isInsideFrame(pos)` and `onOutsideClick()` (default `cancel()`). `Popup` stays the bare
+overlay (also the `Popup` tag of the XML layouts); `Dialog` is its subclass and adds the structure and the keyboard.
 
 ### Dialog
 
 Structured popup with title bar (close button), content area, and footer button bar. Extends `Popup`.
 Colours follow the theme (styles `Dialog` for the veil, `Dialog.frame`, `Dialog.header`, `Dialog.content`,
-`Dialog.footer`, `Dialog.close`), and the content labels take its text color. A `DialogSkin` (`LIGHT`, `DARK`,
-`DialogSkin.fromTheme(theme)`) wins over the theme: `dialog.skin(DialogSkin.DARK)` dresses one dialog,
-`Dialog.setDefaultSkin(...)` every new one; `null` gives them back to the theme. `getSkin()` returns the
-colours in use. Without a skin the frame is a raised surface with a shadow over the veil, the title bold
-(`Dialog.title`), the footer widgets at its right end with the `gap` of `Dialog.footer` between them (a
-button keeps its natural width); a skinned dialog keeps its plain frame, plain title and the
-measures it was made with, whatever the theme.
+`Dialog.footer`, `Dialog.close`, `Dialog.error` for the message of a prompt), and the content labels take its text
+color. A `DialogSkin` (`LIGHT`, `DARK`, `DialogSkin.fromTheme(theme)`) wins over the theme:
+`dialog.skin(DialogSkin.DARK)` dresses one dialog, `Dialog.setDefaultSkin(...)` every new one; `null` gives them back
+to the theme. `getSkin()` returns the colours in use. Without a skin the frame is a raised surface with a shadow over
+the veil, the title bold (`Dialog.title`), the footer widgets at its right end with the `gap` of `Dialog.footer`
+between them (a button keeps its natural width, at least `Dialog.BUTTON_MIN_WIDTH`); a skinned dialog keeps its plain
+frame, plain title and the measures it was made with, whatever the theme.
 
 ```java
-// Factory + Fluent API
 Dialog.create()
-    .title("My Dialog")
+    .title("Export the map")
     .content(myContentWidget)
-    .footer(cancelButton)         // secondary buttons first...
-    .footer(okButton)
-    .defaultButton(okButton)      // ...the primary one last, at the right: Enter presses it
-    .cancelAction(() -> ...)      // what Escape does (replaces the closing)
-    .closeOnOutsideClick(true)    // a click on the veil cancels (default: no)
-    .dialogSizePercent(50, 50)    // percent of the window; default: 80%x80%
-    .onClose(() -> ...)           // listener of CLOSE (close button X, Escape without cancelAction)
+    .button("Later", () -> ...)          // secondary buttons first; each one closes after its action (CONFIRMED)
+    .cancelButton()                      // "Cancel": what Escape does (cancel())
+    .primaryButton("Export", () -> ...)  // the last, at the right, the primary look: Enter presses it
+    .cancelAction(() -> ...)             // what Escape and Cancel do instead of closing (ask first, refuse)
+    .closeOnOutsideClick(true)           // a click on the veil cancels (default: no)
+    .onConfirm(() -> ...)                // closed by an action (a button, Enter)
+    .onCancel(() -> ...)                 // closed without one (Escape, Cancel, the close button, close())
+    .show();
 
-// Show as popup
-windows.popUpWidgetPush(dialog);
+// Ready-made
+Dialog.confirm("Delete the map?", "This cannot be undone.")   // Cancel and OK
+    .confirmButton("Delete", ButtonVariant.DANGER)            // renames OK (DANGER keeps its red)
+    .onConfirm(() -> delete())
+    .show();
+Dialog.alert("Saved", "The map is saved.").show();             // OK (Enter and Escape close it)
+Dialog.prompt("Rename", "New name")                           // a PromptDialog: a field that has the focus
+    .text("valley")                                           // its text, selected; placeholder(...) too
+    .validator(text -> text.isBlank() ? "Give a name" : null) // a message keeps it open, under the field
+    .onConfirm((String text) -> rename(text))
+    .show();
 
 // Setter API
-Dialog d = new Dialog();
-d.setTitle("Title");
-d.setContentWidget(widget);
-d.addFooterWidget(button);
-d.setDialogSizePercent(50, 50);
-d.setDialogSize(400, 300, 800, 600);  // logical px, min/max
+final Dialog d = new Dialog();
+d.setTitle("Title");                 // "" for none (null throws)
+d.setContent(widget);                // getContent()
+d.addFooter(widget);                 // any widget in the footer; it closes nothing
 ```
 
-**Events:** `CLOSE` (no value, `onClose(Runnable)`): the dialog closes (close button, Escape without a
-`cancelAction`, `handleClose()`).
+- A second `primaryButton` or `cancelButton`, or `confirmButton` without a primary button, throws an
+  `IllegalStateException` naming the call to use; a null label or action throws an `IllegalArgumentException`.
+  `primaryButton(label)` / `button(label)` only close the dialog. An action that throws keeps the dialog open.
+- `getPrimaryButton()`, `pressPrimaryButton()` (as Enter: false when the dialog is not shown, or the button disabled or
+  hidden), `getFooterWidgets()` (the footer in order). A subclass whose button closes the dialog by itself makes it
+  the primary one with the protected `setPrimaryButton(button)` (see `FileChooser`).
+- **Events:** `CLOSE` (`CloseResult`) with `onClose(Consumer<CloseResult>)`; `onConfirm(Runnable)` and
+  `onCancel(Runnable)` listen to one result.
+
+**Size:** the frame takes the least size of its content; a content that grows (`grow()`) gets 80 % of the window; a
+size asked for (`size(w, h)`, `sizePercent(w, h)`, `minWidth`, `minSize`, `maxSize`: on a `Dialog` they size the frame,
+not the veil) is kept up to the window. The veil fills the window.
 
 **Keyboard and primary button:**
 
 | Key | Effect |
 |-----|--------|
-| Escape | `cancel()`: runs the action of `cancelAction(Runnable)` if one is set, else `handleClose()` (emits `CLOSE`, destroys). The action replaces the closing: it calls `dialog.destroy()` itself, or asks for a confirmation first. |
-| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `activateDefaultButton()` presses the default button. A disabled or hidden default button takes nothing. An `TextField` validates its value and `SUBMIT` is emitted, then the Enter goes on to the default button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `submitPassesToDialog(false)`. |
+| Escape | `cancel()`: runs the action of `cancelAction(Runnable)` if one is set, else closes `CANCELLED`. The action replaces the closing: it calls `dialog.close()` itself, or asks for a confirmation first. |
+| Enter | Offered first to the focused widget and the ones around it up to the dialog (a focused button, a list); if none uses it, `pressPrimaryButton()`. A disabled or hidden primary button takes nothing. A `TextField` validates its value and `SUBMIT` is emitted, then the Enter goes on to the primary button, unless a listener called `consumeEnter()` (a corrected value) or the entry has `submitPassesToDialog(false)`. |
 
-- `defaultButton(Button)` / `setDefaultButton` / `getDefaultButton()`: the main action. The button gets the
-  `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of the footer, at the
-  right: `addFooterWidget` places the other buttons before it, whatever the order of the calls. The button
-  must be added to the footer too (`footer(...)`). The previous default goes back to the plain variant.
-- `cancel()` is public: a Cancel button calls it (`Button.create("Cancel", dialog::cancel)`) to do what
-  Escape does. `protected boolean onEscape()` is the hook of a subclass that has a state to leave first (a
-  typed path, a search): it does that and gives the key back with `cancel()` (see `FileChooser`).
-- A click on the veil, with `closeOnOutsideClick(true)`, is a `cancel()` too (the frame is the dialog box).
-- `getFooterWidgets()` lists the footer in order.
+- The primary button gets the `PRIMARY` variant (a `DANGER` one keeps its red: "Replace"), and stays the **last** of
+  the footer, at the right, whatever the order of the calls. The cancel button keeps the plain look.
+- `cancel()` is public: the cancel button and the close button of the title call it. `protected boolean onEscape()` is
+  the hook of a subclass that has a state to leave first (a typed path, a search): it does that and gives the key back
+  with `cancel()` (see `FileChooser`).
 - Escape and Enter are a real press only (a held key, `EventEntry.repeat()`, is left to the widgets), are offered once to the
-  focused widget chain first (a widget that uses Escape keeps the dialog open), and a destroyed dialog takes none. When a dialog
-  closes, `Window` gives the focus to the dialog below it. A `Select` list is a pop-up of the stack above the dialog: Escape in it
-  closes the list only.
-- The dialog has the focus when pushed, so the keys reach it; a widget inside takes the focus by a click or
-  `keepFocus()`. After a nested dialog closes give the focus back (`keepFocus()`), as `FileChooser` does.
+  focused widget chain first (a widget that uses Escape keeps the dialog open), and a dialog that is not shown takes
+  none. When a dialog closes, the focus goes back to the widget that had it (see Window). A `Select` list is a pop-up of the stack above
+  the dialog: Escape in it closes the list only.
+- The dialog has the focus when shown, so the keys reach it; a widget inside takes the focus by a click or
+  `keepFocus()` (a subclass does it in `onShown()`).
 - Tab and Shift+Tab go round the fields and buttons of the dialog on top, never out of it; from the dialog itself
   Tab goes to its first one. The close button of the title is no tab stop (see Keyboard focus).
 
-**Subclassing:** Override `handleClose()` to customize close behavior (default: emit `CLOSE` + `autoDestroy()`).
+**Subclassing:**
 
 ```java
 public class MyDialog extends Dialog {
     public MyDialog() {
         setTitle("My Dialog");
-        setContentWidget(buildContent());
-        addFooterWidget(Button.create("OK"));
+        setContent(buildContent());
+        cancelButton();
+        primaryButton("OK", this::apply);
     }
 
     @Override
-    protected void handleClose() {
-        // custom close logic
-        autoDestroy();
+    protected void onClosing(final CloseResult result) {
+        // it left the window: emit a value to typed listeners when CONFIRMED
     }
 }
 ```
 
-**Structure:** Dialog fills the entire window as an overlay. The inner dialog box (default 80%x80%) is centered and contains: title bar (label + close icon) → content area → footer button bar.
+**Structure:** Dialog fills the entire window as an overlay (the veil). The dialog box is centered and contains:
+title bar (label + close icon) → content area → footer button bar.
 
 **Colors for subclasses:** read the theme (`ThemeManager.style("Dialog.content")`) or `getSkin()`.
 
@@ -977,19 +1016,19 @@ FileChooser.open()
     .bookmark("Maps", mapsFolder)               // in the sidebar
     .path(startFolder)                          // default: the last folder chosen during the run, else home
     .showPreview(true)                          // thumbnail, name, kind, size, date, dimensions
-    .onValidate(path -> load(path))             // Consumer<Path>, once per path
+    .onConfirm(path -> load(path))              // Consumer<Path>, once per path
     .onCancel(() -> ...)
-    .show(getWindows());                        // = windows.popUpWidgetPush(chooser)
+    .show();                                    // over the window of the context; show(window) to give it
 
-FileChooser.openFolder().onValidate(folder -> ...).show(getWindows());   // the folder selected, else the one shown
+FileChooser.openFolder().onConfirm(folder -> ...).show();   // the folder selected, else the one shown
                                                 // (going up selects nothing: Select gives the folder shown)
 
 FileChooser.save()
     .filter("Maps", "*.emap")                   // the extension is added to a name typed without it;
                                                 // "All files" is not offered to save when types are given
     .file("untitled.emap")                      // proposed, its base name selected
-    .onValidate(target -> write(target))        // replacing a file is confirmed first
-    .show(getWindows());
+    .onConfirm(target -> write(target))         // replacing a file is confirmed first
+    .show();
 ```
 
 **Legacy API (kept):** `new FileChooser()` / `FileChooser.create()` is an open dialog with a name field:
@@ -998,15 +1037,16 @@ with "All files" chosen).
 `title()`, `confirmLabel()`, `cancelLabel()`, `path(String)`, `file()`, `filterExtension()`,
 `directoryOnly(true)` (= the folder mode), `getFullPath()`, the `getX` / `setX` pairs,
 keep their meaning.
-Events: `VALIDATE` (`List<Path>`) with `onValidate(Consumer<Path>)` (once per path) and
-`onValidateAll(Consumer<List<Path>>)` (once, all the paths), and `CANCEL` with `onCancel(Runnable)`.
+Events: `CONFIRM` (`List<Path>`) with `onConfirm(Consumer<Path>)` (once per path) and
+`onConfirmAll(Consumer<List<Path>>)` (once, all the paths); `onCancel(Runnable)` and `onClose(Consumer<CloseResult>)`
+as every dialog.
 New: `mode(Mode)`, `filter(name, patterns...)`, `bookmark(name, path)`, `multiSelect()`, `showHidden()`,
-`showPreview()`, `show(windows)`,
+`showPreview()`, `show()` / `show(window)`,
 `goUp()`, `goBack()`, `goForward()`, `validate()` (the primary button). What the primary button does is decided by `ChooserChoice` (no widget: tested
 headless).
 
 **Keys:** arrows, Page up/down, Home/End; Enter opens a folder or validates a file (in the name field it goes on to
-the default button, which validates; the path and search fields have `submitPassesToDialog(false)`: Enter goes to the folder typed or
+the primary button, which validates; the path and search fields have `submitPassesToDialog(false)`: Enter goes to the folder typed or
 to the first match, and validates nothing); Backspace or Alt+Up:
 parent; Alt+Left/Right: history; letters jump to a name (type-ahead); Ctrl+L or a click on the free end of
 the path bar: type a path (`~/` for home, Tab completes the folder names and stays in the field; with nothing
@@ -1024,7 +1064,7 @@ rests for 120 ms (holding Down through photos decodes nothing on the way), keeps
 result that comes after the selection changed, and reads regular files only (`Thumbnails`: a FIFO named
 `*.png` would block the reader).
 
-Make a new dialog each time (it is destroyed when it closes). The model (`FileListModel`,
+A closed chooser can be shown again: it keeps its folder, its history and its settings. The model (`FileListModel`,
 `FileTypeFilter`, `NavigationHistory`, `PathCrumb`, `Place`, `SaveTarget`, `PathCompletion`,
 `FileFormat`) lives in `widget.meta.filechooser` and has no GL: it is unit tested. `TypeAhead` (the letters typed to jump to a name, shared with `Select`) is in `widget.meta`.
 
@@ -1033,19 +1073,21 @@ Make a new dialog each time (it is destroyed when it closes). The model (`FileLi
 Toast notifications display temporary messages on top of the UI. Three types: `INFO`, `WARNING`, `ERROR`, each shown by an icon in its accent color (blue, amber, red) on a raised surface with a soft shadow; the title and the description stay in the text colors. Decoupled from the popup system.
 
 ```java
-// Simple usage (from any widget with access to Window)
-getWindows().getNotification().info("Title", "Description");
-getWindows().getNotification().warning("Title", "Description");
-getWindows().getNotification().error("Title", "Description");
-
-// Per-toast overrides
-getWindows().getNotification()
-    .showToast(ToastType.ERROR, "Critical", "Database connection lost")
+// A toast is an overlay: build it, show it
+Toast.info("Saved", "map.emap").show();             // over the window of the context; show(window) to give it
+Toast.error("Critical", "Database connection lost")  // Toast.warning, Toast.create(ToastType, title, text)
     .overrideTimeout(15.0f)       // custom timeout (seconds; the default is 2 s, see timeoutSeconds)
-    .overridePosition(Alignment.TOP_LEFT);
+    .overridePosition(Alignment.TOP_LEFT)
+    .onClose(result -> ...)       // CANCELLED: its close icon, the end of its delay, close()
+    .show();
+
+// Shown at once by the notifications of a window, which return it
+window.notifications().info("Title", "Description");
+window.notifications().warning("Title", "Description");
+window.notifications().show(ToastType.ERROR, "Title", "Description");
 
 // Global configuration (set once, applies to all toasts)
-getWindows().getNotification().getConfig()
+window.notifications().getConfig()
     .position(Alignment.BOTTOM_RIGHT)   // default position
     .width(350f)                      // toast width in pixels
     .timeoutSeconds(5.0f)             // auto-dismiss delay: 2 s by default, 0 or less keeps the toast until closed
@@ -1062,13 +1104,17 @@ getWindows().getNotification().getConfig()
 myWindows.setNotificationManager(new MyCustomNotificationManager());
 ```
 
-**Architecture:** `NotificationManager` (abstract) defines the interface. `DefaultNotificationManager` is the default implementation. `Window.getNotification()` lazily creates a `DefaultNotificationManager`. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
+A toast takes no key and no click but its close icon. A closed toast can be shown again (its delay starts again).
+
+**Architecture:** `NotificationManager` (abstract) defines the interface (`show(toast)`, `dismissAll()`...).
+`DefaultNotificationManager` is the default implementation. `Window.notifications()` creates a
+`DefaultNotificationManager` when it is first asked, and is never null; `Toast.show(window)` hands the toast to it. Toasts are rendered after popups in `Window.systemDraw()`, so they appear on top of everything. Timeouts are managed via `ObjectManager.periodicCall`: only the oldest toast shown counts its time down, the others wait their turn (three toasts of 2 s leave after 2, 4 and 6 s).
 
 **Key classes** in `org.atriasoft.ewol.widget.notification`:
 - `ToastType` - enum: `INFO`, `WARNING`, `ERROR` (colors from the theme styles `Toast.info`, `Toast.warning`, `Toast.error`; `iconName()`, `getAccentColor()`)
 - `ToastConfig` - global configuration with fluent setters
-- `Toast` - individual toast widget (Box: type icon, title and description, close icon); it has no event: the
-  notification manager dismisses it
+- `Toast` - individual toast widget (Box: type icon, title and description, close icon), an `Overlay`: `show()`,
+  `close()`, `onClose(Consumer<CloseResult>)`
 - `NotificationManager` - abstract base class
 - `DefaultNotificationManager` - default implementation
 
@@ -1077,10 +1123,10 @@ myWindows.setNotificationManager(new MyCustomNotificationManager());
 Context menus, dropdown menus, and menu bars. Located in `org.atriasoft.ewol.widget.menu`.
 
 **Key classes:**
-- `MenuPopup` - Popup overlay displaying a vertical list of items (follows `SelectPopup` pattern)
+- `Menu` - an overlay displaying a vertical list of items (follows the `SelectPopup` pattern)
 - `MenuItem` - A single menu item with optional icon, text, and shortcut badges
 - `MenuSeparator` - Horizontal separator line between groups
-- `MenuBar` - Horizontal bar of buttons, each opening a `MenuPopup` dropdown
+- `MenuBar` - Horizontal bar of buttons, each opening a `Menu` dropdown
 - `ShortcutBadge` - Widget displaying a keyboard key in a rounded rectangle
 - `ShortcutFormatter` - Utility to parse `"ctrl+shift+s"` into display tokens `["Ctrl", "Shift", "S"]`
 
@@ -1091,30 +1137,28 @@ Context menus, dropdown menus, and menu bars. Located in `org.atriasoft.ewol.wid
 @Override
 public boolean onEventInput(final EventInput event) {
     if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
-        final Window windows = Ewol.getContext().getWindows();
-        if (windows != null) {
-            MenuPopup.create()
-                .item("Cut", null, "ctrl+x", () -> cut())
-                .item("Copy", null, "ctrl+c", () -> copy())
-                .item("Paste", null, "ctrl+v", () -> paste())
-                .separator()
-                .disabledItem("Undo")
-                .item("Select All", null, "ctrl+a", () -> selectAll())
-                .anchorAt(event.pos())
-                .show(windows);
-        }
+        Menu.create()
+            .item("Cut", null, "ctrl+x", () -> cut())
+            .item("Copy", null, "ctrl+c", () -> copy())
+            .item("Paste", null, "ctrl+v", () -> paste())
+            .separator()
+            .disabledItem("Undo")
+            .item("Select All", null, "ctrl+a", () -> selectAll())
+            .anchorAt(event.pos())
+            .show();                      // over the window of the context
         return true;
     }
     return false;
 }
 
 // Programmatic (e.g. from a button click)
-MenuPopup.create()
+Menu.create()
     .item("Option 1", () -> doOption1())
     .item("Option 2", "icon-name", () -> doOption2())
     .separator()
     .disabledItem("Not Available")
-    .anchorAt(new Vector2f(300, 200))
+    .anchorBelow(button)
+    .onClose(result -> ...)           // CONFIRMED: an item ran; CANCELLED: Escape, a click outside, close()
     .show(windows);
 ```
 
@@ -1122,20 +1166,20 @@ MenuPopup.create()
 
 ```java
 MenuBar.create()
-    .menu("File", () -> MenuPopup.create()
+    .menu("File", () -> Menu.create()
         .item("New", null, "ctrl+n", () -> newFile())
         .item("Open", null, "ctrl+o", () -> openFile())
         .item("Save", null, "ctrl+s", () -> save())
         .separator()
         .item("Quit", null, "alt+F4", () -> quit()))
-    .menu("Edit", () -> MenuPopup.create()
+    .menu("Edit", () -> Menu.create()
         .item("Undo", null, "ctrl+z", () -> undo())
         .item("Redo", null, "ctrl+shift+z", () -> redo())
         .separator()
         .item("Cut", null, "ctrl+x", () -> cut())
         .item("Copy", null, "ctrl+c", () -> copy())
         .item("Paste", null, "ctrl+v", () -> paste()))
-    .menu("Help", () -> MenuPopup.create()
+    .menu("Help", () -> Menu.create()
         .item("About", () -> showAbout()));
 ```
 
@@ -1152,7 +1196,7 @@ present only when there is something to undo) is known once seen: give it its sh
 open (a dialog keeps the keys); an open menu runs its own items by their shortcut. A hidden or disabled bar runs
 nothing.
 
-**MenuPopup fluent API:**
+**Menu fluent API:**
 | Method | Description |
 |--------|-------------|
 | `.item(text, action)` | Add item with text and click action |
@@ -1164,8 +1208,9 @@ nothing.
 | `.disabledItem(text, icon)` | Add disabled item with icon |
 | `.anchorAt(Vector2f)` | Position popup at absolute coordinates |
 | `.anchorBelow(Widget)` | Position popup below a widget (for dropdowns) |
-| `.show(Window)` | Push popup onto the popup stack |
-| `.close()` | Close and remove from popup stack |
+| `.show()` / `.show(Window)` | Show it over the window of the context / the window given |
+| `.close()` | Close it (`CANCELLED`); an item closes it `CONFIRMED` |
+| `.onClose(Consumer<CloseResult>)` | Every closing, once it left the window |
 
 **MenuItem fluent API:**
 | Method | Description |
@@ -1189,9 +1234,9 @@ nothing.
 - **Click outside** closes the popup
 - **Icon alignment**: if any item in a menu has an icon, all items reserve icon space for alignment
 - **Disabled items**: grayed out, no hover highlight, clicks ignored
-- Uses `Supplier<MenuPopup>` factory to create fresh widgets each time (avoids widget reuse corruption)
+- A `MenuBar` builds its menu each time it opens (`Supplier<Menu>`): the items show the state of now
 
-**Architecture:** `MenuPopup` follows the `SelectPopup` pattern: full-window overlay that claims all events via `getWidgetAtPos()` returning `this`, routes hover events to internal items via `updateHover()`, and closes on outside click or Escape. Rendering is clipped to the popup zone via `displayProp.withLimit()`. `onRegenerateDisplay()` always propagates to children (no `needRedraw()` gate) so that hover state changes on `MenuItem` are rendered immediately.
+**Architecture:** `Menu` follows the `SelectPopup` pattern: full-window overlay that claims all events via `getWidgetAtPos()` returning `this`, routes hover events to internal items via `updateHover()`, and closes on outside click or Escape. Rendering is clipped to the popup zone via `displayProp.withLimit()`. `onRegenerateDisplay()` always propagates to children (no `needRedraw()` gate) so that hover state changes on `MenuItem` are rendered immediately.
 
 ### Popover and PopoverTrigger
 
@@ -1211,7 +1256,8 @@ dialog's first widget) opens nothing. Tab and Shift+Tab give the focus on behalf
   the application takes it. The trigger does not open again until the mouse left it.
 - `Popover.create()...show()` alone (unmanaged): `closeOnOutsideClick(true)` (the default) or `closeOnHoverLeave(true)`
   make it see all the events of the window (a click outside closes it); a popover with neither only takes its own
-  area, so it never blocks the window under it.
+  area, so it never blocks the window under it. It is an overlay: `show()` / `show(window)`, `close()`, and
+  `onClose(Consumer<CloseResult>)` (always `CANCELLED`: a popover runs no action). A closed popover can be shown again.
 - A `Widget` gets `onDescendantFocusChange(widget, focused)` for the focus change of any widget below it.
 
 ### Tooltip
@@ -1239,7 +1285,7 @@ line feed is `\n`, `\r\n` or `\r`.
   none. A focus given on behalf of the keyboard (`keepFocusFromKeyboard()`) shows it at once, and losing that
   focus closes it (so does a panel that holds the widget being hidden, disabled or taken out of its parent); a focus
   given by code or a click shows nothing.
-- **Popups**: the tooltips of the widgets in a `Popover`, a `MenuPopup` (its items) and a `SelectPopup` work: these
+- **Popups**: the tooltips of the widgets in a `Popover`, a `Menu` (its items) and a `SelectPopup` work: these
   layers forward the pointer to the widget under it and tell the manager (`Widget.notifyTooltipPointer`). A custom
   layer that forwards events the same way calls it too.
 - **Closes** when the pointer leaves the widget (or what covers it), on a mouse press, the wheel, any key (and the

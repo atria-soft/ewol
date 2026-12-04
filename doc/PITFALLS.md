@@ -21,7 +21,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A key reaches the focused widget through its parents, the outermost first** (`Widget.systemEventEntry` asks the parent before itself). A container that overrides `onEventEntry` therefore sees a key before the widget that has the focus and takes it from it: Enter would never reach an `TextField` that validates. For a key that the focused widget should have first (`Dialog` and Enter), override `systemEventEntry` and offer it bottom-up before `super`.
 
-- **Enter in an `TextField` goes on to the dialog's default button, once the entry validated.** `TextField` emits `SUBMIT` (`onSubmit`) and returns "not taken" (unless `consumeEnter()` was called by a listener, or `submitPassesToDialog(false)`), so `Dialog` presses the default button after it. Never wire `onSubmit` to the action of the default button (the action would run twice: `FileChooser` and `ColorPickerDialog` used to); a field whose value had to be corrected (`NumberField` out of range, a bad hex code) calls `consumeEnter()` so that the user sees the correction before confirming.
+- **Enter in an `TextField` goes on to the dialog's primary button, once the entry validated.** `TextField` emits `SUBMIT` (`onSubmit`) and returns "not taken" (unless `consumeEnter()` was called by a listener, or `submitPassesToDialog(false)`), so `Dialog` presses the primary button after it. Never wire `onSubmit` to the action of the primary button (the action would run twice: `FileChooser` and `ColorPickerDialog` used to); a field whose value had to be corrected (`NumberField` out of range, a bad hex code) calls `consumeEnter()` so that the user sees the correction before confirming.
 
 - **A key held down arrives as `KeyStatus.down` with `EventEntry.repeat() == true`.** A widget that acts once (a dialog's Enter and Escape, a button) must ignore the repeats, or holding Enter confirms the dialog the first press opened; text editing and list navigation keep them.
 
@@ -29,7 +29,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **Tab moves the focus only when nobody used it, and only from a tab stop** (or from a pop-up itself, a dialog just opened). A focusable widget is no tab stop by default (`tabStop(false)` by default): a game view that has the focus and leaves Tab unused gets it, the focus does not jump to a button of the HUD. A form widget of an application asks for it (`tabStop(true)`). A widget that holds widgets outside `SingleContainer`/`MultiContainer` must give them in `getChildWidgets()` and be their parent (`setParent(this)`): the traversal walks down the children and up the parents, a stop whose parents never reach the scope is passed over. A widget whose children make one stop (a `RadioGroup`) overrides `collectTabStops`. Nothing focused (or the window itself): Tab moves nothing unless the window has `tabFromNothing(true)`; a closed dialog gives the focus back to the widget that had it before. `FocusTraversalTest` checks the order, the wrap, the dialog scope and the focus given back, the skipped widgets, a stop disabled by the commit of the field, the scroll, the radio group, the entry that keeps Tab and the game view.
 
-- **A removed pop-up must not keep the focus.** `WidgetManager.focusGet()` only holds a weak reference: after a dialog is destroyed, the keys still reached it (Enter pressed its button a second time). `Window` now gives the focus to the pop-up on top when the one that had it leaves (`focusClear()` when none). A widget that is destroyed also takes no key (`isDestroyed()`), and `Dialog.handleClose()` runs once.
+- **A removed pop-up must not keep the focus.** `WidgetManager.focusGet()` only holds a weak reference: after a dialog is destroyed, the keys still reached it (Enter pressed its button a second time). `Window` now gives the focus back to the widget that had it before the pop-up opened, or to the pop-up on top, when the one that had it leaves. A pop-up that is not shown, or destroyed, takes no key, and `close()` runs once (a late key or click does not close it again).
 
 - **A pop-up outside click is lost unless the pop-up answers `getWidgetAtPos`.** `SingleContainer.getWidgetAtPos` gives the content whatever the position, a sizer gives `null` outside its children, so a click on the veil around a dialog box has no target and no `onEventInput` runs. `Popup` returns `this` for a position outside its frame when `closeOnOutsideClick` is on.
 
@@ -63,14 +63,15 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A widget made for an overlay layer asks the window for a layout.** `Label.setText` and `SingleContainer.setSubWidget` call `requestUpdateSize()`, which comes back as `Window.onChangeSize()` and the layer's `onWindowChangeSize`: a layer that rebuilds its widgets there loops for ever (the tooltip did, hundreds of cards a second). Place what exists in `onWindowChangeSize`, build only when showing, and for widgets that are not in the tree override `requestUpdateSize()` to do nothing (`TooltipManager`'s cards).
 
-- **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use `Window.popUpWidgetPush()` for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
+- **Popup stack triggers `onChangeSize()` on ALL widgets** (main widget + all popups). Don't use the pop-up stack (`overlay.show()`, `Window.showPopup()`) for lightweight overlays. Use a dedicated layer (like `PopoverManager`) instead.
 
 ### Widget reuse
 
-- **Don't reuse Widget instances across show/dismiss cycles.** Internal state (especially `TextBase` parsing in Labels) gets corrupted. Use a `Supplier<Widget>` factory pattern to create fresh widgets each time:
-  ```java
-  .popoverContent(() -> new Label("Fresh content"))
-  ```
+- **An overlay can be shown again.** `close()` takes it out of the window without destroying it: `show()` brings it
+  back with its content, its state and its listeners (a color picker starts from its current color, a prompt hides its
+  last message). `destroy()` is for good: a destroyed overlay throws when shown. Build the content again for each
+  opening only when it must show the state of now (the items of a menu, a tooltip): `MenuBar.menu(name, () ->
+  Menu.create()...)`, `.popoverContent(() -> new Label("Fresh content"))`.
 
 ### Rendering
 
@@ -84,7 +85,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 ### Resources (gale `create()`/`keep()`/`release()`)
 
-- **Widgets have no destruction step.** A widget taken out of the tree can be put back (a window set again, a popup pushed again), so it dies only when the garbage collector collects it. Never release a resource because a widget left its parent.
+- **Widgets have no destruction step.** A widget taken out of the tree can be put back (a window set again, an overlay shown again), so it dies only when the garbage collector collects it. Never release a resource because a widget left its parent.
 - **Give each resource you create or keep to an owner** (`OwnedResources`): it is released exactly once, when the owner replaces it (`releaseOwned`), when the owner knows it is dead (`releaseAll`), otherwise when the owner is collected (a `Cleaner`). A reachable owner, thus one still drawn, is never collected.
 - **Compositings own their resources** (vertex array, program, texture, font) through `own(...)`. `Compositing.release()` frees them at once when the layer is drawn no more (a replaced layer, a HUD rebuilt); it draws nothing afterwards. Widgets use `Widget.own(...)` (color files...).
 - **Factories with a cache keep the shared resource** (`keepExisting(name, Type.class)`, which throws `IllegalStateException` on a name of another type): one `release()` per `create()`. Do not call `new ResourceColorFile(...)`: it registers a duplicate, use `ResourceColorFile.create(...)`.

@@ -170,7 +170,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|title|heading`, `Panel` (a card, also a
 `Box`), `Select.arrow`,
 `SelectPopup.frame`, `NumberField.entry|down|up`, `Dialog` (the veil),
-`Dialog.frame|header|title|content|footer|close`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `MenuPopup.frame`,
+`Dialog.frame|header|title|content|footer|close|error`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `Menu.frame`,
 `FileChooser.tool|preview|thumbnail|previewName|error`.
 
 ### The built-in look
@@ -187,7 +187,7 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
 - **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;
   checked is a tint of the accent; the focus ring of a button is inside its frame, the one of an entry or a
   select outside (`outline-offset` 2, in its `margin`), so that the frame keeps its color.
-- **Elevation.** A raised surface (`SelectPopup.frame`, `MenuPopup.frame`, `Popover.frame`, `Toast`, the
+- **Elevation.** A raised surface (`SelectPopup.frame`, `Menu.frame`, `Popover.frame`, `Toast`, the
   dialog) casts a soft shadow (`shadow-color` `@shadow`, `shadow-blur`, `shadow-offset` down): it is drawn
   inside the `margin` of the box (a widget draws only in its own rectangle), so these styles have a margin
   of `[4, 8, 12, 8]` and the popups place their frame, not their margin, against what opens them. The shadow
