@@ -20,6 +20,7 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Popup;
 import org.atriasoft.ewol.widget.PromptDialog;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
@@ -320,14 +321,14 @@ class DialogButtonsTest {
 	private Vector2f frame(final Dialog dialog) {
 		dialog.show(this.windows);
 		WidgetInternals.onLayout(this.windows);
-		return dialog.getChildren().get(0).getSize();
+		return TestAccess.treeChildren(dialog).get(0).getSize();
 	}
 
 	@Test
 	void aDialogIsAsLargeAsItsContent() {
 		final Dialog dialog = Dialog.create().title("Saved").content(new Label("The map is saved.")).primaryButton("OK");
 		final Vector2f size = frame(dialog);
-		final Vector2f least = dialog.getChildren().get(0).getMeasuredMinSize();
+		final Vector2f least = TestAccess.treeChildren(dialog).get(0).getMeasuredMinSize();
 		assertEquals(Math.ceil(least.x() - 0.01f), size.x(), 0.01f);
 		assertEquals(Math.ceil(least.y() - 0.01f), size.y(), 0.01f);
 		assertTrue(size.x() < WINDOW.x() / 2, "a short message makes a small dialog: " + size);

@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
@@ -23,7 +24,9 @@ import org.slf4j.LoggerFactory;
  * with {@link #setPart(Widget)}. {@link SingleContainer} is the compound widget whose part is the application's: its
  * content.</p>
  *
- * <p>The part is still in {@link #getChildren()}: the focus walks into it, and the tools that walk the tree see it.</p>
+ * <p>The part is not in {@link #getChildren()}: the application cannot reach it, so it cannot add to it, take a widget
+ * out of it or clear it (the compound widget would no longer know what it holds). Tab, the shortcuts and the other walks
+ * of the tree of ewol go through it all the same.</p>
  */
 public abstract class CompoundWidget extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompoundWidget.class);
@@ -91,11 +94,10 @@ public abstract class CompoundWidget extends Widget {
 	}
 
 	@Override
-	protected void drawWidgetTree(int level) {
+	protected void drawWidgetTree(final int level) {
 		super.drawWidgetTree(level);
-		level++;
 		if (this.subWidget != null) {
-			this.subWidget.drawWidgetTree(level);
+			this.subWidget.drawWidgetTree(level + 1);
 		}
 	}
 
@@ -111,9 +113,27 @@ public abstract class CompoundWidget extends Widget {
 		return null;
 	}
 
+	/**
+	 * A compound widget gives no child: its part is its own (see {@link SingleContainer} and {@link Box}, whose part is
+	 * the application's, for the ones that give theirs).
+	 * @return an empty list
+	 */
 	@Override
 	public List<Widget> getChildren() {
-		return this.subWidget == null ? List.of() : List.of(this.subWidget);
+		return List.of();
+	}
+
+	/** The part first, then the widgets {@link #getChildren()} gives that are not the part (a subclass that adds some). */
+	@Override
+	List<Widget> treeChildren() {
+		final List<Widget> given = getChildren();
+		if (this.subWidget == null || given.contains(this.subWidget)) {
+			return given;
+		}
+		final List<Widget> out = new ArrayList<>(given.size() + 1);
+		out.add(this.subWidget);
+		out.addAll(given);
+		return out;
 	}
 
 	@Override

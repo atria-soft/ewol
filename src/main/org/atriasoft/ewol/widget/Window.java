@@ -80,15 +80,14 @@ public class Window extends Widget {
 	}
 
 	@Override
-	protected void drawWidgetTree(int level) {
+	protected void drawWidgetTree(final int level) {
 		super.drawWidgetTree(level);
-		level++;
 		if (this.subWidget != null) {
-			this.subWidget.drawWidgetTree(level);
+			this.subWidget.drawWidgetTree(level + 1);
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
-				it.drawWidgetTree(level);
+				it.drawWidgetTree(level + 1);
 			}
 		}
 	}
@@ -333,7 +332,7 @@ public class Window extends Widget {
 		if (widget.onEventWindowShortCut(special, unicodeValue, kbMove, isDown)) {
 			return true;
 		}
-		for (final Widget child : new ArrayList<>(widget.getChildren())) {
+		for (final Widget child : new ArrayList<>(widget.treeChildren())) {
 			if (offerWindowShortCut(child, special, unicodeValue, kbMove, isDown)) {
 				return true;
 			}

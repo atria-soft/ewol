@@ -21,6 +21,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Label;
@@ -157,7 +158,7 @@ class FocusTraversalTest {
 		if (root == widget) {
 			return true;
 		}
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : TestAccess.treeChildren(root)) {
 			if (child != null && isIn(child, widget)) {
 				return true;
 			}

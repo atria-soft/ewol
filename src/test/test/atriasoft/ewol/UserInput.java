@@ -8,6 +8,7 @@ package test.atriasoft.ewol;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -33,7 +34,7 @@ public final class UserInput {
 	 * @return the widget, null when there is none
 	 */
 	public static <W extends Widget> W find(final Widget root, final Class<W> type) {
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : TestAccess.treeChildren(root)) {
 			if (child == null) {
 				continue;
 			}

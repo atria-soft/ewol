@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.List;
+
 /**
  * A container of one widget of the application, its content: {@code content(widget)}, {@link #getContent()},
  * {@link #clearContent()}. It lays its content out in its whole area (see {@link CompoundWidget}, which does the
@@ -49,6 +51,16 @@ public class SingleContainer extends CompoundWidget {
 			throw new IllegalArgumentException(getClass().getSimpleName() + ".setContent(null): clearContent() empties it");
 		}
 		setPart(newWidget);
+	}
+
+	/**
+	 * The child, the one widget this container holds for the application.
+	 * @return a list of the child, empty when there is none
+	 */
+	@Override
+	public List<Widget> getChildren() {
+		final Widget child = getContent();
+		return child == null ? List.of() : List.of(child);
 	}
 
 	/**

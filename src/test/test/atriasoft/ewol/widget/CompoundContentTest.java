@@ -27,6 +27,7 @@ import org.atriasoft.ewol.widget.RadioMark;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
@@ -84,7 +85,7 @@ class CompoundContentTest {
 		assertEquals("> c", select.shown().getText());
 		assertTrue(select.updates >= 2);
 		// it took the place of the label of the select, before the arrow
-		final List<Widget> row = select.getChildren().get(0).getChildren();
+		final List<Widget> row = TestAccess.treeChildren(select).get(0).getChildren();
 		assertSame(select.shown(), row.get(0));
 		assertEquals(2, row.size());
 	}
@@ -149,6 +150,8 @@ class CompoundContentTest {
 			assertTrue(set.getMessage().contains("Dialog.create().content(widget)"), set.getMessage());
 			assertThrows(IllegalStateException.class, dialog::clearContent, name);
 			assertSame(body, dialog.getContent(), name + ": nothing changed");
+			assertNull(body, name + ": its body is its own, not given");
+			assertEquals(List.of(), dialog.getChildren(), name);
 		}
 	}
 
@@ -156,13 +159,13 @@ class CompoundContentTest {
 	void aNumberFieldKeepsItsEntryAndItsButtons() {
 		final NumberField field = new NumberField();
 		// one part, the row of the entry and its two buttons (on the right by default)
-		assertEquals(1, field.getChildren().size());
-		final List<Widget> row = field.getChildren().get(0).getChildren();
+		assertEquals(1, TestAccess.treeChildren(field).size());
+		final List<Widget> row = TestAccess.treeChildren(field).get(0).getChildren();
 		assertEquals(3, row.size());
 		assertTrue(row.get(0) instanceof TextField);
 		field.setSpinMode(SpinPosition.LEFT_RIGHT);
-		assertEquals(3, field.getChildren().get(0).getChildren().size());
-		assertTrue(field.getChildren().get(0).getChildren().get(1) instanceof TextField);
+		assertEquals(3, TestAccess.treeChildren(field).get(0).getChildren().size());
+		assertTrue(TestAccess.treeChildren(field).get(0).getChildren().get(1) instanceof TextField);
 	}
 
 	@Test
@@ -171,16 +174,19 @@ class CompoundContentTest {
 		final Label second = new Label("second");
 		radio.content(second);
 		assertSame(second, radio.getContent());
+		assertEquals(List.<Widget>of(second), radio.getChildren());
 		assertEquals("second", radio.getText());
 		// the mark stays, the first label left
-		final List<Widget> row = radio.getChildren().get(0).getChildren();
+		final List<Widget> row = TestAccess.treeChildren(radio).get(0).getChildren();
 		assertEquals(2, row.size());
 		assertSame(radio.getIndicator(), row.get(0));
 		assertSame(second, row.get(1));
 		assertThrows(IllegalArgumentException.class, () -> radio.setContent(null));
 		radio.clearContent();
 		assertNull(radio.getContent());
-		assertEquals(1, radio.getChildren().get(0).getChildren().size());
+		assertEquals(1, TestAccess.treeChildren(radio).get(0).getChildren().size());
+		// what the application sees in a radio is its content, not the row of the mark and the content
+		assertEquals(List.of(), radio.getChildren());
 	}
 
 	@Test

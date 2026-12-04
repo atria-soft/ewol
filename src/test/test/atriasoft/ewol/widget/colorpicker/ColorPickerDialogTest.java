@@ -106,7 +106,7 @@ class ColorPickerDialogTest {
 		final Window window = probe.window;
 		WidgetInternals.setSize(window, new Vector2f(1280, 900));
 		WidgetInternals.onLayout(window);
-		final Widget frame = probe.popup.getChildren().get(0);
+		final Widget frame = TestAccess.treeChildren(probe.popup).get(0);
 		assertEquals(400, frame.getSize().x(), 0.5f, "the frame keeps its 400 px");
 		final float right = frame.getOrigin().x() + frame.getSize().x();
 		// the four channels, the hex code and the buttons of the footer end inside the frame

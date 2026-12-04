@@ -99,14 +99,13 @@ public final class SplitPane extends Widget {
 	}
 
 	@Override
-	protected void drawWidgetTree(int level) {
+	protected void drawWidgetTree(final int level) {
 		super.drawWidgetTree(level);
-		level++;
 		if (this.firstWidget != null) {
-			this.firstWidget.drawWidgetTree(level);
+			this.firstWidget.drawWidgetTree(level + 1);
 		}
 		if (this.secondWidget != null) {
-			this.secondWidget.drawWidgetTree(level);
+			this.secondWidget.drawWidgetTree(level + 1);
 		}
 	}
 

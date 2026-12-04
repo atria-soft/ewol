@@ -13,6 +13,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -41,7 +42,7 @@ class SelectItemsTest {
 	/** A select that shows what it displays: its label, first in the row it holds. */
 	private static final class ShownSelect<T> extends Select<T> {
 		String shown() {
-			final MultiContainer row = (MultiContainer) getChildren().get(0);
+			final MultiContainer row = (MultiContainer) TestAccess.treeChildren(this).get(0);
 			return ((Label) row.getChildren().get(0)).getText();
 		}
 	}

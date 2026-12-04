@@ -823,7 +823,7 @@ public class Widget extends EwolObject {
 			return;
 		}
 		boolean hasContent = root.minSize.x() > 0.0f || root.minSize.y() > 0.0f;
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : root.treeChildren()) {
 			// a layout whose children are all hidden is rightly empty
 			if (child != null && !child.propertyHide) {
 				hasContent = true;
@@ -841,7 +841,7 @@ public class Widget extends EwolObject {
 			}
 			return;
 		}
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : root.treeChildren()) {
 			collectEmptyWidgets(child, out);
 		}
 	}
@@ -1072,7 +1072,7 @@ public class Widget extends EwolObject {
 		if (isTabStop()) {
 			out.add(this);
 		}
-		for (final Widget child : getChildren()) {
+		for (final Widget child : treeChildren()) {
 			if (child != null) {
 				child.collectTabStops(out);
 			}
@@ -1296,14 +1296,27 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * The widgets directly in this one, in the order of the tree (the order of the layout): the keyboard traversal
-	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link SingleContainer}, {@link MultiContainer}
-	 * and the other widgets that hold widgets give theirs, and a widget of an application that holds some must too, or
-	 * Tab never reaches them.
+	 * The widgets directly in this one that the application gave it, in the order of the tree (the order of the
+	 * layout): the keyboard traversal ({@link WidgetManager#focusNext()}) walks them. A leaf has none;
+	 * {@link SingleContainer}, {@link MultiContainer} and the other widgets that hold widgets give theirs, and a widget
+	 * of an application that holds some must too, or Tab never reaches them. The widgets a {@link CompoundWidget} is
+	 * built from (its parts: the row of the radios of a {@code RadioGroup}, the header of a {@code Section}) are not
+	 * its children: it is no container, and nothing outside of it can change them (Tab and the other walks of the tree
+	 * go through them all the same). The list cannot be changed.
 	 * @return the children, never null
 	 */
 	public List<Widget> getChildren() {
 		return List.of();
+	}
+
+	/**
+	 * The widgets the tree walks of ewol go through (Tab, the shortcuts of a window, the layout warnings): the ones
+	 * of {@link #getChildren()}, and for a {@link CompoundWidget} its part too, which {@code getChildren()} does not
+	 * give to the application. INTERNAL EWOL SYSTEM.
+	 * @return the widgets in this one, never null
+	 */
+	List<Widget> treeChildren() {
+		return getChildren();
 	}
 
 	/**

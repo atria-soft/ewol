@@ -15,6 +15,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ class RadioGroupValueTest {
 		// no add(widget), insert, remove(widget), setChildren: a group is a compound widget (CompoundContentTest)
 		final RadioGroup<String> group = RadioGroup.<String>vertical().add("a").add("b").value("b");
 		final RadioButton first = group.getRadioButtons().get(0);
-		final List<Widget> radios = group.getChildren().get(0).getChildren();
+		final List<Widget> radios = TestAccess.treeChildren(group).get(0).getChildren();
 		assertEquals(List.<Widget>of(first, group.getRadioButtons().get(1)), radios);
 		// a radio moved elsewhere leaves the group: the group forgets it, the selection follows its radio
 		Column.of(first);
@@ -106,7 +107,7 @@ class RadioGroupValueTest {
 		assertTrue(group.remove("a"));
 		assertTrue(removed.isDisposed());
 		assertEquals(List.of("b", "c"), List.of(group.getRadioButtons().get(0).getText(), group.getRadioButtons().get(1).getText()));
-		assertEquals(2, group.getChildren().get(0).getChildren().size());
+		assertEquals(2, TestAccess.treeChildren(group).get(0).getChildren().size());
 		assertEquals("c", group.getValue());
 		assertEquals(1, group.getSelectedIndex(), "the index followed its radio");
 		assertEquals(false, group.remove("zzz"));
@@ -124,7 +125,7 @@ class RadioGroupValueTest {
 		// a radio added again is a new radio
 		group.add("a").value("a");
 		assertEquals("a", group.getValue());
-		assertEquals(2, group.getChildren().get(0).getChildren().size());
+		assertEquals(2, TestAccess.treeChildren(group).get(0).getChildren().size());
 	}
 
 	@Test
@@ -133,7 +134,7 @@ class RadioGroupValueTest {
 		final List<RadioButton> radios = group.getRadioButtons();
 		group.clear();
 		assertEquals(0, group.getRadioButtons().size());
-		assertEquals(0, group.getChildren().get(0).getChildren().size());
+		assertEquals(0, TestAccess.treeChildren(group).get(0).getChildren().size());
 		assertNull(group.getValue());
 		assertEquals(-1, group.getSelectedIndex());
 		assertTrue(radios.stream().allMatch(RadioButton::isDisposed));

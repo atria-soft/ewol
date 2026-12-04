@@ -760,6 +760,13 @@ public class Dialog extends Popup {
 		this.contentBox.setContent(widget);
 	}
 
+	/** The part only: its frame (or its row) holds the content {@link #getChildren()} gives, a walk of the tree goes through it once. */
+	@Override
+	List<Widget> treeChildren() {
+		final Widget part = getPart();
+		return part == null ? List.of() : List.of(part);
+	}
+
 	/**
 	 * Take the content out of the dialog body (it is not destroyed).
 	 */

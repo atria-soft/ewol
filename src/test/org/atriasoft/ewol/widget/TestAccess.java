@@ -60,6 +60,16 @@ public final class TestAccess {
 	}
 
 	/**
+	 * The widgets a walk of the tree goes through: the children of the widget, and its part for a compound widget
+	 * ({@code getChildren()} does not give the parts). For the tests that look for a widget inside another.
+	 * @param widget the widget
+	 * @return the widgets directly in it
+	 */
+	public static List<Widget> treeChildren(final Widget widget) {
+		return widget.treeChildren();
+	}
+
+	/**
 	 * The scroll of a scrollable widget (a list, a tree), in pixels.
 	 * @param widget the widget
 	 * @return its scroll origin

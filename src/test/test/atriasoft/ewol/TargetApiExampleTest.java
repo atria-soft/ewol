@@ -18,6 +18,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
@@ -67,7 +68,7 @@ class TargetApiExampleTest {
 	}
 
 	private static Button button(final Widget root, final String text) {
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : TestAccess.treeChildren(root)) {
 			if (child instanceof final Button button) {
 				final Label label = UserInput.find(button, Label.class);
 				if (label != null && text.equals(label.getText())) {

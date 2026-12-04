@@ -8,6 +8,7 @@ import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.DialogSkin;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,7 +65,7 @@ class DialogSkinTest {
 	void aSkinnedDialogKeepsItsPlainFrame() {
 		// The theme's frame is a raised surface; a skin keeps the plain frame it was made for.
 		final Dialog dialog = Dialog.create();
-		final Box frame = (Box) dialog.getChildren().get(0);
+		final Box frame = (Box) TestAccess.treeChildren(dialog).get(0);
 		assertEquals("Dialog.frame", frame.getStyleName());
 		dialog.setSkin(DialogSkin.DARK);
 		assertEquals("Box", frame.getStyleName());

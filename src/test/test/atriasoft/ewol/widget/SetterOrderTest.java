@@ -14,6 +14,7 @@ import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -88,7 +89,7 @@ class SetterOrderTest {
 		if (root == target) {
 			return root.isVisible();
 		}
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : TestAccess.treeChildren(root)) {
 			if (child != null && (child == target || isUnder(child, target))) {
 				return root.isVisible() && shownIn(child, target);
 			}
@@ -97,7 +98,7 @@ class SetterOrderTest {
 	}
 
 	private static boolean isUnder(final Widget root, final Widget target) {
-		for (final Widget child : root.getChildren()) {
+		for (final Widget child : TestAccess.treeChildren(root)) {
 			if (child != null && (child == target || isUnder(child, target))) {
 				return true;
 			}

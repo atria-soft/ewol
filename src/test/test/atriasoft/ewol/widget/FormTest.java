@@ -35,7 +35,7 @@ class FormTest {
 
 	/** The label widget of a row, for its place: the form gives its text only, the label stays inside it. */
 	private static Widget label(final Form form, final int row) {
-		return ((Grid) form.getChildren().get(0)).getAt(row, 0);
+		return ((Grid) TestAccess.treeChildren(form).get(0)).getAt(row, 0);
 	}
 
 	private static void layout(final Form form, final float width, final float height) {
@@ -96,7 +96,7 @@ class FormTest {
 		assertThrows(IllegalArgumentException.class, () -> form.row("Name", null));
 		assertThrows(IllegalArgumentException.class, () -> form.row((Widget) null));
 		assertEquals(0, form.getRowCount(), "a refused row adds nothing");
-		assertEquals(0, form.getChildren().get(0).getChildren().size(), "and the form is still empty inside");
+		assertEquals(0, TestAccess.treeChildren(form).get(0).getChildren().size(), "and the form is still empty inside");
 	}
 
 	@Test

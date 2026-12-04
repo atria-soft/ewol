@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.List;
+
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 
@@ -52,6 +54,16 @@ public class Box extends AbstractBox {
 			throw new IllegalArgumentException(getClass().getSimpleName() + ".setContent(null): clearContent() empties it");
 		}
 		setPart(newWidget);
+	}
+
+	/**
+	 * The child, the one widget this box holds for the application.
+	 * @return a list of the child, empty when there is none
+	 */
+	@Override
+	public List<Widget> getChildren() {
+		final Widget child = getContent();
+		return child == null ? List.of() : List.of(child);
 	}
 
 	/**

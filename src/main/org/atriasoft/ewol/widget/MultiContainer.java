@@ -50,12 +50,11 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	protected void drawWidgetTree(int level) {
+	protected void drawWidgetTree(final int level) {
 		super.drawWidgetTree(level);
-		level++;
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				it.drawWidgetTree(level);
+				it.drawWidgetTree(level + 1);
 			}
 		}
 	}
