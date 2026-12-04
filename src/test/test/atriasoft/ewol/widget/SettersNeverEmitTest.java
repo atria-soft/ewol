@@ -82,7 +82,7 @@ class SettersNeverEmitTest {
 	void aSelectTellsTheUserOnly() {
 		final List<String> items = new ArrayList<>();
 		final List<Integer> indexes = new ArrayList<>();
-		final Select select = Select.create().onChange(items::add).onIndexChange(indexes::add);
+		final Select select = Select.create().onChange((final String item) -> items.add(item)).onIndexChange(indexes::add);
 		select.setItems(List.of("a", "b", "c"));
 		select.addItem("d");
 		select.setSelectedIndex(1);

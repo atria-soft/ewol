@@ -269,7 +269,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `CheckBox/RadioButton/Slider/NumberInput.onValueChange` | `onChange` |
 | `NumberInput.onDoubleValueChange` / `signalValueDouble` | `onChange(Consumer<Double>)` (single) |
 | `ColorPicker/ColorPickerPopup.onColorChanged` | `onChange` |
-| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)` (lot 4: `T` is `String`; `Select<T>`, `RadioGroup<T>` in lot 6) |
+| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)`, `Select.onSelectionChanged(BiConsumer<Integer, String>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)`; `Select.onChange(BiConsumer<Integer, String>)` for the (index, item) listener (lot 4: `T` is `String`; `Select<T>`, `RadioGroup<T>` in lot 6) |
 | `SplitPane.onSplitChange` / `signalSplitChanged` | `onChange` |
 | `FieldSet.onActivate/onDeactivate` | `Section.onCheckedChange(Consumer<Boolean>)` |
 | `TreeView.onSelect/onActivate/onExpand/onCollapse/onColumnAction` | keep (already consistent) |

@@ -5,7 +5,7 @@
 - files scanned: 3 (excluded: 0), files changed: 2
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 132; UNDECIDED sites (code left as it is): 37; NOTE sites (to check by hand): 37
+- REWRITTEN sites: 134; UNDECIDED sites (code left as it is): 35; NOTE sites (to check by hand): 37
 
 ## Counts per rule
 
@@ -29,8 +29,7 @@
 | rename.onModify->onChange | 1 |
 | rename.onPressed->onClick | 1 |
 | rename.onSelect->onClick | 1 |
-| rename.onSelectionChanged(bi)->onChange | 1 |
-| rename.onSelectionChanged(bi)->onIndexChange | 5 |
+| rename.onSelectionChanged(bi)->onChange | 8 |
 | rename.onSelectionChanged->onIndexChange | 4 |
 | rename.onSplitChange->onChange | 2 |
 | rename.onUp->onRelease | 1 |
@@ -70,7 +69,6 @@
 | 3 | Slider markers are List<Double> now |
 | 2 | Button text holds markup, which has no markup path (...) |
 | 2 | NumberField decimals is not a literal: the long arguments were scaled by 10^decimals, the double API takes the number shown |
-| 2 | onSelectionChanged(...) has no equivalent (...) |
 | 2 | the Connection of connect is kept (...) |
 | 1 | CheckBox.signalClick removed: CheckBox / CheckMark / RadioMark / RadioButton emit only CHANGE (...), the user toggles only) |
 | 1 | CheckBox.signalDown removed: CheckBox / CheckMark / RadioMark / RadioButton emit only CHANGE (...), the user toggles only) |
@@ -145,8 +143,6 @@
 | test/t/Events1.java:193 | `text.signalClick.connectAutoRemoveObject(this, () -> this.amount = 1.0f)` | TextField.signalClick removed: TextField has no click event any more (onFocus / onChange / onSubmit) | port by hand |
 | test/t/Events1.java:194 | `text.signalShortcut.connectAuto(this, (final Events1 self, final String message) -> self.amount = 1.0f)` | Widget.signalShortcut removed: use the public Widget.shortcut(String keys, Runnable action) | port by hand |
 | test/t/Events1.java:195 | `ThemeManager.signalThemeChanged.connectAutoRemoveObject(this, (final org.atriasoft.ewol.theme.Theme theme) -> this.amount = 1.0f)` | ThemeManager.signalThemeChanged.connectAutoRemoveObject with a listener that does not take the owner | ThemeManager.onChange(owner, (owner, theme) -> ...) |
-| test/t/Events2.java:104 | `pick().onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length())` | onSelectionChanged(BiConsumer<Integer, String>) has no equivalent (the listener uses both and the receiver is not a simple name) | onChange(Consumer<String>) gives the item, onIndexChange(IntConsumer) the index; read the other with getSelectedIndex() / getSelectedValue() |
-| test/t/Events2.java:105 | `sel.onSelectionChanged(this::pickedBoth)` | onSelectionChanged(BiConsumer<Integer, String>) has no equivalent (the listener is not a two-parameter lambda) | onChange(Consumer<String>) gives the item, onIndexChange(IntConsumer) the index; read the other with getSelectedIndex() / getSelectedValue() |
 | test/t/Events2.java:145 | `NumberField.create().decimals(2).value(count)` | NumberField with decimals(2): the argument 'count' was scaled by 10^2 (old long API), the double API takes the number shown | divide it by 10^2 by hand |
 | test/t/Events2.java:146 | `NumberField.create().range(0, 100).value(30)` | NumberField decimals is not a literal: the long arguments were scaled by 10^decimals, the double API takes the number shown | divide the arguments by Math.pow(10, decimals) by hand |
 | test/t/Events2.java:146 | `NumberField.create().range(0, 100)` | NumberField decimals is not a literal: the long arguments were scaled by 10^decimals, the double API takes the number shown | divide the arguments by Math.pow(10, decimals) by hand |
@@ -283,12 +279,14 @@
 | test/t/Events2.java:86 | rename.onColorChanged->onChange | `onColorChanged` | `onChange` |
 | test/t/Events2.java:88 | rename.onSelectionChanged->onIndexChange | `onSelectionChanged((final Integer index) -> this.amount = index)` | `onIndexChange((final int index) -> this.amount = index)` |
 | test/t/Events2.java:89 | rename.onSelectionChanged->onIndexChange | `onSelectionChanged(this::picked)` | `onIndexChange(this::picked)` |
-| test/t/Events2.java:90 | rename.onSelectionChanged(bi)->onIndexChange | `onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length())` | `onIndexChange((final int index) -> { final String value = sel.getSelectedValue(); this.amount = index + value.length(); })` |
-| test/t/Events2.java:91 | rename.onSelectionChanged(bi)->onIndexChange | `onSelectionChanged((index, value) -> this.amount = index)` | `onIndexChange(index -> this.amount = index)` |
-| test/t/Events2.java:92 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged((final Integer index, final String value) -> this.name = value)` | `onChange((final String value) -> this.name = value)` |
-| test/t/Events2.java:93 | rename.onSelectionChanged(bi)->onIndexChange | `onSelectionChanged((final Integer index, final String value) -> { if (index != null && index >= 0) { this.name = value; } })` | `onIndexChange((final int index) -> { final String value = sel.getSelectedValue(); if (index >= 0) { this.name = value; } })` |
-| test/t/Events2.java:98 | rename.onSelectionChanged(bi)->onIndexChange | `onSelectionChanged((final Integer index, final String value) -> { if (value.isEmpty() && index == null) { this.amount = 0.0f; } })` | `onIndexChange((final int index) -> { final String value = sel.getSelectedValue(); if (value.isEmpty() && false) { this.amount = 0.0f; } })` |
-| test/t/Events2.java:103 | rename.onSelectionChanged(bi)->onIndexChange | `onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length())` | `onIndexChange((final int index) -> { final String value = this.select.getSelectedValue(); this.amount = index + value.length(); })` |
+| test/t/Events2.java:90 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:91 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:92 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:93 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:98 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:103 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:104 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
+| test/t/Events2.java:105 | rename.onSelectionChanged(bi)->onChange | `onSelectionChanged` | `onChange` |
 | test/t/Events2.java:107 | rename.onSelectionChanged->onIndexChange | `onSelectionChanged(index -> this.amount = index)` | `onIndexChange(index -> this.amount = index)` |
 | test/t/Events2.java:109 | rename.onSplitChange->onChange | `onSplitChange` | `onChange` |
 | test/t/Events2.java:111 | rename.onCancel->cancelAction | `onCancel` | `cancelAction` |

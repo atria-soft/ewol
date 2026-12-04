@@ -86,6 +86,26 @@ class SelectTest {
 	}
 
 	@Test
+	void theIndexAndItemListenerIsCalledOncePerChangeAndNotBySetters() {
+		final List<String> both = new ArrayList<>();
+		final List<String> items = new ArrayList<>();
+		final Select select = Select.create(FRUITS).selectedIndex(1);
+		// the lambdas with one and two parameters are told apart by their arity
+		select.onChange((final Integer index, final String value) -> both.add(index + "=" + value));
+		select.onChange(value -> items.add(value));
+		select.onChange((index, value) -> both.add(index + "/" + value));
+		select.setSelectedIndex(3);
+		select.setSelectedValue("Cherry");
+		assertTrue(both.isEmpty(), "a setter never emits");
+		key(select, KeyKeyboard.START);
+		key(select, KeyKeyboard.START);
+		assertEquals(List.of("0=Apple", "0/Apple"), both);
+		assertEquals(List.of("Apple"), items);
+		key(select, KeyKeyboard.DOWN);
+		assertEquals(List.of("0=Apple", "0/Apple", "1=Apricot", "1/Apricot"), both);
+	}
+
+	@Test
 	void theValueStopsAtTheEndsAndSaysNothingWhenItDoesNotChange() {
 		final List<Integer> signals = new ArrayList<>();
 		final Select select = select(0, signals);

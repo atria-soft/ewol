@@ -71,8 +71,8 @@
  * 2. Renamed methods (attributed on the old symbols): Button onDown / onUp -> onPress / onRelease;
  *    Label / Icon / Image / SvgLabel onPressed -> onClick; onModify -> onChange; TextField onEnter ->
  *    onSubmit; onValueChange / onDoubleValueChange -> onChange; onColorChanged -> onChange;
- *    onSelectionChanged(Consumer<Integer>) -> onIndexChange (the BiConsumer overload is UNDECIDED: use
- *    onChange + getSelectedIndex); onSplitChange -> onChange; Section onActivate / onDeactivate ->
+ *    onSelectionChanged(Consumer<Integer>) -> onIndexChange (the BiConsumer overload, (index, item), ->
+ *    onChange((index, item) -> ...) as it is); onSplitChange -> onChange; Section onActivate / onDeactivate ->
  *    onCheckedChange; Dialog.onCancel(action) -> cancelAction(action) (Dialog only, not ColorPickerDialog /
  *    FileChooser); MenuItem.enabled(b) -> disabled(!b) (the flip is written out: enabled(true) ->
  *    disabled(false)); isItemEnabled() -> !isDisabled(); NumberField.getValueAsDouble() -> getValue();
@@ -1454,7 +1454,9 @@ public final class MigrateEvents {
 			if (name.equals("onSelectionChanged")) {
 				final TypeMirror pt = ee.getParameters().get(0).asType();
 				if ("java.util.function.BiConsumer".equals(this.env.fqnOf(pt))) {
-					selectionBiConsumer(node, cur, old);
+					// Select.onChange(BiConsumer<Integer, String>) keeps the (index, item) listener as it was
+					final int ns = nameStart(node);
+					addEdit(new Edit(ns, ns + name.length(), "rename.onSelectionChanged(bi)->onChange", parts("onChange")));
 					return;
 				}
 			}
@@ -1741,49 +1743,6 @@ public final class MigrateEvents {
 				}
 				mine.add(new Edit(start(id), end(id), "listener.value-conv", parts(conv)));
 			}
-		}
-
-		/** onSelectionChanged((index, value) -> ...) of a Select: the index listener, the item listener, or the index one reading the item. */
-		private void selectionBiConsumer(final MethodInvocationTree node, final TreePath cur, final String old) {
-			final ExpressionTree f = strip(node.getArguments().get(0));
-			final String msg = "onSelectionChanged(BiConsumer<Integer, String>) has no equivalent";
-			final String fix = "onChange(Consumer<String>) gives the item, onIndexChange(IntConsumer) the index; read the other with getSelectedIndex() / getSelectedValue()";
-			if (!(f instanceof LambdaExpressionTree lam) || lam.getParameters().size() != 2) {
-				undecided(start(node), old, msg + " (the listener is not a two-parameter lambda)", fix);
-				return;
-			}
-			final VariableTree pi = lam.getParameters().get(0);
-			final VariableTree pv = lam.getParameters().get(1);
-			final Element ei = elementOf(path(pi));
-			final boolean usesV = !usesOf(lam.getBody(), elementOf(path(pv))).isEmpty();
-			final boolean usesI = !usesOf(lam.getBody(), ei).isEmpty();
-			final ExpressionTree recv = node.getMethodSelect() instanceof MemberSelectTree ms ? ms.getExpression() : null;
-			final String recvText = recv == null ? "this" : src(recv);
-			final List<Edit> mine = new ArrayList<>();
-			final List<String> prefix = new ArrayList<>();
-			final String method;
-			final String paramText;
-			final boolean explicitI = explicitType(pi);
-			final boolean explicitV = explicitType(pv);
-			if (usesV && !usesI) {
-				method = "onChange";
-				paramText = explicitV ? "(" + this.text.substring(start(pv), end(pv)) + ")" : pv.getName().toString();
-			} else {
-				if (usesV && !recvText.matches("(this\\.)?[A-Za-z_][\\w.]*")) {
-					undecided(start(node), old, msg + " (the listener uses both and the receiver is not a simple name)", fix);
-					return;
-				}
-				method = "onIndexChange";
-				paramText = explicitI ? "(" + this.text.substring(start(pi), start(pi.getType())) + "int " + pi.getName() + ")" : pi.getName().toString();
-				if (usesV) {
-					prefix.add("final " + (explicitV ? src(pv.getType()) : "String") + " " + pv.getName() + " = " + recvText + ".getSelectedValue();");
-				}
-				intNullChecks(lam.getBody(), ei, mine);
-			}
-			for (final Edit e : mine) {
-				addSubEdit(e);
-			}
-			addEdit(new Edit(nameStart(node), end(node), "rename.onSelectionChanged(bi)->" + method, parts(method, "(", bodyParts(lam, paramText, prefix), ")")));
 		}
 
 		private void finishSub(final List<Edit> mine, final List<Edit> pending) {

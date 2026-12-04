@@ -88,24 +88,22 @@ public class Events2 {
 		final Select sel = Select.create("a");
 		sel.onIndexChange((final int index) -> this.amount = index);
 		sel.onIndexChange(this::picked);
-		sel.onIndexChange((final int index) -> { final String value = sel.getSelectedValue(); this.amount = index + value.length(); });
-		sel.onIndexChange(index -> this.amount = index);
-		sel.onChange((final String value) -> this.name = value);
-		sel.onIndexChange((final int index) -> {
-			final String value = sel.getSelectedValue();
-			if (index >= 0) {
+		sel.onChange((final Integer index, final String value) -> this.amount = index + value.length());
+		sel.onChange((index, value) -> this.amount = index);
+		sel.onChange((final Integer index, final String value) -> this.name = value);
+		sel.onChange((final Integer index, final String value) -> {
+			if (index != null && index >= 0) {
 				this.name = value;
 			}
 		});
-		sel.onIndexChange((final int index) -> {
-			final String value = sel.getSelectedValue();
-			if (value.isEmpty() && false) {
+		sel.onChange((final Integer index, final String value) -> {
+			if (value.isEmpty() && index == null) {
 				this.amount = 0.0f;
 			}
 		});
-		this.select.onIndexChange((final int index) -> { final String value = this.select.getSelectedValue(); this.amount = index + value.length(); });
-		pick().onSelectionChanged((final Integer index, final String value) -> this.amount = index + value.length());
-		sel.onSelectionChanged(this::pickedBoth);
+		this.select.onChange((final Integer index, final String value) -> this.amount = index + value.length());
+		pick().onChange((final Integer index, final String value) -> this.amount = index + value.length());
+		sel.onChange(this::pickedBoth);
 		final RadioGroup group = new RadioGroup();
 		group.onIndexChange(index -> this.amount = index);
 		final SplitPane split = SplitPane.create();

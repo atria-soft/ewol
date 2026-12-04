@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -44,7 +45,8 @@ import org.slf4j.LoggerFactory;
  * }</pre>
  *
  * <p>Events (the user chose another item, from the list or the keyboard; the setters never emit): {@link #CHANGE}
- * ({@link #onChange}, the item) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index).</p>
+ * ({@link #onChange}, the item) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index); {@code onChange((index, item) -> ...)}
+ * gets both at once.</p>
  *
  * <p>The selection is kept whatever the order of the calls: an index ({@code selectedIndex(1)}) or a value
  * ({@code selectedValue("b")}) whose item is not there yet selects nothing (the placeholder shows) until the item
@@ -649,6 +651,20 @@ public class Select extends Box {
 	 */
 	public Select onIndexChange(final IntConsumer listener) {
 		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener.accept(index));
+		return this;
+	}
+
+	/**
+	 * Add a listener of the choice of the user that takes its index and its item together: it is called once for each
+	 * item the user chooses (on {@link #INDEX_CHANGE}, with the item the index points at). It lives as long as the
+	 * widget, with nothing to keep. {@code onChange(v -> ...)} (the item alone) and {@code onChange((i, v) -> ...)} are
+	 * told apart by the number of parameters of the lambda.
+	 * @param listener called with the index and the item chosen (not null)
+	 * @return this select for chaining
+	 */
+	public Select onChange(final BiConsumer<Integer, String> listener) {
+		Objects.requireNonNull(listener, "listener");
+		subscribe(INDEX_CHANGE, (final Integer index) -> listener.accept(index, getSelectedValue()));
 		return this;
 	}
 
