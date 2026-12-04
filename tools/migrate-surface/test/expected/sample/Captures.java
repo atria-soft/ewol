@@ -50,13 +50,13 @@ public class Captures {
 	/** Declarations with a space before the parenthesis, and a comment with the name in it. */
 	public static class Spaced extends Widget {
 		@Override
-		public void measure () {
+		protected void measure () {
 			super.measure ();
 		}
 
 		/* onChangeSize( is the next one */
 		@Override
-		public void /* onChangeSize( */ onLayout () {
+		protected void /* onChangeSize( */ onLayout () {
 			super.onLayout();
 		}
 	}

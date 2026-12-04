@@ -7,7 +7,7 @@ import org.atriasoft.ewol.widget.Widget;
 /** A container author: reads its children, lays them out by hand. */
 public class TwoPanes extends MultiContainer {
 	@Override
-	public void measure() {
+	protected void measure() {
 		super.measure();
 		for (final Widget piece : this.getChildren()) {
 			piece.calculateMinMaxSize();
@@ -16,12 +16,10 @@ public class TwoPanes extends MultiContainer {
 	}
 
 	@Override
-	public void onLayout() {
+	protected void onLayout() {
 		final int count = this.getChildren().size();
 		for (final Widget piece : this.getChildren()) {
-			piece.setOrigin(this.origin);
-			piece.setSize(new Vector2f(this.size.x() / count, this.size.y()));
-			piece.onChangeSize();
+			placeChild(piece, this.origin, new Vector2f(this.size.x() / count, this.size.y()));
 		}
 	}
 

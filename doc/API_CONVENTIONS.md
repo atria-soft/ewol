@@ -371,7 +371,11 @@ adds two users and deletes one through the dialog.
   and lists what it cannot decide: an internal called on another widget (use the helpers, or `requestLayout()`), a
   result of `subWidgetAdd` used as an index, a write to a `subWidget` field, a subclass whose own `getContent` /
   `setContent` (or `add`, `clear`, `measure`... any new name) already meant something else, a call that would call the
-  method it is in. A method of yours that has the new name of an ewol method is listed as a NOTE.
+  method it is in. A method of yours that has the new name of an ewol method is listed as a NOTE. It also puts
+  back to `protected` the public overrides of methods that are protected now (a NOTE per site), turns `setOrigin` / `setSize` /
+  `onChangeSize` of a child in a row into `placeChild(child, origin, size)`, `setContent(null)` and `subWidgetRemove()`
+  into `clearContent()`, and lists the content and children calls on the compound widgets (`Select`, `CheckBox`,
+  `ColorPicker`, `Form`, `Section`, `NumberField`, `RadioGroup`, the dialogs with their own body) with what to use.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.

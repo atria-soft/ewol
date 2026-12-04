@@ -15,13 +15,13 @@ public class CustomGauge extends Widget {
 	}
 
 	@Override
-	public void measure() {
+	protected void measure() {
 		super.measure();
 		this.minSize = new Vector2f(40, 12);
 	}
 
 	@Override
-	public void onLayout() {
+	protected void onLayout() {
 		super.onLayout();
 	}
 

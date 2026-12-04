@@ -18,6 +18,21 @@
  * name of an ewol method without overriding one already is a NOTE (once migrated, it overrides the ewol one).
  * The NOTE sites are listed in their own section of the report.
  *
+ * Other rules of the surface:
+ * - a public override, in a widget of the code being migrated, of a method that is protected in the new ewol
+ *   (PROTECTED_IN_NEW, every system*) goes back to protected, with a NOTE per site (javac flags a caller elsewhere);
+ *   one that implements an interface method stays public (NOTE);
+ * - in a widget, child.setOrigin(o); child.setSize(s); child.onChangeSize(); (consecutive, the first two in any
+ *   order, a receiver that is a name or a field, arguments without side effect) becomes placeChild(child, o, s);
+ *   otherwise a NOTE with the suggestion, the calls staying UNDECIDED; a lone setOrigin / setSize / onChangeSize /
+ *   calculateMinMaxSize on another widget is UNDECIDED with the helper (placeChild, measureChild, requestLayout());
+ * - a single-child container (SingleContainer, Box, ScrollView, Window, Popup, Dialog and subclasses) no longer accepts
+ *   null: setContent(null) / content(null) / child(null) / setSubWidget(null) and subWidgetRemove() / subWidgetUnLink()
+ *   become clearContent() (UNDECIDED when the result of the fluent call is used); an argument that may be null is a NOTE;
+ * - the compound widgets have no children API: any content or children call on a Select, CheckBox, ColorPicker, Form,
+ *   Section, NumberField, RadioGroup, PromptDialog, ColorPickerDialog or FileChooser is UNDECIDED with what to use
+ *   (the table COMPOUNDS).
+ *
  * With --bridge (ewol itself only: its tests and its packages other than org.atriasoft.ewol.widget), an internal
  * called on another widget goes through org.atriasoft.ewol.internal.WidgetInternals. Downstream code does not use
  * the bridge: a container lays out its children with the protected static helpers of Widget (measureChild,
@@ -33,13 +48,17 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -61,20 +80,31 @@ import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
+import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.AssignmentTree;
+import com.sun.source.tree.BinaryTree;
+import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.CompoundAssignmentTree;
+import com.sun.source.tree.ConditionalExpressionTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberReferenceTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.ModifiersTree;
+import com.sun.source.tree.NewClassTree;
+import com.sun.source.tree.ParenthesizedTree;
+import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.TypeCastTree;
+import com.sun.source.tree.UnaryTree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
 import com.sun.source.util.TreePath;
@@ -96,6 +126,7 @@ public final class MigrateSurface {
 	private static final String WIDGET_PACKAGE = EWOL + "widget";
 	private static final String BRIDGE = EWOL + "internal.WidgetInternals";
 	private static final String FOCUS_CAUSE = EWOL + "widget.FocusCause";
+	private static final String META = EWOL + "widget.meta.";
 
 	private enum Kind {
 		RENAME, TEMPLATE, GONE
@@ -136,6 +167,75 @@ public final class MigrateSurface {
 	private static final String CONTAINER_HELPERS = "in a container, the protected static helpers of Widget: measureChild(child), "
 			+ "placeChild(child, origin, size) (origin, size, then its layout), drawChild(child, displayProp), regenerateChild(child); "
 			+ "elsewhere child.requestLayout() (the next frame measures and lays out the window)";
+
+	/**
+	* The methods that are protected in the new ewol, by their new name (every method whose name starts with
+	* PROTECTED_PREFIX is too): a public override of one of them in the code being migrated goes back to protected.
+	* Extend the list here.
+	*/
+	private static final Set<String> PROTECTED_IN_NEW = Set.of("measure", "onLayout", "setSize", "setOrigin", "setOffset", "layoutInSlot",
+			"consumeRedraw", "onDispose", "onDraw", "onRegenerateDisplay", "regenerateDisplay", "onEventInput", "onEventEntry", "onEventShortCut",
+			"onEventClipboard", "onGetFocus", "onLostFocus", "drawWidgetTree", "grabEvents", "unGrabEvents", "setParent", "removeParent",
+			"requestDestroyFromChild", "getChildAlign");
+	private static final String PROTECTED_PREFIX = "system";
+
+	/** The calls that set the content of a single-child container (old and new names): null is not accepted any more. */
+	private static final Set<String> CONTENT_SETTERS = Set.of("setSubWidget", "child", "content", "setContent");
+	/** A call that may return null, as the argument of a content setter. */
+	private static final Pattern MAY_RETURN_NULL = Pattern.compile("(get|find|peek|poll|current|lookup)[A-Z0-9_]?.*|(get|find|peek|poll|current|lookup)");
+	/** The calls without side effect of the arguments of a placement (accessors; the static calls of Math and Vector2f). */
+	private static final Pattern PURE_ACCESSOR = Pattern.compile("(x|y|z|w|width|height|size|length|ordinal)|(get|is|has)[A-Z].*");
+	private static final Set<String> PURE_STATIC_OWNERS = Set.of("Math", "Vector2f", "Vector3f");
+
+	private static final Set<String> CHILDREN_CALLS = Set.of("subWidgetAdd", "subWidgetAddBack", "subWidgetAddEnd", "subWidgetAddFront", "subWidgetAddStart",
+			"subWidgetRemove", "subWidgetUnLink", "subWidgetRemoveAll", "subWidgetRemoveAllDelayed", "subWidgetReplace", "setSubWidgets", "getSubWidgets");
+	private static final Set<String> CONTENT_CALLS = Set.of("setContent", "content", "getContent", "setSubWidget", "getSubWidget", "child", "subWidgetRemove",
+			"subWidgetUnLink", "subWidgetReplace");
+	private static final Set<String> BODY_CALLS = Set.of("setContent", "content", "setSubWidget", "child");
+
+	/** A compound widget: calls that its children API had and that it does not have any more (UNDECIDED, with what to use). */
+	private static final class Compound {
+		final String type;
+		final Set<String> names;
+		final String reason;
+		final String suggestion;
+
+		Compound(final String type, final Set<String> names, final String reason, final String suggestion) {
+			this.type = type;
+			this.names = names;
+			this.reason = reason;
+			this.suggestion = suggestion;
+		}
+	}
+
+	private static final List<Compound> COMPOUNDS = new ArrayList<>();
+	private static final Set<String> COMPOUND_NAMES = new LinkedHashSet<>();
+
+	private static void compound(final String type, final Set<String> names, final String reason, final String suggestion) {
+		COMPOUNDS.add(new Compound(type, names, reason, suggestion));
+		COMPOUND_NAMES.addAll(names);
+	}
+
+	/** Three statements child.setOrigin(o); child.setSize(s); child.onChangeSize(); in a widget: placeChild(child, o, s). */
+	private static final class Placement {
+		final int start;
+		final int end;
+		final String receiver;
+		final int originStart;
+		final int originEnd;
+		final int sizeStart;
+		final int sizeEnd;
+
+		Placement(final int start, final int end, final String receiver, final int originStart, final int originEnd, final int sizeStart, final int sizeEnd) {
+			this.start = start;
+			this.end = end;
+			this.receiver = receiver;
+			this.originStart = originStart;
+			this.originEnd = originEnd;
+			this.sizeStart = sizeStart;
+			this.sizeEnd = sizeEnd;
+		}
+	}
 
 	private static void rename(final String owner, final String name, final int arity, final String to) {
 		RULES.put(owner + "#" + name + "/" + arity, new Rule(Kind.RENAME, to, null, null, false, null));
@@ -183,8 +283,8 @@ public final class MigrateSurface {
 		rename(SINGLE, "setSubWidget", 1, "setContent");
 		rename(SINGLE, "child", 1, "content");
 		rename(SINGLE, "getSubWidget", 0, "getContent");
-		template(SINGLE, "subWidgetRemove", 0, "setContent", "null", null);
-		template(SINGLE, "subWidgetUnLink", 0, "setContent", "null", null);
+		template(SINGLE, "subWidgetRemove", 0, "clearContent", "", null);
+		template(SINGLE, "subWidgetUnLink", 0, "clearContent", "", null);
 		gone(SINGLE, "subWidgetReplace", 2, "setContent(newWidget) (one child: the old one leaves)");
 		// MultiContainer
 		RULES.put(MULTI + "#subWidgetAdd/1", new Rule(Kind.RENAME, "add", null, null, true,
@@ -229,6 +329,22 @@ public final class MigrateSurface {
 		INTERNALS.put(WIDGET + "#needRedraw/0", "consumeRedraw");
 		INTERNALS.put(WIDGET + "#setFocus/0", "setFocus");
 		INTERNALS.put(WIDGET + "#onEventShortCut/4", "onEventShortCut");
+		// the compound widgets: no children API at compile time
+		final String compoundReason = " is a compound widget: its parts are its own, it has no content or children API any more";
+		compound(EWOL + "widget.Select", CONTENT_CALLS, "a Select" + compoundReason, "items(...) / itemText(...); an author of a select uses the protected setDisplay(...)");
+		compound(EWOL + "widget.CheckBox", CONTENT_CALLS, "a CheckBox" + compoundReason, "text(...)");
+		compound(EWOL + "widget.ColorPicker", CONTENT_CALLS, "a ColorPicker" + compoundReason, "value(color)");
+		compound(EWOL + "widget.Form", CONTENT_CALLS, "a Form" + compoundReason, "row(...)");
+		compound(EWOL + "widget.Section", BODY_CALLS, "a Section has no content call any more", "add(widgets...) fills the body");
+		final Set<String> numberFieldCalls = new LinkedHashSet<>(CHILDREN_CALLS);
+		numberFieldCalls.addAll(Set.of("add", "insert", "remove", "replace", "setChildren", "clear"));
+		compound(EWOL + "widget.NumberField", numberFieldCalls, "a NumberField" + compoundReason, "the value, the range and the step of the field; its layout is not yours");
+		compound(EWOL + "widget.RadioGroup", CHILDREN_CALLS, "a RadioGroup builds its buttons itself: no layout children API any more (remove(Widget) is gone, only remove(value))",
+				"add(value, text) / add(value, widget), remove(value), clear()");
+		final String bodyReason = " throws on setContent / content now: its body is its own";
+		compound(EWOL + "widget.PromptDialog", BODY_CALLS, "a PromptDialog" + bodyReason, "its own API (message, buttons, default text)");
+		compound(META + "ColorPickerDialog", BODY_CALLS, "a ColorPickerDialog" + bodyReason, "its own API (value, onChange...)");
+		compound(META + "FileChooser", BODY_CALLS, "a FileChooser" + bodyReason, "its own API (mode, filters, directory...)");
 	}
 
 	// ===========================================================================================
@@ -476,6 +592,9 @@ public final class MigrateSurface {
 		final Set<String> imports = new LinkedHashSet<>();
 		final List<Site> localSites = new ArrayList<>();
 		final Map<String, Integer> localCounts = new TreeMap<>();
+			final List<Placement> placements = new ArrayList<>();
+			/** The calls of the placements that are rewritten: not reported one by one. */
+			final Set<MethodInvocationTree> handled = Collections.newSetFromMap(new IdentityHashMap<>());
 
 		UnitProcessor(final Env env, final CompilationUnitTree cu, final Path file, final String text) {
 			this.env = env;
@@ -501,6 +620,7 @@ public final class MigrateSurface {
 
 		void process() {
 			scan(new TreePath(this.cu), null);
+			resolvePlacements();
 			addImports();
 			final String out = apply();
 			MigrateSurface.this.sites.addAll(this.localSites);
@@ -685,6 +805,9 @@ public final class MigrateSurface {
 		}
 
 		private void invocation(final MethodInvocationTree node, final ExecutableElement m) {
+			if (this.handled.contains(node)) {
+				return;
+			}
 			final ExpressionTree select = node.getMethodSelect();
 			final String name = m.getSimpleName().toString();
 			final ExpressionTree receiver = select instanceof final MemberSelectTree ms ? ms.getExpression() : null;
@@ -697,17 +820,28 @@ public final class MigrateSurface {
 				rewrite("chain.getWidgetManager().focusGet()->getFocusedWidget()", new Edit((int) from, (int) end(node), ".getFocusedWidget()"));
 				return;
 			}
+			if (COMPOUND_NAMES.contains(name) && !inWidgetPackage()) {
+				final Compound c = compoundOf(receiver, m, name);
+				if (c != null) {
+					undecided(start(node), "undecided.compound." + c.type.substring(c.type.lastIndexOf('.') + 1) + "." + name, c.reason + " (" + name + ")", c.suggestion);
+					return;
+				}
+			}
 			final String internal = this.env.keyOf(m, INTERNALS);
 			if (internal != null && receiver != null && !isThisOrSuper(receiver) && !inWidgetPackage()) {
 				bridged(node, receiver, internal);
 				return;
 			}
 			final String key = this.env.keyOf(m, RULES);
+			final long at = select instanceof MemberSelectTree ? end(select) - name.length() : start(select);
 			if (key == null) {
+				if ((name.equals("setContent") || name.equals("content")) && node.getArguments().size() == 1 && !inWidgetPackage()
+						&& m.getEnclosingElement() instanceof final TypeElement declaring && declaring.getQualifiedName().toString().startsWith(EWOL)) {
+					content(node, receiver, m, name, at);
+				}
 				return;
 			}
 			final Rule rule = RULES.get(key);
-			final long at = select instanceof MemberSelectTree ? end(select) - name.length() : start(select);
 			final boolean resultUsed = isResultUsed();
 			if (rule.kind != Kind.GONE) {
 				final String self = enclosingMethodName();
@@ -726,6 +860,9 @@ public final class MigrateSurface {
 									: "rename your " + rule.to + "(...) first, or call super." + rule.to + "(...) if the ewol method is meant");
 					return;
 				}
+			}
+			if (rule.kind == Kind.RENAME && CONTENT_SETTERS.contains(name) && node.getArguments().size() == 1 && !inWidgetPackage() && content(node, receiver, m, name, at)) {
+				return;
 			}
 			switch (rule.kind) {
 			case GONE -> undecided(start(node), "gone." + name, name + " is gone", rule.suggestion);
@@ -759,8 +896,83 @@ public final class MigrateSurface {
 			}
 		}
 
+		/** The compound widget whose children API this call is, null when none. */
+		private Compound compoundOf(final ExpressionTree receiver, final ExecutableElement m, final String name) {
+			final TypeElement type = receiverType(receiver, m);
+			if (type == null) {
+				return null;
+			}
+			for (final Compound c : COMPOUNDS) {
+				if (c.names.contains(name) && isSubtype(type, c.type)) {
+					return c;
+				}
+			}
+			return null;
+		}
+
+		private boolean isNullLiteral(final ExpressionTree e) {
+			if (e instanceof final ParenthesizedTree p) {
+				return isNullLiteral(p.getExpression());
+			}
+			return e instanceof final LiteralTree lit && lit.getKind() == Tree.Kind.NULL_LITERAL;
+		}
+
+		/** Whether the argument of a content setter may be null (a variable, a field, a getter, a condition with null in it). */
+		private boolean mayBeNull(final ExpressionTree e) {
+			if (e instanceof final ParenthesizedTree p) {
+				return mayBeNull(p.getExpression());
+			}
+			if (e instanceof final TypeCastTree c) {
+				return mayBeNull(c.getExpression());
+			}
+			if (e instanceof final ConditionalExpressionTree c) {
+				return mayBeNull(c.getTrueExpression()) || mayBeNull(c.getFalseExpression());
+			}
+			if (isNullLiteral(e)) {
+				return true;
+			}
+			if (e instanceof final IdentifierTree id) {
+				return !id.getName().contentEquals("this");
+			}
+			if (e instanceof final MemberSelectTree ms) {
+				return !ms.getIdentifier().contentEquals("this") && !ms.getIdentifier().contentEquals("class");
+			}
+			if (e instanceof final MethodInvocationTree call) {
+				final ExpressionTree sel = call.getMethodSelect();
+				final String called = sel instanceof final MemberSelectTree ms ? ms.getIdentifier().toString() : sel.toString();
+				return MAY_RETURN_NULL.matcher(called).matches();
+			}
+			return false;
+		}
+
 		/**
-		 * A method of the type of the call that already has the new name, other than the old method: the call renamed
+		* A content setter of a single-child container (SingleContainer, Window and what extends them): null is not
+		* accepted any more, clearContent() empties it.
+		* @return whether the call is dealt with (rewritten, or left UNDECIDED)
+		*/
+		private boolean content(final MethodInvocationTree node, final ExpressionTree receiver, final ExecutableElement m, final String name, final long at) {
+			final TypeElement type = receiverType(receiver, m);
+			if (!isSubtype(type, SINGLE) && !isSubtype(type, WINDOW)) {
+				return false;
+			}
+			final ExpressionTree arg = node.getArguments().get(0);
+			if (isNullLiteral(arg)) {
+				if ((name.equals("child") || name.equals("content")) && isResultUsed()) {
+					undecided(start(node), "undecided." + name + "(null)(result used)", name + "(null) returned the container, clearContent() returns nothing",
+							"split the chain: container.clearContent(); then the rest of the chain on the container");
+					return true;
+				}
+				rewrite("clear." + name + "(null)->clearContent()", new Edit((int) at, (int) end(node), "clearContent()"));
+				return true;
+			}
+			if (mayBeNull(arg)) {
+				note(start(node), "note.content(maybe null)", name + "(" + source(arg) + "): the content throws on null now", "clearContent() to empty the container");
+			}
+			return false;
+		}
+
+		/**
+		* A method of the type of the call that already has the new name, other than the old method: the call renamed
 		 * would reach it instead of the ewol one (a user's add(w), clear(), measure()...; a Dialog's getContent() is its
 		 * content, while SingleContainer.getSubWidget() gave its frame).
 		 * @param arity the number of parameters of the new method
@@ -822,12 +1034,21 @@ public final class MigrateSurface {
 			return true;
 		}
 
+		/** The helper that replaces a protected internal called on another widget. */
+		private String helperFor(final String name) {
+			return switch (name) {
+			case "calculateMinMaxSize" -> "in a container, measureChild(child) (protected static helper of Widget); elsewhere child.requestLayout() (the next frame measures and lays out the window)";
+			case "setOrigin", "setSize", "onChangeSize" -> "in a container, placeChild(child, origin, size) (origin, size, then its layout; protected static helper of Widget); elsewhere child.requestLayout()";
+			default -> CONTAINER_HELPERS;
+			};
+		}
+
 		/** An internal called on another widget, outside the package of Widget. */
 		private void bridged(final MethodInvocationTree node, final ExpressionTree receiver, final String key) {
 			final String to = INTERNALS.get(key);
 			final String name = key.substring(key.indexOf('#') + 1, key.indexOf('/'));
 			if (!MigrateSurface.this.options.bridge) {
-				undecided(start(node), "undecided.internal." + name, name + "() is protected now (the surface of a widget author)", CONTAINER_HELPERS);
+				undecided(start(node), "undecided.internal." + name, name + "() is protected now (the surface of a widget author)", helperFor(name));
 				return;
 			}
 			final List<Edit> list = new ArrayList<>();
@@ -861,6 +1082,157 @@ public final class MigrateSurface {
 			return super.visitMemberReference(node, unused);
 		}
 
+		// ------------------------------------------------------------------ child.setOrigin / setSize / onChangeSize
+
+		@Override
+		public Void visitBlock(final BlockTree node, final Void unused) {
+			if (!MigrateSurface.this.options.bridge && !inWidgetPackage() && insideWidget()) {
+				findPlacements(node.getStatements());
+			}
+			return super.visitBlock(node, unused);
+		}
+
+		/** Whether the code is inside a widget subclass (or a class nested in one): the protected static helpers of Widget are reachable. */
+		private boolean insideWidget() {
+			for (TreePath p = getCurrentPath(); p != null; p = p.getParentPath()) {
+				if (p.getLeaf() instanceof ClassTree && isSubtype(typeElementOf(this.trees.getElement(p) instanceof final TypeElement t ? t.asType() : null), WIDGET)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private String internalKey(final MethodInvocationTree call) {
+			return this.trees.getElement(new TreePath(getCurrentPath(), call)) instanceof final ExecutableElement m ? this.env.keyOf(m, INTERNALS) : null;
+		}
+
+		/** Consecutive statements child.setOrigin(o); child.setSize(s); child.onChangeSize(); (the first two in any order). */
+		private void findPlacements(final List<? extends StatementTree> statements) {
+			final String origin = WIDGET + "#setOrigin/1";
+			final String size = WIDGET + "#setSize/1";
+			final String layout = WIDGET + "#onChangeSize/0";
+			for (int i = 0; i + 2 < statements.size(); i++) {
+				final MethodInvocationTree[] calls = new MethodInvocationTree[3];
+				final String[] keys = new String[3];
+				for (int k = 0; k < 3; k++) {
+					if (statements.get(i + k) instanceof final ExpressionStatementTree es && es.getExpression() instanceof final MethodInvocationTree call
+							&& call.getMethodSelect() instanceof MemberSelectTree) {
+						calls[k] = call;
+						keys[k] = internalKey(call);
+					}
+				}
+				if (calls[2] == null || !layout.equals(keys[2]) || !(origin.equals(keys[0]) && size.equals(keys[1]) || size.equals(keys[0]) && origin.equals(keys[1]))) {
+					continue;
+				}
+				final ExpressionTree receiver = ((MemberSelectTree) calls[0].getMethodSelect()).getExpression();
+				final String receiverText = source(receiver);
+				if (!receiverText.equals(source(((MemberSelectTree) calls[1].getMethodSelect()).getExpression()))
+						|| !receiverText.equals(source(((MemberSelectTree) calls[2].getMethodSelect()).getExpression())) || isEnclosingInstance(receiver) || isThisOrSuper(receiver)) {
+					continue;
+				}
+				final MethodInvocationTree originCall = origin.equals(keys[0]) ? calls[0] : calls[1];
+				final MethodInvocationTree sizeCall = origin.equals(keys[0]) ? calls[1] : calls[0];
+				final ExpressionTree originArg = originCall.getArguments().get(0);
+				final ExpressionTree sizeArg = sizeCall.getArguments().get(0);
+				final long first = start(statements.get(i));
+				final boolean tight = blank(end(statements.get(i)), start(statements.get(i + 1))) && blank(end(statements.get(i + 1)), start(statements.get(i + 2)));
+				final boolean safe = tight && isSimpleReceiver(receiver) && isPure(originArg) && isPure(sizeArg) && !source(originArg).contains(receiverText)
+						&& !source(sizeArg).contains(receiverText);
+				if (safe && !inSkipped(first)) {
+					this.placements.add(new Placement((int) first, (int) end(statements.get(i + 2)), receiverText, (int) start(originArg), (int) end(originArg), (int) start(sizeArg),
+							(int) end(sizeArg)));
+					for (final MethodInvocationTree call : calls) {
+						this.handled.add(call);
+					}
+				} else {
+					note(first, "note.placement", receiverText + ".setOrigin / setSize / onChangeSize in a row: " + (tight ? "the receiver or an argument is not simple (a call, a side effect, the receiver itself read)"
+							: "comments between the statements") + ", so it is not rewritten", "placeChild(" + receiverText + ", origin, size); (protected static helper of Widget: origin, size, then its layout)");
+				}
+				i += 2;
+			}
+		}
+
+		private boolean blank(final long from, final long to) {
+			return this.text.substring((int) from, (int) to).isBlank();
+		}
+
+		/** A simple name or a field: x, this.x, a.b.c. */
+		private boolean isSimpleReceiver(final ExpressionTree e) {
+			if (e instanceof final IdentifierTree id) {
+				return !id.getName().contentEquals("super");
+			}
+			return e instanceof final MemberSelectTree ms && isSimpleReceiver(ms.getExpression());
+		}
+
+		/** An expression without side effect: literals, names, fields, operators, constructors and accessors of such. */
+		private boolean isPure(final ExpressionTree e) {
+			if (e instanceof LiteralTree || e instanceof IdentifierTree) {
+				return true;
+			}
+			if (e instanceof final MemberSelectTree ms) {
+				return isPure(ms.getExpression());
+			}
+			if (e instanceof final ParenthesizedTree p) {
+				return isPure(p.getExpression());
+			}
+			if (e instanceof final TypeCastTree c) {
+				return isPure(c.getExpression());
+			}
+			if (e instanceof final UnaryTree u) {
+				final Tree.Kind kind = u.getKind();
+				return kind != Tree.Kind.PREFIX_INCREMENT && kind != Tree.Kind.PREFIX_DECREMENT && kind != Tree.Kind.POSTFIX_INCREMENT && kind != Tree.Kind.POSTFIX_DECREMENT
+						&& isPure(u.getExpression());
+			}
+			if (e instanceof final BinaryTree b) {
+				return isPure(b.getLeftOperand()) && isPure(b.getRightOperand());
+			}
+			if (e instanceof final ConditionalExpressionTree c) {
+				return isPure(c.getCondition()) && isPure(c.getTrueExpression()) && isPure(c.getFalseExpression());
+			}
+			if (e instanceof final NewClassTree n) {
+				return n.getEnclosingExpression() == null && n.getClassBody() == null && n.getArguments().stream().allMatch(this::isPure);
+			}
+			if (e instanceof final MethodInvocationTree call && call.getMethodSelect() instanceof final MemberSelectTree ms) {
+				final String called = ms.getIdentifier().toString();
+				if (ms.getExpression() instanceof final IdentifierTree owner && PURE_STATIC_OWNERS.contains(owner.getName().toString())) {
+					return call.getArguments().stream().allMatch(this::isPure);
+				}
+				return call.getArguments().isEmpty() && PURE_ACCESSOR.matcher(called).matches() && isPure(ms.getExpression());
+			}
+			return false;
+		}
+
+		/**
+		* The placements found: the three statements become placeChild(child, origin, size); in one edit, with the
+		* rewrites made inside the two arguments (a subWidget field read...) carried over into the new text.
+		*/
+		private void resolvePlacements() {
+			for (final Placement p : this.placements) {
+				final String origin = applied(p.originStart, p.originEnd);
+				final String size = applied(p.sizeStart, p.sizeEnd);
+				this.edits.removeIf(e -> e.start >= p.start && e.end <= p.end);
+				final String code = "placeChild(" + p.receiver + ", " + origin + ", " + size + ");";
+				this.edits.add(new Edit(p.start, p.end, code));
+				final String rule = "placement.setOrigin+setSize+onChangeSize->placeChild";
+				site(SiteKind.REWRITTEN, p.start, rule, rule, code);
+			}
+		}
+
+		/** The text of a range with the edits inside it applied. */
+		private String applied(final int from, final int to) {
+			final List<Edit> inside = this.edits.stream().filter(e -> e.start >= from && e.end <= to).sorted(Comparator.comparingInt((Edit x) -> x.start)).collect(Collectors.toList());
+			final StringBuilder out = new StringBuilder();
+			int at = from;
+			for (final Edit e : inside) {
+				if (e.start < at) {
+					continue;
+				}
+				out.append(this.text, at, e.start).append(e.text);
+				at = e.end;
+			}
+			return out.append(this.text, at, to).toString();
+		}
+
 		// ------------------------------------------------------------------ declarations (overrides)
 
 		@Override
@@ -869,21 +1241,124 @@ public final class MigrateSurface {
 				final String key = this.env.keyOf(m, RULES);
 				final Rule rule = key == null ? null : RULES.get(key);
 				final String name = node.getName().toString();
+				final List<Edit> list = new ArrayList<>();
+				String label = null;
+				String newName = name;
 				if (rule != null && (rule.kind == Kind.RENAME || rule.kind == Kind.TEMPLATE) && !rule.resultChanges && rule.args == null) {
 					final int at = declarationNameStart(node, name);
 					if (at >= 0) {
-						rewrite("declaration." + name + "->" + rule.to, new Edit(at, at + name.length(), rule.to));
+						list.add(new Edit(at, at + name.length(), rule.to));
+						label = "declaration." + name + "->" + rule.to;
+						newName = rule.to;
 					} else {
-						undecided(start(node), "undecided.declaration." + name, "the name of the declaration of " + name + " was not found in the text", "rename it to " + rule.to + " by hand");
+						undecided(namePos(node), "undecided.declaration." + name, "the name of the declaration of " + name + " was not found in the text", "rename it to " + rule.to + " by hand");
 					}
 				} else if (rule != null) {
-					undecided(start(node), "undecided.override." + name, name + " overrides a method that is " + (rule.kind == Kind.GONE ? "gone" : "replaced"),
+					undecided(namePos(node), "undecided.override." + name, name + " overrides a method that is " + (rule.kind == Kind.GONE ? "gone" : "replaced"),
 							rule.suggestion == null ? rule.to + "(" + rule.args + ")" : rule.suggestion);
 				} else {
 					declaredWithNewName(node, m);
 				}
+				if (rule == null || !list.isEmpty()) {
+					final Edit visibility = protectedAgain(node, m, newName);
+					if (visibility != null) {
+						list.add(0, visibility);
+						label = label == null ? "declaration." + name + " public->protected" : label + ", public->protected";
+					}
+				}
+				if (!list.isEmpty()) {
+					rewrite(label, list.toArray(new Edit[0]));
+				}
 			}
 			return super.visitMethod(node, unused);
+		}
+
+		/**
+		* A public override, in the code being migrated, of a method that is protected in the new ewol goes back to
+		* protected (PROTECTED_IN_NEW, system*). One that implements an interface method stays public. Either way, a NOTE:
+		* a caller elsewhere does not compile any more, javac flags it.
+		* @param newName the name of the method once migrated
+		* @return the edit of the modifier, null when there is none to make
+		*/
+		private Edit protectedAgain(final MethodTree node, final ExecutableElement m, final String newName) {
+			if (inWidgetPackage() || !m.getModifiers().contains(Modifier.PUBLIC) || m.getModifiers().contains(Modifier.STATIC)
+					|| !(PROTECTED_IN_NEW.contains(newName) || newName.startsWith(PROTECTED_PREFIX))
+					|| !(m.getEnclosingElement() instanceof final TypeElement in) || !isSubtype(in, WIDGET)) {
+				return null;
+			}
+			final ExecutableElement overridden = nearestOverridden(m, in);
+			if (overridden == null || !(overridden.getEnclosingElement() instanceof final TypeElement declaring) || !declaring.getQualifiedName().toString().startsWith(EWOL)) {
+				return null;
+			}
+			if (implementsInterfaceMethod(m, in, in)) {
+				note(namePos(node), "note.public(interface)." + newName, newName + "() is protected in ewol now, but this method implements an interface method: it stays public",
+						"a caller of the widget through that interface still compiles; a caller on the widget itself is flagged by javac");
+				return null;
+			}
+			final int at = publicKeyword(node);
+			if (at < 0) {
+				return null;
+			}
+			note(namePos(node), "note.public->protected." + newName, newName + "() is protected in ewol now: this public override goes back to protected",
+					"a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead");
+			return new Edit(at, at + "public".length(), "protected");
+		}
+
+		/** The method of the nearest superclass (up to Object) that m overrides, null when none. */
+		private ExecutableElement nearestOverridden(final ExecutableElement m, final TypeElement in) {
+			TypeMirror sup = in.getSuperclass();
+			while (sup instanceof final DeclaredType declared && declared.asElement() instanceof final TypeElement t) {
+				for (final Element e : t.getEnclosedElements()) {
+					if (e instanceof final ExecutableElement other && e.getKind() == ElementKind.METHOD && other.getSimpleName().contentEquals(m.getSimpleName())
+							&& this.env.elements.overrides(m, other, in)) {
+						return other;
+					}
+				}
+				sup = t.getSuperclass();
+			}
+			return null;
+		}
+
+		/** Whether m implements a method of an interface among the supertypes of the type (the interfaces of its superclasses too). */
+		private boolean implementsInterfaceMethod(final ExecutableElement m, final TypeElement in, final TypeElement of) {
+			for (final TypeMirror sup : this.env.types.directSupertypes(of.asType())) {
+				if (!(this.env.types.asElement(sup) instanceof final TypeElement t)) {
+					continue;
+				}
+				if (t.getKind() == ElementKind.INTERFACE) {
+					for (final Element e : t.getEnclosedElements()) {
+						if (e instanceof final ExecutableElement other && e.getKind() == ElementKind.METHOD && other.getSimpleName().contentEquals(m.getSimpleName())
+								&& this.env.elements.overrides(m, other, in)) {
+							return true;
+						}
+					}
+				}
+				if (implementsInterfaceMethod(m, in, t)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** The offset of the public keyword of a method declaration (after its annotations, before its return type), -1 when not found. */
+		private int publicKeyword(final MethodTree node) {
+			final ModifiersTree mods = node.getModifiers();
+			long from = start(mods);
+			if (from < 0 || node.getReturnType() == null || start(node.getReturnType()) < 0) {
+				return -1;
+			}
+			for (final AnnotationTree a : mods.getAnnotations()) {
+				from = Math.max(from, end(a));
+			}
+			final String head = this.text.substring((int) from, (int) start(node.getReturnType()));
+			final Matcher found = Pattern.compile("\\bpublic\\b").matcher(head);
+			return found.find() ? (int) from + found.start() : -1;
+		}
+
+		/** Where a declaration is reported: its name (not its annotations). */
+		private long namePos(final MethodTree node) {
+			final int at = declarationNameStart(node, node.getName().toString());
+			return at >= 0 ? at : start(node);
 		}
 
 		/**
@@ -927,7 +1402,7 @@ public final class MigrateSurface {
 				}
 				final String owner = e.getKey().substring(0, e.getKey().indexOf('#'));
 				if (isSubtype(in, owner) && !in.getQualifiedName().contentEquals(owner)) {
-					note(start(node), "note.newname." + name, name + "(...) is also the new name of " + e.getKey().substring(e.getKey().indexOf('#') + 1, e.getKey().indexOf('/'))
+					note(namePos(node), "note.newname." + name, name + "(...) is also the new name of " + e.getKey().substring(e.getKey().indexOf('#') + 1, e.getKey().indexOf('/'))
 							+ "(...) of " + owner.substring(owner.lastIndexOf('.') + 1) + ": once migrated, this method overrides the ewol one",
 							"rename this method, or keep it if it is meant as the override");
 					return;

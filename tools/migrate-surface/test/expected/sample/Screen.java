@@ -22,7 +22,7 @@ public class Screen {
 		box.setContent(label);
 		box.content(label);
 		final Widget inside = box.getContent();
-		box.setContent(null);
+		box.clearContent();
 		final List<Widget> children = panel.getChildren();
 		final Window window = label.getWindow();
 		final Window shown = Ewol.getContext().getWindow();
