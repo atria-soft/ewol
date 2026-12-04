@@ -149,7 +149,7 @@ adds two users and deletes one through the dialog.
 ### Children and overlays
 - Single child: `content(w)` / `getContent()` / `clearContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `setChildren(list)`, `replace(old, w)`, `getChildren()`.
 - Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`, everywhere (`content(null)`, the constructor `new Box(null)`, `add(a, null, b)`, `setChildren`, `replace(old, null)`), checked before anything changes; `clearContent()` empties a single-child container (lot 7).
-- Compound widgets are `final`, and an inherited `setContent` / `add` that would break them throws or goes to their slot (lot 7).
+- A compound widget (a `CompoundWidget`: `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form`, `NumberField`, `RadioGroup`, `TextField`) has no `setContent` / `add` / `remove`: such a call does not compile; its own methods say what it shows (lot 7). The exception: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are dialogs, they refuse `setContent` / `clearContent` with an `IllegalStateException`.
 - Every overlay (`Dialog`, `Popup`, `Popover`, `Menu`, `FileChooser`, `ColorPickerDialog`, `Toast`) has:
   - `show()` (the current window) and `show(Window)`
   - `close()` / `close(result)`
@@ -277,8 +277,8 @@ adds two users and deletes one through the dialog.
   fills the width of its column (the form decides, the field's own `stretch` is not touched); a widget alone keeps its
   size. Defaults `gap(12, 8)` (no column gap while no row has a label), the tweaks stay (`gap`, `columnWidth(0, w)` to
   align two forms, `padding`) with the common fluent; the label of a field at least twice as high as the label sits at
-  the top of its row. `getRowCount()`, `getLabelText(row)` (the label stays the form's: a widget is in one place), `getField(row)` read it. The `setSubWidget` and `child` it
-  inherits throw and name `row(...)`. Labels are made by the form from the text; label-for (a click on the label
+  the top of its row. `getRowCount()`, `getLabelText(row)` (the label stays the form's: a widget is in one place), `getField(row)` read it. A
+  `CompoundWidget`: no `setContent` nor `content` (lot 7; they threw before). Labels are made by the form from the text; label-for (a click on the label
   focuses the field) is not in lot 6.
 - **Start.** `Ewol.run(String[] args, EwolApplication application)` is the one entry point: a lambda is the whole `main` of an
   application without lifecycle callbacks (`EwolApplication` is a `@FunctionalInterface`), an implementation is one with
@@ -349,10 +349,18 @@ adds two users and deletes one through the dialog.
   `Dialog`: the body, inside its frame; the frame is `getChildren().get(0)`), `add(w...)`, `insert(i, w)`, `remove(w)`,
   `clear()`, `replace(a, b)`, `setChildren(list)`, `getChildren()` (a view that cannot be changed) for several;
   `SplitPane.first(w)` / `second(w)` (`setFirst` / `getFirst`...), `Grid.add(w, row, col)` / `remove(w)` / `clear()`.
-- **A compound widget keeps its parts.** `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form` and `PromptDialog`
-  refuse `setContent` (an `IllegalStateException` that names the call to use: `Section.add(...)` fills the body,
-  `CheckBox.text(...)`); `NumberField` and `RadioGroup` refuse the children calls of their layout;
-  `RadioButton.content(w)` goes next to the mark. Final: `Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`,
+- **A compound widget keeps its parts.** A widget built from widgets of its own extends `CompoundWidget` (its part:
+  `setPart` / `getPart`, protected) or `AbstractBox` (the same with the look of a box: background, frame, padding,
+  margin), never `SingleContainer`, `Box` nor a layout: `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form`,
+  `NumberField` (a row of its entry and its buttons), `RadioGroup` (a row or a column of its radios, `gap` kept),
+  `TextField`, `CheckMark`, `RadioMark` have no `setContent` / `getContent` / `add` / `insert` / `remove(w)` /
+  `replace` / `setChildren`: the call does not compile (lot 7; it threw an `IllegalStateException` before). What they
+  show is said by their own methods: `Section.add(widgets...)` fills the body, `CheckBox.text(...)`,
+  `RadioGroup.add(value, widget)`, `Select.items(...)`. `getChildren()` still gives the part (the focus and the tools
+  walk the tree). The exception that stays: `PromptDialog`, `FileChooser` and `ColorPickerDialog` are `Dialog`s, whose
+  content API is public (`Dialog.content(w)`); they refuse `setContent` and `clearContent` with an
+  `IllegalStateException` naming `Dialog.create().content(widget)` (a dialog base without the content API would mean
+  splitting `Popup` and `Dialog` as `Box` was split: left for later). `RadioButton.content(w)` goes next to the mark. Final: `Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`,
   `Form`, `PromptDialog`, `CheckMark`, `RadioMark`, `SplitPane`, `ColorPickerDialog`, `FileChooser`, `Menu`, `MenuBar`,
   `MenuItem`, `MenuSeparator`, `ShortcutBadge`, `Popover`, `PopoverTrigger`, `Toast`, `SelectList`, the parts of the
   color picker and of the file chooser. Open, made to be extended: `Widget`, `SingleContainer`, `MultiContainer`,

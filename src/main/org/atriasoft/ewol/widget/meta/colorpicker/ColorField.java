@@ -189,7 +189,7 @@ public final class ColorField extends TextField {
 		return this;
 	}
 
-	// from Box
+	// from AbstractBox
 	@Override
 	public ColorField borderWidth(final float width) {
 		super.borderWidth(width);
@@ -253,13 +253,6 @@ public final class ColorField extends TextField {
 	@Override
 	public ColorField margin(final float top, final float right, final float bottom, final float left) {
 		super.margin(top, right, bottom, left);
-		return this;
-	}
-
-	// from SingleContainer
-	@Override
-	public ColorField content(final Widget widget) {
-		super.content(widget);
 		return this;
 	}
 

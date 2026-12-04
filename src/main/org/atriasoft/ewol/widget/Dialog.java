@@ -977,7 +977,7 @@ public class Dialog extends Popup {
 		return this;
 	}
 
-	// from Box
+	// from AbstractBox
 	@Override
 	public Dialog borderWidth(final float width) {
 		super.borderWidth(width);

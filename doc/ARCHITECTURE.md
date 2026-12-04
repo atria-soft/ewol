@@ -5,16 +5,24 @@
 ```
 EwolObject                    -- Base object with naming, parent tracking
   Widget                      -- Base widget (position, size, focus, events: WidgetEvent / onX / subscribe, shortcuts)
-    SingleContainer                 -- Single child widget container
-      Box                     -- SingleContainer with border/padding/margin/color/radius drawing
-        Button                -- Clickable button (contains a sub-widget, typically Label)
-        TextField                 -- Text input field
-        Popup                 -- A frame over the window, an Overlay (show / close(CloseResult) / onClose)
-          Dialog              -- Structured dialog (title bar + content + footer buttons), confirm / alert / prompt
-            PromptDialog      -- A dialog that asks for a text (Dialog.prompt)
-        Section              -- Grouping container with border, legend, optional icon and checkbox
+    CompoundWidget            -- Built from a part of its own (protected setPart / getPart): no setContent / add / remove
+      SingleContainer         -- Single child widget container: the part is the application's (content / getContent / clearContent)
+        ScrollView            -- Scrollable single-child container with scrollbars (grows and stretches by default)
+      AbstractBox             -- The look of a box (border/padding/margin/color/radius drawing) around a part of its own
+        Box                   -- A container of one child with that look (content(w), Box.panel(child))
+          Button              -- Clickable button (contains a sub-widget, typically Label)
+          Popup               -- A frame over the window, an Overlay (show / close(CloseResult) / onClose)
+            Dialog            -- Structured dialog (title bar + content + footer buttons), confirm / alert / prompt
+              PromptDialog    -- A dialog that asks for a text (Dialog.prompt); refuses setContent (a dialog)
+        TextField             -- Text input field
+        Section               -- Grouping container with border, legend, optional icon and checkbox (add(w...) fills its body)
         Select                -- Dropdown / ComboBox
-      ScrollView              -- Scrollable single-child container with scrollbars (grows and stretches by default)
+        ColorPicker           -- A button showing a color, opens the ColorPickerDialog
+        CheckMark, RadioMark  -- The marks of CheckBox and RadioButton
+      CheckBox                -- Checkbox (CheckMark + Label composite)
+      Form                    -- Rows of a label and its field (final: holds a private Grid)
+      NumberField             -- A number: its entry and its step buttons, in a row of its own
+      RadioGroup<T>           -- Exclusive selection: one radio per value of type T, in a row or a column of its own
     MultiContainer                -- Multiple children container
       LinearLayout                   -- Linear layout (HORIZONTAL or VERTICAL, a runtime property)
         Row                          -- LinearLayout that starts horizontal (Row.create / Row.of)
@@ -27,16 +35,11 @@ EwolObject                    -- Base object with naming, parent tracking
     Image              -- Image display widget
     Icon                      -- SVG icon display with color customization
     SplitPane                 -- Resizable split panel (two children)
-    CheckBox                  -- Checkbox (CheckMark + Label composite)
     RadioButton               -- Radio button (RadioMark + arbitrary Widget composite)
-    RadioGroup<T>             -- Exclusive selection: one radio per value of type T (extends LinearLayout)
     ProgressBar               -- Progress indicator (0.0 to 1.0)
     Spacer                    -- Empty space widget (flex() = grow(1), of(size))
     Grid                      -- Rows from the top, columns by weight (extends Widget)
-    Form                      -- Rows of a label and its field (final, extends SingleContainer: holds a private Grid)
     Stack                     -- Children on top of each other (MultiContainer)
-    CheckMark                      -- Toggle indicator (cached SVG, used internally by CheckBox)
-    RadioMark            -- Circular radio indicator (used internally by RadioButton)
     ScrollableWidget            -- Base for scrollable widgets (scroll management, scrollbars; scrollbarInset() keeps them inside a frame the widget draws)
       ListView<T>             -- A framed list of items of any type: select, activate (rows drawn by the list)
       TreeView                -- Generic tree view with expand/collapse, columns, indent guides

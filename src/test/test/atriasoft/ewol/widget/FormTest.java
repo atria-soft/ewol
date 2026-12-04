@@ -6,13 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.MultiContainer;
+import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
@@ -88,16 +87,9 @@ class FormTest {
 	void aFormIsMadeOfRowsOnlyAndIsNoGrid() {
 		assertFalse(Grid.class.isAssignableFrom(Form.class), "a compound widget is built by composition");
 		assertFalse(MultiContainer.class.isAssignableFrom(Form.class));
+		// no setContent / content either: a form is a compound widget (CompoundContentTest)
+		assertFalse(SingleContainer.class.isAssignableFrom(Form.class));
 		final Form form = Form.create();
-		final Widget other = new Spacer();
-		final Map<String, Runnable> calls = new LinkedHashMap<>();
-		calls.put("setSubWidget", () -> form.setContent(other));
-		calls.put("child", () -> form.content(other));
-		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
-			final IllegalStateException refused = assertThrows(IllegalStateException.class, () -> call.getValue().run(),
-					call.getKey());
-			assertTrue(refused.getMessage().contains("row(\"Label\", field)"), refused.getMessage());
-		}
 		final IllegalArgumentException label = assertThrows(IllegalArgumentException.class,
 				() -> form.row(null, new Spacer()));
 		assertTrue(label.getMessage().contains("row(widget)"), label.getMessage());

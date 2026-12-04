@@ -41,7 +41,7 @@ class SelectItemsTest {
 	/** A select that shows what it displays: its label, first in the row it holds. */
 	private static final class ShownSelect<T> extends Select<T> {
 		String shown() {
-			final MultiContainer row = (MultiContainer) getContent();
+			final MultiContainer row = (MultiContainer) getChildren().get(0);
 			return ((Label) row.getChildren().get(0)).getText();
 		}
 	}

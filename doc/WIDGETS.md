@@ -838,10 +838,13 @@ the first. Added again to the same sizer it moves to its new place. A `null` chi
 single-child container.
 
 **A compound widget keeps its parts.** A widget that ewol builds from widgets of its own (`Select`, `ColorPicker`,
-`CheckBox`, `Section`, `Form`, `PromptDialog`, `NumberField`, `RadioGroup`) refuses the children calls that would
-break them with an `IllegalStateException` naming the call to use (`Section.add(widgets...)` fills the body of a
-section, `CheckBox.text(label)` its text); the one with a place for a widget of the application puts it there:
-`RadioButton.content(w)` goes next to the mark, `Dialog.content(w)` inside the frame. The compound widgets are final
+`CheckBox`, `Section`, `Form`, `NumberField`, `RadioGroup`, `TextField`) is a `CompoundWidget` (or an `AbstractBox`,
+the same with the look of a box): it has no `setContent`, `add`, `remove`... (the call does not compile); its own
+methods say what it shows (`Section.add(widgets...)` fills the body of a section, `CheckBox.text(label)` its text,
+`RadioGroup.add(value, widget)` makes a radio of a widget). The one with a place for a widget of the application puts
+it there: `RadioButton.content(w)` goes next to the mark, `Dialog.content(w)` inside the frame. `PromptDialog`,
+`FileChooser` and `ColorPickerDialog`, dialogs built of their own, refuse `content(w)` and `clearContent()` with an
+`IllegalStateException`. The compound widgets are final
 (`Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`, `Form`, `PromptDialog`, the menus, the popovers, the
 parts of the file chooser and of the color picker...); the classes made to be extended stay open: `Widget`,
 `SingleContainer`, `MultiContainer`, `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`,
@@ -869,7 +872,11 @@ box.padding(1, 2, 3, 4);       // top, right, bottom, left (margin(...) takes th
 
 // A card of the theme (style Panel: surface, 1 px frame, radius, padding 16)
 Box.panel(Column.of(Label.heading("Account"), Label.muted("Signed in")).gap(4));
+Box.panel();                   // an empty card, its content later (panel(null) throws)
 ```
+
+A widget that looks like a box but shows what it decides (a select, a text field, a section) extends `AbstractBox`,
+the same look around a part of its own (`setPart`, protected), with no content API.
 
 The least size of a box (`minSize`, `minWidth`, `width`...) is the size of the **whole** box, padding, border and
 margin included, like for every widget. A subclass that draws its own content gives the natural size of that

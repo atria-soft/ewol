@@ -150,7 +150,9 @@ public final class RadioButton extends SingleContainer {
 	 */
 	public void setChecked(final boolean value) {
 		this.indicator.setChecked(value);
-		if (getParentWidget() instanceof final RadioGroup<?> group) {
+		// in a group, the radio is in the layout of its radios
+		final Widget up = getParentWidget();
+		if (up != null && up.getParentWidget() instanceof final RadioGroup<?> group) {
 			group.onRadioSet(this, value);
 		}
 	}

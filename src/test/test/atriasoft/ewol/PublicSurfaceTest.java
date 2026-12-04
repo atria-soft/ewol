@@ -21,8 +21,8 @@ import java.util.stream.Stream;
 
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.widget.CompoundWidget;
 import org.atriasoft.ewol.widget.MultiContainer;
-import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -235,7 +235,7 @@ class PublicSurfaceTest {
 
 	@Test
 	void theChildrenOfTheContainersAreReachedThroughTheirMethods() throws NoSuchFieldException {
-		for (final Class<?> type : List.of(SingleContainer.class, MultiContainer.class, Window.class)) {
+		for (final Class<?> type : List.of(CompoundWidget.class, MultiContainer.class, Window.class)) {
 			final Field field = type.getDeclaredField("subWidget");
 			final int modifiers = field.getModifiers();
 			assertTrue(!Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers),

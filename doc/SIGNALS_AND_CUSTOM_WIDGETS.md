@@ -159,6 +159,31 @@ public class MyWidget extends Widget {
 }
 ```
 
+### A widget built from widgets
+
+A widget made of widgets of its own (a mark and a text, a title and a body) extends `CompoundWidget`, or
+`AbstractBox` for the look of a box around them (background, frame, padding of its style): the constructor builds the
+part and gives it with `setPart(part)` (protected). The widget measures, places, draws and hands the input to its part;
+it has no `setContent` nor `add`, so the application cannot break it, and its own methods say what it shows.
+
+```java
+public final class LabeledValue extends CompoundWidget {
+    private final Label value = Label.create("");
+
+    public LabeledValue(final String name) {
+        setPart(Row.of(Label.create(name), Spacer.flex(), this.value).gap(8));
+    }
+
+    public LabeledValue value(final String text) {
+        this.value.setText(text);
+        return this;
+    }
+}
+```
+
+A container of the application's widgets extends `SingleContainer` (one child: `content(w)`) or `MultiContainer`
+(several: `add(w...)`), and places them with `placeChild` (see below).
+
 ### Fluent methods keep the type of the widget
 
 A chain such as `MyWidget.create().grow().onHit(...)` needs `grow` to return `MyWidget`, not `Widget`.

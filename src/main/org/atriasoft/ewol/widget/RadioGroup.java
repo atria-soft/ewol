@@ -1,7 +1,6 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -11,6 +10,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -34,17 +34,17 @@ import org.slf4j.LoggerFactory;
  * {@link #CHANGE} ({@link #onChange}, the value) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index). A value
  * or an index given before its radio is added is checked when the radio arrives.</p>
  *
- * <p>The group lays its radios out as a {@link LinearLayout} (vertical by default); it holds radios only, made by the
- * group: {@link #add(Object, Widget)} makes a radio of any widget, {@link #remove(Object)} and {@link #clear()} take
- * them away. The mutators of the layout it inherits ({@code add(Widget...)}, {@code insert}, {@code remove(Widget)}, {@code setChildren}...)
- * would leave the group without track of its radios: they throw and name the call to use.</p>
+ * <p>The group lays its radios out in a row or a column (vertical by default, {@link #gap(float)} between them); it
+ * holds radios only, made by the group: {@link #add(Object, Widget)} makes a radio of any widget, {@link #remove(Object)}
+ * and {@link #clear()} take them away, {@link #getRadioButtons()} lists them. It is a {@link CompoundWidget}: no
+ * {@code add(Widget...)}, {@code insert}, {@code remove(Widget)} nor {@code setChildren}.</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
  *
  * @param <T> the type of the values
  */
-public final class RadioGroup<T> extends LinearLayout {
+public final class RadioGroup<T> extends CompoundWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioGroup.class);
 
 	/** The user checked another radio of the group (never a setter): its value (a {@code T}: {@link #onChange} gives it typed). */
@@ -65,6 +65,29 @@ public final class RadioGroup<T> extends LinearLayout {
 	private boolean waitingChecked = false;
 
 	/**
+	 * The row or the column of the radios: a part of the group, which groups them by the alignment of the group and
+	 * tells it when a radio leaves.
+	 */
+	private final class Radios extends LinearLayout {
+		Radios(final DisplayMode mode) {
+			super(mode);
+		}
+
+		@Override
+		protected Alignment getChildAlign() {
+			return RadioGroup.this.getChildAlign();
+		}
+
+		@Override
+		protected void requestDestroyFromChild(final EwolObject child) {
+			radioLeft(child);
+			super.requestDestroyFromChild(child);
+		}
+	}
+
+	private final Radios radios;
+
+	/**
 	 * Constructor with default vertical layout.
 	 */
 	public RadioGroup() {
@@ -76,9 +99,62 @@ public final class RadioGroup<T> extends LinearLayout {
 	 * @param mode The display mode (HORIZONTAL or VERTICAL)
 	 */
 	public RadioGroup(final DisplayMode mode) {
-		super(mode);
-		// a control: its natural size
+		this.radios = new Radios(mode);
+		// a control: its natural size (the layout of its radios fills it)
 		this.propertyStretch = false;
+		setPart(this.radios);
+	}
+
+	/** The radios are at the top left of a column, on the left of a row (as in any layout), unless {@code align(...)}. */
+	@Override
+	protected Alignment getDefaultChildAlign() {
+		return this.radios.getMode() == DisplayMode.VERTICAL ? Alignment.TOP_LEFT : Alignment.LEFT;
+	}
+
+	/** @return the space between two radios, in logical pixels */
+	public float getGap() {
+		return this.radios.getGap();
+	}
+
+	/**
+	 * Set the space between two radios, in logical pixels (rounded to whole pixels).
+	 * @param gap the gap, negative values count as 0
+	 */
+	public void setGap(final float gap) {
+		this.radios.setGap(gap);
+	}
+
+	/**
+	 * Fluent {@link #setGap(float)}.
+	 * @param gap the space between two radios, in logical pixels
+	 * @return this group for chaining
+	 */
+	public RadioGroup<T> gap(final float gap) {
+		setGap(gap);
+		return this;
+	}
+
+	/** @return the space around the radios, in logical pixels */
+	public float getPadding() {
+		return this.radios.getPadding();
+	}
+
+	/**
+	 * Set the space around the radios, on the four sides, in logical pixels.
+	 * @param padding the padding, negative values count as 0
+	 */
+	public void setPadding(final float padding) {
+		this.radios.setPadding(padding);
+	}
+
+	/**
+	 * Fluent {@link #setPadding(float)}.
+	 * @param padding the space around the radios, in logical pixels
+	 * @return this group for chaining
+	 */
+	public RadioGroup<T> padding(final float padding) {
+		setPadding(padding);
+		return this;
 	}
 
 	/**
@@ -118,18 +194,6 @@ public final class RadioGroup<T> extends LinearLayout {
 		return addRadio(value, new RadioButton(content));
 	}
 
-	/**
-	 * A group holds radios only: {@code add(value, widget)} makes a radio of a widget.
-	 * @param widgets widgets
-	 * @return never
-	 * @throws IllegalStateException always
-	 */
-	@Override
-	public RadioGroup<T> add(final Widget... widgets) {
-		throw new IllegalStateException("RadioGroup.add(widgets...): a radio group holds radios; add(value, text) or "
-				+ "add(value, widget) makes one");
-	}
-
 	private static void checkValue(final Object value, final String call) {
 		if (value == null) {
 			throw new IllegalArgumentException("RadioGroup." + call + "(null, ...): a radio has a value (null is the "
@@ -141,7 +205,7 @@ public final class RadioGroup<T> extends LinearLayout {
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
 		this.values.add(value);
-		super.add(radioButton);
+		this.radios.add(radioButton);
 		// the user checked it (a radio cannot be unchecked by the user): the others go (its place may change when
 		// another radio is removed)
 		radioButton.onChange((final Boolean checked) -> {
@@ -230,7 +294,6 @@ public final class RadioGroup<T> extends LinearLayout {
 	/**
 	 * Remove all the radios (they are destroyed), and the selection, an index or a value waiting for its radio too.
 	 */
-	@Override
 	public void clear() {
 		for (final RadioButton radio : new ArrayList<>(this.radioButtons)) {
 			radio.dispose();
@@ -243,9 +306,9 @@ public final class RadioGroup<T> extends LinearLayout {
 	/**
 	 * A radio left the group (it is destroyed, or added to another container): the group forgets it and its value; the
 	 * selection follows its radio.
+	 * @param child the widget that leaves the layout of the radios
 	 */
-	@Override
-	protected void requestDestroyFromChild(final EwolObject child) {
+	private void radioLeft(final EwolObject child) {
 		final int index = child instanceof final RadioButton radio ? this.radioButtons.indexOf(radio) : -1;
 		if (index >= 0) {
 			this.radioButtons.remove(index);
@@ -256,42 +319,6 @@ public final class RadioGroup<T> extends LinearLayout {
 				this.selectedIndex--;
 			}
 		}
-		super.requestDestroyFromChild(child);
-	}
-
-	private IllegalStateException refuse(final String call, final String fix) {
-		return new IllegalStateException("RadioGroup." + call + ": a radio group keeps track of its radios, which it makes "
-				+ "itself; " + fix);
-	}
-
-	/** A group holds the radios it made: {@code add(value, text)} or {@code add(value, widget)}. */
-	@Override
-	public RadioGroup<T> insert(final int index, final Widget widget) {
-		throw refuse("insert(index, widget)", "add(value, text) or add(value, widget) makes a radio");
-	}
-
-	/** A radio is taken away with {@link #remove(Object)}. */
-	@Override
-	public void remove(final Widget newWidget) {
-		throw refuse("remove(widget)", "remove(value) takes a radio away");
-	}
-
-	/** A group has one radio per value: {@code remove(value)} then {@code add(value, ...)}. */
-	@Override
-	public void replace(final Widget oldWidget, final Widget newWidget) {
-		throw refuse("replace(old, new)", "remove(value) then add(value, text) replaces a radio");
-	}
-
-	/** The radios are made by the group: {@code clear()} then {@code add(value, text)} for each. */
-	@Override
-	public void setChildren(final List<Widget> listData) {
-		throw refuse("setChildren(widgets)", "clear() then add(value, text) for each value sets the radios");
-	}
-
-	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
-	@Override
-	public List<Widget> getChildren() {
-		return Collections.unmodifiableList(super.getChildren());
 	}
 
 	/**
@@ -550,19 +577,6 @@ public final class RadioGroup<T> extends LinearLayout {
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
-	// from LinearLayout
-	@Override
-	public RadioGroup<T> gap(final float gap) {
-		super.gap(gap);
-		return this;
-	}
-
-	@Override
-	public RadioGroup<T> padding(final float padding) {
-		super.padding(padding);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public RadioGroup<T> onFocus(final Runnable listener) {

@@ -5,28 +5,18 @@
  */
 package org.atriasoft.ewol.widget;
 
-import java.util.List;
-
-import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.DrawProperty;
-import org.atriasoft.ewol.object.EwolObject;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-/*
- * @ingroup ewolWidgetGroup
- * the Cotainer widget is a widget that have an only one subWidget
+/**
+ * A container of one widget of the application, its content: {@code content(widget)}, {@link #getContent()},
+ * {@link #clearContent()}. It lays its content out in its whole area (see {@link CompoundWidget}, which does the
+ * work: a single container is the compound widget whose part is the application's).
  */
-public class SingleContainer extends Widget {
-	private static final Logger LOGGER = LoggerFactory.getLogger(SingleContainer.class);
-	/** The child: read and changed by the containers of this package only (getContent() elsewhere). */
-	Widget subWidget = null;
+public class SingleContainer extends CompoundWidget {
 
 	/**
-	 * Constructor
+	 * An empty container.
 	 */
 	public SingleContainer() {}
-	
+
 	/**
 	 * Constructor with his child: the child gets this container as parent (and leaves the one it had).
 	 * @param subWidget the child (the constructor without argument makes an empty container)
@@ -41,111 +31,12 @@ public class SingleContainer extends Widget {
 		subWidget.setParent(this);
 	}
 
-	@Override
-	protected void measure() {
-		// call main class
-		super.measure();
-		// call sub classes
-		if (this.subWidget != null) {
-			this.subWidget.measure();
-			final Vector2f min = this.subWidget.getMeasuredMinSize();
-			this.minSize = Vector2f.max(this.minSize, min);
-		}
-		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
-	}
-
-	@Override
-	protected void drawWidgetTree(int level) {
-		super.drawWidgetTree(level);
-		level++;
-		if (this.subWidget != null) {
-			this.subWidget.drawWidgetTree(level);
-		}
-	}
-
-	@Override
-	public EwolObject findById(final String objectName) {
-		final EwolObject tmpObject = super.findById(objectName);
-		if (tmpObject != null) {
-			return tmpObject;
-		}
-		if (this.subWidget != null) {
-			return this.subWidget.findById(objectName);
-		}
-		return null;
-	}
-
 	/**
-	 * get the main node widget
-	 * @return the requested pointer on the node
+	 * The child.
+	 * @return the child, null when the container is empty
 	 */
 	public Widget getContent() {
-		return this.subWidget;
-	}
-
-	@Override
-	public List<Widget> getChildren() {
-		return this.subWidget == null ? List.of() : List.of(this.subWidget);
-	}
-
-	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
-		if (this.propertyHide) {
-			return null;
-		}
-		if (this.subWidget != null) {
-			return this.subWidget.getWidgetAtPos(pos);
-		}
-		return this;
-	}
-
-	@Override
-	protected void onLayout() {
-		super.onLayout();
-		if (this.propertyHide) {
-			return;
-		}
-		if (this.subWidget == null) {
-			return;
-		}
-		// one slot, the whole container: the child fills it when it grows or stretches, else keeps its natural size
-		final boolean fill = this.subWidget.fillsSlot();
-		this.subWidget.layoutInSlot(this.origin.add(this.offset), this.size, fill, fill, getChildAlign());
-	}
-
-	@Override
-	protected void onRegenerateDisplay() {
-		regenerateDisplay();
-	}
-
-	protected void regenerateDisplay() {
-		if (this.subWidget != null) {
-			this.subWidget.systemRegenerateDisplay();
-		}
-	}
-	
-	@Override
-	protected void requestDestroyFromChild(final EwolObject child) {
-		if (this.subWidget != child) {
-			return;
-		}
-		if (this.subWidget == null) {
-			return;
-		}
-		this.subWidget.removeParent();
-		this.subWidget = null;
-		requestRedraw();
-	}
-
-	@Override
-	protected void setOffset(final Vector2f newVal) {
-		if (this.offset.equals(newVal)) {
-			return;
-		}
-		super.setOffset(newVal);
-		// recalculate the new sise and position of sub widget ...
-		onLayout();
-
+		return getPart();
 	}
 
 	/**
@@ -157,69 +48,24 @@ public class SingleContainer extends Widget {
 		if (newWidget == null) {
 			throw new IllegalArgumentException(getClass().getSimpleName() + ".setContent(null): clearContent() empties it");
 		}
-		if (newWidget == this.subWidget) {
-			return;
-		}
-		if (this.subWidget != null) {
-			this.subWidget.removeParent();
-			this.subWidget = null;
-		}
-		if (newWidget != null) {
-			this.subWidget = newWidget;
-			newWidget.setParent(this);
-		}
-		requestRedraw();
-		requestLayout();
+		setPart(newWidget);
 	}
 
 	/**
 	 * Take the child out (it is not destroyed: it can go elsewhere); an empty container stays empty.
 	 */
 	public void clearContent() {
-		if (this.subWidget == null) {
-			return;
-		}
-		this.subWidget.removeParent();
-		this.subWidget = null;
-		requestRedraw();
-		requestLayout();
+		clearPart();
 	}
-
-	@Override
-	protected void systemDraw(final DrawProperty displayProp) {
-		if (this.propertyHide) {
-			// widget is hidden ...
-			return;
-		}
-		super.systemDraw(displayProp);
-		if (this.subWidget != null) {
-			final DrawProperty prop = displayProp.withLimit(this.origin, this.size);
-			this.subWidget.systemDraw(prop);
-		} else {
-			LOGGER.trace("[{}]       ++++++ : [null]", getUid());
-		}
-	}
-
-	// ========================================================================
-	// Fluent API methods
-	// ========================================================================
 
 	/**
 	 * Fluent method to set the child widget.
-	 * @param widget the child widget
+	 * @param widget the child widget (not null: {@link #clearContent()} empties the container)
 	 * @return this container for chaining
 	 */
 	public SingleContainer content(final Widget widget) {
 		setContent(widget);
 		return this;
-	}
-
-	@Override
-	public void requestRedrawTree() {
-		super.requestRedrawTree();
-		if (this.subWidget != null) {
-			this.subWidget.requestRedrawTree();
-		}
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)

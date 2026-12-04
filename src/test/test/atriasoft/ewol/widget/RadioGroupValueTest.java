@@ -1,20 +1,21 @@
 package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -71,8 +72,6 @@ class RadioGroupValueTest {
 	@Test
 	void aGroupHoldsRadiosOnlyAndARadioHasAValue() {
 		final RadioGroup<String> group = RadioGroup.<String>vertical();
-		final IllegalStateException widget = assertThrows(IllegalStateException.class, () -> group.add(new Label("x")));
-		assertTrue(widget.getMessage().contains("add(value, widget)"), widget.getMessage());
 		final IllegalArgumentException value = assertThrows(IllegalArgumentException.class, () -> group.add(null, "x"));
 		assertTrue(value.getMessage().contains("setValue(null)"), value.getMessage());
 		assertThrows(IllegalArgumentException.class, () -> group.add("a", (Label) null));
@@ -80,28 +79,22 @@ class RadioGroupValueTest {
 	}
 
 	@Test
-	void theInheritedMutatorsThrowAndNameTheCallToUse() {
-		final RadioGroup<String> group = RadioGroup.<String>vertical().add("a").add("b");
+	void theRadiosAreInTheLayoutOfTheGroupWhichFollowsThem() {
+		// no add(widget), insert, remove(widget), setChildren: a group is a compound widget (CompoundContentTest)
+		final RadioGroup<String> group = RadioGroup.<String>vertical().add("a").add("b").value("b");
 		final RadioButton first = group.getRadioButtons().get(0);
-		final Label other = new Label("x");
-		final Map<String, Runnable> calls = new LinkedHashMap<>();
-		calls.put("add", () -> group.add(other));
-		calls.put("insert", () -> group.insert(0, other));
-		calls.put("remove", () -> group.remove(first));
-		calls.put("replace", () -> group.replace(first, other));
-		calls.put("setChildren", () -> group.setChildren(List.of(other)));
-		calls.put("the live list", () -> group.getChildren().clear());
-		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
-			final RuntimeException refused = assertThrows(RuntimeException.class, () -> call.getValue().run(), call.getKey());
-			if (refused instanceof IllegalStateException) {
-				assertTrue(refused.getMessage().contains("add(value") || refused.getMessage().contains("remove(value)")
-						|| refused.getMessage().contains("clear()"), call.getKey() + ": " + refused.getMessage());
-			}
-		}
-		// nothing changed: the group and its radios are in step
-		assertEquals(2, group.getRadioButtons().size());
-		assertEquals(2, group.getChildren().size());
-		assertSame(first, group.getChildren().get(0));
+		final List<Widget> radios = group.getChildren().get(0).getChildren();
+		assertEquals(List.<Widget>of(first, group.getRadioButtons().get(1)), radios);
+		// a radio moved elsewhere leaves the group: the group forgets it, the selection follows its radio
+		Column.of(first);
+		assertEquals(1, group.getRadioButtons().size());
+		assertEquals("b", group.getValue());
+		assertEquals(0, group.getSelectedIndex());
+		// a radio checked by the code still unchecks the others of its group
+		group.add("c");
+		group.getRadioButtons().get(1).setChecked(true);
+		assertEquals("c", group.getValue());
+		assertFalse(group.getRadioButtons().get(0).isChecked());
 	}
 
 	@Test
@@ -113,7 +106,7 @@ class RadioGroupValueTest {
 		assertTrue(group.remove("a"));
 		assertTrue(removed.isDisposed());
 		assertEquals(List.of("b", "c"), List.of(group.getRadioButtons().get(0).getText(), group.getRadioButtons().get(1).getText()));
-		assertEquals(2, group.getChildren().size());
+		assertEquals(2, group.getChildren().get(0).getChildren().size());
 		assertEquals("c", group.getValue());
 		assertEquals(1, group.getSelectedIndex(), "the index followed its radio");
 		assertEquals(false, group.remove("zzz"));
@@ -131,7 +124,7 @@ class RadioGroupValueTest {
 		// a radio added again is a new radio
 		group.add("a").value("a");
 		assertEquals("a", group.getValue());
-		assertEquals(2, group.getChildren().size());
+		assertEquals(2, group.getChildren().get(0).getChildren().size());
 	}
 
 	@Test
@@ -140,7 +133,7 @@ class RadioGroupValueTest {
 		final List<RadioButton> radios = group.getRadioButtons();
 		group.clear();
 		assertEquals(0, group.getRadioButtons().size());
-		assertEquals(0, group.getChildren().size());
+		assertEquals(0, group.getChildren().get(0).getChildren().size());
 		assertNull(group.getValue());
 		assertEquals(-1, group.getSelectedIndex());
 		assertTrue(radios.stream().allMatch(RadioButton::isDisposed));
