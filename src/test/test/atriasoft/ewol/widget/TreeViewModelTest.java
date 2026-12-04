@@ -20,13 +20,14 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** A tree view follows its model by itself: a change of a node redraws it, a removed selection goes. */
 class TreeViewModelTest {
 	/** A tree that tells whether it has to be drawn again (and forgets it, as a drawing does). */
 	private static final class ProbeTree extends TreeView<String> {
 		boolean redrawPending() {
-			return needRedraw();
+			return consumeRedraw();
 		}
 	}
 
@@ -49,7 +50,7 @@ class TreeViewModelTest {
 		this.root.addChild(this.beta);
 		this.root.setExpanded(true);
 		this.tree = new ProbeTree();
-		this.tree.setSize(new Vector2f(300, 200));
+		WidgetInternals.setSize(this.tree, new Vector2f(300, 200));
 		this.tree.setRootNode(this.root);
 		// the setup itself asked for a drawing: it is done
 		this.tree.redrawPending();
@@ -114,7 +115,7 @@ class TreeViewModelTest {
 	@Test
 	void twoViewsOfOneTreeBothFollowItAndLeaveEachOtherAlone() {
 		final ProbeTree other = new ProbeTree();
-		other.setSize(new Vector2f(300, 200));
+		WidgetInternals.setSize(other, new Vector2f(300, 200));
 		other.setRootNode(this.root);
 		other.redrawPending();
 		this.alpha.setLabel("alpha 2");

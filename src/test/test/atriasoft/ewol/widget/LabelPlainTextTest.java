@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** The text of a label is plain: tags show as they are; markup goes through its own setter. */
 class LabelPlainTextTest {
@@ -22,8 +23,8 @@ class LabelPlainTextTest {
 	}
 
 	private static Vector2f minSizeOf(final Label label) {
-		label.calculateMinMaxSize();
-		return label.getCalculateMinSize();
+		WidgetInternals.measure(label);
+		return label.getMeasuredMinSize();
 	}
 
 	@Test

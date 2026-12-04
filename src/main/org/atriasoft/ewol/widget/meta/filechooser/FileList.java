@@ -357,10 +357,10 @@ public class FileList extends ScrollableWidget {
 	}
 
 	@Override
-	protected void autoDestroy() {
+	protected void onDispose() {
 		// the periodic call must not outlive the list
 		stopSettle();
-		super.autoDestroy();
+		super.onDispose();
 	}
 
 	private void selectAll() {
@@ -391,7 +391,7 @@ public class FileList extends ScrollableWidget {
 
 	private void changed() {
 		this.fullRedraw = true;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -524,13 +524,13 @@ public class FileList extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = new Vector2f(px(260.0f), px(160.0f));
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		changed();
 	}
 
@@ -559,7 +559,7 @@ public class FileList extends ScrollableWidget {
 		if (headerChanged) {
 			this.fullRedraw = true;
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -587,7 +587,7 @@ public class FileList extends ScrollableWidget {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
-			keepFocus();
+			requestFocus();
 			if (inHeader) {
 				toggleSort(columnAt(rel.x()));
 				return true;
@@ -699,7 +699,7 @@ public class FileList extends ScrollableWidget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -1045,6 +1045,12 @@ public class FileList extends ScrollableWidget {
 	@Override
 	public FileList onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public FileList id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The keys of a list: a move is a click on the row and Enter a double click, as a subclass handles
@@ -83,12 +84,11 @@ class AbstractCellListKeyboardTest {
 	}
 
 	private boolean key(final KeyKeyboard type) {
-		return this.list.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+		return WidgetInternals.systemEventEntry(this.list, new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
 	}
 
 	private boolean enter(final boolean repeat) {
-		return this.list.systemEventEntry(
-				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\n', repeat));
+		return WidgetInternals.systemEventEntry(this.list, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\n', repeat));
 	}
 
 	@Test
@@ -167,10 +167,9 @@ class AbstractCellListKeyboardTest {
 		this.list.ignoreDouble = true;
 		final Dialog dialog = Dialog.create().content(this.list).primaryButton("OK", () -> clicked[0]++);
 		dialog.show(EwolTestContext.window());
-		this.list.keepFocus();
+		this.list.requestFocus();
 		key(KeyKeyboard.DOWN);
-		assertTrue(this.list.systemEventEntry(
-				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', false)));
+		assertTrue(WidgetInternals.systemEventEntry(this.list, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', false)));
 		assertEquals(1, clicked[0]);
 		assertFalse(dialog.isShowing(), "the primary button closes the dialog after its action");
 	}
@@ -195,7 +194,6 @@ class AbstractCellListKeyboardTest {
 	@Test
 	void otherKeysAreLeftToTheOthers() {
 		assertFalse(key(KeyKeyboard.F1));
-		assertFalse(this.list.systemEventEntry(
-				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), 'a')));
+		assertFalse(WidgetInternals.systemEventEntry(this.list, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), 'a')));
 	}
 }

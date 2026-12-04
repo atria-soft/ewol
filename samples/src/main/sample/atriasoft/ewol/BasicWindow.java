@@ -88,13 +88,13 @@ public class BasicWindow extends Window {
 		setSubWidget(sizerMain);
 
 		// MenuBar
-		sizerMain.subWidgetAdd(buildMenuBar());
+		sizerMain.add(buildMenuBar());
 
 		// Main content container
 		this.container = new SingleContainer();
 		this.container.setGrow(1);
 		this.container.setStretch(true);
-		sizerMain.subWidgetAdd(this.container);
+		sizerMain.add(this.container);
 
 		// Show landing page
 		showLandingPage();
@@ -146,12 +146,12 @@ public class BasicWindow extends Window {
 		final Label titleLabel = new Label("").markup("<b>ewol Widget Gallery</b>");
 		titleLabel.setFontSize(20);
 		titleLabel.setAlign(Alignment.CENTER);
-		landingContent.subWidgetAdd(titleLabel);
+		landingContent.add(titleLabel);
 
 		// Spacer after title
 		final Spacer titleSpacer = new Spacer();
 		titleSpacer.minSize(0, 16);
-		landingContent.subWidgetAdd(titleSpacer);
+		landingContent.add(titleSpacer);
 
 		// For each category, add a section
 		for (final Map.Entry<String, List<TestWidgetInterface>> entry : this.categorizedTests.entrySet()) {
@@ -165,19 +165,19 @@ public class BasicWindow extends Window {
 			final Label categoryLabel = new Label("").markup("<b>" + category + "</b>");
 			categoryLabel.setFontSize(16);
 			categoryLabel.setAlign(Alignment.LEFT);
-			landingContent.subWidgetAdd(categoryLabel);
+			landingContent.add(categoryLabel);
 
 			// Separator line
 			final Spacer separator = new Spacer();
 			separator.minSize(0, 1);
 			separator.setStretch(true);
 			separator.setBackground(new Color(0xC0, 0xC0, 0xC0, 0xFF));
-			landingContent.subWidgetAdd(separator);
+			landingContent.add(separator);
 
 			// Spacer after separator
 			final Spacer sepSpacer = new Spacer();
 			sepSpacer.minSize(0, 4);
-			landingContent.subWidgetAdd(sepSpacer);
+			landingContent.add(sepSpacer);
 
 			// One row per test widget: button + description
 			for (final TestWidgetInterface test : tests) {
@@ -185,26 +185,26 @@ public class BasicWindow extends Window {
 
 				final LinearLayout row = new LinearLayout(DisplayMode.HORIZONTAL);
 				row.setAlign(Alignment.LEFT);
-				landingContent.subWidgetAdd(row);
+				landingContent.add(row);
 
 				final Button btn = Button.createLabelButton(test.getTitle());
 				btn.minSize(150, 0);
 				btn.onClick(() -> showTest(capturedTest));
-				row.subWidgetAdd(btn);
+				row.add(btn);
 
 				final String description = test.getDescription();
 				if (!description.isEmpty()) {
 					final Label descLabel = new Label("").markup("<font color=\"#808080\">" + description + "</font>");
 					descLabel.setGrow(1);
 					descLabel.setAlign(Alignment.LEFT);
-					row.subWidgetAdd(descLabel);
+					row.add(descLabel);
 				}
 			}
 
 			// Spacer between categories
 			final Spacer catSpacer = new Spacer();
 			catSpacer.minSize(0, 16);
-			landingContent.subWidgetAdd(catSpacer);
+			landingContent.add(catSpacer);
 		}
 
 		// Wrap in ScrollView (vertical only)
@@ -213,7 +213,7 @@ public class BasicWindow extends Window {
 				.showVertical(true)
 				.showHorizontal(false);
 
-		this.container.setSubWidget(scrollView);
+		this.container.setContent(scrollView);
 	}
 
 	// ========================================================================
@@ -241,9 +241,9 @@ public class BasicWindow extends Window {
 
 		// Create ModelWidget
 		this.currentModelWidget = new ModelWidget(test, this::addLogEntry);
-		testContainer.setSubWidget(this.currentModelWidget);
+		testContainer.setContent(this.currentModelWidget);
 
-		this.container.setSubWidget(splitPane);
+		this.container.setContent(splitPane);
 	}
 
 	// ========================================================================
@@ -259,15 +259,15 @@ public class BasicWindow extends Window {
 
 		// Header with title and clear button
 		final LinearLayout header = new LinearLayout(DisplayMode.HORIZONTAL);
-		logPanel.subWidgetAdd(header);
+		logPanel.add(header);
 
 		final Label titleLabel = new Label("").markup("<b>Signal Events Log:</b>");
 		titleLabel.setGrow(1);
 		titleLabel.setAlign(Alignment.LEFT);
-		header.subWidgetAdd(titleLabel);
+		header.add(titleLabel);
 
 		final Button clearButton = Button.createLabelButton("Clear");
-		header.subWidgetAdd(clearButton);
+		header.add(clearButton);
 		clearButton.onClick(this::clearLog);
 
 		// Log content area
@@ -278,7 +278,7 @@ public class BasicWindow extends Window {
 				.content(this.logContent)
 				.showVertical(true)
 				.showHorizontal(false);
-		logPanel.subWidgetAdd(this.logScrollView);
+		logPanel.add(this.logScrollView);
 
 		return logPanel;
 	}
@@ -289,7 +289,7 @@ public class BasicWindow extends Window {
 	public void clearLog() {
 		this.logLines.clear();
 		if (this.logContent != null) {
-			this.logContent.subWidgetRemoveAll();
+			this.logContent.clear();
 		}
 	}
 
@@ -310,11 +310,11 @@ public class BasicWindow extends Window {
 		final Label logLabel = new Label("").markup(message);
 		logLabel.setStretch(true);
 		logLabel.setAlign(Alignment.LEFT);
-		this.logContent.subWidgetAdd(logLabel);
+		this.logContent.add(logLabel);
 
-		final List<?> widgets = this.logContent.getSubWidgets();
+		final List<?> widgets = this.logContent.getChildren();
 		if (widgets != null && widgets.size() > MAX_LOG_LINES) {
-			this.logContent.subWidgetRemove(this.logContent.getSubWidgets().get(0));
+			this.logContent.remove(this.logContent.getChildren().get(0));
 		}
 
 		this.logScrollView.scrollToBottom();

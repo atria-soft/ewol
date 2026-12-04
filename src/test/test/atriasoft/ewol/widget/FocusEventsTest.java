@@ -56,10 +56,10 @@ class FocusEventsTest {
 		final TextField first = watched(TextField.create(), "A");
 		final TextField second = watched(TextField.create(), "B");
 		this.windows.setSubWidget(Column.of(first, second));
-		first.keepFocus();
+		first.requestFocus();
 		assertEquals(List.of("focus A"), this.events);
 		this.events.clear();
-		second.keepFocus();
+		second.requestFocus();
 		assertEquals(List.of("blur A", "focus B"), this.events);
 		this.events.clear();
 		Ewol.getContext().getWidgetManager().focusClear();
@@ -72,10 +72,10 @@ class FocusEventsTest {
 		final TextField second = TextField.create();
 		final Column column = watched(Column.of(first, second), "column");
 		this.windows.setSubWidget(column);
-		first.keepFocus();
+		first.requestFocus();
 		assertEquals(List.of("focus column"), this.events);
 		this.events.clear();
-		second.keepFocus();
+		second.requestFocus();
 		assertEquals(List.of(), this.events, "the focus stays in the column");
 		Ewol.getContext().getWidgetManager().focusClear();
 		assertEquals(List.of("blur column"), this.events);
@@ -86,10 +86,10 @@ class FocusEventsTest {
 		final NumberField number = watched(NumberField.create(), "number");
 		final TextField other = watched(TextField.create(), "other");
 		this.windows.setSubWidget(Column.of(number, other));
-		number.keepFocus();
+		number.requestFocus();
 		assertEquals(List.of("focus number"), this.events, "keepFocus on the field gives it to its entry");
 		this.events.clear();
-		other.keepFocus();
+		other.requestFocus();
 		assertEquals(List.of("blur number", "focus other"), this.events);
 	}
 
@@ -99,21 +99,21 @@ class FocusEventsTest {
 		final TextField second = watched(TextField.create(), "B");
 		final Column column = watched(Column.of(first, second), "C");
 		this.windows.setSubWidget(column);
-		first.keepFocus();
+		first.requestFocus();
 		final boolean[] takeItBack = { true };
 		first.onBlur(() -> {
 			if (takeItBack[0]) {
 				takeItBack[0] = false;
-				first.keepFocus();
+				first.requestFocus();
 			}
 		});
 		this.events.clear();
-		second.keepFocus();
+		second.requestFocus();
 		// B never had the focus: it hears nothing, and C did not lose it
 		assertEquals(List.of("blur A", "focus A"), this.events);
-		assertSame(first, Ewol.getContext().getWidgetManager().focusGet());
+		assertSame(first, Ewol.getContext().getFocusedWidget());
 		this.events.clear();
-		second.keepFocus();
+		second.requestFocus();
 		assertEquals(List.of("blur A", "focus B"), this.events);
 	}
 
@@ -123,13 +123,13 @@ class FocusEventsTest {
 		final Column column = watched(Column.of(first), "column");
 		final TextField other = watched(TextField.create(), "other");
 		this.windows.setSubWidget(Column.of(column, other));
-		first.keepFocus();
-		column.destroy();
+		first.requestFocus();
+		column.dispose();
 		this.events.clear();
 		// the focus stays on A, under the destroyed column: this looped forever, adding the column again and again
-		first.keepFocus();
+		first.requestFocus();
 		assertEquals(List.of(), this.events, "the destroyed column hears nothing, A keeps the focus");
-		other.keepFocus();
+		other.requestFocus();
 		assertEquals(List.of("blur A", "focus other"), this.events);
 	}
 }

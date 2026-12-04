@@ -56,7 +56,7 @@ public class SplitPane extends Widget {
 	private float dragStartSplit = 0.0f;
 
 	public SplitPane() {
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// it shares out the room it has: like a list or a scroll view, it grows and stretches by default
 		this.propertyGrow = 1.0f;
 		this.propertyStretch = true;
@@ -68,19 +68,19 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 
 		Vector2f minFirst = Vector2f.ZERO;
 		Vector2f minSecond = Vector2f.ZERO;
 
 		if (this.firstWidget != null) {
-			this.firstWidget.calculateMinMaxSize();
-			minFirst = this.firstWidget.getCalculateMinSize();
+			this.firstWidget.measure();
+			minFirst = this.firstWidget.getMeasuredMinSize();
 		}
 		if (this.secondWidget != null) {
-			this.secondWidget.calculateMinMaxSize();
-			minSecond = this.secondWidget.getCalculateMinSize();
+			this.secondWidget.measure();
+			minSecond = this.secondWidget.getMeasuredMinSize();
 		}
 
 		if (this.propertyOrientation == Orientation.HORIZONTAL) {
@@ -95,7 +95,7 @@ public class SplitPane extends Widget {
 			);
 		}
 
-		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
+		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
 	}
 
 	@Override
@@ -111,19 +111,19 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public EwolObject getSubObjectNamed(final String objectName) {
-		EwolObject tmpObject = super.getSubObjectNamed(objectName);
+	public EwolObject findById(final String objectName) {
+		EwolObject tmpObject = super.findById(objectName);
 		if (tmpObject != null) {
 			return tmpObject;
 		}
 		if (this.firstWidget != null) {
-			tmpObject = this.firstWidget.getSubObjectNamed(objectName);
+			tmpObject = this.firstWidget.findById(objectName);
 			if (tmpObject != null) {
 				return tmpObject;
 			}
 		}
 		if (this.secondWidget != null) {
-			return this.secondWidget.getSubObjectNamed(objectName);
+			return this.secondWidget.findById(objectName);
 		}
 		return null;
 	}
@@ -192,8 +192,8 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 
 		final float separatorPos = getSeparatorPosition();
 		final Vector2f start = this.origin.add(this.offset);
@@ -217,15 +217,15 @@ public class SplitPane extends Widget {
 		if (this.firstWidget != null) {
 			final boolean fill = this.firstWidget.fillsSlot();
 			this.firstWidget.layoutInSlot(start, firstSize, fill, fill, getChildAlign());
-			this.firstWidget.markToRedraw();
+			this.firstWidget.requestRedraw();
 		}
 		if (this.secondWidget != null) {
 			final boolean fill = this.secondWidget.fillsSlot();
 			this.secondWidget.layoutInSlot(secondOrigin, secondSize, fill, fill, getChildAlign());
-			this.secondWidget.markToRedraw();
+			this.secondWidget.requestRedraw();
 		}
 
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -243,7 +243,7 @@ public class SplitPane extends Widget {
 			this.secondWidget.systemRegenerateDisplay();
 		}
 
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 
@@ -294,11 +294,11 @@ public class SplitPane extends Widget {
 					this.dragStartPos = event.pos().y();
 				}
 				this.dragStartSplit = this.propertySplitPosition;
-				markToRedraw();
+				requestRedraw();
 				return true;
 			} else if (event.status() == KeyStatus.up && this.isDragging) {
 				this.isDragging = false;
-				markToRedraw();
+				requestRedraw();
 				return true;
 			} else if (event.status() == KeyStatus.move && this.isDragging) {
 				float currentPos;
@@ -325,7 +325,7 @@ public class SplitPane extends Widget {
 					if (Math.abs(newSplit - this.propertySplitPosition) > 0.001f) {
 						this.propertySplitPosition = newSplit;
 						emit(CHANGE, this.propertySplitPosition);
-						onChangeSize();
+						onLayout();
 					}
 				}
 				return true;
@@ -333,7 +333,7 @@ public class SplitPane extends Widget {
 				final boolean wasHovering = this.isHovering;
 				this.isHovering = onSeparator;
 				if (wasHovering != this.isHovering) {
-					markToRedraw();
+					requestRedraw();
 				}
 			}
 		}
@@ -347,29 +347,29 @@ public class SplitPane extends Widget {
 			if (this.firstWidget != null) {
 				this.firstWidget.removeParent();
 				this.firstWidget = null;
-				markToRedraw();
+				requestRedraw();
 			}
 		}
 		if (this.secondWidget == child) {
 			if (this.secondWidget != null) {
 				this.secondWidget.removeParent();
 				this.secondWidget = null;
-				markToRedraw();
+				requestRedraw();
 			}
 		}
 	}
 
 	@Override
-	public void setOffset(final Vector2f newVal) {
+	protected void setOffset(final Vector2f newVal) {
 		if (this.offset.equals(newVal)) {
 			return;
 		}
 		super.setOffset(newVal);
-		onChangeSize();
+		onLayout();
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			return;
 		}
@@ -398,8 +398,8 @@ public class SplitPane extends Widget {
 			return;
 		}
 		this.propertyOrientation = orientation;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public float getSplitPosition() {
@@ -416,8 +416,8 @@ public class SplitPane extends Widget {
 			return;
 		}
 		this.propertySplitPosition = clamped;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public float getSeparatorSize() {
@@ -429,8 +429,8 @@ public class SplitPane extends Widget {
 			return;
 		}
 		this.propertySeparatorSize = Math.max(1.0f, size);
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public float getMinFirstSize() {
@@ -456,7 +456,7 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public List<Widget> getChildWidgets() {
+	public List<Widget> getChildren() {
 		if (this.firstWidget != null && this.secondWidget != null) {
 			return List.of(this.firstWidget, this.secondWidget);
 		} else if (this.firstWidget != null) {
@@ -483,8 +483,8 @@ public class SplitPane extends Widget {
 		if (this.firstWidget != null) {
 			this.firstWidget.setParent(this);
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public Widget getSecondWidget() {
@@ -503,8 +503,8 @@ public class SplitPane extends Widget {
 		if (this.secondWidget != null) {
 			this.secondWidget.setParent(this);
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	// ========================================================================
@@ -610,13 +610,13 @@ public class SplitPane extends Widget {
 	}
 
 	@Override
-	public void markToRedrawTree() {
-		super.markToRedrawTree();
+	public void requestRedrawTree() {
+		super.requestRedrawTree();
 		if (this.firstWidget != null) {
-			this.firstWidget.markToRedrawTree();
+			this.firstWidget.requestRedrawTree();
 		}
 		if (this.secondWidget != null) {
-			this.secondWidget.markToRedrawTree();
+			this.secondWidget.requestRedrawTree();
 		}
 	}
 
@@ -631,6 +631,12 @@ public class SplitPane extends Widget {
 	@Override
 	public SplitPane onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public SplitPane id(final String id) {
+		super.id(id);
 		return this;
 	}
 

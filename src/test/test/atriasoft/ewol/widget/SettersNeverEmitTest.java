@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A setter never emits, even when it moves the value (a new range, new decimals, new items): only what the user does
@@ -157,9 +158,9 @@ class SettersNeverEmitTest {
 		final SplitPane split = SplitPane.horizontal().onChange(seen::add);
 		split.setSplitPosition(0.3f);
 		split.setSplitPosition(0.5f);
-		split.calculateMinMaxSize();
-		split.setSize(new Vector2f(400, 100));
-		split.onChangeSize();
+		WidgetInternals.measure(split);
+		WidgetInternals.setSize(split, new Vector2f(400, 100));
+		WidgetInternals.onLayout(split);
 		assertTrue(seen.isEmpty(), "no setter emits: " + seen);
 		// the separator lies at the middle: 200 px
 		UserInput.mouse(split, KeyStatus.down, 1, new Vector2f(201, 50));
@@ -205,7 +206,7 @@ class SettersNeverEmitTest {
 		tree.setSelectedNode(null);
 		assertTrue(selected.isEmpty() && expanded.isEmpty() && collapsed.isEmpty(),
 				"no setter emits: " + selected + expanded + collapsed);
-		tree.setSize(new Vector2f(300, 200));
+		WidgetInternals.setSize(tree, new Vector2f(300, 200));
 		tree.setSelectedNode(root);
 		UserInput.key(tree, KeyKeyboard.DOWN);
 		assertEquals(List.of("child"), selected);

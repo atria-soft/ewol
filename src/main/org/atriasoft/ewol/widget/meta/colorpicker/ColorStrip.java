@@ -58,8 +58,8 @@ public class ColorStrip extends ColorControl {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 		final float pad = pad();
 		this.minSize = Vector2f.max(this.minSize, new Vector2f(pad * 6.0f, pad * 2.0f + px(2.0f)));
 	}
@@ -178,6 +178,12 @@ public class ColorStrip extends ColorControl {
 	@Override
 	public ColorStrip onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorStrip id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The one layout model: grow along the parent's axis, stretch across it, align in the slot; sizes in logical pixels,
@@ -48,10 +49,10 @@ class LayoutModelTest {
 	}
 
 	private static void layout(final Widget widget, final Vector2f size) {
-		widget.calculateMinMaxSize();
-		widget.setOrigin(Vector2f.ZERO);
-		widget.setSize(size);
-		widget.onChangeSize();
+		WidgetInternals.measure(widget);
+		WidgetInternals.setOrigin(widget, Vector2f.ZERO);
+		WidgetInternals.setSize(widget, size);
+		WidgetInternals.onLayout(widget);
 	}
 
 	@Test
@@ -61,13 +62,13 @@ class LayoutModelTest {
 		final Button stretches = Button.create("Stretch").stretch();
 		final Column column = Column.of(natural, grows, stretches);
 		layout(column, new Vector2f(400, 300));
-		final Vector2f least = natural.getCalculateMinSize();
+		final Vector2f least = natural.getMeasuredMinSize();
 		assertEquals(new Vector2f((float) Math.ceil(least.x()), (float) Math.ceil(least.y())), natural.getSize(),
 				"a control is at its natural size by default (in whole pixels)");
 		assertEquals(0, natural.getOrigin().x(), DELTA, "a column puts its children on the left");
 		assertEquals(300 - least.y(), natural.getOrigin().y(), DELTA, "and from the top");
-		assertEquals((float) Math.ceil(grows.getCalculateMinSize().x()), grows.getSize().x(), DELTA, "grow is along the axis only");
-		assertEquals(300 - least.y() - stretches.getCalculateMinSize().y(), grows.getSize().y(), DELTA,
+		assertEquals((float) Math.ceil(grows.getMeasuredMinSize().x()), grows.getSize().x(), DELTA, "grow is along the axis only");
+		assertEquals(300 - least.y() - stretches.getMeasuredMinSize().y(), grows.getSize().y(), DELTA,
 				"the grower takes the rest of the height");
 		assertEquals(400, stretches.getSize().x(), DELTA, "stretch is across the axis");
 	}
@@ -75,17 +76,17 @@ class LayoutModelTest {
 	@Test
 	void aTextFieldIsAboutTwentyCharactersWideAndANumberFieldAsWideAsItsRange() {
 		final TextField empty = TextField.create();
-		empty.calculateMinMaxSize();
-		final float natural = empty.getCalculateMinSize().x();
+		WidgetInternals.measure(empty);
+		final float natural = empty.getMeasuredMinSize().x();
 		assertTrue(natural >= TextField.NATURAL_TEXT_WIDTH, "an empty entry is wide enough to type a word: " + natural);
 		final TextField hinted = TextField.create().placeholder("a placeholder that is much longer than twenty characters");
-		hinted.calculateMinMaxSize();
-		assertTrue(hinted.getCalculateMinSize().x() > natural, "a longer placeholder widens it");
+		WidgetInternals.measure(hinted);
+		assertTrue(hinted.getMeasuredMinSize().x() > natural, "a longer placeholder widens it");
 		final NumberField port = NumberField.create().range(1, 65535);
-		port.calculateMinMaxSize();
+		WidgetInternals.measure(port);
 		final NumberField large = NumberField.create().range(1, 999_999_999L);
-		large.calculateMinMaxSize();
-		assertTrue(port.getCalculateMinSize().x() < large.getCalculateMinSize().x(), "the widest number sets the width");
+		WidgetInternals.measure(large);
+		assertTrue(port.getMeasuredMinSize().x() < large.getMeasuredMinSize().x(), "the widest number sets the width");
 	}
 
 	@Test
@@ -125,7 +126,7 @@ class LayoutModelTest {
 		layout(row, new Vector2f(400, 10));
 		assertEquals(200, half.getSize().x(), DELTA, "50 % of the row's width");
 		final Spacer quarter = box(10, 10).widthPercent(25).heightPercent(50);
-		final Box frame = new Box().padding(10).child(quarter);
+		final Box frame = new Box().padding(10).content(quarter);
 		layout(frame, new Vector2f(220, 120));
 		assertEquals(new Vector2f(50, 50), quarter.getSize(), "of the inside of the box, not of the window");
 	}
@@ -133,19 +134,19 @@ class LayoutModelTest {
 	@Test
 	void aFixedSizeWinsOverTheContentAndTheLeastSizeOverTheLargest() {
 		final Label label = Label.create("A long text that is wider than forty pixels").width(40);
-		label.calculateMinMaxSize();
-		assertEquals(40, label.getCalculateMinSize().x(), DELTA);
-		assertEquals(40, label.getCalculateMaxSize().x(), DELTA);
+		WidgetInternals.measure(label);
+		assertEquals(40, label.getMeasuredMinSize().x(), DELTA);
+		assertEquals(40, label.getMeasuredMaxSize().x(), DELTA);
 		final Spacer spacer = box(0, 0).minWidth(60).maxWidth(30);
-		spacer.calculateMinMaxSize();
-		assertEquals(60, spacer.getCalculateMinSize().x(), DELTA, "the least size wins");
-		assertEquals(60, spacer.getCalculateMaxSize().x(), DELTA);
+		WidgetInternals.measure(spacer);
+		assertEquals(60, spacer.getMeasuredMinSize().x(), DELTA, "the least size wins");
+		assertEquals(60, spacer.getMeasuredMaxSize().x(), DELTA);
 	}
 
 	@Test
 	void listsTreesAndScrollViewsGrowByDefaultAndNothingPropagatesUp() {
 		final ScrollView scroll = new ScrollView();
-		scroll.setSubWidget(box(50, 1000));
+		scroll.setContent(box(50, 1000));
 		final TreeView tree = new TreeView();
 		assertEquals(1.0f, scroll.getGrow(), DELTA);
 		assertTrue(scroll.isStretch());
@@ -169,7 +170,7 @@ class LayoutModelTest {
 		final Spacer big = box(300, 400);
 		final Column content = Column.of(big);
 		final ScrollView scroll = new ScrollView();
-		scroll.setSubWidget(content);
+		scroll.setContent(content);
 		layout(scroll, new Vector2f(200, 200));
 		// both bars show: the content is never fitted under its least size, what does not fit scrolls
 		assertEquals(400, content.getSize().y(), DELTA, "its whole height");
@@ -179,36 +180,36 @@ class LayoutModelTest {
 	@Test
 	void theLeastSizeOfABoxIsTheWholeBoxAndAControlKeepsItsContentInsideTheTheme() {
 		final CheckMark mark = new CheckMark();
-		mark.calculateMinMaxSize();
+		WidgetInternals.measure(mark);
 		final Insets around = mark.getBorderAggregation();
-		assertEquals(16 + around.left() + around.right(), mark.getCalculateMinSize().x(), DELTA,
+		assertEquals(16 + around.left() + around.right(), mark.getMeasuredMinSize().x(), DELTA,
 				"a 16 px square inside the padding and the border of the theme");
 		final Box box = new Box().padding(10).minSize(50, 40);
-		box.calculateMinMaxSize();
-		assertEquals(new Vector2f(50, 40), box.getCalculateMinSize(), "the least size the application sets is the whole box");
+		WidgetInternals.measure(box);
+		assertEquals(new Vector2f(50, 40), box.getMeasuredMinSize(), "the least size the application sets is the whole box");
 	}
 
 	@Test
 	void theContentOfAWindowFillsItWhenItIsALayoutElseItIsCentered() {
 		final Column column = Column.of(Label.create("a"));
 		final Window windows = new Window().content(column);
-		windows.setSize(new Vector2f(640, 480));
-		windows.onChangeSize();
+		WidgetInternals.setSize(windows, new Vector2f(640, 480));
+		WidgetInternals.onLayout(windows);
 		assertEquals(new Vector2f(640, 480), column.getSize(), "a layout stretches: it fills the window");
 		final TextField field = TextField.create();
 		windows.setSubWidget(field);
-		windows.onChangeSize();
+		WidgetInternals.onLayout(windows);
 		final Vector2f size = field.getSize();
-		assertEquals((float) Math.ceil(field.getCalculateMinSize().x()), size.x(), DELTA, "a control keeps its size");
+		assertEquals((float) Math.ceil(field.getMeasuredMinSize().x()), size.x(), DELTA, "a control keeps its size");
 		assertEquals((float) Math.floor((640 - size.x()) / 2), field.getOrigin().x(), DELTA, "centered");
 	}
 
 	@Test
 	void aWidgetWithContentLaidOutAt0x0IsFound() {
 		final LinearLayout column = Column.of(Label.create("lost"));
-		column.calculateMinMaxSize();
-		column.setOrigin(Vector2f.ZERO);
-		column.setSize(Vector2f.ZERO);
+		WidgetInternals.measure(column);
+		WidgetInternals.setOrigin(column, Vector2f.ZERO);
+		WidgetInternals.setSize(column, Vector2f.ZERO);
 		final List<Widget> empty = new ArrayList<>();
 		Widget.collectEmptyWidgets(column, empty);
 		assertEquals(List.of(column), empty);
@@ -221,9 +222,9 @@ class LayoutModelTest {
 	@Test
 	void aLayoutWhoseChildrenAreAllHiddenIsRightlyEmpty() {
 		final LinearLayout column = Column.of(Label.create("hidden").visible(false));
-		column.calculateMinMaxSize();
-		column.setOrigin(Vector2f.ZERO);
-		column.setSize(Vector2f.ZERO);
+		WidgetInternals.measure(column);
+		WidgetInternals.setOrigin(column, Vector2f.ZERO);
+		WidgetInternals.setSize(column, Vector2f.ZERO);
 		final List<Widget> empty = new ArrayList<>();
 		Widget.collectEmptyWidgets(column, empty);
 		assertEquals(List.of(), empty, "no warning for a layout that has nothing to show");

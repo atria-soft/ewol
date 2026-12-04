@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The group lays its radios out as a {@link LinearLayout} (vertical by default); it holds radios only, made by the
  * group: {@link #add(Object, Widget)} makes a radio of any widget, {@link #remove(Object)} and {@link #clear()} take
- * them away. The mutators of the layout it inherits ({@code add(Widget)}, {@code subWidgetRemove}, {@code setSubWidgets}...)
+ * them away. The mutators of the layout it inherits ({@code add(Widget...)}, {@code insert}, {@code remove(Widget)}, {@code setChildren}...)
  * would leave the group without track of its radios: they throw and name the call to use.</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
@@ -120,18 +120,6 @@ public class RadioGroup<T> extends LinearLayout {
 
 	/**
 	 * A group holds radios only: {@code add(value, widget)} makes a radio of a widget.
-	 * @param widget a widget
-	 * @return never
-	 * @throws IllegalStateException always
-	 */
-	@Override
-	public RadioGroup<T> add(final Widget widget) {
-		throw new IllegalStateException("RadioGroup.add(" + (widget == null ? "null" : widget.getClass().getSimpleName())
-				+ "): a radio group holds radios; add(value, text) or add(value, widget) makes one");
-	}
-
-	/**
-	 * A group holds radios only: {@code add(value, widget)} makes a radio of a widget.
 	 * @param widgets widgets
 	 * @return never
 	 * @throws IllegalStateException always
@@ -153,7 +141,7 @@ public class RadioGroup<T> extends LinearLayout {
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
 		this.values.add(value);
-		super.subWidgetAdd(radioButton);
+		super.add(radioButton);
 		// the user checked it (a radio cannot be unchecked by the user): the others go (its place may change when
 		// another radio is removed)
 		radioButton.onChange((final Boolean checked) -> {
@@ -235,16 +223,17 @@ public class RadioGroup<T> extends LinearLayout {
 			return false;
 		}
 		// the radio takes itself out of the group (requestDestroyFromChild)
-		this.radioButtons.get(index).destroy();
+		this.radioButtons.get(index).dispose();
 		return true;
 	}
 
 	/**
 	 * Remove all the radios (they are destroyed), and the selection, an index or a value waiting for its radio too.
 	 */
+	@Override
 	public void clear() {
 		for (final RadioButton radio : new ArrayList<>(this.radioButtons)) {
-			radio.destroy();
+			radio.dispose();
 		}
 		this.pendingIndex = -1;
 		this.pendingValue = null;
@@ -277,50 +266,32 @@ public class RadioGroup<T> extends LinearLayout {
 
 	/** A group holds the radios it made: {@code add(value, text)} or {@code add(value, widget)}. */
 	@Override
-	public int subWidgetAdd(final Widget newWidget) {
-		throw refuse("subWidgetAdd(widget)", "add(value, text) or add(value, widget) makes a radio");
-	}
-
-	/** A group holds the radios it made: {@code add(value, text)} or {@code add(value, widget)}. */
-	@Override
-	public int subWidgetAddStart(final Widget newWidget) {
-		throw refuse("subWidgetAddStart(widget)", "add(value, text) or add(value, widget) makes a radio");
+	public RadioGroup<T> insert(final int index, final Widget widget) {
+		throw refuse("insert(index, widget)", "add(value, text) or add(value, widget) makes a radio");
 	}
 
 	/** A radio is taken away with {@link #remove(Object)}. */
 	@Override
-	public void subWidgetRemove(final Widget newWidget) {
-		throw refuse("subWidgetRemove(widget)", "remove(value) takes a radio away");
-	}
-
-	/** The radios are taken away with {@link #clear()}. */
-	@Override
-	public void subWidgetRemoveAll() {
-		throw refuse("subWidgetRemoveAll()", "clear() takes all the radios away");
+	public void remove(final Widget newWidget) {
+		throw refuse("remove(widget)", "remove(value) takes a radio away");
 	}
 
 	/** A group has one radio per value: {@code remove(value)} then {@code add(value, ...)}. */
 	@Override
-	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
-		throw refuse("subWidgetReplace(old, new)", "remove(value) then add(value, text) replaces a radio");
+	public void replace(final Widget oldWidget, final Widget newWidget) {
+		throw refuse("replace(old, new)", "remove(value) then add(value, text) replaces a radio");
 	}
 
 	/** The radios are made by the group: {@code clear()} then {@code add(value, text)} for each. */
 	@Override
-	public void setSubWidgets(final List<Widget> listData) {
-		throw refuse("setSubWidgets(widgets)", "clear() then add(value, text) for each value sets the radios");
+	public void setChildren(final List<Widget> listData) {
+		throw refuse("setChildren(widgets)", "clear() then add(value, text) for each value sets the radios");
 	}
 
 	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
 	@Override
-	public List<Widget> getSubWidgets() {
-		return Collections.unmodifiableList(super.getSubWidgets());
-	}
-
-	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
-	@Override
-	public List<Widget> getChildWidgets() {
-		return Collections.unmodifiableList(super.getChildWidgets());
+	public List<Widget> getChildren() {
+		return Collections.unmodifiableList(super.getChildren());
 	}
 
 	/**
@@ -328,7 +299,7 @@ public class RadioGroup<T> extends LinearLayout {
 	 * {@code value(x)} otherwise leaves every radio unchecked without a word.
 	 */
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (!this.waitingChecked && !this.propertyHide) {
 			this.waitingChecked = true;
 			if (Ewol.isDebug()) {
@@ -488,7 +459,7 @@ public class RadioGroup<T> extends LinearLayout {
 				continue;
 			}
 			selectIndex(next, true);
-			indicator.keepFocusFromKeyboard();
+			indicator.requestFocus(FocusCause.KEYBOARD);
 			return true;
 		}
 		return true;
@@ -602,6 +573,12 @@ public class RadioGroup<T> extends LinearLayout {
 	@Override
 	public RadioGroup<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public RadioGroup<T> id(final String id) {
+		super.id(id);
 		return this;
 	}
 

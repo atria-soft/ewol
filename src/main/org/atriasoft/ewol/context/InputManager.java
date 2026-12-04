@@ -18,6 +18,7 @@ import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * internal structure
@@ -153,7 +154,7 @@ class InputManager {
 				final InputSystem tmpEventSystem = new InputSystem(type, status, idInput, pos, destWidget, 0,
 						this.specialKey);
 				// generate the event :
-				return destWidget.systemEventInput(tmpEventSystem);
+				return WidgetInternals.systemEventInput(destWidget, tmpEventSystem);
 			}
 			return false;
 		}
@@ -217,7 +218,7 @@ class InputManager {
 			// not manage input
 			return;
 		}
-		final Window tmpWindows = this.context.getWindows();
+		final Window tmpWindows = this.context.getWindow();
 		// special case for the mouse event 0 that represent the hover event of the system :
 		if (type == KeyType.mouse && pointerID == 0) {
 			// this event is all time on the good widget ... and manage the enter and leave ...
@@ -355,7 +356,7 @@ class InputManager {
 		}
 		// get the current time ...
 		final long currentTime = System.nanoTime();
-		final Window tmpWindows = this.context.getWindows();
+		final Window tmpWindows = this.context.getWindow();
 
 		if (isDown) {
 			if (eventTable[pointerID].isUsed) {
@@ -450,7 +451,7 @@ class InputManager {
 					// save start time
 					eventTable[pointerID].lastTimeEvent = currentTime;
 					int nbClickMax = 0;
-					nbClickMax = tmpWidget.getMouseLimit();
+					nbClickMax = tmpWidget.getMaxClickCount();
 					if (nbClickMax > 5) {
 						nbClickMax = 5;
 					}

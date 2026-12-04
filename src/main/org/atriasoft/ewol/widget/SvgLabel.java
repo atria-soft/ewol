@@ -39,7 +39,7 @@ public class SvgLabel extends Widget {
 			this.colorDefaultFgText = this.colorProperty.request("foreground");
 			this.colorDefaultBgText = this.colorProperty.request("background");
 		}
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		setFocusable(false);
 	}
 
@@ -53,26 +53,26 @@ public class SvgLabel extends Widget {
 			this.colorDefaultFgText = this.colorProperty.request("foreground");
 			this.colorDefaultBgText = this.colorProperty.request("background");
 		}
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		setFocusable(false);
 		setText(newLabel);
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		final Vector2f tmpMax = getAskedMaxSize();
 		final Vector2f tmpMin = getAskedMinSize();
-		LOGGER.debug("[{}] {{}} tmpMax: {}", getId(), getClass().getCanonicalName(), tmpMax);
+		LOGGER.debug("[{}] {{}} tmpMax: {}", getUid(), getClass().getCanonicalName(), tmpMax);
 		if (tmpMax.x() <= 999999) {
 			this.text.setTextAlignment(0, tmpMax.x() - 4, AlignMode.LEFT);
-			LOGGER.debug("[{}] {{}}     force Alignment", getId(), getClass().getCanonicalName());
+			LOGGER.debug("[{}] {{}}     force Alignment", getUid(), getClass().getCanonicalName());
 		}
 		final Vector2f minSize = this.text.calculateSizeDecorated(this.value);
-		LOGGER.debug("[{}] {{}} minSize: {}", getId(), getClass().getCanonicalName(), minSize);
+		LOGGER.debug("[{}] {{}} minSize: {}", getUid(), getClass().getCanonicalName(), minSize);
 
 		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), 4 + minSize.x(), tmpMax.x()),
 				FMath.avg(tmpMin.y(), 4 + minSize.y(), tmpMax.y()));
-		LOGGER.trace("[{}] {{}} Result min size: {} < {} < {}", getId(), getClass().getCanonicalName(), tmpMin,
+		LOGGER.trace("[{}] {{}} Result min size: {} < {} < {}", getUid(), getClass().getCanonicalName(), tmpMin,
 				this.minSize, tmpMax);
 	}
 
@@ -108,7 +108,7 @@ public class SvgLabel extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.text.clear();
@@ -150,7 +150,7 @@ public class SvgLabel extends Widget {
 			this.text.setDefaultColorBg(this.colorProperty.get(this.colorDefaultBgText));
 		}
 		this.text.setPos(tmpTextOrigin);
-		LOGGER.trace("[{}] {{}} display at pos: {}", getId(), this.value, tmpTextOrigin);
+		LOGGER.trace("[{}] {{}} display at pos: {}", getUid(), this.value, tmpTextOrigin);
 		this.text.setTextAlignment(tmpTextOrigin.x(), tmpTextOrigin.x() + localSize.x(), AlignMode.LEFT);
 		this.text.setClipping(drawClippingPos, drawClippingSize);
 		this.text.printDecorated(this.value);
@@ -168,8 +168,8 @@ public class SvgLabel extends Widget {
 		} else {
 			this.value = this.propertyValue;
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public void setFontSize(final int propertyFontSize) {
@@ -177,8 +177,8 @@ public class SvgLabel extends Widget {
 			return;
 		}
 		this.propertyFontSize = propertyFontSize;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public void setText(final String propertyValue) {
@@ -190,8 +190,8 @@ public class SvgLabel extends Widget {
 		} else {
 			this.value = propertyValue;
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		this.propertyValue = propertyValue;
 	}
 
@@ -258,6 +258,12 @@ public class SvgLabel extends Widget {
 	@Override
 	public SvgLabel onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public SvgLabel id(final String id) {
+		super.id(id);
 		return this;
 	}
 

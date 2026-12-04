@@ -19,7 +19,8 @@ import org.slf4j.LoggerFactory;
  */
 public class SingleContainer extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SingleContainer.class);
-	protected Widget subWidget = null;
+	/** The child: read and changed by the containers of this package only (getContent() elsewhere). */
+	Widget subWidget = null;
 
 	/**
 	 * Constructor
@@ -32,23 +33,23 @@ public class SingleContainer extends Widget {
 	 */
 	public SingleContainer(final Widget subWidget) {
 		if (subWidget != null) {
-			// not setSubWidget(): an overridable method must not run before the subclass is built
+			// not setContent(): an overridable method must not run before the subclass is built
 			this.subWidget = subWidget;
 			subWidget.setParent(this);
 		}
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		// call main class
-		super.calculateMinMaxSize();
+		super.measure();
 		// call sub classes
 		if (this.subWidget != null) {
-			this.subWidget.calculateMinMaxSize();
-			final Vector2f min = this.subWidget.getCalculateMinSize();
+			this.subWidget.measure();
+			final Vector2f min = this.subWidget.getMeasuredMinSize();
 			this.minSize = Vector2f.max(this.minSize, min);
 		}
-		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
+		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
 	}
 
 	@Override
@@ -61,13 +62,13 @@ public class SingleContainer extends Widget {
 	}
 
 	@Override
-	public EwolObject getSubObjectNamed(final String objectName) {
-		final EwolObject tmpObject = super.getSubObjectNamed(objectName);
+	public EwolObject findById(final String objectName) {
+		final EwolObject tmpObject = super.findById(objectName);
 		if (tmpObject != null) {
 			return tmpObject;
 		}
 		if (this.subWidget != null) {
-			return this.subWidget.getSubObjectNamed(objectName);
+			return this.subWidget.findById(objectName);
 		}
 		return null;
 	}
@@ -76,12 +77,12 @@ public class SingleContainer extends Widget {
 	 * get the main node widget
 	 * @return the requested pointer on the node
 	 */
-	public Widget getSubWidget() {
+	public Widget getContent() {
 		return this.subWidget;
 	}
 
 	@Override
-	public List<Widget> getChildWidgets() {
+	public List<Widget> getChildren() {
 		return this.subWidget == null ? List.of() : List.of(this.subWidget);
 	}
 
@@ -97,8 +98,8 @@ public class SingleContainer extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		if (this.propertyHide) {
 			return;
 		}
@@ -131,52 +132,42 @@ public class SingleContainer extends Widget {
 		}
 		this.subWidget.removeParent();
 		this.subWidget = null;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
-	public void setOffset(final Vector2f newVal) {
+	protected void setOffset(final Vector2f newVal) {
 		if (this.offset.equals(newVal)) {
 			return;
 		}
 		super.setOffset(newVal);
 		// recalculate the new sise and position of sub widget ...
-		onChangeSize();
+		onLayout();
 
 	}
 
 	/**
-	 * set the subWidget node widget.
-	 * @param newWidget The widget to add, null to remove the one there is.
+	 * Set the child: the one there was leaves (it is not destroyed), the new one leaves the container it was in.
+	 * @param newWidget the child, null to leave the container empty
 	 */
-	public void setSubWidget(final Widget newWidget) {
-		if (newWidget == null) {
-			subWidgetRemove();
+	public void setContent(final Widget newWidget) {
+		if (newWidget == this.subWidget) {
 			return;
 		}
-		subWidgetRemove();
-		this.subWidget = newWidget;
-		if (this.subWidget != null) {
-			this.subWidget.setParent(this);
-		}
-		markToRedraw();
-		requestUpdateSize();
-	}
-
-	/**
-	 * remove the subWidget node (async).
-	 */
-	public void subWidgetRemove() {
 		if (this.subWidget != null) {
 			this.subWidget.removeParent();
 			this.subWidget = null;
-			markToRedraw();
-			requestUpdateSize();
 		}
+		if (newWidget != null) {
+			this.subWidget = newWidget;
+			newWidget.setParent(this);
+		}
+		requestRedraw();
+		requestLayout();
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			// widget is hidden ...
 			return;
@@ -186,7 +177,7 @@ public class SingleContainer extends Widget {
 			final DrawProperty prop = displayProp.withLimit(this.origin, this.size);
 			this.subWidget.systemDraw(prop);
 		} else {
-			LOGGER.trace("[{}]       ++++++ : [null]", getId());
+			LOGGER.trace("[{}]       ++++++ : [null]", getUid());
 		}
 	}
 
@@ -199,16 +190,16 @@ public class SingleContainer extends Widget {
 	 * @param widget the child widget
 	 * @return this container for chaining
 	 */
-	public SingleContainer child(final Widget widget) {
-		setSubWidget(widget);
+	public SingleContainer content(final Widget widget) {
+		setContent(widget);
 		return this;
 	}
 
 	@Override
-	public void markToRedrawTree() {
-		super.markToRedrawTree();
+	public void requestRedrawTree() {
+		super.requestRedrawTree();
 		if (this.subWidget != null) {
-			this.subWidget.markToRedrawTree();
+			this.subWidget.requestRedrawTree();
 		}
 	}
 
@@ -223,6 +214,12 @@ public class SingleContainer extends Widget {
 	@Override
 	public SingleContainer onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public SingleContainer id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -181,7 +181,7 @@ public class ListView<T> extends ScrollableWidget {
 					+ " (String::valueOf is the default)");
 		}
 		this.itemText = itemText;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -201,7 +201,7 @@ public class ListView<T> extends ScrollableWidget {
 				this.revealPending = true;
 			}
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -239,7 +239,7 @@ public class ListView<T> extends ScrollableWidget {
 				this.selectedIndex = -1;
 			}
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -250,7 +250,7 @@ public class ListView<T> extends ScrollableWidget {
 		this.selectedIndex = -1;
 		this.wantedItem = null;
 		this.scrollOrigin = Vector2f.ZERO;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -300,7 +300,7 @@ public class ListView<T> extends ScrollableWidget {
 		}
 		this.selectedIndex = index;
 		this.revealPending = true;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -328,7 +328,7 @@ public class ListView<T> extends ScrollableWidget {
 		}
 		this.wantedItem = item;
 		this.selectedIndex = -1;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/** The user selected a row: select it, show it, and tell it when it changed. */
@@ -337,7 +337,7 @@ public class ListView<T> extends ScrollableWidget {
 			return;
 		}
 		ensureVisible(index);
-		markToRedraw();
+		requestRedraw();
 		if (index == getSelectedIndex()) {
 			return;
 		}
@@ -359,7 +359,7 @@ public class ListView<T> extends ScrollableWidget {
 	 */
 	public void setPlaceholder(final String placeholder) {
 		this.placeholder = placeholder == null ? "" : placeholder;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -435,27 +435,27 @@ public class ListView<T> extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		readStyle();
 		this.minSize = new Vector2f(px(MIN_WIDTH), MIN_ROWS * this.rowHeight + 2 * this.inset);
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		readStyle();
 		clampScroll();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -465,7 +465,7 @@ public class ListView<T> extends ScrollableWidget {
 	private void setHover(final int row) {
 		if (this.hoverRow != row) {
 			this.hoverRow = row;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -474,7 +474,7 @@ public class ListView<T> extends ScrollableWidget {
 		final Vector2f rel = relativePosition(event.pos());
 		if (super.onEventInput(event)) {
 			// the scrollbar or the wheel moved the rows
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		if (event.status() == KeyStatus.leave) {
@@ -491,7 +491,7 @@ public class ListView<T> extends ScrollableWidget {
 		}
 		if (event.status() == KeyStatus.down) {
 			// a click gives the list the focus: the keys go to it, and the selection is drawn stronger
-			keepFocus();
+			requestFocus();
 			selectByUser(row);
 			return true;
 		}
@@ -581,7 +581,7 @@ public class ListView<T> extends ScrollableWidget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -841,6 +841,12 @@ public class ListView<T> extends ScrollableWidget {
 	@Override
 	public ListView<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ListView<T> id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -39,8 +39,8 @@ public class ColorPlane extends ColorControl {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 		final Style style = getStyle();
 		final int state = getStyleState();
 		final float pad = margin() * 2.0f;
@@ -139,6 +139,12 @@ public class ColorPlane extends ColorControl {
 	@Override
 	public ColorPlane onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPlane id(final String id) {
+		super.id(id);
 		return this;
 	}
 

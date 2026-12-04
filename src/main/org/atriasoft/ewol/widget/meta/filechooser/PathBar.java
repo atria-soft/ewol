@@ -66,19 +66,19 @@ public class PathBar extends Widget {
 		this.crumbs.clear();
 		this.crumbs.addAll(newCrumbs);
 		this.hoverHit = -1;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		final float height = px(getStyle().number("height", getStyleState(), 32.0f));
 		this.minSize = new Vector2f(px(120.0f), height);
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	private int hitAt(final float xxx) {
@@ -119,7 +119,7 @@ public class PathBar extends Widget {
 	private void setHover(final int hit) {
 		if (hit != this.hoverHit) {
 			this.hoverHit = hit;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -142,7 +142,7 @@ public class PathBar extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -281,6 +281,12 @@ public class PathBar extends Widget {
 	@Override
 	public PathBar onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public PathBar id(final String id) {
+		super.id(id);
 		return this;
 	}
 

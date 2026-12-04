@@ -37,7 +37,7 @@ public class Button extends Box {
 		labelWidget.setFontSize(12);
 		labelWidget.setAlign(Alignment.CENTER);
 		labelWidget.setText(label);
-		out.setSubWidget(labelWidget);
+		out.setContent(labelWidget);
 		return out;
 	}
 
@@ -66,7 +66,7 @@ public class Button extends Box {
 	public Button() {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// natural size, like every control: grow() or stretch() makes it larger
 		// Colors, border, padding and margin come from the theme ("Button" style).
 	}
@@ -157,7 +157,7 @@ public class Button extends Box {
 				emit(HOVER_LEAVE);
 			}
 			this.buttonPressed = false;
-			markToRedrawTree();
+			requestRedrawTree();
 			return true;
 		}
 
@@ -166,11 +166,11 @@ public class Button extends Box {
 			if (over && !this.mouseHover) {
 				this.mouseHover = true;
 				emit(HOVER_ENTER);
-				markToRedrawTree();
+				requestRedrawTree();
 			} else if (!over && this.mouseHover) {
 				this.mouseHover = false;
 				emit(HOVER_LEAVE);
-				markToRedrawTree();
+				requestRedrawTree();
 			}
 			return over;
 		}
@@ -181,32 +181,32 @@ public class Button extends Box {
 		}
 
 		if (KeyStatus.pressSingle == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			emit(CLICK);
 			LOGGER.debug("Button click event generated");
 			return true;
 		}
 
 		if (KeyStatus.down == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			this.buttonPressed = true;
-			markToRedrawTree();
+			requestRedrawTree();
 			emit(PRESS);
 			return true;
 		}
 
 		if (KeyStatus.move == event.status()) {
 			if (this.buttonPressed) {
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
 
 		if (KeyStatus.up == event.status() && this.buttonPressed) {
-			keepFocus();
+			requestFocus();
 			this.buttonPressed = false;
 			emit(RELEASE);
-			markToRedrawTree();
+			requestRedrawTree();
 			return true;
 		}
 
@@ -215,13 +215,13 @@ public class Button extends Box {
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
 		this.buttonPressed = false;
-		markToRedrawTree();
+		requestRedrawTree();
 		LOGGER.trace("{}: Lost focus", this.name);
 	}
 
@@ -240,7 +240,7 @@ public class Button extends Box {
 	public void cancelPress() {
 		if (this.buttonPressed) {
 			this.buttonPressed = false;
-			markToRedrawTree();
+			requestRedrawTree();
 		}
 	}
 
@@ -287,7 +287,7 @@ public class Button extends Box {
 			return;
 		}
 		this.propertyChecked = checked;
-		markToRedrawTree();
+		requestRedrawTree();
 	}
 
 	/**
@@ -339,7 +339,7 @@ public class Button extends Box {
 	 */
 	public static Button icon(final String iconName, final Runnable onClick) {
 		final Button out = new Button();
-		out.setSubWidget(Icon.create(iconName));
+		out.setContent(Icon.create(iconName));
 		return withAction(out, onClick);
 	}
 
@@ -380,7 +380,7 @@ public class Button extends Box {
 		final Label labelWidget = new Label(label);
 		labelWidget.setFontSize(12);
 		labelWidget.setAlign(Alignment.CENTER);
-		setSubWidget(labelWidget);
+		setContent(labelWidget);
 		return this;
 	}
 
@@ -511,8 +511,8 @@ public class Button extends Box {
 
 	// from SingleContainer
 	@Override
-	public Button child(final Widget widget) {
-		super.child(widget);
+	public Button content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -526,6 +526,12 @@ public class Button extends Box {
 	@Override
 	public Button onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Button id(final String id) {
+		super.id(id);
 		return this;
 	}
 

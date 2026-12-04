@@ -26,6 +26,7 @@ import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A menu: a context menu, or the menu of a {@link MenuBar}. It is an {@link Overlay}: a chosen item closes it
@@ -85,7 +86,7 @@ public class Menu extends Widget implements Overlay {
 	public Menu() {
 		this.propertyCanFocus = true;
 		setKeyboardRepeat(true);
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// the layer of the menu is the whole window
 		this.propertyStretch = true;
 
@@ -101,7 +102,7 @@ public class Menu extends Widget implements Overlay {
 
 		this.itemsContainer = Column.create();
 
-		this.popupBox.setSubWidget(this.itemsContainer);
+		this.popupBox.setContent(this.itemsContainer);
 	}
 
 	// ========================================================================
@@ -203,7 +204,7 @@ public class Menu extends Widget implements Overlay {
 		// every item is as wide as the menu
 		widget.setStretch(true);
 		this.menuWidgets.add(widget);
-		this.itemsContainer.subWidgetAdd(widget);
+		this.itemsContainer.add(widget);
 		return this;
 	}
 
@@ -322,18 +323,18 @@ public class Menu extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = new Vector2f(Float.MAX_VALUE, Float.MAX_VALUE);
-		this.popupBox.calculateMinMaxSize();
+		WidgetInternals.measure(this.popupBox);
 	}
 
 	@Override
-	public void onChangeSize() {
-		markToRedraw();
+	protected void onLayout() {
+		requestRedraw();
 
-		this.popupBox.calculateMinMaxSize();
-		final Vector2f popupMinSize = this.popupBox.getCalculateMinSize();
+		WidgetInternals.measure(this.popupBox);
+		final Vector2f popupMinSize = this.popupBox.getMeasuredMinSize();
 
 		float popupWidth = Math.max(px(POPUP_MIN_WIDTH), popupMinSize.x());
 		float popupHeight = Math.min(popupMinSize.y(), px(POPUP_MAX_HEIGHT));
@@ -382,9 +383,9 @@ public class Menu extends Widget implements Overlay {
 
 		this.popupSize = new Vector2f(popupWidth, popupHeight);
 
-		this.popupBox.setOrigin(this.popupOrigin);
-		this.popupBox.setSize(this.popupSize);
-		this.popupBox.onChangeSize();
+		WidgetInternals.setOrigin(this.popupBox, this.popupOrigin);
+		WidgetInternals.setSize(this.popupBox, this.popupSize);
+		WidgetInternals.onLayout(this.popupBox);
 	}
 
 	// ========================================================================
@@ -395,16 +396,16 @@ public class Menu extends Widget implements Overlay {
 	public void onRegenerateDisplay() {
 		// Always propagate to children — a MenuItem may need redraw (hover state)
 		// even when the popup itself is not marked for redraw.
-		this.popupBox.systemRegenerateDisplay();
+		WidgetInternals.systemRegenerateDisplay(this.popupBox);
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			return;
 		}
 		final DrawProperty prop = displayProp.withLimit(this.popupOrigin, this.popupSize);
-		this.popupBox.systemDraw(prop);
+		WidgetInternals.systemDraw(this.popupBox, prop);
 	}
 
 	// ========================================================================
@@ -420,7 +421,7 @@ public class Menu extends Widget implements Overlay {
 	}
 
 	@Override
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		final Vector2f pos = event.event().pos();
 		final boolean inside = isInsidePopup(pos);
 
@@ -448,7 +449,7 @@ public class Menu extends Widget implements Overlay {
 		if (inside) {
 			final Widget target = this.popupBox.getWidgetAtPos(pos);
 			if (target != null && target != this && target != this.popupBox) {
-				return target.systemEventInput(event);
+				return WidgetInternals.systemEventInput(target, event);
 			}
 		}
 		return false;
@@ -653,7 +654,7 @@ public class Menu extends Widget implements Overlay {
 	 * a pop-up is open).
 	 */
 	@Override
-	public boolean onEventShortCut(
+	protected boolean onEventShortCut(
 			final KeySpecial special,
 			final Character unicodeValue,
 			final KeyKeyboard kbMove,
@@ -720,6 +721,12 @@ public class Menu extends Widget implements Overlay {
 	@Override
 	public Menu onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Menu id(final String id) {
+		super.id(id);
 		return this;
 	}
 

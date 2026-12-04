@@ -31,12 +31,12 @@ public class ProgressBar extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		final Vector2f tmpMin = getAskedMinSize();
 		this.minSize = new Vector2f(
 				Math.max(tmpMin.x(), px(40.0f)),
 				Math.max(tmpMin.y(), px(ProgressBar.DOT_RADIUS * 2.0f)));
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getTrackColor() {
@@ -69,7 +69,7 @@ public class ProgressBar extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.vectorialDraw.clear();
@@ -102,7 +102,7 @@ public class ProgressBar extends Widget {
 			return;
 		}
 		this.propertyColorOff = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public void setFillColor(final Color propertyColorOn) {
@@ -111,7 +111,7 @@ public class ProgressBar extends Widget {
 			return;
 		}
 		this.propertyColorOn = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public void setBorderColor(final Color propertyColorBorder) {
@@ -120,7 +120,7 @@ public class ProgressBar extends Widget {
 			return;
 		}
 		this.propertyColorBorder = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public void setProgress(final float propertyValue) {
@@ -129,7 +129,7 @@ public class ProgressBar extends Widget {
 			return;
 		}
 		this.propertyValue = clampedValue;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -185,6 +185,12 @@ public class ProgressBar extends Widget {
 	@Override
 	public ProgressBar onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ProgressBar id(final String id) {
+		super.id(id);
 		return this;
 	}
 

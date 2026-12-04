@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** An image without a size of its own: the size of the picture, or one side asked and the other in proportion. */
 class ImageNaturalSizeTest {
@@ -30,8 +31,8 @@ class ImageNaturalSizeTest {
 	}
 
 	private static Vector2f least(final Image image) {
-		image.calculateMinMaxSize();
-		return image.getCalculateMinSize();
+		WidgetInternals.measure(image);
+		return image.getMeasuredMinSize();
 	}
 
 	@Test

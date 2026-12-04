@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 class NumberFieldTest {
 
@@ -85,11 +86,11 @@ class NumberFieldTest {
 
 	@Test
 	void theFocusRingGoesAroundTheEntryAndItsStepsTogether() {
-		this.numberInput.calculateMinMaxSize();
-		final Vector2f size = this.numberInput.getCalculateMinSize().add(40, 0);
-		this.numberInput.setOrigin(new Vector2f(100, 50));
-		this.numberInput.setSize(size);
-		this.numberInput.onChangeSize();
+		WidgetInternals.measure(this.numberInput);
+		final Vector2f size = this.numberInput.getMeasuredMinSize().add(40, 0);
+		WidgetInternals.setOrigin(this.numberInput, new Vector2f(100, 50));
+		WidgetInternals.setSize(this.numberInput, size);
+		WidgetInternals.onLayout(this.numberInput);
 		final Style input = this.numberInput.getStyle();
 		final float offset = input.number("outline-offset", StyleState.FOCUSED, 0.0f);
 		assertTrue(input.number("outline-width", StyleState.FOCUSED, 0.0f) > 0.0f);

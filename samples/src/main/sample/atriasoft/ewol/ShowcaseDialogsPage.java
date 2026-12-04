@@ -61,7 +61,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 					.show();
 		});
 		dialog.show();
-		name.keepFocus();
+		name.requestFocus();
 	}
 
 	/** A number with a range: a value out of it is corrected by Enter, the dialog waits for the next Enter. */
@@ -74,7 +74,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 				.primaryButton(tr("showcase.common.ok"), () -> info(tr("showcase.dialogs.saved"),
 						tr("showcase.dialogs.quantity.value", Math.round(quantity.getValue()))))
 				.show();
-		// keepFocus() on a NumberField does not reach its entry: the traversal from the dialog does.
+		// requestFocus() on a NumberField does not reach its entry: the traversal from the dialog does.
 		Ewol.getContext().getWidgetManager().focusNext();
 	}
 

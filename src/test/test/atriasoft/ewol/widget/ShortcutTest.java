@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** The shortcuts of a widget: read by their parts in any case, matched without a NullPointerException. */
 class ShortcutTest {
@@ -53,8 +54,8 @@ class ShortcutTest {
 	}
 
 	private boolean press(final KeySpecial special, final KeyKeyboard type, final Character value) {
-		final boolean down = this.widget.onEventShortCut(special, value, type, true);
-		this.widget.onEventShortCut(special, value, type, false);
+		final boolean down = WidgetInternals.onEventShortCut(this.widget, special, value, type, true);
+		WidgetInternals.onEventShortCut(this.widget, special, value, type, false);
 		return down;
 	}
 
@@ -94,11 +95,11 @@ class ShortcutTest {
 	void controlWithAltMayComeAsAControlCharacter() {
 		// gale keeps the control character AWT typed when Alt is held with Control
 		final ShortcutWidget chord = new ShortcutWidget("ctrl+alt+s", "ctrl+h");
-		assertTrue(chord.onEventShortCut(held(true, false, true), (char) 0x13, KeyKeyboard.CHARACTER, true));
+		assertTrue(WidgetInternals.onEventShortCut(chord, held(true, false, true), (char) 0x13, KeyKeyboard.CHARACTER, true));
 		// its release, the same control character, ends it
-		assertTrue(chord.onEventShortCut(held(true, false, true), (char) 0x13, KeyKeyboard.CHARACTER, false));
+		assertTrue(WidgetInternals.onEventShortCut(chord, held(true, false, true), (char) 0x13, KeyKeyboard.CHARACTER, false));
 		// Backspace (0x08) held with Control is not Ctrl+H
-		assertFalse(chord.onEventShortCut(held(true, false, false), (char) 0x08, KeyKeyboard.CHARACTER, true));
+		assertFalse(WidgetInternals.onEventShortCut(chord, held(true, false, false), (char) 0x08, KeyKeyboard.CHARACTER, true));
 		assertEquals(List.of("ctrl+alt+s"), chord.messages);
 	}
 
@@ -106,7 +107,7 @@ class ShortcutTest {
 	void theFirstReleaseOfALetterIsNotTakenAsTheEndOfAShortcut() {
 		// a 'c' typed alone: its release goes on (it was taken while the shortcut was born active)
 		final ShortcutWidget entry = new ShortcutWidget("ctrl+c");
-		assertFalse(entry.onEventShortCut(held(false, false, false), 'c', KeyKeyboard.CHARACTER, false));
+		assertFalse(WidgetInternals.onEventShortCut(entry, held(false, false, false), 'c', KeyKeyboard.CHARACTER, false));
 	}
 
 	@Test

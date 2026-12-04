@@ -66,7 +66,7 @@ class TextMarkupMeasureTest {
 	}
 
 	private static Vector2f measure(final CompositingText text, final String markup) {
-		// as Label.calculateMinMaxSize
+		// as Label.measure
 		text.setTextAlignment(0, 0, AlignMode.LEFT);
 		return text.calculateSizeDecorated(markup);
 	}

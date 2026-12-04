@@ -50,7 +50,7 @@ poll.unsubscribe();
 - `Ewol.runLater(task)` runs the task once, at the start of the next frame (before the layout and the drawing: what it
   changes shows in that frame), in the order posted. From the UI thread too: it then runs at the next frame, not now.
 - `widget.every(period, action)` is the timer of a widget that refreshes itself (a clock, a view that animates:
-  `view.every(Duration.ofMillis(100), view::markToRedraw)`; `Duration.ZERO` runs at every frame). It runs the action
+  `view.every(Duration.ofMillis(100), view::requestRedraw)`; `Duration.ZERO` runs at every frame). It runs the action
   at the first frame after each period, from now on (a frame comes about every 16 ms: a shorter period runs once per
   frame; a late frame runs it once, not once per period missed), and only while the widget is in the window that is
   displayed. "Displayed" means: from the widget up to the top, nothing is hidden, destroyed or taken out of its parent,
@@ -62,7 +62,7 @@ poll.unsubscribe();
   children gives its frame's way up by overriding `displayParent()` (the overlay, for a frame the overlay draws), and a
   container that shows one child at a time says which one with `displaysChild(child)`. A tree nested more than 256
   widgets is taken as not displayed (logged once). The widget holds the timer, like its listeners; the loop holds it weakly: a widget nobody holds is
-  collected with its timer, and `destroy()` stops it, with no `unsubscribe()` to remember. The `Subscription` it
+  collected with its timer, and `dispose()` stops it, with no `unsubscribe()` to remember. The `Subscription` it
   returns stops it earlier.
 - `Ewol.every(period, action)` is for what lives as long as the application (a poll, a clock of the title bar): it
   holds its action, and so what the action captures, until the `Subscription` it returns is unsubscribed. An action
@@ -108,19 +108,19 @@ public class MyWidget extends Widget {
 
     public MyWidget() {
         propertyCanFocus = true;   // enable focus
-        setMouseLimit(1);          // accept mouse events
+        setMaxClickCount(1);          // accept mouse events
     }
 
     @Override
-    public void calculateMinMaxSize() {
-        super.calculateMinMaxSize();
+    public void measure() {
+        super.measure();
         // Set minimum size based on content
         this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
     }
 
     @Override
     protected void onRegenerateDisplay() {
-        if (!needRedraw()) return;
+        if (!consumeRedraw()) return;
         textDraw.clear();
         textDraw.setPos(new Vector2f(10, 10));
         textDraw.print("Hello");
@@ -152,10 +152,10 @@ public class MyWidget extends Widget {
     }
 
     @Override
-    protected void onGetFocus() { markToRedraw(); }
+    protected void onGetFocus() { requestRedraw(); }
 
     @Override
-    protected void onLostFocus() { markToRedraw(); }
+    protected void onLostFocus() { requestRedraw(); }
 }
 ```
 
@@ -181,18 +181,18 @@ missing. The same rule for your own fluent methods: a method that returns `this`
 
 | Method | When to Override |
 |--------|-----------------|
-| `calculateMinMaxSize()` | Set min/max size based on content (pixels of the screen, use `px(...)`) |
-| `onRegenerateDisplay()` | Rebuild rendering data (compositing). Check `needRedraw()` first |
+| `measure()` | Set min/max size based on content (pixels of the screen, use `px(...)`) |
+| `onRegenerateDisplay()` | Rebuild rendering data (compositing). Check `consumeRedraw()` first |
 | `onDraw()` | Draw compositing objects to screen |
 | `onEventInput(EventInput)` | Handle mouse/touch events |
 | `onEventEntry(EventEntry)` | Handle keyboard events |
 | `onGetFocus()` / `onLostFocus()` | Focus state changes |
-| `getChildWidgets()` | The widget holds widgets outside `SingleContainer`/`MultiContainer`: give them, in layout order, and be their parent (`setParent(this)`), or Tab never reaches them |
+| `getChildren()` | The widget holds widgets outside `SingleContainer`/`MultiContainer`: give them, in layout order, and be their parent (`setParent(this)`), or Tab never reaches them |
 | `collectTabStops(List)` | The children make a single tab stop (a radio group): add only the one Tab stops on |
 
 A focusable widget of an application is no tab stop: `setTabStop(true)` makes Tab stop on a form widget
 of its own; a game view stays off and gets Tab (WIDGETS.md, Keyboard focus).
-| `onChangeSize()` | Size has been set by parent |
+| `onLayout()` | Size has been set by parent |
 
 ### Rendering with Compositing
 
@@ -246,8 +246,8 @@ scale (`Ewol.setUiScale`) turns into pixels. A widget converts the lengths it dr
 
 ```java
 @Override
-public void calculateMinMaxSize() {
-    super.calculateMinMaxSize();
+public void measure() {
+    super.measure();
     // minSize / maxSize are in pixels of the screen: px(logical) applies the UI scale
     this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
 }

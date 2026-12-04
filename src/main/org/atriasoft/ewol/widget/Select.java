@@ -99,7 +99,7 @@ public class Select<T> extends Box {
 	public Select() {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// Frame and colors come from the theme ("Select" style).
 		// The content (the label is 22 high): with the padding of the theme, as high as a button.
 		setLeastInside(100, 22);
@@ -112,7 +112,7 @@ public class Select<T> extends Box {
 		// the label takes the width, the arrow stays at the right end
 		this.displayLabel.setGrow(1.0f);
 		this.displayLabel.setAlign(Alignment.LEFT);
-		this.contentSizer.subWidgetAdd(this.displayLabel);
+		this.contentSizer.add(this.displayLabel);
 
 		// Arrow icon (chevron down when closed, chevron up when open)
 		this.arrowIcon = Icon.create("chevron-down")
@@ -120,9 +120,9 @@ public class Select<T> extends Box {
 				.minSize(16, 16);
 		this.arrowIcon.setStyleName("Select.arrow");
 		this.arrowIcon.setAlign(Alignment.CENTER);
-		this.contentSizer.subWidgetAdd(this.arrowIcon);
+		this.contentSizer.add(this.arrowIcon);
 
-		setSubWidget(this.contentSizer);
+		setContent(this.contentSizer);
 		updateDisplayLabel();
 	}
 
@@ -131,7 +131,7 @@ public class Select<T> extends Box {
 	 * {@code value(x)} otherwise shows the placeholder without a word.
 	 */
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (!this.waitingChecked && !this.propertyHide) {
 			this.waitingChecked = true;
 			if (Ewol.isDebug()) {
@@ -305,7 +305,7 @@ public class Select<T> extends Box {
 			}
 		}
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -344,7 +344,7 @@ public class Select<T> extends Box {
 			}
 		}
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -355,7 +355,7 @@ public class Select<T> extends Box {
 		this.propertySelectedIndex = -1;
 		this.wantedValue = null;
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -407,7 +407,7 @@ public class Select<T> extends Box {
 		}
 		this.propertySelectedIndex = index;
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -438,7 +438,7 @@ public class Select<T> extends Box {
 		this.wantedValue = value;
 		this.propertySelectedIndex = -1;
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public String getPlaceholder() {
@@ -451,7 +451,7 @@ public class Select<T> extends Box {
 		}
 		this.propertyPlaceholder = placeholder != null ? placeholder : "";
 		updateDisplayLabel();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -476,7 +476,7 @@ public class Select<T> extends Box {
 		final boolean over = isInside(relPos);
 
 		if (event.status() == KeyStatus.leave) {
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 
@@ -486,7 +486,7 @@ public class Select<T> extends Box {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			LOGGER.debug("Select clicked - opening popup");
-			keepFocus();
+			requestFocus();
 			openSelectPopup();
 			return true;
 		}
@@ -583,7 +583,7 @@ public class Select<T> extends Box {
 		while (widget != null && !(widget instanceof Window)) {
 			widget = widget.getParentWidget();
 		}
-		return widget instanceof final Window windows ? windows : getWindows();
+		return widget instanceof final Window windows ? windows : getWindow();
 	}
 
 	/**
@@ -632,10 +632,10 @@ public class Select<T> extends Box {
 	 * window does not give the focus back to it.
 	 */
 	@Override
-	protected void autoDestroy() {
+	protected void onDispose() {
 		this.destroying = true;
 		final SelectPopup popup = this.openPopup;
-		super.autoDestroy();
+		super.onDispose();
 		if (popup != null) {
 			popup.close();
 		}
@@ -648,7 +648,7 @@ public class Select<T> extends Box {
 	private void popupClosed() {
 		this.openPopup = null;
 		this.popupOpen = false;
-		if (this.destroying || isDestroyed()) {
+		if (this.destroying || isDisposed()) {
 			return;
 		}
 		updateArrowIcon();
@@ -876,8 +876,8 @@ public class Select<T> extends Box {
 
 	// from SingleContainer
 	@Override
-	public Select<T> child(final Widget widget) {
-		super.child(widget);
+	public Select<T> content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -891,6 +891,12 @@ public class Select<T> extends Box {
 	@Override
 	public Select<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Select<T> id(final String id) {
+		super.id(id);
 		return this;
 	}
 

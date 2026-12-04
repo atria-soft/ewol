@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The keyboard of a select: closed (the value changes at once, the list opens), and in its popup
@@ -53,7 +54,7 @@ class SelectTest {
 		if (alt) {
 			special.setAltLeft(true);
 		}
-		return widget.systemEventEntry(new EntrySystem(type, KeyStatus.down, special, character));
+		return WidgetInternals.systemEventEntry(widget, new EntrySystem(type, KeyStatus.down, special, character));
 	}
 
 	private static boolean key(final org.atriasoft.ewol.widget.Widget widget, final KeyKeyboard type) {
@@ -184,9 +185,9 @@ class SelectTest {
 		final SelectPopup popup = SelectPopup.create(items, current).anchorPosition(new Vector2f(100, 400), new Vector2f(160, 32));
 		// shown over a window (closing a list that is not shown does nothing), then laid out as in a 800x600 one
 		popup.show(EwolTestContext.window());
-		popup.calculateMinMaxSize();
-		popup.setSize(WINDOW);
-		popup.onChangeSize();
+		WidgetInternals.measure(popup);
+		WidgetInternals.setSize(popup, WINDOW);
+		WidgetInternals.onLayout(popup);
 		return popup;
 	}
 
@@ -251,7 +252,7 @@ class SelectTest {
 		final SelectPopup popup = popup(FRUITS, 2);
 		final int[] closed = { 0 };
 		popup.onClose(result -> closed[0]++);
-		assertTrue(popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(700, 100), popup, 0,
+		assertTrue(WidgetInternals.systemEventInput(popup, new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(700, 100), popup, 0,
 				new KeySpecial())));
 		assertEquals(1, closed[0]);
 	}
@@ -316,9 +317,9 @@ class SelectTest {
 	@Test
 	void theListAboveTheSelectWhenThereIsNoRoomBelow() {
 		final SelectPopup popup = SelectPopup.create(numbered(50), 0).anchorPosition(new Vector2f(100, 40), new Vector2f(160, 32));
-		popup.calculateMinMaxSize();
-		popup.setSize(WINDOW);
-		popup.onChangeSize();
+		WidgetInternals.measure(popup);
+		WidgetInternals.setSize(popup, WINDOW);
+		WidgetInternals.onLayout(popup);
 		assertTrue(popup.getFrameOrigin().y() >= 72.0f, "frame bottom " + popup.getFrameOrigin().y());
 		assertNotNull(popup.getList());
 	}
@@ -331,7 +332,7 @@ class SelectTest {
 		final SelectList list = popup.getList();
 		// the third row (index 2), 1.5 rows under the top of the list
 		final Vector2f pos = list.getOrigin().add(10, list.getSize().y() - list.getRowHeight() * 2.5f);
-		assertTrue(popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, pos, popup, 0, new KeySpecial())));
+		assertTrue(WidgetInternals.systemEventInput(popup, new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, pos, popup, 0, new KeySpecial())));
 		assertEquals(List.of(2), chosen);
 	}
 

@@ -130,7 +130,7 @@ public class MenuBar extends LinearLayout {
 		final Label labelWidget = new Label(label);
 		labelWidget.setFontSize(12);
 		labelWidget.setAlign(Alignment.CENTER);
-		btn.setSubWidget(labelWidget);
+		btn.setContent(labelWidget);
 
 		entry.button = btn;
 
@@ -139,7 +139,7 @@ public class MenuBar extends LinearLayout {
 		btn.onHoverEnter(() -> onButtonHover(entry));
 
 		this.entries.add(entry);
-		subWidgetAdd(btn);
+		add(btn);
 		return this;
 	}
 
@@ -283,7 +283,7 @@ public class MenuBar extends LinearLayout {
 	}
 
 	private void openMenu(final MenuEntry entry) {
-		final Window windows = getWindows();
+		final Window windows = getWindow();
 		if (windows == null) {
 			LOGGER.error("Cannot open menu: no windows available");
 			return;
@@ -321,15 +321,16 @@ public class MenuBar extends LinearLayout {
 		return this;
 	}
 
+	// from MultiContainer
 	@Override
-	public MenuBar add(final Widget widget) {
-		super.add(widget);
+	public MenuBar add(final Widget... widgets) {
+		super.add(widgets);
 		return this;
 	}
 
 	@Override
-	public MenuBar add(final Widget... widgets) {
-		super.add(widgets);
+	public MenuBar insert(final int index, final Widget widget) {
+		super.insert(index, widget);
 		return this;
 	}
 
@@ -343,6 +344,12 @@ public class MenuBar extends LinearLayout {
 	@Override
 	public MenuBar onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public MenuBar id(final String id) {
+		super.id(id);
 		return this;
 	}
 

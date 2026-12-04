@@ -25,6 +25,6 @@ class WindowTest {
 		final Label content = Label.create("content");
 		final Window windows = new Window().title("My App").content(content);
 		assertEquals("My App", windows.getTitle());
-		assertEquals(List.<Widget>of(content), windows.getChildWidgets());
+		assertEquals(List.<Widget>of(content), windows.getChildren());
 	}
 }

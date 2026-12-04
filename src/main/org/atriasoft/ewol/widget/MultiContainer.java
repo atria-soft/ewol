@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget;
  */
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
 
@@ -23,7 +24,8 @@ import org.slf4j.LoggerFactory;
 public class MultiContainer extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MultiContainer.class);
 
-	protected List<Widget> subWidget = new ArrayList<>();
+	/** The children: read and changed by the containers of this package only (getChildren() elsewhere). */
+	final List<Widget> subWidget = new ArrayList<>();
 
 	/**
 	 * Constructor
@@ -35,16 +37,16 @@ public class MultiContainer extends Widget {
 	 * does not make the container grow: nothing propagates up.
 	 */
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				it.calculateMinMaxSize();
-				this.minSize = Vector2f.max(it.getCalculateMinSize(), this.minSize);
+				it.measure();
+				this.minSize = Vector2f.max(it.getMeasuredMinSize(), this.minSize);
 			}
 		}
-		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
+		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
 	}
 
 	@Override
@@ -59,14 +61,14 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public EwolObject getSubObjectNamed(final String objectName) {
-		EwolObject tmpObject = super.getSubObjectNamed(objectName);
+	public EwolObject findById(final String objectName) {
+		EwolObject tmpObject = super.findById(objectName);
 		if (tmpObject != null) {
 			return tmpObject;
 		}
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				tmpObject = it.getSubObjectNamed(objectName);
+				tmpObject = it.findById(objectName);
 				if (tmpObject != null) {
 					return tmpObject;
 				}
@@ -75,13 +77,13 @@ public class MultiContainer extends Widget {
 		return null;
 	}
 
-	public List<Widget> getSubWidgets() {
-		return this.subWidget;
-	}
-
+	/**
+	 * @return the children, in their order (read-only: {@link #add}, {@link #insert}, {@link #remove},
+	 *         {@link #replace}, {@link #clear} and {@link #setChildren} change them)
+	 */
 	@Override
-	public List<Widget> getChildWidgets() {
-		return this.subWidget;
+	public List<Widget> getChildren() {
+		return Collections.unmodifiableList(this.subWidget);
 	}
 
 	@Override
@@ -110,7 +112,7 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
+	protected void onLayout() {
 		for (final Widget it : this.subWidget) {
 			if (it == null) {
 				continue;
@@ -149,25 +151,25 @@ public class MultiContainer extends Widget {
 			elem.removeParent();
 			it.remove();
 			it = this.subWidget.listIterator();
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
 	@Override
-	public void setOffset(final Vector2f newVal) {
+	protected void setOffset(final Vector2f newVal) {
 		if (this.offset != newVal) {
 			super.setOffset(newVal);
 			// recalculate the new sise and position of sub widget ...
-			onChangeSize();
+			onLayout();
 		}
 	}
 
-	public void setSubWidgets(final List<Widget> listData) {
+	public void setChildren(final List<Widget> listData) {
 		// a copy first: the list may be the live children of this container or of another one, which the moves below
 		// change (each widget taken here leaves the container it was in)
 		final List<Widget> widgets = new ArrayList<>(listData);
 		// Clean all previous widget
-		subWidgetRemoveAll();
+		clear();
 		// add separately all widgets
 		for (final Widget elem : widgets) {
 			if (elem == null || this.subWidget.contains(elem)) {
@@ -177,52 +179,57 @@ public class MultiContainer extends Widget {
 			elem.setParent(this);
 			this.subWidget.add(elem);
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
-	 * add at end position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
-	 * @param newWidget the element pointer (not null: IllegalArgumentException)
-	 * @return the ID of the set element
+	 * Add children at the end. A widget is in one place: one that has a parent leaves it, one already here moves to
+	 * the end.
+	 * @param widgets the widgets (none null: IllegalArgumentException)
+	 * @return this container
 	 */
-	public int subWidgetAdd(final Widget newWidget) {
-		if (newWidget == null) {
-			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
+	public MultiContainer add(final Widget... widgets) {
+		for (final Widget widget : widgets) {
+			insertAt(-1, widget, "add");
 		}
-		// a child added again moves to the end (one from another parent leaves it in setParent)
-		this.subWidget.removeIf(elem -> elem == newWidget);
-		newWidget.setParent(this);
-		this.subWidget.add(newWidget);
-		markToRedraw();
-		requestUpdateSize();
-		// added at the last eelement :
-		return newWidget.getId();
+		return this;
 	}
 
 	/**
-	 * add at start position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
-	 * @param newWidget the element pointer (not null: IllegalArgumentException)
-	 * @return the ID of the set element
+	 * Insert a child at a position. A widget is in one place: one that has a parent leaves it, one already here
+	 * moves.
+	 * @param index the position, from 0 (the first) to {@code getChildren().size()} (the end)
+	 * @param widget the widget (not null)
+	 * @return this container
+	 * @throws IllegalArgumentException when the widget is null or the index outside the children
 	 */
-	public int subWidgetAddStart(final Widget newWidget) {
-		if (newWidget == null) {
-			throw new IllegalArgumentException("Cannot add a null widget to " + getClass().getSimpleName());
+	public MultiContainer insert(final int index, final Widget widget) {
+		if (index < 0 || index > this.subWidget.size()) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".insert(" + index + ", widget): the index goes from 0 to "
+					+ this.subWidget.size() + " (the number of children)");
 		}
-		// a child added again moves to the start (one from another parent leaves it in setParent)
-		this.subWidget.removeIf(elem -> elem == newWidget);
-		newWidget.setParent(this);
-		this.subWidget.add(0, newWidget);
-		markToRedraw();
-		requestUpdateSize();
-		return newWidget.getId();
+		insertAt(index, widget, "insert");
+		return this;
+	}
+
+	private void insertAt(final int index, final Widget widget, final String call) {
+		if (widget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + "." + call + "(null): a child is a widget, not null");
+		}
+		this.subWidget.removeIf(elem -> elem == widget);
+		widget.setParent(this);
+		// the widget ends at the index asked for (the end when it was further)
+		this.subWidget.add(index < 0 ? this.subWidget.size() : Math.min(index, this.subWidget.size()), widget);
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
-	 * remove definitly a widget from the system and this layer.
-	 * @param newWidget the element pointer.
+	 * Take a child out of this container (it is not destroyed: it can go elsewhere).
+	 * @param newWidget the child; a widget that is not one does nothing
 	 */
-	public void subWidgetRemove(final Widget newWidget) {
+	public void remove(final Widget newWidget) {
 		if (newWidget == null) {
 			return;
 		}
@@ -234,16 +241,16 @@ public class MultiContainer extends Widget {
 			if (newWidget == elem) {
 				elem.removeParent();
 				it.remove();
-				markToRedraw();
-				requestUpdateSize();
+				requestRedraw();
+				requestLayout();
 			}
 		}
 	}
 
 	/**
-	 * remove all sub element from the widget.
+	 * Take every child out of this container (they are not destroyed).
 	 */
-	public void subWidgetRemoveAll() {
+	public void clear() {
 		if (this.subWidget.isEmpty()) {
 			return;
 		}
@@ -253,16 +260,16 @@ public class MultiContainer extends Widget {
 			}
 		}
 		this.subWidget.clear();
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
-	 * Replace a old subwidget with a new one.
+	 * Put a widget in the place of a child (the child leaves; the widget leaves its previous place).
 	 * @param oldWidget The widget to replace.
 	 * @param newWidget The widget to set.
 	 */
-	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
+	public void replace(final Widget oldWidget, final Widget newWidget) {
 		boolean haveChange = false;
 		if (newWidget != null && newWidget != oldWidget && this.subWidget.contains(oldWidget)) {
 			// a child of this container that replaces another moves to its place (it is not there twice)
@@ -285,12 +292,12 @@ public class MultiContainer extends Widget {
 			LOGGER.warn("Request replace with a wrong old widget");
 			return;
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			// widget is hidden ...
 			return;
@@ -310,11 +317,11 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public void markToRedrawTree() {
-		super.markToRedrawTree();
+	public void requestRedrawTree() {
+		super.requestRedrawTree();
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				it.markToRedrawTree();
+				it.requestRedrawTree();
 			}
 		}
 	}
@@ -330,6 +337,12 @@ public class MultiContainer extends Widget {
 	@Override
 	public MultiContainer onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public MultiContainer id(final String id) {
+		super.id(id);
 		return this;
 	}
 

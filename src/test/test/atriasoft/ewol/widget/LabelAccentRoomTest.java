@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The room a label keeps above its lines for the accents of the capitals: at least 3 logical px, more when a large
@@ -55,9 +56,9 @@ class LabelAccentRoomTest {
 	private static float room(final String font, final int size) {
 		final CompositingText text = textIn(font, size);
 		final Label label = Label.create(TEXT).fontSize(size);
-		label.calculateMinMaxSize();
+		WidgetInternals.measure(label);
 		final float lines = text.calculateSizeDecorated(TEXT).y();
-		return label.getCalculateMinSize().y() - lines - 3.0f * Ewol.getUiScale();
+		return label.getMeasuredMinSize().y() - lines - 3.0f * Ewol.getUiScale();
 	}
 
 	@Test

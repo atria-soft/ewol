@@ -100,7 +100,7 @@ public class FilePreview extends Box {
 		final Box frame = new Box();
 		frame.setStyleName("FileChooser.thumbnail");
 		frame.setStretch(true);
-		frame.setSubWidget(this.picture);
+		frame.setContent(this.picture);
 		this.name = new Label("");
 		this.name.setStyleName("FileChooser.previewName");
 		this.kind = Label.muted("");
@@ -115,7 +115,7 @@ public class FilePreview extends Box {
 		final Column details = Column.of(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
 		final Column column = Column.of(frame, this.name, this.kind, Spacer.create().minHeight(6), details,
 				Spacer.flex()).gap(4);
-		setSubWidget(column);
+		setContent(column);
 		// as high as the row of the chooser, 240 wide whatever the name of the file (the whole box: the padding and
 		// the border of the theme are inside)
 		setStretch(true);
@@ -309,8 +309,8 @@ public class FilePreview extends Box {
 
 	// from SingleContainer
 	@Override
-	public FilePreview child(final Widget widget) {
-		super.child(widget);
+	public FilePreview content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -324,6 +324,12 @@ public class FilePreview extends Box {
 	@Override
 	public FilePreview onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public FilePreview id(final String id) {
+		super.id(id);
 		return this;
 	}
 

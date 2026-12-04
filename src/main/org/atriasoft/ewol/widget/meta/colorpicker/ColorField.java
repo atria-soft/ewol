@@ -81,7 +81,7 @@ public class ColorField extends TextField {
 			return;
 		}
 		this.invalid = newInvalid;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -258,8 +258,8 @@ public class ColorField extends TextField {
 
 	// from SingleContainer
 	@Override
-	public ColorField child(final Widget widget) {
-		super.child(widget);
+	public ColorField content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -273,6 +273,12 @@ public class ColorField extends TextField {
 	@Override
 	public ColorField onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorField id(final String id) {
+		super.id(id);
 		return this;
 	}
 

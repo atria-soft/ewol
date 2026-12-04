@@ -76,13 +76,13 @@ public class WidgetManager {
 		while (true) {
 			final List<Widget> entered = new ArrayList<>();
 			// a destroyed widget ends the chain: it hears nothing more, and counting it would add it again and again
-			for (Widget up = focusGet(); up != null && !up.isDestroyed(); up = up.getParentWidget()) {
+			for (Widget up = focusGet(); up != null && !up.isDisposed(); up = up.getParentWidget()) {
 				entered.add(up);
 			}
 			Widget left = null;
 			for (final Iterator<WeakReference<Widget>> it = this.focusWithin.iterator(); it.hasNext();) {
 				final Widget widget = it.next().get();
-				if (widget == null || widget.isDestroyed()) {
+				if (widget == null || widget.isDisposed()) {
 					it.remove();
 				} else if (left == null && !entered.contains(widget)) {
 					left = widget;
@@ -122,10 +122,10 @@ public class WidgetManager {
 			// nothing to do ...
 			return;
 		}
-		LOGGER.debug("focusKeep={}", newWidget.getId());
+		LOGGER.debug("focusKeep={}", newWidget.getUid());
 		if (newWidget.isDisabled()) {
 			// a disabled widget takes no input: it keeps what has the focus
-			LOGGER.debug("Widget is disabled, id={}", newWidget.getId());
+			LOGGER.debug("Widget is disabled, id={}", newWidget.getUid());
 			return;
 		}
 		//elog::displayBacktrace();
@@ -135,24 +135,24 @@ public class WidgetManager {
 			return;
 		}
 		if (focusWidgetCurrent != null) {
-			LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getId());
-			focusWidgetCurrent.rmFocus();
+			LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getUid());
+			focusWidgetCurrent.releaseFocus();
 			focusWidgetCurrent = null;
 			// it lost the focus: a widget that cannot take it must not leave it the one that has it
 			this.focusWidgetCurrent = new WeakReference<>(null);
 		}
 		if (!newWidget.propertyCanFocus) {
-			LOGGER.debug("Widget can not have focus, id={}", newWidget.getId());
+			LOGGER.debug("Widget can not have focus, id={}", newWidget.getUid());
 			return;
 		}
 		if (newWidget.isDisabled()) {
 			// the loss of the focus above disabled it (a number input at its limit)
-			LOGGER.debug("Widget was disabled by the loss of the focus, id={}", newWidget.getId());
+			LOGGER.debug("Widget was disabled by the loss of the focus, id={}", newWidget.getUid());
 			return;
 		}
 		this.focusWidgetCurrent = new WeakReference<>(newWidget);
 		if (newWidget != null) {
-			LOGGER.debug("Set focus on WidgetID={}", newWidget.getId());
+			LOGGER.debug("Set focus on WidgetID={}", newWidget.getUid());
 			newWidget.setFocus();
 		}
 	}
@@ -203,7 +203,7 @@ public class WidgetManager {
 	}
 
 	private boolean focusMove(final boolean forward) {
-		final Window windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindow();
 		if (windows == null) {
 			return false;
 		}
@@ -249,7 +249,7 @@ public class WidgetManager {
 	/** Whether a widget is still in the scope, alive and shown (a disabled one is refused by {@link #focusKeep}). */
 	private static boolean isShownIn(final Widget widget, final Widget scope) {
 		for (Widget it = widget; it != null; it = it.getParentWidget()) {
-			if (it.propertyHide || it.isDestroyed()) {
+			if (it.propertyHide || it.isDisposed()) {
 				return false;
 			}
 			if (it == scope) {
@@ -288,7 +288,7 @@ public class WidgetManager {
 		if (special != null && (special.getCtrl() || special.getAlt() || special.getAltGr() || special.getMeta())) {
 			return false;
 		}
-		final Window windows = Ewol.getContext().getWindows();
+		final Window windows = Ewol.getContext().getWindow();
 		if (windows == null) {
 			return false;
 		}
@@ -309,7 +309,7 @@ public class WidgetManager {
 	public void focusClear() {
 		final Widget current = this.focusWidgetCurrent.get();
 		if (current != null) {
-			current.rmFocus();
+			current.releaseFocus();
 		}
 		this.focusWidgetCurrent = new WeakReference<>(null);
 		focusMoved();
@@ -334,13 +334,13 @@ public class WidgetManager {
 			return;
 		}
 		if (focusWidgetCurrent != null) {
-			LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getId());
-			focusWidgetCurrent.rmFocus();
+			LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getUid());
+			focusWidgetCurrent.releaseFocus();
 		}
 		this.focusWidgetCurrent = this.focusWidgetDefault;
 		focusWidgetCurrent = this.focusWidgetCurrent.get();
 		if (focusWidgetCurrent != null) {
-			LOGGER.debug("Set focus on WidgetID={}", focusWidgetCurrent.getId());
+			LOGGER.debug("Set focus on WidgetID={}", focusWidgetCurrent.getUid());
 			focusWidgetCurrent.setFocus();
 		}
 	}
@@ -359,7 +359,7 @@ public class WidgetManager {
 
 	private void focusSetDefaultNow(final Widget newWidget) {
 		if ((newWidget != null) && (!newWidget.propertyCanFocus)) {
-			LOGGER.trace("Widget can not have focus, id={}", newWidget.getId());
+			LOGGER.trace("Widget can not have focus, id={}", newWidget.getUid());
 			return;
 		}
 		Widget focusWidgetDefault = null;
@@ -372,12 +372,12 @@ public class WidgetManager {
 		}
 		if (focusWidgetDefault == focusWidgetCurrent) {
 			if (focusWidgetCurrent != null) {
-				LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getId());
-				focusWidgetCurrent.rmFocus();
+				LOGGER.debug("Rm focus on WidgetID={}", focusWidgetCurrent.getUid());
+				focusWidgetCurrent.releaseFocus();
 			}
 			this.focusWidgetCurrent = new WeakReference<>(newWidget);
 			if (newWidget != null) {
-				LOGGER.debug("Set focus on WidgetID={}", newWidget.getId());
+				LOGGER.debug("Set focus on WidgetID={}", newWidget.getUid());
 				newWidget.setFocus();
 			}
 		}

@@ -133,7 +133,7 @@ public class TreeView<T> extends ScrollableWidget {
 		this.propertyTabStop = true;
 		this.limitScrolling = new Vector2f(1.0f, 1.0f);
 		setScrollingSize(80);
-		setMouseLimit(2);
+		setMaxClickCount(2);
 		setKeyboardRepeat(true);
 	}
 
@@ -170,7 +170,7 @@ public class TreeView<T> extends ScrollableWidget {
 		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
 			this.selectedNode = null;
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public TreeNode<T> getRootNode() {
@@ -182,7 +182,7 @@ public class TreeView<T> extends ScrollableWidget {
 		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
 			this.selectedNode = null;
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/** Whether a node is the root or below it. */
@@ -201,12 +201,12 @@ public class TreeView<T> extends ScrollableWidget {
 
 	public void addColumn(final TreeColumn column) {
 		this.columns.add(column);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public void clearColumns() {
 		this.columns.clear();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public List<TreeColumn> getColumns() {
@@ -234,7 +234,7 @@ public class TreeView<T> extends ScrollableWidget {
 		}
 		if (this.selectedNode != node) {
 			this.selectedNode = node;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -244,7 +244,7 @@ public class TreeView<T> extends ScrollableWidget {
 		if (this.selectedNode != node) {
 			this.selectedNode = (TreeNode<T>) node;
 			emit(SELECT, node);
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -261,7 +261,7 @@ public class TreeView<T> extends ScrollableWidget {
 			return;
 		}
 		this.showRoot = show;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public boolean isShowHeaders() {
@@ -273,7 +273,7 @@ public class TreeView<T> extends ScrollableWidget {
 			return;
 		}
 		this.showHeaders = show;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public boolean isStripedRows() {
@@ -285,7 +285,7 @@ public class TreeView<T> extends ScrollableWidget {
 			return;
 		}
 		this.showAlternateRowBackground = show;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -301,7 +301,7 @@ public class TreeView<T> extends ScrollableWidget {
 			throw new IllegalStateException("TreeView.expandAll(): there is no tree yet; call setRootNode(root) first");
 		}
 		expandAllRecursive(this.rootNode);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -314,7 +314,7 @@ public class TreeView<T> extends ScrollableWidget {
 					"TreeView.collapseAll(): there is no tree yet; call setRootNode(root) first");
 		}
 		collapseAllRecursive(this.rootNode);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private void expandAllRecursive(final TreeNode<?> node) {
@@ -458,7 +458,7 @@ public class TreeView<T> extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = new Vector2f(px(200.0f), px(150.0f));
 	}
 
@@ -478,7 +478,7 @@ public class TreeView<T> extends ScrollableWidget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 
@@ -813,7 +813,7 @@ public class TreeView<T> extends ScrollableWidget {
 						this.resizeDragStartWidth + deltaX);
 				// the drag is in pixels of the screen, a column's width in logical pixels
 				this.columns.get(this.resizingColumnIndex).setWidth(newWidth / Ewol.getUiScale());
-				markToRedraw();
+				requestRedraw();
 				return true;
 			}
 			if (event.inputId() == 1 && event.status() == KeyStatus.up) {
@@ -824,7 +824,7 @@ public class TreeView<T> extends ScrollableWidget {
 
 		// Let parent handle scrollbar events first
 		if (super.onEventInput(event)) {
-			keepFocus();
+			requestFocus();
 			return true;
 		}
 
@@ -841,7 +841,7 @@ public class TreeView<T> extends ScrollableWidget {
 					this.resizeDragStartX = relativePos.x();
 					this.resizeDragStartWidth =
 							columnWidthPx(this.columns.get(resizeCol));
-					keepFocus();
+					requestFocus();
 					return true;
 				}
 			}
@@ -864,7 +864,7 @@ public class TreeView<T> extends ScrollableWidget {
 			if (this.hoveredGuideDepth >= 0) {
 				this.hoveredGuideDepth = -1;
 				this.hoveredGuideParentRowIndex = -1;
-				markToRedraw();
+				requestRedraw();
 			}
 			return false;
 		}
@@ -888,7 +888,7 @@ public class TreeView<T> extends ScrollableWidget {
 
 			final TreeNode<?> clickedNode = this.visibleRows.get(rowIndex);
 			// a click gives the tree the focus: the keys go to it, and the selection is drawn stronger
-			keepFocus();
+			requestFocus();
 			final int depth = clickedNode.getDepth()
 					- (this.showRoot ? 0 : 1);
 
@@ -914,7 +914,7 @@ public class TreeView<T> extends ScrollableWidget {
 				} else {
 					emit(COLLAPSE, clickedNode);
 				}
-				markToRedraw();
+				requestRedraw();
 				return true;
 			}
 
@@ -964,7 +964,7 @@ public class TreeView<T> extends ScrollableWidget {
 				} else {
 					emit(COLLAPSE, guideFolder);
 				}
-				markToRedraw();
+				requestRedraw();
 				return true;
 			}
 
@@ -975,7 +975,7 @@ public class TreeView<T> extends ScrollableWidget {
 				} else {
 					emit(COLLAPSE, clickedNode);
 				}
-				markToRedraw();
+				requestRedraw();
 			}
 			emit(ACTIVATE, clickedNode);
 			return true;
@@ -990,12 +990,12 @@ public class TreeView<T> extends ScrollableWidget {
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -1103,7 +1103,7 @@ public class TreeView<T> extends ScrollableWidget {
 		final int row = Math.max(0, Math.min(this.visibleRows.size() - 1, index));
 		selectNode(this.visibleRows.get(row));
 		ensureRowVisible(row);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private boolean keyLeft(final int current) {
@@ -1153,7 +1153,7 @@ public class TreeView<T> extends ScrollableWidget {
 				&& isDescendant(this.selectedNode, node)) {
 			selectNode(node);
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private static boolean isDescendant(final TreeNode<?> node, final TreeNode<?> ancestor) {
@@ -1194,7 +1194,7 @@ public class TreeView<T> extends ScrollableWidget {
 			if (this.hoveredGuideDepth >= 0) {
 				this.hoveredGuideDepth = -1;
 				this.hoveredGuideParentRowIndex = -1;
-				markToRedraw();
+				requestRedraw();
 			}
 			return;
 		}
@@ -1204,7 +1204,7 @@ public class TreeView<T> extends ScrollableWidget {
 			if (this.hoveredGuideDepth >= 0) {
 				this.hoveredGuideDepth = -1;
 				this.hoveredGuideParentRowIndex = -1;
-				markToRedraw();
+				requestRedraw();
 			}
 			return;
 		}
@@ -1232,7 +1232,7 @@ public class TreeView<T> extends ScrollableWidget {
 				|| newParentRowIndex != this.hoveredGuideParentRowIndex) {
 			this.hoveredGuideDepth = newHoveredDepth;
 			this.hoveredGuideParentRowIndex = newParentRowIndex;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -1293,7 +1293,7 @@ public class TreeView<T> extends ScrollableWidget {
 						newScrollY, this.maxSize.y());
 				this.scrollOrigin = new Vector2f(
 						this.scrollOrigin.x(), clampedScrollY);
-				markToRedraw();
+				requestRedraw();
 				return true;
 			}
 		}
@@ -1491,6 +1491,12 @@ public class TreeView<T> extends ScrollableWidget {
 	@Override
 	public TreeView<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public TreeView<T> id(final String id) {
+		super.id(id);
 		return this;
 	}
 

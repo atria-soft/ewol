@@ -13,6 +13,7 @@ import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The user's input in a test: the mouse and the keys given to a widget as the context gives them (through
@@ -32,7 +33,7 @@ public final class UserInput {
 	 * @return the widget, null when there is none
 	 */
 	public static <W extends Widget> W find(final Widget root, final Class<W> type) {
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			if (child == null) {
 				continue;
 			}
@@ -66,8 +67,8 @@ public final class UserInput {
 	 * @return whether the widget used it
 	 */
 	public static boolean mouse(final Widget widget, final KeyStatus status, final int button, final Vector2f pos) {
-		widget.systemRegenerateDisplay();
-		return widget.systemEventInput(new InputSystem(KeyType.mouse, status, button, pos, widget, 0, new KeySpecial()));
+		WidgetInternals.systemRegenerateDisplay(widget);
+		return WidgetInternals.systemEventInput(widget, new InputSystem(KeyType.mouse, status, button, pos, widget, 0, new KeySpecial()));
 	}
 
 	/**
@@ -108,8 +109,8 @@ public final class UserInput {
 	 * @param type the key (UP, DOWN, START, END...)
 	 */
 	public static void key(final Widget widget, final KeyKeyboard type) {
-		widget.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
-		widget.systemEventEntry(new EntrySystem(type, KeyStatus.up, new KeySpecial(), null));
+		WidgetInternals.systemEventEntry(widget, new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+		WidgetInternals.systemEventEntry(widget, new EntrySystem(type, KeyStatus.up, new KeySpecial(), null));
 	}
 
 	/**
@@ -118,7 +119,7 @@ public final class UserInput {
 	 * @param value the character ('\r' for Enter, ' ' for Space)
 	 */
 	public static void type(final Widget widget, final char value) {
-		widget.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), value));
-		widget.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, new KeySpecial(), value));
+		WidgetInternals.systemEventEntry(widget, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), value));
+		WidgetInternals.systemEventEntry(widget, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, new KeySpecial(), value));
 	}
 }

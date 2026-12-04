@@ -24,6 +24,7 @@ import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The example "With the target API" of {@code doc/API_CONVENTIONS.md}, copied as it is written there (the sample
@@ -66,7 +67,7 @@ class TargetApiExampleTest {
 	}
 
 	private static Button button(final Widget root, final String text) {
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			if (child instanceof final Button button) {
 				final Label label = UserInput.find(button, Label.class);
 				if (label != null && text.equals(label.getText())) {
@@ -85,9 +86,9 @@ class TargetApiExampleTest {
 	void theExampleRunsAsWritten() {
 		final Window window = Window.create("Users").size(800, 600).content(usersScreen());
 		EwolTestContext.setCurrentWindow(window);
-		window.calculateMinMaxSize();
-		window.setSize(new Vector2f(800, 600));
-		window.onChangeSize();
+		WidgetInternals.measure(window);
+		WidgetInternals.setSize(window, new Vector2f(800, 600));
+		WidgetInternals.onLayout(window);
 		@SuppressWarnings("unchecked")
 		final ListView<String> users = find(window, ListView.class);
 		final TextField name = find(window, TextField.class);

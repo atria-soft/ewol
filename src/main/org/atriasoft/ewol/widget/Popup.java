@@ -126,8 +126,8 @@ public class Popup extends Box implements Overlay {
 	 */
 	protected static float frameExtent(final Widget frame, final Widget content, final float window,
 			final boolean horizontal) {
-		final Vector2f min = frame.getCalculateMinSize();
-		final Vector2f max = frame.getCalculateMaxSize();
+		final Vector2f min = frame.getMeasuredMinSize();
+		final Vector2f max = frame.getMeasuredMaxSize();
 		// the content's own least size: the one of the frame is lowered by a maximum the application asked for
 		final float contentLeast = horizontal ? frame.minSize.x() : frame.minSize.y();
 		final float least = Math.max(horizontal ? min.x() : min.y(), contentLeast);
@@ -257,7 +257,7 @@ public class Popup extends Box implements Overlay {
 	 * what these do overrides it.
 	 */
 	public void cancel() {
-		if (isDestroyed() || !isShowing()) {
+		if (isDisposed() || !isShowing()) {
 			return;
 		}
 		final Runnable action = this.cancelAction;
@@ -332,8 +332,8 @@ public class Popup extends Box implements Overlay {
 	 * no key.
 	 */
 	@Override
-	public boolean systemEventEntry(final EntrySystem event) {
-		if (isDestroyed() || !isShowing()) {
+	protected boolean systemEventEntry(final EntrySystem event) {
+		if (isDisposed() || !isShowing()) {
 			return false;
 		}
 		final EventEntry entry = event.event();
@@ -404,7 +404,7 @@ public class Popup extends Box implements Overlay {
 	 * @return this popup for chaining
 	 */
 	public Popup content(final Widget widget) {
-		setSubWidget(widget);
+		setContent(widget);
 		return this;
 	}
 
@@ -476,13 +476,6 @@ public class Popup extends Box implements Overlay {
 		return this;
 	}
 
-	// from SingleContainer
-	@Override
-	public Popup child(final Widget widget) {
-		super.child(widget);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public Popup onFocus(final Runnable listener) {
@@ -493,6 +486,12 @@ public class Popup extends Box implements Overlay {
 	@Override
 	public Popup onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Popup id(final String id) {
+		super.id(id);
 		return this;
 	}
 

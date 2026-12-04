@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 class CheckBoxTest {
 
@@ -75,9 +76,9 @@ class CheckBoxTest {
 		this.checkBox.toggle();
 		assertTrue(seen.isEmpty(), "setChecked and toggle never emit");
 		// the click goes to the part of the box under the pointer: the mark, or its label
-		this.checkBox.calculateMinMaxSize();
-		this.checkBox.setSize(new Vector2f(200, 30));
-		this.checkBox.onChangeSize();
+		WidgetInternals.measure(this.checkBox);
+		WidgetInternals.setSize(this.checkBox, new Vector2f(200, 30));
+		WidgetInternals.onLayout(this.checkBox);
 		final Widget onMark = this.checkBox.getWidgetAtPos(new Vector2f(8, 15));
 		assertNotNull(onMark);
 		UserInput.click(onMark);

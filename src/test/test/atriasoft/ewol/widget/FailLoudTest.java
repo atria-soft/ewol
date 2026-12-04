@@ -50,7 +50,7 @@ class FailLoudTest {
 	@Test
 	void aDestroyedWidgetRefusesAListenerAndSaysToBuildANewOne() {
 		final Button button = new Button();
-		button.destroy();
+		button.dispose();
 		fails(IllegalStateException.class, () -> button.onClick(() -> {}), "Button is destroyed", "build a new widget");
 	}
 

@@ -96,16 +96,16 @@ public class Section extends Box {
 		this.titleLabel.setStyleName(TITLE_STYLE);
 
 		this.headerSizer = Row.create();
-		this.headerSizer.subWidgetAdd(this.titleLabel);
+		this.headerSizer.add(this.titleLabel);
 
 		// the content takes the height the section is given past its header
 		this.contentSizer = Column.create().grow();
 
 		this.mainSizer = Column.create();
-		this.mainSizer.subWidgetAdd(this.headerSizer);
-		this.mainSizer.subWidgetAdd(this.contentSizer);
+		this.mainSizer.add(this.headerSizer);
+		this.mainSizer.add(this.contentSizer);
 
-		setSubWidget(this.mainSizer);
+		setContent(this.mainSizer);
 		// a section stretches across its parent's axis, like a layout
 		this.propertyStretch = true;
 	}
@@ -120,10 +120,10 @@ public class Section extends Box {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		// The room under the title comes from the theme (it may change with it)
 		this.mainSizer.setGap(getStyle().number("gap", StyleState.NORMAL, 0.0f));
-		super.calculateMinMaxSize();
+		super.measure();
 	}
 
 	// ========================================================================
@@ -281,14 +281,14 @@ public class Section extends Box {
 	// ========================================================================
 
 	private void rebuildHeader() {
-		this.headerSizer.subWidgetRemoveAll();
+		this.headerSizer.clear();
 		if (this.tick != null) {
-			this.headerSizer.subWidgetAdd(this.tick);
+			this.headerSizer.add(this.tick);
 		}
 		if (this.icon != null) {
-			this.headerSizer.subWidgetAdd(this.icon);
+			this.headerSizer.add(this.icon);
 		}
-		this.headerSizer.subWidgetAdd(this.titleLabel);
+		this.headerSizer.add(this.titleLabel);
 	}
 
 	// ========================================================================
@@ -416,23 +416,13 @@ public class Section extends Box {
 	}
 
 	/**
-	 * Fluent method to add a widget to the content area.
-	 * @param widget the widget to add
-	 * @return this Section for chaining
-	 */
-	public Section add(final Widget widget) {
-		this.contentSizer.subWidgetAdd(widget);
-		return this;
-	}
-
-	/**
 	 * Fluent method to add multiple widgets to the content area.
 	 * @param widgets the widgets to add
 	 * @return this Section for chaining
 	 */
 	public Section add(final Widget... widgets) {
 		for (final Widget widget : widgets) {
-			this.contentSizer.subWidgetAdd(widget);
+			this.contentSizer.add(widget);
 		}
 		return this;
 	}
@@ -519,8 +509,8 @@ public class Section extends Box {
 
 	// from SingleContainer
 	@Override
-	public Section child(final Widget widget) {
-		super.child(widget);
+	public Section content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -534,6 +524,12 @@ public class Section extends Box {
 	@Override
 	public Section onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Section id(final String id) {
+		super.id(id);
 		return this;
 	}
 

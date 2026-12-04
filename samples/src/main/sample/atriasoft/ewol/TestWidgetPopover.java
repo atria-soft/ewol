@@ -33,77 +33,77 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		// Title
 		final Label titleLabel = new Label("").markup("<b>Popover Widget Demo</b>");
 		titleLabel.setStretch(true);
-		mainSizer.subWidgetAdd(titleLabel);
+		mainSizer.add(titleLabel);
 
 		// Row 1: Position modes (with click counters)
 		final Label row1Label = new Label("Position modes (click count in label):");
-		mainSizer.subWidgetAdd(row1Label);
+		mainSizer.add(row1Label);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row1);
+		mainSizer.add(row1);
 
 		// Buttons ordered so each direction has space to display its popover
-		row1.subWidgetAdd(createCounterButton("Right", 0,
+		row1.add(createCounterButton("Right", 0,
 				(btn) -> showPositionPopover(btn, PopoverPosition.RIGHT)));
-		row1.subWidgetAdd(createCounterButton("Bottom", 1,
+		row1.add(createCounterButton("Bottom", 1,
 				(btn) -> showPositionPopover(btn, PopoverPosition.BOTTOM)));
-		row1.subWidgetAdd(createCounterButton("Auto", 2,
+		row1.add(createCounterButton("Auto", 2,
 				(btn) -> showPositionPopover(btn, PopoverPosition.AUTO)));
-		row1.subWidgetAdd(createCounterButton("Top", 3,
+		row1.add(createCounterButton("Top", 3,
 				(btn) -> showPositionPopover(btn, PopoverPosition.TOP)));
-		row1.subWidgetAdd(createCounterButton("Left", 4,
+		row1.add(createCounterButton("Left", 4,
 				(btn) -> showPositionPopover(btn, PopoverPosition.LEFT)));
 
 		// Row 2: Rich content (with click counters)
 		final Label row2Label = new Label("Rich content (click count in label):");
-		mainSizer.subWidgetAdd(row2Label);
+		mainSizer.add(row2Label);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row2);
+		mainSizer.add(row2);
 
-		row2.subWidgetAdd(createCounterButton("Image", 5,
+		row2.add(createCounterButton("Image", 5,
 				(btn) -> showImagePopover(btn)));
-		row2.subWidgetAdd(createCounterButton("Decorated", 6,
+		row2.add(createCounterButton("Decorated", 6,
 				(btn) -> showDecoratedTextPopover(btn)));
-		row2.subWidgetAdd(createCounterButton("Complex", 7,
+		row2.add(createCounterButton("Complex", 7,
 				(btn) -> showComplexPopover(btn)));
 
 		// Row 3: Hover triggers (popover on mouse hover with delay)
 		final Label row3Label = new Label("Hover triggers (200ms delay):");
-		mainSizer.subWidgetAdd(row3Label);
+		mainSizer.add(row3Label);
 
 		final LinearLayout row3 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row3);
+		mainSizer.add(row3);
 
-		row3.subWidgetAdd(PopoverTrigger.create(new Label("Hover me!"))
+		row3.add(PopoverTrigger.create(new Label("Hover me!"))
 				.popoverContent(() -> new Label("Simple tooltip-like popover"))
 				.hoverDelay(0.2f));
 
-		row3.subWidgetAdd(PopoverTrigger.create(Button.create("Hover Button"))
+		row3.add(PopoverTrigger.create(Button.create("Hover Button"))
 				.popoverContent(() -> Column.create()
 						.add(new Label("").markup("<b>Info</b>"))
 						.add(new Label("Details about this button")))
 				.hoverDelay(0.2f)
 				.position(PopoverPosition.TOP));
 
-		row3.subWidgetAdd(PopoverTrigger.create(
+		row3.add(PopoverTrigger.create(
 				Icon.create("settings").tint(Color.GRAY))
 				.popoverContent(() -> new Label("Settings icon"))
 				.hoverDelay(0.3f));
 
 		// Row 4: Follow-mouse hover (popover follows cursor)
 		final Label row4Label = new Label("Follow mouse (popover tracks cursor):");
-		mainSizer.subWidgetAdd(row4Label);
+		mainSizer.add(row4Label);
 
 		final LinearLayout row4 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row4);
+		mainSizer.add(row4);
 
-		row4.subWidgetAdd(PopoverTrigger.create(new Label("Follow me!"))
+		row4.add(PopoverTrigger.create(new Label("Follow me!"))
 				.popoverContent(() -> new Label("I follow the cursor"))
 				.hoverDelay(0.15f)
 				.followMouse(true));
 
-		row4.subWidgetAdd(PopoverTrigger.create(Button.create("Hover + Follow"))
+		row4.add(PopoverTrigger.create(Button.create("Hover + Follow"))
 				.popoverContent(() -> Column.create()
 						.add(new Label("").markup("<b>Tracking</b>"))
 						.add(new Label("This popover follows your mouse")))
@@ -123,7 +123,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		final Button button = Button.create(name + " (0)");
 		button.onClick(() -> {
 			this.clickCounters[counterIndex]++;
-			final Label label = (Label) button.getSubWidget();
+			final Label label = (Label) button.getContent();
 			label.setText(name + " (" + this.clickCounters[counterIndex] + ")");
 			action.accept(button);
 		});
@@ -148,27 +148,27 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		final Image img = new Image();
 		img.setSource(new Uri("DATA", "mireA.png"));
 		img.minSize(100, 100);
-		content.subWidgetAdd(img);
+		content.add(img);
 
 		// Decorated text
-		content.subWidgetAdd(new Label("").markup(
+		content.add(new Label("").markup(
 				"<b>Image Preview</b><br/>"
 						+ "<font color=\"#0066CC\">This is a popover</font> with an image<br/>"
 						+ "and <b>bold</b>, <i>italic</i> text."));
 
 		// Icons row
 		final Row iconRow = Row.create();
-		iconRow.subWidgetAdd(Icon.create("home").tint(new Color(0x21, 0x96, 0xF3, 0xFF)));
-		iconRow.subWidgetAdd(Icon.create("settings").tint(Color.GRAY));
-		iconRow.subWidgetAdd(Icon.create("search").tint(new Color(0xF4, 0x43, 0x36, 0xFF)));
-		content.subWidgetAdd(iconRow);
+		iconRow.add(Icon.create("home").tint(new Color(0x21, 0x96, 0xF3, 0xFF)));
+		iconRow.add(Icon.create("settings").tint(Color.GRAY));
+		iconRow.add(Icon.create("search").tint(new Color(0xF4, 0x43, 0x36, 0xFF)));
+		content.add(iconRow);
 
 		Popover.showAt(anchor.getOrigin(), anchor.getSize(), content, PopoverPosition.AUTO);
 	}
 
 	private void showDecoratedTextPopover(final Widget anchor) {
 		final Column content = Column.create();
-		content.subWidgetAdd(new Label("").markup(
+		content.add(new Label("").markup(
 				"<font color=\"#CC0000\"><b>Warning!</b></font><br/>"
 						+ "This popover contains <b>decorated text</b>:<br/>"
 						+ "- <font color=\"#009900\">Green text</font><br/>"
@@ -189,20 +189,20 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		// Header row with icon + title
 		final Row headerRow = Row.create();
-		headerRow.subWidgetAdd(Icon.create("account").tint(new Color(0x1A, 0x23, 0x7E, 0xFF)));
-		headerRow.subWidgetAdd(new Label("").markup("<b>User Profile</b>"));
-		content.subWidgetAdd(headerRow);
+		headerRow.add(Icon.create("account").tint(new Color(0x1A, 0x23, 0x7E, 0xFF)));
+		headerRow.add(new Label("").markup("<b>User Profile</b>"));
+		content.add(headerRow);
 
 		// Description
-		content.subWidgetAdd(new Label("").markup(
+		content.add(new Label("").markup(
 				"<font color=\"#666666\">john.doe@example.com</font><br/>"
 						+ "Member since <b>2024</b>"));
 
 		// Action buttons
 		final Row buttonRow = Row.create();
-		buttonRow.subWidgetAdd(Button.create("Edit"));
-		buttonRow.subWidgetAdd(Button.create("Settings"));
-		content.subWidgetAdd(buttonRow);
+		buttonRow.add(Button.create("Edit"));
+		buttonRow.add(Button.create("Settings"));
+		content.add(buttonRow);
 
 		Popover.showAt(anchor.getOrigin(), anchor.getSize(), content, PopoverPosition.AUTO);
 	}

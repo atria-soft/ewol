@@ -35,6 +35,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.FocusCause;
 
 /**
  * The tooltips: the delay, the warm mode, what closes one, where the card goes, and that a widget holds
@@ -62,7 +64,7 @@ class TooltipTest {
 		this.windows = new Window() {
 		};
 		EwolTestContext.setCurrentWindow(this.windows);
-		this.windows.setSize(WINDOW);
+		WidgetInternals.setSize(this.windows, WINDOW);
 		this.first = Button.create("First").tooltip("Tip of the first");
 		this.second = Button.create("Second").tooltip("Tip of the second");
 		this.plain = Button.create("Plain");
@@ -84,8 +86,8 @@ class TooltipTest {
 
 	/** Lay the window out and draw it once, as the context does (a box knows where it is inside after that). */
 	private void layOut() {
-		this.windows.onChangeSize();
-		this.windows.systemRegenerateDisplay();
+		WidgetInternals.onLayout(this.windows);
+		WidgetInternals.systemRegenerateDisplay(this.windows);
 	}
 
 	private static void point(final Vector2f pos) {
@@ -193,7 +195,7 @@ class TooltipTest {
 	void aWidgetInsideOneWithATooltipGivesTheOneOfItsParent() {
 		final Button holder = Button.create("Holder");
 		final Label inside = Label.create("Inside");
-		holder.setSubWidget(inside);
+		holder.setContent(inside);
 		holder.setTooltip("Of the holder");
 		assertSame(holder, inside.getTooltipOwner());
 		assertNull(this.plain.getTooltipOwner());
@@ -306,7 +308,7 @@ class TooltipTest {
 	void theReleaseOfAKeyDoesNotCloseTheTooltipTheKeyOpened() {
 		// Tab: the key closes the old one, the focus moves, the new one shows, the key is released
 		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, 'a', KeyStatus.down);
-		this.first.keepFocusFromKeyboard();
+		this.first.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
 		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CHARACTER, 'a', KeyStatus.up);
 		assertTrue(this.manager.isShown());
@@ -329,7 +331,7 @@ class TooltipTest {
 	@Test
 	void destroyingTheWidgetClosesIt() {
 		rest(this.first);
-		this.first.destroy();
+		this.first.dispose();
 		assertFalse(this.manager.isShown());
 		assertNull(this.manager.getFrame());
 	}
@@ -363,19 +365,19 @@ class TooltipTest {
 
 	@Test
 	void aFocusOfTheKeyboardShowsItAtOnceAndLosingItCloses() {
-		this.first.keepFocusFromKeyboard();
+		this.first.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
 		assertSame(this.first, this.manager.getOwner());
 		// the pointer is elsewhere: only the focus holds it
 		tick(1.0f);
 		assertTrue(this.manager.isShown());
-		this.plain.keepFocus();
+		this.plain.requestFocus();
 		assertFalse(this.manager.isShown());
 	}
 
 	@Test
 	void aFocusGivenByCodeShowsNone() {
-		this.first.keepFocus();
+		this.first.requestFocus();
 		assertFalse(this.manager.isShown());
 	}
 
@@ -473,8 +475,8 @@ class TooltipTest {
 		final Menu menu = Menu.create().item(item).item("Close", () -> {
 		}).anchorAt(new Vector2f(300, 300));
 		menu.show(this.windows);
-		this.windows.onChangeSize();
-		this.windows.systemRegenerateDisplay();
+		WidgetInternals.onLayout(this.windows);
+		WidgetInternals.systemRegenerateDisplay(this.windows);
 		rest(item);
 		assertTrue(this.manager.isShown(), "the menu forwards the event of the pointer to its item");
 		assertSame(item, this.manager.getOwner());
@@ -488,8 +490,8 @@ class TooltipTest {
 		final Button inside = Button.create("Inside").tooltip("In a popover");
 		compact(inside);
 		Popover.create().content(inside).anchor(new Vector2f(300, 300), new Vector2f(50, 20)).show();
-		this.windows.onChangeSize();
-		this.windows.systemRegenerateDisplay();
+		WidgetInternals.onLayout(this.windows);
+		WidgetInternals.systemRegenerateDisplay(this.windows);
 		rest(inside);
 		assertTrue(this.manager.isShown());
 		assertSame(inside, this.manager.getOwner());
@@ -505,11 +507,11 @@ class TooltipTest {
 		final Row root = Row.of(panel, this.plain).gap(10);
 		this.windows.setSubWidget(root);
 		layOut();
-		inPanel.keepFocusFromKeyboard();
+		inPanel.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
 		tick(2.0f);
 		assertTrue(this.manager.isShown(), "it stays while the focus stays");
-		root.subWidgetRemove(panel);
+		root.remove(panel);
 		assertFalse(this.manager.isShown(), "its panel is gone");
 	}
 
@@ -519,7 +521,7 @@ class TooltipTest {
 		final Column panel = Column.of(inPanel);
 		this.windows.setSubWidget(Row.of(panel, this.plain));
 		layOut();
-		inPanel.keepFocusFromKeyboard();
+		inPanel.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.isShown());
 		panel.setVisible(false);
 		assertFalse(this.manager.isShown());
@@ -528,7 +530,7 @@ class TooltipTest {
 	// ---- the title, the wrapping ----
 
 	private String markup() {
-		return ((Label) this.manager.getFrame().getSubWidget()).getText();
+		return ((Label) this.manager.getFrame().getContent()).getText();
 	}
 
 	@Test

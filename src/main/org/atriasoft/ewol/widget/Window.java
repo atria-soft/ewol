@@ -96,14 +96,14 @@ public class Window extends Widget {
 	}
 	
 	@Override
-	public EwolObject getSubObjectNamed(final String objectName) {
-		EwolObject tmpObject = super.getSubObjectNamed(objectName);
+	public EwolObject findById(final String objectName) {
+		EwolObject tmpObject = super.findById(objectName);
 		if (tmpObject != null) {
 			return tmpObject;
 		}
 		// check direct subwidget
 		if (this.subWidget != null) {
-			tmpObject = this.subWidget.getSubObjectNamed(objectName);
+			tmpObject = this.subWidget.findById(objectName);
 			if (tmpObject != null) {
 				return tmpObject;
 			}
@@ -111,7 +111,7 @@ public class Window extends Widget {
 		// get all subwidget "pop-up"
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
-				tmpObject = it.getSubObjectNamed(objectName);
+				tmpObject = it.findById(objectName);
 				if (tmpObject != null) {
 					return tmpObject;
 				}
@@ -166,18 +166,18 @@ public class Window extends Widget {
 	}
 	
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		// The content and each pop-up have the whole window as slot: they fill it when they grow or stretch (a
 		// layout stretches by default), else keep their natural size, centered (or by their own alignment).
 		if (this.subWidget != null) {
-			this.subWidget.calculateMinMaxSize();
+			this.subWidget.measure();
 			final boolean fill = this.subWidget.fillsSlot();
 			this.subWidget.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, getChildAlign());
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
-				it.calculateMinMaxSize();
+				it.measure();
 				final boolean fill = it.fillsSlot();
 				it.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, Alignment.CENTER);
 			}
@@ -222,7 +222,7 @@ public class Window extends Widget {
 	
 	/** The main widget, then the pop-ups, the one on top last. */
 	@Override
-	public List<Widget> getChildWidgets() {
+	public List<Widget> getChildren() {
 		final List<Widget> out = new ArrayList<>();
 		if (this.subWidget != null) {
 			out.add(this.subWidget);
@@ -329,7 +329,7 @@ public class Window extends Widget {
 		if (widget.onEventWindowShortCut(special, unicodeValue, kbMove, isDown)) {
 			return true;
 		}
-		for (final Widget child : new ArrayList<>(widget.getChildWidgets())) {
+		for (final Widget child : new ArrayList<>(widget.getChildren())) {
 			if (offerWindowShortCut(child, special, unicodeValue, kbMove, isDown)) {
 				return true;
 			}
@@ -365,7 +365,7 @@ public class Window extends Widget {
 			return false;
 		}
 		widget.removeParent();
-		markToRedraw();
+		requestRedraw();
 		focusAfterRemoval(widget);
 		return true;
 	}
@@ -411,9 +411,9 @@ public class Window extends Widget {
 				manager.focusClear();
 				final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
 				if (canGoBack && isShownIn(before, top)) {
-					before.keepFocus();
+					before.requestFocus();
 				} else {
-					top.keepFocus();
+					top.requestFocus();
 				}
 			}
 			return;
@@ -422,7 +422,7 @@ public class Window extends Widget {
 			manager.focusClear();
 		}
 		if (canGoBack && isInMainTree(before)) {
-			before.keepFocus();
+			before.requestFocus();
 		}
 	}
 
@@ -439,7 +439,7 @@ public class Window extends Widget {
 	private static boolean isShownIn(final Widget widget, final Widget popup) {
 		Widget it = widget;
 		while (it != null && it != popup) {
-			if (it.propertyHide || it.isDestroyed()) {
+			if (it.propertyHide || it.isDisposed()) {
 				return false;
 			}
 			it = it.getParentWidget();
@@ -451,7 +451,7 @@ public class Window extends Widget {
 	private boolean isInMainTree(final Widget widget) {
 		Widget it = widget;
 		while (it != null && it != this) {
-			if (it.propertyHide || it.isDestroyed()) {
+			if (it.propertyHide || it.isDisposed()) {
 				return false;
 			}
 			final Widget up = it.getParentWidget();
@@ -497,9 +497,9 @@ public class Window extends Widget {
 		this.popUpWidgetList.add(widget);
 		widget.setParent(this);
 		// force the focus on the basic widget ==> this remove many time the virual keyboard area
-		widget.keepFocus();
+		widget.requestFocus();
 		// Regenerate the size calculation :
-		onChangeSize();
+		onLayout();
 		// TODO : it is dangerous to access directly to the system ...
 		EwolObject.getContext().resetIOEvent();
 	}
@@ -515,7 +515,7 @@ public class Window extends Widget {
 			// a widget shown with showPopup, or an overlay that was closing already
 			if (this.popUpWidgetList.remove(popup)) {
 				popup.removeParent();
-				markToRedraw();
+				requestRedraw();
 				focusAfterRemoval(popup);
 			}
 		}
@@ -526,7 +526,7 @@ public class Window extends Widget {
 			}
 			this.subWidget.removeParent();
 			this.subWidget = null;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 	
@@ -536,7 +536,7 @@ public class Window extends Widget {
 		}
 		this.propertyTitle = propertyTitle;
 		final EwolContext context = EwolObject.getContext();
-		if (context.getWindows() == this) {
+		if (context.getWindow() == this) {
 			context.setTitle(propertyTitle);
 		} else {
 			LOGGER.debug("Set title is delayed");
@@ -558,10 +558,10 @@ public class Window extends Widget {
 			this.subWidget.setParent(this);
 		}
 		// Regenerate the size calculation :
-		onChangeSize();
+		onLayout();
 	}
 	
-	public void sysDraw() {
+	void sysDraw() {
 		//LOGGER.trace("Draw on " + this.size);
 		// set the size of the open GL system
 		OpenGL.setViewPort(Vector2f.ZERO, this.size);
@@ -587,7 +587,7 @@ public class Window extends Widget {
 	}
 	
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
 		// clear the screen with transparency ...
 		final Color colorBg = getStyle().color("background", getStyleState(), Color.GRAY);
@@ -766,14 +766,14 @@ public class Window extends Widget {
 	}
 
 	@Override
-	public void markToRedrawTree() {
-		super.markToRedrawTree();
+	public void requestRedrawTree() {
+		super.requestRedrawTree();
 		if (this.subWidget != null) {
-			this.subWidget.markToRedrawTree();
+			this.subWidget.requestRedrawTree();
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
-				it.markToRedrawTree();
+				it.requestRedrawTree();
 			}
 		}
 	}
@@ -789,6 +789,12 @@ public class Window extends Widget {
 	@Override
 	public Window onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Window id(final String id) {
+		super.id(id);
 		return this;
 	}
 

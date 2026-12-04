@@ -25,7 +25,7 @@ final class ToolbarSample {
 		final String[] icons = { "home", "edit", "search", "settings", "save" };
 		for (int iii = 0; iii < icons.length; iii++) {
 			final Button button = Button.icon(icons[iii], () -> {});
-			((Icon) button.getSubWidget()).setIconSize(24);
+			((Icon) button.getContent()).setIconSize(24);
 			button.maxSize(30, 30);
 			if (iii < icons.length - 1) {
 				button.setBackground(iii == 1 ? ToolbarSample.TOOLBAR_SELECTED : ToolbarSample.TOOLBAR_GREY);

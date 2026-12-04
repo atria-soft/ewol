@@ -116,9 +116,9 @@ the widgets that hold it, `isSelfDisabled()` the flag of the widget alone. `getS
 
 A widget that refreshes itself (a clock, a view that animates) starts its timer with
 `widget.every(Duration, Runnable)`, which returns the `Subscription` that stops it:
-`view.every(Duration.ofMillis(100), view::markToRedraw)`. The widget holds the timer as it holds its listeners, the
+`view.every(Duration.ofMillis(100), view::requestRedraw)`. The widget holds the timer as it holds its listeners, the
 loop holds it only weakly, so nothing keeps the widget alive: a widget nobody holds is collected with its timer, and
-`destroy()` stops it. The action runs on the UI thread, and only while the widget is in the window that is displayed
+`dispose()` stops it. The action runs on the UI thread, and only while the widget is in the window that is displayed
 (not hidden, not taken out of its parent): out of it the timer waits and runs again, once, when the widget is back.
 `Ewol.every(Duration, Runnable)` is for what lives as long as the application (a poll, a clock of the title bar): it
 holds its action, so what the action captures, until `unsubscribe()`; never use it for an action that refreshes a
@@ -162,7 +162,7 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 - Control, Alt or Meta held (Ctrl+Tab): left to the application. A held Tab repeats the move.
 - API: `WidgetManager.focusNext()` / `focusPrevious()` (same rules, from code), `Widget.isTabStop()`,
   `Widget.collectTabStops(List)` (the stops of a widget in the order of the tree: a widget whose children make a
-  single stop overrides it, as `RadioGroup`), `Widget.getChildWidgets()` (the children the traversal walks: a
+  single stop overrides it, as `RadioGroup`), `Widget.getChildren()` (the children the traversal walks: a
   widget that holds widgets outside `SingleContainer`/`MultiContainer` overrides it and sets itself as their parent, or Tab
   never reaches them).
 - gale must hand Tab over: AWT keeps Tab and Shift+Tab for its own focus traversal unless the canvas turns it off
@@ -190,7 +190,7 @@ public static void main(final String[] args) {
 // Setter API
 Window w = new Window();
 w.setTitle("My App");
-w.setSubWidget(mainLayout);          // Set main content
+w.setContent(mainLayout);          // Set main content
 w.showPopup(pauseScreen);            // a widget that is no overlay, on top (an overlay: overlay.show(), see Popup)
 w.closeTopPopup();                   // the one on top goes (an overlay closes CANCELLED: its onClose runs)
 w.getPopupCount(); w.isPopup(widget);
@@ -239,9 +239,9 @@ Row.of(a, b).align(Alignment.CENTER);   // a and b centered in the row
 
 // Setter API
 LinearLayout s = new LinearLayout(DisplayMode.VERTICAL);
-s.subWidgetAdd(widget);
-s.subWidgetRemove(widget);
-s.subWidgetRemoveAll();
+s.add(widget);
+s.remove(widget);
+s.clear();
 ```
 
 ### Label
@@ -375,7 +375,7 @@ NumberField.create()
     .range(0, 4).value(1).increment(0.25).decimals(2)   // 0.00 .. 4.00, shows "1.00"
     .onChange(v -> ...);                                 // Consumer<Double>: 1.0
 input.getValue();                                        // 1.0, the number shown
-input.keepFocus();                                       // the focus goes to its entry (a dialog opens on the number)
+input.requestFocus();                                       // the focus goes to its entry (a dialog opens on the number)
 ```
 
 **The value is a double**: `decimals` (0 to 18, default 0) is the number of decimals shown and typed; `value`,
@@ -473,9 +473,9 @@ colors.remove("pink");          // the first radio of that value (false when abs
 colors.clear();                 // every radio, the selection and what waited for a radio
 ```
 
-A group holds the radios it made, and keeps track of them: the inherited mutators (`add(widget)`, `subWidgetAdd`,
-`subWidgetRemove`, `subWidgetRemoveAll`, `subWidgetReplace`, `setSubWidgets`...) throw and name the call to use
-(`add(value, widget)`, `remove(value)`, `clear()`), and `getSubWidgets()` is a view that cannot be changed. A radio's
+A group holds the radios it made, and keeps track of them: the inherited mutators (`add(widget)`, `add`,
+`remove`, `clear`, `replace`, `setChildren`...) throw and name the call to use
+(`add(value, widget)`, `remove(value)`, `clear()`), and `getChildren()` is a view that cannot be changed. A radio's
 value is never null (null is the value of no radio checked: `getValue()` is null while none is). The selection follows
 its radio when another is removed.
 
@@ -710,7 +710,7 @@ Form.create()
     .columnWidth(0, 120);              // the labels of two forms one above the other, aligned
 ```
 
-A form is made of rows only: it has no `add` / `put` (it is no grid), the `setSubWidget` and `child` it inherits throw
+A form is made of rows only: it has no `add` / `put` (it is no grid), the `setContent` and `child` it inherits throw
 and name `row(...)`, a null label or field throws; `getRowCount()`, `getLabelText(row)` and `getField(row)` read it back. The label is a `Label` made by the form and stays inside it (the text is the application's, translated by
 it): `getLabelText` gives its text, not the widget, which could be moved to another container.
 
@@ -812,18 +812,18 @@ Single-child container.
 
 ```java
 SingleContainer c = new SingleContainer();
-c.setSubWidget(child);         // set child
-c.subWidgetRemove();           // remove child (setSubWidget(null) does the same)
+c.setContent(child);         // set child
+c.remove();           // remove child (setContent(null) does the same)
 
 // Fluent
-container.child(widget);
+container.content(widget);
 ```
 
-**A widget is in one place.** Added to a container (`setSubWidget`, `subWidgetAdd`, a constructor such as
+**A widget is in one place.** Added to a container (`setContent`, `add`, a constructor such as
 `new Box(child)`, `Column.of(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
 the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
-`IllegalArgumentException` (`subWidgetAdd`, `subWidgetAddStart`, a `Grid` cell, `Window.showPopup`);
-`setSubWidget(null)` empties a single-child container.
+`IllegalArgumentException` (`add`, `insert`, a `Grid` cell, `Window.showPopup`);
+`setContent(null)` empties a single-child container.
 
 ### Box
 
@@ -838,7 +838,7 @@ box.setBorderWidth(new Insets(2));
 box.setCornerRadius(new BorderRadius(5));
 box.setPadding(new Insets(4));
 box.setMargin(new Insets(2));
-box.setSubWidget(child);
+box.setContent(child);
 
 // The same, in logical pixels (floats), through the same setters: an application value still wins over the theme
 new Box().background(Color.WHITE).border(2, Color.BLACK).cornerRadius(5).padding(4).margin(2);
@@ -876,7 +876,7 @@ popup.show();                         // a closed overlay can be shown again, wi
 - Escape calls `cancel()`: the action of `cancelAction(Runnable)` when one is set (it decides: it calls `close()`
   itself, asks first, or refuses, as a loading pop-up), else `close()`. A click outside with `closeOnOutsideClick(true)`
   is a `cancel()` too.
-- `destroy()` is for good: a destroyed overlay cannot be shown again.
+- `dispose()` is for good: a destroyed overlay cannot be shown again.
 - **Size**: the least size of its content; a content that grows (`grow()`: a list, a tree, a scroll view, a split pane
   by default) takes 80 % of the window (`Popup.GROWING_CONTENT_PERCENT`). A size asked for (`size(w, h)`,
   `sizePercent(w, h)`, `minWidth`...) is kept up to the window, never more. The frame is centered.
@@ -960,7 +960,7 @@ not the veil) is kept up to the window. The veil fills the window.
   none. When a dialog closes, the focus goes back to the widget that had it (see Window). A `Select` list is a pop-up of the stack above
   the dialog: Escape in it closes the list only.
 - The dialog has the focus when shown, so the keys reach it; a widget inside takes the focus by a click or
-  `keepFocus()` (a subclass does it in `onShown()`).
+  `requestFocus()` (a subclass does it in `onShown()`).
 - Tab and Shift+Tab go round the fields and buttons of the dialog on top, never out of it; from the dialog itself
   Tab goes to its first one. The close button of the title is no tab stop (see Keyboard focus).
 
@@ -1334,7 +1334,7 @@ nothing.
 - **Disabled items**: grayed out, no hover highlight, clicks ignored
 - A `MenuBar` builds its menu each time it opens (`Supplier<Menu>`): the items show the state of now
 
-**Architecture:** `Menu` follows the `SelectPopup` pattern: full-window overlay that claims all events via `getWidgetAtPos()` returning `this`, routes hover events to internal items via `updateHover()`, and closes on outside click or Escape. Rendering is clipped to the popup zone via `displayProp.withLimit()`. `onRegenerateDisplay()` always propagates to children (no `needRedraw()` gate) so that hover state changes on `MenuItem` are rendered immediately.
+**Architecture:** `Menu` follows the `SelectPopup` pattern: full-window overlay that claims all events via `getWidgetAtPos()` returning `this`, routes hover events to internal items via `updateHover()`, and closes on outside click or Escape. Rendering is clipped to the popup zone via `displayProp.withLimit()`. `onRegenerateDisplay()` always propagates to children (no `consumeRedraw()` gate) so that hover state changes on `MenuItem` are rendered immediately.
 
 ### Popover and PopoverTrigger
 
@@ -1342,8 +1342,8 @@ A `Popover` shows content with an arrow next to an anchor, in its own layer (abo
 without a relayout of the window. `PopoverTrigger.create(child).popoverContent(() -> new Label("tip"))` is a
 transparent container around `child` that opens one: after `hoverDelay` (0.2 s) of mouse on the child, or at
 once when the child gets a focus given **on behalf of the keyboard** while the mouse is elsewhere
-(`widget.keepFocusFromKeyboard()`, for a Tab traversal or arrows; it closes when the child loses the focus, or
-when the mouse comes and leaves). A focus given by code or a click (`keepFocus()`: a select taking it back, a
+(`widget.requestFocus(FocusCause.KEYBOARD)`, for a Tab traversal or arrows; it closes when the child loses the focus, or
+when the mouse comes and leaves). A focus given by code or a click (`requestFocus()`: a select taking it back, a
 dialog's first widget) opens nothing. Tab and Shift+Tab give the focus on behalf of the keyboard.
 
 - **It closes** when the mouse has left both the child and the popover for 0.15 s (a managed popover receives no
@@ -1380,7 +1380,7 @@ line feed is `\n`, `\r\n` or `\r`.
 
 - **Shows** after 0.6 s of the pointer resting on the widget (a move of more than 2 px starts the delay again).
   After one was shown, the next widget with a tooltip shows its card at once (warm mode), until 0.5 s pass with
-  none. A focus given on behalf of the keyboard (`keepFocusFromKeyboard()`) shows it at once, and losing that
+  none. A focus given on behalf of the keyboard (`requestFocus(FocusCause.KEYBOARD)`) shows it at once, and losing that
   focus closes it (so does a panel that holds the widget being hidden, disabled or taken out of its parent); a focus
   given by code or a click shows nothing.
 - **Popups**: the tooltips of the widgets in a `Popover`, a `Menu` (its items) and a `SelectPopup` work: these

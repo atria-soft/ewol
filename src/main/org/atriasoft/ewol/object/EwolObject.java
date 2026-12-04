@@ -67,8 +67,8 @@ public class EwolObject {
 	/**
 	 * Auto-destroy the object
 	 */
-	protected void autoDestroy() {
-		LOGGER.trace("Destroy object: [{}] type: {}", getId(), this.getClass().getCanonicalName());
+	protected void onDispose() {
+		LOGGER.trace("Destroy object: [{}] type: {}", getUid(), this.getClass().getCanonicalName());
 		if (this.parent != null) {
 			final EwolObject parent = this.parent.get();
 			// TODO : set a signal to do this ...
@@ -85,19 +85,19 @@ public class EwolObject {
 	/**
 	 * Destroy the current object
 	 */
-	public void destroy() {
-		autoDestroy();
+	public void dispose() {
+		onDispose();
 	}
 
 	/**
 	 * get the UniqueId of the Object
 	 * @return the requested ID
 	 */
-	public int getId() {
+	public int getUid() {
 		return this.uniqueId;
 	}
 
-	public String getName() {
+	public String getId() {
 		return this.name;
 	}
 
@@ -106,7 +106,7 @@ public class EwolObject {
 	 * @param name Name of the object
 	 * @return the requested object or null
 	 */
-	public EwolObject getSubObjectNamed(final String objectName) {
+	public EwolObject findById(final String objectName) {
 		LOGGER.trace("check if name: {} ?= {}", objectName, this.name);
 		if (objectName.equals(this.name)) {
 			return this;
@@ -119,7 +119,7 @@ public class EwolObject {
 	 * @return true The object is removed
 	 * @return false The object is not removed
 	 */
-	public boolean isDestroyed() {
+	public boolean isDisposed() {
 		return this.destroy;
 	}
 
@@ -137,10 +137,10 @@ public class EwolObject {
 	protected void requestDestroyFromChild(final EwolObject child) {
 		// The child is marked destroyed all the same; only its parent keeps a reference on it.
 		LOGGER.error("[{}] {} cannot remove its destroyed child [{}] {}: it must implement requestDestroyFromChild(...)",
-				getId(), getClass().getCanonicalName(), child.getId(), child.getClass().getCanonicalName());
+				getUid(), getClass().getCanonicalName(), child.getUid(), child.getClass().getCanonicalName());
 	}
 
-	public void setName(final String name) {
+	public void setId(final String name) {
 		this.name = name;
 	}
 

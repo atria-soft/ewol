@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A select in a dialog: Enter on the closed select goes to the dialog's default button, the focus
@@ -53,11 +54,11 @@ class SelectFocusTest {
 		final List<Integer> signals = new ArrayList<>();
 
 		Probe() {
-			this.windows.setSize(new Vector2f(800, 600));
+			WidgetInternals.setSize(this.windows, new Vector2f(800, 600));
 			this.select.onIndexChange(this.signals::add);
 			this.dialog.content(this.select).primaryButton("OK", () -> this.clicked[0]++);
 			this.dialog.show(this.windows);
-			this.select.keepFocus();
+			this.select.requestFocus();
 		}
 
 		Widget focused() {
@@ -65,7 +66,7 @@ class SelectFocusTest {
 		}
 
 		void open() {
-			this.select.systemEventEntry(typed(' '));
+			WidgetInternals.systemEventEntry(this.select, typed(' '));
 		}
 	}
 
@@ -73,7 +74,7 @@ class SelectFocusTest {
 	void enterOnTheClosedSelectPressesThePrimaryButtonOfItsDialog() {
 		final Probe probe = new Probe();
 		assertTrue(probe.select.isFocused());
-		probe.select.systemEventEntry(typed('\r'));
+		WidgetInternals.systemEventEntry(probe.select, typed('\r'));
 		assertEquals(1, probe.clicked[0]);
 		assertFalse(probe.select.isPopupOpen());
 		// the primary button closed the dialog after its action
@@ -87,13 +88,13 @@ class SelectFocusTest {
 		assertTrue(probe.select.isPopupOpen());
 		assertEquals(2, probe.windows.getPopupCount());
 		assertTrue(probe.focused() instanceof SelectPopup, "the list has the focus: " + probe.focused());
-		probe.focused().systemEventEntry(typed((char) 0x1B));
+		WidgetInternals.systemEventEntry(probe.focused(), typed((char) 0x1B));
 		assertFalse(probe.select.isPopupOpen());
 		assertEquals(1, probe.windows.getPopupCount());
 		assertSame(probe.select, probe.focused());
 		assertTrue(probe.signals.isEmpty());
 		// and Enter now goes on to the dialog again
-		probe.select.systemEventEntry(typed('\r'));
+		WidgetInternals.systemEventEntry(probe.select, typed('\r'));
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -102,15 +103,15 @@ class SelectFocusTest {
 		final Probe probe = new Probe();
 		// Enter on the highlighted current value: closes, no signal
 		probe.open();
-		probe.focused().systemEventEntry(typed('\n'));
+		WidgetInternals.systemEventEntry(probe.focused(), typed('\n'));
 		assertEquals(1, probe.windows.getPopupCount());
 		assertSame(probe.select, probe.focused());
 		assertTrue(probe.signals.isEmpty());
 		assertEquals(1, probe.select.getSelectedIndex());
 		// Down then Enter: the next item, one signal
 		probe.open();
-		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));
-		probe.focused().systemEventEntry(typed('\n'));
+		WidgetInternals.systemEventEntry(probe.focused(), key(KeyKeyboard.DOWN, (char) 0));
+		WidgetInternals.systemEventEntry(probe.focused(), typed('\n'));
 		assertEquals(List.of(2), probe.signals);
 		assertEquals("Cherry", probe.select.getValue());
 		assertSame(probe.select, probe.focused());
@@ -143,8 +144,8 @@ class SelectFocusTest {
 		final Probe probe = new Probe();
 		probe.select.onChange(value -> probe.select.setItems(List.of("Apple", "Banana", "Cherry", "Date")));
 		probe.open();
-		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));
-		probe.focused().systemEventEntry(typed('\n'));
+		WidgetInternals.systemEventEntry(probe.focused(), key(KeyKeyboard.DOWN, (char) 0));
+		WidgetInternals.systemEventEntry(probe.focused(), typed('\n'));
 		assertEquals(List.of(2), probe.signals, "the choice went through before the items changed");
 		assertEquals("Cherry", probe.select.getValue());
 		assertFalse(probe.select.isPopupOpen());
@@ -157,7 +158,7 @@ class SelectFocusTest {
 		final Probe probe = new Probe();
 		probe.open();
 		assertEquals(2, probe.windows.getPopupCount());
-		probe.select.destroy();
+		probe.select.dispose();
 		assertEquals(1, probe.windows.getPopupCount());
 		assertFalse(probe.select.isPopupOpen());
 		assertNotSame(probe.select, probe.focused());
@@ -171,7 +172,7 @@ class SelectFocusTest {
 		probe.open();
 		final Widget list = probe.focused();
 		probe.dialog.content(new Label("other"));
-		list.systemEventEntry(typed((char) 0x1B));
+		WidgetInternals.systemEventEntry(list, typed((char) 0x1B));
 		assertEquals(1, probe.windows.getPopupCount());
 		assertFalse(probe.select.isFocused());
 		assertSame(probe.dialog, probe.focused());

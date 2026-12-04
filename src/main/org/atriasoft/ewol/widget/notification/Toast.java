@@ -20,6 +20,7 @@ import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A toast: a short message at an edge of the window that goes after a delay.
@@ -208,7 +209,7 @@ public class Toast implements Overlay {
 		final float contentWidth = Math.max(0.0f,
 				config.getWidth() - 2.0f * (config.getPadding() + config.getBorderWidth()));
 		mainRow.setWidth(contentWidth);
-		this.rootBox.setSubWidget(mainRow);
+		this.rootBox.setContent(mainRow);
 	}
 
 	/** The frame, built with the default configuration when no manager built it yet. */
@@ -340,10 +341,10 @@ public class Toast implements Overlay {
 	 */
 	public void layoutAt(final Vector2f origin, final Vector2f size) {
 		final Box box = frame();
-		box.calculateMinMaxSize();
-		box.setOrigin(origin);
-		box.setSize(size);
-		box.onChangeSize();
+		WidgetInternals.measure(box);
+		WidgetInternals.setOrigin(box, origin);
+		WidgetInternals.setSize(box, size);
+		WidgetInternals.onLayout(box);
 	}
 
 	/**
@@ -351,8 +352,8 @@ public class Toast implements Overlay {
 	 */
 	public Vector2f getCalculatedMinSize() {
 		final Box box = frame();
-		box.calculateMinMaxSize();
-		return box.getCalculateMinSize();
+		WidgetInternals.measure(box);
+		return box.getMeasuredMinSize();
 	}
 
 	/**
@@ -361,14 +362,14 @@ public class Toast implements Overlay {
 	 * the whole toast here rebuilt its frame and its shadow on each frame, and asked for one more.
 	 */
 	public void regenerate() {
-		frame().systemRegenerateDisplay();
+		WidgetInternals.systemRegenerateDisplay(frame());
 	}
 
 	/**
 	 * Draw the toast.
 	 */
 	public void draw(final DrawProperty displayProp) {
-		frame().systemDraw(displayProp);
+		WidgetInternals.systemDraw(frame(), displayProp);
 	}
 
 	// Per-toast overrides (fluent API)

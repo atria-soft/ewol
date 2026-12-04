@@ -41,7 +41,7 @@ class ThemeManagerTest {
 				return;
 			}
 			this.propertyColor = color;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -154,7 +154,7 @@ class ThemeManagerTest {
 	@Test
 	void labelsTakeTheTextColorOfTheirButton() {
 		final Button button = Button.createLabelButton("ok");
-		final Label label = (Label) button.getSubWidget();
+		final Label label = (Label) button.getContent();
 		assertEquals(ThemeManager.get().color("text"), label.getTextColor());
 		button.setVariant(ButtonVariant.PRIMARY);
 		assertEquals(ThemeManager.get().color("onPrimary"), label.getTextColor());

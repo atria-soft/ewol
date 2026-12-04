@@ -88,7 +88,7 @@ public class AbstractCellList extends ScrollableWidget {
 	}
 	
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		/*int fontId = getDefaultFontId();
 		int minWidth = ewol::getWidth(fontId, this.label);
 		int minHeight = ewol::getHeight(fontId);
@@ -225,7 +225,7 @@ public class AbstractCellList extends ScrollableWidget {
 	public boolean onEventInput(final EventInput event) {
 		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		if (super.onEventInput(event)) {
-			keepFocus();
+			requestFocus();
 			// nothing to do ... done on upper widget ...
 			return true;
 		}
@@ -272,7 +272,7 @@ public class AbstractCellList extends ScrollableWidget {
 			this.cursorRowCount = getMatrixSize().y();
 			// a click on a row gives the list the focus: the keys go to it, and its selection is drawn
 			// with the stronger color of the focused state
-			keepFocus();
+			requestFocus();
 		}
 		return isUsed;
 	}
@@ -348,7 +348,7 @@ public class AbstractCellList extends ScrollableWidget {
 		this.cursorRow = row;
 		this.cursorRowCount = getMatrixSize().y();
 		ensureRowVisible(row);
-		markToRedraw();
+		requestRedraw();
 		return true;
 	}
 
@@ -387,7 +387,7 @@ public class AbstractCellList extends ScrollableWidget {
 	protected void onGetFocus() {
 		LOGGER.debug("AbstractCellList get focus");
 		// the selection is drawn stronger while the list has the focus
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	protected boolean onItemEvent(final EventInput event, final Vector2i pos, final Vector2f mousePosition) {
@@ -397,12 +397,12 @@ public class AbstractCellList extends ScrollableWidget {
 	@Override
 	protected void onLostFocus() {
 		LOGGER.debug("AbstractCellList Lost focus");
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		// clean the object list ...
@@ -522,6 +522,12 @@ public class AbstractCellList extends ScrollableWidget {
 	@Override
 	public AbstractCellList onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public AbstractCellList id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -26,11 +26,11 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 		final Row iconRow = Row.create();
 		final Icon icon = Icon.create("home");
 		icon.setAlign(Alignment.CENTER);
-		iconRow.subWidgetAdd(icon);
+		iconRow.add(icon);
 		final Label iconLabel = new Label("Home option");
 		iconLabel.setGrow(1);
 		iconLabel.setAlign(Alignment.LEFT);
-		iconRow.subWidgetAdd(iconLabel);
+		iconRow.add(iconLabel);
 		group.add("home", iconRow);
 
 		// Option 3: Multi-line label

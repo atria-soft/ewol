@@ -24,7 +24,7 @@ class SingleContainerRemoveAllTest {
 		}
 
 		boolean redrawAsked() {
-			return needRedraw();
+			return consumeRedraw();
 		}
 	}
 
@@ -40,8 +40,8 @@ class SingleContainerRemoveAllTest {
 		// the drawing of the sizer with its children
 		sizer.redrawAsked();
 		assertFalse(sizer.redrawAsked());
-		sizer.subWidgetRemoveAll();
-		assertEquals(List.of(), sizer.getSubWidgets());
+		sizer.clear();
+		assertEquals(List.of(), sizer.getChildren());
 		assertTrue(sizer.redrawAsked(), "the emptied sizer is still drawn with its children");
 	}
 }

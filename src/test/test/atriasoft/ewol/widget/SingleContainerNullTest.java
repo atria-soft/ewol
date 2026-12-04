@@ -30,26 +30,26 @@ class SingleContainerNullTest {
 	void settingANullContentEmptiesTheContainer() {
 		final Label label = Label.create("content");
 		final Box box = Box.panel(label);
-		box.setSubWidget(null);
-		assertNull(box.getSubWidget());
+		box.setContent(null);
+		assertNull(box.getContent());
 		// the label left the box: put in a sizer, it does not take the box's place back
 		final Column sizer = Column.of(label);
-		assertNull(box.getSubWidget());
-		assertEquals(List.<Widget>of(label), sizer.getSubWidgets());
+		assertNull(box.getContent());
+		assertEquals(List.<Widget>of(label), sizer.getChildren());
 	}
 
 	@Test
 	void aNullChildEmptiesTheContainerToo() {
 		final Box box = Box.panel(Label.create("content"));
-		box.child(null);
-		assertNull(box.getSubWidget());
+		box.content(null);
+		assertNull(box.getContent());
 	}
 
 	@Test
 	void addingANullWidgetIsRefused() {
 		final Column sizer = Column.create();
 		assertThrows(IllegalArgumentException.class, () -> sizer.add((Widget) null));
-		assertThrows(IllegalArgumentException.class, () -> sizer.subWidgetAddStart(null));
+		assertThrows(IllegalArgumentException.class, () -> sizer.insert(0, null));
 		assertThrows(IllegalArgumentException.class, () -> Column.of(Label.create("a"), null));
 		assertThrows(IllegalArgumentException.class, () -> new Stack().add((Widget) null));
 		assertThrows(IllegalArgumentException.class, () -> Grid.create().add(null, 0, 0));

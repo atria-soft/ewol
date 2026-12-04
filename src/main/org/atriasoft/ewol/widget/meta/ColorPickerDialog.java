@@ -317,7 +317,7 @@ public class ColorPickerDialog extends Dialog {
 
 	/**
 	 * The width a muted label needs for a text: measured with the font it is drawn with (the style's font size),
-	 * plus the 6 logical px that a label adds around its text (see {@code Label.calculateMinMaxSize}).
+	 * plus the 6 logical px that a label adds around its text (see {@code Label.measure}).
 	 */
 	private static float labelWidth(final String text) {
 		final CompositingText measure = new CompositingText();
@@ -903,13 +903,6 @@ public class ColorPickerDialog extends Dialog {
 		return this;
 	}
 
-	// from SingleContainer
-	@Override
-	public ColorPickerDialog child(final Widget widget) {
-		super.child(widget);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public ColorPickerDialog onFocus(final Runnable listener) {
@@ -920,6 +913,12 @@ public class ColorPickerDialog extends Dialog {
 	@Override
 	public ColorPickerDialog onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog id(final String id) {
+		super.id(id);
 		return this;
 	}
 

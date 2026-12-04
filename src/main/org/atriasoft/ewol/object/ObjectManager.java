@@ -65,7 +65,7 @@ public class ObjectManager {
 		for (final WeakReference<EwolObject> it : this.eObjectList) {
 			final EwolObject element = it.get();
 			if (element != null) {
-				LOGGER.info("  [{}] name='{}' type={}", element.getId(), element.getName(), element.getClass().getCanonicalName());
+				LOGGER.info("  [{}] name='{}' type={}", element.getUid(), element.getId(), element.getClass().getCanonicalName());
 			}
 		}
 	}
@@ -81,7 +81,7 @@ public class ObjectManager {
 		}
 		for (final WeakReference<EwolObject> it : this.eObjectList) {
 			final EwolObject element = it.get();
-			if (element != null && element.getName().contentEquals(name)) {
+			if (element != null && element.getId().contentEquals(name)) {
 				return element;
 			}
 		}

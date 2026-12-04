@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The square, the strips, the preview and the swatches of the color picker: the mouse, the arrows, what they tell.
@@ -41,9 +42,9 @@ class ColorControlsTest {
 	}
 
 	private static void layOut(final Widget widget, final float width, final float height) {
-		widget.calculateMinMaxSize();
-		widget.setSize(new Vector2f(width, height));
-		widget.onChangeSize();
+		WidgetInternals.measure(widget);
+		WidgetInternals.setSize(widget, new Vector2f(width, height));
+		WidgetInternals.onLayout(widget);
 	}
 
 	private static boolean press(final ColorControl control, final KeyKeyboard key, final boolean shift) {
@@ -61,7 +62,7 @@ class ColorControlsTest {
 		plane.setModel(new HsvColor(120.0f, 0.0f, 0.0f, 0.5f));
 		final List<HsvColor> told = new ArrayList<>();
 		plane.onChange(told::add);
-		plane.systemEventInput(mouse(plane, KeyStatus.down, 1, new Vector2f(150, 100)));
+		WidgetInternals.systemEventInput(plane, mouse(plane, KeyStatus.down, 1, new Vector2f(150, 100)));
 		assertEquals(1, told.size());
 		assertEquals(0.5f, told.get(0).saturation(), 0.01f);
 		assertEquals(0.5f, told.get(0).value(), 0.01f);
@@ -69,13 +70,13 @@ class ColorControlsTest {
 		assertEquals(120.0f, told.get(0).hue(), 0.0f);
 		assertEquals(0.5f, told.get(0).alpha(), 0.0f);
 		// the drag goes on outside: clamped, saturation at the right, value at the bottom
-		plane.systemEventInput(mouse(plane, KeyStatus.move, 1, new Vector2f(500, -50)));
+		WidgetInternals.systemEventInput(plane, mouse(plane, KeyStatus.move, 1, new Vector2f(500, -50)));
 		assertEquals(1.0f, told.get(1).saturation(), 0.0f);
 		assertEquals(0.0f, told.get(1).value(), 0.0f);
-		plane.systemEventInput(mouse(plane, KeyStatus.up, 1, new Vector2f(500, -50)));
+		WidgetInternals.systemEventInput(plane, mouse(plane, KeyStatus.up, 1, new Vector2f(500, -50)));
 		assertFalse(plane.isDragging());
 		// the top left corner: no saturation, full value (white)
-		plane.systemEventInput(mouse(plane, KeyStatus.down, 1, new Vector2f(-5, 400)));
+		WidgetInternals.systemEventInput(plane, mouse(plane, KeyStatus.down, 1, new Vector2f(-5, 400)));
 		assertEquals(0.0f, plane.getModel().saturation(), 0.0f);
 		assertEquals(1.0f, plane.getModel().value(), 0.0f);
 		assertEquals(120.0f, plane.getModel().hue(), 0.0f);
@@ -114,12 +115,12 @@ class ColorControlsTest {
 		final List<HsvColor> told = new ArrayList<>();
 		strip.onChange(told::add);
 		// the bar goes from 9 to 291
-		strip.systemEventInput(mouse(strip, KeyStatus.down, 1, new Vector2f(150, 10)));
+		WidgetInternals.systemEventInput(strip, mouse(strip, KeyStatus.down, 1, new Vector2f(150, 10)));
 		assertEquals(180.0f, told.get(0).hue(), 2.0f);
 		assertEquals(0.3f, told.get(0).saturation(), 0.0f);
 		assertEquals(0.4f, told.get(0).value(), 0.0f);
 		assertEquals(0.5f, told.get(0).alpha(), 0.0f);
-		strip.systemEventInput(mouse(strip, KeyStatus.up, 1, new Vector2f(1000, 10)));
+		WidgetInternals.systemEventInput(strip, mouse(strip, KeyStatus.up, 1, new Vector2f(1000, 10)));
 		assertEquals(360.0f, strip.getModel().hue(), 0.0f);
 		// the arrows: a degree, ten with shift, round the circle
 		strip.setModel(new HsvColor(0.0f, 1.0f, 1.0f, 1.0f));
@@ -136,7 +137,7 @@ class ColorControlsTest {
 		strip.setModel(new HsvColor(200.0f, 0.3f, 0.4f, 1.0f));
 		final List<HsvColor> told = new ArrayList<>();
 		strip.onChange(told::add);
-		strip.systemEventInput(mouse(strip, KeyStatus.down, 1, new Vector2f(-20, 10)));
+		WidgetInternals.systemEventInput(strip, mouse(strip, KeyStatus.down, 1, new Vector2f(-20, 10)));
 		assertEquals(0.0f, told.get(0).alpha(), 0.0f);
 		assertEquals(200.0f, told.get(0).hue(), 0.0f);
 		press(strip, KeyKeyboard.RIGHT, false);
@@ -163,13 +164,13 @@ class ColorControlsTest {
 		preview.setNewColor(Color.BLUE);
 		final int[] clicked = new int[1];
 		preview.onOldClick(() -> clicked[0]++);
-		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(80, 10)));
+		WidgetInternals.systemEventInput(preview, mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(80, 10)));
 		assertEquals(0, clicked[0]);
-		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
+		WidgetInternals.systemEventInput(preview, mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
 		assertEquals(1, clicked[0]);
 		// with no old color it is one color, not clickable
 		preview.setOldColor(null);
-		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
+		WidgetInternals.systemEventInput(preview, mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
 		assertEquals(1, clicked[0]);
 	}
 
@@ -181,11 +182,11 @@ class ColorControlsTest {
 		final List<Color> picked = new ArrayList<>();
 		swatches.onPick(picked::add);
 		// 10 cells and 9 gaps of 6 in 316: 26 each, the second from 32 to 58
-		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(45, 12)));
+		WidgetInternals.systemEventInput(swatches, mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(45, 12)));
 		assertEquals(List.of(Color.BLUE), picked);
 		// a gap, and a free cell, tell nothing
-		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(29, 12)));
-		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(150, 12)));
+		WidgetInternals.systemEventInput(swatches, mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(29, 12)));
+		WidgetInternals.systemEventInput(swatches, mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(150, 12)));
 		assertEquals(1, picked.size());
 	}
 
@@ -195,8 +196,8 @@ class ColorControlsTest {
 		layOut(swatches, 316, 24);
 		final List<Color> picked = new ArrayList<>();
 		swatches.onPick(picked::add);
-		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(13, 12)));
-		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(303, 12)));
+		WidgetInternals.systemEventInput(swatches, mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(13, 12)));
+		WidgetInternals.systemEventInput(swatches, mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(303, 12)));
 		assertEquals(2, picked.size());
 		assertEquals(org.atriasoft.ewol.theme.ThemeManager.color("text", null), picked.get(0));
 		assertEquals(org.atriasoft.ewol.theme.ThemeManager.color("surface", null), picked.get(1));

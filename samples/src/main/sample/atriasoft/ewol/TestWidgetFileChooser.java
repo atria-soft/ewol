@@ -29,7 +29,7 @@ public class TestWidgetFileChooser implements TestWidgetInterface {
 
 	private void show(final FileChooser chooser) {
 		chooser.onConfirmAll(this::chosen).onCancel(() -> this.result.setText("Canceled"));
-		chooser.show(this.root.getWindows());
+		chooser.show(this.root.getWindow());
 	}
 
 	private void chosen(final List<Path> paths) {

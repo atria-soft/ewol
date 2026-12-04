@@ -34,6 +34,7 @@ import org.atriasoft.gale.key.KeyType;
 import org.atriasoft.gale.resource.ResourceManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 // Here we herited from the gale application to be agnostic of the OW where we work ...
 public class EwolContext extends GaleApplication {
@@ -93,11 +94,11 @@ public class EwolContext extends GaleApplication {
 	/**
 	 * The theme changed ({@link ThemeManager#onChange}), maybe on any
 	 * thread: nothing of the widget tree is touched here. A new layout is posted
-	 * to gale ({@code requestUpdateSize}), which runs it serialized with the
+	 * to gale ({@code requestLayout}), which runs it serialized with the
 	 * drawing (under its event lock): {@link #forceRedrawAll()} marks the
 	 * window to be drawn again and lays it out with the new sizes (padding,
 	 * borders). Each widget takes its new style when it is drawn (see
-	 * {@code Widget.needRedraw()}).
+	 * {@code Widget.consumeRedraw()}).
 	 * @param theme the new theme
 	 */
 	protected void onThemeChanged(final Theme theme) {
@@ -117,11 +118,11 @@ public class EwolContext extends GaleApplication {
 			return;
 		}
 		if (this.themeChanged.getAndSet(false)) {
-			this.windowsCurrent.markToRedrawTree();
+			this.windowsCurrent.requestRedrawTree();
 		}
 		final Vector2f size = getSize();
-		this.windowsCurrent.setSize(size.clipInteger());
-		this.windowsCurrent.onChangeSize();
+		WidgetInternals.setSize(this.windowsCurrent, size.clipInteger());
+		WidgetInternals.onLayout(this.windowsCurrent);
 		/// Gale.getContext().aaaaaaaaaaaaaa();
 	}
 	
@@ -149,12 +150,19 @@ public class EwolContext extends GaleApplication {
 	public WidgetManager getWidgetManager() {
 		return this.widgetManager;
 	}
-	
+
+	/**
+	 * @return the widget that has the focus (the keys go to it), null when none
+	 */
+	public Widget getFocusedWidget() {
+		return this.widgetManager.focusGet();
+	}
+
 	/**
 	 * get the current windows that is displayed
 	 * @return the current handle on the windows (can be null)
 	 */
-	public Window getWindows() {
+	public Window getWindow() {
 		return this.windowsCurrent;
 	}
 	
@@ -213,7 +221,7 @@ public class EwolContext extends GaleApplication {
 	public void onClipboardEvent(final ClipboardList clipboardId) {
 		final Widget tmpWidget = this.widgetManager.focusGet();
 		if (tmpWidget != null) {
-			tmpWidget.onEventClipboard(clipboardId);
+			WidgetInternals.onEventClipboard(tmpWidget, clipboardId);
 		}
 	}
 	
@@ -240,8 +248,8 @@ public class EwolContext extends GaleApplication {
 		// LOGGER.info("EWOL v:" + ewol::getVersion());
 		// force a recalculation
 		/*
-		 * requestUpdateSize(){ Context context = gale::getContext();
-		 * context.requestUpdateSize(); } #if
+		 * requestLayout(){ Context context = gale::getContext();
+		 * context.requestLayout(); } #if
 		 * defined(EWOLANDROIDORIENTATIONLANDSCAPE)
 		 * forceOrientation(ewol::screenLandscape); #elif
 		 * defined(EWOLANDROIDORIENTATIONPORTRAIT)
@@ -295,7 +303,7 @@ public class EwolContext extends GaleApplication {
 		if (window == null) {
 			return;
 		}
-		window.sysDraw();
+		WidgetInternals.sysDraw(window);
 	}
 
 	/**
@@ -389,7 +397,7 @@ public class EwolContext extends GaleApplication {
 			// a key closes the tooltip (and the key goes on)
 			this.windowsCurrent.getTooltipManager().dismiss();
 		}
-		if (this.windowsCurrent.onEventShortCut(special, value, type, isDown)) {
+		if (WidgetInternals.onEventShortCut(this.windowsCurrent, special, value, type, isDown)) {
 			// Keep a shortcut ...
 			return;
 		}
@@ -410,7 +418,7 @@ public class EwolContext extends GaleApplication {
 		// tmpWidget.getKeyboardRepeat() + " state=" + isDown);
 		if (!repeat || (repeat && tmpWidget.getKeyboardRepeat())) {
 			// check Widget shortcut
-			if (!tmpWidget.onEventShortCut(special, value, type, isDown)) {
+			if (!WidgetInternals.onEventShortCut(tmpWidget, special, value, type, isDown)) {
 				// generate the direct event ...
 				if (type == KeyKeyboard.CHARACTER) {
 					final EntrySystem tmpEntryEvent;
@@ -419,7 +427,7 @@ public class EwolContext extends GaleApplication {
 					} else {
 						tmpEntryEvent = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.up, special, value);
 					}
-					if (!tmpWidget.systemEventEntry(tmpEntryEvent)
+					if (!WidgetInternals.systemEventEntry(tmpWidget, tmpEntryEvent)
 							&& !offerWindowShortCut(special, value, type, isDown, repeat)) {
 						// Tab and Shift+Tab that nobody used move the focus between the fields of a form
 						this.widgetManager.focusTraversalKey(tmpEntryEvent.event());
@@ -431,7 +439,7 @@ public class EwolContext extends GaleApplication {
 					} else {
 						tmpEntryEvent = new EntrySystem(type, KeyStatus.up, special, null);
 					}
-					if (!tmpWidget.systemEventEntry(tmpEntryEvent)) {
+					if (!WidgetInternals.systemEventEntry(tmpWidget, tmpEntryEvent)) {
 						offerWindowShortCut(special, value, type, isDown, repeat);
 					}
 				}
@@ -524,7 +532,7 @@ public class EwolContext extends GaleApplication {
 			return;
 		}
 		// Redraw all needed elements
-		window.systemRegenerateDisplay();
+		WidgetInternals.systemRegenerateDisplay(window);
 		if (this.widgetManager.isDrawingNeeded()) {
 			markDrawingIsNeeded();
 		}

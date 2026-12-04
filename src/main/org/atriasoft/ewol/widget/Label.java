@@ -50,7 +50,7 @@ public class Label extends Widget {
 	private long measuredFontRevision = -1;
 	private Vector2f measuredSize = Vector2f.ZERO;
 	// Room above the first line, in pixels of the screen: 3 logical px, more when the accents of the capitals
-	// rise higher (large fonts). It is set by calculateMinMaxSize.
+	// rise higher (large fonts). It is set by measure.
 	private float accentRoom = 3.0f;
 
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
@@ -62,13 +62,13 @@ public class Label extends Widget {
 	}
 	
 	public Label(final String label) {
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		setFocusable(false);
 		setText(label);
 	}
 	
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		LOGGER.trace("calculateMinMaxSize !!! data = '{}'", this.value);
 		final Vector2f tmpMax = getAskedMaxSize();
 		final Vector2f tmpMin = getAskedMinSize();
@@ -107,7 +107,7 @@ public class Label extends Widget {
 		
 		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), px(4) + minSize.x(), tmpMax.x()), //
 				FMath.avg(tmpMin.y(), px(4) + minSize.y(), tmpMax.y()));
-		LOGGER.trace("[{}] Result min size : {}", getId(), this.minSize);
+		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
 	}
 	
 	/**
@@ -183,14 +183,14 @@ public class Label extends Widget {
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.textCompose.clear();
 		applyFont();
 		//final int paddingSize = 2;
 		final float edge = px(2);
-		// px(3) under the lines, accentRoom above them (calculateMinMaxSize): the accents of the capitals rise
+		// px(3) under the lines, accentRoom above them (measure): the accents of the capitals rise
 		// above the em box a line holds
 		final Padding padding = new Padding(edge, this.accentRoom, edge, edge);
 		
@@ -231,7 +231,7 @@ public class Label extends Widget {
 		this.textCompose.setDefaultColorFg(getInheritedTextColor());
 		this.textCompose.setDefaultColorBg(Color.NONE);
 		this.textCompose.setPos(tmpTextOrigin);
-		LOGGER.trace("[{}] '{}' display at pos={}, size={}", getId(), this.value, tmpTextOrigin, this.size);
+		LOGGER.trace("[{}] '{}' display at pos={}, size={}", getUid(), this.value, tmpTextOrigin, this.size);
 		this.textCompose.setTextAlignment(tmpTextOrigin.x(), tmpTextOrigin.x() + tmpSizeText.x(), AlignMode.LEFT);
 		this.textCompose.setClipping(drawClippingPos, drawClippingSize);
 		this.textCompose.printDecorated(getMarkup());
@@ -248,8 +248,8 @@ public class Label extends Widget {
 		} else {
 			this.value = this.propertyValue;
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	@Override
@@ -276,7 +276,7 @@ public class Label extends Widget {
 			return;
 		}
 		this.propertyTextColor = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -303,8 +303,8 @@ public class Label extends Widget {
 			return;
 		}
 		this.propertyFontSize = fontSize;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
@@ -337,8 +337,8 @@ public class Label extends Widget {
 		this.propertyValue = text;
 		this.propertyMarkup = markup;
 		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	// ========================================================================
@@ -449,6 +449,12 @@ public class Label extends Widget {
 	@Override
 	public Label onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Label id(final String id) {
+		super.id(id);
 		return this;
 	}
 

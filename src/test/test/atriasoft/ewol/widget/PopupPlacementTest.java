@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A popup keeps room for its shadow in the margin of its box: its frame, not that margin, is
@@ -34,9 +35,9 @@ class PopupPlacementTest {
 	}
 
 	private static void layOut(final Widget popup) {
-		popup.calculateMinMaxSize();
-		popup.setSize(WINDOW);
-		popup.onChangeSize();
+		WidgetInternals.measure(popup);
+		WidgetInternals.setSize(popup, WINDOW);
+		WidgetInternals.onLayout(popup);
 	}
 
 	@Test
@@ -72,8 +73,8 @@ class PopupPlacementTest {
 	@Test
 	void aMenuOfTheFirstMenuBarButtonHasItsFrameUnderTheButton() {
 		final Button file = new Button();
-		file.setOrigin(new Vector2f(0, WINDOW.y() - 30));
-		file.setSize(new Vector2f(48, 30));
+		WidgetInternals.setOrigin(file, new Vector2f(0, WINDOW.y() - 30));
+		WidgetInternals.setSize(file, new Vector2f(48, 30));
 		final Menu popup = Menu.create().item("New", () -> {}).item("Open", () -> {}).anchorBelow(file);
 		layOut(popup);
 		final Vector2f frame = popup.getFrameOrigin();
@@ -96,7 +97,7 @@ class PopupPlacementTest {
 		final float line = first.getOrigin().y();
 		assertEquals(second.getOrigin().y() + second.getSize().y(), line, 0.01f);
 		final Vector2f pos = new Vector2f(first.getOrigin().x() + 10, line);
-		popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.move, 0, pos, popup, 0, new KeySpecial()));
+		WidgetInternals.systemEventInput(popup, new InputSystem(KeyType.mouse, KeyStatus.move, 0, pos, popup, 0, new KeySpecial()));
 		assertTrue(first.isHovered() != second.isHovered(), "first " + first.isHovered() + ", second " + second.isHovered());
 	}
 

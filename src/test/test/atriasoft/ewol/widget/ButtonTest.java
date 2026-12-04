@@ -41,8 +41,8 @@ class ButtonTest {
 	void testCreateLabelButton() {
 		final Button labelButton = Button.createLabelButton("Test Label");
 		assertNotNull(labelButton, "Label button should not be null");
-		assertNotNull(labelButton.getSubWidget(), "Label button should have a sub widget");
-		assertTrue(labelButton.getSubWidget() instanceof Label, "Sub widget should be a Label");
+		assertNotNull(labelButton.getContent(), "Label button should have a sub widget");
+		assertTrue(labelButton.getContent() instanceof Label, "Sub widget should be a Label");
 	}
 
 	@Test
@@ -63,7 +63,7 @@ class ButtonTest {
 	void testCreateWithAction() {
 		final int[] clicks = { 0 };
 		final Button save = Button.create("Save", () -> clicks[0]++);
-		assertEquals("Save", ((Label) save.getSubWidget()).getText());
+		assertEquals("Save", ((Label) save.getContent()).getText());
 		UserInput.click(save);
 		assertEquals(1, clicks[0], "the action runs on a click");
 		assertNull(save.getStyleName(), "the plain button has no variant");
@@ -73,7 +73,7 @@ class ButtonTest {
 	void testIconButtonTakesTheCompactStyle() {
 		final int[] clicks = { 0 };
 		final Button close = Button.icon("close", () -> clicks[0]++);
-		assertTrue(close.getSubWidget() instanceof Icon);
+		assertTrue(close.getContent() instanceof Icon);
 		assertEquals("Button.icon", close.getStyle().getName());
 		UserInput.click(close);
 		assertEquals(1, clicks[0]);
@@ -85,7 +85,7 @@ class ButtonTest {
 		assertEquals(ButtonVariant.PRIMARY.styleName(), ok.getStyleName());
 		final Button del = Button.danger("Delete", () -> {});
 		assertEquals(ButtonVariant.DANGER.styleName(), del.getStyleName());
-		assertTrue(del.getSubWidget() instanceof Label);
+		assertTrue(del.getContent() instanceof Label);
 	}
 
 	@Test

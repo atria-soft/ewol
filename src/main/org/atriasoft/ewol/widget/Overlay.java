@@ -69,7 +69,7 @@ public interface Overlay {
 	 * @throws IllegalStateException when there is none
 	 */
 	static Window currentWindow(final Object what) {
-		final Window window = org.atriasoft.ewol.Ewol.getContext().getWindows();
+		final Window window = org.atriasoft.ewol.Ewol.getContext().getWindow();
 		if (window == null) {
 			throw new IllegalStateException("Cannot show the " + what.getClass().getSimpleName()
 					+ ": no window is shown yet. Show it once the application has its window (Ewol.run(args, "
@@ -97,7 +97,7 @@ public interface Overlay {
 	 * @throws IllegalStateException when it is destroyed (the message says to build a new one)
 	 */
 	static void checkNotDestroyed(final Widget overlay) {
-		if (overlay.isDestroyed()) {
+		if (overlay.isDisposed()) {
 			throw new IllegalStateException(overlay.getClass().getSimpleName() + " is destroyed: build a new one to "
 					+ "show it (close() closes an overlay that can be shown again; destroy() is for good)");
 		}

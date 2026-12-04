@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** {@code Select<T>}: items of any type, their text, the value, and the item API (add, remove, removeAt, clear). */
 class SelectItemsTest {
@@ -48,7 +49,7 @@ class SelectItemsTest {
 	}
 
 	private static boolean key(final Select<?> select, final KeyKeyboard type, final Character character) {
-		return select.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), character));
+		return WidgetInternals.systemEventEntry(select, new EntrySystem(type, KeyStatus.down, new KeySpecial(), character));
 	}
 
 	@Test

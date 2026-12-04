@@ -64,7 +64,7 @@ class DialogSkinTest {
 	void aSkinnedDialogKeepsItsPlainFrame() {
 		// The theme's frame is a raised surface; a skin keeps the plain frame it was made for.
 		final Dialog dialog = Dialog.create();
-		final Box frame = (Box) dialog.getSubWidget();
+		final Box frame = (Box) dialog.getChildren().get(0);
 		assertEquals("Dialog.frame", frame.getStyleName());
 		dialog.setSkin(DialogSkin.DARK);
 		assertEquals("Box", frame.getStyleName());

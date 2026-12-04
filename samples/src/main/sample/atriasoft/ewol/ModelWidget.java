@@ -68,12 +68,12 @@ public class ModelWidget extends SingleContainer {
 		setGrow(1);
 		setStretch(true);
 		final var sizerMain = new LinearLayout(DisplayMode.HORIZONTAL);
-		setSubWidget(sizerMain);
+		setContent(sizerMain);
 		
 		this.sizerMenuRoot = new LinearLayout(DisplayMode.VERTICAL);
 		this.sizerMenuRoot.minSize(350, 10);
 		this.sizerMenuRoot.setAlign(Alignment.TOP);
-		sizerMain.subWidgetAdd(this.sizerMenuRoot);
+		sizerMain.add(this.sizerMenuRoot);
 		
 		this.sizerMenu = new LinearLayout(DisplayMode.VERTICAL);
 		this.sizerMenu.minSize(350, 10);
@@ -82,11 +82,11 @@ public class ModelWidget extends SingleContainer {
 		// Wrap sizerMenu in a ScrollView for scrolling when there are many parameters
 		final ScrollView scrollView = ScrollView.create().content(this.sizerMenu).showVertical(true).showHorizontal(false);
 		scrollView.setAlign(Alignment.TOP);
-		this.sizerMenuRoot.subWidgetAdd(scrollView);
+		this.sizerMenuRoot.add(scrollView);
 		
 		final var sizerVertMain = new LinearLayout(DisplayMode.VERTICAL);
 		sizerVertMain.setGrow(1);
-		sizerMain.subWidgetAdd(sizerVertMain);
+		sizerMain.add(sizerVertMain);
 		
 		{
 			final var simpleSpacer = new Spacer();
@@ -95,12 +95,12 @@ public class ModelWidget extends SingleContainer {
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
 			simpleSpacer.minSize(16, 16);
-			sizerVertMain.subWidgetAdd(simpleSpacer);
+			sizerVertMain.add(simpleSpacer);
 		}
 		
 		this.sizerTestAreaHori = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.sizerTestAreaHori.setGrow(1);
-		sizerVertMain.subWidgetAdd(this.sizerTestAreaHori);
+		sizerVertMain.add(this.sizerTestAreaHori);
 		
 		{
 			final var simpleSpacer = new Spacer();
@@ -108,7 +108,7 @@ public class ModelWidget extends SingleContainer {
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
 			simpleSpacer.minSize(16, 16);
-			sizerVertMain.subWidgetAdd(simpleSpacer);
+			sizerVertMain.add(simpleSpacer);
 		}
 		
 		// add the default widget to test:
@@ -125,7 +125,7 @@ public class ModelWidget extends SingleContainer {
 	}
 	
 	public void addButton(final Widget widget) {
-		this.sizerMenu.subWidgetAdd(widget);
+		this.sizerMenu.add(widget);
 	}
 	
 	public void addMenuBoolean(final Widget widget, final Method getter, final Method setter) {
@@ -140,7 +140,7 @@ public class ModelWidget extends SingleContainer {
 			final var checkBox = new CheckBox("Y");
 			checkBox.setStretch(true);
 			checkBox.setChecked(value);
-			this.sizerMenu.subWidgetAdd(checkBox);
+			this.sizerMenu.add(checkBox);
 			checkBox.onChange(valueButton -> {
 				try {
 					setter.invoke(widget,valueButton);
@@ -164,12 +164,12 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension1f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					LOGGER.warn("Receved event for button ...");
@@ -200,17 +200,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension2f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -228,17 +228,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -268,17 +268,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Dimension3f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -296,17 +296,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -324,17 +324,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().z());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -365,7 +365,7 @@ public class ModelWidget extends SingleContainer {
 			final var spin = new NumberField();
 			spin.setStretch(true);
 			spin.setValue((int) (double) value);
-			this.sizerMenu.subWidgetAdd(spin);
+			this.sizerMenu.add(spin);
 			spin.onChange((final Double valueButtonRaw) -> {
 				final long valueButton = Math.round(valueButtonRaw);
 				try {
@@ -391,7 +391,7 @@ public class ModelWidget extends SingleContainer {
 			final var spin = new NumberField();
 			spin.setStretch(true);
 			spin.setValue((int) (float) value);
-			this.sizerMenu.subWidgetAdd(spin);
+			this.sizerMenu.add(spin);
 			spin.onChange((final Double valueButtonRaw) -> {
 				final long valueButton = Math.round(valueButtonRaw);
 				try {
@@ -434,7 +434,7 @@ public class ModelWidget extends SingleContainer {
 				}
 			}
 			select.setSelectedIndex(currentIndex);
-			this.sizerMenu.subWidgetAdd(select);
+			this.sizerMenu.add(select);
 			select.onIndexChange(index -> {
 				try {
 					if (index >= 0 && index < GRAVITY_VALUES.length) {
@@ -461,7 +461,7 @@ public class ModelWidget extends SingleContainer {
 			final var spin = new NumberField();
 			spin.setStretch(true);
 			spin.setValue(value);
-			this.sizerMenu.subWidgetAdd(spin);
+			this.sizerMenu.add(spin);
 			spin.onChange((final Double valueButtonRaw) -> {
 				final long valueButton = Math.round(valueButtonRaw);
 				try {
@@ -488,7 +488,7 @@ public class ModelWidget extends SingleContainer {
 			final var spin = new NumberField();
 			spin.setStretch(true);
 			spin.setValue(value);
-			this.sizerMenu.subWidgetAdd(spin);
+			this.sizerMenu.add(spin);
 			spin.onChange((final Double valueButtonRaw) -> {
 				final long valueButton = Math.round(valueButtonRaw);
 				try {
@@ -514,7 +514,7 @@ public class ModelWidget extends SingleContainer {
 			final var element = new TextField();
 			element.setStretch(true);
 			element.setText(value);
-			this.sizerMenu.subWidgetAdd(element);
+			this.sizerMenu.add(element);
 			element.onChange(valueButton -> {
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
@@ -539,7 +539,7 @@ public class ModelWidget extends SingleContainer {
 			final var element = new TextField();
 			element.setStretch(true);
 			element.setText(value.toString());
-			this.sizerMenu.subWidgetAdd(element);
+			this.sizerMenu.add(element);
 			element.onChange(valueButton -> {
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
@@ -562,12 +562,12 @@ public class ModelWidget extends SingleContainer {
 			return;
 		}
 		if (valueRaw instanceof final Vector2b value) {
-			this.sizerMenu.subWidgetAdd(lineSizer);
+			this.sizerMenu.add(lineSizer);
 			{
 				final var checkBox = new CheckBox("X");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
-				lineSizer.subWidgetAdd(checkBox);
+				lineSizer.add(checkBox);
 				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -585,7 +585,7 @@ public class ModelWidget extends SingleContainer {
 				final var checkBox = new CheckBox("Y");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
-				lineSizer.subWidgetAdd(checkBox);
+				lineSizer.add(checkBox);
 				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -613,17 +613,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector2f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -640,17 +640,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -679,17 +679,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector2i value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue(value.x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -706,17 +706,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue(value.y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -744,12 +744,12 @@ public class ModelWidget extends SingleContainer {
 			return;
 		}
 		if (valueRaw instanceof final Vector3b value) {
-			this.sizerMenu.subWidgetAdd(lineSizer);
+			this.sizerMenu.add(lineSizer);
 			{
 				final var checkBox = new CheckBox("X");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
-				lineSizer.subWidgetAdd(checkBox);
+				lineSizer.add(checkBox);
 				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -767,7 +767,7 @@ public class ModelWidget extends SingleContainer {
 				final var checkBox = new CheckBox("Y");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
-				lineSizer.subWidgetAdd(checkBox);
+				lineSizer.add(checkBox);
 				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -784,7 +784,7 @@ public class ModelWidget extends SingleContainer {
 				final var checkBox = new CheckBox("Z");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.z());
-				lineSizer.subWidgetAdd(checkBox);
+				lineSizer.add(checkBox);
 				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -812,17 +812,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector3f value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -839,17 +839,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -866,17 +866,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.z());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -905,17 +905,17 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final Vector3i value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("X");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue(value.x());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -932,17 +932,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Y");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue(value.y());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -959,17 +959,17 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("Z");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue(value.z());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				spin.onChange((final Double valueButtonRaw) -> {
 					final long valueButton = Math.round(valueButtonRaw);
 					try {
@@ -988,7 +988,7 @@ public class ModelWidget extends SingleContainer {
 	}
 	
 	public void connectAllSignals(final Widget widget) throws Exception {
-		LOGGER.trace("Connect all event(s) on '{}'", widget.getName());
+		LOGGER.trace("Connect all event(s) on '{}'", widget.getId());
 		for (final Field field : widget.getClass().getFields()) {
 			if (!Modifier.isStatic(field.getModifiers()) || field.getType() != WidgetEvent.class
 					|| field.getDeclaringClass() == Widget.class) {
@@ -1040,20 +1040,20 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final DimensionBorderRadius value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("bottom-left");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().bottomLeft());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1071,20 +1071,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("bottom-right");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().bottomRight());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1102,20 +1102,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("top-right");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().topRight());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1133,20 +1133,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("top-left");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().topLeft());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1176,20 +1176,20 @@ public class ModelWidget extends SingleContainer {
 		if (valueRaw instanceof final DimensionInsets value) {
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("left");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().left());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1207,20 +1207,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("bottom");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().bottom());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1238,20 +1238,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("right");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().right());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1269,20 +1269,20 @@ public class ModelWidget extends SingleContainer {
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
-				this.sizerMenu.subWidgetAdd(lineSizer);
+				this.sizerMenu.add(lineSizer);
 				
 				final var simpleLabel = new Label("top");
 				simpleLabel.minSize(100, 0);
 				simpleLabel.setAlign(Alignment.LEFT);
-				lineSizer.subWidgetAdd(simpleLabel);
+				lineSizer.add(simpleLabel);
 				
 				final var spin = new NumberField();
 				spin.setGrow(1);
 				spin.setValue((int) value.size().top());
-				lineSizer.subWidgetAdd(spin);
+				lineSizer.add(spin);
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
-				lineSizer.subWidgetAdd(spacer);
+				lineSizer.add(spacer);
 				spin.onChange((final Double newValueRaw) -> {
 					final long newValue = Math.round(newValueRaw);
 					try {
@@ -1302,7 +1302,7 @@ public class ModelWidget extends SingleContainer {
 	}
 	
 	public void displayAllPropertyWithType(final Widget widget) throws Exception {
-		LOGGER.warn("Connect all property(ies) on '{}'", widget.getName());
+		LOGGER.warn("Connect all property(ies) on '{}'", widget.getId());
 		final var mapper = new ObjectMapper();
 		final BeanDescription beanDesc = mapper.getSerializationConfig()
 				.introspect(mapper.constructType(widget.getClass()));
@@ -1323,7 +1323,7 @@ public class ModelWidget extends SingleContainer {
 				final Label simpleLabel = new Label("").markup("<b>" + propertyName + ":</b>");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
-				this.sizerMenu.subWidgetAdd(simpleLabel);
+				this.sizerMenu.add(simpleLabel);
 			}
 			if (type == int.class || type == Integer.class) {
 				addMenuInt(widget, propGetter, propSetter);
@@ -1372,7 +1372,7 @@ public class ModelWidget extends SingleContainer {
 	}
 	
 	public void setTestWidget(final Widget widget) {
-		this.sizerMenu.subWidgetRemoveAll();
+		this.sizerMenu.clear();
 		if (this.isMetaWidget) {
 			// Display message for meta widgets (composites without editable properties)
 			final Label metaLabel = new Label("").markup("<b>Meta Widget</b><br/><br/>"
@@ -1380,7 +1380,7 @@ public class ModelWidget extends SingleContainer {
 					+ "Individual widget properties are not available for editing.</i>");
 			metaLabel.setStretch(true);
 			metaLabel.setAlign(Alignment.TOP_LEFT);
-			this.sizerMenu.subWidgetAdd(metaLabel);
+			this.sizerMenu.add(metaLabel);
 		} else {
 			try {
 				connectAllSignals(widget);
@@ -1389,24 +1389,24 @@ public class ModelWidget extends SingleContainer {
 				e.printStackTrace();
 			}
 		}
-		this.sizerTestAreaHori.subWidgetRemoveAll();
+		this.sizerTestAreaHori.clear();
 		{
 			final var simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.CHOCOLATE);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
 			simpleSpacer.minSize(16, 16);
-			this.sizerTestAreaHori.subWidgetAdd(simpleSpacer);
+			this.sizerTestAreaHori.add(simpleSpacer);
 		}
 		this.testWidget = widget;
-		this.sizerTestAreaHori.subWidgetAdd(this.testWidget);
+		this.sizerTestAreaHori.add(this.testWidget);
 		{
 			final var simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.GREEN_YELLOW);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
 			simpleSpacer.minSize(16, 16);
-			this.sizerTestAreaHori.subWidgetAdd(simpleSpacer);
+			this.sizerTestAreaHori.add(simpleSpacer);
 		}
 		// update properties...
 		// final Vector3b stateExpand = this.testWidget.getExpand();
@@ -1417,7 +1417,7 @@ public class ModelWidget extends SingleContainer {
 		// this.buttonFillY.setChecked(stateFill.y());
 		
 		// final Gravity gravity = this.testWidget.getGravity();
-		// final Label gravLabel = (Label) (this.buttonGravity.getSubWidgets()[0]);
+		// final Label gravLabel = (Label) (this.buttonGravity.getChildren()[0]);
 		// gravLabel.setText(LABEL_GRAVITY + gravity.toString());
 	}
 	

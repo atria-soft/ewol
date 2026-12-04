@@ -19,11 +19,11 @@ public class MainWindow extends Window {
 		
 		LinearLayout sizerHori1 = new LinearLayout(DisplayMode.HORIZONTAL);
 		sizerHori1.setGrow(1);
-		sizerMain.subWidgetAdd(sizerHori1);
+		sizerMain.add(sizerHori1);
 		
 		LinearLayout sizerHori2 = new LinearLayout(DisplayMode.HORIZONTAL);
 		sizerHori2.setGrow(1);
-		sizerMain.subWidgetAdd(sizerHori2);
+		sizerMain.add(sizerHori2);
 		
 		{
 			Spacer simpleSpacer = new Spacer();
@@ -31,35 +31,35 @@ public class MainWindow extends Window {
 			simpleSpacer.setBackground(Color.ALICE_BLUE);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
-			sizerHori1.subWidgetAdd(simpleSpacer);
+			sizerHori1.add(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.DARK_GREEN);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
-			sizerHori1.subWidgetAdd(simpleSpacer);
+			sizerHori1.add(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.CHOCOLATE);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
-			sizerHori1.subWidgetAdd(simpleSpacer);
+			sizerHori1.add(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.GREEN_YELLOW);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
-			sizerHori2.subWidgetAdd(simpleSpacer);
+			sizerHori2.add(simpleSpacer);
 		}
 		{
 			Spacer simpleSpacer = new Spacer();
 			simpleSpacer.setBackground(Color.PINK);
 			simpleSpacer.setGrow(1);
 			simpleSpacer.setStretch(true);
-			sizerHori2.subWidgetAdd(simpleSpacer);
+			sizerHori2.add(simpleSpacer);
 		}
 	}
 }

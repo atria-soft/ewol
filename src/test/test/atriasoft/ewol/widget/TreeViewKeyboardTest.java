@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The keys of a tree: arrows, Home/End, pages, expand and collapse, Enter, and the scroll that keeps
@@ -65,7 +66,7 @@ class TreeViewKeyboardTest {
 		this.root.addChild(this.gamma);
 		this.root.setExpanded(true);
 		this.tree = new ProbeTree();
-		this.tree.setSize(new Vector2f(300, 200));
+		WidgetInternals.setSize(this.tree, new Vector2f(300, 200));
 		this.tree.setRootNode(this.root);
 		this.subscriptions.clear();
 		this.subscriptions
@@ -77,12 +78,11 @@ class TreeViewKeyboardTest {
 	}
 
 	private boolean key(final KeyKeyboard type) {
-		return this.tree.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+		return WidgetInternals.systemEventEntry(this.tree, new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
 	}
 
 	private boolean enter(final boolean repeat) {
-		return this.tree.systemEventEntry(
-				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', repeat));
+		return WidgetInternals.systemEventEntry(this.tree, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', repeat));
 	}
 
 	@Test
@@ -197,7 +197,6 @@ class TreeViewKeyboardTest {
 	@Test
 	void otherKeysAreLeftToTheOthers() {
 		assertFalse(key(KeyKeyboard.F1));
-		assertFalse(this.tree.systemEventEntry(
-				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), 'a')));
+		assertFalse(WidgetInternals.systemEventEntry(this.tree, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), 'a')));
 	}
 }

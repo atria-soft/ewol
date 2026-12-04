@@ -46,7 +46,7 @@ public abstract class ColorControl extends Widget {
 	protected ColorControl(final String styleName) {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		setStyleName(styleName);
 	}
 
@@ -59,7 +59,7 @@ public abstract class ColorControl extends Widget {
 			return;
 		}
 		this.model = color;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public HsvColor getModel() {
@@ -129,19 +129,19 @@ public abstract class ColorControl extends Widget {
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
 		stopDrag();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	private void stopDrag() {
@@ -155,7 +155,7 @@ public abstract class ColorControl extends Widget {
 		final HsvColor next = colorAt(rel.x(), rel.y());
 		if (next != null && !next.equals(this.model)) {
 			this.model = next;
-			markToRedraw();
+			requestRedraw();
 			emit(CHANGE, next);
 		}
 	}
@@ -168,10 +168,10 @@ public abstract class ColorControl extends Widget {
 		final Vector2f rel = relativePosition(event.pos());
 		switch (event.status()) {
 			case down:
-				keepFocus();
+				requestFocus();
 				this.dragging = true;
 				grabEvents();
-				markToRedraw();
+				requestRedraw();
 				moveTo(rel);
 				return true;
 			case move:
@@ -184,7 +184,7 @@ public abstract class ColorControl extends Widget {
 			case upAfter:
 				if (this.dragging) {
 					stopDrag();
-					markToRedraw();
+					requestRedraw();
 					moveTo(rel);
 					return true;
 				}
@@ -192,7 +192,7 @@ public abstract class ColorControl extends Widget {
 			case leave:
 				// with the events grabbed, leave does not come during a drag: a safety if it does anyway
 				stopDrag();
-				markToRedraw();
+				requestRedraw();
 				return false;
 			default:
 				return false;
@@ -219,7 +219,7 @@ public abstract class ColorControl extends Widget {
 		}
 		if (!next.equals(this.model)) {
 			this.model = next;
-			markToRedraw();
+			requestRedraw();
 			emit(CHANGE, next);
 		}
 		return true;
@@ -227,7 +227,7 @@ public abstract class ColorControl extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();

@@ -41,8 +41,8 @@ public class RadioMark extends Box {
 	public RadioMark() {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		markToRedraw();
-		setMouseLimit(1);
+		requestRedraw();
+		setMaxClickCount(1);
 		// a 16 px ring inside the padding and the border of the theme
 		setLeastInside(16.0f, 16.0f);
 		// The ring and the dot take their colors from the theme ("RadioMark" style:
@@ -77,7 +77,7 @@ public class RadioMark extends Box {
 			return;
 		}
 		this.propertyValue = checked;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -108,14 +108,14 @@ public class RadioMark extends Box {
 		if (event.status() == KeyStatus.leave) {
 			this.isDown = false;
 			this.mouseHover = false;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 
 		if (event.inputId() == 0) {
 			if (over != this.mouseHover) {
 				this.mouseHover = over;
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
@@ -125,30 +125,30 @@ public class RadioMark extends Box {
 		}
 
 		if (KeyStatus.pressSingle == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			// Radio: always set to true (deselection is managed by RadioGroup)
 			setCheckedByUser(true);
 			return true;
 		}
 
 		if (KeyStatus.down == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			this.isDown = true;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 
 		if (KeyStatus.move == event.status()) {
 			if (this.isDown) {
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
 
 		if (KeyStatus.up == event.status() && this.isDown) {
-			keepFocus();
+			requestFocus();
 			this.isDown = false;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 
@@ -157,18 +157,18 @@ public class RadioMark extends Box {
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
 		this.isDown = false;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		regenerateDisplay();
@@ -305,8 +305,8 @@ public class RadioMark extends Box {
 
 	// from SingleContainer
 	@Override
-	public RadioMark child(final Widget widget) {
-		super.child(widget);
+	public RadioMark content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -320,6 +320,12 @@ public class RadioMark extends Box {
 	@Override
 	public RadioMark onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public RadioMark id(final String id) {
+		super.id(id);
 		return this;
 	}
 

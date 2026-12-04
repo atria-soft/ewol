@@ -39,7 +39,7 @@ public class Spacer extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.vectorialDraw.clear();
@@ -61,7 +61,7 @@ public class Spacer extends Widget {
 			return;
 		}
 		this.propertyColor = propertyColor;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -122,6 +122,12 @@ public class Spacer extends Widget {
 	@Override
 	public Spacer onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Spacer id(final String id) {
+		super.id(id);
 		return this;
 	}
 

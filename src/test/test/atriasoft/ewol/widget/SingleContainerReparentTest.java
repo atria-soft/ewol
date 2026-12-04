@@ -34,8 +34,8 @@ class SingleContainerReparentTest {
 		final Column first = Column.of(label);
 		final Column second = Column.create();
 		second.add(label);
-		assertEquals(List.of(), first.getSubWidgets());
-		assertEquals(List.<Widget>of(label), second.getSubWidgets());
+		assertEquals(List.of(), first.getChildren());
+		assertEquals(List.<Widget>of(label), second.getChildren());
 	}
 
 	@Test
@@ -44,9 +44,9 @@ class SingleContainerReparentTest {
 		final Label two = Label.create("two");
 		final Column sizer = Column.of(one, two);
 		sizer.add(one);
-		assertEquals(List.<Widget>of(two, one), sizer.getSubWidgets());
-		sizer.subWidgetAddStart(one);
-		assertEquals(List.<Widget>of(one, two), sizer.getSubWidgets());
+		assertEquals(List.<Widget>of(two, one), sizer.getChildren());
+		sizer.insert(0, one);
+		assertEquals(List.<Widget>of(one, two), sizer.getChildren());
 	}
 
 	@Test
@@ -55,8 +55,8 @@ class SingleContainerReparentTest {
 		final Label two = Label.create("two");
 		final Label three = Label.create("three");
 		final Column sizer = Column.of(one, two, three);
-		sizer.subWidgetReplace(one, three);
-		assertEquals(List.<Widget>of(three, two), sizer.getSubWidgets());
+		sizer.replace(one, three);
+		assertEquals(List.<Widget>of(three, two), sizer.getChildren());
 	}
 
 	@Test
@@ -64,9 +64,9 @@ class SingleContainerReparentTest {
 		final Label label = Label.create("moving");
 		final Box first = Box.panel(label);
 		final Box second = new Box();
-		second.setSubWidget(label);
-		assertNull(first.getSubWidget());
-		assertSame(label, second.getSubWidget());
+		second.setContent(label);
+		assertNull(first.getContent());
+		assertSame(label, second.getContent());
 	}
 
 	@Test
@@ -75,8 +75,8 @@ class SingleContainerReparentTest {
 		final Box box = new Box(label);
 		// the box is its parent: added elsewhere, the label leaves it
 		final Column sizer = Column.of(label);
-		assertNull(box.getSubWidget());
-		assertEquals(List.<Widget>of(label), sizer.getSubWidgets());
+		assertNull(box.getContent());
+		assertEquals(List.<Widget>of(label), sizer.getChildren());
 	}
 
 	@Test
@@ -86,7 +86,7 @@ class SingleContainerReparentTest {
 		split.setFirstWidget(label);
 		final Column sizer = Column.of(label);
 		assertNull(split.getFirstWidget());
-		assertEquals(List.<Widget>of(label), sizer.getSubWidgets());
+		assertEquals(List.<Widget>of(label), sizer.getChildren());
 	}
 
 	@Test
@@ -95,8 +95,8 @@ class SingleContainerReparentTest {
 		final Column sizer = Column.of(label);
 		final Window windows = new Window() {};
 		windows.setSubWidget(label);
-		assertEquals(List.of(), sizer.getSubWidgets());
-		assertEquals(List.<Widget>of(label), windows.getChildWidgets());
+		assertEquals(List.of(), sizer.getChildren());
+		assertEquals(List.<Widget>of(label), windows.getChildren());
 	}
 
 	@Test
@@ -106,15 +106,15 @@ class SingleContainerReparentTest {
 		final Row first = Row.of(one, two);
 		final Row second = Row.create();
 		// the list changes while the widgets move: it is copied first
-		second.setSubWidgets(first.getSubWidgets());
-		assertEquals(List.<Widget>of(one, two), second.getSubWidgets());
-		assertEquals(List.of(), first.getSubWidgets());
+		second.setChildren(first.getChildren());
+		assertEquals(List.<Widget>of(one, two), second.getChildren());
+		assertEquals(List.of(), first.getChildren());
 		// its own children given back: kept, not emptied by the clear before
-		second.setSubWidgets(second.getSubWidgets());
-		assertEquals(List.<Widget>of(one, two), second.getSubWidgets());
+		second.setChildren(second.getChildren());
+		assertEquals(List.<Widget>of(one, two), second.getChildren());
 		// listed twice: added once
-		second.setSubWidgets(List.of(one, one));
-		assertEquals(List.<Widget>of(one), second.getSubWidgets());
+		second.setChildren(List.of(one, one));
+		assertEquals(List.<Widget>of(one), second.getChildren());
 	}
 
 	@Test
@@ -141,8 +141,8 @@ class SingleContainerReparentTest {
 		gird.put(label, 0, 0);
 		gird.put(other, 0, 1);
 		gird.put(label, 1, 1);
-		assertEquals(List.<Widget>of(other, label), gird.getChildWidgets());
+		assertEquals(List.<Widget>of(other, label), gird.getChildren());
 		Row.of(label);
-		assertEquals(List.<Widget>of(other), gird.getChildWidgets(), "still its parent: taken by a sizer, it leaves the grid");
+		assertEquals(List.<Widget>of(other), gird.getChildren(), "still its parent: taken by a sizer, it leaves the grid");
 	}
 }

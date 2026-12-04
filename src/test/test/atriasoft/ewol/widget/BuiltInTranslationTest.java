@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The texts of the widgets of ewol come in the language of {@link ETranslate}: the file chooser, its dates and
@@ -62,7 +63,7 @@ class BuiltInTranslationTest {
 	}
 
 	private static String textOf(final Button button) {
-		return ((Label) button.getSubWidget()).getText();
+		return ((Label) button.getContent()).getText();
 	}
 
 	@Test
@@ -130,17 +131,17 @@ class BuiltInTranslationTest {
 			final FileChooser english = FileChooser.open().path(home);
 			english.onGetFocus();
 			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList englishPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(english, "places");
-			englishPlaces.calculateMinMaxSize();
+			WidgetInternals.measure(englishPlaces);
 			ETranslate.setLanguage("FR");
 			final FileChooser french = FileChooser.open().path(home);
 			french.onGetFocus();
 			final org.atriasoft.ewol.widget.meta.filechooser.PlacesList frenchPlaces = (org.atriasoft.ewol.widget.meta.filechooser.PlacesList) field(french, "places");
-			frenchPlaces.calculateMinMaxSize();
+			WidgetInternals.measure(frenchPlaces);
 			// "Téléchargements" and "Dossier personnel" need more room than "Downloads" and "Home" (the metrics of
 			// the headless font are crude: only the bounds are checked)
-			assertTrue(englishPlaces.getCalculateMinSize().x() >= 180.0f);
-			assertTrue(frenchPlaces.getCalculateMinSize().x() >= englishPlaces.getCalculateMinSize().x());
-			assertTrue(frenchPlaces.getCalculateMinSize().x() <= 260.0f);
+			assertTrue(englishPlaces.getMeasuredMinSize().x() >= 180.0f);
+			assertTrue(frenchPlaces.getMeasuredMinSize().x() >= englishPlaces.getMeasuredMinSize().x());
+			assertTrue(frenchPlaces.getMeasuredMinSize().x() <= 260.0f);
 		} finally {
 			System.setProperty("user.home", savedHome);
 		}

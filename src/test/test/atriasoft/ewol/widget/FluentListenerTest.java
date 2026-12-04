@@ -435,7 +435,7 @@ class FluentListenerTest {
 		collectGarbage();
 		assertNotNull(payload.get(), "a closed dialog lost its listener");
 		// destroyed, the dialog, still referenced here, holds its listener no more
-		dialog.destroy();
+		dialog.dispose();
 		collectGarbageUntilCleared(payload);
 		assertNull(payload.get(), "a destroyed dialog still holds its listener");
 	}

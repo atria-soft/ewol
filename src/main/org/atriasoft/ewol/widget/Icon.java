@@ -75,7 +75,7 @@ public class Icon extends Widget {
 	 * Default constructor.
 	 */
 	public Icon() {
-		setMouseLimit(1);
+		setMaxClickCount(1);
 	}
 	
 	// ========================================================================
@@ -94,8 +94,8 @@ public class Icon extends Widget {
 		this.propertyIcon = null; // Clear icon name when setting source directly
 		this.cachedSvgData = null;
 		this.cachedColoredSvgData = null;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	public String getIcon() {
@@ -114,8 +114,8 @@ public class Icon extends Widget {
 		}
 		this.cachedSvgData = null;
 		this.cachedColoredSvgData = null;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	public Color getTint() {
@@ -137,7 +137,7 @@ public class Icon extends Widget {
 		}
 		this.propertyFillColor = next;
 		this.cachedColoredSvgData = null;
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	public Color getSecondaryTint() {
@@ -158,7 +158,7 @@ public class Icon extends Widget {
 		}
 		this.propertyBackgroundColor = color;
 		this.cachedColoredSvgData = null;
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	public float getIconSize() {
@@ -174,8 +174,8 @@ public class Icon extends Widget {
 			return;
 		}
 		this.propertyIconSize = size;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	// ========================================================================
@@ -237,7 +237,7 @@ public class Icon extends Widget {
 	// ========================================================================
 	
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		final float side = Math.round(px(this.propertyIconSize));
 		this.minSize = new Vector2f(side, side);
 		this.maxSize = Vector2f.MAX_VALUE;
@@ -246,7 +246,7 @@ public class Icon extends Widget {
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		
@@ -404,6 +404,12 @@ public class Icon extends Widget {
 	@Override
 	public Icon onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Icon id(final String id) {
+		super.id(id);
 		return this;
 	}
 

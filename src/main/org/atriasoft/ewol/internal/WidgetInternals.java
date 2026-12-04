@@ -1,0 +1,152 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2011, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.internal;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.context.ClipboardList;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+
+/**
+ * Internal, not an API: what ewol itself calls on a widget from another of its packages (the context that runs the
+ * frames and the input, the overlay and tooltip managers, the tests of ewol). These methods are protected in
+ * {@link Widget}: an application never calls them, a widget author overrides them, and a container lays out its
+ * children with the protected static helpers of {@link Widget} ({@code measureChild}, {@code placeChild},
+ * {@code drawChild}, {@code regenerateChild}). Anything here may change without notice nor migration.
+ */
+public final class WidgetInternals {
+	/** The implementation, given by {@link Widget} when its class is loaded. */
+	public interface Access {
+		void measure(Widget widget);
+
+		void onLayout(Widget widget);
+
+		void setSize(Widget widget, Vector2f size);
+
+		void setOrigin(Widget widget, Vector2f origin);
+
+		void setOffset(Widget widget, Vector2f offset);
+
+		void layoutInSlot(Widget widget, Vector2f slotOrigin, Vector2f slotSize, boolean fillX, boolean fillY, Alignment inherited);
+
+		void systemDraw(Widget widget, DrawProperty displayProp);
+
+		void systemRegenerateDisplay(Widget widget);
+
+		boolean systemEventInput(Widget widget, InputSystem event);
+
+		boolean systemEventEntry(Widget widget, EntrySystem event);
+
+		boolean consumeRedraw(Widget widget);
+
+		boolean setFocus(Widget widget);
+
+		boolean onEventShortCut(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
+
+		void sysDraw(Window window);
+
+		void onEventClipboard(Widget widget, ClipboardList clipboard);
+	}
+
+	private static Access access = null;
+
+	private WidgetInternals() {}
+
+	/**
+	 * Called once, by {@link Widget}.
+	 * @param implementation the implementation
+	 */
+	public static void register(final Access implementation) {
+		if (WidgetInternals.access != null) {
+			throw new IllegalStateException("WidgetInternals: registered twice");
+		}
+		WidgetInternals.access = implementation;
+	}
+
+	private static Access get() {
+		if (WidgetInternals.access == null) {
+			// every call gives a widget: its class is loaded, so registered; this is the case of a class loaded alone
+			try {
+				Class.forName(Widget.class.getName(), true, Widget.class.getClassLoader());
+			} catch (final ClassNotFoundException ex) {
+				throw new IllegalStateException(ex);
+			}
+		}
+		return WidgetInternals.access;
+	}
+
+	public static void measure(final Widget widget) {
+		get().measure(widget);
+	}
+
+	public static void onLayout(final Widget widget) {
+		get().onLayout(widget);
+	}
+
+	public static void setSize(final Widget widget, final Vector2f size) {
+		get().setSize(widget, size);
+	}
+
+	public static void setOrigin(final Widget widget, final Vector2f origin) {
+		get().setOrigin(widget, origin);
+	}
+
+	public static void setOffset(final Widget widget, final Vector2f offset) {
+		get().setOffset(widget, offset);
+	}
+
+	public static void layoutInSlot(final Widget widget, final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX, final boolean fillY,
+			final Alignment inherited) {
+		get().layoutInSlot(widget, slotOrigin, slotSize, fillX, fillY, inherited);
+	}
+
+	public static void systemDraw(final Widget widget, final DrawProperty displayProp) {
+		get().systemDraw(widget, displayProp);
+	}
+
+	public static void systemRegenerateDisplay(final Widget widget) {
+		get().systemRegenerateDisplay(widget);
+	}
+
+	public static boolean systemEventInput(final Widget widget, final InputSystem event) {
+		return get().systemEventInput(widget, event);
+	}
+
+	public static boolean systemEventEntry(final Widget widget, final EntrySystem event) {
+		return get().systemEventEntry(widget, event);
+	}
+
+	public static boolean consumeRedraw(final Widget widget) {
+		return get().consumeRedraw(widget);
+	}
+
+	public static boolean setFocus(final Widget widget) {
+		return get().setFocus(widget);
+	}
+
+	public static boolean onEventShortCut(final Widget widget, final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove,
+			final boolean isDown) {
+		return get().onEventShortCut(widget, special, unicodeValue, kbMove, isDown);
+	}
+
+	public static void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
+		get().onEventClipboard(widget, clipboard);
+	}
+
+	/**
+	 * Draw a window and its layers (the frame of the context).
+	 * @param window the window shown
+	 */
+	public static void sysDraw(final Window window) {
+		get().sysDraw(window);
+	}
+}

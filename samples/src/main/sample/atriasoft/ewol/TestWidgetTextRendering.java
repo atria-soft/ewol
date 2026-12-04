@@ -19,25 +19,25 @@ public class TestWidgetTextRendering implements TestWidgetInterface {
 			final Label regular = new Label("Regular " + size + "px: The quick brown fox jumps over the lazy dog");
 			regular.setFontSize(size);
 			regular.setStretch(true);
-			content.subWidgetAdd(regular);
+			content.add(regular);
 
 			// Bold
 			final Label bold = new Label("").markup("<b>Bold " + size + "px: The quick brown fox jumps over the lazy dog</b>");
 			bold.setFontSize(size);
 			bold.setStretch(true);
-			content.subWidgetAdd(bold);
+			content.add(bold);
 
 			// Italic
 			final Label italic = new Label("").markup("<i>Italic " + size + "px: The quick brown fox jumps over the lazy dog</i>");
 			italic.setFontSize(size);
 			italic.setStretch(true);
-			content.subWidgetAdd(italic);
+			content.add(italic);
 
 			// Bold + Italic
 			final Label boldItalic = new Label("").markup("<b><i>Bold Italic " + size + "px: The quick brown fox</i></b>");
 			boldItalic.setFontSize(size);
 			boldItalic.setStretch(true);
-			content.subWidgetAdd(boldItalic);
+			content.add(boldItalic);
 		}
 
 		final ScrollView scrollView = ScrollView.create()

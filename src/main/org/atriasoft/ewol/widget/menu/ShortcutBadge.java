@@ -50,8 +50,8 @@ public class ShortcutBadge extends Widget {
 	 */
 	public ShortcutBadge text(final String text) {
 		this.text = text;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		return this;
 	}
 
@@ -60,7 +60,7 @@ public class ShortcutBadge extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.textDraw.setFontSize(FONT_SIZE);
 		final Vector2f textSize = this.textDraw.calculateSize(this.text);
 		final float width = Math.max(px(MIN_WIDTH), textSize.x() + px(PADDING_H) * 2);
@@ -71,7 +71,7 @@ public class ShortcutBadge extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.backgroundDraw.clear();
@@ -125,6 +125,12 @@ public class ShortcutBadge extends Widget {
 	@Override
 	public ShortcutBadge onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ShortcutBadge id(final String id) {
+		super.id(id);
 		return this;
 	}
 

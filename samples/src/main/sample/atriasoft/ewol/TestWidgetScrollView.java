@@ -35,13 +35,13 @@ public class TestWidgetScrollView implements TestWidgetInterface {
 
 				final Column cellSizer = Column.create();
 				cellSizer.stretch(false);
-				cellSizer.subWidgetAdd(Label.create("R" + row + " C" + col));
-				cellSizer.subWidgetAdd(itemBox);
+				cellSizer.add(Label.create("R" + row + " C" + col));
+				cellSizer.add(itemBox);
 
-				rowSizer.subWidgetAdd(cellSizer);
+				rowSizer.add(cellSizer);
 			}
 
-			content.subWidgetAdd(rowSizer);
+			content.add(rowSizer);
 		}
 
 		// Wrap content in a ScrollView widget with both scrollbars

@@ -148,7 +148,7 @@ public class Dialog extends Popup {
 		this.closeButton.setStyleName("Dialog.close");
 		// Escape closes too: Tab goes from the content to the footer, not to the title bar
 		this.closeButton.setTabStop(false);
-		this.closeButton.setSubWidget(closeIcon);
+		this.closeButton.setContent(closeIcon);
 		this.closeButton.onClick(this::cancel);
 
 		// Content area
@@ -165,8 +165,8 @@ public class Dialog extends Popup {
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
 
-		// Set as the Popup's content
-		setSubWidget(this.dialogBox);
+		// the frame is the child of the popup; setContent(w) of a dialog sets its content, inside the frame
+		super.setContent(this.dialogBox);
 
 		setFocusable(true);
 		if (defaultSkin != null) {
@@ -202,7 +202,7 @@ public class Dialog extends Popup {
 		this.titleBar.setBackground(skin == null ? null : skin.headerFooter());
 		this.footerBox.setBackground(skin == null ? null : skin.headerFooter());
 		this.titleLabel.setTextColor(skin == null ? null : skin.title());
-		markToRedrawTree();
+		requestRedrawTree();
 	}
 
 	/**
@@ -238,7 +238,7 @@ public class Dialog extends Popup {
 
 	/**
 	 * The veil fills the window, never more: a frame asked larger than the window is kept to it (the frame takes its
-	 * content's size: {@link #onChangeSize()}).
+	 * content's size: {@link #onLayout()}).
 	 */
 	@Override
 	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
@@ -246,11 +246,11 @@ public class Dialog extends Popup {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		// The room between the footer's widgets comes from the theme (it may change with it), none with a skin
 		this.footerSizer.setGap(
 				this.skin != null ? 0.0f : this.footerBox.getStyle().number("gap", StyleState.NORMAL, 0.0f));
-		super.calculateMinMaxSize();
+		super.measure();
 	}
 
 	/**
@@ -258,20 +258,20 @@ public class Dialog extends Popup {
 	 * content that grows, or the size asked for (kept up to the window).
 	 */
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		if (this.propertyHide) {
 			return;
 		}
 		final Vector2f room = this.insidePositionStop.less(this.insidePositionStart);
-		final Widget content = this.contentBox.getSubWidget();
+		final Widget content = this.contentBox.getContent();
 		final Vector2f frame = new Vector2f(wholePixels(frameExtent(this.dialogBox, content, room.x(), true)),
 				wholePixels(frameExtent(this.dialogBox, content, room.y(), false)));
 		final Vector2f start = this.insidePositionStart.add(room.less(frame).multiply(0.5f)).clipInteger();
 		// placed as computed: its own percent is already in the frame (layoutInSlot would take it a second time)
 		this.dialogBox.setOrigin(start);
 		this.dialogBox.setSize(frame);
-		this.dialogBox.onChangeSize();
+		this.dialogBox.onLayout();
 	}
 
 	// The sizes asked for are the frame's: the veil always fills the window
@@ -400,14 +400,14 @@ public class Dialog extends Popup {
 		bar.setStretch(true);
 
 		final LinearLayout titleSizer = new LinearLayout(LinearLayout.DisplayMode.HORIZONTAL);
-		titleSizer.subWidgetAdd(this.titleLabel);
+		titleSizer.add(this.titleLabel);
 
 		// a flexible spacer pushes the close button to the right
-		titleSizer.subWidgetAdd(Spacer.flex());
+		titleSizer.add(Spacer.flex());
 
-		titleSizer.subWidgetAdd(this.closeButton);
+		titleSizer.add(this.closeButton);
 
-		bar.setSubWidget(titleSizer);
+		bar.setContent(titleSizer);
 		return bar;
 	}
 
@@ -416,21 +416,21 @@ public class Dialog extends Popup {
 		this.footerBox = footer;
 		footer.setStyleName("Dialog.footer");
 		footer.setStretch(true);
-		footer.setSubWidget(this.footerSizer);
+		footer.setContent(this.footerSizer);
 		return footer;
 	}
 
 	private Box buildDialogBox() {
 		final Box dialog = new Box();
 		dialog.setStyleName(FRAME_STYLE);
-		// its size is given by the dialog (onChangeSize): the content's, 80 % of the window for a content that grows
+		// its size is given by the dialog (onLayout): the content's, 80 % of the window for a content that grows
 
 		final LinearLayout mainSizer = new LinearLayout(LinearLayout.DisplayMode.VERTICAL);
-		dialog.setSubWidget(mainSizer);
+		dialog.setContent(mainSizer);
 
-		mainSizer.subWidgetAdd(buildTitleBar());
-		mainSizer.subWidgetAdd(this.contentBox);
-		mainSizer.subWidgetAdd(buildFooterBox());
+		mainSizer.add(buildTitleBar());
+		mainSizer.add(this.contentBox);
+		mainSizer.add(buildFooterBox());
 
 		return dialog;
 	}
@@ -507,13 +507,13 @@ public class Dialog extends Popup {
 	/** Keep the primary button the last of the footer. */
 	private void movePrimaryButtonLast() {
 		final Button button = this.primaryButton;
-		final List<Widget> widgets = this.footerSizer.getSubWidgets();
+		final List<Widget> widgets = this.footerSizer.getChildren();
 		if (button == null || widgets.isEmpty() || !widgets.contains(button)
 				|| widgets.get(widgets.size() - 1) == button) {
 			return;
 		}
-		this.footerSizer.subWidgetRemove(button);
-		this.footerSizer.subWidgetAdd(button);
+		this.footerSizer.remove(button);
+		this.footerSizer.add(button);
 	}
 
 	// ========================================================================
@@ -753,14 +753,14 @@ public class Dialog extends Popup {
 	 * @param widget the content widget
 	 */
 	public void setContent(final Widget widget) {
-		this.contentBox.setSubWidget(widget);
+		this.contentBox.setContent(widget);
 	}
 
 	/**
 	 * @return the content of the dialog body, null when none is set
 	 */
 	public Widget getContent() {
-		return this.contentBox.getSubWidget();
+		return this.contentBox.getContent();
 	}
 
 	/**
@@ -778,7 +778,7 @@ public class Dialog extends Popup {
 	 * @return this dialog for chaining
 	 */
 	public Dialog addFooter(final Widget widget) {
-		this.footerSizer.subWidgetAdd(widget);
+		this.footerSizer.add(widget);
 		// the primary button stays the last, at the right: the other ones go before it
 		movePrimaryButtonLast();
 		return this;
@@ -788,7 +788,7 @@ public class Dialog extends Popup {
 	 * @return the widgets of the footer, in order (a copy)
 	 */
 	public List<Widget> getFooterWidgets() {
-		return List.copyOf(this.footerSizer.getSubWidgets());
+		return List.copyOf(this.footerSizer.getChildren());
 	}
 
 	/**
@@ -1032,13 +1032,6 @@ public class Dialog extends Popup {
 		return this;
 	}
 
-	// from SingleContainer
-	@Override
-	public Dialog child(final Widget widget) {
-		super.child(widget);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public Dialog onFocus(final Runnable listener) {
@@ -1049,6 +1042,12 @@ public class Dialog extends Popup {
 	@Override
 	public Dialog onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Dialog id(final String id) {
+		super.id(id);
 		return this;
 	}
 

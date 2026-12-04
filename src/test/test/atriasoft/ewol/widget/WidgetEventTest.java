@@ -149,7 +149,7 @@ class WidgetEventTest {
 	void aDestroyedWidgetLetsItsListenersGoAndRefusesNewOnes() {
 		final Dial dial = new Dial();
 		final WeakReference<Object> reference = listenWithPayload(dial);
-		dial.destroy();
+		dial.dispose();
 		collectGarbageUntilCleared(reference);
 		assertNull(reference.get(), "a destroyed widget holds no listener");
 		final IllegalStateException error = assertThrows(IllegalStateException.class, () -> dial.onClick(() -> {}));

@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** How a sizer lays its children out: each once, in its own share, never in the whole sizer first. */
 class LinearLayoutTest {
@@ -32,8 +33,8 @@ class LinearLayoutTest {
 		private final List<Vector2f> sizes = new ArrayList<>();
 
 		@Override
-		public void onChangeSize() {
-			super.onChangeSize();
+		public void onLayout() {
+			super.onLayout();
 			this.sizes.add(getSize());
 		}
 	}
@@ -49,10 +50,10 @@ class LinearLayoutTest {
 
 	/** Lays {@code sizer} out as a window does: its least sizes measured, then placed in {@code size}. */
 	private static void layout(final LinearLayout sizer, final Vector2f size) {
-		sizer.calculateMinMaxSize();
-		sizer.setOrigin(Vector2f.ZERO);
-		sizer.setSize(size);
-		sizer.onChangeSize();
+		WidgetInternals.measure(sizer);
+		WidgetInternals.setOrigin(sizer, Vector2f.ZERO);
+		WidgetInternals.setSize(sizer, size);
+		WidgetInternals.onLayout(sizer);
 	}
 
 	@Test
@@ -62,8 +63,8 @@ class LinearLayoutTest {
 		top.grow().stretch();
 		final SizeProbe bottom = new SizeProbe();
 		minSize(bottom, 50, FOOTER);
-		column.subWidgetAdd(top);
-		column.subWidgetAdd(bottom);
+		column.add(top);
+		column.add(bottom);
 		layout(column, PANEL);
 		assertEquals(List.of(new Vector2f(PANEL.x(), PANEL.y() - FOOTER)), top.sizes,
 				"the piece that expands gets the rest, and only that");
@@ -78,11 +79,11 @@ class LinearLayoutTest {
 		// a scroll view grows and stretches by default
 		final Spacer content = new Spacer();
 		minSize(content, 300, CONTENT);
-		scroll.setSubWidget(content);
+		scroll.setContent(content);
 		final Spacer footer = new Spacer();
 		minSize(footer, 300, FOOTER);
-		panel.subWidgetAdd(scroll);
-		panel.subWidgetAdd(footer);
+		panel.add(scroll);
+		panel.add(footer);
 		layout(panel, PANEL);
 		scroll.scrollToBottom();
 		final float bottom = CONTENT - (PANEL.y() - FOOTER);
@@ -94,8 +95,8 @@ class LinearLayoutTest {
 
 	/** Lays {@code sizer} out in exactly its least size, so that the alignment moves nothing. */
 	private static void layoutTight(final LinearLayout sizer) {
-		sizer.calculateMinMaxSize();
-		layout(sizer, sizer.getCalculateMinSize());
+		WidgetInternals.measure(sizer);
+		layout(sizer, sizer.getMeasuredMinSize());
 	}
 
 	/** A fixed-size child. */
@@ -147,13 +148,13 @@ class LinearLayoutTest {
 		final Spacer c = box(40, 30);
 		final Column column = Column.of(a, b, c).gap(6);
 		layoutTight(column);
-		assertEquals(10 + 20 + 30 + 2 * 6, column.getCalculateMinSize().y(), DELTA, "two gaps for three children");
-		assertEquals(40, column.getCalculateMinSize().x(), DELTA, "none across");
+		assertEquals(10 + 20 + 30 + 2 * 6, column.getMeasuredMinSize().y(), DELTA, "two gaps for three children");
+		assertEquals(40, column.getMeasuredMinSize().x(), DELTA, "none across");
 		// The y axis goes up and the first child is on top: the last one is at 0.
 		assertEquals(0, c.getOrigin().y(), DELTA, "no gap after the last");
 		assertEquals(30 + 6, b.getOrigin().y(), DELTA);
 		assertEquals(30 + 6 + 20 + 6, a.getOrigin().y(), DELTA);
-		assertEquals(a.getOrigin().y() + 10, column.getCalculateMinSize().y(), DELTA, "no gap before the first");
+		assertEquals(a.getOrigin().y() + 10, column.getMeasuredMinSize().y(), DELTA, "no gap before the first");
 	}
 
 	@Test
@@ -162,8 +163,8 @@ class LinearLayoutTest {
 		final Spacer b = box(20, 30);
 		final Row row = Row.of(a, b).gap(5);
 		layoutTight(row);
-		assertEquals(10 + 20 + 5, row.getCalculateMinSize().x(), DELTA, "one gap for two children");
-		assertEquals(40, row.getCalculateMinSize().y(), DELTA);
+		assertEquals(10 + 20 + 5, row.getMeasuredMinSize().x(), DELTA, "one gap for two children");
+		assertEquals(40, row.getMeasuredMinSize().y(), DELTA);
 		assertEquals(0, a.getOrigin().x(), DELTA);
 		assertEquals(15, b.getOrigin().x(), DELTA);
 	}
@@ -173,14 +174,14 @@ class LinearLayoutTest {
 		final Spacer a = box(10, 10);
 		final Column one = Column.of(a).gap(9);
 		layoutTight(one);
-		assertEquals(10, one.getCalculateMinSize().y(), DELTA);
+		assertEquals(10, one.getMeasuredMinSize().y(), DELTA);
 		final Spacer hidden = box(10, 10);
 		hidden.setVisible(false);
 		final Spacer b = box(10, 10);
 		final Spacer top = box(10, 10);
 		final Column column = Column.of(top, hidden, b).gap(4);
 		layoutTight(column);
-		assertEquals(10 + 4 + 10, column.getCalculateMinSize().y(), DELTA, "the hidden child costs no gap");
+		assertEquals(10 + 4 + 10, column.getMeasuredMinSize().y(), DELTA, "the hidden child costs no gap");
 		assertEquals(0, b.getOrigin().y(), DELTA);
 		assertEquals(14, top.getOrigin().y(), DELTA);
 	}
@@ -225,8 +226,8 @@ class LinearLayoutTest {
 		final Spacer a = box(10, 10);
 		final Column column = Column.of(a, box(10, 10)).padding(5);
 		layoutTight(column);
-		assertEquals(2, column.getSubWidgets().size());
-		assertEquals(10 + 10 + 10, column.getCalculateMinSize().y(), DELTA, "the border on both sides");
+		assertEquals(2, column.getChildren().size());
+		assertEquals(10 + 10 + 10, column.getMeasuredMinSize().y(), DELTA, "the border on both sides");
 		assertEquals(5 + 10, a.getOrigin().y(), DELTA);
 	}
 

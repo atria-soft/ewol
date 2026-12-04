@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 import org.atriasoft.ewol.internal.UiLoop;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -96,7 +97,7 @@ public class Widget extends EwolObject {
 	private long cachedStyleGeneration = -1;
 	/** The implicit style name {@link #cachedStyle} was resolved with. */
 	private String cachedImplicitStyleName = null;
-	/** The theme generation this widget was last drawn with (see {@link #needRedraw()}). */
+	/** The theme generation this widget was last drawn with (see {@link #consumeRedraw()}). */
 	private long drawnThemeGeneration = -1;
 	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
 	protected boolean propertyDisabled = false;
@@ -278,7 +279,7 @@ public class Widget extends EwolObject {
 			throw new IllegalArgumentException(event + " is an event of " + event.getOwner().getSimpleName() + ", not of "
 					+ who + ": give one of the event constants of " + who + " or of a class above it");
 		}
-		if (isDestroyed()) {
+		if (isDisposed()) {
 			throw new IllegalStateException(who + " is destroyed: a listener of " + event
 					+ " added now would never run; build a new widget");
 		}
@@ -303,9 +304,9 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Run an action on the UI thread every period, for this widget: a widget that refreshes itself (a clock, a view
-	 * that animates: {@code widget.every(Duration.ofMillis(100), widget::markToRedraw)}). The widget holds the timer, as
+	 * that animates: {@code widget.every(Duration.ofMillis(100), widget::requestRedraw)}). The widget holds the timer, as
 	 * it holds its listeners, and the loop holds it only weakly: nothing keeps the widget alive for its timer, a widget
-	 * nobody holds any more is collected with it, and {@code destroy()} stops it. The action runs only while the widget
+	 * nobody holds any more is collected with it, and {@code dispose()} stops it. The action runs only while the widget
 	 * is in the window that is displayed (and itself and what holds it are visible): out of it (taken out of its parent,
 	 * its window not shown, hidden) the timer waits, and runs again, once, at the first frame after the widget is back.
 	 * A widget that its container does not display ({@link #displaysChild(Widget)}: a page of a pager that is not
@@ -323,7 +324,7 @@ public class Widget extends EwolObject {
 	 * @throws IllegalStateException when the widget is destroyed (the timer would never run)
 	 */
 	public final Subscription every(final Duration period, final Runnable action) {
-		if (isDestroyed()) {
+		if (isDisposed()) {
 			throw new IllegalStateException(getClass().getSimpleName() + " is destroyed: a timer started now would never "
 					+ "run; build a new widget");
 		}
@@ -355,7 +356,7 @@ public class Widget extends EwolObject {
 				return false;
 			}
 			if (widget instanceof final Window window) {
-				return window == EwolObject.getContext().getWindows();
+				return window == EwolObject.getContext().getWindow();
 			}
 			final Widget up = widget.displayParent();
 			if (up != null && !up.displaysChild(widget)) {
@@ -466,18 +467,18 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Calculate the least and the largest size of the widget, its content alone (INTERNAL EWOL SYSTEM): the sizes the
-	 * application asks for ({@link #minWidth}, {@link #width}...) are applied by {@link #getCalculateMinSize()} and
-	 * {@link #getCalculateMaxSize()}. Sizes are in pixels of the screen: a length in logical pixels goes through
+	 * application asks for ({@link #minWidth}, {@link #width}...) are applied by {@link #getMeasuredMinSize()} and
+	 * {@link #getMeasuredMaxSize()}. Sizes are in pixels of the screen: a length in logical pixels goes through
 	 * {@link #px(float)}.
 	 */
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		calculateMinMaxSizeWidget();
 	}
 
 	protected void calculateMinMaxSizeWidget() {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -563,14 +564,157 @@ public class Widget extends EwolObject {
 	 * @param fillY take the whole height of the slot
 	 * @param inherited the alignment the parent gives its children
 	 */
-	public void layoutInSlot(final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
+	protected void layoutInSlot(final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
 			final boolean fillY, final Alignment inherited) {
 		final Vector2f size = new Vector2f(wholePixels(extentIn(slotSize.x(), true, fillX)),
 				wholePixels(extentIn(slotSize.y(), false, fillY)));
 		final Vector2f origin = slotOrigin.add(getEffectiveAlign(inherited).offset(slotSize.less(size)));
 		setOrigin(origin.clipInteger());
 		setSize(size);
-		onChangeSize();
+		onLayout();
+	}
+
+	// ========================================================================
+	// The surface of a widget author: a container that holds children lays them out with these (a child is another
+	// widget: its protected methods are not reachable from a subclass in another package)
+	// ========================================================================
+
+	/**
+	 * Measure a child: its least and largest sizes ({@link #getMeasuredMinSize()}, {@link #getMeasuredMaxSize()}),
+	 * from its own children up. A container measures its children in its own {@link #measure()}.
+	 * @param child a child of this widget
+	 */
+	protected static void measureChild(final Widget child) {
+		child.measure();
+	}
+
+	/**
+	 * Place a child: its origin (from the bottom left of the window, y up), its size, then its own layout
+	 * ({@link #onLayout()}). A container places its children in its own {@link #onLayout()}, after measuring them.
+	 * @param child a child of this widget
+	 * @param origin its bottom left corner, in pixels of the screen
+	 * @param size its size, in pixels of the screen
+	 */
+	protected static void placeChild(final Widget child, final Vector2f origin, final Vector2f size) {
+		child.setOrigin(origin);
+		child.setSize(size);
+		child.onLayout();
+	}
+
+	/**
+	 * Place a child in a slot by the layout model: it fills the slot along an axis where it is told to, else keeps
+	 * its measured size there and sits in the slot by its {@code align} (or the one of the container).
+	 * @param child a child of this widget
+	 * @param slotOrigin the bottom left corner of the slot, in pixels of the screen
+	 * @param slotSize the size of the slot
+	 * @param fillX whether the child fills the slot across
+	 * @param fillY whether the child fills the slot up
+	 * @param inherited the alignment of the container, for a child that has none
+	 */
+	protected static void placeChildInSlot(final Widget child, final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
+			final boolean fillY, final Alignment inherited) {
+		child.layoutInSlot(slotOrigin, slotSize, fillX, fillY, inherited);
+	}
+
+	/**
+	 * Draw a child (its own drawing, then its children's), within the limits given.
+	 * @param child a child of this widget
+	 * @param displayProp the limits of the drawing (the one this widget got, or narrower with {@code withLimit})
+	 */
+	protected static void drawChild(final Widget child, final DrawProperty displayProp) {
+		child.systemDraw(displayProp);
+	}
+
+	/**
+	 * Let a child build again what it draws, when it asked for it ({@link #requestRedraw()}), and its children.
+	 * @param child a child of this widget
+	 */
+	protected static void regenerateChild(final Widget child) {
+		child.systemRegenerateDisplay();
+	}
+
+	/** What ewol itself calls on a widget from another package: {@link org.atriasoft.ewol.internal.WidgetInternals}. */
+	private static final class Internals implements WidgetInternals.Access {
+		@Override
+		public void measure(final Widget widget) {
+			widget.measure();
+		}
+
+		@Override
+		public void onLayout(final Widget widget) {
+			widget.onLayout();
+		}
+
+		@Override
+		public void setSize(final Widget widget, final Vector2f size) {
+			widget.setSize(size);
+		}
+
+		@Override
+		public void setOrigin(final Widget widget, final Vector2f origin) {
+			widget.setOrigin(origin);
+		}
+
+		@Override
+		public void setOffset(final Widget widget, final Vector2f offset) {
+			widget.setOffset(offset);
+		}
+
+		@Override
+		public void layoutInSlot(final Widget widget, final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
+				final boolean fillY, final Alignment inherited) {
+			widget.layoutInSlot(slotOrigin, slotSize, fillX, fillY, inherited);
+		}
+
+		@Override
+		public void systemDraw(final Widget widget, final DrawProperty displayProp) {
+			widget.systemDraw(displayProp);
+		}
+
+		@Override
+		public void systemRegenerateDisplay(final Widget widget) {
+			widget.systemRegenerateDisplay();
+		}
+
+		@Override
+		public boolean systemEventInput(final Widget widget, final InputSystem event) {
+			return widget.systemEventInput(event);
+		}
+
+		@Override
+		public boolean systemEventEntry(final Widget widget, final EntrySystem event) {
+			return widget.systemEventEntry(event);
+		}
+
+		@Override
+		public boolean consumeRedraw(final Widget widget) {
+			return widget.consumeRedraw();
+		}
+
+		@Override
+		public boolean setFocus(final Widget widget) {
+			return widget.setFocus();
+		}
+
+		@Override
+		public boolean onEventShortCut(final Widget widget, final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove,
+				final boolean isDown) {
+			return widget.onEventShortCut(special, unicodeValue, kbMove, isDown);
+		}
+
+		@Override
+		public void sysDraw(final Window window) {
+			window.sysDraw();
+		}
+
+		@Override
+		public void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
+			widget.onEventClipboard(clipboard);
+		}
+	}
+
+	static {
+		WidgetInternals.register(new Internals());
 	}
 
 	/**
@@ -591,8 +735,8 @@ public class Widget extends EwolObject {
 	 * @return the size, within the least and the largest sizes
 	 */
 	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
-		final Vector2f min = getCalculateMinSize();
-		final Vector2f max = getCalculateMaxSize();
+		final Vector2f min = getMeasuredMinSize();
+		final Vector2f max = getMeasuredMaxSize();
 		final float least = horizontal ? min.x() : min.y();
 		final float largest = Math.max(least, horizontal ? max.x() : max.y());
 		final float percent = horizontal ? getWidthPercent() : getHeightPercent();
@@ -667,7 +811,7 @@ public class Widget extends EwolObject {
 			return;
 		}
 		boolean hasContent = root.minSize.x() > 0.0f || root.minSize.y() > 0.0f;
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			// a layout whose children are all hidden is rightly empty
 			if (child != null && !child.propertyHide) {
 				hasContent = true;
@@ -680,12 +824,12 @@ public class Widget extends EwolObject {
 				root.zeroSizeWarned = true;
 				LOGGER.warn("{} {} is laid out at 0x0 while it has content: its parent gives it no room (grow(), "
 						+ "stretch() or a size would). Created at {}", root.getClass().getSimpleName(),
-						root.getName() == null || root.getName().isEmpty() ? "#" + root.getId() : "'" + root.getName() + "'",
+						root.getId() == null || root.getId().isEmpty() ? "#" + root.getUid() : "'" + root.getId() + "'",
 						root.getSourceLocation());
 			}
 			return;
 		}
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			collectEmptyWidgets(child, out);
 		}
 	}
@@ -695,32 +839,32 @@ public class Widget extends EwolObject {
 		for (int iii = 0; iii < level; ++iii) {
 			space.append("    ");
 		}
-		LOGGER.info("{}[{}] name='{}' type={} o={}  s={} hide={}", space, getId(), this.name,
+		LOGGER.info("{}[{}] name='{}' type={} o={}  s={} hide={}", space, getUid(), this.name,
 				getClass().getCanonicalName(), this.origin, this.size, this.propertyHide);
 	}
 
 	/**
-	 * The largest size of the widget, in pixels of the screen: the one of its content ({@link #calculateMinMaxSize()})
-	 * within the sizes the application asks for. Never under {@link #getCalculateMinSize()}.
+	 * The largest size of the widget, in pixels of the screen: the one of its content ({@link #measure()})
+	 * within the sizes the application asks for. Never under {@link #getMeasuredMinSize()}.
 	 * @return the largest size
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
-	public Vector2f getCalculateMaxSize() {
+	public Vector2f getMeasuredMaxSize() {
 		if (this.propertyHide) {
 			return Vector2f.MAX_VALUE;
 		}
-		final Vector2f least = getCalculateMinSize();
+		final Vector2f least = getMeasuredMinSize();
 		return new Vector2f(constrainedMax(this.maxSize.x(), least.x(), this.propertyMaxWidth, this.propertyWidth),
 				constrainedMax(this.maxSize.y(), least.y(), this.propertyMaxHeight, this.propertyHeight));
 	}
 
 	/**
-	 * The least size of the widget, in pixels of the screen: the one of its content ({@link #calculateMinMaxSize()})
+	 * The least size of the widget, in pixels of the screen: the one of its content ({@link #measure()})
 	 * raised to the minimum the application asks for and lowered to its maximum; a fixed size wins.
 	 * @return the least size (0x0 when hidden)
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
-	public Vector2f getCalculateMinSize() {
+	public Vector2f getMeasuredMinSize() {
 		if (this.propertyHide) {
 			return Vector2f.ZERO;
 		}
@@ -758,7 +902,7 @@ public class Widget extends EwolObject {
 	 * get the number of mouse event supported
 	 * @return return the number of event that the mouse supported [0..3]
 	 */
-	public int getMouseLimit() {
+	public int getMaxClickCount() {
 		return this.limitMouseEvent;
 	}
 
@@ -865,8 +1009,8 @@ public class Widget extends EwolObject {
 	/**
 	 * Get the current Window.
 	 */
-	public Window getWindows() {
-		return EwolObject.getContext().getWindows();
+	public Window getWindow() {
+		return EwolObject.getContext().getWindow();
 	}
 
 	/**
@@ -921,13 +1065,13 @@ public class Widget extends EwolObject {
 	 * @param out the list the stops are added to
 	 */
 	protected void collectTabStops(final List<Widget> out) {
-		if (this.propertyHide || this.propertyDisabled || isDestroyed()) {
+		if (this.propertyHide || this.propertyDisabled || isDisposed()) {
 			return;
 		}
 		if (isTabStop()) {
 			out.add(this);
 		}
-		for (final Widget child : getChildWidgets()) {
+		for (final Widget child : getChildren()) {
 			if (child != null) {
 				child.collectTabStops(out);
 			}
@@ -935,24 +1079,44 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * keep the focus on this widget  == > this remove the previous focus on all other widget
+	 * Fluent form of {@link #setId(String)}: the name that {@link #findById(String)} finds this widget by.
+	 * @param id the id
+	 * @return this widget
 	 */
-	public void keepFocus() {
-		getWidgetManager().focusKeep(this);
+	public Widget id(final String id) {
+		setId(id);
+		return this;
 	}
 
 	/**
-	 * Keep the focus on this widget on behalf of the keyboard (a Tab traversal, arrows): a trigger of a
-	 * popover then opens it, which it does not for {@link #keepFocus()}.
+	 * Give the focus to this widget (the widget that had it loses it), for a click or a call of the application:
+	 * {@code requestFocus(FocusCause.OTHER)}.
 	 */
-	public void keepFocusFromKeyboard() {
-		getWidgetManager().focusKeepFromKeyboard(this);
+	public final void requestFocus() {
+		requestFocus(FocusCause.OTHER);
+	}
+
+	/**
+	 * Give the focus to this widget (the widget that had it loses it). A widget that hands its focus to a part of
+	 * it (the entry of a {@code NumberField}) overrides this one.
+	 * @param cause {@link FocusCause#KEYBOARD} for a Tab traversal or the arrows: the focus ring shows, a trigger of a
+	 *        popover opens; {@link FocusCause#OTHER} for a click or a call of the application
+	 */
+	public void requestFocus(final FocusCause cause) {
+		if (cause == null) {
+			throw new IllegalArgumentException("requestFocus(cause): the cause is FocusCause.KEYBOARD or FocusCause.OTHER, not null");
+		}
+		if (cause == FocusCause.KEYBOARD) {
+			getWidgetManager().focusKeepFromKeyboard(this);
+		} else {
+			getWidgetManager().focusKeep(this);
+		}
 	}
 
 	/**
 	 * The widget mark itself that it need to regenerate the nest time.
 	 */
-	public void markToRedraw() {
+	public void requestRedraw() {
 		UiLoop.checkThread(this, "changed");
 		if (this.needRegenerateDisplay) {
 			return;
@@ -966,7 +1130,15 @@ public class Widget extends EwolObject {
 	 * @return true if we need to redraw
 	 * @return false if we have no need to redraw
 	 */
-	protected boolean needRedraw() {
+	/**
+	 * @return whether this widget asked to build again what it draws ({@link #requestRedraw()}), not done yet; the
+	 *         request stays (unlike {@link #consumeRedraw()})
+	 */
+	public boolean isRedrawNeeded() {
+		return this.needRegenerateDisplay;
+	}
+
+	protected boolean consumeRedraw() {
 		final long themeGeneration = ThemeManager.generation();
 		if (this.drawnThemeGeneration != themeGeneration) {
 			// The theme changed since the last drawing: take the new style.
@@ -1013,8 +1185,8 @@ public class Widget extends EwolObject {
 		}
 		this.propertyStyle = styleName;
 		this.cachedStyle = null;
-		markToRedrawTree();
-		requestUpdateSize();
+		requestRedrawTree();
+		requestLayout();
 	}
 
 	/**
@@ -1106,8 +1278,8 @@ public class Widget extends EwolObject {
 	 * Mark the widget and everything it contains to be drawn again (its state
 	 * changed, and its children take colors from it: the text of a button).
 	 */
-	public void markToRedrawTree() {
-		markToRedraw();
+	public void requestRedrawTree() {
+		requestRedraw();
 	}
 
 	/**
@@ -1128,7 +1300,7 @@ public class Widget extends EwolObject {
 	 * Tab never reaches them.
 	 * @return the children, never null
 	 */
-	public List<Widget> getChildWidgets() {
+	public List<Widget> getChildren() {
 		return List.of();
 	}
 
@@ -1363,7 +1535,7 @@ public class Widget extends EwolObject {
 	 * @return the tooltip manager of the current window, null when there is none
 	 */
 	private TooltipManager getTooltipManager() {
-		final Window windows = getWindows();
+		final Window windows = getWindow();
 		return windows == null ? null : windows.getTooltipManager();
 	}
 
@@ -1391,8 +1563,8 @@ public class Widget extends EwolObject {
 	}
 
 	@Override
-	protected void autoDestroy() {
-		super.autoDestroy();
+	protected void onDispose() {
+		super.onDispose();
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
 		clearListeners();
@@ -1429,8 +1601,8 @@ public class Widget extends EwolObject {
 	 */
 	protected void detachChild(final Widget child) {
 		requestDestroyFromChild(child);
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
@@ -1452,9 +1624,9 @@ public class Widget extends EwolObject {
 		}
 		this.propertyDisabled = disabled;
 		if (disabled && this.hasFocus) {
-			rmFocus();
+			releaseFocus();
 		}
-		markToRedrawTree();
+		requestRedrawTree();
 		tooltipTreeChanged();
 	}
 
@@ -1477,9 +1649,9 @@ public class Widget extends EwolObject {
 	 * Parent have set the size and the origin. The container need to update the child widget property
 	 * @note INTERNAL EWOL SYSTEM
 	 */
-	public void onChangeSize() {
-		LOGGER.trace("[{}] {{}} update size: {}", getId(), getClass().getCanonicalName(), this.size);
-		markToRedraw();
+	protected void onLayout() {
+		LOGGER.trace("[{}] {{}} update size: {}", getUid(), getClass().getCanonicalName(), this.size);
+		requestRedraw();
 	}
 
 	/**
@@ -1492,7 +1664,7 @@ public class Widget extends EwolObject {
 	 * @note : need to have focus ...
 	 * @param clipboardID Mode of data requested
 	 */
-	public void onEventClipboard(final ClipboardList clipboardID) {}
+	protected void onEventClipboard(final ClipboardList clipboardID) {}
 
 	/**
 	 * Entry event.
@@ -1528,7 +1700,7 @@ public class Widget extends EwolObject {
 	 * @return false if the event has not been used.
 	 * @note To prevent some error when you get an event get it if it is down and Up ...  ==> like this it could not generate some mistake in the error.
 	 */
-	public boolean onEventShortCut(
+	protected boolean onEventShortCut(
 			final KeySpecial special,
 			final Character unicodeValue,
 			final KeyKeyboard kbMove,
@@ -1656,8 +1828,8 @@ public class Widget extends EwolObject {
 	 * A size or a layout property changed: the widget is drawn and laid out again.
 	 */
 	protected void onLayoutPropertyChange() {
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	/**
@@ -1673,7 +1845,7 @@ public class Widget extends EwolObject {
 	 * Need to be call When the size of the current widget have change  ==> this force the system to recalculate all the
 	 * widget positions.
 	 */
-	public void requestUpdateSize() {
+	public void requestLayout() {
 		UiLoop.checkThread(this, "changed");
 		EwolObject.getContext().requestUpdateSize();
 	}
@@ -1682,7 +1854,7 @@ public class Widget extends EwolObject {
 	 * remove the focus on this widget
 	 * @return return true if the widget have release his focus (if he has it)
 	 */
-	public boolean rmFocus() {
+	public boolean releaseFocus() {
 		if (this.propertyCanFocus) {
 			if (this.hasFocus) {
 				this.hasFocus = false;
@@ -1712,7 +1884,7 @@ public class Widget extends EwolObject {
 	 * set focus on this widget
 	 * @return return true if the widget keep the focus
 	 */
-	public boolean setFocus() {
+	boolean setFocus() {
 		LOGGER.trace("set focus (start) *propertyCanFocus={} this.hasFocus={}", this.propertyCanFocus, this.hasFocus);
 		if (this.propertyCanFocus) {
 			if (!this.hasFocus) {
@@ -1746,7 +1918,7 @@ public class Widget extends EwolObject {
 	 * get the number of mouse event supported
 	 * @param numberState The number of event that the mouse supported [0..3]
 	 */
-	public void setMouseLimit(final int numberState) {
+	public void setMaxClickCount(final int numberState) {
 		this.limitMouseEvent = numberState;
 	}
 
@@ -1754,11 +1926,11 @@ public class Widget extends EwolObject {
 	 * set the zoom property of the widget.
 	 * @param newVal offset value.
 	 */
-	public void setOffset(final Vector2f newVal) {
+	protected void setOffset(final Vector2f newVal) {
 		LOGGER.trace("Set offset: {}", newVal);
 		if (this.offset != newVal) {
 			this.offset = newVal;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -1768,7 +1940,7 @@ public class Widget extends EwolObject {
 	 * @param pos Position of the origin.
 	 * @note : INTERNAL EWOL SYSTEM
 	 */
-	public void setOrigin(final Vector2f pos) {
+	protected void setOrigin(final Vector2f pos) {
 		this.origin = pos;
 	}
 
@@ -1781,7 +1953,7 @@ public class Widget extends EwolObject {
 			return;
 		}
 		if (this.hasFocus) {
-			rmFocus();
+			releaseFocus();
 		}
 	}
 
@@ -2009,8 +2181,8 @@ public class Widget extends EwolObject {
 			return;
 		}
 		this.propertyHide = !visible;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		tooltipTreeChanged();
 	}
 
@@ -2019,7 +2191,7 @@ public class Widget extends EwolObject {
 	 * @return Requested size
 	 * @note : INTERNAL EWOL SYSTEM Do not modify the size yourself: calculation is complex and need knowledge of around widget
 	 */
-	public void setSize(final Vector2f value) {
+	protected void setSize(final Vector2f value) {
 		this.size = value;
 		if (this.size.x() > 15000) {
 			return;
@@ -2035,7 +2207,7 @@ public class Widget extends EwolObject {
 			return;
 		}
 		this.zoom = FMath.avg(0.0000001f, newVal, 1000000.0f);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -2102,7 +2274,7 @@ public class Widget extends EwolObject {
 	     /
 	   (0,0)
 	 */
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		systemDrawWidget(displayProp);
 	}
 
@@ -2168,7 +2340,7 @@ public class Widget extends EwolObject {
 	 * @return true if the event has been used
 	 * @return false if the event has not been used
 	 */
-	public boolean systemEventEntry(final EntrySystem event) {
+	protected boolean systemEventEntry(final EntrySystem event) {
 		if (this.parent != null && this.parent.get() != null && this.parent.get() instanceof final Widget up) {
 			if (up.systemEventEntry(event)) {
 				return true;
@@ -2184,7 +2356,7 @@ public class Widget extends EwolObject {
 	 * @return true the event is used
 	 * @return false the event is not used
 	 */
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		// the pointer moves over, or leaves, this widget (the target of the event, not a widget it bubbles up through)
 		if (event.dest() == this) {
 			notifyTooltipPointer(event, this);
@@ -2203,7 +2375,7 @@ public class Widget extends EwolObject {
 	/**
 	 * Event generated when a redraw is needed
 	 */
-	public void systemRegenerateDisplay() {
+	protected void systemRegenerateDisplay() {
 		if (this.drawDebugBorder != null) {
 			this.drawDebugBorder.clear();
 			this.drawDebugBorder.setColor(Color.RED);

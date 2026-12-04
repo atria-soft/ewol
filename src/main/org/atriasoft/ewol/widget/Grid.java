@@ -93,7 +93,7 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		final int columns = getColumnCount();
 		final int rows = getRowCount();
 		this.naturalWidths = new float[columns];
@@ -110,11 +110,11 @@ public class Grid extends Widget {
 			if (it.widget == null) {
 				continue;
 			}
-			it.widget.calculateMinMaxSize();
+			it.widget.measure();
 			if (!it.widget.isVisible()) {
 				continue;
 			}
-			final Vector2f least = it.widget.getCalculateMinSize();
+			final Vector2f least = it.widget.getMeasuredMinSize();
 			if (at(this.columnWidths, it.column) <= 0.0f) {
 				this.naturalWidths[it.column] = Math.max(this.naturalWidths[it.column], least.x());
 			}
@@ -133,12 +133,12 @@ public class Grid extends Widget {
 		}
 		this.minSize = new Vector2f(width, height);
 		this.maxSize = Vector2f.MAX_VALUE;
-		LOGGER.trace("[{}] grid {}x{} min size: {}", getId(), columns, rows, this.minSize);
-		markToRedraw();
+		LOGGER.trace("[{}] grid {}x{} min size: {}", getUid(), columns, rows, this.minSize);
+		requestRedraw();
 	}
 
 	@Override
-	public void onChangeSize() {
+	protected void onLayout() {
 		final int columns = this.naturalWidths.length;
 		final int rows = this.naturalHeights.length;
 		final float padding = Math.round(px(this.propertyPadding));
@@ -192,7 +192,7 @@ public class Grid extends Widget {
 			layoutCell(it, new Vector2f(lefts[it.column], bottoms[it.row]),
 					new Vector2f(widths[it.column], this.naturalHeights[it.row]), cellAlign);
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -209,7 +209,7 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public List<Widget> getChildWidgets() {
+	public List<Widget> getChildren() {
 		final List<Widget> out = new ArrayList<>();
 		for (final Cell it : this.cells) {
 			if (it.widget != null) {
@@ -265,8 +265,8 @@ public class Grid extends Widget {
 				this.columnWeights[iii] = 0.0f;
 			}
 		}
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -284,8 +284,8 @@ public class Grid extends Widget {
 			this.columnWidths = next;
 		}
 		this.columnWidths[column] = Math.max(0.0f, width);
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -294,8 +294,8 @@ public class Grid extends Widget {
 	 */
 	public void setRowHeight(final float height) {
 		this.propertyRowHeight = Math.max(0.0f, height);
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -306,8 +306,8 @@ public class Grid extends Widget {
 	public void setGap(final float columnGap, final float rowGap) {
 		this.propertyColumnGap = Math.round(Math.max(0.0f, columnGap));
 		this.propertyRowGap = Math.round(Math.max(0.0f, rowGap));
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -316,8 +316,8 @@ public class Grid extends Widget {
 	 */
 	public void setPadding(final float padding) {
 		this.propertyPadding = Math.max(0.0f, padding);
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -342,8 +342,8 @@ public class Grid extends Widget {
 		prop.widget = newWidget;
 		// a key reaches it through its parents, a disabled or hidden grid hides it from Tab
 		newWidget.setParent(this);
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 		// in the order of reading: by row, then by column (the order of Tab)
 		for (int iii = 0; iii < this.cells.size(); iii++) {
 			final Cell it = this.cells.get(iii);
@@ -375,8 +375,8 @@ public class Grid extends Widget {
 			if (this.cells.get(iii).row == row && this.cells.get(iii).column == column) {
 				final Cell removed = this.cells.remove(iii);
 				unParent(removed);
-				requestUpdateSize();
-				markToRedraw();
+				requestLayout();
+				requestRedraw();
 				return removed.widget;
 			}
 		}
@@ -406,12 +406,12 @@ public class Grid extends Widget {
 		for (int iii = 0; iii < this.cells.size(); iii++) {
 			if (newWidget == this.cells.get(iii).widget) {
 				unParent(this.cells.remove(iii));
-				requestUpdateSize();
-				markToRedraw();
+				requestLayout();
+				requestRedraw();
 				return;
 			}
 		}
-		LOGGER.warn("[{}] Cannot remove unExistant widget", getId());
+		LOGGER.warn("[{}] Cannot remove unExistant widget", getUid());
 	}
 
 	/**
@@ -422,8 +422,8 @@ public class Grid extends Widget {
 			unParent(it);
 		}
 		this.cells.clear();
-		requestUpdateSize();
-		markToRedraw();
+		requestLayout();
+		requestRedraw();
 	}
 
 	/** A child destroyed leaves its cell (it has the grid as parent: it asks it). */
@@ -432,7 +432,7 @@ public class Grid extends Widget {
 		for (int iii = this.cells.size() - 1; iii >= 0; iii--) {
 			if (this.cells.get(iii).widget == child) {
 				unParent(this.cells.remove(iii));
-				markToRedraw();
+				requestRedraw();
 			}
 		}
 	}
@@ -445,7 +445,7 @@ public class Grid extends Widget {
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
 		for (final Cell it : this.cells) {
 			if (it.widget != null) {
@@ -566,6 +566,12 @@ public class Grid extends Widget {
 	@Override
 	public Grid onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Grid id(final String id) {
+		super.id(id);
 		return this;
 	}
 

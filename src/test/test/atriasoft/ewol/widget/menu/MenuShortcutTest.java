@@ -118,7 +118,7 @@ class MenuShortcutTest {
 
 	@Test
 	void aFocusedTextFieldLeavesTheShortcutToTheMenuAndTypesNothing() {
-		this.entry.keepFocus();
+		this.entry.requestFocus();
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');
 		press(new KeySpecial(), KeyKeyboard.F5, (char) 0);
 		assertEquals(List.of("save", "reload"), this.ran);
@@ -132,7 +132,7 @@ class MenuShortcutTest {
 	@Test
 	void aShortcutOfTheFocusedWidgetWinsOverTheMenu() {
 		// the text field declares Ctrl+C itself
-		this.entry.keepFocus();
+		this.entry.requestFocus();
 		press(ctrl(), KeyKeyboard.CHARACTER, 'c');
 		assertEquals(List.of(), this.ran);
 		Ewol.getContext().getWidgetManager().focusClear();
@@ -189,7 +189,7 @@ class MenuShortcutTest {
 
 	@Test
 	void aHeldKeyRunsTheItemOnce() {
-		this.entry.keepFocus();
+		this.entry.requestFocus();
 		Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.down);
 		for (int iii = 0; iii < 3; iii++) {
 			Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.downRepeat);
@@ -203,7 +203,7 @@ class MenuShortcutTest {
 	void theReleaseOfTheKeyIsTakenWhateverTheModifiersAndAPopUpItOpened() {
 		final KeyRecorder field = new KeyRecorder();
 		this.windows.setSubWidget(Column.of(this.bar, field));
-		field.keepFocus();
+		field.requestFocus();
 		// Control let go first: the S comes up without it, and is still not the field's
 		Ewol.getContext().onKeyboard(ctrl(), KeyKeyboard.CHARACTER, 's', KeyStatus.down);
 		Ewol.getContext().onKeyboard(new KeySpecial(), KeyKeyboard.CTRL_LEFT, (char) 0, KeyStatus.up);
@@ -223,7 +223,7 @@ class MenuShortcutTest {
 
 	@Test
 	void aTextFieldKeepsTheEditingShortcutsFromTheMenus() {
-		this.entry.keepFocus();
+		this.entry.requestFocus();
 		press(ctrl(), KeyKeyboard.CHARACTER, 'z');
 		press(ctrl(), KeyKeyboard.CHARACTER, 'y');
 		final KeySpecial ctrlShift = ctrl();

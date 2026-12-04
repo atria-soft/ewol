@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.FocusCause;
 
 /**
  * The behavior of the number input: decimals, commit-time clamping, saturation, keys, wheel, press-and-hold.
@@ -82,12 +84,11 @@ class NumberFieldBehaviorTest {
 	}
 
 	private static boolean key(final NumberField input, final KeyKeyboard type) {
-		return input.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+		return WidgetInternals.systemEventEntry(input, new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
 	}
 
 	private static boolean wheel(final NumberField input, final int id, final KeyStatus status) {
-		return input.systemEventInput(
-				new InputSystem(KeyType.mouse, status, id, new Vector2f(1, 1), input, 0, new KeySpecial()));
+		return WidgetInternals.systemEventInput(input, new InputSystem(KeyType.mouse, status, id, new Vector2f(1, 1), input, 0, new KeySpecial()));
 	}
 
 	@Test
@@ -285,7 +286,7 @@ class NumberFieldBehaviorTest {
 	void otherKeysAndReleasesAreNotTaken() {
 		final NumberField input = new NumberField();
 		assertFalse(key(input, KeyKeyboard.LEFT));
-		assertFalse(input.systemEventEntry(new EntrySystem(KeyKeyboard.UP, KeyStatus.up, new KeySpecial(), null)));
+		assertFalse(WidgetInternals.systemEventEntry(input, new EntrySystem(KeyKeyboard.UP, KeyStatus.up, new KeySpecial(), null)));
 		assertEquals(0, input.getValue());
 	}
 
@@ -296,7 +297,7 @@ class NumberFieldBehaviorTest {
 		// not focused: a ScrollView around keeps the wheel
 		assertFalse(wheel(input, 5, KeyStatus.down));
 		assertEquals(50, input.getValue());
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		assertTrue(input.isEntryFocused(), "the entry takes the focus");
 		assertTrue(wheel(input, 5, KeyStatus.down));
 		assertTrue(wheel(input, 5, KeyStatus.up));
@@ -304,7 +305,7 @@ class NumberFieldBehaviorTest {
 		assertTrue(wheel(input, 4, KeyStatus.down));
 		assertTrue(wheel(input, 4, KeyStatus.up));
 		assertEquals(50, input.getValue());
-		input.entry().rmFocus();
+		input.entry().releaseFocus();
 	}
 
 	@Test
@@ -404,12 +405,12 @@ class NumberFieldBehaviorTest {
 	void aStepButtonDisabledByTheLossOfTheFocusOfTheEntryDoesNotTakeTheFocus() {
 		final Probe input = new Probe();
 		input.range(16, 64).value(32);
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		assertTrue(input.isEntryFocused());
 		input.type("0");
 		assertTrue(input.isInvalid());
 		// the press on "-" moves the focus: the entry commits 16, which disables "-"
-		input.down().keepFocus();
+		input.down().requestFocus();
 		assertEquals(16, input.getValue());
 		assertTrue(input.down().isSelfDisabled());
 		assertFalse(input.down().isFocused(), "a disabled button does not take the focus");
@@ -418,18 +419,18 @@ class NumberFieldBehaviorTest {
 		input.hold(-1);
 		assertFalse(input.holding());
 		assertTrue(input.isEntryFocused());
-		input.entry().rmFocus();
+		input.entry().releaseFocus();
 	}
 
 	@Test
 	void aDisabledWidgetCannotTakeTheFocusByAClick() {
 		final Probe input = new Probe();
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		input.up().setDisabled(true);
-		input.up().keepFocus();
+		input.up().requestFocus();
 		assertFalse(input.up().isFocused());
 		assertTrue(input.isEntryFocused(), "the focus stays where it was");
-		input.entry().rmFocus();
+		input.entry().releaseFocus();
 	}
 
 	@Test
@@ -448,11 +449,11 @@ class NumberFieldBehaviorTest {
 	@Test
 	void theFocusGivenToTheInputGoesToItsEntry() {
 		final Probe input = new Probe();
-		input.keepFocus();
+		input.requestFocus();
 		assertTrue(input.isEntryFocused(), "a dialog opens with the keys on the number");
-		assertEquals(input.entry(), Ewol.getContext().getWidgetManager().focusGet());
+		assertEquals(input.entry(), Ewol.getContext().getFocusedWidget());
 		Ewol.getContext().getWidgetManager().focusClear();
-		input.keepFocusFromKeyboard();
+		input.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(input.isEntryFocused());
 		Ewol.getContext().getWidgetManager().focusClear();
 	}
@@ -463,7 +464,7 @@ class NumberFieldBehaviorTest {
 		input.range(0, 100).value(0);
 		input.hold(1);
 		assertTrue(input.holding());
-		input.destroy();
+		input.dispose();
 		assertFalse(input.holding());
 	}
 
@@ -473,7 +474,7 @@ class NumberFieldBehaviorTest {
 		input.range(0, 100).value(0);
 		final List<Double> seen = new ArrayList<>();
 		input.onChange(seen::add);
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		input.entry().setText("");
 		UserInput.type(input.entry(), '4');
 		UserInput.type(input.entry(), '2');
@@ -485,6 +486,6 @@ class NumberFieldBehaviorTest {
 		input.enter();
 		assertEquals(100, input.getValue());
 		assertEquals(List.of(4.0, 42.0, 100.0), seen);
-		input.entry().rmFocus();
+		input.entry().releaseFocus();
 	}
 }

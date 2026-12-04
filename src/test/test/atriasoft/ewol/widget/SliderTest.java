@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 class SliderTest {
 
@@ -108,12 +109,11 @@ class SliderTest {
 	}
 
 	private boolean key(final KeyKeyboard type) {
-		return slider.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
+		return WidgetInternals.systemEventEntry(slider, new EntrySystem(type, KeyStatus.down, new KeySpecial(), null));
 	}
 
 	private boolean wheel(final int notch, final KeyStatus status) {
-		return slider.systemEventInput(
-				new InputSystem(KeyType.mouse, status, notch, Vector2f.ZERO, slider, 0, new KeySpecial()));
+		return WidgetInternals.systemEventInput(slider, new InputSystem(KeyType.mouse, status, notch, Vector2f.ZERO, slider, 0, new KeySpecial()));
 	}
 
 	@Test
@@ -164,7 +164,7 @@ class SliderTest {
 		// no focus: the wheel is left to the ScrollView around
 		assertFalse(wheel(5, KeyStatus.down));
 		assertEquals(5.0f, slider.getValue(), 0.001f);
-		slider.keepFocus();
+		slider.requestFocus();
 		assertTrue(slider.isFocused());
 		// the notch up (5) raises the value, the notch down (4) lowers it
 		assertTrue(wheel(5, KeyStatus.down));

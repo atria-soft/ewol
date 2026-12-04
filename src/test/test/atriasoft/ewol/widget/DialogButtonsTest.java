@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The buttons of a dialog (each one closes it after its action; Enter presses the primary one, the cancel one does
@@ -51,7 +52,7 @@ class DialogButtonsTest {
 	@BeforeEach
 	void setUp() {
 		this.windows = new Window() {};
-		this.windows.setSize(WINDOW);
+		WidgetInternals.setSize(this.windows, WINDOW);
 	}
 
 	private static EntrySystem key(final char typed) {
@@ -103,11 +104,11 @@ class DialogButtonsTest {
 		final List<String> done = new ArrayList<>();
 		final Probe probe = new Probe(Dialog.create().title("Export").cancelButton()
 				.primaryButton("Export", () -> done.add("export")));
-		assertTrue(probe.dialog.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.dialog, enter()));
 		assertEquals(List.of("export"), done);
 		assertEquals(List.of("confirm", "close CONFIRMED"), probe.events);
 		final Probe other = new Probe(Dialog.create().title("Export").cancelButton().primaryButton("Export", () -> done.add("again")));
-		assertTrue(other.dialog.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(other.dialog, escape()));
 		assertEquals(List.of("cancel", "close CANCELLED"), other.events);
 		assertEquals(List.of("export"), done);
 	}
@@ -173,7 +174,7 @@ class DialogButtonsTest {
 		final Probe top = new Probe(holder[0]);
 		holder[0].pressPrimaryButton();
 		assertEquals(List.of("cancel", "close CANCELLED"), top.events);
-		holder[0] = Dialog.create().title("Destroy").primaryButton("Go", () -> holder[0].destroy());
+		holder[0] = Dialog.create().title("Destroy").primaryButton("Go", () -> holder[0].dispose());
 		final Probe destroyed = new Probe(holder[0]);
 		holder[0].pressPrimaryButton();
 		assertEquals(List.of("cancel", "close CANCELLED"), destroyed.events);
@@ -199,9 +200,9 @@ class DialogButtonsTest {
 			final Probe probe = new Probe(Dialog.create().title("Delete").cancelButton()
 					.primaryButton("Delete", () -> done.add("delete")));
 			final Button cancel = footer(probe.dialog).get(0);
-			cancel.keepFocus();
+			cancel.requestFocus();
 			assertTrue(cancel.isFocused());
-			assertTrue(probe.dialog.systemEventEntry(key(typed)), "Enter " + (int) typed);
+			assertTrue(WidgetInternals.systemEventEntry(probe.dialog, key(typed)), "Enter " + (int) typed);
 			assertEquals(List.of(), done, "the focused Cancel button took Enter, not the primary one");
 			assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
 		}
@@ -280,10 +281,10 @@ class DialogButtonsTest {
 	void alertHasOneButtonThatEnterAndEscapeClose() {
 		final Probe probe = new Probe(Dialog.alert("Saved", "The map is saved."));
 		assertEquals(1, footer(probe.dialog).size());
-		probe.dialog.systemEventEntry(escape());
+		WidgetInternals.systemEventEntry(probe.dialog, escape());
 		assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
 		final Probe other = new Probe(Dialog.alert("Saved", "The map is saved."));
-		other.dialog.systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(other.dialog, enter());
 		assertEquals(List.of("confirm", "close CONFIRMED"), other.events);
 	}
 
@@ -296,17 +297,17 @@ class DialogButtonsTest {
 		// the field has the focus and its text is selected
 		assertTrue(prompt.getField().isFocused());
 		prompt.getField().setText(" ");
-		assertTrue(prompt.getField().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(prompt.getField(), enter()));
 		assertTrue(prompt.isShowing(), "a refused text keeps the dialog open");
 		assertEquals(List.of(), texts);
 		prompt.getField().setText("valley");
-		prompt.getField().systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(prompt.getField(), enter());
 		assertEquals(List.of("valley"), texts);
 		assertEquals(List.of("confirm", "close CONFIRMED"), probe.events);
 		// shown again: the message of the last refusal is gone, the text stays
 		prompt.show(this.windows);
 		assertEquals("valley", prompt.getText());
-		prompt.systemEventEntry(escape());
+		WidgetInternals.systemEventEntry(prompt, escape());
 		assertEquals(List.of("valley"), texts);
 		final IllegalArgumentException none = assertThrows(IllegalArgumentException.class, () -> Dialog.prompt("Rename", null));
 		assertTrue(none.getMessage().contains("prompt(title, label)"), none.getMessage());
@@ -318,15 +319,15 @@ class DialogButtonsTest {
 
 	private Vector2f frame(final Dialog dialog) {
 		dialog.show(this.windows);
-		this.windows.onChangeSize();
-		return dialog.getSubWidget().getSize();
+		WidgetInternals.onLayout(this.windows);
+		return dialog.getChildren().get(0).getSize();
 	}
 
 	@Test
 	void aDialogIsAsLargeAsItsContent() {
 		final Dialog dialog = Dialog.create().title("Saved").content(new Label("The map is saved.")).primaryButton("OK");
 		final Vector2f size = frame(dialog);
-		final Vector2f least = dialog.getSubWidget().getCalculateMinSize();
+		final Vector2f least = dialog.getChildren().get(0).getMeasuredMinSize();
 		assertEquals(Math.ceil(least.x() - 0.01f), size.x(), 0.01f);
 		assertEquals(Math.ceil(least.y() - 0.01f), size.y(), 0.01f);
 		assertTrue(size.x() < WINDOW.x() / 2, "a short message makes a small dialog: " + size);
@@ -372,7 +373,7 @@ class DialogButtonsTest {
 		inPopup.setMinWidth(500);
 		final Popup popup = Popup.create().content(inPopup).maxWidth(300);
 		popup.show(this.windows);
-		this.windows.onChangeSize();
+		WidgetInternals.onLayout(this.windows);
 		assertTrue(popup.getSize().x() >= 500, "a popup too: " + popup.getSize());
 		// only the window can cut it
 		final Label huge = new Label("Larger than the window");
@@ -387,7 +388,7 @@ class DialogButtonsTest {
 		probe.dialog.close();
 		probe.dialog.show(this.windows);
 		assertSame(content, probe.dialog.getContent());
-		probe.dialog.systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(probe.dialog, enter());
 		assertEquals(List.of("cancel", "close CANCELLED", "confirm", "close CONFIRMED"), probe.events);
 	}
 }

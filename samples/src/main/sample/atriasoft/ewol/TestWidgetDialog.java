@@ -49,14 +49,14 @@ public class TestWidgetDialog implements TestWidgetInterface {
 
 		// Build content
 		final Column content = Column.create();
-		content.subWidgetAdd(Label.create("Name:").stretch());
-		content.subWidgetAdd(this.nameEntry);
-		content.subWidgetAdd(Label.create("Volume:").stretch());
+		content.add(Label.create("Name:").stretch());
+		content.add(this.nameEntry);
+		content.add(Label.create("Volume:").stretch());
 		final Row sliderRow = Row.create();
-		sliderRow.subWidgetAdd(this.volumeSlider);
-		sliderRow.subWidgetAdd(volumeLabel);
-		content.subWidgetAdd(sliderRow);
-		content.subWidgetAdd(this.enableCheck);
+		sliderRow.add(this.volumeSlider);
+		sliderRow.add(volumeLabel);
+		content.add(sliderRow);
+		content.add(this.enableCheck);
 
 		// Build the dialog: Cancel, then OK (the primary button, the last one)
 		this.currentDialog = Dialog.create().title("Sample Dialog").content(content)
@@ -65,7 +65,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 				.onCancel(() -> LOGGER.info("Dialog cancelled"));
 
 		// Show it over the window of the button
-		final Window windows = this.openButton.getWindows();
+		final Window windows = this.openButton.getWindow();
 		if (windows != null) {
 			this.currentDialog.show(windows);
 			LOGGER.info("Dialog shown");

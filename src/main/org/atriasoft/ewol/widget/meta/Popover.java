@@ -25,6 +25,7 @@ import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * Popover widget that displays contextual content near an anchor point.
@@ -88,7 +89,7 @@ public class Popover extends Widget implements Overlay {
 
 	public Popover() {
 		this.propertyCanFocus = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// the layer of the popover is the whole window
 		this.propertyStretch = true;
 
@@ -111,7 +112,7 @@ public class Popover extends Widget implements Overlay {
 	 * Set the content widget displayed inside the popover.
 	 */
 	public void setContent(final Widget widget) {
-		this.popupBox.setSubWidget(widget);
+		this.popupBox.setContent(widget);
 	}
 
 	// ========================================================================
@@ -119,10 +120,10 @@ public class Popover extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = new Vector2f(Float.MAX_VALUE, Float.MAX_VALUE);
-		this.popupBox.calculateMinMaxSize();
+		WidgetInternals.measure(this.popupBox);
 	}
 
 	// ========================================================================
@@ -130,11 +131,11 @@ public class Popover extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public void onChangeSize() {
-		markToRedraw();
+	protected void onLayout() {
+		requestRedraw();
 
-		this.popupBox.calculateMinMaxSize();
-		final Vector2f popupMinSize = this.popupBox.getCalculateMinSize();
+		WidgetInternals.measure(this.popupBox);
+		final Vector2f popupMinSize = this.popupBox.getMeasuredMinSize();
 
 		final float popupWidth = popupMinSize.x();
 		float popupHeight = popupMinSize.y();
@@ -160,9 +161,9 @@ public class Popover extends Widget implements Overlay {
 		calculateHoverZone();
 
 		// Position and size the popup box
-		this.popupBox.setOrigin(this.popupOrigin);
-		this.popupBox.setSize(this.popupSize);
-		this.popupBox.onChangeSize();
+		WidgetInternals.setOrigin(this.popupBox, this.popupOrigin);
+		WidgetInternals.setSize(this.popupBox, this.popupSize);
+		WidgetInternals.onLayout(this.popupBox);
 	}
 
 	/**
@@ -186,10 +187,10 @@ public class Popover extends Widget implements Overlay {
 		calculateHoverZone();
 
 		// Move the popup box and propagate to children (size unchanged)
-		this.popupBox.setOrigin(this.popupOrigin);
-		this.popupBox.onChangeSize();
+		WidgetInternals.setOrigin(this.popupBox, this.popupOrigin);
+		WidgetInternals.onLayout(this.popupBox);
 
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -389,12 +390,12 @@ public class Popover extends Widget implements Overlay {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		// Regenerate popup box
-		this.popupBox.markToRedraw();
-		this.popupBox.systemRegenerateDisplay();
+		this.popupBox.requestRedraw();
+		WidgetInternals.systemRegenerateDisplay(this.popupBox);
 
 		// Regenerate arrow triangle, in the coordinates of the hit box: systemDraw draws it in a
 		// viewport limited to that box
@@ -429,13 +430,13 @@ public class Popover extends Widget implements Overlay {
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			return;
 		}
 		// Draw the popup box clipped to its region (same pattern as SelectPopup)
 		final DrawProperty clippedProp = displayProp.withLimit(this.popupOrigin, this.popupSize);
-		this.popupBox.systemDraw(clippedProp);
+		WidgetInternals.systemDraw(this.popupBox, clippedProp);
 
 		// Draw arrow in a viewport limited to the hitBox area (popup + arrow zone).
 		// We replicate the viewport/matrix setup from Widget.systemDrawWidget()
@@ -485,7 +486,7 @@ public class Popover extends Widget implements Overlay {
 	}
 
 	@Override
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		final Vector2f pos = event.event().pos();
 		final boolean insidePopup = isInsidePopup(pos);
 
@@ -498,7 +499,7 @@ public class Popover extends Widget implements Overlay {
 		// the widget the pointer is on (not the popover that got the event) gives the tooltip
 		notifyTooltipPointer(event, forward ? target : null);
 		if (forward) {
-			return target.systemEventInput(event);
+			return WidgetInternals.systemEventInput(target, event);
 		}
 		return false;
 	}
@@ -623,9 +624,9 @@ public class Popover extends Widget implements Overlay {
 
 	/** A popover destroyed while it is shown closes first ({@link CloseResult#CANCELLED}): its listeners hear it. */
 	@Override
-	protected void autoDestroy() {
+	protected void onDispose() {
 		close();
-		super.autoDestroy();
+		super.onDispose();
 	}
 
 	/**
@@ -791,6 +792,12 @@ public class Popover extends Widget implements Overlay {
 	@Override
 	public Popover onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Popover id(final String id) {
+		super.id(id);
 		return this;
 	}
 

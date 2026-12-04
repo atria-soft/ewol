@@ -21,6 +21,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * A value (or an index) given to a {@code Select} or a {@code RadioGroup} that still has no item at the first
@@ -56,11 +57,11 @@ class WaitingValueWarningTest {
 
 	/** Draws a widget as the window does, at a size. */
 	private static void draw(final Widget widget) {
-		widget.calculateMinMaxSize();
-		widget.setOrigin(Vector2f.ZERO);
-		widget.setSize(new Vector2f(200, 40));
-		widget.onChangeSize();
-		widget.systemDraw(new DrawProperty());
+		WidgetInternals.measure(widget);
+		WidgetInternals.setOrigin(widget, Vector2f.ZERO);
+		WidgetInternals.setSize(widget, new Vector2f(200, 40));
+		WidgetInternals.onLayout(widget);
+		WidgetInternals.systemDraw(widget, new DrawProperty());
 	}
 
 	private List<String> warnings() {

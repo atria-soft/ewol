@@ -38,6 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** The UI scale: every size in logical pixels, of the application and of the theme, multiplied at once. */
 class UiScaleTest {
@@ -53,8 +54,8 @@ class UiScaleTest {
 	}
 
 	private static Vector2f leastSize(final Column column) {
-		column.calculateMinMaxSize();
-		return column.getCalculateMinSize();
+		WidgetInternals.measure(column);
+		return column.getMeasuredMinSize();
 	}
 
 	@Test
@@ -149,8 +150,8 @@ class UiScaleTest {
 	}
 
 	private static Vector2f leastSize(final Widget widget) {
-		widget.calculateMinMaxSize();
-		return widget.getCalculateMinSize();
+		WidgetInternals.measure(widget);
+		return widget.getMeasuredMinSize();
 	}
 
 	@Test

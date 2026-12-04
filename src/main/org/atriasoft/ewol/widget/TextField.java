@@ -88,7 +88,7 @@ public class TextField extends Box {
 		if (this.regex == null) {
 			LOGGER.error("can not parse regex for: {}", this.propertyRegex);
 		}
-		markToRedraw();
+		requestRedraw();
 		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
 		// the menus of the window (the Undo of an editor would undo its document while the user types in a field).
 		// They are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub (set and request do
@@ -106,7 +106,7 @@ public class TextField extends Box {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		calculateMinMaxSizeChild(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
 	}
 
@@ -142,7 +142,7 @@ public class TextField extends Box {
 		//				this.periodicConnectionHanble = EwolObject.getObjectManager().periodicCall.connect(this,
 		//						TextField::periodicCall);
 		//			}
-		//			markToRedraw();
+		//			requestRedraw();
 		//		}
 	}
 
@@ -208,7 +208,7 @@ public class TextField extends Box {
 		this.displayStartPosition = 0;
 		this.displayCursorPos = 0;
 		this.displayCursorPosSelection = this.displayCursorPos;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private void onCallbackPaste() {
@@ -222,7 +222,7 @@ public class TextField extends Box {
 		} else {
 			this.displayCursorPosSelection = this.displayCursorPos;
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	protected void onChangePropertyMaxCharacter() {
@@ -230,7 +230,7 @@ public class TextField extends Box {
 	}
 
 	protected void onChangePropertyPassword() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	protected void onChangePropertyRegex() {
@@ -240,11 +240,11 @@ public class TextField extends Box {
 			LOGGER.error("Cannot parse regex for: {} - {}", this.propertyRegex, e.getMessage());
 			this.regex = null;
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	protected void onChangePropertyTextWhenNothing() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	protected void onChangePropertyValue() {
@@ -260,7 +260,7 @@ public class TextField extends Box {
 			this.displayCursorPosSelection = this.displayCursorPos;
 			LOGGER.trace("Set: '{}'", newData);
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -270,7 +270,7 @@ public class TextField extends Box {
 	}
 
 	@Override
-	public void onEventClipboard(final ClipboardList clipboardID) {
+	protected void onEventClipboard(final ClipboardList clipboardID) {
 		// remove current selected data ...
 		removeSelected();
 		// get current selection / Copy :
@@ -287,7 +287,7 @@ public class TextField extends Box {
 					this.displayCursorPos += tmpData.length();
 				}
 				this.displayCursorPosSelection = this.displayCursorPos;
-				markToRedraw();
+				requestRedraw();
 			}
 		}
 		emit(CHANGE, this.propertyValue);
@@ -371,7 +371,7 @@ public class TextField extends Box {
 					}
 				}
 				emit(CHANGE, this.propertyValue);
-				markToRedraw();
+				requestRedraw();
 				return true;
 			}
 			return false;
@@ -395,7 +395,7 @@ public class TextField extends Box {
 			}
 			this.displayCursorPos = FMath.avg(0, this.displayCursorPos, this.propertyValue.length());
 			this.displayCursorPosSelection = this.displayCursorPos;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		return false;
@@ -427,12 +427,12 @@ public class TextField extends Box {
 		}
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
-				keepFocus();
+				requestFocus();
 				//nothing to do ...
 				return true;
 			}
 			if (KeyStatus.pressDouble == event.status()) {
-				keepFocus();
+				requestFocus();
 				// select word
 				this.displayCursorPosSelection = this.displayCursorPos - 1;
 				// search forward
@@ -465,36 +465,36 @@ public class TextField extends Box {
 				}
 				// Copy to clipboard Middle ...
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
-				markToRedraw();
+				requestRedraw();
 			} else if (KeyStatus.pressTriple == event.status()) {
-				keepFocus();
+				requestFocus();
 				this.displayCursorPosSelection = 0;
 				this.displayCursorPos = this.propertyValue.length();
 			} else if (KeyStatus.down == event.status()) {
-				keepFocus();
+				requestFocus();
 				updateCursorPosition(absolutePosition);
-				markToRedraw();
+				requestRedraw();
 			} else if (KeyStatus.move == event.status()) {
-				keepFocus();
+				requestFocus();
 				updateCursorPosition(absolutePosition, true);
-				markToRedraw();
+				requestRedraw();
 			} else if (KeyStatus.up == event.status()) {
-				keepFocus();
+				requestFocus();
 				updateCursorPosition(absolutePosition, true);
 				// Copy to clipboard Middle ...
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
-				markToRedraw();
+				requestRedraw();
 			}
 		} else if (KeyType.mouse == event.type() && event.inputId() == 2) {
 			if (event.status() == KeyStatus.down || event.status() == KeyStatus.move
 					|| event.status() == KeyStatus.up) {
-				keepFocus();
+				requestFocus();
 				// updatethe cursor position :
 				updateCursorPosition(absolutePosition);
 			}
 			// Paste current selection only when up button
 			if (event.status() == KeyStatus.up) {
-				keepFocus();
+				requestFocus();
 				// middle button => past data...
 				ClipBoard.request(ClipboardList.CLIPBOARD_SELECTION);
 			}
@@ -507,7 +507,7 @@ public class TextField extends Box {
 		this.displayCursor = true;
 		changeStatusIn(GuiShapeMode.SELECT);
 		showKeyboard();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -515,12 +515,12 @@ public class TextField extends Box {
 		this.displayCursor = false;
 		changeStatusIn(GuiShapeMode.NORMAL);
 		hideKeyboard();
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		regenerateDisplay();
@@ -576,7 +576,7 @@ public class TextField extends Box {
 		final int length = this.propertyValue.length();
 		this.displayCursorPosSelection = Math.max(0, Math.min(start, length));
 		this.displayCursorPos = Math.max(0, Math.min(end, length));
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -611,7 +611,7 @@ public class TextField extends Box {
 			tmp.delete(pos2, pos2);
 		}
 		this.propertyValue = tmp.toString();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -638,7 +638,7 @@ public class TextField extends Box {
 			*/
 		}
 		this.propertyValue = newData;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public void setMaxLength(final int propertyMaxCharacter) {
@@ -676,7 +676,7 @@ public class TextField extends Box {
 		this.propertyTextWhenNothing = propertyTextWhenNothing;
 		onChangePropertyTextWhenNothing();
 		// a longer placeholder widens the natural size
-		requestUpdateSize();
+		requestLayout();
 	}
 
 	public void setText(final String propertyValue) {
@@ -687,7 +687,7 @@ public class TextField extends Box {
 		this.propertyValue = newValue;
 		this.displayCursorPos = this.propertyValue.length();
 		this.displayCursorPosSelection = this.displayCursorPos;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -732,13 +732,13 @@ public class TextField extends Box {
 		if (!selection) {
 			this.displayCursorPos = newCursorPosition;
 			this.displayCursorPosSelection = this.displayCursorPos;
-			markToRedraw();
+			requestRedraw();
 		} else {
 			if (this.displayCursorPos == this.displayCursorPosSelection) {
 				this.displayCursorPosSelection = this.displayCursorPos;
 			}
 			this.displayCursorPos = newCursorPosition;
-			markToRedraw();
+			requestRedraw();
 		}
 		markToUpdateTextPosition();
 	}
@@ -969,8 +969,8 @@ public class TextField extends Box {
 
 	// from SingleContainer
 	@Override
-	public TextField child(final Widget widget) {
-		super.child(widget);
+	public TextField content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -984,6 +984,12 @@ public class TextField extends Box {
 	@Override
 	public TextField onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public TextField id(final String id) {
+		super.id(id);
 		return this;
 	}
 

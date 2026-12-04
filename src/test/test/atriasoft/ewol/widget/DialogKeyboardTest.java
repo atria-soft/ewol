@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The keys of a dialog (Escape cancels, Enter presses the primary button, unless the focused widget
@@ -58,9 +59,9 @@ class DialogKeyboardTest {
 	}
 
 	private static void layOut(final Widget popup) {
-		popup.calculateMinMaxSize();
-		popup.setSize(WINDOW);
-		popup.onChangeSize();
+		WidgetInternals.measure(popup);
+		WidgetInternals.setSize(popup, WINDOW);
+		WidgetInternals.onLayout(popup);
 	}
 
 	private static InputSystem mouse(final Widget dest, final KeyStatus status, final int button, final Vector2f pos) {
@@ -102,7 +103,7 @@ class DialogKeyboardTest {
 	@Test
 	void escapeClosesTheDialog() {
 		final Probe probe = new Probe();
-		assertTrue(probe.dialog.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.dialog, escape()));
 		assertEquals(1, probe.closed[0]);
 		assertEquals(0, probe.clicked[0]);
 	}
@@ -112,7 +113,7 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final int[] cancelled = new int[1];
 		probe.dialog.cancelAction(() -> cancelled[0]++);
-		assertTrue(probe.dialog.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.dialog, escape()));
 		assertEquals(1, cancelled[0]);
 		assertEquals(0, probe.closed[0]);
 		// without it, it closes again
@@ -126,21 +127,21 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create();
 		probe.dialog.content(entry);
-		entry.keepFocus();
+		entry.requestFocus();
 		assertTrue(entry.isFocused());
 		// the TextField does not use Escape: the dialog does
-		assertTrue(entry.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(entry, escape()));
 		assertEquals(1, probe.closed[0]);
 	}
 
 	@Test
 	void enterPressesThePrimaryButton() {
 		final Probe probe = new Probe();
-		assertTrue(probe.dialog.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.dialog, enter()));
 		assertEquals(1, probe.clicked[0]);
 		assertEquals(0, probe.closed[0]);
 		// the line feed too
-		assertTrue(probe.dialog.systemEventEntry(key('\n')));
+		assertTrue(WidgetInternals.systemEventEntry(probe.dialog, key('\n')));
 		assertEquals(2, probe.clicked[0]);
 	}
 
@@ -150,9 +151,9 @@ class DialogKeyboardTest {
 		final Label label = new Label("text");
 		label.setFocusable(true);
 		probe.dialog.content(label);
-		label.keepFocus();
+		label.requestFocus();
 		assertTrue(label.isFocused());
-		assertTrue(label.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(label, enter()));
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -164,14 +165,14 @@ class DialogKeyboardTest {
 		entry.onSubmit(text -> events.add("enter:" + text));
 		probe.ok.onClick(() -> events.add("click"));
 		probe.dialog.content(entry);
-		entry.keepFocus();
-		assertTrue(entry.systemEventEntry(enter()));
+		entry.requestFocus();
+		assertTrue(WidgetInternals.systemEventEntry(entry, enter()));
 		// the entry validated first, the primary button then, once
 		assertEquals(List.of("enter:typed", "click"), events);
 		assertEquals(1, probe.clicked[0]);
 		// a held Enter does not press it again
 		final EntrySystem held = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', true);
-		entry.systemEventEntry(held);
+		WidgetInternals.systemEventEntry(entry, held);
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -185,15 +186,15 @@ class DialogKeyboardTest {
 			entry.consumeEnter();
 		});
 		probe.dialog.content(entry);
-		entry.keepFocus();
-		assertTrue(entry.systemEventEntry(enter()));
+		entry.requestFocus();
+		assertTrue(WidgetInternals.systemEventEntry(entry, enter()));
 		assertEquals(List.of("typed"), validated);
 		assertEquals(0, probe.clicked[0]);
 		// the consumption is for one Enter only
 		final TextField plain = TextField.create().text("other");
 		probe.dialog.content(plain);
-		plain.keepFocus();
-		plain.systemEventEntry(enter());
+		plain.requestFocus();
+		WidgetInternals.systemEventEntry(plain, enter());
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -204,8 +205,8 @@ class DialogKeyboardTest {
 		final List<String> validated = new ArrayList<>();
 		entry.onSubmit(validated::add);
 		probe.dialog.content(entry);
-		entry.keepFocus();
-		assertTrue(entry.systemEventEntry(enter()));
+		entry.requestFocus();
+		assertTrue(WidgetInternals.systemEventEntry(entry, enter()));
 		assertEquals(List.of("typed"), validated);
 		assertEquals(0, probe.clicked[0]);
 	}
@@ -232,9 +233,9 @@ class DialogKeyboardTest {
 		input.onChange(value -> events.add("value:" + value));
 		probe.ok.onClick(() -> events.add("click"));
 		probe.dialog.content(input);
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		input.type("42");
-		assertTrue(input.entry().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		// the listener of the value saw the committed value before the button action
 		assertEquals(42, input.getValue());
 		assertEquals(List.of("value:42.0", "click"), events);
@@ -247,8 +248,8 @@ class DialogKeyboardTest {
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
-		input.entry().keepFocus();
-		assertTrue(input.entry().systemEventEntry(enter()));
+		input.entry().requestFocus();
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		assertEquals(10, input.getValue());
 		assertEquals(1, probe.clicked[0]);
 	}
@@ -259,20 +260,20 @@ class DialogKeyboardTest {
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		// out of the range: clamped, the button is not pressed
 		input.type("500");
-		assertTrue(input.entry().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		assertEquals(100, input.getValue());
 		assertEquals("100", input.getText());
 		assertEquals(0, probe.clicked[0]);
 		// not a number: the last value comes back
 		input.type("abc");
-		assertTrue(input.entry().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		assertEquals("100", input.getText());
 		assertEquals(0, probe.clicked[0]);
 		// the corrected value is now clean: the next Enter goes through
-		assertTrue(input.entry().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -282,9 +283,9 @@ class DialogKeyboardTest {
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 1000).value(0);
 		probe.dialog.content(input);
-		input.entry().keepFocus();
+		input.entry().requestFocus();
 		input.type("2.5");
-		assertTrue(input.entry().systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
 		assertEquals(3, input.getValue());
 		assertEquals(0, probe.clicked[0]);
 	}
@@ -295,9 +296,9 @@ class DialogKeyboardTest {
 		final int[] cancelled = new int[1];
 		probe.cancel.onClick(() -> cancelled[0]++);
 		probe.cancel.setFocusable(true);
-		probe.cancel.keepFocus();
+		probe.cancel.requestFocus();
 		assertTrue(probe.cancel.isFocused());
-		assertTrue(probe.cancel.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.cancel, enter()));
 		assertEquals(1, cancelled[0]);
 		assertEquals(0, probe.clicked[0]);
 	}
@@ -306,12 +307,12 @@ class DialogKeyboardTest {
 	void aDisabledOrMissingPrimaryButtonTakesNoEnter() {
 		final Probe probe = new Probe();
 		probe.ok.setDisabled(true);
-		probe.dialog.systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(probe.dialog, enter());
 		assertEquals(0, probe.clicked[0]);
 		probe.ok.setDisabled(false);
 		probe.dialog.primary(null);
 		assertNull(probe.dialog.getPrimaryButton());
-		probe.dialog.systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(probe.dialog, enter());
 		assertEquals(0, probe.clicked[0]);
 	}
 
@@ -367,20 +368,20 @@ class DialogKeyboardTest {
 
 		// not asked: the click outside belongs to nobody, nothing closes
 		assertNotSame(popup, popup.getWidgetAtPos(far));
-		assertFalse(popup.systemEventInput(click(popup, far)));
+		assertFalse(WidgetInternals.systemEventInput(popup, click(popup, far)));
 		assertEquals(0, outside[0]);
 
 		popup.closeOnOutsideClick(true);
 		assertTrue(popup.isCloseOnOutsideClick());
 		// outside, the pop-up takes the click
 		assertSame(popup, popup.getWidgetAtPos(far));
-		assertTrue(popup.systemEventInput(click(popup, far)));
+		assertTrue(WidgetInternals.systemEventInput(popup, click(popup, far)));
 		assertEquals(1, outside[0]);
 		// another button, or the press itself, does not close
-		assertFalse(popup.systemEventInput(mouse(popup, KeyStatus.pressSingle, 3, far)));
-		assertFalse(popup.systemEventInput(mouse(popup, KeyStatus.down, 1, far)));
+		assertFalse(WidgetInternals.systemEventInput(popup, mouse(popup, KeyStatus.pressSingle, 3, far)));
+		assertFalse(WidgetInternals.systemEventInput(popup, mouse(popup, KeyStatus.down, 1, far)));
 		// a click inside does not close
-		assertFalse(popup.systemEventInput(click(popup, inside)));
+		assertFalse(WidgetInternals.systemEventInput(popup, click(popup, inside)));
 		assertEquals(1, outside[0]);
 	}
 
@@ -396,14 +397,14 @@ class DialogKeyboardTest {
 		final Vector2f center = new Vector2f(WINDOW.x() / 2.0f, WINDOW.y() / 2.0f);
 
 		// by default a dialog stays open
-		assertFalse(probe.dialog.systemEventInput(click(probe.dialog, corner)));
+		assertFalse(WidgetInternals.systemEventInput(probe.dialog, click(probe.dialog, corner)));
 		assertEquals(0, cancelled[0]);
 
 		probe.dialog.closeOnOutsideClick(true);
 		assertSame(probe.dialog, probe.dialog.getWidgetAtPos(corner));
-		assertTrue(probe.dialog.systemEventInput(click(probe.dialog, corner)));
+		assertTrue(WidgetInternals.systemEventInput(probe.dialog, click(probe.dialog, corner)));
 		assertEquals(1, cancelled[0]);
-		assertFalse(probe.dialog.systemEventInput(click(probe.dialog, center)));
+		assertFalse(WidgetInternals.systemEventInput(probe.dialog, click(probe.dialog, center)));
 		assertEquals(1, cancelled[0]);
 		assertEquals(0, probe.closed[0]);
 	}
@@ -430,11 +431,11 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final Counter counter = new Counter();
 		probe.dialog.content(counter);
-		counter.keepFocus();
-		counter.systemEventEntry(enter());
+		counter.requestFocus();
+		WidgetInternals.systemEventEntry(counter, enter());
 		assertEquals(1, counter.keys);
 		assertEquals(1, probe.clicked[0]);
-		counter.systemEventEntry(escape());
+		WidgetInternals.systemEventEntry(counter, escape());
 		assertEquals(2, counter.keys);
 		assertEquals(1, probe.closed[0]);
 	}
@@ -445,11 +446,11 @@ class DialogKeyboardTest {
 		final Counter counter = new Counter();
 		counter.takeEscape = true;
 		probe.dialog.content(counter);
-		counter.keepFocus();
-		counter.systemEventEntry(escape());
+		counter.requestFocus();
+		WidgetInternals.systemEventEntry(counter, escape());
 		assertEquals(0, probe.closed[0]);
 		counter.takeEscape = false;
-		counter.systemEventEntry(escape());
+		WidgetInternals.systemEventEntry(counter, escape());
 		assertEquals(1, probe.closed[0]);
 	}
 
@@ -458,11 +459,11 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final Counter counter = new Counter();
 		probe.dialog.content(counter);
-		counter.keepFocus();
+		counter.requestFocus();
 		final EntrySystem heldEnter = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', true);
 		final EntrySystem heldEscape = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B, true);
-		counter.systemEventEntry(heldEnter);
-		counter.systemEventEntry(heldEscape);
+		WidgetInternals.systemEventEntry(counter, heldEnter);
+		WidgetInternals.systemEventEntry(counter, heldEscape);
 		assertEquals(0, probe.clicked[0]);
 		assertEquals(0, probe.closed[0]);
 		// the widget still gets the repeats (text editing, list navigation)
@@ -474,8 +475,8 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		probe.dialog.close();
 		assertEquals(1, probe.closed[0]);
-		assertFalse(probe.dialog.systemEventEntry(enter()));
-		assertFalse(probe.dialog.systemEventEntry(escape()));
+		assertFalse(WidgetInternals.systemEventEntry(probe.dialog, enter()));
+		assertFalse(WidgetInternals.systemEventEntry(probe.dialog, escape()));
 		probe.dialog.cancel();
 		assertFalse(probe.dialog.pressPrimaryButton());
 		assertEquals(0, probe.clicked[0]);
@@ -498,10 +499,10 @@ class DialogKeyboardTest {
 		final Probe child = new Probe(windows);
 		final TextField entry = TextField.create();
 		child.dialog.content(entry);
-		entry.keepFocus();
+		entry.requestFocus();
 		assertTrue(entry.isFocused());
 		// Escape on the child: it closes, the focus is the parent's
-		assertTrue(entry.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(entry, escape()));
 		assertEquals(1, child.closed[0]);
 		assertEquals(0, parent.closed[0]);
 		assertEquals(1, windows.getPopupCount());
@@ -509,7 +510,7 @@ class DialogKeyboardTest {
 		assertTrue(parent.dialog.isFocused());
 		assertSame(parent.dialog, parent.dialog.getWidgetManager().focusGet());
 		// ... so Enter reaches the parent, and not the dead child
-		parent.dialog.getWidgetManager().focusGet().systemEventEntry(enter());
+		WidgetInternals.systemEventEntry(parent.dialog.getWidgetManager().focusGet(), enter());
 		assertEquals(1, parent.clicked[0]);
 		assertEquals(0, child.clicked[0]);
 		// the last one closing leaves no focus

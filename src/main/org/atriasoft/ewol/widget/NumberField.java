@@ -116,7 +116,7 @@ public class NumberField extends LinearLayout {
 				return;
 			}
 			this.invalid = invalid;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -301,14 +301,14 @@ public class NumberField extends LinearLayout {
 			this.writingText = false;
 		}
 		setInvalid(false);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private void setInvalid(final boolean invalid) {
 		if (this.numberEntry != null && this.numberEntry.invalid != invalid) {
 			this.numberEntry.setInvalid(invalid);
 			// the ring of the whole input follows
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -338,7 +338,7 @@ public class NumberField extends LinearLayout {
 			}
 			if (button.isFocused() && this.numberEntry != null) {
 				// the keyboard stays in the input when the button it just used cannot be used any more
-				this.numberEntry.keepFocus();
+				this.numberEntry.requestFocus();
 			}
 			// a disabled button gets no release
 			button.cancelPress();
@@ -400,7 +400,7 @@ public class NumberField extends LinearLayout {
 		this.propertyValue = clamp(scale(this.requestedValue));
 		showValue();
 		updateButtons();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private static void checkNumber(final String call, final double value) {
@@ -497,7 +497,7 @@ public class NumberField extends LinearLayout {
 		this.requestedMin = min;
 		refresh();
 		// the natural width follows the widest number of the range
-		requestUpdateSize();
+		requestLayout();
 	}
 
 	/**
@@ -511,7 +511,7 @@ public class NumberField extends LinearLayout {
 		checkFits("setMax(" + max + ")", "the maximum", max, this.propertyMantis);
 		this.requestedMax = max;
 		refresh();
-		requestUpdateSize();
+		requestLayout();
 	}
 
 	/**
@@ -533,7 +533,7 @@ public class NumberField extends LinearLayout {
 		this.requestedMin = min;
 		this.requestedMax = max;
 		refresh();
-		requestUpdateSize();
+		requestLayout();
 	}
 
 	/**
@@ -577,7 +577,7 @@ public class NumberField extends LinearLayout {
 		this.draft = false;
 		refresh();
 		// the natural width follows the widest number of the range
-		requestUpdateSize();
+		requestLayout();
 	}
 
 	public SpinPosition getSpinMode() {
@@ -737,7 +737,7 @@ public class NumberField extends LinearLayout {
 	 * maximum when the range has one.
 	 */
 	@Override
-	public boolean systemEventEntry(final EntrySystem event) {
+	protected boolean systemEventEntry(final EntrySystem event) {
 		if (!isDisabled() && onKey(event.event())) {
 			return true;
 		}
@@ -783,7 +783,7 @@ public class NumberField extends LinearLayout {
 	 * only while the input has the focus; otherwise the wheel is not taken and the ScrollView scrolls.
 	 */
 	@Override
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		final EventInput input = event.event();
 		if (input.type() == KeyType.mouse && (input.inputId() == 4 || input.inputId() == 5)
 				&& (input.status() == KeyStatus.down || input.status() == KeyStatus.up) && !isDisabled()
@@ -835,7 +835,7 @@ public class NumberField extends LinearLayout {
 			// release will come, there is nothing to hold, and the keyboard goes back to the entry
 			button.cancelPress();
 			if (this.numberEntry != null) {
-				this.numberEntry.keepFocus();
+				this.numberEntry.requestFocus();
 			}
 			return;
 		}
@@ -873,10 +873,10 @@ public class NumberField extends LinearLayout {
 	}
 
 	@Override
-	protected void autoDestroy() {
+	protected void onDispose() {
 		// the periodic call must not outlive the widget
 		stopHold();
-		super.autoDestroy();
+		super.onDispose();
 	}
 
 	/**
@@ -925,9 +925,9 @@ public class NumberField extends LinearLayout {
 	}
 
 	protected void updateGui() {
-		subWidgetRemoveAll();
-		markToRedraw();
-		requestUpdateSize();
+		clear();
+		requestRedraw();
+		requestLayout();
 		if (this.widgetEntry == null) {
 			this.numberEntry = new NumberEntry(this);
 			this.widgetEntry = this.numberEntry;
@@ -941,7 +941,7 @@ public class NumberField extends LinearLayout {
 			this.widgetButtonDown.setStyleName("NumberField.down");
 			// as high as the entry
 			this.widgetButtonDown.setStretch(true);
-			this.widgetButtonDown.setSubWidget(stepIcon("minus"));
+			this.widgetButtonDown.setContent(stepIcon("minus"));
 			// the arrows of the entry step it: Tab goes from one input to the next, not to its buttons
 			this.widgetButtonDown.setTabStop(false);
 		}
@@ -949,35 +949,35 @@ public class NumberField extends LinearLayout {
 			this.widgetButtonUp = new Button();
 			this.widgetButtonUp.setStyleName("NumberField.up");
 			this.widgetButtonUp.setStretch(true);
-			this.widgetButtonUp.setSubWidget(stepIcon("plus"));
+			this.widgetButtonUp.setContent(stepIcon("plus"));
 			this.widgetButtonUp.setTabStop(false);
 		}
 		switch (this.propertySpinMode) {
 			case NONE_NONE:
-				subWidgetAdd(this.widgetEntry);
+				add(this.widgetEntry);
 				break;
 			case NONE_RIGHT:
-				subWidgetAdd(this.widgetEntry);
-				subWidgetAdd(this.widgetButtonUp);
+				add(this.widgetEntry);
+				add(this.widgetButtonUp);
 				break;
 			case LEFT_NONE:
-				subWidgetAdd(this.widgetButtonDown);
-				subWidgetAdd(this.widgetEntry);
+				add(this.widgetButtonDown);
+				add(this.widgetEntry);
 				break;
 			case LEFT_RIGHT:
-				subWidgetAdd(this.widgetButtonDown);
-				subWidgetAdd(this.widgetEntry);
-				subWidgetAdd(this.widgetButtonUp);
+				add(this.widgetButtonDown);
+				add(this.widgetEntry);
+				add(this.widgetButtonUp);
 				break;
 			case LEFT_LEFT:
-				subWidgetAdd(this.widgetButtonDown);
-				subWidgetAdd(this.widgetButtonUp);
-				subWidgetAdd(this.widgetEntry);
+				add(this.widgetButtonDown);
+				add(this.widgetButtonUp);
+				add(this.widgetEntry);
 				break;
 			case RIGHT_RIGHT:
-				subWidgetAdd(this.widgetEntry);
-				subWidgetAdd(this.widgetButtonDown);
-				subWidgetAdd(this.widgetButtonUp);
+				add(this.widgetEntry);
+				add(this.widgetButtonDown);
+				add(this.widgetButtonUp);
 				break;
 			default:
 				break;
@@ -996,22 +996,12 @@ public class NumberField extends LinearLayout {
 	 * the keys on it.
 	 */
 	@Override
-	public void keepFocus() {
+	public void requestFocus(final FocusCause cause) {
 		if (this.widgetEntry != null) {
-			this.widgetEntry.keepFocus();
+			this.widgetEntry.requestFocus(cause);
 			return;
 		}
-		super.keepFocus();
-	}
-
-	/** The focus goes to the entry where the number is typed, on behalf of the keyboard (see {@link #keepFocus()}). */
-	@Override
-	public void keepFocusFromKeyboard() {
-		if (this.widgetEntry != null) {
-			this.widgetEntry.keepFocusFromKeyboard();
-			return;
-		}
-		super.keepFocusFromKeyboard();
+		super.requestFocus(cause);
 	}
 
 	/**
@@ -1040,7 +1030,7 @@ public class NumberField extends LinearLayout {
 	public void onRegenerateDisplay() {
 		super.onRegenerateDisplay();
 		final boolean focused = isEntryFocused();
-		if (!needRedraw() && focused == this.drawnFocused) {
+		if (!consumeRedraw() && focused == this.drawnFocused) {
 			return;
 		}
 		this.drawnFocused = focused;
@@ -1178,15 +1168,16 @@ public class NumberField extends LinearLayout {
 		return this;
 	}
 
+	// from MultiContainer
 	@Override
-	public NumberField add(final Widget widget) {
-		super.add(widget);
+	public NumberField add(final Widget... widgets) {
+		super.add(widgets);
 		return this;
 	}
 
 	@Override
-	public NumberField add(final Widget... widgets) {
-		super.add(widgets);
+	public NumberField insert(final int index, final Widget widget) {
+		super.insert(index, widget);
 		return this;
 	}
 
@@ -1200,6 +1191,12 @@ public class NumberField extends LinearLayout {
 	@Override
 	public NumberField onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public NumberField id(final String id) {
+		super.id(id);
 		return this;
 	}
 

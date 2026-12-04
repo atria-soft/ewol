@@ -82,7 +82,7 @@ public class MenuItem extends Widget {
 	private CompositingSVG iconDraw = null;
 
 	public MenuItem() {
-		setMouseLimit(1);
+		setMaxClickCount(1);
 	}
 
 	// ========================================================================
@@ -123,8 +123,8 @@ public class MenuItem extends Widget {
 			this.iconDraw = null;
 			this.iconSvg = null;
 		}
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		return this;
 	}
 
@@ -136,8 +136,8 @@ public class MenuItem extends Widget {
 	public MenuItem shortcut(final String shortcut) {
 		this.shortcut = shortcut;
 		this.shortcutTokens = ShortcutFormatter.parse(shortcut);
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		return this;
 	}
 
@@ -192,8 +192,8 @@ public class MenuItem extends Widget {
 	public void setReserveIconSpace(final boolean reserve) {
 		if (this.reserveIconSpace != reserve) {
 			this.reserveIconSpace = reserve;
-			markToRedraw();
-			requestUpdateSize();
+			requestRedraw();
+			requestLayout();
 		}
 	}
 
@@ -204,7 +204,7 @@ public class MenuItem extends Widget {
 	public void setHovered(final boolean hovered) {
 		if (this.hovered != hovered) {
 			this.hovered = hovered;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -222,7 +222,7 @@ public class MenuItem extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.textDraw.setFontSize(FONT_SIZE);
 		final Vector2f textSize = this.textDraw.calculateSize(this.text);
 
@@ -294,7 +294,7 @@ public class MenuItem extends Widget {
 		if (event.status() == KeyStatus.leave) {
 			if (this.hovered) {
 				this.hovered = false;
-				markToRedraw();
+				requestRedraw();
 			}
 			return true;
 		}
@@ -302,10 +302,10 @@ public class MenuItem extends Widget {
 		if (event.inputId() == 0) {
 			if (over && !this.hovered) {
 				this.hovered = true;
-				markToRedraw();
+				requestRedraw();
 			} else if (!over && this.hovered) {
 				this.hovered = false;
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
@@ -330,7 +330,7 @@ public class MenuItem extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.backgroundDraw.clear();
@@ -465,6 +465,12 @@ public class MenuItem extends Widget {
 	@Override
 	public MenuItem onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public MenuItem id(final String id) {
+		super.id(id);
 		return this;
 	}
 

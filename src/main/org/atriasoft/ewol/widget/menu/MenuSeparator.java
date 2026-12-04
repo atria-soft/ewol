@@ -34,14 +34,14 @@ public class MenuSeparator extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = new Vector2f(0, px(SEPARATOR_HEIGHT));
 		this.maxSize = new Vector2f(Float.MAX_VALUE, px(SEPARATOR_HEIGHT));
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.lineDraw.clear();
@@ -75,6 +75,12 @@ public class MenuSeparator extends Widget {
 	@Override
 	public MenuSeparator onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public MenuSeparator id(final String id) {
+		super.id(id);
 		return this;
 	}
 

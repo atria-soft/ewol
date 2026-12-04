@@ -45,7 +45,7 @@ class ApplicationStartTest {
 		assertEquals("Users", window.getTitle());
 		assertEquals(800, window.getWidth());
 		assertEquals(600, window.getHeight());
-		assertEquals(List.<Widget>of(content), window.getChildWidgets());
+		assertEquals(List.<Widget>of(content), window.getChildren());
 	}
 
 	@Test
@@ -54,13 +54,13 @@ class ApplicationStartTest {
 		try {
 			final Window window = Window.create("Users").size(640, 480);
 			context.show(window);
-			assertSame(window, context.getWindows());
+			assertSame(window, context.getWindow());
 			assertEquals("Users", context.getTitle());
 			assertEquals(new Vector2f(640, 480), context.getSize());
 			// a window without size keeps the size of the system
 			final Window other = Window.create("Other");
 			context.show(other);
-			assertSame(other, context.getWindows());
+			assertSame(other, context.getWindow());
 			assertEquals(new Vector2f(640, 480), context.getSize());
 		} finally {
 			context.onDestroy(null);

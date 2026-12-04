@@ -32,6 +32,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.FocusCause;
 
 /**
  * The popover of a trigger: it opens on hover or on the keyboard focus, closes when the pointer left
@@ -61,14 +63,14 @@ class PopoverTriggerTest {
 		this.windows = new Window() {
 		};
 		EwolTestContext.setCurrentWindow(this.windows);
-		this.windows.setSize(WINDOW);
-		this.windows.onChangeSize();
+		WidgetInternals.setSize(this.windows, WINDOW);
+		WidgetInternals.onLayout(this.windows);
 		this.manager = this.windows.getPopoverManager();
 		this.button = Button.create("Hover me");
 		this.trigger = PopoverTrigger.create(this.button).popoverContent(() -> new Label("tip"))
 				.position(PopoverPosition.AUTO).hoverDelay(0.2f);
-		this.trigger.setOrigin(new Vector2f(100, 500));
-		this.trigger.setSize(new Vector2f(100, 30));
+		WidgetInternals.setOrigin(this.trigger, new Vector2f(100, 500));
+		WidgetInternals.setSize(this.trigger, new Vector2f(100, 30));
 		// let the pointer position be known before the first tick
 		point(FAR);
 		// a frame that tells no time: the first frame of a loop has no delta, so it must not be one of the ticks
@@ -94,7 +96,7 @@ class PopoverTriggerTest {
 	}
 
 	private void mouse(final KeyStatus status, final Vector2f pos) {
-		this.trigger.systemEventInput(new InputSystem(KeyType.mouse, status, 0, pos, this.button, 0, new KeySpecial()));
+		WidgetInternals.systemEventInput(this.trigger, new InputSystem(KeyType.mouse, status, 0, pos, this.button, 0, new KeySpecial()));
 	}
 
 	private void hoverTheTrigger() {
@@ -108,9 +110,9 @@ class PopoverTriggerTest {
 	}
 
 	private static void layOut(final Widget popover) {
-		popover.calculateMinMaxSize();
-		popover.setSize(WINDOW);
-		popover.onChangeSize();
+		WidgetInternals.measure(popover);
+		WidgetInternals.setSize(popover, WINDOW);
+		WidgetInternals.onLayout(popover);
 	}
 
 	@Test
@@ -175,7 +177,7 @@ class PopoverTriggerTest {
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
 		// a tooltip closes and the key goes on (to the dialog, menu or entry the user is in)
-		assertFalse(this.windows.systemEventEntry(escape()));
+		assertFalse(WidgetInternals.systemEventEntry(this.windows, escape()));
 		assertFalse(this.manager.hasActivePopovers());
 		// still on the trigger
 		mouse(KeyStatus.move, ON_TRIGGER);
@@ -192,26 +194,26 @@ class PopoverTriggerTest {
 
 	@Test
 	void escapeWithoutPopoverIsLeftToTheOthers() {
-		assertFalse(this.windows.systemEventEntry(escape()));
+		assertFalse(WidgetInternals.systemEventEntry(this.windows, escape()));
 	}
 
 	@Test
 	void theKeyboardFocusOnTheTriggerOpensThePopoverAndLosingItClosesIt() {
-		this.button.keepFocusFromKeyboard();
+		this.button.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.hasActivePopovers());
 		// the mouse is elsewhere: only the focus holds it
 		point(FAR);
 		tick(1.0f);
 		assertTrue(this.manager.hasActivePopovers());
 		final TextField other = TextField.create();
-		other.keepFocus();
+		other.requestFocus();
 		assertFalse(this.manager.hasActivePopovers());
 	}
 
 	@Test
 	void aFocusGivenByCodeDoesNotOpenThePopover() {
 		// a select taking the focus back, the first widget of a dialog...
-		this.button.keepFocus();
+		this.button.requestFocus();
 		assertFalse(this.manager.hasActivePopovers());
 		point(FAR);
 		tick(1.0f);
@@ -220,7 +222,7 @@ class PopoverTriggerTest {
 
 	@Test
 	void theMouseTakesOverFromTheFocusAndClosesItAfterLeaving() {
-		this.button.keepFocusFromKeyboard();
+		this.button.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(this.manager.hasActivePopovers());
 		point(ON_TRIGGER);
 		mouse(KeyStatus.move, ON_TRIGGER);
@@ -246,7 +248,7 @@ class PopoverTriggerTest {
 	@Test
 	void aDestroyedTriggerClosesItsPopover() {
 		hoverTheTrigger();
-		this.trigger.destroy();
+		this.trigger.dispose();
 		assertFalse(this.manager.hasActivePopovers());
 	}
 
@@ -268,7 +270,7 @@ class PopoverTriggerTest {
 	void escapeIsUsedByAPopoverShownByTheApplication() {
 		Popover.create().content(new Label("x")).anchor(new Vector2f(100, 500), new Vector2f(100, 30)).show();
 		assertTrue(this.manager.hasActivePopovers());
-		assertTrue(this.windows.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(this.windows, escape()));
 		assertFalse(this.manager.hasActivePopovers());
 	}
 
@@ -280,8 +282,8 @@ class PopoverTriggerTest {
 		dialog.show(this.windows);
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
-		final Widget focused = Ewol.getContext().getWidgetManager().focusGet();
-		assertTrue(focused != null && focused.systemEventEntry(escape()));
+		final Widget focused = Ewol.getContext().getFocusedWidget();
+		assertTrue(focused != null && WidgetInternals.systemEventEntry(focused, escape()));
 		assertFalse(this.manager.hasActivePopovers());
 		assertEquals(1, closed[0], "the same Escape closed the dialog too");
 	}

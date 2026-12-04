@@ -45,8 +45,8 @@ public class CheckMark extends Box {
 	public CheckMark() {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		markToRedraw();
-		setMouseLimit(1);
+		requestRedraw();
+		setMaxClickCount(1);
 		// a 16 px square inside the padding and the border of the theme
 		setLeastInside(16.0f, 16.0f);
 		// Frame and colors come from the theme ("CheckMark" style, "checked" state when ticked).
@@ -72,7 +72,7 @@ public class CheckMark extends Box {
 	}
 	
 	protected void onChangePropertyValue() {
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	@Override
@@ -93,7 +93,7 @@ public class CheckMark extends Box {
 		if (event.status() == KeyStatus.leave) {
 			this.isDown = false;
 			this.mouseHover = false;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		
@@ -101,7 +101,7 @@ public class CheckMark extends Box {
 		if (event.inputId() == 0) {
 			if (over != this.mouseHover) {
 				this.mouseHover = over;
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
@@ -112,29 +112,29 @@ public class CheckMark extends Box {
 		}
 		
 		if (KeyStatus.pressSingle == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			toggleByUser();
 			return true;
 		}
 		
 		if (KeyStatus.down == event.status() && over) {
-			keepFocus();
+			requestFocus();
 			this.isDown = true;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		
 		if (KeyStatus.move == event.status()) {
 			if (this.isDown) {
-				markToRedraw();
+				requestRedraw();
 			}
 			return over;
 		}
 		
 		if (KeyStatus.up == event.status() && this.isDown) {
-			keepFocus();
+			requestFocus();
 			this.isDown = false;
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		
@@ -143,18 +143,18 @@ public class CheckMark extends Box {
 	
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	protected void onLostFocus() {
 		this.isDown = false;
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		regenerateDisplay();
@@ -316,8 +316,8 @@ public class CheckMark extends Box {
 
 	// from SingleContainer
 	@Override
-	public CheckMark child(final Widget widget) {
-		super.child(widget);
+	public CheckMark content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -331,6 +331,12 @@ public class CheckMark extends Box {
 	@Override
 	public CheckMark onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public CheckMark id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -96,7 +96,7 @@ public class SelectList extends ScrollableWidget {
 		this.widestText = -1.0f;
 		this.revealPending = true;
 		this.scrollOrigin = Vector2f.ZERO;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -177,7 +177,7 @@ public class SelectList extends ScrollableWidget {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		readStyle();
 		final int rows = SelectListModel.shownRows(this.model.size(), this.maxRows);
 		final float width = widestText() + 2 * px(PAD_X) + px(ICON_GAP) + iconSize()
@@ -186,8 +186,8 @@ public class SelectList extends ScrollableWidget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
+	protected void onLayout() {
+		super.onLayout();
 		readStyle();
 		if (this.revealPending && this.size.y() > 0) {
 			this.revealPending = false;
@@ -195,7 +195,7 @@ public class SelectList extends ScrollableWidget {
 					this.size.y(), this.rowHeight, contentHeight()));
 		}
 		clampScroll();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -209,7 +209,7 @@ public class SelectList extends ScrollableWidget {
 
 	private void highlight(final int row) {
 		if (this.model.setHighlighted(row)) {
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -218,7 +218,7 @@ public class SelectList extends ScrollableWidget {
 		final Vector2f rel = relativePosition(event.pos());
 		if (super.onEventInput(event)) {
 			// the scrollbar or the wheel moved the rows
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		if (event.status() == KeyStatus.leave) {
@@ -237,7 +237,7 @@ public class SelectList extends ScrollableWidget {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
-			// (the popup holds the focus: no keepFocus here)
+			// (the popup holds the focus: no requestFocus here)
 			if (row >= 0) {
 				highlight(row);
 			}
@@ -294,7 +294,7 @@ public class SelectList extends ScrollableWidget {
 		}
 		if (moved) {
 			ensureVisible(this.model.getHighlighted());
-			markToRedraw();
+			requestRedraw();
 		}
 		return true;
 	}
@@ -324,7 +324,7 @@ public class SelectList extends ScrollableWidget {
 		}
 		if (this.model.type(value, System.nanoTime()) >= 0) {
 			ensureVisible(this.model.getHighlighted());
-			markToRedraw();
+			requestRedraw();
 		}
 		return true;
 	}
@@ -341,7 +341,7 @@ public class SelectList extends ScrollableWidget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -463,6 +463,12 @@ public class SelectList extends ScrollableWidget {
 	@Override
 	public SelectList onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public SelectList id(final String id) {
+		super.id(id);
 		return this;
 	}
 

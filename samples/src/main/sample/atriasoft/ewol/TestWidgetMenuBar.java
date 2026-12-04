@@ -24,11 +24,11 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 		// Title
 		final Label titleLabel = new Label("").markup("<b>MenuBar Demo</b>");
 		titleLabel.setStretch(true);
-		mainSizer.subWidgetAdd(titleLabel);
+		mainSizer.add(titleLabel);
 
 		// Description
 		final Label descLabel = new Label("").markup("Click menu entries to open dropdowns.<br/>Hover between entries while a menu is open to switch.<br/>Press Escape to close.");
-		mainSizer.subWidgetAdd(descLabel);
+		mainSizer.add(descLabel);
 
 		// MenuBar
 		final MenuBar menuBar = MenuBar.create()
@@ -62,13 +62,13 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 				.menu("Help", () -> Menu.create()
 						.item("About", null, null, () -> LOGGER.info(">>> Help > About"))
 						.item("Documentation", null, "F1", () -> LOGGER.info(">>> Help > Documentation")));
-		mainSizer.subWidgetAdd(menuBar);
+		mainSizer.add(menuBar);
 
 		// Spacer to fill remaining area
 		final Widget spacer = new Widget();
 		spacer.setGrow(1);
 		spacer.setStretch(true);
-		mainSizer.subWidgetAdd(spacer);
+		mainSizer.add(spacer);
 
 		return mainSizer;
 	}

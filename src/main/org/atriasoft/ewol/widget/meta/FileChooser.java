@@ -259,7 +259,7 @@ public class FileChooser extends Dialog {
 		final Icon image = Icon.create(icon);
 		image.setIconSize(20);
 		final Button out = Button.create();
-		out.setSubWidget(image);
+		out.setContent(image);
 		out.setStyleName("FileChooser.tool");
 		out.setTooltip(tooltip);
 		return out.onClick(action);
@@ -788,7 +788,7 @@ public class FileChooser extends Dialog {
 
 	private void onPlace(final Place place) {
 		navigate(place.path(), true, null);
-		this.fileList.keepFocus();
+		this.fileList.requestFocus();
 	}
 
 	private void onCrumb(final Path target) {
@@ -812,7 +812,7 @@ public class FileChooser extends Dialog {
 			text += "/";
 		}
 		this.pathEntry.setText(text);
-		this.pathEntry.keepFocus();
+		this.pathEntry.requestFocus();
 	}
 
 	private boolean isEditingPath() {
@@ -826,7 +826,7 @@ public class FileChooser extends Dialog {
 		this.pathEntry.setVisible(false);
 		this.pathBar.setVisible(true);
 		if (focusList) {
-			this.fileList.keepFocus();
+			this.fileList.requestFocus();
 		}
 	}
 
@@ -838,10 +838,10 @@ public class FileChooser extends Dialog {
 		}
 		if (Files.isDirectory(target)) {
 			navigate(target, true, null);
-			this.fileList.keepFocus();
+			this.fileList.requestFocus();
 		} else if (Files.isRegularFile(target)) {
 			navigate(target.getParent(), true, target);
-			this.fileList.keepFocus();
+			this.fileList.requestFocus();
 		} else {
 			showError(ETranslate.tr("ewol.filechooser.error.noFolder", typed.strip()));
 		}
@@ -868,7 +868,7 @@ public class FileChooser extends Dialog {
 	}
 
 	private void onSearchEnter(final String text) {
-		this.fileList.keepFocus();
+		this.fileList.requestFocus();
 		if (this.fileList.getModel().size() > 0) {
 			this.fileList.select(this.fileList.getModel().get(0).path());
 		}
@@ -1025,7 +1025,7 @@ public class FileChooser extends Dialog {
 				.text(ETranslate.tr("ewol.filechooser.newFolder.default"))
 				.validator(this::createFolder)
 				.confirmButton(ETranslate.tr("ewol.filechooser.newFolder.button"))
-				.onConfirm(() -> this.fileList.keepFocus())
+				.onConfirm(() -> this.fileList.requestFocus())
 				.onCancel(this::focusMain)
 				.minWidth(400)
 				.show(windows);
@@ -1034,9 +1034,9 @@ public class FileChooser extends Dialog {
 	/** Give the focus back to the part of the chooser a key goes to. */
 	private void focusMain() {
 		if (this.mode == Mode.SAVE) {
-			this.nameEntry.keepFocus();
+			this.nameEntry.requestFocus();
 		} else {
-			this.fileList.keepFocus();
+			this.fileList.requestFocus();
 		}
 	}
 
@@ -1127,9 +1127,9 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
-	public void onChangeSize() {
+	protected void onLayout() {
 		ensureLoaded();
-		super.onChangeSize();
+		super.onLayout();
 	}
 
 	/**
@@ -1174,7 +1174,7 @@ public class FileChooser extends Dialog {
 					startPathEdit();
 					return true;
 				case 'f':
-					this.searchEntry.keepFocus();
+					this.searchEntry.requestFocus();
 					return true;
 				case 'h':
 					toggleHidden();
@@ -1407,13 +1407,6 @@ public class FileChooser extends Dialog {
 		return this;
 	}
 
-	// from SingleContainer
-	@Override
-	public FileChooser child(final Widget widget) {
-		super.child(widget);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public FileChooser onFocus(final Runnable listener) {
@@ -1424,6 +1417,12 @@ public class FileChooser extends Dialog {
 	@Override
 	public FileChooser onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public FileChooser id(final String id) {
+		super.id(id);
 		return this;
 	}
 

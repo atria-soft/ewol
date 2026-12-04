@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The keys of a menu: Up/Down skip the separators and the disabled items, Enter and Space activate,
@@ -48,8 +49,8 @@ class MenuKeyboardTest {
 		this.windows = new Window() {
 		};
 		EwolTestContext.setCurrentWindow(this.windows);
-		this.windows.setSize(WINDOW);
-		this.windows.onChangeSize();
+		WidgetInternals.setSize(this.windows, WINDOW);
+		WidgetInternals.onLayout(this.windows);
 	}
 
 	private Menu fileMenu() {
@@ -71,14 +72,14 @@ class MenuKeyboardTest {
 
 	/** Send a key to the widget that has the focus, as the context does. */
 	private static boolean send(final EntrySystem event) {
-		final Widget focused = Ewol.getContext().getWidgetManager().focusGet();
-		return focused != null && focused.systemEventEntry(event);
+		final Widget focused = Ewol.getContext().getFocusedWidget();
+		return focused != null && WidgetInternals.systemEventEntry(focused, event);
 	}
 
 	private static void layOut(final Widget popup) {
-		popup.calculateMinMaxSize();
-		popup.setSize(WINDOW);
-		popup.onChangeSize();
+		WidgetInternals.measure(popup);
+		WidgetInternals.setSize(popup, WINDOW);
+		WidgetInternals.onLayout(popup);
 	}
 
 	@Test
@@ -86,16 +87,16 @@ class MenuKeyboardTest {
 		final Menu popup = fileMenu();
 		layOut(popup);
 		assertNull(popup.getHighlightedItem());
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		assertEquals("New", popup.getHighlightedItem().getText());
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		assertEquals("Open", popup.getHighlightedItem().getText());
 		// the separator and the disabled "Recent" are skipped
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		assertEquals("Quit", popup.getHighlightedItem().getText());
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		assertEquals("New", popup.getHighlightedItem().getText(), "it wraps around");
-		popup.systemEventEntry(key(KeyKeyboard.UP));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.UP));
 		assertEquals("Quit", popup.getHighlightedItem().getText());
 	}
 
@@ -103,10 +104,10 @@ class MenuKeyboardTest {
 	void theHighlightIsDrawnAsAHover() {
 		final Menu popup = fileMenu();
 		layOut(popup);
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		final MenuItem first = popup.getHighlightedItem();
 		assertTrue(first.isHovered());
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
 		assertFalse(first.isHovered());
 		assertTrue(popup.getHighlightedItem().isHovered());
 	}
@@ -115,11 +116,11 @@ class MenuKeyboardTest {
 	void upFromNothingGoesToTheLastItemAndHomeEndGoToTheEnds() {
 		final Menu popup = fileMenu();
 		layOut(popup);
-		popup.systemEventEntry(key(KeyKeyboard.UP));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.UP));
 		assertEquals("Quit", popup.getHighlightedItem().getText());
-		popup.systemEventEntry(key(KeyKeyboard.START));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.START));
 		assertEquals("New", popup.getHighlightedItem().getText());
-		popup.systemEventEntry(key(KeyKeyboard.END));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.END));
 		assertEquals("Quit", popup.getHighlightedItem().getText());
 	}
 
@@ -128,17 +129,17 @@ class MenuKeyboardTest {
 		final Menu popup = fileMenu();
 		layOut(popup);
 		// nothing highlighted: nothing happens
-		popup.systemEventEntry(character('\r', false));
+		WidgetInternals.systemEventEntry(popup, character('\r', false));
 		assertTrue(this.actions.isEmpty());
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
-		popup.systemEventEntry(character('\r', false));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, character('\r', false));
 		assertEquals(List.of("open"), this.actions);
 
 		final Menu other = fileMenu();
 		layOut(other);
-		other.systemEventEntry(key(KeyKeyboard.DOWN));
-		other.systemEventEntry(character(' ', false));
+		WidgetInternals.systemEventEntry(other, key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(other, character(' ', false));
 		assertEquals(List.of("open", "new"), this.actions);
 	}
 
@@ -146,8 +147,8 @@ class MenuKeyboardTest {
 	void aHeldEnterActivatesOnlyOnce() {
 		final Menu popup = fileMenu();
 		layOut(popup);
-		popup.systemEventEntry(key(KeyKeyboard.DOWN));
-		popup.systemEventEntry(character('\r', true));
+		WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.DOWN));
+		WidgetInternals.systemEventEntry(popup, character('\r', true));
 		assertTrue(this.actions.isEmpty());
 	}
 
@@ -158,7 +159,7 @@ class MenuKeyboardTest {
 		popup.onClose(result -> closed[0]++);
 		popup.show(this.windows);
 		layOut(popup);
-		assertTrue(popup.systemEventEntry(character((char) 0x1B, false)));
+		assertTrue(WidgetInternals.systemEventEntry(popup, character((char) 0x1B, false)));
 		assertEquals(1, closed[0]);
 		assertFalse(popup.isShowing());
 	}
@@ -167,17 +168,17 @@ class MenuKeyboardTest {
 	void leftAndRightDoNothingOutsideAMenuBar() {
 		final Menu popup = fileMenu();
 		layOut(popup);
-		assertFalse(popup.systemEventEntry(key(KeyKeyboard.LEFT)));
-		assertFalse(popup.systemEventEntry(key(KeyKeyboard.RIGHT)));
+		assertFalse(WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.LEFT)));
+		assertFalse(WidgetInternals.systemEventEntry(popup, key(KeyKeyboard.RIGHT)));
 	}
 
 	@Test
 	void leftAndRightSwitchBetweenTheMenusOfABar() {
 		final MenuBar bar = MenuBar.create().menu("File", this::fileMenu).menu("Edit", this::editMenu);
 		this.windows.setSubWidget(bar);
-		this.windows.onChangeSize();
-		final Button file = (Button) bar.getSubWidgets().get(0);
-		final Button edit = (Button) bar.getSubWidgets().get(1);
+		WidgetInternals.onLayout(this.windows);
+		final Button file = (Button) bar.getChildren().get(0);
+		final Button edit = (Button) bar.getChildren().get(1);
 		UserInput.click(file);
 		assertTrue(file.isChecked());
 		assertFalse(edit.isChecked());
@@ -196,9 +197,9 @@ class MenuKeyboardTest {
 	void rightFromTheLastMenuWrapsToTheFirstAndLeftGoesBack() {
 		final MenuBar bar = MenuBar.create().menu("File", this::fileMenu).menu("Edit", this::editMenu);
 		this.windows.setSubWidget(bar);
-		this.windows.onChangeSize();
-		final Button file = (Button) bar.getSubWidgets().get(0);
-		final Button edit = (Button) bar.getSubWidgets().get(1);
+		WidgetInternals.onLayout(this.windows);
+		final Button file = (Button) bar.getChildren().get(0);
+		final Button edit = (Button) bar.getChildren().get(1);
 		UserInput.click(edit);
 		assertTrue(edit.isChecked());
 		send(key(KeyKeyboard.RIGHT));

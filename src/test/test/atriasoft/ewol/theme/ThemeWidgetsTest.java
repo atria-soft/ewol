@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The theme seen from the widgets: readable text on the backgrounds the
@@ -49,7 +50,7 @@ class ThemeWidgetsTest {
 		int themeChanges = 0;
 
 		boolean pollRedraw() {
-			return needRedraw();
+			return consumeRedraw();
 		}
 
 		@Override
@@ -132,7 +133,7 @@ class ThemeWidgetsTest {
 		// eMapFactory's toolbar: a button painted by the application, an icon without fill.
 		final Button button = Button.create();
 		final Icon icon = icon24();
-		button.setSubWidget(icon);
+		button.setContent(icon);
 		assertEquals(ThemeManager.get().color("text"), icon.getTint());
 		button.setBackground(TOOLBAR_GREY);
 		// The light theme's text is dark: not readable on dark grey.
@@ -150,14 +151,14 @@ class ThemeWidgetsTest {
 	@Test
 	void aTextColorTheApplicationSetIsKept() {
 		final Button button = Button.createLabelButton("ok");
-		final Label label = (Label) button.getSubWidget();
+		final Label label = (Label) button.getContent();
 		button.setBackground(TOOLBAR_GREY);
 		assertEquals(Color.WHITE, label.getTextColor());
 		label.setTextColor(Color.ORANGE);
 		assertEquals(Color.ORANGE, label.getTextColor());
 		final Icon icon = icon24();
 		icon.setTint(Color.BLACK);
-		button.setSubWidget(icon);
+		button.setContent(icon);
 		assertEquals(Color.BLACK, icon.getTint());
 	}
 
@@ -166,8 +167,8 @@ class ThemeWidgetsTest {
 		// The label's button is enabled, the box around it is not: the button's disabled text.
 		final Box outer = new Box();
 		final Button button = Button.createLabelButton("ok");
-		outer.setSubWidget(button);
-		final Label label = (Label) button.getSubWidget();
+		outer.setContent(button);
+		final Label label = (Label) button.getContent();
 		assertEquals(ThemeManager.get().color("text"), label.getTextColor());
 		outer.setDisabled(true);
 		assertEquals(ThemeManager.style("Button").color("text-color", StyleState.DISABLED),
@@ -182,19 +183,19 @@ class ThemeWidgetsTest {
 		final Box painted = new Box();
 		painted.setBackground(LIGHT_GREY);
 		final Button primary = Button.createLabelButton("ok").variant(ButtonVariant.PRIMARY);
-		painted.setSubWidget(primary);
-		assertEquals(ThemeManager.get().color("onPrimary"), ((Label) primary.getSubWidget()).getTextColor());
+		painted.setContent(primary);
+		assertEquals(ThemeManager.get().color("onPrimary"), ((Label) primary.getContent()).getTextColor());
 		// An entry draws its own background: its text stays the theme's.
 		final Box dark = new Box();
 		dark.setBackground(TOOLBAR_GREY);
 		final TextField entry = new TextField();
-		dark.setSubWidget(entry);
+		dark.setContent(entry);
 		assertEquals(ThemeManager.style("TextField").color("text-color", StyleState.NORMAL), entry.getInheritedTextColor());
 		// A label right on the painted box: readable on it.
 		final Box other = new Box();
 		other.setBackground(TOOLBAR_GREY);
 		final Label label = new Label();
-		other.setSubWidget(label);
+		other.setContent(label);
 		assertEquals(Color.WHITE, label.getTextColor());
 		// A transparent color is no background: the theme's text.
 		other.setBackground(Color.NONE);
@@ -209,13 +210,13 @@ class ThemeWidgetsTest {
 		assertNotEquals(buttonPadding, iconPadding);
 		final Button button = Button.create();
 		assertEquals(buttonPadding, button.getPadding());
-		button.setSubWidget(icon24());
+		button.setContent(icon24());
 		assertEquals(iconPadding, button.getPadding());
 		// The style is picked, not set: the property stays free.
 		assertNull(button.getStyleName());
 		// A 24 px icon and its border fit in eMapFactory's 30 x 30 buttons.
-		button.calculateMinMaxSize();
-		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
+		WidgetInternals.measure(button);
+		assertEquals(new Vector2f(30, 30), button.getMeasuredMinSize());
 		// The padding the application sets wins.
 		button.setPadding(new Insets(5));
 		assertEquals(new Insets(5), button.getPadding());
@@ -225,15 +226,15 @@ class ThemeWidgetsTest {
 		assertEquals(iconPadding, button.getPadding());
 		assertEquals(ThemeManager.style("Button.flat").color("background", StyleState.NORMAL),
 				button.getBackground());
-		button.calculateMinMaxSize();
-		assertEquals(new Vector2f(30, 30), button.getCalculateMinSize());
+		WidgetInternals.measure(button);
+		assertEquals(new Vector2f(30, 30), button.getMeasuredMinSize());
 		// A style chosen that is not a variant decides its padding.
 		button.setStyleName("NumberField.up");
 		assertEquals(ThemeManager.style("NumberField.up").insets("padding", StyleState.NORMAL, null),
 				button.getPadding());
 		button.setStyleName(null);
 		// Not an icon any more: the button's padding again.
-		button.setSubWidget(new Label("ok"));
+		button.setContent(new Label("ok"));
 		assertEquals(buttonPadding, button.getPadding());
 		// The dark theme has it as well.
 		assertTrue(Theme.builtin(Theme.DARK).hasStyle(Button.ICON_STYLE));
@@ -275,13 +276,13 @@ class ThemeWidgetsTest {
 			final TestWindow windows = new TestWindow();
 			windows.setSubWidget(button);
 			context.show(windows);
-			final Vector2f before = button.getCalculateMinSize();
+			final Vector2f before = button.getMeasuredMinSize();
 			assertEquals(new Vector2f(2 * 14 + 2 * 1, 2 * 4 + 2 * 1), before);
 			ThemeManager.set(roomy);
 			assertEquals(1, context.themeChanges);
 			// What gale runs, serialized with the drawing, once the theme changed (posted by the context).
 			context.forceRedrawAll();
-			assertEquals(new Vector2f(2 * 30 + 2 * 3, 2 * 20 + 2 * 3), button.getCalculateMinSize());
+			assertEquals(new Vector2f(2 * 30 + 2 * 3, 2 * 20 + 2 * 3), button.getMeasuredMinSize());
 		} finally {
 			context.onDestroy(null);
 		}

@@ -135,7 +135,7 @@ public class ThemeGallery extends Window {
 	private static Section buttons() {
 		final Button override = Button.create("App color");
 		override.background(new Color(0x7C, 0x3A, 0xED, 0xFF)).borderColor(new Color(0x7C, 0x3A, 0xED, 0xFF));
-		((Label) override.getSubWidget()).setTextColor(Color.WHITE);
+		((Label) override.getContent()).setTextColor(Color.WHITE);
 		final Button cta = Button.create("App style");
 		cta.setStyleName("Gallery.cta");
 		return section("Buttons: variants, disabled, checked, application values",

@@ -31,20 +31,20 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		// Title
 		final Label titleLabel = new Label("").markup("<b>Context Menu Demo</b>");
 		titleLabel.setStretch(true);
-		mainSizer.subWidgetAdd(titleLabel);
+		mainSizer.add(titleLabel);
 
 		// ============================================================
 		// Section 1: Context Menu via button
 		// ============================================================
 		final Label contextLabel = new Label("Context Menu (via button click):");
-		mainSizer.subWidgetAdd(contextLabel);
+		mainSizer.add(contextLabel);
 
 		final LinearLayout row1 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row1);
+		mainSizer.add(row1);
 
-		row1.subWidgetAdd(Button.create("Show Context Menu").onClick(() -> {
+		row1.add(Button.create("Show Context Menu").onClick(() -> {
 			LOGGER.info(">>> Context Menu button clicked");
-			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
+			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				Menu.create()
 						.item("Cut", null, "ctrl+x", () -> LOGGER.info(">>> Context > Cut"))
@@ -62,7 +62,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		// Section 2: Right-click area
 		// ============================================================
 		final Label rightClickLabel = new Label("Right-click area (right-click on the area below):");
-		mainSizer.subWidgetAdd(rightClickLabel);
+		mainSizer.add(rightClickLabel);
 
 		final Widget rightClickArea = new Widget() {
 			@Override
@@ -70,7 +70,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 				// Right-click = inputId 3 on ewol
 				if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
 					LOGGER.info(">>> Right-click detected at {}", event.pos());
-					final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
+					final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindow();
 					if (windows != null) {
 						Menu.create()
 								.item("Inspect Element", "search", null, () -> LOGGER.info(">>> Inspect"))
@@ -89,22 +89,22 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 				return false;
 			}
 		};
-		rightClickArea.setMouseLimit(3);
+		rightClickArea.setMaxClickCount(3);
 		rightClickArea.setGrow(1);
 		rightClickArea.setStretch(true);
-		mainSizer.subWidgetAdd(rightClickArea);
+		mainSizer.add(rightClickArea);
 
 		// ============================================================
 		// Section 3: Disabled items demo
 		// ============================================================
 		final Label disabledLabel = new Label("Disabled items demo:");
-		mainSizer.subWidgetAdd(disabledLabel);
+		mainSizer.add(disabledLabel);
 
 		final LinearLayout row2 = new LinearLayout(DisplayMode.HORIZONTAL);
-		mainSizer.subWidgetAdd(row2);
+		mainSizer.add(row2);
 
-		row2.subWidgetAdd(Button.create("Mixed Enabled/Disabled").onClick(() -> {
-			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindows();
+		row2.add(Button.create("Mixed Enabled/Disabled").onClick(() -> {
+			final org.atriasoft.ewol.widget.Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				Menu.create()
 						.item("Enabled Item 1", "edit", () -> LOGGER.info(">>> Item 1"))

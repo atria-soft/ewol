@@ -103,7 +103,7 @@ public abstract class NotificationManager {
 	// -- Rendering interface (called by Window) --
 
 	/**
-	 * Called during onChangeSize to layout toasts relative to window size.
+	 * Called during onLayout to layout toasts relative to window size.
 	 */
 	public abstract void onWindowChangeSize(Vector2f windowSize);
 

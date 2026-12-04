@@ -88,7 +88,7 @@ class SetterOrderTest {
 		if (root == target) {
 			return root.isVisible();
 		}
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			if (child != null && (child == target || isUnder(child, target))) {
 				return root.isVisible() && shownIn(child, target);
 			}
@@ -97,7 +97,7 @@ class SetterOrderTest {
 	}
 
 	private static boolean isUnder(final Widget root, final Widget target) {
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			if (child != null && (child == target || isUnder(child, target))) {
 				return true;
 			}

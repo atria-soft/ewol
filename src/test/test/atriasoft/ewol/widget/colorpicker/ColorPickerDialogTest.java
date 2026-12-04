@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The color picker dialog: what it tells the listeners, how Cancel gives the original color back, the hex
@@ -102,9 +103,9 @@ class ColorPickerDialogTest {
 	void theWholeDialogFitsItsFrameOf400() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final Window window = probe.window;
-		window.setSize(new Vector2f(1280, 900));
-		window.onChangeSize();
-		final Widget frame = probe.popup.getSubWidget();
+		WidgetInternals.setSize(window, new Vector2f(1280, 900));
+		WidgetInternals.onLayout(window);
+		final Widget frame = probe.popup.getChildren().get(0);
 		assertEquals(400, frame.getSize().x(), 0.5f, "the frame keeps its 400 px");
 		final float right = frame.getOrigin().x() + frame.getSize().x();
 		// the four channels, the hex code and the buttons of the footer end inside the frame
@@ -130,9 +131,9 @@ class ColorPickerDialogTest {
 		final Method measure = TextField.class.getDeclaredMethod("measureText", String.class);
 		measure.setAccessible(true);
 		final ColorField hex = new ColorField().maxLength(9);
-		hex.calculateMinMaxSize();
+		WidgetInternals.measure(hex);
 		// the width of the text: the natural size without the margin, the padding and the border around it
-		final float text = hex.getCalculateMinSize().x() - hex.getBorderAggregation().toVector2f().x();
+		final float text = hex.getMeasuredMinSize().x() - hex.getBorderAggregation().toVector2f().x();
 		float widest = 0.0f;
 		for (final char glyph : "#0123456789ABCDEFabcdef".toCharArray()) {
 			widest = Math.max(widest, (Float) measure.invoke(hex, String.valueOf(glyph)));
@@ -144,13 +145,13 @@ class ColorPickerDialogTest {
 		}
 		// a placeholder wider than the code is the width
 		final ColorField help = new ColorField().maxLength(3).placeholder("a very long placeholder");
-		help.calculateMinMaxSize();
-		final float helpText = help.getCalculateMinSize().x() - help.getBorderAggregation().toVector2f().x();
+		WidgetInternals.measure(help);
+		final float helpText = help.getMeasuredMinSize().x() - help.getBorderAggregation().toVector2f().x();
 		assertTrue(helpText > (Float) measure.invoke(help, "a very long placeholder"));
 		// in the dialog, the field leaves its widest code in view
 		final Probe probe = new Probe(ORIGINAL);
-		probe.window.setSize(new Vector2f(1280, 900));
-		probe.window.onChangeSize();
+		WidgetInternals.setSize(probe.window, new Vector2f(1280, 900));
+		WidgetInternals.onLayout(probe.window);
 		final ColorField inDialog = probe.field("hexField");
 		final float room = inDialog.getSize().x() - inDialog.getBorderAggregation().toVector2f().x();
 		assertTrue((Float) measure.invoke(inDialog, "#DDDDDDDD") < room);
@@ -207,7 +208,7 @@ class ColorPickerDialogTest {
 	void escapeCancelsAndRestores() {
 		final Probe probe = new Probe(ORIGINAL);
 		probe.popup.pick(RED);
-		assertTrue(probe.popup.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.popup, escape()));
 		assertEquals(List.of(RED, ORIGINAL), probe.changed);
 		assertEquals(1, probe.cancelled[0]);
 	}
@@ -272,7 +273,7 @@ class ColorPickerDialogTest {
 	void enterSelects() {
 		final Probe probe = new Probe(ORIGINAL);
 		probe.popup.pick(BLUE);
-		assertTrue(probe.popup.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(probe.popup, enter()));
 		assertEquals(List.of(BLUE), probe.validated);
 	}
 
@@ -280,9 +281,9 @@ class ColorPickerDialogTest {
 	void enterInTheHexFieldSelectsOnce() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		hex.keepFocus();
+		hex.requestFocus();
 		hex.setText("#0000FF");
-		assertTrue(hex.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(hex, enter()));
 		assertEquals(List.of(BLUE), probe.validated);
 		assertEquals(BLUE, probe.popup.getCurrentColor());
 	}
@@ -291,13 +292,13 @@ class ColorPickerDialogTest {
 	void enterInTheHexFieldWithAnInvalidCodeOnlyPutsTheColorBack() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
 		final ColorField hex = probe.field("hexField");
-		hex.keepFocus();
+		hex.requestFocus();
 		hex.setText("#12");
-		assertTrue(hex.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(hex, enter()));
 		assertTrue(probe.validated.isEmpty());
 		assertEquals(ColorHex.format(ORIGINAL), hex.getText());
 		// the corrected code is valid: the next Enter selects
-		assertTrue(hex.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(hex, enter()));
 		assertEquals(List.of(ORIGINAL), probe.validated);
 	}
 
@@ -310,24 +311,24 @@ class ColorPickerDialogTest {
 		final Field fieldOfChannel = channels.get(0).getClass().getDeclaredField("field");
 		fieldOfChannel.setAccessible(true);
 		final ColorField red = (ColorField) fieldOfChannel.get(channels.get(0));
-		red.keepFocus();
+		red.requestFocus();
 		// 300 is not a channel: it is put back, nothing is selected
 		red.setText("300");
-		assertTrue(red.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(red, enter()));
 		assertTrue(probe.validated.isEmpty());
 		assertEquals("46", red.getText());
 		// 255 is: it is applied, then selected once
 		red.setText("255");
-		assertTrue(red.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(red, enter()));
 		assertEquals(1, probe.validated.size());
 		assertEquals(255, HsvColor.to8(probe.validated.get(0).r()));
 		// a number with a blank around it is the same number: one Enter is enough
 		final Probe other = new Probe(ORIGINAL);
 		final List<?> otherChannels = (List<?>) channelsField.get(other.popup);
 		final ColorField otherRed = (ColorField) fieldOfChannel.get(otherChannels.get(0));
-		otherRed.keepFocus();
+		otherRed.requestFocus();
 		otherRed.setText(" 255");
-		assertTrue(otherRed.systemEventEntry(enter()));
+		assertTrue(WidgetInternals.systemEventEntry(otherRed, enter()));
 		assertEquals(1, other.validated.size());
 	}
 
@@ -487,7 +488,7 @@ class ColorPickerDialogTest {
 		assertEquals("200", red.getText());
 		assertEquals(1, probe.changed.size());
 		// up and down step now, kept in 0-255
-		red.keepFocus();
+		red.requestFocus();
 		UserInput.key(red, KeyKeyboard.UP);
 		assertEquals(201, HsvColor.to8(probe.popup.getCurrentColor().r()));
 		UserInput.key(red, KeyKeyboard.DOWN);

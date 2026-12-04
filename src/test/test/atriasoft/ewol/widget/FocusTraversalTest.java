@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * Tab and Shift+Tab move the focus between the tab stops of a form, through the whole key dispatch of the context
@@ -156,7 +157,7 @@ class FocusTraversalTest {
 		if (root == widget) {
 			return true;
 		}
-		for (final Widget child : root.getChildWidgets()) {
+		for (final Widget child : root.getChildren()) {
 			if (child != null && isIn(child, widget)) {
 				return true;
 			}
@@ -207,7 +208,7 @@ class FocusTraversalTest {
 		final CheckBox hidden = CheckBox.create("Hidden");
 		final TextField filter = TextField.create();
 		this.windows.setSubWidget(Column.of(name, Row.of(new Label("a label"), browse, hidden), filter));
-		name.keepFocus();
+		name.requestFocus();
 		tab();
 		assertSame(browse, focused());
 		tab();
@@ -245,7 +246,7 @@ class FocusTraversalTest {
 		assertTrue(disabled.isTabStop(), "a stop, passed over while it is disabled");
 		assertFalse(notAStop.isTabStop());
 		assertTrue(last.isTabStop());
-		first.keepFocus();
+		first.requestFocus();
 		tab();
 		assertSame(last, focused());
 		tab();
@@ -264,7 +265,7 @@ class FocusTraversalTest {
 		final NumberField number = NumberField.create();
 		final Button after = Button.create("after");
 		this.windows.setSubWidget(Row.of(before, number, after));
-		before.keepFocus();
+		before.requestFocus();
 		tab();
 		assertInstanceOf(TextField.class, focused());
 		assertTrue(isIn(number, focused()));
@@ -276,7 +277,7 @@ class FocusTraversalTest {
 	void tabStaysInTheDialogOnTop() {
 		final Button below = Button.create("below");
 		this.windows.setSubWidget(Column.of(below, Button.create("below too")));
-		below.keepFocus();
+		below.requestFocus();
 		final TextField login = TextField.create();
 		final TextField password = TextField.create();
 		final Button ok = Button.create("OK");
@@ -295,11 +296,11 @@ class FocusTraversalTest {
 		shiftTab();
 		assertSame(ok, focused());
 		// from the dialog itself, Shift+Tab goes to its last one
-		dialog.keepFocus();
+		dialog.requestFocus();
 		shiftTab();
 		assertSame(ok, focused());
 		// a focus left below a dialog goes into it
-		below.keepFocus();
+		below.requestFocus();
 		tab();
 		assertSame(login, focused());
 		// the dialog closed, the focus goes back to the widget that had it before: Tab goes on from there
@@ -314,11 +315,11 @@ class FocusTraversalTest {
 	void theFocusGoesBackOnlyWhenTheLastPopUpCloses() {
 		final TextField field = TextField.create();
 		this.windows.setSubWidget(Column.of(field, Button.create("other")));
-		field.keepFocus();
+		field.requestFocus();
 		final TextField first = TextField.create();
 		final Dialog outer = Dialog.create().title("Outer").content(Column.of(first)).addFooter(Button.create("OK"));
 		outer.show(this.windows);
-		first.keepFocus();
+		first.requestFocus();
 		final Dialog inner = Dialog.create().title("Inner").content(Column.of(TextField.create()))
 				.addFooter(Button.create("OK"));
 		inner.show(this.windows);
@@ -344,11 +345,11 @@ class FocusTraversalTest {
 	void closingAnOverlayThatIsNotOnTopLeavesTheFocusWhereItWillGoBack() {
 		final TextField field = TextField.create();
 		this.windows.setSubWidget(Column.of(field, Button.create("other")));
-		field.keepFocus();
+		field.requestFocus();
 		final TextField inA = TextField.create();
 		final Dialog below = Dialog.create().title("Below").content(Column.of(inA)).addFooter(Button.create("OK"));
 		below.show(this.windows);
-		inA.keepFocus();
+		inA.requestFocus();
 		final Dialog above = Dialog.create().title("Above").content(Column.of(TextField.create()))
 				.addFooter(Button.create("OK"));
 		above.show(this.windows);
@@ -391,13 +392,13 @@ class FocusTraversalTest {
 		final Button next = Button.create("next");
 		this.windows.setSubWidget(Column.of(entry, locked, next));
 		entry.disabledOnCommit.add(locked);
-		entry.keepFocus();
+		entry.requestFocus();
 		tab();
 		assertSame(next, focused());
 		// everything else disabled: the field keeps the focus, never nobody
 		locked.setDisabled(false);
 		entry.disabledOnCommit.add(next);
-		entry.keepFocus();
+		entry.requestFocus();
 		tab();
 		assertSame(entry, focused());
 	}
@@ -410,19 +411,19 @@ class FocusTraversalTest {
 			final Button button = Button.create("button " + iii);
 			minSize(button, 100, 40);
 			buttons.add(button);
-			column.subWidgetAdd(button);
+			column.add(button);
 		}
 		final ScrollView scroll = new ScrollView();
 		scroll.setShowHorizontal(false);
-		scroll.setSubWidget(column);
+		scroll.setContent(column);
 		final Column panel = Column.of(scroll);
 		this.windows.setSubWidget(panel);
-		panel.calculateMinMaxSize();
-		panel.setOrigin(Vector2f.ZERO);
-		panel.setSize(new Vector2f(200, 300));
-		panel.onChangeSize();
+		WidgetInternals.measure(panel);
+		WidgetInternals.setOrigin(panel, Vector2f.ZERO);
+		WidgetInternals.setSize(panel, new Vector2f(200, 300));
+		WidgetInternals.onLayout(panel);
 		assertEquals(0.0f, scroll.getScrollOffset().y(), 0.01f, "the top shows");
-		buttons.get(0).keepFocus();
+		buttons.get(0).requestFocus();
 		assertTrue(isShownIn(scroll, buttons.get(0)));
 		assertFalse(isShownIn(scroll, buttons.get(10)));
 		for (int iii = 0; iii < 10; iii++) {
@@ -452,7 +453,7 @@ class FocusTraversalTest {
 		this.windows.setSubWidget(Column.of(before, group, after));
 		final List<RadioButton> radios = group.getRadioButtons();
 		// none checked: the first one
-		before.keepFocus();
+		before.requestFocus();
 		tab();
 		assertSame(radios.get(0).getIndicator(), focused());
 		tab();
@@ -487,7 +488,7 @@ class FocusTraversalTest {
 		final TextField entry = TextField.create();
 		final Button button = Button.create("button");
 		this.windows.setSubWidget(Column.of(bar, entry, button));
-		entry.keepFocus();
+		entry.requestFocus();
 		tab();
 		assertSame(button, focused());
 		tab();
@@ -500,7 +501,7 @@ class FocusTraversalTest {
 		final Button inGird = Button.create("in the grid");
 		final Grid gird = Grid.create().add(new Label("name"), 0, 0).add(inGird, 0, 1);
 		this.windows.setSubWidget(Column.of(first, gird));
-		first.keepFocus();
+		first.requestFocus();
 		tab();
 		assertSame(inGird, focused());
 		gird.setDisabled(true);
@@ -514,7 +515,7 @@ class FocusTraversalTest {
 		final Button one = Button.create("one");
 		final Button two = Button.create("two");
 		Popover.create().content(Column.of(one, new Label("tip"), two)).show();
-		one.keepFocus();
+		one.requestFocus();
 		tab();
 		assertSame(two, focused());
 		tab();
@@ -527,7 +528,7 @@ class FocusTraversalTest {
 		final Button button = Button.create("help");
 		final PopoverTrigger trigger = PopoverTrigger.create(button).popoverContent(() -> new Label("tip"));
 		this.windows.setSubWidget(Column.of(entry, trigger));
-		entry.keepFocus();
+		entry.requestFocus();
 		assertFalse(this.windows.getPopoverManager().hasActivePopovers());
 		tab();
 		assertSame(button, focused());
@@ -542,7 +543,7 @@ class FocusTraversalTest {
 		final CompletingEntry path = new CompletingEntry();
 		final Button next = Button.create("next");
 		this.windows.setSubWidget(Column.of(path, next));
-		path.keepFocus();
+		path.requestFocus();
 		tab();
 		assertEquals(1, path.completions);
 		assertSame(path, focused());
@@ -554,7 +555,7 @@ class FocusTraversalTest {
 		final Button one = Button.create("one");
 		this.windows.setSubWidget(Column.of(one, Button.create("two")));
 		this.windows.takeTabAsShortcut = true;
-		one.keepFocus();
+		one.requestFocus();
 		tab();
 		assertSame(one, focused());
 		assertEquals(List.of("shortcut"), this.windows.seen);
@@ -566,7 +567,7 @@ class FocusTraversalTest {
 			final GameView view = new GameView(consume);
 			final Button hud = Button.create("menu");
 			this.windows.setSubWidget(Column.of(view, hud));
-			view.keepFocus();
+			view.requestFocus();
 			tab();
 			shiftTab();
 			assertSame(view, focused(), "the focus stays on the game");
@@ -599,7 +600,7 @@ class FocusTraversalTest {
 	void controlTabIsLeftToTheApplication() {
 		final Button one = Button.create("one");
 		this.windows.setSubWidget(Column.of(one, Button.create("two")));
-		one.keepFocus();
+		one.requestFocus();
 		final KeySpecial control = new KeySpecial();
 		control.setCtrlLeft(true);
 		press(control);
@@ -617,7 +618,7 @@ class FocusTraversalTest {
 		final Button two = Button.create("two");
 		final Button three = Button.create("three");
 		this.windows.setSubWidget(Row.of(one, two, three));
-		one.keepFocus();
+		one.requestFocus();
 		key(new KeySpecial(), KeyStatus.down);
 		key(new KeySpecial(), KeyStatus.downRepeat);
 		key(new KeySpecial(), KeyStatus.downRepeat);
@@ -662,7 +663,7 @@ class FocusTraversalTest {
 		assertTrue(pathEntry.getText().endsWith("/maps/"), pathEntry.getText());
 		assertTrue(focused() != pathEntry && isIn(chooser, focused()), "the focus moved on");
 		// Shift+Tab never completes: it goes back
-		pathEntry.keepFocus();
+		pathEntry.requestFocus();
 		pathEntry.setText(dir.resolve("ma").toString());
 		shiftTab();
 		assertTrue(pathEntry.getText().endsWith("/ma"), pathEntry.getText());

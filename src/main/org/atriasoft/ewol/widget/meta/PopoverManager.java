@@ -10,6 +10,7 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * Manages popovers in a dedicated layer, separate from the popup stack.
@@ -104,23 +105,23 @@ public class PopoverManager {
 		if (this.windowSize.equals(Vector2f.ZERO)) {
 			return;
 		}
-		popover.calculateMinMaxSize();
-		popover.setSize(this.windowSize);
-		popover.setOrigin(Vector2f.ZERO);
-		popover.onChangeSize();
+		WidgetInternals.measure(popover);
+		WidgetInternals.setSize(popover, this.windowSize);
+		WidgetInternals.setOrigin(popover, Vector2f.ZERO);
+		WidgetInternals.onLayout(popover);
 	}
 
 	// -- Rendering --
 
 	public void onRegenerateDisplay() {
 		for (final Popover popover : this.activePopovers) {
-			popover.systemRegenerateDisplay();
+			WidgetInternals.systemRegenerateDisplay(popover);
 		}
 	}
 
 	public void onDraw(final DrawProperty displayProp) {
 		for (final Popover popover : this.activePopovers) {
-			popover.systemDraw(displayProp);
+			WidgetInternals.systemDraw(popover, displayProp);
 		}
 	}
 

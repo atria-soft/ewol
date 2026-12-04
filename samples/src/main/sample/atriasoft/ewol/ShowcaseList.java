@@ -30,7 +30,7 @@ final class ShowcaseList extends AbstractCellList {
 		this.items = items;
 		this.onSelect = onSelect;
 		this.onActivate = onActivate;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 	}
 
 	@Override
@@ -71,7 +71,7 @@ final class ShowcaseList extends AbstractCellList {
 		if (event.status() == KeyStatus.pressSingle) {
 			this.selected = pos.y();
 			this.onSelect.accept(this.selected);
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 		if (event.status() == KeyStatus.pressDouble) {

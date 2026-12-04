@@ -81,7 +81,7 @@ public class PlacesList extends ScrollableWidget {
 		this.hoverRow = -1;
 		layoutRows();
 		fitWidth();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -92,7 +92,7 @@ public class PlacesList extends ScrollableWidget {
 		final float next = computeWidth();
 		if (next != this.width) {
 			this.width = next;
-			requestUpdateSize();
+			requestLayout();
 		}
 	}
 
@@ -130,7 +130,7 @@ public class PlacesList extends ScrollableWidget {
 	 */
 	public void setCurrent(final Path folder) {
 		this.current = folder;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private void layoutRows() {
@@ -178,7 +178,7 @@ public class PlacesList extends ScrollableWidget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		// the sizes of the rows and the width are in pixels of the screen: made again at each scale
 		this.rowHeight = px(getStyle().number("row-height", getStyleState(), 30.0f));
 		layoutRows();
@@ -187,9 +187,9 @@ public class PlacesList extends ScrollableWidget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	@Override
@@ -219,13 +219,13 @@ public class PlacesList extends ScrollableWidget {
 	private void setHover(final int row) {
 		if (row != this.hoverRow) {
 			this.hoverRow = row;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -339,6 +339,12 @@ public class PlacesList extends ScrollableWidget {
 	@Override
 	public PlacesList onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public PlacesList id(final String id) {
+		super.id(id);
 		return this;
 	}
 

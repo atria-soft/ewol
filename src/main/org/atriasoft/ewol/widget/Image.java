@@ -60,7 +60,7 @@ public class Image extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		followPixelSize();
 		final float border = 2.0f * Math.round(px(this.propertyBorder));
 		final Vector2f imageSize = px(this.propertyImageSize).clipInteger();
@@ -88,7 +88,7 @@ public class Image extends Widget {
 		}
 		this.imageRenderSize = this.minSize;
 		LOGGER.debug("set widget min={} max={} img size={}", this.minSize, this.maxSize, this.propertyImageSize);
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	public float getBorder() {
@@ -142,7 +142,7 @@ public class Image extends Widget {
 	
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		// remove data of the previous composition :
@@ -205,8 +205,8 @@ public class Image extends Widget {
 	public void setSource(final BufferedImage image) {
 		// TODO : Better interfacing of all element internal ==> this is a temporary prototype
 		this.compositing.setSource(image);
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	/**
@@ -218,8 +218,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyBorder = propertyBorder;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	/**
@@ -231,8 +231,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyImageSize = propertyImageSize;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		LOGGER.trace("Set sources: {} size={}", this.propertySource, propertyImageSize);
 		this.loadedPixelSize = imagePixelSize();
 		this.compositing.setSource(this.propertySource, this.loadedPixelSize);
@@ -243,8 +243,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyKeepRatio = propertyKeepRatio;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	public void setCropStart(final Vector2f propertyPosStart) {
@@ -252,8 +252,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyPosStart = propertyPosStart;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	public void setCropEnd(final Vector2f propertyPosStop) {
@@ -261,8 +261,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyPosStop = propertyPosStop;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 	
 	public void setSmooth(final boolean propertySmooth) {
@@ -270,7 +270,7 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertySmooth = propertySmooth;
-		markToRedraw();
+		requestRedraw();
 	}
 	
 	public void setSource(final Uri propertySource) {
@@ -278,8 +278,8 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertySource = propertySource;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 		LOGGER.trace("Set sources: {} size={}", propertySource, this.propertyImageSize);
 		this.loadedPixelSize = imagePixelSize();
 		this.compositing.setSource(propertySource, this.loadedPixelSize);
@@ -290,7 +290,7 @@ public class Image extends Widget {
 			return;
 		}
 		this.propertyUseThemeColor = propertyUseThemeColor;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -389,6 +389,12 @@ public class Image extends Widget {
 	@Override
 	public Image onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Image id(final String id) {
+		super.id(id);
 		return this;
 	}
 

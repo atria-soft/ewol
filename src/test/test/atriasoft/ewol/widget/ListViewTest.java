@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * {@code ListView<T>}: the items (the API of {@code Select}), the selection set by the code (never told) and by the
@@ -48,9 +49,9 @@ class ListViewTest {
 	private static <T> ProbeList<T> list(final List<T> items) {
 		final ProbeList<T> list = new ProbeList<>();
 		list.setItems(items);
-		list.calculateMinMaxSize();
-		list.setSize(new Vector2f(300, 200));
-		list.onChangeSize();
+		WidgetInternals.measure(list);
+		WidgetInternals.setSize(list, new Vector2f(300, 200));
+		WidgetInternals.onLayout(list);
 		return list;
 	}
 
@@ -65,7 +66,7 @@ class ListViewTest {
 	}
 
 	private static boolean key(final ListView<?> list, final KeyKeyboard type, final Character character) {
-		return list.systemEventEntry(new EntrySystem(type, KeyStatus.down, new KeySpecial(), character));
+		return WidgetInternals.systemEventEntry(list, new EntrySystem(type, KeyStatus.down, new KeySpecial(), character));
 	}
 
 	@Test
@@ -112,7 +113,7 @@ class ListViewTest {
 		assertEquals(List.of("a"), list.getItems(), "a refused change changes nothing");
 		final ListView<String> nullText = list(List.of("a")).itemText(item -> null);
 		final IllegalStateException text = assertThrows(IllegalStateException.class,
-				() -> nullText.systemRegenerateDisplay());
+				() -> WidgetInternals.systemRegenerateDisplay(nullText));
 		assertTrue(text.getMessage().contains("return \"\""), text.getMessage());
 	}
 
@@ -220,8 +221,7 @@ class ListViewTest {
 		key(list, KeyKeyboard.CHARACTER, 'b');
 		assertEquals("blueberry", list.getSelectedItem());
 		assertFalse(key(list, KeyKeyboard.CHARACTER, ' '), "Space is not taken");
-		assertFalse(ListView.<String>create().systemEventEntry(
-				new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null)), "an empty list takes no key");
+		assertFalse(WidgetInternals.systemEventEntry(ListView.<String>create(), new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null)), "an empty list takes no key");
 	}
 
 	@Test
@@ -239,7 +239,7 @@ class ListViewTest {
 		assertEquals(0.0f, list.scroll());
 		// the code selects: scrolled once drawn
 		list.setSelectedItem(50);
-		list.systemRegenerateDisplay();
+		WidgetInternals.systemRegenerateDisplay(list);
 		assertTrue(list.scroll() <= 50 * ROW && list.scroll() + 190.0f >= 51 * ROW, "row 50 shows: " + list.scroll());
 	}
 

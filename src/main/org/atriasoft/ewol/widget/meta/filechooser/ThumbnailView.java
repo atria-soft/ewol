@@ -56,7 +56,7 @@ final class ThumbnailView extends Widget {
 	void showIcon(final FileKind kind) {
 		dropImage();
 		this.shownKind = kind;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -68,7 +68,7 @@ final class ThumbnailView extends Widget {
 		this.shownImage = picture;
 		this.image = new CompositingImage();
 		this.image.setSource(picture);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/** Release the texture of the image shown now: the next one has a texture of its own. */
@@ -81,19 +81,19 @@ final class ThumbnailView extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		this.minSize = px(this.boxSize);
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		this.icon.clear();

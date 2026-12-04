@@ -85,13 +85,12 @@ class RadioGroupValueTest {
 		final RadioButton first = group.getRadioButtons().get(0);
 		final Label other = new Label("x");
 		final Map<String, Runnable> calls = new LinkedHashMap<>();
-		calls.put("subWidgetAdd", () -> group.subWidgetAdd(other));
-		calls.put("subWidgetAddStart", () -> group.subWidgetAddStart(other));
-		calls.put("subWidgetRemove", () -> group.subWidgetRemove(first));
-		calls.put("subWidgetRemoveAll", group::subWidgetRemoveAll);
-		calls.put("subWidgetReplace", () -> group.subWidgetReplace(first, other));
-		calls.put("setSubWidgets", () -> group.setSubWidgets(List.of(other)));
-		calls.put("the live list", () -> group.getSubWidgets().clear());
+		calls.put("add", () -> group.add(other));
+		calls.put("insert", () -> group.insert(0, other));
+		calls.put("remove", () -> group.remove(first));
+		calls.put("replace", () -> group.replace(first, other));
+		calls.put("setChildren", () -> group.setChildren(List.of(other)));
+		calls.put("the live list", () -> group.getChildren().clear());
 		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
 			final RuntimeException refused = assertThrows(RuntimeException.class, () -> call.getValue().run(), call.getKey());
 			if (refused instanceof IllegalStateException) {
@@ -101,8 +100,8 @@ class RadioGroupValueTest {
 		}
 		// nothing changed: the group and its radios are in step
 		assertEquals(2, group.getRadioButtons().size());
-		assertEquals(2, group.getSubWidgets().size());
-		assertSame(first, group.getSubWidgets().get(0));
+		assertEquals(2, group.getChildren().size());
+		assertSame(first, group.getChildren().get(0));
 	}
 
 	@Test
@@ -112,13 +111,13 @@ class RadioGroupValueTest {
 		group.onChange(value -> chosen.add(value));
 		final RadioButton removed = group.getRadioButtons().get(0);
 		assertTrue(group.remove("a"));
-		assertTrue(removed.isDestroyed());
+		assertTrue(removed.isDisposed());
 		assertEquals(List.of("b", "c"), List.of(group.getRadioButtons().get(0).getText(), group.getRadioButtons().get(1).getText()));
-		assertEquals(2, group.getSubWidgets().size());
+		assertEquals(2, group.getChildren().size());
 		assertEquals("c", group.getValue());
 		assertEquals(1, group.getSelectedIndex(), "the index followed its radio");
 		assertEquals(false, group.remove("zzz"));
-		assertEquals(false, group.remove(null), "remove(getValue()) is safe with none checked");
+		assertEquals(false, group.remove((String) null), "remove(getValue()) is safe with none checked");
 		// the radio kept its place for the user: clicking the first radio left gives "b", not a ghost
 		UserInput.click(group.getRadioButtons().get(0).getIndicator());
 		assertEquals(List.of("b"), chosen);
@@ -132,7 +131,7 @@ class RadioGroupValueTest {
 		// a radio added again is a new radio
 		group.add("a").value("a");
 		assertEquals("a", group.getValue());
-		assertEquals(2, group.getSubWidgets().size());
+		assertEquals(2, group.getChildren().size());
 	}
 
 	@Test
@@ -141,10 +140,10 @@ class RadioGroupValueTest {
 		final List<RadioButton> radios = group.getRadioButtons();
 		group.clear();
 		assertEquals(0, group.getRadioButtons().size());
-		assertEquals(0, group.getSubWidgets().size());
+		assertEquals(0, group.getChildren().size());
 		assertNull(group.getValue());
 		assertEquals(-1, group.getSelectedIndex());
-		assertTrue(radios.stream().allMatch(RadioButton::isDestroyed));
+		assertTrue(radios.stream().allMatch(RadioButton::isDisposed));
 		// a value waiting for its radio is forgotten too
 		final RadioGroup<String> waiting = RadioGroup.<String>vertical().value("x");
 		waiting.clear();

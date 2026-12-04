@@ -48,7 +48,7 @@ class WidgetEveryTest {
 	void setUp() {
 		UiLoop.unbindUiThread();
 		UiLoop.bindUiThread(null);
-		this.previous = Ewol.getContext().getWindows();
+		this.previous = Ewol.getContext().getWindow();
 		this.window = EwolTestContext.window();
 		EwolTestContext.setCurrentWindow(this.window);
 	}
@@ -154,7 +154,7 @@ class WidgetEveryTest {
 		final long start = System.nanoTime();
 		frame(start + 1);
 		assertEquals(2, runs.get());
-		label.destroy();
+		label.dispose();
 		frame(start + 2);
 		frame(start + 3);
 		assertEquals(2, runs.get());
@@ -385,10 +385,10 @@ class WidgetEveryTest {
 	void aTreeNestedPastTheLimitIsTakenAsNotDisplayed() {
 		final Label label = Label.create("deep");
 		Box box = new Box();
-		box.setSubWidget(label);
+		box.setContent(label);
 		for (int i = 0; i < 300; i++) {
 			final Box outer = new Box();
-			outer.setSubWidget(box);
+			outer.setContent(box);
 			box = outer;
 		}
 		this.window.content(box);

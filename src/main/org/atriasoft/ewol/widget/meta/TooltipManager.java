@@ -19,6 +19,7 @@ import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The tooltips of a window: one small card at a time, in a layer of its own above the popups, the popovers and
@@ -33,7 +34,7 @@ import org.slf4j.LoggerFactory;
  *   <li>it goes when the pointer leaves the widget, on a mouse press or the wheel, on a key, when the widget is
  *   hidden, disabled, removed or destroyed, and when the keyboard focus moves. After a press or a key it does
  *   not come back until the pointer left the widget;</li>
- *   <li>a focus given on behalf of the keyboard ({@link Widget#keepFocusFromKeyboard()}) shows it at once;</li>
+ *   <li>a focus given on behalf of the keyboard ({@link Widget#requestFocus(FocusCause.KEYBOARD)}) shows it at once;</li>
  *   <li>it is placed under the pointer (under the widget for a small one), above when there is no room, and
  *   kept inside the window;</li>
  *   <li>it takes no focus and no event: a click goes to what is under it.</li>
@@ -68,14 +69,14 @@ public class TooltipManager {
 	/** A label of the card: it is not in the tree, a change of it needs no layout of the window. */
 	private static final class QuietLabel extends Label {
 		@Override
-		public void requestUpdateSize() {
+		public void requestLayout() {
 		}
 	}
 
 	/** The card: the same, its content is laid out by the manager. */
 	private static final class QuietBox extends Box {
 		@Override
-		public void requestUpdateSize() {
+		public void requestLayout() {
 		}
 	}
 
@@ -486,7 +487,7 @@ public class TooltipManager {
 			markup.append(wrap(ETranslate.get(text), width, false));
 		}
 		label.setMarkup(markup.toString());
-		box.setSubWidget(label);
+		box.setContent(label);
 		return box;
 	}
 
@@ -564,8 +565,8 @@ public class TooltipManager {
 
 	private static float widthOf(final Label probe, final String plain, final boolean bold) {
 		probe.setMarkup(line(plain, bold));
-		probe.calculateMinMaxSize();
-		return probe.getCalculateMinSize().x();
+		WidgetInternals.measure(probe);
+		return probe.getMeasuredMinSize().x();
 	}
 
 	/**
@@ -581,14 +582,14 @@ public class TooltipManager {
 	private void layOut(final Widget widget) {
 		final Box box = this.frame;
 		final Insets margin = box.getMarginPx();
-		box.calculateMinMaxSize();
-		final Vector2f boxSize = box.getCalculateMinSize();
+		WidgetInternals.measure(box);
+		final Vector2f boxSize = box.getMeasuredMinSize();
 		final Vector2f frameSize = Vector2f.max(Vector2f.ZERO, boxSize.less(margin.toVector2f()));
 		final Vector2f window = currentWindowSize();
 		final Vector2f frameOrigin = placeFrame(anchorOrigin(widget), anchorSize(widget), frameSize, window, scaled(GAP));
-		box.setOrigin(frameOrigin.less(margin.left(), margin.bottom()));
-		box.setSize(boxSize);
-		box.onChangeSize();
+		WidgetInternals.setOrigin(box, frameOrigin.less(margin.left(), margin.bottom()));
+		WidgetInternals.setSize(box, boxSize);
+		WidgetInternals.onLayout(box);
 	}
 
 	private boolean isCompact(final Widget widget) {
@@ -676,7 +677,7 @@ public class TooltipManager {
 	/** Called by the window when it regenerates its display. */
 	public void onRegenerateDisplay() {
 		if (this.frame != null) {
-			this.frame.systemRegenerateDisplay();
+			WidgetInternals.systemRegenerateDisplay(this.frame);
 		}
 	}
 
@@ -687,7 +688,7 @@ public class TooltipManager {
 	public void onDraw(final DrawProperty displayProp) {
 		final Box card = this.frame;
 		if (card != null) {
-			card.systemDraw(displayProp.withLimit(card.getOrigin(), card.getSize()));
+			WidgetInternals.systemDraw(card, displayProp.withLimit(card.getOrigin(), card.getSize()));
 		}
 	}
 

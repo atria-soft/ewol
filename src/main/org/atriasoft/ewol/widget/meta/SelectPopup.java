@@ -29,6 +29,7 @@ import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * SelectPopup is a popup widget displaying a scrollable list of items for selection.
@@ -78,7 +79,7 @@ public class SelectPopup extends Widget implements Overlay {
 	 */
 	public SelectPopup() {
 		this.propertyCanFocus = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// This widget fills the whole window
 		this.propertyStretch = true;
 
@@ -90,14 +91,14 @@ public class SelectPopup extends Widget implements Overlay {
 				return SelectPopup.this;
 			}
 		};
-		// the box is sized by onChangeSize to the height of the rows; the list (a list grows and stretches) fills it
+		// the box is sized by onLayout to the height of the rows; the list (a list grows and stretches) fills it
 		this.popupBox.setStyleName("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
 		this.list = new SelectList();
 		this.list.onChoose(this::onItemChosen);
 		this.list.onCancel(this::close);
-		this.popupBox.setSubWidget(this.list);
+		this.popupBox.setContent(this.list);
 	}
 
 	/**
@@ -142,7 +143,7 @@ public class SelectPopup extends Widget implements Overlay {
 	 */
 	protected void updateItemsDisplay() {
 		this.list.setContent(this.items, this.selectedIndex);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -246,18 +247,18 @@ public class SelectPopup extends Widget implements Overlay {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
+	protected void measure() {
 		// This widget fills the whole window
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = new Vector2f(Float.MAX_VALUE, Float.MAX_VALUE);
 
 		// Calculate popup box size
-		this.popupBox.calculateMinMaxSize();
+		WidgetInternals.measure(this.popupBox);
 	}
 
 	@Override
-	public void onChangeSize() {
-		markToRedraw();
+	protected void onLayout() {
+		requestRedraw();
 
 		// The frame is drawn inside the margin of the box (the room of its shadow): the frame, not the
 		// margin, is placed against the anchor, and is at least as wide as the anchor.
@@ -269,15 +270,15 @@ public class SelectPopup extends Widget implements Overlay {
 		this.popupBox.minSize(minWidth / Ewol.getUiScale(), 0);
 
 		// Calculate popup box min size
-		this.popupBox.calculateMinMaxSize();
-		final Vector2f popupMinSize = this.popupBox.getCalculateMinSize();
+		WidgetInternals.measure(this.popupBox);
+		final Vector2f popupMinSize = this.popupBox.getMeasuredMinSize();
 
 		// Popup width: at least the anchor width, or the widest item (but in the window)
 		float popupWidth = Math.min(Math.max(minWidth, popupMinSize.x()), Math.max(minWidth, this.size.x()));
 
 		// Popup height: the rows shown (the list scrolls past its max-rows), with the frame around them
 		final float framing = this.popupBox.getBorderAggregation().toVector2f().y();
-		float popupHeight = Math.max(popupMinSize.y(), this.list.getCalculateMinSize().y() + framing);
+		float popupHeight = Math.max(popupMinSize.y(), this.list.getMeasuredMinSize().y() + framing);
 
 		// Determine if popup should appear below or above the anchor
 		// In ewol, Y=0 is at the bottom, Y increases upward
@@ -308,28 +309,28 @@ public class SelectPopup extends Widget implements Overlay {
 		this.popupSize = new Vector2f(popupWidth, popupHeight);
 
 		// Set popup box position and size
-		this.popupBox.setOrigin(this.popupOrigin);
-		this.popupBox.setSize(this.popupSize);
-		this.popupBox.onChangeSize();
+		WidgetInternals.setOrigin(this.popupBox, this.popupOrigin);
+		WidgetInternals.setSize(this.popupBox, this.popupSize);
+		WidgetInternals.onLayout(this.popupBox);
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		// The box and the list are not children of the popup (no parent, so no markToRedrawTree
+		// The box and the list are not children of the popup (no parent, so no requestRedrawTree
 		// reaches the popup): a highlight that moves marks only the list. Ask them every time, each
 		// regenerates only when it was marked.
-		needRedraw();
-		this.popupBox.systemRegenerateDisplay();
+		consumeRedraw();
+		WidgetInternals.systemRegenerateDisplay(this.popupBox);
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			return;
 		}
 		// Only draw the popup box (not the whole overlay)
 		final DrawProperty prop = displayProp.withLimit(this.popupOrigin, this.popupSize);
-		this.popupBox.systemDraw(prop);
+		WidgetInternals.systemDraw(this.popupBox, prop);
 	}
 
 	@Override
@@ -342,7 +343,7 @@ public class SelectPopup extends Widget implements Overlay {
 	}
 
 	@Override
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		final Vector2f pos = event.event().pos();
 		final boolean inside = isInsidePopup(pos);
 
@@ -356,7 +357,7 @@ public class SelectPopup extends Widget implements Overlay {
 		notifyTooltipPointer(event, forward ? target : null);
 		if (forward) {
 			// Forward event - no parent set on popupBox so no bubbling back
-			return target.systemEventInput(event);
+			return WidgetInternals.systemEventInput(target, event);
 		}
 		return false;
 	}
@@ -481,6 +482,12 @@ public class SelectPopup extends Widget implements Overlay {
 	@Override
 	public SelectPopup onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public SelectPopup id(final String id) {
+		super.id(id);
 		return this;
 	}
 

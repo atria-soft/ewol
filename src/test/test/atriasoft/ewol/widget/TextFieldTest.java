@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** The characters an entry inserts: text, not the shortcuts typed with Control (gale hands Ctrl+Z as a z). */
 class TextFieldTest {
@@ -106,30 +107,30 @@ class TextFieldTest {
 	void theShortcutsOfTheEntryAreCaught() {
 		// ctrl+w/x/c/v/a reach the entry as letters now: caught as shortcuts, without any error, press and release.
 		for (final char letter : new char[] { 'w', 'x', 'c', 'v', 'a' }) {
-			assertTrue(this.entry.onEventShortCut(keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, true),
+			assertTrue(WidgetInternals.onEventShortCut(this.entry, keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, true),
 					"ctrl+" + letter);
-			assertTrue(this.entry.onEventShortCut(keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, false),
+			assertTrue(WidgetInternals.onEventShortCut(this.entry, keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, false),
 					"release of ctrl+" + letter);
 		}
-		assertTrue(this.entry.onEventShortCut(keys(true, true, false, false), 'A', KeyKeyboard.CHARACTER, true));
+		assertTrue(WidgetInternals.onEventShortCut(this.entry, keys(true, true, false, false), 'A', KeyKeyboard.CHARACTER, true));
 		// Undo and redo are the field's too, though it has no undo: they never reach the Undo of a menu
 		for (final char letter : new char[] { 'z', 'y' }) {
-			assertTrue(this.entry.onEventShortCut(keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, true),
+			assertTrue(WidgetInternals.onEventShortCut(this.entry, keys(true, false, false, false), letter, KeyKeyboard.CHARACTER, true),
 					"ctrl+" + letter);
 		}
-		assertTrue(this.entry.onEventShortCut(keys(true, true, false, false), 'Z', KeyKeyboard.CHARACTER, true),
+		assertTrue(WidgetInternals.onEventShortCut(this.entry, keys(true, true, false, false), 'Z', KeyKeyboard.CHARACTER, true),
 				"ctrl+shift+z");
 		// A letter alone is no shortcut.
-		assertFalse(this.entry.onEventShortCut(keys(false, false, false, false), 'c', KeyKeyboard.CHARACTER, true));
+		assertFalse(WidgetInternals.onEventShortCut(this.entry, keys(false, false, false, false), 'c', KeyKeyboard.CHARACTER, true));
 	}
 
 	@Test
 	void theShortcutsOfTheEntryDoNothingUntilTheClipboardWorks() {
 		// To wire once gale's ClipBoard exists (a stub today): a cut must never erase a selection it did not copy.
 		final KeySpecial ctrl = keys(true, false, false, false);
-		this.entry.onEventShortCut(ctrl, 'a', KeyKeyboard.CHARACTER, true);
-		this.entry.onEventShortCut(ctrl, 'x', KeyKeyboard.CHARACTER, true);
-		this.entry.onEventShortCut(ctrl, 'w', KeyKeyboard.CHARACTER, true);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'a', KeyKeyboard.CHARACTER, true);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'w', KeyKeyboard.CHARACTER, true);
 		assertEquals("abc", this.entry.getText(), "nothing cut nor cleaned");
 		// Nothing selected by ctrl+a: a letter goes after the text.
 		type(keys(false, false, false, false), 'd');

@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * Threads: {@link #set}, {@link #load}, {@link #defineStyle} and
  * {@link #removeStyle} may be called from any thread. The theme is swapped
  * under a lock; the {@code EwolContext} only notes the change and posts the
- * new layout of its window to gale ({@code requestUpdateSize}), which runs it
+ * new layout of its window to gale ({@code requestLayout}), which runs it
  * serialized with the drawing, and the widgets read their new style when they
  * are drawn. The listeners of {@link #onChange} run on the thread
  * that made the change: one that touches widgets needs the change made where

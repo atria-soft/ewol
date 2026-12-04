@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The contract shared by every overlay (Popup, Dialog, Menu, the list of a select, Popover, Toast): show over the
@@ -53,9 +54,9 @@ class OverlayTest {
 
 	@BeforeEach
 	void setUp() {
-		this.previous = Ewol.getContext().getWindows();
+		this.previous = Ewol.getContext().getWindow();
 		this.windows = new Window() {};
-		this.windows.setSize(new Vector2f(800, 600));
+		WidgetInternals.setSize(this.windows, new Vector2f(800, 600));
 		EwolTestContext.setCurrentWindow(this.windows);
 	}
 
@@ -146,7 +147,7 @@ class OverlayTest {
 			final List<CloseResult> results = new ArrayList<>();
 			overlay.onClose(results::add);
 			overlay.show();
-			widget.destroy();
+			widget.dispose();
 			assertEquals(List.of(CloseResult.CANCELLED), results, who + ": onClose runs when a shown overlay is destroyed");
 			assertFalse(overlay.isShowing(), who);
 			assertEquals(0, this.windows.getPopupCount(), who);
@@ -188,10 +189,10 @@ class OverlayTest {
 		final List<CloseResult> results = new ArrayList<>();
 		popup.onClose(results::add);
 		popup.show();
-		assertTrue(popup.systemEventEntry(escape()));
+		assertTrue(WidgetInternals.systemEventEntry(popup, escape()));
 		assertEquals(List.of(CloseResult.CANCELLED), results);
 		// closed, it takes no key
-		assertFalse(popup.systemEventEntry(escape()));
+		assertFalse(WidgetInternals.systemEventEntry(popup, escape()));
 	}
 
 	@Test
@@ -199,7 +200,7 @@ class OverlayTest {
 		final Popup popup = Popup.create().content(new Label("loading"));
 		final int[] asked = new int[1];
 		popup.cancelAction(() -> asked[0]++).show();
-		popup.systemEventEntry(escape());
+		WidgetInternals.systemEventEntry(popup, escape());
 		assertEquals(1, asked[0]);
 		assertTrue(popup.isShowing(), "the action decides: it did not close");
 		popup.cancelAction(null);
@@ -213,8 +214,8 @@ class OverlayTest {
 		final Menu menu = Menu.create().item("Open", () -> done.add("open"));
 		final List<CloseResult> results = new ArrayList<>();
 		menu.onClose(results::add).show();
-		menu.systemEventEntry(new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
-		menu.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+		WidgetInternals.systemEventEntry(menu, new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
+		WidgetInternals.systemEventEntry(menu, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
 		assertEquals(List.of("open"), done);
 		assertEquals(List.of(CloseResult.CONFIRMED), results);
 	}
@@ -225,8 +226,8 @@ class OverlayTest {
 		final List<Integer> chosen = new ArrayList<>();
 		final List<CloseResult> results = new ArrayList<>();
 		list.onChoose(chosen::add).onClose(results::add).show();
-		list.systemEventEntry(new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
-		list.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+		WidgetInternals.systemEventEntry(list, new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
+		WidgetInternals.systemEventEntry(list, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
 		assertEquals(List.of(1), chosen);
 		assertEquals(List.of(CloseResult.CONFIRMED), results);
 	}

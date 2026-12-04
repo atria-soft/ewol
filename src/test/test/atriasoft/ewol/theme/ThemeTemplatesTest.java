@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** The templates of the theme: the Panel card, and the Label styles with their own font. */
 class ThemeTemplatesTest {
@@ -40,8 +41,8 @@ class ThemeTemplatesTest {
 	}
 
 	private static Vector2f minSize(final Label label) {
-		label.calculateMinMaxSize();
-		return label.getCalculateMinSize();
+		WidgetInternals.measure(label);
+		return label.getMeasuredMinSize();
 	}
 
 	@Test
@@ -54,7 +55,7 @@ class ThemeTemplatesTest {
 		assertEquals(new Insets(1), panel.getBorderWidth());
 		assertEquals(new Insets(16), panel.getPadding());
 		assertTrue(panel.getCornerRadius().topLeft() > 0.0f);
-		assertSame(content, panel.getSubWidget());
+		assertSame(content, panel.getContent());
 		// The dark theme brings its own surface to the same style.
 		ThemeManager.set(Theme.DARK);
 		assertEquals(ThemeManager.color("surface", null), panel.getBackground());
@@ -112,17 +113,17 @@ class ThemeTemplatesTest {
 	void theSpaceBetweenATickAndItsLabelComesFromTheTheme() throws Exception {
 		final CheckBox check = new CheckBox("Option");
 		final RadioButton radio = new RadioButton("Choice");
-		check.calculateMinMaxSize();
-		radio.calculateMinMaxSize();
-		final float checkWidth = check.getCalculateMinSize().x();
-		final float radioWidth = radio.getCalculateMinSize().x();
+		WidgetInternals.measure(check);
+		WidgetInternals.measure(radio);
+		final float checkWidth = check.getMeasuredMinSize().x();
+		final float radioWidth = radio.getMeasuredMinSize().x();
 		ThemeManager.set(Theme.parse("""
 				{ "name": "airy", "extends": "light",
 				  "metrics": { "label-gap": 20 } }
 				"""));
-		check.calculateMinMaxSize();
-		radio.calculateMinMaxSize();
-		assertEquals(checkWidth + 12, check.getCalculateMinSize().x(), 0.01f);
-		assertEquals(radioWidth + 12, radio.getCalculateMinSize().x(), 0.01f);
+		WidgetInternals.measure(check);
+		WidgetInternals.measure(radio);
+		assertEquals(checkWidth + 12, check.getMeasuredMinSize().x(), 0.01f);
+		assertEquals(radioWidth + 12, radio.getMeasuredMinSize().x(), 0.01f);
 	}
 }

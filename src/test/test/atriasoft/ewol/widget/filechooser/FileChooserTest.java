@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import test.atriasoft.ewol.EwolTestContext;
 import test.atriasoft.ewol.UserInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
  * The dialog itself, headless: the legacy API keeps its meaning, each mode has its words, the
@@ -153,7 +154,7 @@ class FileChooserTest {
 	}
 
 	private static boolean enter(final TextField entry) {
-		return entry.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+		return WidgetInternals.systemEventEntry(entry, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
 	}
 
 	@Test
@@ -165,7 +166,7 @@ class FileChooserTest {
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		final TextField name = entryOf(chooser, "nameEntry");
-		name.keepFocus();
+		name.requestFocus();
 		// the entry only passes Enter on: the field has no wiring of its own, the primary button validates
 		name.setSubmitPassesToDialog(false);
 		assertTrue(enter(name));
@@ -210,7 +211,7 @@ class FileChooserTest {
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
 		final TextField search = entryOf(chooser, "searchEntry");
-		search.keepFocus();
+		search.requestFocus();
 		UserInput.type(search, 'l');
 		UserInput.type(search, 'e');
 		UserInput.type(search, 'v');
@@ -230,18 +231,18 @@ class FileChooserTest {
 		chooser.onConfirmAll(chosen::addAll);
 		chooser.onCancel(() -> cancelled[0]++);
 		// Enter in the name field validates
-		assertTrue(chooser.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
+		assertTrue(WidgetInternals.systemEventEntry(chooser, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
 		assertEquals(List.of(dir.resolve("level.emap")), chosen);
 		assertEquals(0, cancelled[0]);
 		// the chooser is closed: a late key does nothing more
-		assertFalse(chooser.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
+		assertFalse(WidgetInternals.systemEventEntry(chooser, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
 		assertEquals(1, chosen.size());
 		// Escape cancels
 		final FileChooser other = FileChooser.save().path(dir).file("level.emap");
 		other.show(EwolTestContext.window());
 		other.onGetFocus();
 		other.onCancel(() -> cancelled[0]++);
-		assertTrue(other.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));
+		assertTrue(WidgetInternals.systemEventEntry(other, new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));
 		assertEquals(1, cancelled[0]);
 		assertTrue(other.getPrimaryButton() != null);
 	}

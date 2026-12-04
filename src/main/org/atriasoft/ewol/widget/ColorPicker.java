@@ -49,7 +49,7 @@ public class ColorPicker extends Box {
 	public ColorPicker() {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setMouseLimit(1);
+		setMaxClickCount(1);
 		// The frame comes from the theme ("ColorPicker" style).
 		setLeastInside(40, 30);
 
@@ -58,7 +58,7 @@ public class ColorPicker extends Box {
 		this.colorPreview.setNewColor(this.propertyValue);
 		this.colorPreview.setStretch(true);
 		this.colorPreview.minSize(30, 20);
-		setSubWidget(this.colorPreview);
+		setContent(this.colorPreview);
 	}
 
 	public Color getValue() {
@@ -81,7 +81,7 @@ public class ColorPicker extends Box {
 		if (this.colorPreview != null) {
 			this.colorPreview.setNewColor(value);
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -103,7 +103,7 @@ public class ColorPicker extends Box {
 		final boolean over = isInside(relPos);
 
 		if (event.status() == KeyStatus.leave) {
-			markToRedraw();
+			requestRedraw();
 			return true;
 		}
 
@@ -113,7 +113,7 @@ public class ColorPicker extends Box {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			LOGGER.debug("ColorPicker clicked - opening popup");
-			keepFocus();
+			requestFocus();
 			openColorPickerPopup();
 			return true;
 		}
@@ -125,7 +125,7 @@ public class ColorPicker extends Box {
 	 * Opens the color picker popup.
 	 */
 	protected void openColorPickerPopup() {
-		final Window windows = getWindows();
+		final Window windows = getWindow();
 		if (windows == null) {
 			LOGGER.error("Cannot open popup: no windows found");
 			return;
@@ -289,8 +289,8 @@ public class ColorPicker extends Box {
 
 	// from SingleContainer
 	@Override
-	public ColorPicker child(final Widget widget) {
-		super.child(widget);
+	public ColorPicker content(final Widget widget) {
+		super.content(widget);
 		return this;
 	}
 
@@ -304,6 +304,12 @@ public class ColorPicker extends Box {
 	@Override
 	public ColorPicker onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPicker id(final String id) {
+		super.id(id);
 		return this;
 	}
 

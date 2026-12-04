@@ -109,7 +109,7 @@ public class Slider extends Widget {
 
 	@Override
 	protected void onGetFocus() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -166,7 +166,7 @@ public class Slider extends Widget {
 	 * notch down, as {@code NumberField} and the scrolled widgets read it.
 	 */
 	@Override
-	public boolean systemEventInput(final InputSystem event) {
+	protected boolean systemEventInput(final InputSystem event) {
 		final EventInput input = event.event();
 		if (input.type() == KeyType.mouse && (input.inputId() == 4 || input.inputId() == 5)
 				&& (input.status() == KeyStatus.down || input.status() == KeyStatus.up) && !isDisabled()
@@ -190,13 +190,13 @@ public class Slider extends Widget {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setKeyboardRepeat(true);
-		markToRedraw();
-		setMouseLimit(1);
+		requestRedraw();
+		setMaxClickCount(1);
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 		// Minimum size: width to fit cursor + some track, height to fit cursor
 		final float minWidth = px(DEFAULT_MIN_WIDTH);
 		final float minHeight = px(this.propertyCursorHeight) + px(4.0f);
@@ -357,7 +357,7 @@ public class Slider extends Widget {
 		}
 		this.propertyTrackColor = next;
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getFillColor() {
@@ -370,7 +370,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyFillColor = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getCursorColor() {
@@ -383,7 +383,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyCursorColor = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getCursorBorderColor() {
@@ -396,7 +396,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyCursorBorderColor = next;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getMarkerColor() {
@@ -410,7 +410,7 @@ public class Slider extends Widget {
 		}
 		this.propertyMarkerColor = next;
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public float getMarkerRadius() {
@@ -423,7 +423,7 @@ public class Slider extends Widget {
 		}
 		this.propertyMarkerRadius = radius;
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -441,7 +441,7 @@ public class Slider extends Widget {
 	public void setMarkers(final List<Double> markers) {
 		this.markers = markers != null ? new ArrayList<>(markers) : new ArrayList<>();
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -451,7 +451,7 @@ public class Slider extends Widget {
 	public void addMarker(final double value) {
 		this.markers.add(value);
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -460,7 +460,7 @@ public class Slider extends Widget {
 	public void clearMarkers() {
 		this.markers.clear();
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -512,7 +512,7 @@ public class Slider extends Widget {
 			return;
 		}
 		this.propertyValue = newValue;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -534,9 +534,9 @@ public class Slider extends Widget {
 		switch (event.status()) {
 			case down:
 				if (over) {
-					keepFocus();
+					requestFocus();
 					this.isDragging = true;
-					markToRedraw();
+					requestRedraw();
 					grabEvents();
 					setUserValue(calculateValueFromPosition(relPos));
 					return true;
@@ -545,7 +545,7 @@ public class Slider extends Widget {
 
 			case move:
 				if (this.isDragging) {
-					keepFocus();
+					requestFocus();
 					setUserValue(calculateValueFromPosition(relPos));
 					return true;
 				}
@@ -553,9 +553,9 @@ public class Slider extends Widget {
 
 			case up:
 				if (this.isDragging) {
-					keepFocus();
+					requestFocus();
 					this.isDragging = false;
-					markToRedraw();
+					requestRedraw();
 					unGrabEvents();
 					setUserValue(calculateValueFromPosition(relPos));
 					return true;
@@ -584,12 +584,12 @@ public class Slider extends Widget {
 			this.isDragging = false;
 			unGrabEvents();
 		}
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 
@@ -850,7 +850,7 @@ public class Slider extends Widget {
 			}
 		}
 		invalidateTrackCache();
-		markToRedraw();
+		requestRedraw();
 		return this;
 	}
 
@@ -875,6 +875,12 @@ public class Slider extends Widget {
 	@Override
 	public Slider onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public Slider id(final String id) {
+		super.id(id);
 		return this;
 	}
 

@@ -104,8 +104,8 @@ public class ScrollView extends SingleContainer {
 			return;
 		}
 		this.propertyShowHorizontal = value;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	public boolean isShowVertical() {
@@ -117,8 +117,8 @@ public class ScrollView extends SingleContainer {
 			return;
 		}
 		this.propertyShowVertical = value;
-		markToRedraw();
-		requestUpdateSize();
+		requestRedraw();
+		requestLayout();
 	}
 
 	// ========================================================================
@@ -126,8 +126,8 @@ public class ScrollView extends SingleContainer {
 	// ========================================================================
 
 	@Override
-	public void calculateMinMaxSize() {
-		// Call Widget's calculateMinMaxSize, NOT SingleContainer's
+	protected void measure() {
+		// Call Widget's measure, NOT SingleContainer's
 		// We don't want to inherit the child's min size - that's the whole point of scrolling
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
@@ -135,8 +135,8 @@ public class ScrollView extends SingleContainer {
 		// Still calculate child's min/max so it knows its own size; the view is as large as its content, up to its
 		// natural size (it scrolls past it)
 		if (this.subWidget != null) {
-			this.subWidget.calculateMinMaxSize();
-			final Vector2f content = this.subWidget.getCalculateMinSize();
+			this.subWidget.measure();
+			final Vector2f content = this.subWidget.getMeasuredMinSize();
 			final float natural = px(NATURAL_SIZE);
 			this.minSize = new Vector2f(Math.min(content.x(), natural), Math.min(content.y(), natural));
 		}
@@ -176,7 +176,7 @@ public class ScrollView extends SingleContainer {
 		if (this.subWidget == null) {
 			return false;
 		}
-		final Vector2f contentSize = this.subWidget.getCalculateMinSize();
+		final Vector2f contentSize = this.subWidget.getMeasuredMinSize();
 		return contentSize.y() > this.size.y();
 	}
 
@@ -187,7 +187,7 @@ public class ScrollView extends SingleContainer {
 		if (this.subWidget == null) {
 			return false;
 		}
-		final Vector2f contentSize = this.subWidget.getCalculateMinSize();
+		final Vector2f contentSize = this.subWidget.getMeasuredMinSize();
 		float availableWidth = this.size.x();
 		if (needsVerticalScrollbar() && this.propertyShowVertical) {
 			availableWidth -= px(SCROLLBAR_WIDTH);
@@ -200,8 +200,8 @@ public class ScrollView extends SingleContainer {
 	// ========================================================================
 
 	@Override
-	public void onChangeSize() {
-		// Don't call SingleContainer's onChangeSize - we handle child sizing ourselves
+	protected void onLayout() {
+		// Don't call SingleContainer's onLayout - we handle child sizing ourselves
 		if (this.propertyHide) {
 			return;
 		}
@@ -213,7 +213,7 @@ public class ScrollView extends SingleContainer {
 		final Vector2f contentArea = getContentAreaSize();
 
 		// Get child's minimum size
-		Vector2f childSize = this.subWidget.getCalculateMinSize();
+		Vector2f childSize = this.subWidget.getMeasuredMinSize();
 		// A content that grows or stretches (a column, a list: the layouts stretch by default) takes at least the
 		// visible area; a widget that does neither keeps its natural size, at the top left
 		final boolean fill = this.subWidget.fillsSlot();
@@ -224,8 +224,8 @@ public class ScrollView extends SingleContainer {
 			childSize = childSize.withY(contentArea.y());
 		}
 		// never over the largest size of the content
-		final Vector2f least = this.subWidget.getCalculateMinSize();
-		final Vector2f largest = this.subWidget.getCalculateMaxSize();
+		final Vector2f least = this.subWidget.getMeasuredMinSize();
+		final Vector2f largest = this.subWidget.getMeasuredMaxSize();
 		childSize = new Vector2f(Math.min(childSize.x(), Math.max(least.x(), largest.x())),
 				Math.min(childSize.y(), Math.max(least.y(), largest.y())));
 
@@ -267,10 +267,10 @@ public class ScrollView extends SingleContainer {
 		this.subWidget.setSize(childSize);
 		// Use offset for scrolling: X is normal, Y is inverted for standard GUI behavior
 		this.subWidget.setOffset(new Vector2f(-this.scrollOffset.x(), -invertedScrollY));
-		this.subWidget.onChangeSize();
-		this.subWidget.markToRedraw();
+		this.subWidget.onLayout();
+		this.subWidget.requestRedraw();
 		// Also mark ScrollView for redraw to update scrollbar visibility
-		markToRedraw();
+		requestRedraw();
 	}
 
 	// ========================================================================
@@ -386,15 +386,15 @@ public class ScrollView extends SingleContainer {
 							final float scrollDelta = -mouseDelta * maxScroll / availableTrack;
 							this.scrollOffset = this.scrollOffset
 									.withY(FMath.avg(0, this.dragStartOffset + scrollDelta, maxScroll));
-							onChangeSize();
-							markToRedraw();
+							onLayout();
+							requestRedraw();
 						}
 					}
 					return true;
 				}
 				if (event.inputId() == 1 && (event.status() == KeyStatus.up || event.status() == KeyStatus.upAfter)) {
 					this.isDraggingVertical = false;
-					markToRedraw();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -416,15 +416,15 @@ public class ScrollView extends SingleContainer {
 							final float scrollDelta = mouseDelta * maxScroll / availableTrack;
 							this.scrollOffset = this.scrollOffset
 									.withX(FMath.avg(0, this.dragStartOffset + scrollDelta, maxScroll));
-							onChangeSize();
-							markToRedraw();
+							onLayout();
+							requestRedraw();
 						}
 					}
 					return true;
 				}
 				if (event.inputId() == 1 && (event.status() == KeyStatus.up || event.status() == KeyStatus.upAfter)) {
 					this.isDraggingHorizontal = false;
-					markToRedraw();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -445,7 +445,7 @@ public class ScrollView extends SingleContainer {
 						final boolean wasHovering = this.isHoveringHorizontal;
 						this.isHoveringHorizontal = inThumb || inTrack;
 						if (wasHovering != this.isHoveringHorizontal) {
-							markToRedraw();
+							requestRedraw();
 						}
 					}
 
@@ -470,8 +470,8 @@ public class ScrollView extends SingleContainer {
 						if (availableTrack > 0) {
 							final float clickRatio = FMath.avg(0, clickPosInTrack / availableTrack, 1);
 							this.scrollOffset = this.scrollOffset.withX(clickRatio * maxScroll);
-							onChangeSize();
-							markToRedraw();
+							onLayout();
+							requestRedraw();
 						}
 						return true;
 					}
@@ -494,7 +494,7 @@ public class ScrollView extends SingleContainer {
 						final boolean wasHovering = this.isHoveringVertical;
 						this.isHoveringVertical = inThumb || inTrack;
 						if (wasHovering != this.isHoveringVertical) {
-							markToRedraw();
+							requestRedraw();
 						}
 					}
 
@@ -525,8 +525,8 @@ public class ScrollView extends SingleContainer {
 							// clickPosFromBottom low (bottom of track) -> high scrollOffset
 							final float clickRatio = FMath.avg(0, 1 - clickPosFromBottom / availableTrack, 1);
 							this.scrollOffset = this.scrollOffset.withY(clickRatio * maxScroll);
-							onChangeSize();
-							markToRedraw();
+							onLayout();
+							requestRedraw();
 						}
 						return true;
 					}
@@ -544,8 +544,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
 							.withX(FMath.avg(0, this.scrollOffset.x() + px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 				// Normal notch down = scroll down = show content lower down = increase scrollOffset
@@ -555,8 +555,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.y() - contentArea.y();
 					this.scrollOffset = this.scrollOffset
 							.withY(FMath.avg(0, this.scrollOffset.y() + px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -569,8 +569,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
 							.withX(FMath.avg(0, this.scrollOffset.x() - px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 				// Normal notch up = scroll up = show content higher up = decrease scrollOffset
@@ -580,8 +580,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.y() - contentArea.y();
 					this.scrollOffset = this.scrollOffset
 							.withY(FMath.avg(0, this.scrollOffset.y() - px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -594,8 +594,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
 							.withX(FMath.avg(0, this.scrollOffset.x() - px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -607,8 +607,8 @@ public class ScrollView extends SingleContainer {
 					final float maxScroll = contentSize.x() - contentArea.x();
 					this.scrollOffset = this.scrollOffset
 							.withX(FMath.avg(0, this.scrollOffset.x() + px(this.pixelScrolling), maxScroll));
-					onChangeSize();
-					markToRedraw();
+					onLayout();
+					requestRedraw();
 					return true;
 				}
 			}
@@ -619,7 +619,7 @@ public class ScrollView extends SingleContainer {
 				this.isDraggingHorizontal = false;
 				this.isHoveringVertical = false;
 				this.isHoveringHorizontal = false;
-				markToRedraw();
+				requestRedraw();
 			}
 		}
 
@@ -681,7 +681,7 @@ public class ScrollView extends SingleContainer {
 			this.subWidget.systemRegenerateDisplay();
 		}
 
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 
@@ -732,7 +732,7 @@ public class ScrollView extends SingleContainer {
 	}
 
 	@Override
-	public void systemDraw(final DrawProperty displayProp) {
+	protected void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {
 			return;
 		}
@@ -783,8 +783,8 @@ public class ScrollView extends SingleContainer {
 		this.scrollOffset = new Vector2f(
 				FMath.avg(0, offset.x(), maxScrollX),
 				FMath.avg(0, offset.y(), maxScrollY));
-		onChangeSize();
-		markToRedraw();
+		onLayout();
+		requestRedraw();
 	}
 
 	/**
@@ -897,18 +897,11 @@ public class ScrollView extends SingleContainer {
 	 * Fluent method to set the content widget.
 	 */
 	public ScrollView content(final Widget widget) {
-		setSubWidget(widget);
+		setContent(widget);
 		return this;
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
-	// from SingleContainer
-	@Override
-	public ScrollView child(final Widget widget) {
-		super.child(widget);
-		return this;
-	}
-
 	// from Widget
 	@Override
 	public ScrollView onFocus(final Runnable listener) {
@@ -919,6 +912,12 @@ public class ScrollView extends SingleContainer {
 	@Override
 	public ScrollView onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ScrollView id(final String id) {
+		super.id(id);
 		return this;
 	}
 

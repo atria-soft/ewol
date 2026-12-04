@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** A grid: rows from the top, columns as wide as their widest cell, the free width by the column weights. */
 class GridTest {
@@ -31,10 +32,10 @@ class GridTest {
 	}
 
 	private static void layout(final Grid grid, final Vector2f size) {
-		grid.calculateMinMaxSize();
-		grid.setOrigin(Vector2f.ZERO);
-		grid.setSize(size);
-		grid.onChangeSize();
+		WidgetInternals.measure(grid);
+		WidgetInternals.setOrigin(grid, Vector2f.ZERO);
+		WidgetInternals.setSize(grid, size);
+		WidgetInternals.onLayout(grid);
 	}
 
 	@Test
@@ -43,7 +44,7 @@ class GridTest {
 		final Widget first = new Spacer();
 		final Widget second = new Spacer();
 		grid.add(first, 0, 0).add(second, 0, 0);
-		assertEquals(List.of(second), grid.getChildWidgets(), "the cell is replaced, not added again");
+		assertEquals(List.of(second), grid.getChildren(), "the cell is replaced, not added again");
 	}
 
 	@Test
@@ -52,7 +53,7 @@ class GridTest {
 		final Widget b = new Spacer();
 		final Widget c = new Spacer();
 		final Grid grid = Grid.create().add(c, 1, 0).add(b, 0, 1).add(a, 0, 0);
-		assertEquals(List.of(a, b, c), grid.getChildWidgets(), "by row, then by column: the order of Tab");
+		assertEquals(List.of(a, b, c), grid.getChildren(), "by row, then by column: the order of Tab");
 		assertEquals(2, grid.getColumnCount());
 		assertEquals(2, grid.getRowCount());
 		assertSame(b, grid.removeAt(0, 1));
@@ -67,8 +68,8 @@ class GridTest {
 		final Spacer mail = box(60, 10);
 		final Spacer mailField = box(80, 20);
 		final Grid grid = Grid.create().gap(4).addRow(name, field).addRow(mail, mailField);
-		grid.calculateMinMaxSize();
-		assertEquals(new Vector2f(60 + 4 + 100, 20 + 4 + 20), grid.getCalculateMinSize());
+		WidgetInternals.measure(grid);
+		assertEquals(new Vector2f(60 + 4 + 100, 20 + 4 + 20), grid.getMeasuredMinSize());
 		layout(grid, new Vector2f(164, 44));
 		// the y axis goes up: row 0 is the highest
 		assertEquals(24, field.getOrigin().y(), DELTA, "row 0 at the top");
@@ -132,10 +133,10 @@ class GridTest {
 	void anEmptyGridHasOnlyItsPadding() {
 		final Grid grid = Grid.create().columns(1, 1).gap(4).padding(5);
 		layout(grid, new Vector2f(100, 100));
-		assertEquals(new Vector2f(10 + 4, 10), grid.getCalculateMinSize(), "two empty columns, no row");
+		assertEquals(new Vector2f(10 + 4, 10), grid.getMeasuredMinSize(), "two empty columns, no row");
 		final Grid none = Grid.create();
 		layout(none, new Vector2f(100, 100));
-		assertEquals(Vector2f.ZERO, none.getCalculateMinSize());
+		assertEquals(Vector2f.ZERO, none.getMeasuredMinSize());
 	}
 
 	@Test

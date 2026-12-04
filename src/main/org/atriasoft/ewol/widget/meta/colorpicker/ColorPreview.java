@@ -68,7 +68,7 @@ public class ColorPreview extends Widget {
 			return;
 		}
 		this.newColor = color;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getNewColor() {
@@ -84,7 +84,7 @@ public class ColorPreview extends Widget {
 		}
 		this.oldColor = color;
 		this.hoverOld = false;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	public Color getOldColor() {
@@ -92,8 +92,8 @@ public class ColorPreview extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 		final Style style = getStyle();
 		final int state = getStyleState();
 		this.minSize = Vector2f.max(this.minSize,
@@ -101,9 +101,9 @@ public class ColorPreview extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	private boolean isOldHalf(final Vector2f rel) {
@@ -114,7 +114,7 @@ public class ColorPreview extends Widget {
 	private void setHoverOld(final boolean hover) {
 		if (hover != this.hoverOld) {
 			this.hoverOld = hover;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -140,7 +140,7 @@ public class ColorPreview extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -180,7 +180,7 @@ public class ColorPreview extends Widget {
 
 	@Override
 	protected void onThemeChange() {
-		markToRedraw();
+		requestRedraw();
 	}
 
 	@Override
@@ -212,6 +212,12 @@ public class ColorPreview extends Widget {
 	@Override
 	public ColorPreview onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPreview id(final String id) {
+		super.id(id);
 		return this;
 	}
 

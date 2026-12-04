@@ -66,7 +66,7 @@ abstract class ShowcasePage {
 
 	/** The window, to push a dialog or show a toast. */
 	static Window windows() {
-		return Ewol.getContext().getWindows();
+		return Ewol.getContext().getWindow();
 	}
 
 	static void info(final String title, final String text) {

@@ -75,7 +75,7 @@ public class ColorSwatches extends Widget {
 	public void setColors(final List<Color> newColors) {
 		this.colors.clear();
 		this.colors.addAll(newColors);
-		markToRedraw();
+		requestRedraw();
 	}
 
 	/**
@@ -86,7 +86,7 @@ public class ColorSwatches extends Widget {
 			return;
 		}
 		this.selected = color;
-		markToRedraw();
+		requestRedraw();
 	}
 
 	private Color colorOf(final Style style, final int index) {
@@ -97,8 +97,8 @@ public class ColorSwatches extends Widget {
 	}
 
 	@Override
-	public void calculateMinMaxSize() {
-		super.calculateMinMaxSize();
+	protected void measure() {
+		super.measure();
 		final Style style = getStyle();
 		final int state = getStyleState();
 		this.minSize = Vector2f.max(this.minSize,
@@ -106,9 +106,9 @@ public class ColorSwatches extends Widget {
 	}
 
 	@Override
-	public void onChangeSize() {
-		super.onChangeSize();
-		markToRedraw();
+	protected void onLayout() {
+		super.onLayout();
+		requestRedraw();
 	}
 
 	private float cellWidth(final float gap) {
@@ -132,7 +132,7 @@ public class ColorSwatches extends Widget {
 	private void setHover(final int cell) {
 		if (cell != this.hover) {
 			this.hover = cell;
-			markToRedraw();
+			requestRedraw();
 		}
 	}
 
@@ -162,7 +162,7 @@ public class ColorSwatches extends Widget {
 
 	@Override
 	public void onRegenerateDisplay() {
-		if (!needRedraw()) {
+		if (!consumeRedraw()) {
 			return;
 		}
 		final Style style = getStyle();
@@ -237,6 +237,12 @@ public class ColorSwatches extends Widget {
 	@Override
 	public ColorSwatches onBlur(final Runnable listener) {
 		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public ColorSwatches id(final String id) {
+		super.id(id);
 		return this;
 	}
 

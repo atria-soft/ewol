@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** {@code Form}: rows of a label and its field, the fields filling their column, a widget alone at its size. */
 class FormTest {
@@ -34,14 +35,14 @@ class FormTest {
 
 	/** The label widget of a row, for its place: the form gives its text only, the label stays inside it. */
 	private static Widget label(final Form form, final int row) {
-		return ((Grid) form.getChildWidgets().get(0)).getAt(row, 0);
+		return ((Grid) form.getChildren().get(0)).getAt(row, 0);
 	}
 
 	private static void layout(final Form form, final float width, final float height) {
-		form.calculateMinMaxSize();
-		form.setOrigin(Vector2f.ZERO);
-		form.setSize(new Vector2f(width, height));
-		form.onChangeSize();
+		WidgetInternals.measure(form);
+		WidgetInternals.setOrigin(form, Vector2f.ZERO);
+		WidgetInternals.setSize(form, new Vector2f(width, height));
+		WidgetInternals.onLayout(form);
 	}
 
 	@Test
@@ -89,9 +90,8 @@ class FormTest {
 		final Form form = Form.create();
 		final Widget other = new Spacer();
 		final Map<String, Runnable> calls = new LinkedHashMap<>();
-		calls.put("setSubWidget", () -> form.setSubWidget(other));
-		calls.put("child", () -> form.child(other));
-		calls.put("subWidgetRemove", form::subWidgetRemove);
+		calls.put("setSubWidget", () -> form.setContent(other));
+		calls.put("child", () -> form.content(other));
 		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
 			final IllegalStateException refused = assertThrows(IllegalStateException.class, () -> call.getValue().run(),
 					call.getKey());
@@ -103,7 +103,7 @@ class FormTest {
 		assertThrows(IllegalArgumentException.class, () -> form.row("Name", null));
 		assertThrows(IllegalArgumentException.class, () -> form.row((Widget) null));
 		assertEquals(0, form.getRowCount(), "a refused row adds nothing");
-		assertEquals(0, form.getChildWidgets().get(0).getChildWidgets().size(), "and the form is still empty inside");
+		assertEquals(0, form.getChildren().get(0).getChildren().size(), "and the form is still empty inside");
 	}
 
 	@Test

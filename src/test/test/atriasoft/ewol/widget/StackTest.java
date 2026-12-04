@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** A layer: every child in the same slot, the whole stack; nothing propagates up. */
 class StackTest {
@@ -26,11 +27,11 @@ class StackTest {
 		final Spacer middle = Spacer.create().minSize(40, 20);
 		final Spacer corner = Spacer.create().minSize(10, 10).align(Alignment.TOP_RIGHT);
 		final Stack layer = Stack.create().add(back, middle, corner);
-		layer.calculateMinMaxSize();
-		assertEquals(new Vector2f(40, 20), layer.getCalculateMinSize(), "the largest child");
-		layer.setOrigin(Vector2f.ZERO);
-		layer.setSize(new Vector2f(300, 200));
-		layer.onChangeSize();
+		WidgetInternals.measure(layer);
+		assertEquals(new Vector2f(40, 20), layer.getMeasuredMinSize(), "the largest child");
+		WidgetInternals.setOrigin(layer, Vector2f.ZERO);
+		WidgetInternals.setSize(layer, new Vector2f(300, 200));
+		WidgetInternals.onLayout(layer);
 		assertEquals(new Vector2f(300, 200), back.getSize());
 		assertEquals(new Vector2f(40, 20), middle.getSize());
 		assertEquals(new Vector2f(130, 90), middle.getOrigin(), "centered by default");

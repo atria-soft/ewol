@@ -24,7 +24,7 @@ ThemeManager.get().color("primary");                  // a palette color of the 
 variant and state with a light/dark switch.
 
 `set`, `load`, `defineStyle` and `removeStyle` may be called from any thread: the theme is swapped under a
-lock, the `EwolContext` posts the new layout of its window to gale (`requestUpdateSize`), which runs it
+lock, the `EwolContext` posts the new layout of its window to gale (`requestLayout`), which runs it
 serialized with the drawing, and the widgets read their new style when they are drawn. The listeners of
 `ThemeManager.onChange` run on the thread that made the change: if one touches widgets, make the change on the
 UI thread (an event callback, or `Ewol.runLater(...)`: doc/SIGNALS_AND_CUSTOM_WIDGETS.md, "Threads and timers").
@@ -204,7 +204,7 @@ light in the light theme. An application that wants dark lists sets the dark the
 
 ## A custom widget
 
-Read the theme where you draw, after `needRedraw()`, which returns true once after each switch:
+Read the theme where you draw, after `consumeRedraw()`, which returns true once after each switch:
 `getStyle().color("background", getStyleState(), Color.WHITE)`. Override `getStyleState(boolean disabled)`
 (call `super`) to add `StyleState.HOVER`/`PRESSED`/`CHECKED`/`INVALID`, and `onThemeChange()` to drop a cache built
 from theme values.
