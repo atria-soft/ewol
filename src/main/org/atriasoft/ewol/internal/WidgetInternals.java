@@ -68,10 +68,17 @@ public final class WidgetInternals {
 	private WidgetInternals() {}
 
 	/**
-	 * Called once, by {@link Widget}.
+	 * Called once, by {@link Widget} when its class is loaded; any other caller is refused (a call before the class of
+	 * {@link Widget} is loaded would otherwise take its place and make the loading of every widget fail).
 	 * @param implementation the implementation
+	 * @throws IllegalStateException when the caller is not {@link Widget}, or on a second call
 	 */
 	public static void register(final Access implementation) {
+		final Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass();
+		if (caller != Widget.class) {
+			throw new IllegalStateException("WidgetInternals.register is called by Widget alone (called by " + caller.getName()
+					+ "): org.atriasoft.ewol.internal is not an API");
+		}
 		if (WidgetInternals.access != null) {
 			throw new IllegalStateException("WidgetInternals: registered twice");
 		}

@@ -1,6 +1,7 @@
 package test.atriasoft.ewol;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.SingleContainer;
@@ -220,6 +222,15 @@ class PublicSurfaceTest {
 			}
 		}
 		assertEquals(Set.of(), found, "fields of the widget classes: private or package-private, or in AUTHOR_FIELDS and the doc");
+	}
+
+	@Test
+	void theBridgeTakesItsImplementationFromTheWidgetsAlone() throws ClassNotFoundException {
+		// a call of the internal bridge from outside, before the widgets are loaded or after, is refused...
+		final IllegalStateException refused = assertThrows(IllegalStateException.class, () -> WidgetInternals.register(null));
+		assertTrue(refused.getMessage().contains("not an API"), refused.getMessage());
+		// ...and leaves the loading of the widgets working
+		assertEquals(Widget.class, Class.forName(Widget.class.getName(), true, Widget.class.getClassLoader()));
 	}
 
 	@Test

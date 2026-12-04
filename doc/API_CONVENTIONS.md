@@ -294,7 +294,9 @@ adds two users and deletes one through the dialog.
   (batik, through esvg) splits the `javax.xml` packages of `java.xml`, which the module path refuses; and ege,
   dementia and the editors run on the classpath, where the `module-info` of a jar is ignored. So the surface is
   what Java visibility allows, `PublicSurfaceTest` checks its rules, and `org.atriasoft.ewol.internal` holds what
-  must be public for ewol's own packages but is no API (`WidgetInternals`, `UiLoop`, `JsonHelper`, `OwnerListeners`).
+  must be public for ewol's own packages but is no API (`WidgetInternals`, `UiLoop`, `JsonHelper`, `OwnerListeners`):
+  its `package-info` says so, and anything in it may change or disappear in any version without notice nor
+  migration. `WidgetInternals.register` refuses any caller but `Widget`.
 - **XML.** The widget XML is gone: `Composer`, `WidgetDeserializer`, the Jackson XML annotations of the widgets and
   the `dataformat.xml` requirement. What stays is no widget tree: the JSON of the themes, the color files and the
   translations (jackson-databind, `internal.JsonHelper`), the markup of a text (`<b>`, `<i>`, `<font>`, `<br>` of
