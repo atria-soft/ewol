@@ -193,6 +193,7 @@ w.setTitle("My App");
 w.setContent(mainLayout);          // Set main content
 w.showPopup(pauseScreen);            // a widget that is no overlay, on top (an overlay: overlay.show(), see Popup)
 w.closeTopPopup();                   // the one on top goes (an overlay closes CANCELLED: its onClose runs)
+w.closePopup(pauseScreen);           // any of them, wherever it is in the stack (false when it is not one)
 w.getPopupCount(); w.isPopup(widget);
 w.notifications().info("Saved", "map.emap");   // the toasts of the window (never null, see Toast)
 

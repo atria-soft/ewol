@@ -285,7 +285,7 @@ public class Menu extends Widget implements Overlay {
 				}
 			}
 		}
-		window.addPopup(this);
+		WidgetInternals.addPopup(window, this);
 		return this;
 	}
 
@@ -314,7 +314,7 @@ public class Menu extends Widget implements Overlay {
 		}
 		this.closing = true;
 		setHighlight(-1);
-		window.removePopup(this);
+		WidgetInternals.removePopup(window, this);
 		emit(CLOSE, result);
 	}
 

@@ -182,8 +182,8 @@ adds two users and deletes one through the dialog.
   a destroyed overlay cannot be shown again (the exception says to build a new one).
 - **The window**: `showPopup(widget)` shows a widget that is no overlay on top (a pause screen), and hands an overlay
   over to `overlay.show(window)`; `closeTopPopup()` closes the one on top (an overlay `CANCELLED`, its `onClose`
-  runs); `getPopupCount()`, `isPopup(widget)`, `notifications()` (never null). `addPopup` / `removePopup` are what the
-  overlays call: an application uses `show()` / `close()`.
+  runs), `closePopup(widget)` any of them, wherever it is in the stack (lot 7); `getPopupCount()`, `isPopup(widget)`,
+  `notifications()` (never null). `addPopup` / `removePopup` are what the overlays call: internal since lot 7.
 - **The focus after a closing** goes back to the widget that had it before the overlay opened, if it is still shown and
   enabled in what is now on top (the dialog below, or the window when no pop-up is left); else to the pop-up on top
   (a dialog: the keys reach it, Tab goes to its first field). An overlay closed while another is above it hands the

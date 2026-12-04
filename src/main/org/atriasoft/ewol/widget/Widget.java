@@ -711,6 +711,16 @@ public class Widget extends EwolObject {
 		public void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
 			widget.onEventClipboard(clipboard);
 		}
+
+		@Override
+		public void addPopup(final Window window, final Widget popup) {
+			window.addPopup(popup);
+		}
+
+		@Override
+		public boolean removePopup(final Window window, final Widget popup) {
+			return window.removePopup(popup);
+		}
 	}
 
 	static {

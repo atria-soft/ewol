@@ -175,7 +175,7 @@ public class SelectPopup extends Widget implements Overlay {
 			throw new IllegalStateException("The list is shown over another window: close() it first");
 		}
 		this.closed = false;
-		window.addPopup(this);
+		WidgetInternals.addPopup(window, this);
 		return this;
 	}
 
@@ -206,7 +206,7 @@ public class SelectPopup extends Widget implements Overlay {
 			return;
 		}
 		this.closed = true;
-		window.removePopup(this);
+		WidgetInternals.removePopup(window, this);
 		emit(CLOSE, result);
 	}
 

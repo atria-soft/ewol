@@ -55,6 +55,10 @@ public final class WidgetInternals {
 		void sysDraw(Window window);
 
 		void onEventClipboard(Widget widget, ClipboardList clipboard);
+
+		void addPopup(Window window, Widget popup);
+
+		boolean removePopup(Window window, Widget popup);
 	}
 
 	private static Access access = null;
@@ -140,6 +144,25 @@ public final class WidgetInternals {
 
 	public static void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
 		get().onEventClipboard(widget, clipboard);
+	}
+
+	/**
+	 * Put a pop-up on a window (the {@code show} of an overlay).
+	 * @param window the window
+	 * @param popup the pop-up
+	 */
+	public static void addPopup(final Window window, final Widget popup) {
+		get().addPopup(window, popup);
+	}
+
+	/**
+	 * Take a pop-up off a window without closing it (the {@code close} of an overlay).
+	 * @param window the window
+	 * @param popup the pop-up
+	 * @return true when it was a pop-up of the window
+	 */
+	public static boolean removePopup(final Window window, final Widget popup) {
+		return get().removePopup(window, popup);
 	}
 
 	/**

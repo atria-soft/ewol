@@ -345,22 +345,36 @@ public class Window extends Widget {
 		if (this.popUpWidgetList.isEmpty()) {
 			return;
 		}
-		final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
-		if (top instanceof final Overlay overlay) {
-			// explicit: a bare close() of a dialog takes the result of the button whose action called this
-			overlay.close(CloseResult.CANCELLED);
-		} else {
-			removePopup(top);
-		}
+		closePopup(this.popUpWidgetList.get(this.popUpWidgetList.size() - 1));
 	}
 
 	/**
-	 * Take a pop-up off the window, without closing it (INTERNAL: an {@link Overlay} calls it when it closes; use
-	 * {@link #closeTopPopup()} or {@code overlay.close()}). The focus goes back where it was before the pop-up.
+	 * Close a pop-up of this window, wherever it is in the stack: an {@link Overlay} closes
+	 * {@link CloseResult#CANCELLED} (its {@code onClose} listeners run), a widget shown with {@link #showPopup(Widget)}
+	 * is taken away. The focus goes back where it was before the pop-up.
+	 * @param widget the pop-up
+	 * @return true when it was a pop-up of this window, false else (nothing done)
+	 */
+	public boolean closePopup(final Widget widget) {
+		if (widget == null || !this.popUpWidgetList.contains(widget)) {
+			return false;
+		}
+		if (widget instanceof final Overlay overlay) {
+			// explicit: a bare close() of a dialog takes the result of the button whose action called this
+			overlay.close(CloseResult.CANCELLED);
+			return true;
+		}
+		return removePopup(widget);
+	}
+
+	/**
+	 * Take a pop-up off the window, without closing it: an {@link Overlay} calls it when it closes (internal; the
+	 * public way is {@link #closePopup(Widget)} or {@code overlay.close()}). The focus goes back where it was before
+	 * the pop-up.
 	 * @param widget the pop-up
 	 * @return true when it was a pop-up of this window
 	 */
-	public boolean removePopup(final Widget widget) {
+	boolean removePopup(final Widget widget) {
 		if (widget == null || !this.popUpWidgetList.remove(widget)) {
 			return false;
 		}
@@ -482,11 +496,11 @@ public class Window extends Widget {
 	}
 
 	/**
-	 * Put a pop-up on the window (INTERNAL: an {@link Overlay} calls it from its {@code show}; use
+	 * Put a pop-up on the window: an {@link Overlay} calls it from its {@code show} (internal; the public way is
 	 * {@link #showPopup(Widget)} or {@code overlay.show()}). It gets the focus; a widget already shown does not move.
 	 * @param widget the pop-up (not null)
 	 */
-	public void addPopup(final Widget widget) {
+	void addPopup(final Widget widget) {
 		if (widget == null) {
 			throw new IllegalArgumentException("addPopup(widget): the widget is null");
 		}
