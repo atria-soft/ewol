@@ -415,7 +415,7 @@ adds two users and deletes one through the dialog.
 | `ColorPickerPopup/FileChooser.onCancel(listener)` | `onCancel(listener)` (the dialog closes), on `Dialog` as well |
 | `Dialog.onClose` / `signalClose`, `MenuPopup/SelectPopup.signalClosed`, `Popover.signalDismissed`, `Toast.signalDismiss` | `onClose(Consumer<CloseResult>)` everywhere, `Dialog.onConfirm(Runnable)` / `onCancel(Runnable)` (lot 5; lot 4 had `onClose(Runnable)`) |
 | `ColorPickerPopup.onValidate`, `FileChooser.onValidate/onValidateAll`, `signalValidate(String)`, `signalValidatePaths` | `onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` / `onConfirmAll(Consumer<List<Path>>)`; the `VALIDATE` events are `CONFIRM`, the `CANCEL` events go (`onCancel`, `Dialog.CLOSE`) (lot 5) |
-| `ObjectManager.periodicCall.connect(...)` | `Ewol.every(Duration, Runnable)` → `Subscription` (the old tick: `Duration.ofMillis(100)`; `Duration.ZERO` for every frame); unsubscribe where the `Connection` was closed (lot 6) |
+| `ObjectManager.periodicCall.connect(...)` | `widget.every(Duration, Runnable)` for an action that updates a widget (the widget holds the timer, it runs only while the widget is displayed and stops with `destroy()`: nothing to unsubscribe); `Ewol.every(Duration, Runnable)` → `Subscription` for a timer of the application, unsubscribed where the `Connection` was closed (the old tick: `Duration.ofMillis(100)`; `Duration.ZERO` for every frame) (lot 6) |
 | (new) | `Ewol.runLater(Runnable)`: back to the UI thread from any thread (lot 6) |
 | `esignal connectAuto(owner, f)` | `connect(owner, f)` (weak owner), only for global signals (esignal, not done: ewol's global events hold their owner themselves) |
 
