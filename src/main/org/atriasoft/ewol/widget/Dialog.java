@@ -116,6 +116,8 @@ public class Dialog extends Popup {
 	private Button primaryButton = null;
 	/** The button of {@link #cancelButton(String)}, null when none was added. */
 	private Button cancelButton = null;
+	/** The result of the button whose action runs now (a bare {@link #close()} takes it), null outside an action. */
+	private CloseResult buttonResult = null;
 
 	// ========================================================================
 	// Properties
@@ -535,15 +537,36 @@ public class Dialog extends Popup {
 		return button;
 	}
 
-	/** Run the action of a button, then close {@link CloseResult#CONFIRMED} (an action that throws keeps it open). */
+	/**
+	 * Run the action of a button, then close {@link CloseResult#CONFIRMED} (an action that throws keeps it open). A
+	 * bare {@link #close()} in the action closes at once with the result of the button.
+	 */
 	private void runThenClose(final Runnable action) {
-		action.run();
+		final CloseResult outer = this.buttonResult;
+		this.buttonResult = CloseResult.CONFIRMED;
+		try {
+			action.run();
+		} finally {
+			this.buttonResult = outer;
+		}
 		close(CloseResult.CONFIRMED);
 	}
 
 	/**
+	 * Close the dialog: {@link CloseResult#CANCELLED}, except when called from the action of a button
+	 * ({@link #button(String, Runnable)}, {@link #primaryButton(String, Runnable)}), where it takes the result of that
+	 * button, {@link CloseResult#CONFIRMED}: an action that closes the dialog itself is still an action, and the
+	 * {@code onConfirm} listeners run. {@link #close(CloseResult)} always closes with the result given.
+	 */
+	@Override
+	public void close() {
+		close(this.buttonResult != null ? this.buttonResult : CloseResult.CANCELLED);
+	}
+
+	/**
 	 * Add a button to the footer: its action runs, then the dialog closes {@link CloseResult#CONFIRMED} (an action that
-	 * throws keeps the dialog open). It goes before the primary button.
+	 * throws keeps the dialog open; an action that calls {@link #close()} closes it {@code CONFIRMED} too). It goes
+	 * before the primary button.
 	 * @param label the text of the button (not null)
 	 * @param action what it does (not null)
 	 * @return this dialog for chaining
@@ -567,7 +590,7 @@ public class Dialog extends Popup {
 
 	/**
 	 * Add the primary button: Enter presses it, it has the primary look and the last place, at the right. Its action
-	 * runs, then the dialog closes {@link CloseResult#CONFIRMED}.
+	 * runs, then the dialog closes {@link CloseResult#CONFIRMED} (also when the action calls {@link #close()}).
 	 * @param label the text of the button (not null)
 	 * @param action what it does (not null)
 	 * @return this dialog for chaining

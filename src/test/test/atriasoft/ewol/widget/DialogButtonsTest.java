@@ -13,6 +13,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
@@ -119,6 +120,29 @@ class DialogButtonsTest {
 		probe.dialog.cancelAction(null);
 		UserInput.click(cancel);
 		assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
+	}
+
+	@Test
+	void aBareCloseInTheActionOfAButtonClosesWithTheResultOfTheButton() {
+		final Dialog[] holder = new Dialog[2];
+		holder[0] = Dialog.create().title("Save").button("Later", () -> holder[0].close())
+				.primaryButton("Save", () -> holder[0].close());
+		final Probe probe = new Probe(holder[0]);
+		UserInput.click(footer(holder[0]).get(0));
+		assertEquals(List.of("confirm", "close CONFIRMED"), probe.events);
+		probe.events.clear();
+		holder[0].show(this.windows);
+		holder[0].pressPrimaryButton();
+		assertEquals(List.of("confirm", "close CONFIRMED"), probe.events);
+		// outside an action, a bare close() cancels; close(result) gives the result asked, in an action too
+		probe.events.clear();
+		holder[0].show(this.windows);
+		holder[0].close();
+		assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
+		holder[1] = Dialog.create().title("Refuse").primaryButton("Save", () -> holder[1].close(CloseResult.CANCELLED));
+		final Probe refused = new Probe(holder[1]);
+		holder[1].pressPrimaryButton();
+		assertEquals(List.of("cancel", "close CANCELLED"), refused.events);
 	}
 
 	@Test

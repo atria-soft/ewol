@@ -196,7 +196,8 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   the widget that has the focus (an `Enter` that validates a field, an `Escape` that leaves a search).
 - **Dialog buttons**: `button(label[, action])` (secondary), `primaryButton(label[, action])` (the default button:
   Enter, the primary look, the last at the right), `cancelButton([label])`; each closes after its action (a button
-  `CONFIRMED`, the cancel one through `cancel()`); an action that throws keeps the dialog open. `confirmButton(label[,
+  `CONFIRMED`, the cancel one through `cancel()`); an action that throws keeps the dialog open, and an action that
+  calls a bare `close()` closes it `CONFIRMED` too (`close(result)` always gives the result asked). `confirmButton(label[,
   variant])` changes the label (and the look: `ButtonVariant.DANGER` stays red) of the primary button of a ready-made
   dialog. A second primary or cancel button, or `confirmButton` without a primary button, throws an
   `IllegalStateException` naming the call to use. `addFooter(widget)` puts any widget in the footer (it closes
