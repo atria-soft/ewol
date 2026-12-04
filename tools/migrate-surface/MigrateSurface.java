@@ -37,8 +37,16 @@
  *   reads become isFocusable(), !isVisible() (isVisible() under a !), isDisposed() (destroy), getId() (name),
  *   getParentObject() (parent.get()). Every other use of such a field is UNDECIDED, naming the field;
  * - the compound widgets have no children API: any content or children call on a Select, CheckBox, ColorPicker, Form,
- *   Section, NumberField, RadioGroup, PromptDialog, ColorPickerDialog or FileChooser is UNDECIDED with what to use
- *   (the table COMPOUNDS).
+ *   Section, TextField, ColorField, CheckMark, RadioMark, FilePreview, NumberField, RadioGroup (its add(Widget),
+ *   insert, replace... only: add(value, text), remove(value), clear() are its own), PromptDialog, ColorPickerDialog or
+ *   FileChooser is UNDECIDED with what to use (the table COMPOUNDS); the getChildren() of those widgets gives their one
+ *   part: a NOTE when the result is indexed or iterated;
+ * - a class that extends (or subclasses anonymously) a class that is final now (FINAL_CLASSES: NumberField, ListView,
+ *   TreeView, ColorPicker, SelectPopup, CheckBox, Section, Form, RadioGroup) is UNDECIDED: compose it;
+ * - Box.panel(null) becomes Box.panel(); subWidgetReplace(a, null) on a layout becomes remove(a) (replace throws on null);
+ * - addRectangle(position, size, insets, radius) of the compositing outside ewol: the 2nd argument is a size now, it
+ *   was the opposite corner: UNDECIDED (suggestion: stop.less(position)), except a 2nd argument X.less(position) with
+ *   the source text of the first argument, which is a size already.
  *
  * With --bridge (ewol itself only: its tests and its packages other than org.atriasoft.ewol.widget), an internal
  * called on another widget goes through org.atriasoft.ewol.internal.WidgetInternals. Downstream code does not use
@@ -95,6 +103,7 @@ import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.ConditionalExpressionTree;
+import com.sun.source.tree.EnhancedForLoopTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
@@ -209,10 +218,13 @@ public final class MigrateSurface {
 		final Set<String> names;
 		final String reason;
 		final String suggestion;
+		/** Calls that are the children API only when their first parameter is a Widget (add(T) of a RadioGroup is its own). */
+		final Set<String> widgetOnly;
 
-		Compound(final String type, final Set<String> names, final String reason, final String suggestion) {
+		Compound(final String type, final Set<String> names, final Set<String> widgetOnly, final String reason, final String suggestion) {
 			this.type = type;
 			this.names = names;
+			this.widgetOnly = widgetOnly;
 			this.reason = reason;
 			this.suggestion = suggestion;
 		}
@@ -222,9 +234,22 @@ public final class MigrateSurface {
 	private static final Set<String> COMPOUND_NAMES = new LinkedHashSet<>();
 
 	private static void compound(final String type, final Set<String> names, final String reason, final String suggestion) {
-		COMPOUNDS.add(new Compound(type, names, reason, suggestion));
-		COMPOUND_NAMES.addAll(names);
+		compound(type, names, Set.of(), reason, suggestion);
 	}
+
+	private static void compound(final String type, final Set<String> names, final Set<String> widgetOnly, final String reason, final String suggestion) {
+		COMPOUNDS.add(new Compound(type, names, widgetOnly, reason, suggestion));
+		COMPOUND_NAMES.addAll(names);
+		COMPOUND_NAMES.addAll(widgetOnly);
+	}
+
+	/** The classes that are final now: extending one (or an anonymous subclass) does not compile, compose it. */
+	private static final Set<String> FINAL_CLASSES = Set.of(EWOL + "widget.NumberField", EWOL + "widget.ListView", EWOL + "widget.TreeView", EWOL + "widget.ColorPicker",
+			META + "SelectPopup", EWOL + "widget.CheckBox", EWOL + "widget.Section", EWOL + "widget.Form", EWOL + "widget.RadioGroup");
+	/** The widgets that hold one part: their getChildren() gives that part, not children. */
+	private static final Set<String> PART_HOLDERS = Set.of(EWOL + "widget.Select", EWOL + "widget.ColorPicker", EWOL + "widget.Section", EWOL + "widget.TextField",
+			META + "colorpicker.ColorField", EWOL + "widget.CheckMark", EWOL + "widget.RadioMark", META + "filechooser.FilePreview", EWOL + "widget.CheckBox", EWOL + "widget.Form",
+			EWOL + "widget.NumberField", EWOL + "widget.RadioGroup");
 
 	/** Three statements child.setOrigin(o); child.setSize(s); child.onChangeSize(); in a widget: placeChild(child, o, s). */
 	private static final class Placement {
@@ -345,11 +370,20 @@ public final class MigrateSurface {
 		compound(EWOL + "widget.CheckBox", CONTENT_CALLS, "a CheckBox" + compoundReason, "text(...)");
 		compound(EWOL + "widget.ColorPicker", CONTENT_CALLS, "a ColorPicker" + compoundReason, "value(color)");
 		compound(EWOL + "widget.Form", CONTENT_CALLS, "a Form" + compoundReason, "row(...)");
-		compound(EWOL + "widget.Section", BODY_CALLS, "a Section has no content call any more", "add(widgets...) fills the body");
+		compound(EWOL + "widget.Section", CONTENT_CALLS, "a Section has no content call any more (it has no content API)", "add(widgets...) fills the body");
+		// before TextField: a ColorField is one
+		compound(META + "colorpicker.ColorField", CONTENT_CALLS, "a ColorField" + compoundReason, "its own API (text(...), the value)");
+		compound(EWOL + "widget.TextField", CONTENT_CALLS, "a TextField" + compoundReason, "text(...)");
+		compound(EWOL + "widget.CheckMark", CONTENT_CALLS, "a CheckMark" + compoundReason, "checked(...)");
+		compound(EWOL + "widget.RadioMark", CONTENT_CALLS, "a RadioMark" + compoundReason, "checked(...)");
+		compound(META + "filechooser.FilePreview", CONTENT_CALLS, "a FilePreview" + compoundReason, "its own API (the file to preview)");
 		final Set<String> numberFieldCalls = new LinkedHashSet<>(CHILDREN_CALLS);
 		numberFieldCalls.addAll(Set.of("add", "insert", "remove", "replace", "setChildren", "clear"));
 		compound(EWOL + "widget.NumberField", numberFieldCalls, "a NumberField" + compoundReason, "the value, the range and the step of the field; its layout is not yours");
-		compound(EWOL + "widget.RadioGroup", CHILDREN_CALLS, "a RadioGroup builds its buttons itself: no layout children API any more (remove(Widget) is gone, only remove(value))",
+		final Set<String> radioCalls = new LinkedHashSet<>(CHILDREN_CALLS);
+		radioCalls.addAll(Set.of("insert", "replace", "setChildren"));
+		compound(EWOL + "widget.RadioGroup", radioCalls, Set.of("add", "remove"),
+				"a RadioGroup builds its buttons itself: no layout children API any more (no add(Widget...), insert, remove(Widget), replace, setChildren)",
 				"add(value, text) / add(value, widget), remove(value), clear()");
 		final String bodyReason = " throws on setContent / content now: its body is its own";
 		compound(EWOL + "widget.PromptDialog", BODY_CALLS, "a PromptDialog" + bodyReason, "its own API (message, buttons, default text)");
@@ -837,6 +871,20 @@ public final class MigrateSurface {
 					return;
 				}
 			}
+			if (name.equals("addRectangle") && node.getArguments().size() == 4 && !inEwolPackages() && addRectangle(node, m)) {
+				return;
+			}
+			if ((name.equals("getChildren") || name.equals("getChildWidgets")) && node.getArguments().isEmpty() && !inWidgetPackage() && traversed(node)
+					&& PART_HOLDERS.stream().anyMatch(q -> isSubtype(receiverType(receiver, m), q))) {
+				note(start(node), "note.getChildren(part)", name + "() of a widget that holds one part gives that part (one widget), not children",
+						"check what is done with the result: indexed, iterated or counted, it is not the old list of children");
+			}
+			if (name.equals("panel") && !inWidgetPackage() && node.getArguments().size() == 1 && isNullLiteral(node.getArguments().get(0)) && m.getModifiers().contains(Modifier.STATIC)
+					&& m.getEnclosingElement() instanceof final TypeElement box && box.getQualifiedName().contentEquals(BOX)) {
+				final int open = this.text.indexOf('(', (int) (end(node.getMethodSelect()) - name.length()));
+				rewrite("panel(null)->panel()", new Edit(open + 1, (int) end(node) - 1, ""));
+				return;
+			}
 			final String internal = this.env.keyOf(m, INTERNALS);
 			if (internal != null && receiver != null && !isThisOrSuper(receiver) && !inWidgetPackage()) {
 				bridged(node, receiver, internal);
@@ -870,6 +918,12 @@ public final class MigrateSurface {
 									: "rename your " + rule.to + "(...) first, or call super." + rule.to + "(...) if the ewol method is meant");
 					return;
 				}
+			}
+			if (key.equals(MULTI + "#subWidgetReplace/2") && node.getArguments().size() == 2 && isNullLiteral(node.getArguments().get(1)) && !resultUsed) {
+				// replace(old, null) throws now: removing the old one is what it meant
+				rewrite("replace(a, null)->remove(a)", new Edit((int) at, (int) at + name.length(), "remove"),
+						new Edit((int) end(node.getArguments().get(0)), (int) end(node.getArguments().get(1)), ""));
+				return;
 			}
 			if (rule.kind == Kind.RENAME && CONTENT_SETTERS.contains(name) && node.getArguments().size() == 1 && !inWidgetPackage() && content(node, receiver, m, name, at)) {
 				return;
@@ -906,6 +960,51 @@ public final class MigrateSurface {
 			}
 		}
 
+		/** Whether the code is in the packages of ewol itself (migrated by hand). */
+		private boolean inEwolPackages() {
+			return this.pkg.equals("org.atriasoft.ewol") || this.pkg.startsWith(EWOL);
+		}
+
+		/** Whether the value of the call is indexed, iterated, counted... (a call on it, or the expression of a for each). */
+		private boolean traversed(final MethodInvocationTree node) {
+			final Tree parent = getCurrentPath().getParentPath().getLeaf();
+			return parent instanceof final MemberSelectTree ms && ms.getExpression() == node || parent instanceof final EnhancedForLoopTree loop && loop.getExpression() == node;
+		}
+
+		/**
+		* addRectangle(position, size, insets, radius) of the compositing: the second argument is the size now, it was
+		* the opposite corner. A second argument that is X.less(position), with the position of the first argument, is
+		* a size already.
+		* @return whether the call is dealt with
+		*/
+		private boolean addRectangle(final MethodInvocationTree node, final ExecutableElement m) {
+			if (m.getParameters().size() != 4 || !(m.getEnclosingElement() instanceof final TypeElement declaring) || !declaring.getQualifiedName().toString().startsWith(EWOL + "compositing.")
+					|| !this.env.types.erasure(m.getParameters().get(2).asType()).toString().equals("org.atriasoft.etk.Insets")) {
+				return false;
+			}
+			final ExpressionTree position = node.getArguments().get(0);
+			final ExpressionTree second = node.getArguments().get(1);
+			if (second instanceof final MethodInvocationTree less && less.getMethodSelect() instanceof final MemberSelectTree ms && ms.getIdentifier().contentEquals("less")
+					&& less.getArguments().size() == 1 && source(less.getArguments().get(0)).equals(source(position))) {
+				return true;
+			}
+			undecided(start(node), "undecided.addRectangle(size)", "addRectangle(position, size, insets, radius): the 2nd argument is a size now, it was the opposite corner",
+					"pass stop.less(position)");
+			return true;
+		}
+
+		@Override
+		public Void visitClass(final ClassTree node, final Void unused) {
+			if (!inWidgetPackage() && this.trees.getElement(getCurrentPath()) instanceof final TypeElement t && typeElementOf(t.getSuperclass()) instanceof final TypeElement sup
+					&& FINAL_CLASSES.contains(sup.getQualifiedName().toString())) {
+				final Tree around = getCurrentPath().getParentPath().getLeaf();
+				final String simple = sup.getSimpleName().toString();
+				undecided(around instanceof NewClassTree ? start(around) : start(node), "undecided.final." + simple, simple + " is final: it cannot be extended (or subclassed anonymously)",
+						"compose it: hold one in a widget of yours instead of extending it");
+			}
+			return super.visitClass(node, unused);
+		}
+
 		/** The compound widget whose children API this call is, null when none. */
 		private Compound compoundOf(final ExpressionTree receiver, final ExecutableElement m, final String name) {
 			final TypeElement type = receiverType(receiver, m);
@@ -913,11 +1012,15 @@ public final class MigrateSurface {
 				return null;
 			}
 			for (final Compound c : COMPOUNDS) {
-				if (c.names.contains(name) && isSubtype(type, c.type)) {
+				if ((c.names.contains(name) || c.widgetOnly.contains(name) && firstParameterIsWidget(m)) && isSubtype(type, c.type)) {
 					return c;
 				}
 			}
 			return null;
+		}
+
+		private boolean firstParameterIsWidget(final ExecutableElement m) {
+			return !m.getParameters().isEmpty() && this.env.types.erasure(m.getParameters().get(0).asType()).toString().startsWith(WIDGET);
 		}
 
 		private boolean isNullLiteral(final ExpressionTree e) {

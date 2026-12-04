@@ -390,6 +390,9 @@ adds two users and deletes one through the dialog.
   `ColorPicker`, `Form`, `Section`, `NumberField`, `RadioGroup`, the dialogs with their own body) with what to use.
   The protected fields of the widgets that became private (`propertyCanFocus`, `propertyHide`, `name`, `parent`...) are
   replaced by their setter or getter when that is exact, and listed otherwise; the layout state (`size`, `origin`...) stays.
+  It lists the classes that became `final` and are extended (compose them), the 4-argument `addRectangle` whose second
+  argument is a size now, and the `getChildren()` of a widget that holds one part; `Box.panel(null)` and
+  `subWidgetReplace(a, null)` become `Box.panel()` and `remove(a)`.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.

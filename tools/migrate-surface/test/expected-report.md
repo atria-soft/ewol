@@ -2,10 +2,10 @@
 
 - roots: test
 - options: dry-run=false, bridge=false
-- files scanned: 11 (excluded: 0), files changed: 9
+- files scanned: 12 (excluded: 0), files changed: 10
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 110; UNDECIDED sites (code left as it is): 76; NOTE sites: 31
+- REWRITTEN sites: 120; UNDECIDED sites (code left as it is): 92; NOTE sites: 33
 
 ## Counts per rule
 
@@ -42,6 +42,7 @@
 | field.subWidget->getChildren() | 4 |
 | gone.calculateSize | 1 |
 | note.content(maybe null) | 8 |
+| note.getChildren(part) | 2 |
 | note.newname.add | 1 |
 | note.newname.clear | 1 |
 | note.newname.measure | 1 |
@@ -55,6 +56,7 @@
 | note.public->protected.setOrigin | 1 |
 | note.public->protected.setSize | 1 |
 | note.public->protected.systemDraw | 1 |
+| panel(null)->panel() | 1 |
 | placement.setOrigin+setSize+onChangeSize->placeChild | 4 |
 | rename.autoDestroy->onDispose | 1 |
 | rename.calculateMinMaxSize->measure | 5 |
@@ -62,6 +64,7 @@
 | rename.child->content | 2 |
 | rename.destroy->dispose | 1 |
 | rename.getCalculateMinSize->getMeasuredMinSize | 1 |
+| rename.getChildWidgets->getChildren | 5 |
 | rename.getFirstWidget->getFirst | 1 |
 | rename.getId->getUid | 1 |
 | rename.getName->getId | 1 |
@@ -70,7 +73,7 @@
 | rename.getWindows->getWindow | 2 |
 | rename.isDestroyed->isDisposed | 1 |
 | rename.keepFocus->requestFocus | 1 |
-| rename.markToRedraw->requestRedraw | 2 |
+| rename.markToRedraw->requestRedraw | 3 |
 | rename.markToRedraw->requestRedraw (reference) | 1 |
 | rename.needRedraw->consumeRedraw | 1 |
 | rename.onChangeSize->onLayout | 3 |
@@ -83,11 +86,14 @@
 | rename.subWidgetAdd->add (reference, result unused) | 1 |
 | rename.subWidgetRemove->remove | 2 |
 | rename.subWidgetRemoveAll->clear | 6 |
+| rename.subWidgetReplace->replace | 1 |
 | rename.updateDisplayLabel->updateDisplay | 1 |
+| replace(a, null)->remove(a) | 2 |
 | template.keepFocusFromKeyboard->requestFocus(FocusCause.KEYBOARD) | 1 |
 | template.subWidgetAddStart->insert(0, w) | 1 |
 | template.subWidgetRemove->clearContent() | 1 |
 | template.subWidgetUnLink->clearContent() | 1 |
+| undecided.addRectangle(size) | 2 |
 | undecided.captured.calculateMinMaxSize->measure | 1 |
 | undecided.captured.getSubWidget->getContent | 5 |
 | undecided.captured.setSubWidget->setContent | 1 |
@@ -96,9 +102,12 @@
 | undecided.child(null)(result used) | 1 |
 | undecided.compound.CheckBox.child | 1 |
 | undecided.compound.CheckBox.setSubWidget | 1 |
+| undecided.compound.CheckMark.setSubWidget | 1 |
+| undecided.compound.ColorField.getSubWidget | 1 |
 | undecided.compound.ColorPicker.setSubWidget | 1 |
 | undecided.compound.ColorPickerDialog.content | 1 |
 | undecided.compound.FileChooser.setContent | 1 |
+| undecided.compound.FilePreview.setSubWidget | 1 |
 | undecided.compound.Form.child | 1 |
 | undecided.compound.Form.getSubWidget | 1 |
 | undecided.compound.Form.setSubWidget | 1 |
@@ -108,14 +117,18 @@
 | undecided.compound.NumberField.subWidgetRemoveAll | 1 |
 | undecided.compound.PromptDialog.content | 1 |
 | undecided.compound.PromptDialog.setContent | 1 |
+| undecided.compound.RadioGroup.add | 1 |
 | undecided.compound.RadioGroup.subWidgetAdd | 1 |
 | undecided.compound.RadioGroup.subWidgetRemove | 1 |
 | undecided.compound.RadioGroup.subWidgetRemoveAll | 1 |
+| undecided.compound.RadioMark.child | 1 |
 | undecided.compound.Section.child | 1 |
+| undecided.compound.Section.getSubWidget | 1 |
 | undecided.compound.Section.setSubWidget | 1 |
 | undecided.compound.Select.child | 2 |
 | undecided.compound.Select.getSubWidget | 1 |
-| undecided.compound.Select.setSubWidget | 2 |
+| undecided.compound.Select.setSubWidget | 3 |
+| undecided.compound.TextField.child | 1 |
 | undecided.content(null)(result used) | 1 |
 | undecided.field.destroy(write) | 1 |
 | undecided.field.name(write) | 1 |
@@ -133,6 +146,11 @@
 | undecided.field.subWidget(change) | 1 |
 | undecided.field.subWidget(read) | 1 |
 | undecided.field.zoom(read) | 1 |
+| undecided.final.ColorPicker | 2 |
+| undecided.final.ListView | 1 |
+| undecided.final.NumberField | 1 |
+| undecided.final.SelectPopup | 1 |
+| undecided.final.TreeView | 1 |
 | undecided.internal.calculateMinMaxSize | 2 |
 | undecided.internal.onChangeSize | 6 |
 | undecided.internal.setOrigin | 6 |
@@ -161,15 +179,15 @@
 | test/sample/Contents.java:50 | `form.setSubWidget(label);` | a Form is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | row(...) |
 | test/sample/Contents.java:51 | `form.child(label);` | a Form is a compound widget: its parts are its own, it has no content or children API any more (child) | row(...) |
 | test/sample/Contents.java:52 | `final Widget body = form.getSubWidget();` | a Form is a compound widget: its parts are its own, it has no content or children API any more (getSubWidget) | row(...) |
-| test/sample/Contents.java:53 | `section.setSubWidget(label);` | a Section has no content call any more (setSubWidget) | add(widgets...) fills the body |
-| test/sample/Contents.java:54 | `section.child(label);` | a Section has no content call any more (child) | add(widgets...) fills the body |
+| test/sample/Contents.java:53 | `section.setSubWidget(label);` | a Section has no content call any more (it has no content API) (setSubWidget) | add(widgets...) fills the body |
+| test/sample/Contents.java:54 | `section.child(label);` | a Section has no content call any more (it has no content API) (child) | add(widgets...) fills the body |
 | test/sample/Contents.java:56 | `number.subWidgetAdd(label);` | a NumberField is a compound widget: its parts are its own, it has no content or children API any more (subWidgetAdd) | the value, the range and the step of the field; its layout is not yours |
 | test/sample/Contents.java:57 | `number.add(label);` | a NumberField is a compound widget: its parts are its own, it has no content or children API any more (add) | the value, the range and the step of the field; its layout is not yours |
 | test/sample/Contents.java:58 | `number.subWidgetRemoveAll();` | a NumberField is a compound widget: its parts are its own, it has no content or children API any more (subWidgetRemoveAll) | the value, the range and the step of the field; its layout is not yours |
 | test/sample/Contents.java:59 | `number.getSubWidgets();` | a NumberField is a compound widget: its parts are its own, it has no content or children API any more (getSubWidgets) | the value, the range and the step of the field; its layout is not yours |
-| test/sample/Contents.java:60 | `group.subWidgetAdd(label);` | a RadioGroup builds its buttons itself: no layout children API any more (remove(Widget) is gone, only remove(value)) (subWidgetAdd) | add(value, text) / add(value, widget), remove(value), clear() |
-| test/sample/Contents.java:61 | `group.subWidgetRemove(label);` | a RadioGroup builds its buttons itself: no layout children API any more (remove(Widget) is gone, only remove(value)) (subWidgetRemove) | add(value, text) / add(value, widget), remove(value), clear() |
-| test/sample/Contents.java:62 | `group.subWidgetRemoveAll();` | a RadioGroup builds its buttons itself: no layout children API any more (remove(Widget) is gone, only remove(value)) (subWidgetRemoveAll) | add(value, text) / add(value, widget), remove(value), clear() |
+| test/sample/Contents.java:60 | `group.subWidgetAdd(label);` | a RadioGroup builds its buttons itself: no layout children API any more (no add(Widget...), insert, remove(Widget), replace, setChildren) (subWidgetAdd) | add(value, text) / add(value, widget), remove(value), clear() |
+| test/sample/Contents.java:61 | `group.subWidgetRemove(label);` | a RadioGroup builds its buttons itself: no layout children API any more (no add(Widget...), insert, remove(Widget), replace, setChildren) (subWidgetRemove) | add(value, text) / add(value, widget), remove(value), clear() |
+| test/sample/Contents.java:62 | `group.subWidgetRemoveAll();` | a RadioGroup builds its buttons itself: no layout children API any more (no add(Widget...), insert, remove(Widget), replace, setChildren) (subWidgetRemoveAll) | add(value, text) / add(value, widget), remove(value), clear() |
 | test/sample/Contents.java:66 | `prompt.content(label);` | a PromptDialog throws on setContent / content now: its body is its own (content) | its own API (message, buttons, default text) |
 | test/sample/Contents.java:67 | `prompt.setContent(label);` | a PromptDialog throws on setContent / content now: its body is its own (setContent) | its own API (message, buttons, default text) |
 | test/sample/Contents.java:68 | `colors.content(label);` | a ColorPickerDialog throws on setContent / content now: its body is its own (content) | its own API (value, onChange...) |
@@ -218,6 +236,22 @@
 | test/sample/Placer.java:61 | `child.setOrigin(origin);` | setOrigin() is protected now (the surface of a widget author) | in a container, placeChild(child, origin, size) (origin, size, then its layout; protected static helper of Widget); elsewhere child.requestLayout() |
 | test/sample/Placer.java:62 | `child.setSize(size);` | setSize() is protected now (the surface of a widget author) | in a container, placeChild(child, origin, size) (origin, size, then its layout; protected static helper of Widget); elsewhere child.requestLayout() |
 | test/sample/Placer.java:63 | `child.onChangeSize();` | onChangeSize() is protected now (the surface of a widget author) | in a container, placeChild(child, origin, size) (origin, size, then its layout; protected static helper of Widget); elsewhere child.requestLayout() |
+| test/sample/Remodel.java:31 | `gc.addRectangle(position, stop, insets, radius);` | addRectangle(position, size, insets, radius): the 2nd argument is a size now, it was the opposite corner | pass stop.less(position) |
+| test/sample/Remodel.java:32 | `gc.addRectangle(position, position.add(size), insets, radius);` | addRectangle(position, size, insets, radius): the 2nd argument is a size now, it was the opposite corner | pass stop.less(position) |
+| test/sample/Remodel.java:48 | `select.setSubWidget(label);` | a Select is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | items(...) / itemText(...); an author of a select uses the protected setDisplay(...) |
+| test/sample/Remodel.java:49 | `text.child(label);` | a TextField is a compound widget: its parts are its own, it has no content or children API any more (child) | text(...) |
+| test/sample/Remodel.java:50 | `color.getSubWidget();` | a ColorField is a compound widget: its parts are its own, it has no content or children API any more (getSubWidget) | its own API (text(...), the value) |
+| test/sample/Remodel.java:51 | `check.setSubWidget(label);` | a CheckMark is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | checked(...) |
+| test/sample/Remodel.java:52 | `mark.child(label);` | a RadioMark is a compound widget: its parts are its own, it has no content or children API any more (child) | checked(...) |
+| test/sample/Remodel.java:53 | `preview.setSubWidget(label);` | a FilePreview is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | its own API (the file to preview) |
+| test/sample/Remodel.java:54 | `section.getSubWidget();` | a Section has no content call any more (it has no content API) (getSubWidget) | add(widgets...) fills the body |
+| test/sample/Remodel.java:55 | `group.add(label);` | a RadioGroup builds its buttons itself: no layout children API any more (no add(Widget...), insert, remove(Widget), replace, setChildren) (add) | add(value, text) / add(value, widget), remove(value), clear() |
+| test/sample/Remodel.java:70 | `public static class MyNumber extends NumberField {` | NumberField is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
+| test/sample/Remodel.java:73 | `public static class MyList extends ListView<String> {` | ListView is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
+| test/sample/Remodel.java:76 | `public static class MyTree extends TreeView<String> {` | TreeView is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
+| test/sample/Remodel.java:79 | `public static class MyPicker extends ColorPicker {` | ColorPicker is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
+| test/sample/Remodel.java:82 | `public static class MyPopup extends SelectPopup {` | SelectPopup is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
+| test/sample/Remodel.java:89 | `return new ColorPicker() {` | ColorPicker is final: it cannot be extended (or subclassed anonymously) | compose it: hold one in a widget of yours instead of extending it |
 | test/sample/Screen.java:18 | `final int index = panel.subWidgetAdd(new Label("x"));` | subWidgetAdd returned a value, add returns the container | add(w) returns the container, not an index: getChildren().indexOf(w) after the add |
 | test/sample/TwoPanes.java:13 | `piece.calculateMinMaxSize();` | calculateMinMaxSize() is protected now (the surface of a widget author) | in a container, measureChild(child) (protected static helper of Widget); elsewhere child.requestLayout() (the next frame measures and lays out the window) |
 | test/sample/TwoPanes.java:29 | `this.subWidget.clear();` | the list of the children is read-only from outside: getChildren() | add(w) / insert(i, w) / remove(w) / clear() / setChildren(list) of the container |
@@ -252,6 +286,8 @@
 | test/sample/Placer.java:37 | `first.setOrigin(next());` | first.setOrigin / setSize / onChangeSize in a row: the receiver or an argument is not simple (a call, a side effect, the receiver itself read), so it is not rewritten | placeChild(first, origin, size); (protected static helper of Widget: origin, size, then its layout) |
 | test/sample/Placer.java:40 | `second.setSize(second.getSize());` | second.setOrigin / setSize / onChangeSize in a row: the receiver or an argument is not simple (a call, a side effect, the receiver itself read), so it is not rewritten | placeChild(second, origin, size); (protected static helper of Widget: origin, size, then its layout) |
 | test/sample/Placer.java:43 | `this.head.setOrigin(this.origin);` | this.head.setOrigin / setSize / onChangeSize in a row: comments between the statements, so it is not rewritten | placeChild(this.head, origin, size); (protected static helper of Widget: origin, size, then its layout) |
+| test/sample/Remodel.java:61 | `final Widget part = select.getChildWidgets().get(0);` | getChildWidgets() of a widget that holds one part gives that part (one widget), not children | check what is done with the result: indexed, iterated or counted, it is not the old list of children |
+| test/sample/Remodel.java:62 | `for (final Widget child : number.getChildWidgets()) {` | getChildWidgets() of a widget that holds one part gives that part (one widget), not children | check what is done with the result: indexed, iterated or counted, it is not the old list of children |
 | test/sample/Screen.java:22 | `box.setSubWidget(label);` | setSubWidget(label): the content throws on null now | clearContent() to empty the container |
 | test/sample/Screen.java:23 | `box.child(label);` | child(label): the content throws on null now | clearContent() to empty the container |
 | test/sample/Screen.java:40 | `window.setSubWidget(split);` | setSubWidget(split): the content throws on null now | clearContent() to empty the container |
@@ -334,6 +370,16 @@
 | test/sample/Placer.java:30 | placement.setOrigin+setSize+onChangeSize->placeChild | `this.head.setOrigin(this.origin);` | `placeChild(this.head, this.origin, new Vector2f(this.size.x() / this.getChildren().size(), this.size.y()));` |
 | test/sample/Placer.java:31 | field.subWidget->getChildren() | `this.head.setSize(new Vector2f(this.size.x() / this.subWidget.size(), this.size.y()));` | `this.head.setSize(new Vector2f(this.size.x() / this.getChildren().size(), this.size.y()));` |
 | test/sample/Placer.java:50 | rename.requestUpdateSize->requestLayout | `requestUpdateSize();` | `requestLayout();` |
+| test/sample/Remodel.java:39 | panel(null)->panel() | `final Box empty = Box.panel(null);` | `final Box empty = Box.panel();` |
+| test/sample/Remodel.java:41 | replace(a, null)->remove(a) | `column.subWidgetReplace(first, null);` | `column.remove(first);` |
+| test/sample/Remodel.java:42 | rename.subWidgetReplace->replace | `column.subWidgetReplace(first, second);` | `column.replace(first, second);` |
+| test/sample/Remodel.java:43 | replace(a, null)->remove(a) | `column.subWidgetReplace(first, null);` | `column.remove(first);` |
+| test/sample/Remodel.java:61 | rename.getChildWidgets->getChildren | `final Widget part = select.getChildWidgets().get(0);` | `final Widget part = select.getChildren().get(0);` |
+| test/sample/Remodel.java:62 | rename.getChildWidgets->getChildren | `for (final Widget child : number.getChildWidgets()) {` | `for (final Widget child : number.getChildren()) {` |
+| test/sample/Remodel.java:63 | rename.markToRedraw->requestRedraw | `child.markToRedraw();` | `child.requestRedraw();` |
+| test/sample/Remodel.java:65 | rename.getChildWidgets->getChildren | `final List<Widget> kept = box.getChildWidgets();` | `final List<Widget> kept = box.getChildren();` |
+| test/sample/Remodel.java:66 | rename.getChildWidgets->getChildren | `final int count = column.getChildWidgets().size();` | `final int count = column.getChildren().size();` |
+| test/sample/Remodel.java:67 | rename.getChildWidgets->getChildren | `final Widget row = column.getChildWidgets().get(0);` | `final Widget row = column.getChildren().get(0);` |
 | test/sample/Screen.java:17 | rename.subWidgetAdd->add | `panel.subWidgetAdd(label);` | `panel.add(label);` |
 | test/sample/Screen.java:19 | template.subWidgetAddStart->insert(0, w) | `panel.subWidgetAddStart(new Label("first"));` | `panel.insert(0, new Label("first"));` |
 | test/sample/Screen.java:20 | rename.subWidgetRemove->remove | `panel.subWidgetRemove(label);` | `panel.remove(label);` |
