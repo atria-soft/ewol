@@ -60,6 +60,8 @@ public final class WidgetInternals {
 
 		void addPopup(Window window, Widget popup);
 
+		void focusAfterLayerClosed(Window window, Widget layer, Widget before);
+
 		boolean removePopup(Window window, Widget popup);
 	}
 
@@ -162,6 +164,17 @@ public final class WidgetInternals {
 	 */
 	public static void addPopup(final Window window, final Widget popup) {
 		get().addPopup(window, popup);
+	}
+
+	/**
+	 * A layer above the pop-ups closed (the {@code close} of a popover): the focus that was in it goes back to the
+	 * widget that had it when the layer opened if it is still shown, else nowhere.
+	 * @param window the window the layer was over
+	 * @param layer the widget that held the frame of the layer
+	 * @param before the widget that had the focus when the layer opened, null for none
+	 */
+	public static void focusAfterLayerClosed(final Window window, final Widget layer, final Widget before) {
+		get().focusAfterLayerClosed(window, layer, before);
 	}
 
 	/**

@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget.meta;
 
+import java.lang.ref.WeakReference;
 import java.util.function.Consumer;
 
 
@@ -86,6 +87,8 @@ public final class Popover extends Widget implements Overlay {
 
 	/** The window the popover is shown over, null when it is not shown. */
 	private Window shownIn = null;
+	/** The widget that had the focus when the popover was shown: it gets it back when the popover closes. */
+	private WeakReference<Widget> focusBeforeShow = null;
 
 	public Popover() {
 		setFocusable(true);
@@ -620,6 +623,10 @@ public final class Popover extends Widget implements Overlay {
 		}
 		this.shownIn = null;
 		window.getPopoverManager().remove(this);
+		// the focus that was in the popover goes back (the keys must not reach a widget nobody sees)
+		final Widget before = this.focusBeforeShow == null ? null : this.focusBeforeShow.get();
+		this.focusBeforeShow = null;
+		WidgetInternals.focusAfterLayerClosed(window, this, before);
 		emit(CLOSE, result);
 	}
 
@@ -667,6 +674,7 @@ public final class Popover extends Widget implements Overlay {
 		}
 		this.closedByKey = false;
 		this.shownIn = window;
+		this.focusBeforeShow = new WeakReference<>(getWidgetManager().focusGet());
 		window.getPopoverManager().show(this);
 		return this;
 	}

@@ -451,6 +451,38 @@ public class Window extends Widget {
 		}
 	}
 
+	/**
+	 * A layer above the pop-ups (a popover) closed: when the focus was in it, it goes back to the widget that had it
+	 * when the layer opened if that widget is still shown (in the pop-up now on top, or in the main widget when no
+	 * pop-up is left), else nowhere: the keys must not go on to a widget nobody sees. A focus out of the layer stays.
+	 * @param layer the widget that holds the frame that left (a popover): the frame reaches it by its display parent
+	 * @param before the widget that had the focus when the layer opened, null for none
+	 */
+	void focusAfterLayerClosed(final Widget layer, final Widget before) {
+		final WidgetManager manager = getWidgetManager();
+		Widget up = manager.focusGet();
+		while (up != null && up != layer) {
+			up = up.displayParent();
+		}
+		if (up == null) {
+			return;
+		}
+		manager.focusClear();
+		final boolean canGoBack = before != null && before.propertyCanFocus && !before.isDisabled();
+		if (!canGoBack) {
+			return;
+		}
+		if (!this.popUpWidgetList.isEmpty()) {
+			if (isShownIn(before, this.popUpWidgetList.get(this.popUpWidgetList.size() - 1))) {
+				before.requestFocus();
+			}
+			return;
+		}
+		if (isInMainTree(before)) {
+			before.requestFocus();
+		}
+	}
+
 	/** Whether a widget is a container or inside it. */
 	private static boolean isInside(final Widget widget, final Widget container) {
 		Widget it = widget;

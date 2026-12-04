@@ -715,6 +715,11 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public void focusAfterLayerClosed(final Window window, final Widget layer, final Widget before) {
+			window.focusAfterLayerClosed(layer, before);
+		}
+
+		@Override
 		public void addPopup(final Window window, final Widget popup) {
 			window.addPopup(popup);
 		}

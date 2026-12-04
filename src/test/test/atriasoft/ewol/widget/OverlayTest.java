@@ -362,4 +362,101 @@ class OverlayTest {
 		second.dispose();
 		assertTrue(focused() != other);
 	}
+
+	/** A window with a field that has the focus, and a popover shown with a field of its own that has the focus. */
+	private TextField mainField;
+	private TextField popoverField;
+
+	private Popover focusedPopover() {
+		this.mainField = TextField.create();
+		this.windows.setContent(Column.of(this.mainField));
+		this.mainField.requestFocus();
+		this.popoverField = TextField.create();
+		final Popover popover = Popover.create().content(this.popoverField);
+		popover.show(this.windows);
+		this.popoverField.requestFocus();
+		assertSame(this.popoverField, focused());
+		return popover;
+	}
+
+	@Test
+	void aClosedPopoverGivesTheFocusBackToTheWidgetThatHadItBeforeIt() {
+		focusedPopover().close();
+		assertSame(this.mainField, focused());
+		// the other ways to close it: the window, Escape, the end of the popover
+		final Popover byWindow = focusedPopover();
+		assertTrue(this.windows.closePopup(byWindow));
+		assertSame(this.mainField, focused());
+		final Popover disposed = focusedPopover();
+		disposed.dispose();
+		assertSame(this.mainField, focused());
+	}
+
+	@Test
+	void aClosedPopoverTakesTheFocusAwayWhenTheWidgetBeforeIsGone() {
+		final Popover popover = focusedPopover();
+		this.mainField.setVisible(false);
+		popover.close();
+		assertTrue(focused() != this.popoverField, "the keys must not reach the field of a closed popover");
+		assertTrue(focused() != this.mainField, "and not the hidden field either");
+		final Popover second = focusedPopover();
+		this.mainField.dispose();
+		second.close();
+		assertTrue(focused() != this.popoverField);
+	}
+
+	@Test
+	void aPopoverClosedWhileTheFocusIsElsewhereLeavesIt() {
+		final TextField main = TextField.create();
+		final TextField other = TextField.create();
+		this.windows.setContent(Column.of(main, other));
+		main.requestFocus();
+		final Popover popover = Popover.create().content(new Label("tip"));
+		popover.show(this.windows);
+		other.requestFocus();
+		popover.close();
+		assertSame(other, focused());
+	}
+
+	@Test
+	void aPopoverOverADialogGivesTheFocusBackInTheDialog() {
+		final TextField main = TextField.create();
+		this.windows.setContent(Column.of(main));
+		main.requestFocus();
+		final TextField dialogField = TextField.create();
+		final Popup dialog = Popup.create().content(dialogField);
+		dialog.show();
+		dialogField.requestFocus();
+		final TextField inner = TextField.create();
+		final Popover popover = Popover.create().content(inner);
+		popover.show(this.windows);
+		inner.requestFocus();
+		popover.close();
+		assertSame(dialogField, focused());
+		// the dialog goes while a popover has its focus: nothing of the popover keeps it
+		dialog.close();
+		assertSame(main, focused());
+	}
+
+	@Test
+	void aClosedMenuAndAClosedSelectListGiveTheFocusBack() {
+		final TextField main = TextField.create();
+		this.windows.setContent(Column.of(main));
+		main.requestFocus();
+		final Menu menu = Menu.create().item("Open", () -> {});
+		menu.show();
+		assertTrue(focused() != main, "an open menu has the focus");
+		menu.close();
+		assertSame(main, focused());
+		final SelectPopup list = SelectPopup.create(List.of("a", "b"), 0);
+		list.show();
+		list.close();
+		assertSame(main, focused());
+		// a toast never takes the focus
+		final Toast toast = Toast.info("Saved", "The map is saved");
+		toast.show();
+		assertSame(main, focused());
+		toast.close();
+		assertSame(main, focused());
+	}
 }
