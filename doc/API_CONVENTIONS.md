@@ -232,6 +232,16 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   ewol's own widgets moved from gale's periodic thread to the UI thread (`UiLoop.FRAME`, internal), so no widget is
   touched elsewhere; `ObjectManager.periodicCall` / `timeCall` are gone.
 
+- **`Select<T>`.** Items of any type; each shows as `itemText(Function<? super T, String>)` (`String.valueOf` by
+  default: an enum, a record or a `File` needs no adapter class). The value is the item chosen:
+  `getValue()/setValue(T)/value(T)` (null: none, the placeholder shows) replace `getSelectedValue`/`selectedValue`;
+  `selectedIndex` stays (a position is another question than an item). The item API is the one of `ListView`: `add(T)`,
+  `remove(T)` (the first equal item, false when absent, `remove(null)` false so `remove(getValue())` is safe),
+  `removeAt(int)` (not `remove(int)`: `Select<Integer>.remove(3)` would be ambiguous), `clear()`, `getItem(int)`,
+  `getItems()` (a copy), `getItemCount()`, `items(...)`/`setItems(...)`; `addItem`, `item`, `removeItem`, `clearItems` go.
+  An item is never null. Factories: `Select.create(T...)`, `Select.create(List)`, `Select.<T>create()` (no item yet:
+  the type is given). The event constants are `WidgetEvent<Object>` (a static constant has no `T`); `onChange(Consumer<?
+  super T>)` gives the item typed. Downstream that used strings writes `Select<String>`.
 - **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
   lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
   abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces
@@ -359,7 +369,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `CheckBox/RadioButton/Slider/NumberInput.onValueChange` | `onChange` |
 | `NumberInput.onDoubleValueChange` / `signalValueDouble` | `onChange(Consumer<Double>)` (single) |
 | `ColorPicker/ColorPickerPopup.onColorChanged` | `onChange` |
-| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)`, `Select.onSelectionChanged(BiConsumer<Integer, String>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)`; `Select.onChange(BiConsumer<Integer, String>)` for the (index, item) listener (a reference to an overloaded method such as `list::add` is ambiguous between the two `onChange`: write the lambda) (lot 4: `T` is `String`; `Select<T>`, `RadioGroup<T>` in lot 6) |
+| `Select/RadioGroup.onSelectionChanged(Consumer<Integer>)`, `Select.onSelectionChanged(BiConsumer<Integer, String>)` | `onChange(Consumer<T>)` + `onIndexChange(IntConsumer)`; `Select.onChange(BiConsumer<Integer, String>)` for the (index, item) listener (a reference to an overloaded method such as `list::add` is ambiguous between the two `onChange`: write the lambda) (lot 4: `T` was `String`; `Select<T>`, `RadioGroup<T>` since lot 6) |
 | `SplitPane.onSplitChange` / `signalSplitChanged` | `onChange` |
 | `FieldSet.onActivate/onDeactivate` | `Section.onCheckedChange(Consumer<Boolean>)` |
 | `TreeView.onSelect/onActivate/onExpand/onCollapse/onColumnAction` | keep (already consistent) |

@@ -48,7 +48,7 @@ class SelectFocusTest {
 	private static final class Probe {
 		final Window windows = new Window() {};
 		final Dialog dialog = Dialog.create();
-		final Select select = Select.create("Apple", "Banana", "Cherry").selectedIndex(1);
+		final Select<String> select = Select.create("Apple", "Banana", "Cherry").selectedIndex(1);
 		final int[] clicked = new int[1];
 		final List<Integer> signals = new ArrayList<>();
 
@@ -112,7 +112,7 @@ class SelectFocusTest {
 		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));
 		probe.focused().systemEventEntry(typed('\n'));
 		assertEquals(List.of(2), probe.signals);
-		assertEquals("Cherry", probe.select.getSelectedValue());
+		assertEquals("Cherry", probe.select.getValue());
 		assertSame(probe.select, probe.focused());
 	}
 

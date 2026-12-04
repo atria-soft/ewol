@@ -82,16 +82,16 @@ class SettersNeverEmitTest {
 	void aSelectTellsTheUserOnly() {
 		final List<String> items = new ArrayList<>();
 		final List<Integer> indexes = new ArrayList<>();
-		final Select select = Select.create().onChange((final String item) -> items.add(item)).onIndexChange(indexes::add);
+		final Select<String> select = Select.<String>create().onChange((final String item) -> items.add(item)).onIndexChange(indexes::add);
 		select.setItems(List.of("a", "b", "c"));
-		select.addItem("d");
+		select.add("d");
 		select.setSelectedIndex(1);
-		select.setSelectedValue("c");
-		select.removeItem(0);
+		select.setValue("c");
+		select.removeAt(0);
 		select.setSelectedIndex(5);
 		select.setItems(List.of("x", "y"));
-		select.setSelectedValue("y");
-		select.clearItems();
+		select.setValue("y");
+		select.clear();
 		assertTrue(items.isEmpty() && indexes.isEmpty(), "no setter emits: " + items + indexes);
 		select.setItems(List.of("a", "b", "c"));
 		select.setSelectedIndex(0);

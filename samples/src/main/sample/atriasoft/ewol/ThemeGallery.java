@@ -176,8 +176,8 @@ public class ThemeGallery extends Window {
 		for (final TextField one : new TextField[] { entry, filled, disabled }) {
 			one.grow();
 		}
-		final Select select = Select.create("Red", "Green", "Blue").selectedIndex(1);
-		final Select empty = Select.create("One", "Two").placeholder("Choose...");
+		final Select<String> select = Select.create("Red", "Green", "Blue").selectedIndex(1);
+		final Select<String> empty = Select.create("One", "Two").placeholder("Choose...");
 		return section("Text and numbers", row(entry, filled), row(disabled, NumberField.create().range(0, 99).value(42)),
 				row(select, empty));
 	}

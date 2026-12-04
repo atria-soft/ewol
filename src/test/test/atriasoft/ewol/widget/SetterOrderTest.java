@@ -49,23 +49,23 @@ class SetterOrderTest {
 
 	@Test
 	void aSelectGivesTheSameSelectionInEitherOrder() {
-		assertEquals("b", Select.create().selectedIndex(1).items("a", "b").getSelectedValue());
-		assertEquals("b", Select.create().items("a", "b").selectedIndex(1).getSelectedValue());
-		assertEquals("b", Select.create().selectedValue("b").items("a", "b").getSelectedValue());
-		assertEquals("b", Select.create().items("a", "b").selectedValue("b").getSelectedValue());
+		assertEquals("b", Select.<String>create().selectedIndex(1).items("a", "b").getValue());
+		assertEquals("b", Select.<String>create().items("a", "b").selectedIndex(1).getValue());
+		assertEquals("b", Select.<String>create().value("b").items("a", "b").getValue());
+		assertEquals("b", Select.<String>create().items("a", "b").value("b").getValue());
 	}
 
 	@Test
 	void anIndexPastTheItemsWaitsForItsItem() {
-		final Select select = Select.create().items("a", "b").selectedIndex(5);
+		final Select<String> select = Select.<String>create().items("a", "b").selectedIndex(5);
 		assertEquals(-1, select.getSelectedIndex(), "no item 5 yet: nothing selected, no clamp");
-		select.addItem("c");
-		select.addItem("d");
-		select.addItem("e");
+		select.add("c");
+		select.add("d");
+		select.add("e");
 		assertEquals(-1, select.getSelectedIndex());
-		select.addItem("f");
+		select.add("f");
 		assertEquals(5, select.getSelectedIndex(), "selected when the item exists");
-		assertEquals("f", select.getSelectedValue());
+		assertEquals("f", select.getValue());
 	}
 
 	@Test
@@ -157,9 +157,9 @@ class SetterOrderTest {
 		assertEquals(out.getValue(), field.getValue(), 1e-9);
 		assertEquals(out.getText(), field.getText());
 
-		final Select select = Select.create();
+		final Select<String> select = Select.<String>create();
 		new Window().setSubWidget(select);
 		select.selectedIndex(1).items("a", "b");
-		assertEquals("b", select.getSelectedValue());
+		assertEquals("b", select.getValue());
 	}
 }

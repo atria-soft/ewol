@@ -420,7 +420,7 @@ public class ModelWidget extends SingleContainer {
 			return;
 		}
 		if (valueRaw instanceof final Alignment value) {
-			final Select select = Select.create(
+			final Select<String> select = Select.create(
 					"BOTTOM_LEFT", "BOTTOM", "BOTTOM_RIGHT",
 					"LEFT", "CENTER", "RIGHT",
 					"TOP_LEFT", "TOP", "TOP_RIGHT");

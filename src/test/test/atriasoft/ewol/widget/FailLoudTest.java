@@ -99,10 +99,10 @@ class FailLoudTest {
 
 	@Test
 	void aSelectRefusesAnIndexThatIsNotOne() {
-		fails(IllegalArgumentException.class, () -> Select.create().setSelectedIndex(-2), "Select.setSelectedIndex(-2)",
+		fails(IllegalArgumentException.class, () -> Select.<String>create().setSelectedIndex(-2), "Select.setSelectedIndex(-2)",
 				"or -1 to select none");
-		fails(IndexOutOfBoundsException.class, () -> Select.create().items("a", "b").removeItem(9),
-				"Select.removeItem(9)", "there are 2 items");
+		fails(IndexOutOfBoundsException.class, () -> Select.<String>create().items("a", "b").removeAt(9),
+				"Select.removeAt(9)", "there are 2 items");
 	}
 
 	@Test

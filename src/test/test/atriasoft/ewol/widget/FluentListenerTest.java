@@ -130,7 +130,7 @@ class FluentListenerTest {
 		widgets.add(TextField.create());
 		widgets.add(NumberField.create());
 		widgets.add(Slider.create());
-		widgets.add(Select.create());
+		widgets.add(Select.<String>create());
 		widgets.add(SplitPane.create());
 		widgets.add(Section.create("s"));
 		widgets.add(ColorPicker.create());

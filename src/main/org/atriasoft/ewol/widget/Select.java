@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -33,40 +34,45 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Select widget (ComboBox/Dropdown) that displays the selected item
- * and opens a popup list for selection.
+ * A drop-down list: one item of a list chosen, the others shown in a list that opens below it. The items are any
+ * objects ({@code Select<Quality>}, {@code Select<File>}); each shows as its {@link #itemText(Function) text}
+ * ({@code String.valueOf(item)} by default).
  *
- * <p>Example usage:</p>
  * <pre>{@code
- * Select select = Select.create()
- *     .items("Option 1", "Option 2", "Option 3")
- *     .selectedIndex(0)
- *     .onChange((final String value) -> System.out.println("Selected: " + value));
+ * final Select<Quality> quality = Select.create(Quality.values())
+ *         .itemText(Quality::label)
+ *         .value(Quality.HIGH)
+ *         .onChange(chosen -> settings.setQuality(chosen));
  * }</pre>
  *
- * <p>Events (the user chose another item, from the list or the keyboard; the setters never emit): {@link #CHANGE}
- * ({@link #onChange}, the item) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index); {@code onChange((index, item) -> ...)}
- * gets both at once.</p>
+ * <p>The value is the item chosen ({@link #getValue()}, null for none: the placeholder shows); {@link #getSelectedIndex()}
+ * is its position. Events (the user chose another item, from the list or the keyboard; the setters never emit):
+ * {@link #CHANGE} ({@link #onChange(Consumer)}, the item) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index);
+ * {@code onChange((index, item) -> ...)} gets both at once.</p>
  *
  * <p>The selection is kept whatever the order of the calls: an index ({@code selectedIndex(1)}) or a value
- * ({@code selectedValue("b")}) whose item is not there yet selects nothing (the placeholder shows) until the item
- * arrives, then it is selected.</p>
+ * ({@code value(b)}) whose item is not there yet selects nothing (the placeholder shows) until the item arrives, then it
+ * is selected. An item is never null.</p>
+ *
+ * @param <T> the type of the items
  */
-public class Select extends Box {
+public class Select<T> extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Select.class);
 
-	/** The user chose another item (never a setter): the item. */
-	public static final WidgetEvent<String> CHANGE = WidgetEvent.of(Select.class, "CHANGE");
+	/** The user chose another item (never a setter): the item (a {@code T}: {@link #onChange(Consumer)} gives it typed). */
+	public static final WidgetEvent<Object> CHANGE = WidgetEvent.of(Select.class, "CHANGE");
 	/** The user chose another item (never a setter): its index, emitted after {@link #CHANGE}. */
 	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(Select.class, "INDEX_CHANGE");
 
 	// Items list
-	protected final List<String> items = new ArrayList<>();
+	protected final List<T> items = new ArrayList<>();
+	/** The text of an item. */
+	private Function<? super T, String> itemText = String::valueOf;
 
 	/** The selected index (-1 = none); past the items, it selects nothing until its item exists. */
 	protected int propertySelectedIndex = -1;
 	/** A value asked for before its item existed, null for none: selected (and forgotten) when its item arrives. */
-	private String wantedValue = null;
+	private T wantedValue = null;
 
 	// Placeholder text when no selection
 	protected String propertyPlaceholder = "";
@@ -141,7 +147,7 @@ public class Select extends Box {
 		}
 		final int selected = getSelectedIndex();
 		if (selected >= 0) {
-			this.displayLabel.setText(this.items.get(selected));
+			this.displayLabel.setText(textOf(this.items.get(selected)));
 		} else if (!this.propertyPlaceholder.isEmpty()) {
 			this.displayLabel.setMarkup("<i>" + TextBase.escapeMarkup(this.propertyPlaceholder) + "</i>");
 		} else {
@@ -154,39 +160,81 @@ public class Select extends Box {
 	// ========================================================================
 
 	/**
-	 * Get the list of items.
-	 * @return copy of items list
+	 * The text an item shows (in the select, in its list, for the letters typed).
+	 * @param item the item
+	 * @return its text
+	 * @throws IllegalStateException when the {@link #itemText(Function)} function gives null
 	 */
-	public List<String> getItems() {
+	protected String textOf(final T item) {
+		final String text = this.itemText.apply(item);
+		if (text == null) {
+			throw new IllegalStateException("Select.itemText gave null for the item " + item
+					+ ": return \"\" for an item without text");
+		}
+		return text;
+	}
+
+	/** @return the texts of the items, in their order */
+	private List<String> texts() {
+		final List<String> out = new ArrayList<>(this.items.size());
+		for (final T item : this.items) {
+			out.add(textOf(item));
+		}
+		return out;
+	}
+
+	private static void checkItem(final Object item, final String call) {
+		if (item == null) {
+			throw new IllegalArgumentException("Select." + call + ": an item is never null (null is the value of no "
+					+ "selection: setValue(null))");
+		}
+	}
+
+	/**
+	 * Get the list of items.
+	 * @return a copy of the items (changing it changes nothing: use {@link #setItems}, {@link #add}, {@link #remove})
+	 */
+	public List<T> getItems() {
 		return new ArrayList<>(this.items);
 	}
 
 	/**
 	 * Set the list of items. The selected index is kept: past the new items it selects nothing until its item
-	 * exists; a value asked for before its item ({@link #setSelectedValue}) is selected when it is in the list.
-	 * @param items the items to set (null: none)
+	 * exists; a value asked for before its item ({@link #setValue}) is selected when it is in the list.
+	 * @param items the items to set (an empty list for none)
+	 * @throws IllegalArgumentException for a null list or a null item
 	 */
-	public void setItems(final List<String> items) {
-		this.items.clear();
-		if (items != null) {
-			for (final String item : items) {
-				if (item != null) {
-					this.items.add(item);
-				}
-			}
+	public void setItems(final List<? extends T> items) {
+		if (items == null) {
+			throw new IllegalArgumentException("Select.setItems(null): give an empty list for no item");
 		}
+		for (final T item : items) {
+			checkItem(item, "setItems");
+		}
+		this.items.clear();
+		this.items.addAll(items);
 		itemsChanged();
 	}
 
 	/**
-	 * Add an item to the list.
-	 * @param item the item to add (null is ignored)
+	 * The text each item shows ({@code String.valueOf(item)} by default): {@code itemText(Quality::label)}.
+	 * @param itemText the text of an item (not null; it gives "" for an item without text, never null)
+	 * @throws IllegalArgumentException for a null function
 	 */
-	public void addItem(final String item) {
-		if (item != null) {
-			this.items.add(item);
-			itemsChanged();
+	public void setItemText(final Function<? super T, String> itemText) {
+		if (itemText == null) {
+			throw new IllegalArgumentException("Select.setItemText(null): give the text of an item, item -> ..."
+					+ " (String::valueOf is the default)");
 		}
+		this.itemText = itemText;
+		itemsChanged();
+	}
+
+	/**
+	 * @return the function that gives the text of an item
+	 */
+	public Function<? super T, String> getItemText() {
+		return this.itemText;
 	}
 
 	/** Select the value asked for before its item, if it is there now, and show the selection. */
@@ -203,14 +251,28 @@ public class Select extends Box {
 	}
 
 	/**
+	 * Remove the first item equal to one. The selection follows its item (see {@link #removeAt(int)}).
+	 * @param item the item to remove (null: nothing, so {@code remove(getValue())} with nothing chosen is safe)
+	 * @return true when it was there
+	 */
+	public boolean remove(final T item) {
+		final int index = item == null ? -1 : this.items.indexOf(item);
+		if (index < 0) {
+			return false;
+		}
+		removeAt(index);
+		return true;
+	}
+
+	/**
 	 * Remove an item from the list. The selection follows its item: removing an item above it moves the index up,
 	 * removing the selected item selects nothing. An index past the items (waiting for its item) stays as it is.
 	 * @param index the index to remove
 	 * @throws IndexOutOfBoundsException when there is no such item
 	 */
-	public void removeItem(final int index) {
+	public void removeAt(final int index) {
 		if (index < 0 || index >= this.items.size()) {
-			throw new IndexOutOfBoundsException("Select.removeItem(" + index + "): there are " + this.items.size()
+			throw new IndexOutOfBoundsException("Select.removeAt(" + index + "): there are " + this.items.size()
 					+ " items (indexes 0 to " + (this.items.size() - 1) + ")");
 		}
 		// an index that waits for its item (past the items) waits for that index still
@@ -228,9 +290,9 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Clear all items, and the selection.
+	 * Remove all the items, and the selection.
 	 */
-	public void clearItems() {
+	public void clear() {
 		this.items.clear();
 		this.propertySelectedIndex = -1;
 		this.wantedValue = null;
@@ -244,6 +306,15 @@ public class Select extends Box {
 	 */
 	public int getItemCount() {
 		return this.items.size();
+	}
+
+	/**
+	 * @param index the index of an item
+	 * @return the item
+	 * @throws IndexOutOfBoundsException when there is no such item
+	 */
+	public T getItem(final int index) {
+		return this.items.get(index);
 	}
 
 	// ========================================================================
@@ -284,21 +355,21 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Get the currently selected value.
-	 * @return the selected value, or null if no selection
+	 * The value: the item chosen.
+	 * @return the selected item, null when none is
 	 */
-	public String getSelectedValue() {
+	public T getValue() {
 		final int selected = getSelectedIndex();
 		return selected >= 0 ? this.items.get(selected) : null;
 	}
 
 	/**
-	 * Select the first item equal to a value, from the code ({@link #CHANGE} is not emitted). A value that is not
-	 * in the items yet (set before them: {@code selectedValue("b").items("a", "b")}) is kept and selected when its
-	 * item arrives; until then nothing is selected.
+	 * Choose the first item equal to a value, from the code ({@link #CHANGE} is not emitted). A value that is not in
+	 * the items yet (set before them: {@code value("b").items("a", "b")}) is kept and selected when its item arrives;
+	 * until then nothing is selected.
 	 * @param value the value to select, null to select none
 	 */
-	public void setSelectedValue(final String value) {
+	public void setValue(final T value) {
 		if (value == null) {
 			setSelectedIndex(-1);
 			return;
@@ -420,7 +491,7 @@ public class Select extends Box {
 			return super.onEventEntry(event);
 		}
 		final TypeAhead.Query query = this.typeAhead.type(value, System.nanoTime());
-		final int found = SelectListModel.find(this.items, query.prefix(), query.next() ? current + 1 : Math.max(0, current));
+		final int found = SelectListModel.find(texts(), query.prefix(), query.next() ? current + 1 : Math.max(0, current));
 		if (found >= 0) {
 			changeSelection(found);
 		}
@@ -441,7 +512,7 @@ public class Select extends Box {
 			return;
 		}
 		setSelectedIndex(index);
-		emit(CHANGE, this.items.get(index));
+		emit(CHANGE, (Object) this.items.get(index));
 		emit(INDEX_CHANGE, index);
 	}
 
@@ -477,7 +548,7 @@ public class Select extends Box {
 		final Vector2f selectSize = this.size;
 
 		// Create the popup with anchor position
-		final SelectPopup popup = SelectPopup.create(this.items, getSelectedIndex())
+		final SelectPopup popup = SelectPopup.create(texts(), getSelectedIndex())
 				.anchorPosition(selectOrigin, selectSize);
 		popup.onChoose(this::selectByUser);
 		popup.onClose((final CloseResult result) -> popupClosed());
@@ -529,31 +600,37 @@ public class Select extends Box {
 	// ========================================================================
 
 	/**
-	 * Create a new Select.
-	 * @return a new Select
+	 * A select without items yet: {@code Select.<Quality>create()}.
+	 * @param <T> the type of the items
+	 * @return a new select
 	 */
-	public static Select create() {
-		return new Select();
+	public static <T> Select<T> create() {
+		return new Select<>();
 	}
 
 	/**
-	 * Create a new Select with items.
-	 * @param items the items
-	 * @return a new Select
+	 * A select of these items: {@code Select.create("Low", "High")}, {@code Select.create(Quality.values())}.
+	 * @param items the items (none null)
+	 * @param <T> the type of the items
+	 * @return a new select
 	 */
-	public static Select create(final List<String> items) {
-		final Select select = new Select();
-		select.setItems(items);
+	@SafeVarargs
+	public static <T> Select<T> create(final T... items) {
+		final Select<T> select = new Select<>();
+		select.setItems(items == null ? null : Arrays.asList(items));
 		return select;
 	}
 
 	/**
-	 * Create a new Select with items.
-	 * @param items the items
-	 * @return a new Select
+	 * A select of the items of a list.
+	 * @param items the items (none null)
+	 * @param <T> the type of the items
+	 * @return a new select
 	 */
-	public static Select create(final String... items) {
-		return new Select().items(items);
+	public static <T> Select<T> create(final List<? extends T> items) {
+		final Select<T> select = new Select<>();
+		select.setItems(items);
+		return select;
 	}
 
 	/**
@@ -561,28 +638,42 @@ public class Select extends Box {
 	 * @param items the items
 	 * @return this select for chaining
 	 */
-	public Select items(final List<String> items) {
+	public Select<T> items(final List<? extends T> items) {
 		setItems(items);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set items from varargs.
+	 * Fluent method to set the items.
 	 * @param items the items
 	 * @return this select for chaining
 	 */
-	public Select items(final String... items) {
+	@SuppressWarnings("unchecked")
+	public Select<T> items(final T... items) {
 		setItems(items == null ? null : Arrays.asList(items));
 		return this;
 	}
 
 	/**
-	 * Fluent method to add an item.
-	 * @param item the item to add
+	 * Add an item at the end of the list.
+	 * @param item the item to add (not null)
+	 * @return this select for chaining
+	 * @throws IllegalArgumentException for a null item
+	 */
+	public Select<T> add(final T item) {
+		checkItem(item, "add(null)");
+		this.items.add(item);
+		itemsChanged();
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the text of the items ({@link #setItemText(Function)}).
+	 * @param itemText the text of an item
 	 * @return this select for chaining
 	 */
-	public Select item(final String item) {
-		addItem(item);
+	public Select<T> itemText(final Function<? super T, String> itemText) {
+		setItemText(itemText);
 		return this;
 	}
 
@@ -591,18 +682,18 @@ public class Select extends Box {
 	 * @param index the index to select
 	 * @return this select for chaining
 	 */
-	public Select selectedIndex(final int index) {
+	public Select<T> selectedIndex(final int index) {
 		setSelectedIndex(index);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set selected value.
-	 * @param value the value to select
+	 * Fluent method to choose the value ({@link #setValue}).
+	 * @param value the item to select, null for none
 	 * @return this select for chaining
 	 */
-	public Select selectedValue(final String value) {
-		setSelectedValue(value);
+	public Select<T> value(final T value) {
+		setValue(value);
 		return this;
 	}
 
@@ -611,7 +702,7 @@ public class Select extends Box {
 	 * @param placeholder the placeholder text
 	 * @return this select for chaining
 	 */
-	public Select placeholder(final String placeholder) {
+	public Select<T> placeholder(final String placeholder) {
 		setPlaceholder(placeholder);
 		return this;
 	}
@@ -622,8 +713,9 @@ public class Select extends Box {
 	 * @param listener called with the item chosen (not null)
 	 * @return this select for chaining
 	 */
-	public Select onChange(final Consumer<String> listener) {
-		subscribe(CHANGE, listener);
+	@SuppressWarnings("unchecked")
+	public Select<T> onChange(final Consumer<? super T> listener) {
+		subscribe(CHANGE, listener == null ? null : (final Object item) -> listener.accept((T) item));
 		return this;
 	}
 
@@ -634,7 +726,7 @@ public class Select extends Box {
 	 * @param listener called with the index of the item chosen (not null)
 	 * @return this select for chaining
 	 */
-	public Select onIndexChange(final IntConsumer listener) {
+	public Select<T> onIndexChange(final IntConsumer listener) {
 		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener.accept(index));
 		return this;
 	}
@@ -649,7 +741,7 @@ public class Select extends Box {
 	 * @param listener called with the index and the item chosen (not null)
 	 * @return this select for chaining
 	 */
-	public Select onChange(final BiConsumer<Integer, String> listener) {
+	public Select<T> onChange(final BiConsumer<Integer, ? super T> listener) {
 		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener
 				.accept(index, index >= 0 && index < this.items.size() ? this.items.get(index) : null));
 		return this;
@@ -658,237 +750,237 @@ public class Select extends Box {
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Box
 	@Override
-	public Select borderWidth(final float width) {
+	public Select<T> borderWidth(final float width) {
 		super.borderWidth(width);
 		return this;
 	}
 
 	@Override
-	public Select borderColor(final Color color) {
+	public Select<T> borderColor(final Color color) {
 		super.borderColor(color);
 		return this;
 	}
 
 	@Override
-	public Select background(final Color color) {
+	public Select<T> background(final Color color) {
 		super.background(color);
 		return this;
 	}
 
 	@Override
-	public Select border(final float width, final Color color) {
+	public Select<T> border(final float width, final Color color) {
 		super.border(width, color);
 		return this;
 	}
 
 	@Override
-	public Select cornerRadius(final float... radius) {
+	public Select<T> cornerRadius(final float... radius) {
 		super.cornerRadius(radius);
 		return this;
 	}
 
 	@Override
-	public Select padding(final float padding) {
+	public Select<T> padding(final float padding) {
 		super.padding(padding);
 		return this;
 	}
 
 	@Override
-	public Select padding(final float vertical, final float horizontal) {
+	public Select<T> padding(final float vertical, final float horizontal) {
 		super.padding(vertical, horizontal);
 		return this;
 	}
 
 	@Override
-	public Select padding(final float top, final float right, final float bottom, final float left) {
+	public Select<T> padding(final float top, final float right, final float bottom, final float left) {
 		super.padding(top, right, bottom, left);
 		return this;
 	}
 
 	@Override
-	public Select margin(final float margin) {
+	public Select<T> margin(final float margin) {
 		super.margin(margin);
 		return this;
 	}
 
 	@Override
-	public Select margin(final float vertical, final float horizontal) {
+	public Select<T> margin(final float vertical, final float horizontal) {
 		super.margin(vertical, horizontal);
 		return this;
 	}
 
 	@Override
-	public Select margin(final float top, final float right, final float bottom, final float left) {
+	public Select<T> margin(final float top, final float right, final float bottom, final float left) {
 		super.margin(top, right, bottom, left);
 		return this;
 	}
 
 	// from SingleContainer
 	@Override
-	public Select child(final Widget widget) {
+	public Select<T> child(final Widget widget) {
 		super.child(widget);
 		return this;
 	}
 
 	// from Widget
 	@Override
-	public Select onFocus(final Runnable listener) {
+	public Select<T> onFocus(final Runnable listener) {
 		super.onFocus(listener);
 		return this;
 	}
 
 	@Override
-	public Select onBlur(final Runnable listener) {
+	public Select<T> onBlur(final Runnable listener) {
 		super.onBlur(listener);
 		return this;
 	}
 
 	@Override
-	public Select tooltip(final String text) {
+	public Select<T> tooltip(final String text) {
 		super.tooltip(text);
 		return this;
 	}
 
 	@Override
-	public Select tooltip(final String title, final String text) {
+	public Select<T> tooltip(final String title, final String text) {
 		super.tooltip(title, text);
 		return this;
 	}
 
 	@Override
-	public Select shortcut(final String keys, final Runnable action) {
+	public Select<T> shortcut(final String keys, final Runnable action) {
 		super.shortcut(keys, action);
 		return this;
 	}
 
 	@Override
-	public Select visible(final boolean visible) {
+	public Select<T> visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public Select grow() {
+	public Select<T> grow() {
 		super.grow();
 		return this;
 	}
 
 	@Override
-	public Select grow(final float weight) {
+	public Select<T> grow(final float weight) {
 		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public Select stretch() {
+	public Select<T> stretch() {
 		super.stretch();
 		return this;
 	}
 
 	@Override
-	public Select stretch(final boolean stretch) {
+	public Select<T> stretch(final boolean stretch) {
 		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public Select align(final Alignment align) {
+	public Select<T> align(final Alignment align) {
 		super.align(align);
 		return this;
 	}
 
 	@Override
-	public Select minSize(final float width, final float height) {
+	public Select<T> minSize(final float width, final float height) {
 		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Select minWidth(final float width) {
+	public Select<T> minWidth(final float width) {
 		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public Select minHeight(final float height) {
+	public Select<T> minHeight(final float height) {
 		super.minHeight(height);
 		return this;
 	}
 
 	@Override
-	public Select maxSize(final float width, final float height) {
+	public Select<T> maxSize(final float width, final float height) {
 		super.maxSize(width, height);
 		return this;
 	}
 
 	@Override
-	public Select maxWidth(final float width) {
+	public Select<T> maxWidth(final float width) {
 		super.maxWidth(width);
 		return this;
 	}
 
 	@Override
-	public Select maxHeight(final float height) {
+	public Select<T> maxHeight(final float height) {
 		super.maxHeight(height);
 		return this;
 	}
 
 	@Override
-	public Select width(final float width) {
+	public Select<T> width(final float width) {
 		super.width(width);
 		return this;
 	}
 
 	@Override
-	public Select height(final float height) {
+	public Select<T> height(final float height) {
 		super.height(height);
 		return this;
 	}
 
 	@Override
-	public Select widthPercent(final float percent) {
+	public Select<T> widthPercent(final float percent) {
 		super.widthPercent(percent);
 		return this;
 	}
 
 	@Override
-	public Select heightPercent(final float percent) {
+	public Select<T> heightPercent(final float percent) {
 		super.heightPercent(percent);
 		return this;
 	}
 
 	@Override
-	public Select clearMinSize() {
+	public Select<T> clearMinSize() {
 		super.clearMinSize();
 		return this;
 	}
 
 	@Override
-	public Select clearMaxSize() {
+	public Select<T> clearMaxSize() {
 		super.clearMaxSize();
 		return this;
 	}
 
 	@Override
-	public Select focusable(final boolean canFocus) {
+	public Select<T> focusable(final boolean canFocus) {
 		super.focusable(canFocus);
 		return this;
 	}
 
 	@Override
-	public Select tabStop(final boolean tabStop) {
+	public Select<T> tabStop(final boolean tabStop) {
 		super.tabStop(tabStop);
 		return this;
 	}
 
 	@Override
-	public Select style(final String styleName) {
+	public Select<T> style(final String styleName) {
 		super.style(styleName);
 		return this;
 	}
 
 	@Override
-	public Select disabled(final boolean disabled) {
+	public Select<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
 		return this;
 	}

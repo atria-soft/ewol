@@ -36,7 +36,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 		// 12.50, from -10.00 to 99.99, 0.25 per step.
 		final NumberField price = NumberField.create().decimals(2).range(-10.0, 99.99).value(12.5).increment(0.25);
 		final NumberField count = NumberField.create().range(0, 20).value(3);
-		final Select city = Select.create(CITIES).placeholder(tr("showcase.form.city.placeholder"));
+		final Select<String> city = Select.create(CITIES).placeholder(tr("showcase.form.city.placeholder"));
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
 		final String[] sizes = { tr("showcase.form.size.small"), tr("showcase.form.size.medium"),
 				tr("showcase.form.size.large") };
@@ -45,7 +45,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 		size.gap(12).align(Alignment.LEFT);
 		final Slider volume = Slider.create().range(0, 100).step(1.0f).value(40.0f);
 		final Button submit = Button.primary(tr("showcase.form.submit"), () -> {
-			final String cityText = city.getSelectedValue() == null ? "-" : city.getSelectedValue();
+			final String cityText = city.getValue() == null ? "-" : city.getValue();
 			info(tr("showcase.form.submitted"), tr("showcase.form.values", name.getText(),
 					NumberField.format(Math.round(price.getValue() * 100), 2), Math.round(count.getValue()), cityText,
 					news.isChecked() ? tr("showcase.form.yes") : tr("showcase.form.no"),

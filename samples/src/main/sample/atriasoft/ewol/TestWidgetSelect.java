@@ -8,7 +8,7 @@ public class TestWidgetSelect implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		// Simple Select with a few options
-		final Select select = Select.create()
+		final Select<String> select = Select.<String>create()
 				.items("Option 1", "Option 2", "Option 3", "Option 4", "Option 5", "Option 6", "Option 7", "Option 8", "Option 9")
 				.placeholder("Select an option...")
 				.selectedIndex(0);

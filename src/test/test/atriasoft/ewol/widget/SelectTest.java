@@ -38,7 +38,7 @@ class SelectTest {
 	}
 
 	/** A select that counts the openings instead of needing a window. */
-	private static final class CountingSelect extends Select {
+	private static final class CountingSelect extends Select<String> {
 		int opened = 0;
 
 		@Override
@@ -64,7 +64,7 @@ class SelectTest {
 		return key(widget, KeyKeyboard.CHARACTER, character, false);
 	}
 
-	private static Select select(final int index, final List<Integer> signals) {
+	private static Select<String> select(final int index, final List<Integer> signals) {
 		return Select.create(FRUITS).selectedIndex(index).onIndexChange(signals::add);
 	}
 
@@ -75,10 +75,10 @@ class SelectTest {
 	@Test
 	void upAndDownChangeTheValueWithoutOpeningAndEmitTheEvent() {
 		final List<Integer> signals = new ArrayList<>();
-		final Select select = select(1, signals);
+		final Select<String> select = select(1, signals);
 		assertTrue(key(select, KeyKeyboard.DOWN));
 		assertEquals(2, select.getSelectedIndex());
-		assertEquals("Banana", select.getSelectedValue());
+		assertEquals("Banana", select.getValue());
 		assertTrue(key(select, KeyKeyboard.UP));
 		assertTrue(key(select, KeyKeyboard.UP));
 		assertEquals(0, select.getSelectedIndex());
@@ -89,13 +89,13 @@ class SelectTest {
 	void theIndexAndItemListenerIsCalledOncePerChangeAndNotBySetters() {
 		final List<String> both = new ArrayList<>();
 		final List<String> items = new ArrayList<>();
-		final Select select = Select.create(FRUITS).selectedIndex(1);
+		final Select<String> select = Select.create(FRUITS).selectedIndex(1);
 		// the lambdas with one and two parameters are told apart by their arity
 		select.onChange((final Integer index, final String value) -> both.add(index + "=" + value));
 		select.onChange(value -> items.add(value));
 		select.onChange((index, value) -> both.add(index + "/" + value));
 		select.setSelectedIndex(3);
-		select.setSelectedValue("Cherry");
+		select.setValue("Cherry");
 		assertTrue(both.isEmpty(), "a setter never emits");
 		key(select, KeyKeyboard.START);
 		key(select, KeyKeyboard.START);
@@ -108,7 +108,7 @@ class SelectTest {
 	@Test
 	void theValueStopsAtTheEndsAndSaysNothingWhenItDoesNotChange() {
 		final List<Integer> signals = new ArrayList<>();
-		final Select select = select(0, signals);
+		final Select<String> select = select(0, signals);
 		assertTrue(key(select, KeyKeyboard.UP));
 		assertEquals(0, select.getSelectedIndex());
 		assertTrue(signals.isEmpty());
@@ -123,10 +123,10 @@ class SelectTest {
 
 	@Test
 	void withNoValueDownTakesTheFirstItemAndUpTheLast() {
-		final Select down = select(-1, new ArrayList<>());
+		final Select<String> down = select(-1, new ArrayList<>());
 		key(down, KeyKeyboard.DOWN);
 		assertEquals(0, down.getSelectedIndex());
-		final Select up = select(-1, new ArrayList<>());
+		final Select<String> up = select(-1, new ArrayList<>());
 		key(up, KeyKeyboard.UP);
 		assertEquals(4, up.getSelectedIndex());
 	}
@@ -155,22 +155,22 @@ class SelectTest {
 	@Test
 	void lettersOnTheClosedSelectJumpToTheNextItemThatStartsWithThem() {
 		final List<Integer> signals = new ArrayList<>();
-		final Select select = select(0, signals);
+		final Select<String> select = select(0, signals);
 		assertTrue(typed(select, 'b'));
-		assertEquals("Banana", select.getSelectedValue());
+		assertEquals("Banana", select.getValue());
 		assertEquals(List.of(2), signals);
 	}
 
 	@Test
 	void anEmptySelectTakesNoKey() {
-		final Select select = Select.create();
+		final Select<String> select = Select.<String>create();
 		assertFalse(key(select, KeyKeyboard.DOWN));
 		assertFalse(typed(select, ' '));
 	}
 
 	@Test
 	void theKeysThatAreNotTheSelectsGoOn() {
-		final Select select = select(0, new ArrayList<>());
+		final Select<String> select = select(0, new ArrayList<>());
 		assertFalse(key(select, KeyKeyboard.LEFT));
 		assertFalse(typed(select, (char) 0x1B), "Escape means nothing on a closed select");
 		assertFalse(key(select, KeyKeyboard.CHARACTER, 'a', true), "Alt+letter is a shortcut");
@@ -338,18 +338,18 @@ class SelectTest {
 	@Test
 	void anIndexSetBeforeTheItemsIsSelectedWhenTheyArrive() {
 		// it was clamped to the empty list: -1, and the item asked for was never selected
-		final Select before = Select.create().selectedIndex(1).items("x", "y", "z");
+		final Select<String> before = Select.<String>create().selectedIndex(1).items("x", "y", "z");
 		assertEquals(1, before.getSelectedIndex());
-		assertEquals("y", before.getSelectedValue());
-		assertEquals(1, Select.create().items("x", "y", "z").selectedIndex(1).getSelectedIndex());
-		assertEquals(1, Select.create().selectedIndex(1).items(List.of("x", "y")).getSelectedIndex());
+		assertEquals("y", before.getValue());
+		assertEquals(1, Select.<String>create().items("x", "y", "z").selectedIndex(1).getSelectedIndex());
+		assertEquals(1, Select.<String>create().selectedIndex(1).items(List.of("x", "y")).getSelectedIndex());
 		// added one by one: selected once its item exists
-		final Select added = Select.create().selectedIndex(1).item("x");
+		final Select<String> added = Select.<String>create().selectedIndex(1).add("x");
 		assertEquals(-1, added.getSelectedIndex());
-		added.item("y");
+		added.add("y");
 		assertEquals(1, added.getSelectedIndex());
 		// a selection made afterwards wins over the index waiting for its item
-		final Select overridden = Select.create().selectedIndex(2);
+		final Select<String> overridden = Select.<String>create().selectedIndex(2);
 		overridden.setSelectedIndex(-1);
 		overridden.items("x", "y", "z");
 		assertEquals(-1, overridden.getSelectedIndex());
@@ -358,13 +358,13 @@ class SelectTest {
 	@Test
 	void theIndexWaitingForItsItemIsNotToldAndKeptByTheItemsThatAreTooShort() {
 		final List<Integer> told = new ArrayList<>();
-		final Select select = Select.create().selectedIndex(1);
+		final Select<String> select = Select.<String>create().selectedIndex(1);
 		select.onIndexChange(told::add);
 		select.items("x", "y");
 		assertEquals(1, select.getSelectedIndex());
 		assertTrue(told.isEmpty(), "a setter never emits: the selection made when the items arrive is not told");
 		// a list too short for the index selects nothing, and keeps the index for a longer list
-		final Select tooShort = Select.create().selectedIndex(3).items("x");
+		final Select<String> tooShort = Select.<String>create().selectedIndex(3).items("x");
 		assertEquals(-1, tooShort.getSelectedIndex());
 		tooShort.items("a", "b", "c", "d");
 		assertEquals(3, tooShort.getSelectedIndex());
@@ -372,24 +372,24 @@ class SelectTest {
 
 	@Test
 	void removingAnItemLeavesAnIndexThatWaitsForItsItem() {
-		final Select select = Select.create().items("a", "b", "c").selectedIndex(5);
-		select.removeItem(0);
-		select.addItem("d");
-		select.addItem("e");
-		select.addItem("f");
-		select.addItem("g");
+		final Select<String> select = Select.<String>create().items("a", "b", "c").selectedIndex(5);
+		select.removeAt(0);
+		select.add("d");
+		select.add("e");
+		select.add("f");
+		select.add("g");
 		// items b c d e f g: index 5 is "g", the sixth one, as asked
 		assertEquals(5, select.getSelectedIndex());
-		assertEquals("g", select.getSelectedValue());
+		assertEquals("g", select.getValue());
 	}
 
 	@Test
 	void newItemsKeepTheSelectedIndexWithoutClampingIt() {
-		final Select select = Select.create().items("x", "y", "z").selectedIndex(2);
+		final Select<String> select = Select.<String>create().items("x", "y", "z").selectedIndex(2);
 		select.items("a");
 		assertEquals(-1, select.getSelectedIndex(), "the index 2 has no item in the new list: nothing is selected");
-		assertNull(select.getSelectedValue());
+		assertNull(select.getValue());
 		select.items("a", "b", "c");
-		assertEquals("c", select.getSelectedValue(), "and it selects its item when it exists again");
+		assertEquals("c", select.getValue(), "and it selects its item when it exists again");
 	}
 }

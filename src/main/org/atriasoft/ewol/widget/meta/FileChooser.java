@@ -161,7 +161,7 @@ public class FileChooser extends Dialog {
 	private final FilePreview preview;
 	private final Label nameLabel;
 	private final TextField nameEntry;
-	private final Select filterSelect;
+	private final Select<String> filterSelect;
 	private final Label errorLabel;
 	private final Button cancelButton;
 	private final Button validateButton;

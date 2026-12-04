@@ -600,35 +600,41 @@ color and the Enter stops there); the footer is Cancel then Select (primary).
 
 ### Select (Dropdown / ComboBox)
 
-Dropdown selection widget. Opens a popup with the list of items.
+Dropdown selection widget: `Select<T>`, one item of a list chosen; the list opens in a popup. The items are any objects
+(an enum, a record, a file), each shown as its text: `String.valueOf(item)` by default, `itemText(function)` otherwise.
+The value is the item chosen.
 
 ```java
-// Factory methods
-Select.create("Option 1", "Option 2", "Option 3")
-Select.create(List.of("A", "B", "C"))
+// Factory methods: the type comes from the items
+Select<String> color = Select.create("Red", "Green", "Blue");
+Select<Quality> quality = Select.create(Quality.values()).itemText(Quality::label).value(Quality.HIGH);
+Select<File> file = Select.create(files).itemText(File::getName);
+Select<String> later = Select.<String>create();            // no item yet: give the type
 
 // Fluent API
-Select.create()
-    .items("Red", "Green", "Blue")
-    .selectedIndex(0)
-    .placeholder("Choose a color...")
-    .onChange(value -> ...)               // Consumer<String>, the item chosen
-    .onIndexChange(index -> ...)          // IntConsumer
+Select.create("Red", "Green", "Blue")
+    .value("Green")                       // the item chosen (or selectedIndex(1))
+    .placeholder("Choose a color...")     // shown while nothing is chosen
+    .onChange(color -> ...)               // Consumer<T>: the item the user chose
+    .onIndexChange(index -> ...)          // IntConsumer: its position
+    .onChange((index, color) -> ...);     // both
 
-// Setter API
-Select sel = new Select();
-sel.addItem("item");
-sel.setSelectedIndex(0);
-sel.getSelectedValue();             // returns String or null
-sel.setSelectedValue("Green");
-sel.onChange(value -> ...);
-sel.removeItem(0);                  // IndexOutOfBoundsException when there is no such item
+// Items and value
+quality.getValue();                       // the item chosen, null for none
+quality.setValue(Quality.LOW);            // null: none (the placeholder shows)
+quality.getSelectedIndex(); quality.setSelectedIndex(0);
+color.add("Yellow");                      // at the end (an item is never null)
+color.remove("Red");                      // the first equal item; false when absent (remove(null) too)
+color.removeAt(0);                        // IndexOutOfBoundsException when there is no such item
+color.clear(); color.setItems(List.of("A", "B")); color.getItems(); color.getItem(0); color.getItemCount();
 ```
 
-**Events:** `CHANGE` (`String`, `onChange`: the item) and `INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its
-index): the user's input only. `setItems`, `addItem`, `setSelectedIndex` and `setSelectedValue` never emit. The index
-is kept when the items change: an index past the items selects nothing until the item exists (`getSelectedIndex()`
-is -1 meanwhile). Removing the selected item selects none; an index below -1 throws.
+**Events:** `CHANGE` (the item, `onChange(Consumer<T>)`) and `INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its
+index): the user's input only. `setItems`, `add`, `remove`, `setSelectedIndex` and `setValue` never emit. The constant
+`Select.CHANGE` is a `WidgetEvent<Object>` (a constant has no `T`): `onChange` gives the item typed. The index is kept
+when the items change: an index past the items selects nothing until the item exists (`getSelectedIndex()` is -1
+meanwhile), and a value given before its item is chosen when the item arrives. Removing the selected item selects none;
+an index below -1, a null item or list, or a text function that gives null throws (the message names the fix).
 
 **Keyboard.** Closed (the select has the focus): Space or Alt+Up/Alt+Down open the list (Enter does not: it goes on, so a dialog's default button takes it); Up/Down change the value
 at once, without opening (stopping at the first and the last item), Home/End go to the first/last; letters jump to the
