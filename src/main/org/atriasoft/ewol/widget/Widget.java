@@ -6,8 +6,11 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Connection;
 import org.atriasoft.esignal.Signal;
@@ -32,6 +35,8 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.ewol.theme.Contrast;
@@ -78,6 +83,8 @@ public class Widget extends EwolObject {
 	private OwnedResources ownedResources = null;
 	/** The connections of the listeners given to this widget ({@link #keepConnection}); built at the first one. */
 	private List<Connection> keptConnections = null;
+	/** The listeners of the events of this widget ({@link #subscribe}), by event; built at the first one. */
+	private Map<WidgetEvent<?>, List<Listener>> listeners = null;
 	/** The name of the theme style chosen for this widget, null for the one of its class. */
 	private String propertyStyle = null;
 	/** The style of the theme this widget takes, resolved for {@link #cachedStyleGeneration}. */
@@ -201,6 +208,149 @@ public class Widget extends EwolObject {
 		for (final Connection connection : connections) {
 			connection.close();
 		}
+	}
+
+	// ========================================================================
+	// Events: onX(...), subscribe(...), emit(...)
+	// ========================================================================
+
+	/** A listener of an event of this widget; {@code active} goes false when it is removed (even during an emit). */
+	private static final class Listener {
+		private final Consumer<Object> callback;
+		private boolean active = true;
+
+		Listener(final Consumer<Object> callback) {
+			this.callback = callback;
+		}
+	}
+
+	/**
+	 * Listen to an event of this widget without value, until {@link Subscription#unsubscribe()}. The {@code onX(...)}
+	 * methods of the widgets are the usual way ({@code button.onClick(...)}): this one is for a listener that has to
+	 * stop before the widget goes. Like them, the listener lives as long as the widget, with nothing to keep, and is
+	 * called on the UI thread, for what the user did only (a setter never emits).
+	 * @param event an event of this widget ({@code Button.CLICK}...)
+	 * @param listener the listener
+	 * @return the subscription that removes the listener
+	 * @throws IllegalArgumentException when the event is not one of this widget, or a value is null
+	 * @throws IllegalStateException when the widget is destroyed (the listener would never run)
+	 */
+	public final Subscription subscribe(final WidgetEvent<Void> event, final Runnable listener) {
+		checkListener(event, listener);
+		return addListener(event, (final Object value) -> listener.run());
+	}
+
+	/**
+	 * Listen to an event of this widget, until {@link Subscription#unsubscribe()}. The {@code onX(...)} methods of the
+	 * widgets are the usual way ({@code slider.onChange(...)}): this one is for a listener that has to stop before the
+	 * widget goes. Like them, the listener lives as long as the widget, with nothing to keep, and is called on the UI
+	 * thread, for what the user did only (a setter never emits).
+	 * @param event an event of this widget ({@code Slider.CHANGE}...)
+	 * @param listener the listener, given the value of the event
+	 * @param <V> the value of the event
+	 * @return the subscription that removes the listener
+	 * @throws IllegalArgumentException when the event is not one of this widget, or a value is null
+	 * @throws IllegalStateException when the widget is destroyed (the listener would never run)
+	 */
+	@SuppressWarnings("unchecked")
+	public final <V> Subscription subscribe(final WidgetEvent<V> event, final Consumer<? super V> listener) {
+		checkListener(event, listener);
+		return addListener(event, (final Object value) -> listener.accept((V) value));
+	}
+
+	private void checkListener(final WidgetEvent<?> event, final Object listener) {
+		final String who = getClass().getSimpleName();
+		if (event == null) {
+			throw new IllegalArgumentException(who + ": the event is null");
+		}
+		if (listener == null) {
+			throw new IllegalArgumentException(who + ": the listener of " + event + " is null");
+		}
+		if (!event.isEventOf(this)) {
+			throw new IllegalArgumentException(event + " is an event of " + event.getOwner().getSimpleName() + ", not of "
+					+ who + ": give one of the event constants of " + who + " or of a class above it");
+		}
+		if (isDestroyed()) {
+			throw new IllegalStateException(who + " is destroyed: a listener of " + event
+					+ " added now would never run; build a new widget");
+		}
+	}
+
+	private Subscription addListener(final WidgetEvent<?> event, final Consumer<Object> callback) {
+		if (this.listeners == null) {
+			this.listeners = new IdentityHashMap<>();
+		}
+		final Listener listener = new Listener(callback);
+		this.listeners.computeIfAbsent(event, key -> new ArrayList<>()).add(listener);
+		return () -> {
+			listener.active = false;
+			if (this.listeners != null) {
+				final List<Listener> list = this.listeners.get(event);
+				if (list != null) {
+					list.remove(listener);
+				}
+			}
+		};
+	}
+
+	/**
+	 * Call the listeners of an event without value, in the order they were added. For a change the user made (input
+	 * handling), never for a setter: {@code onChange} reports what the user did, and a setter never emits.
+	 * @param event an event of this widget
+	 */
+	protected final void emit(final WidgetEvent<Void> event) {
+		emitValue(event, null);
+	}
+
+	/**
+	 * Call the listeners of an event, in the order they were added. For a change the user made (input handling), never
+	 * for a setter: {@code onChange} reports what the user did, and a setter never emits.
+	 * @param event an event of this widget
+	 * @param value the value given to the listeners
+	 * @param <V> the value of the event
+	 */
+	protected final <V> void emit(final WidgetEvent<V> event, final V value) {
+		emitValue(event, value);
+	}
+
+	private void emitValue(final WidgetEvent<?> event, final Object value) {
+		if (this.listeners == null) {
+			return;
+		}
+		final List<Listener> list = this.listeners.get(event);
+		if (list == null || list.isEmpty()) {
+			return;
+		}
+		for (final Listener listener : list.toArray(new Listener[0])) {
+			if (listener.active) {
+				listener.callback.accept(value);
+			}
+		}
+	}
+
+	/**
+	 * @param event an event of this widget
+	 * @return whether a listener waits for it (to skip the work of an emission nobody listens to)
+	 */
+	protected final boolean hasListener(final WidgetEvent<?> event) {
+		if (this.listeners == null) {
+			return false;
+		}
+		final List<Listener> list = this.listeners.get(event);
+		return list != null && !list.isEmpty();
+	}
+
+	/** Remove every listener: the widget is destroyed. */
+	private void clearListeners() {
+		if (this.listeners == null) {
+			return;
+		}
+		for (final List<Listener> list : this.listeners.values()) {
+			for (final Listener listener : list) {
+				listener.active = false;
+			}
+		}
+		this.listeners = null;
 	}
 
 	/**
@@ -1146,6 +1296,7 @@ public class Widget extends EwolObject {
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
 		closeKeptConnections();
+		clearListeners();
 	}
 
 	@Override

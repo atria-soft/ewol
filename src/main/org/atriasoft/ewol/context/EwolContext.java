@@ -8,13 +8,14 @@ package org.atriasoft.ewol.context;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.atriasoft.esignal.Connection;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.object.ObjectManager;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -80,17 +81,17 @@ public class EwolContext extends GaleApplication {
 		this.objectManager = new ObjectManager(this);
 		this.input = new InputManager(this);
 		// Weak on the context: the static signal does not keep a context alive; onDestroy disconnects it.
-		this.themeConnection = ThemeManager.signalThemeChanged.connect(this,
+		this.themeSubscription = ThemeManager.onChange(this,
 				(final EwolContext self, final Theme theme) -> self.onThemeChanged(theme));
 	}
 
-	/** Keeps the theme listener alive as long as the context (closed by {@link #onDestroy}). */
-	private final Connection themeConnection;
+	/** The theme listener, alive as long as the context (removed by {@link #onDestroy}). */
+	private final Subscription themeSubscription;
 	/** A theme change not laid out yet: set on any thread, cleared by {@link #forceRedrawAll()}. */
 	private final AtomicBoolean themeChanged = new AtomicBoolean(false);
 
 	/**
-	 * The theme changed ({@link ThemeManager#signalThemeChanged}), maybe on any
+	 * The theme changed ({@link ThemeManager#onChange}), maybe on any
 	 * thread: nothing of the widget tree is touched here. A new layout is posted
 	 * to gale ({@code requestUpdateSize}), which runs it serialized with the
 	 * drawing (under its event lock): {@link #forceRedrawAll()} marks the
@@ -260,7 +261,7 @@ public class EwolContext extends GaleApplication {
 	public void onDestroy(final GaleContext context) {
 		LOGGER.trace(" == > Ewol system destroy (BEGIN)");
 		// The theme signal is static: a destroyed context must not receive it any more.
-		this.themeConnection.close();
+		this.themeSubscription.unsubscribe();
 		// Remove current windows
 		this.windowsCurrent = null;
 		// clean all widget and sub widget with their resources:

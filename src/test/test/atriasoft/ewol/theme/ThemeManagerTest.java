@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.StyleState;
@@ -179,12 +179,13 @@ class ThemeManagerTest {
 	@Test
 	void aSwitchIsSignaledAndChangesTheGeneration() {
 		final List<String> seen = new ArrayList<>();
-		final Connection connection = ThemeManager.signalThemeChanged.connect(theme -> seen.add(theme.getName()));
+		final Subscription subscription = ThemeManager.onChange(seen,
+				(final List<String> names, final Theme theme) -> names.add(theme.getName()));
 		final long before = ThemeManager.generation();
 		ThemeManager.set(Theme.DARK);
 		assertNotEquals(before, ThemeManager.generation());
 		assertEquals(List.of("dark"), seen);
-		connection.close();
+		subscription.unsubscribe();
 	}
 
 	@Test

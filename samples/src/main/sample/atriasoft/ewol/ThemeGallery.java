@@ -1,10 +1,7 @@
 package sample.atriasoft.ewol;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.logging.LogManager;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.Uri;
@@ -87,8 +84,6 @@ public class ThemeGallery extends Window {
 	}
 
 	private final Label themeName = Label.heading("");
-	/** The connections of the gallery: a signal keeps a callback only while its Connection lives. */
-	private final List<Connection> connections = new ArrayList<>();
 
 	public ThemeGallery() {
 		setTitle("ewol theme gallery");
@@ -102,7 +97,7 @@ public class ThemeGallery extends Window {
 
 		final Button switchButton = Button.primary("Switch theme", () -> ThemeManager.set(
 				Theme.DARK.equals(ThemeManager.get().getName()) ? Theme.LIGHT : Theme.DARK));
-		this.connections.add(ThemeManager.signalThemeChanged.connect(theme -> showThemeName()));
+		ThemeManager.onChange(this, (final ThemeGallery self, final Theme theme) -> self.showThemeName());
 		showThemeName();
 
 		final Row header = Row.of(switchButton, this.themeName, Spacer.flex(), menuBar()

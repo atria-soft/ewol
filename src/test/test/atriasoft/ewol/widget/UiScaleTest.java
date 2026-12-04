@@ -8,12 +8,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
@@ -74,7 +75,8 @@ class UiScaleTest {
 	@Test
 	void aChangeOfTheScaleLaysTheWindowOutAndDrawsItAgain() {
 		final List<String> seen = new ArrayList<>();
-		final Connection connection = ThemeManager.signalThemeChanged.connect(theme -> seen.add(theme.getName()));
+		final Subscription subscription = ThemeManager.onChange(seen,
+				(final List<String> names, final Theme theme) -> names.add(theme.getName()));
 		final long before = ThemeManager.generation();
 		Ewol.setUiScale(1.5f);
 		assertEquals(1, seen.size(), "the context hears it as a change of theme: a new layout, a new drawing");
@@ -83,7 +85,7 @@ class UiScaleTest {
 		assertEquals(1, seen.size(), "the same scale changes nothing");
 		assertEquals(Ewol.MAX_UI_SCALE, clamp(100.0f), 0.0f);
 		assertEquals(Ewol.MIN_UI_SCALE, clamp(0.0f), 0.0f);
-		connection.close();
+		subscription.unsubscribe();
 	}
 
 	private static final class NoApplication implements EwolApplication {

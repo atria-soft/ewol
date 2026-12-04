@@ -7,10 +7,12 @@ package org.atriasoft.ewol.theme;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.OwnerListeners;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,7 +23,7 @@ import org.slf4j.LoggerFactory;
  * Switching theme ({@link #set(Theme)}) bumps a generation number: every
  * widget compares it with the one it was drawn with, takes its style again,
  * is laid out and drawn again (the {@code EwolContext} asks for a new layout
- * of the window on {@link #signalThemeChanged}). The values an application
+ * of the window on {@link #onChange}). The values an application
  * set on a widget ({@code setBackground}...) are not the theme's: they stay.
  * <p>
  * Threads: {@link #set}, {@link #load}, {@link #defineStyle} and
@@ -29,7 +31,7 @@ import org.slf4j.LoggerFactory;
  * under a lock; the {@code EwolContext} only notes the change and posts the
  * new layout of its window to gale ({@code requestUpdateSize}), which runs it
  * serialized with the drawing, and the widgets read their new style when they
- * are drawn. The listeners of {@link #signalThemeChanged} run on the thread
+ * are drawn. The listeners of {@link #onChange} run on the thread
  * that made the change: one that touches widgets needs the change made where
  * gale runs the events (an event callback), serialized with the drawing too.
  * <p>
@@ -38,12 +40,33 @@ import org.slf4j.LoggerFactory;
  */
 public final class ThemeManager {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ThemeManager.class);
-	/** Emitted after the theme changed (a new theme, a style defined or removed). */
-	public static final Signal<Theme> signalThemeChanged = new Signal<>();
+	/** The listeners of {@link #onChange}, alive as long as their owner. */
+	private static final OwnerListeners<Theme> CHANGE_LISTENERS = new OwnerListeners<>("ThemeManager.onChange");
 	private static final Map<String, StyleDefinition> APP_STYLES = new LinkedHashMap<>();
 	private static Theme base = null;
 	private static Theme effective = null;
 	private static volatile long generation = 1;
+
+	/**
+	 * Listen to the changes of the theme (a new theme, a style defined or removed) for as long as {@code owner} lives:
+	 * the owner is held weakly and given back to the listener, which must not capture it (a listener that captures
+	 * its owner keeps it alive for ever). A widget that only redraws needs nothing: it takes its new style when it is
+	 * drawn ({@code onThemeChange()}).
+	 *
+	 * <pre>{@code
+	 * ThemeManager.onChange(this, (self, theme) -> self.showThemeName(theme.getName()));
+	 * }</pre>
+	 *
+	 * The listener may be called on any thread (the one that changed the theme): it must not touch the widgets, only
+	 * ask for a redraw or a layout.
+	 * @param owner the object the listener works for, held weakly (not null)
+	 * @param listener called with the owner and the new theme (not null)
+	 * @param <O> the type of the owner
+	 * @return the subscription that removes the listener before its owner goes
+	 */
+	public static <O> Subscription onChange(final O owner, final BiConsumer<? super O, ? super Theme> listener) {
+		return CHANGE_LISTENERS.add(owner, listener);
+	}
 
 	/**
 	 * The current theme, with the styles of the application merged in.
@@ -92,7 +115,7 @@ public final class ThemeManager {
 			current = effective;
 		}
 		LOGGER.debug("Theme set: {}", theme.getName());
-		signalThemeChanged.emit(current);
+		CHANGE_LISTENERS.emit(current);
 	}
 
 	/**
@@ -131,7 +154,7 @@ public final class ThemeManager {
 			generation++;
 			current = effective;
 		}
-		signalThemeChanged.emit(current);
+		CHANGE_LISTENERS.emit(current);
 	}
 
 	/**
@@ -149,7 +172,7 @@ public final class ThemeManager {
 			generation++;
 			current = effective;
 		}
-		signalThemeChanged.emit(current);
+		CHANGE_LISTENERS.emit(current);
 	}
 
 	/**
@@ -162,12 +185,12 @@ public final class ThemeManager {
 			effective = null;
 			generation++;
 		}
-		signalThemeChanged.emit(get());
+		CHANGE_LISTENERS.emit(get());
 	}
 
 	/**
 	 * Every widget takes its style, size and look again, as after a switch of theme, with the same theme: the UI scale
-	 * changed ({@code Ewol.setUiScale}). Bumps the generation and tells the listeners of {@link #signalThemeChanged}
+	 * changed ({@code Ewol.setUiScale}). Bumps the generation and tells the listeners of {@link #onChange}
 	 * (the context lays the window out again and draws it).
 	 */
 	public static void refresh() {
@@ -176,7 +199,7 @@ public final class ThemeManager {
 			generation++;
 			current = effective;
 		}
-		signalThemeChanged.emit(current != null ? current : get());
+		CHANGE_LISTENERS.emit(current != null ? current : get());
 	}
 
 	/**
