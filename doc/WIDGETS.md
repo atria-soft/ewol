@@ -654,8 +654,8 @@ color.clear(); color.setItems(List.of("A", "B")); color.getItems(); color.getIte
 **Events:** `CHANGE` (the item, `onChange(Consumer<T>)`) and `INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its
 index): the user's input only. `setItems`, `add`, `remove`, `setSelectedIndex` and `setValue` never emit. The constant
 `Select.CHANGE` is a `WidgetEvent<Object>` (a constant has no `T`): `onChange` gives the item typed. The item is kept
-when the items change (`setItems`): the value stays selected at its new place, and nothing is selected when it is not in
-the new list. An index the code asked for before the items exist selects nothing until the item exists
+when the items change (`setItems`): the value stays selected at its own index when that item is still equal there (duplicates), else at its first new place,
+and nothing is selected when it is not in the new list. A list that is open closes (cancelled) when the items change. An index the code asked for before the items exist selects nothing until the item exists
 (`getSelectedIndex()` is -1 meanwhile), and a value given before its item is chosen when the item arrives; in debug a value or an index that
 still has no item at the first drawing is logged once (as for a `RadioGroup` and its radios). Removing the selected item selects none;
 an index below -1, a null item or list, or a text function that gives null throws (the message names the fix).
@@ -1024,7 +1024,7 @@ users.getSelectedItem();                         // T, null for none
 users.setSelectedIndex(2);  users.getSelectedIndex();
 ```
 
-The items follow the rules of `Select`: an item is never null, `remove(T)` takes the first equal item, the selection
+The items follow the rules of `Select` (the selection stays on its index when a duplicate is still there): an item is never null, `remove(T)` takes the first equal item, the selection
 follows its item (an item removed above it moves the index, the item selected removed selects none), and a selection
 set before its item (`selectedItem(x)`, `selectedIndex(3)`) is made when the item arrives. The user cannot unselect
 (a click under the last row keeps the selection).
