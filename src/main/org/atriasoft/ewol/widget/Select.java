@@ -88,6 +88,8 @@ public class Select<T> extends Box {
 	protected boolean popupOpen = false;
 	// The open list, to close it with the select
 	private SelectPopup openPopup = null;
+	/** The listeners of a choice of the user run: an item change they make does not close the list (it closes next). */
+	private boolean choosing = false;
 	private boolean destroying = false;
 
 	// UI components
@@ -235,7 +237,8 @@ public class Select<T> extends Box {
 	 * when that item is still equal there, else at its first place in the new list, and nothing is selected when it is not
 	 * there. An index asked for by the code
 	 * before its items ({@code selectedIndex(1).items(...)}) or a value asked for before its item
-	 * ({@link #setValue}) waits for them. No event: a setter never emits.
+	 * ({@link #setValue}) waits for them. A list that is open closes (cancelled): it answers with a rank of the old items.
+	 * No event: a setter never emits.
 	 * @param items the items to set (an empty list for none)
 	 * @throws IllegalArgumentException for a null list or a null item
 	 */
@@ -287,8 +290,17 @@ public class Select<T> extends Box {
 		return this.itemText;
 	}
 
-	/** Select the value asked for before its item, if it is there now, and show the selection. */
+	/**
+	 * The items changed (a new list, an item added or removed, another text). The list that is open is a copy that
+	 * answers with an index: it would give the rank clicked in the old items to the new ones, so it closes
+	 * ({@link CloseResult#CANCELLED}, as Escape), unless the change comes from the listener of its own choice (which
+	 * closes it next). Then select the value asked for before its item, if it is there now, and show the selection.
+	 */
 	private void itemsChanged() {
+		final SelectPopup open = this.openPopup;
+		if (open != null && !this.choosing) {
+			open.close();
+		}
 		if (this.wantedValue != null) {
 			final int index = this.items.indexOf(this.wantedValue);
 			if (index >= 0) {
@@ -562,8 +574,13 @@ public class Select<T> extends Box {
 			return;
 		}
 		setSelectedIndex(index);
-		emit(CHANGE, (Object) this.items.get(index));
-		emit(INDEX_CHANGE, index);
+		this.choosing = true;
+		try {
+			emit(CHANGE, (Object) this.items.get(index));
+			emit(INDEX_CHANGE, index);
+		} finally {
+			this.choosing = false;
+		}
 	}
 
 	/**

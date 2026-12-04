@@ -117,6 +117,42 @@ class SelectFocusTest {
 	}
 
 	@Test
+	void newItemsWhileTheListIsOpenCloseItSoThatNoRankOfTheOldListIsChosen() {
+		final Probe probe = new Probe();
+		probe.open();
+		assertTrue(probe.select.isPopupOpen());
+		probe.select.setItems(List.of("Date", "Elder", "Fig"));
+		assertFalse(probe.select.isPopupOpen(), "the list was a copy of the old items: it closed");
+		assertEquals(1, probe.windows.getPopupCount());
+		assertSame(probe.select, probe.focused(), "closed as Escape does: the focus is back on the select");
+		assertTrue(probe.signals.isEmpty());
+		assertEquals(-1, probe.select.getSelectedIndex(), "Banana is not in the new items");
+	}
+
+	@Test
+	void anItemAddedWhileTheListIsOpenClosesItToo() {
+		final Probe probe = new Probe();
+		probe.open();
+		probe.select.add("Date");
+		assertFalse(probe.select.isPopupOpen());
+		assertEquals(1, probe.windows.getPopupCount());
+	}
+
+	@Test
+	void aListenerOfTheChoiceThatSetsItemsDoesNotCancelTheChoice() {
+		final Probe probe = new Probe();
+		probe.select.onChange(value -> probe.select.setItems(List.of("Apple", "Banana", "Cherry", "Date")));
+		probe.open();
+		probe.focused().systemEventEntry(key(KeyKeyboard.DOWN, (char) 0));
+		probe.focused().systemEventEntry(typed('\n'));
+		assertEquals(List.of(2), probe.signals, "the choice went through before the items changed");
+		assertEquals("Cherry", probe.select.getValue());
+		assertFalse(probe.select.isPopupOpen());
+		assertEquals(1, probe.windows.getPopupCount());
+		assertSame(probe.select, probe.focused());
+	}
+
+	@Test
 	void aSelectDestroyedWhileOpenClosesItsListAndTakesNoFocus() {
 		final Probe probe = new Probe();
 		probe.open();
