@@ -976,8 +976,6 @@ public class Widget extends EwolObject {
 					|| className.startsWith("org.atriasoft.ewol.")
 					|| className.startsWith("org.atriasoft.esignal.")
 					|| className.startsWith("org.atriasoft.etk.")
-					|| className.startsWith("org.atriasoft.exml.")
-					|| className.startsWith("org.atriasoft.ejson.")
 					|| className.startsWith("com.fasterxml.")) {
 				continue;
 			}
