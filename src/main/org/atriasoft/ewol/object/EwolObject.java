@@ -38,24 +38,11 @@ public class EwolObject {
 		return Ewol.getContext().getObjectManager();
 	}
 
-	/**
-	 * Retrive an object with his name (in the global list)
-	 * @param objectName Name of the object
-	 * @return the requested object or null
-	 */
-	public static EwolObject getObjectNamed(final String objectName) {
-		return EwolObject.getObjectManager().getObjectNamed(objectName);
-	}
-
 	protected boolean destroy = false; //!< Flag to know if the object is requesting has destroy.
-
-	private boolean isResource = false; //!< enable this when you want to declare this element is auto-remove
 
 	protected String name = ""; //!< name of the element ...
 
 	protected WeakReference<EwolObject> parent = null; //!< Reference on the current parent.
-
-	private final boolean staticObject = false; //!< set this variable at true if this element must not be auto destroy (exemple : use static object);
 
 	private final int uniqueId; //!< Object UniqueID  == > TODO : Check if it use is needed
 
@@ -115,22 +102,6 @@ public class EwolObject {
 	}
 
 	/**
-	 * get the static status of the Object  == > mark at true if the user set the object mark as static allocated element ==> not auto remove element
-	 * @return true if it might not be removed  == > useful for conficuration class
-	 */
-	public boolean getStatic() {
-		return this.staticObject;
-	}
-
-	/**
-	 * Get the resource status of the element.
-	 * @return the resource status.
-	 */
-	public boolean getStatusResource() {
-		return this.isResource;
-	}
-
-	/**
 	 * Retrive an object with his name (in the global list)
 	 * @param name Name of the object
 	 * @return the requested object or null
@@ -180,15 +151,6 @@ public class EwolObject {
 	public void setParent(final EwolObject newParent) {
 		// TODO : Implement change of parent ...
 		this.parent = new WeakReference<>(newParent);
-	}
-
-	/**
-	 * Declare this element as a resource (or singleton) this mean the element will
-	 * not be auto Remove at the end of the programm. It just notify that it is not removed.
-	 * @param val Value of the type of the element.
-	 */
-	public void setStatusResource(final boolean val) {
-		this.isResource = val;
 	}
 
 }

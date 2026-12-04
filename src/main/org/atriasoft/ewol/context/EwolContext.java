@@ -592,14 +592,6 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
-	 * Special for init (main) set the start image when loading data
-	 * @param fileName Name of the image to load
-	 */
-	public void setInitImage(final Uri fileName) {
-		// this.initDisplayImageName = fileName;
-	}
-	
-	/**
 	 * Show a window: it fills the screen of the application, in place of the one shown before (a screen of a game
 	 * switches this way). Its title becomes the title of the application, and a size set on it
 	 * ({@code Window.create("App").size(800, 600)}, logical pixels) the size of the window of the system.

@@ -200,21 +200,6 @@ public class MultiContainer extends Widget {
 		return newWidget.getId();
 	}
 
-	//! @previous
-	public int subWidgetAddBack(final Widget newWidget) {
-		return subWidgetAdd(newWidget);
-	}
-
-	//! @previous
-	public int subWidgetAddEnd(final Widget newWidget) {
-		return subWidgetAdd(newWidget);
-	}
-
-	//! @previous
-	public int subWidgetAddFront(final Widget newWidget) {
-		return subWidgetAddStart(newWidget);
-	}
-
 	/**
 	 * add at start position a Widget (note : This system use an inverted phylisophie (button to top, and left to right)
 	 * @param newWidget the element pointer (not null: IllegalArgumentException)
@@ -273,13 +258,6 @@ public class MultiContainer extends Widget {
 	}
 
 	/**
-	 * remove all sub element from the widget (delayed to prevent remove in the callbback).
-	 */
-	public void subWidgetRemoveAllDelayed() {
-		subWidgetRemoveAll();
-	}
-
-	/**
 	 * Replace a old subwidget with a new one.
 	 * @param oldWidget The widget to replace.
 	 * @param newWidget The widget to set.
@@ -309,26 +287,6 @@ public class MultiContainer extends Widget {
 		}
 		markToRedraw();
 		requestUpdateSize();
-	}
-
-	/**
-	 * Just unlock the specify widget, this function does not remove it from the system (if you can, do nt use it ...)
-	 * @param newWidget the element pointer.
-	 */
-	public void subWidgetUnLink(final Widget newWidget) {
-		if (newWidget == null) {
-			return;
-		}
-		final ListIterator<Widget> it = this.subWidget.listIterator();
-		while (it.hasNext()) {
-			final Widget elem = it.next();
-			if (newWidget == elem) {
-				elem.removeParent();
-				it.remove();
-				markToRedraw();
-				requestUpdateSize();
-			}
-		}
 	}
 
 	@Override

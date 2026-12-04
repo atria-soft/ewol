@@ -97,15 +97,6 @@ public class ObjectManager {
 	}
 
 	/**
-	 * retrive an object with his name
-	 * @param name Name of the object
-	 * @return the requested object or null
-	 */
-	public synchronized EwolObject getObjectNamed(final String name) {
-		return get(name);
-	}
-
-	/**
 	 * remove all resources (un-init) out of the destructor (due to the system implementation)
 	 */
 	public synchronized void unInit() {

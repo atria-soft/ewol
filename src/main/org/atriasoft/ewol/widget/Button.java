@@ -43,9 +43,6 @@ public class Button extends Box {
 		return out;
 	}
 
-	/** Kept for the "config" attribute of older layouts: the look of a button comes from the theme now. */
-	private Uri propertyConfig = null;
-
 	/** The pointer pressed the button (before the release). */
 	public static final WidgetEvent<Void> PRESS = WidgetEvent.of(Button.class, "PRESS");
 
@@ -74,18 +71,6 @@ public class Button extends Box {
 		setMouseLimit(1);
 		// natural size, like every control: grow() or stretch() makes it larger
 		// Colors, border, padding and margin come from the theme ("Button" style).
-	}
-
-	/**
-	 * @deprecated The look of a button comes from the theme: choose a variant
-	 *             ({@link #variant(ButtonVariant)}) or a style
-	 *             ({@link #setStyleName(String)}). Kept so that a layout with a
-	 *             "config" attribute still loads; the value is not used.
-	 * @return the value set, null by default
-	 */
-	@Deprecated
-	public Uri getConfig() {
-		return this.propertyConfig;
 	}
 
 	/**
@@ -267,15 +252,6 @@ public class Button extends Box {
 	 */
 	public boolean isHovered() {
 		return this.mouseHover;
-	}
-
-	/**
-	 * @deprecated The look of a button comes from the theme: see {@link #getConfig()}.
-	 * @param propertyConfig ignored, kept
-	 */
-	@Deprecated
-	public void setConfig(final Uri propertyConfig) {
-		this.propertyConfig = propertyConfig;
 	}
 
 	/**

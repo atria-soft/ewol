@@ -373,18 +373,6 @@ public class Icon extends Widget {
 	}
 	
 	/**
-	 * Set both fill and background colors.
-	 * @param fillColor Fill color
-	 * @param backgroundColor Background color
-	 * @return This icon for chaining
-	 */
-	public Icon color(final Color fillColor, final Color backgroundColor) {
-		setTint(fillColor);
-		setSecondaryTint(backgroundColor);
-		return this;
-	}
-	
-	/**
 	 * Set the icon display size.
 	 * @param size Icon size
 	 * @return This icon for chaining

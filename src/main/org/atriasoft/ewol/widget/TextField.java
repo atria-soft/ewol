@@ -867,7 +867,7 @@ public class TextField extends Box {
 	/**
 	 * @return true when Enter goes on to the widgets around the entry (default) after it validated
 	 */
-	public boolean isEnterPassesOn() {
+	public boolean isSubmitPassesToDialog() {
 		return this.enterPassesOn;
 	}
 

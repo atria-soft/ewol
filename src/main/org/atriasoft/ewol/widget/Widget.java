@@ -480,8 +480,6 @@ public class Widget extends EwolObject {
 		markToRedraw();
 	}
 
-	public void calculateSize() {}
-
 	// ========================================================================
 	// Units: logical pixels and the UI scale
 	// ========================================================================

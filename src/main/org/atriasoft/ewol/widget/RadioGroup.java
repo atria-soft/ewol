@@ -299,22 +299,10 @@ public class RadioGroup<T> extends LinearLayout {
 		throw refuse("subWidgetRemoveAll()", "clear() takes all the radios away");
 	}
 
-	/** The radios are taken away with {@link #clear()}. */
-	@Override
-	public void subWidgetRemoveAllDelayed() {
-		throw refuse("subWidgetRemoveAllDelayed()", "clear() takes all the radios away");
-	}
-
 	/** A group has one radio per value: {@code remove(value)} then {@code add(value, ...)}. */
 	@Override
 	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
 		throw refuse("subWidgetReplace(old, new)", "remove(value) then add(value, text) replaces a radio");
-	}
-
-	/** A radio is taken away with {@link #remove(Object)}. */
-	@Override
-	public void subWidgetUnLink(final Widget newWidget) {
-		throw refuse("subWidgetUnLink(widget)", "remove(value) takes a radio away");
 	}
 
 	/** The radios are made by the group: {@code clear()} then {@code add(value, text)} for each. */

@@ -598,42 +598,6 @@ public class SplitPane extends Widget {
 	}
 
 	/**
-	 * Fluent method to set left widget (alias for first in horizontal mode).
-	 * @param widget the left widget
-	 * @return this split pane for chaining
-	 */
-	public SplitPane left(final Widget widget) {
-		return first(widget);
-	}
-
-	/**
-	 * Fluent method to set right widget (alias for second in horizontal mode).
-	 * @param widget the right widget
-	 * @return this split pane for chaining
-	 */
-	public SplitPane right(final Widget widget) {
-		return second(widget);
-	}
-
-	/**
-	 * Fluent method to set bottom widget (alias for first in vertical mode).
-	 * @param widget the bottom widget
-	 * @return this split pane for chaining
-	 */
-	public SplitPane bottom(final Widget widget) {
-		return first(widget);
-	}
-
-	/**
-	 * Fluent method to set top widget (alias for second in vertical mode).
-	 * @param widget the top widget
-	 * @return this split pane for chaining
-	 */
-	public SplitPane top(final Widget widget) {
-		return second(widget);
-	}
-
-	/**
 	 * Add a listener of {@link #CHANGE}, called for each move of the separator by the user, with the new position (0 to
 	 * 1). It lives as long as the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a
 	 * subscription that removes it.

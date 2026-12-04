@@ -175,35 +175,6 @@ public class SingleContainer extends Widget {
 		}
 	}
 
-	/**
-	 * Replace a old subwidget with a new one.
-	 * @param oldWidget The widget to replace.
-	 * @param newWidget The widget to set.
-	 */
-	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
-		if (this.subWidget != oldWidget) {
-			LOGGER.warn("Request replace with a wrong old widget");
-			return;
-		}
-		this.subWidget.removeParent();
-		this.subWidget = newWidget;
-		if (this.subWidget != null) {
-			this.subWidget.setParent(this);
-		}
-		markToRedraw();
-		requestUpdateSize();
-	}
-
-	/**
-	 * Unlink the subwidget Node.
-	 */
-	public void subWidgetUnLink() {
-		if (this.subWidget != null) {
-			this.subWidget.removeParent();
-		}
-		this.subWidget = null;
-	}
-
 	@Override
 	public void systemDraw(final DrawProperty displayProp) {
 		if (this.propertyHide) {

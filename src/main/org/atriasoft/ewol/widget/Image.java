@@ -199,17 +199,6 @@ public class Image extends Widget {
 	}
 	
 	/**
-	 * set All the configuration of the current image
-	 * @param uri URI of the new image
-	 * @param border New border size to set
-	 */
-	public void set(final Uri uri, final float border) {
-		LOGGER.trace("Set Image: {} border={}", uri, border);
-		setBorder(border);
-		setSource(uri);
-	}
-	
-	/**
 	 * Set an image with direct elements
 	 * @param image Image to set in the display
 	 */

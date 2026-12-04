@@ -87,12 +87,9 @@ class RadioGroupValueTest {
 		final Map<String, Runnable> calls = new LinkedHashMap<>();
 		calls.put("subWidgetAdd", () -> group.subWidgetAdd(other));
 		calls.put("subWidgetAddStart", () -> group.subWidgetAddStart(other));
-		calls.put("subWidgetAddFront", () -> group.subWidgetAddFront(other));
 		calls.put("subWidgetRemove", () -> group.subWidgetRemove(first));
 		calls.put("subWidgetRemoveAll", group::subWidgetRemoveAll);
-		calls.put("subWidgetRemoveAllDelayed", group::subWidgetRemoveAllDelayed);
 		calls.put("subWidgetReplace", () -> group.subWidgetReplace(first, other));
-		calls.put("subWidgetUnLink", () -> group.subWidgetUnLink(first));
 		calls.put("setSubWidgets", () -> group.setSubWidgets(List.of(other)));
 		calls.put("the live list", () -> group.getSubWidgets().clear());
 		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {

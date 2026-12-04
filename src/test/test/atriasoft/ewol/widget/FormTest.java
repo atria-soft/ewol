@@ -92,8 +92,6 @@ class FormTest {
 		calls.put("setSubWidget", () -> form.setSubWidget(other));
 		calls.put("child", () -> form.child(other));
 		calls.put("subWidgetRemove", form::subWidgetRemove);
-		calls.put("subWidgetReplace", () -> form.subWidgetReplace(other, other));
-		calls.put("subWidgetUnLink", form::subWidgetUnLink);
 		for (final Map.Entry<String, Runnable> call : calls.entrySet()) {
 			final IllegalStateException refused = assertThrows(IllegalStateException.class, () -> call.getValue().run(),
 					call.getKey());

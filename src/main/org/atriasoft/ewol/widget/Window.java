@@ -40,8 +40,6 @@ import org.slf4j.LoggerFactory;
  */
 public class Window extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Window.class);
-	
-	protected int colorBg = -1;
 
 	protected List<Widget> popUpWidgetList = new ArrayList<>();
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
@@ -49,11 +47,7 @@ public class Window extends Widget {
 	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
 	protected boolean propertyFocusFirstOnTab = false;
 	
-	/** A color file of the application with a "background" color, null to take the theme's ("Window" style). */
-	public Uri propertyColorConfiguration = null;
 	public String propertyTitle = "No title";
-
-	protected ResourceColorFile resourceColor = null;
 
 	protected Widget subWidget;
 
@@ -83,7 +77,6 @@ public class Window extends Widget {
 	 */
 	public Window() {
 		this.propertyCanFocus = true;
-		onChangePropertyColor();
 	}
 
 	@Override
@@ -98,10 +91,6 @@ public class Window extends Widget {
 				it.drawWidgetTree(level);
 			}
 		}
-	}
-	
-	public Uri getColorConfiguration() {
-		return this.propertyColorConfiguration;
 	}
 	
 	public String getTitle() {
@@ -176,23 +165,6 @@ public class Window extends Widget {
 		}
 		// otherwise the event go to this widget ...
 		return this;
-	}
-	
-	protected void onChangePropertyColor() {
-		final ResourceColorFile previous = this.resourceColor;
-		this.resourceColor = this.propertyColorConfiguration == null ? null
-				: own(ResourceColorFile.create(this.propertyColorConfiguration));
-		releaseOwned(previous);
-		if (this.propertyColorConfiguration == null) {
-			this.colorBg = -1;
-			return;
-		}
-		if (this.resourceColor != null) {
-			this.colorBg = this.resourceColor.request("background");
-		} else {
-			LOGGER.warn("Can not open the default color configuration file for the windows: {}",
-					this.propertyColorConfiguration);
-		}
 	}
 	
 	@Override
@@ -560,15 +532,6 @@ public class Window extends Widget {
 		}
 	}
 	
-	public void setColorConfiguration(final Uri propertyColorConfiguration) {
-		if (this.propertyColorConfiguration == null ? propertyColorConfiguration == null
-				: this.propertyColorConfiguration.equals(propertyColorConfiguration)) {
-			return;
-		}
-		this.propertyColorConfiguration = propertyColorConfiguration;
-		onChangePropertyColor();
-	}
-	
 	public void setTitle(final String propertyTitle) {
 		if (this.propertyTitle.contentEquals(propertyTitle)) {
 			return;
@@ -629,8 +592,7 @@ public class Window extends Widget {
 	public void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
 		// clear the screen with transparency ...
-		final Color colorBg = this.resourceColor != null ? this.resourceColor.get(this.colorBg)
-				: getStyle().color("background", getStyleState(), Color.GRAY);
+		final Color colorBg = getStyle().color("background", getStyleState(), Color.GRAY);
 		OpenGL.clearColor(colorBg);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_colorBuffer);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_depthBuffer);
