@@ -118,7 +118,7 @@ class UiScaleTest {
 			final Spacer spacer = Spacer.create().minSize(40, 10);
 			final TestWindow window = new TestWindow();
 			window.setSubWidget(Column.of(label, spacer).gap(5));
-			context.setWindows(window);
+			context.show(window);
 			context.setSize(new Vector2f(800, 600));
 			context.forceRedrawAll();
 			final Vector2f labelOne = label.getSize();

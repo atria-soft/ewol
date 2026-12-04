@@ -761,6 +761,29 @@ public class Window extends Widget {
 	}
 
 	/**
+	 * A window with a title, to fill with {@link #content(Widget)} and show with {@code app.show(window)}:
+	 * {@code Window.create("Users").size(800, 600).content(screen)}.
+	 * @param title the title of the application while it is shown
+	 * @return a new window
+	 */
+	public static Window create(final String title) {
+		return new Window().title(title);
+	}
+
+	/**
+	 * The size the window of the system takes when this window is shown ({@code EwolContext.show}), in logical pixels
+	 * (scaled by the UI scale); the user may resize it afterwards. None by default: the size of the platform.
+	 * @param width the width
+	 * @param height the height
+	 * @return this window for chaining
+	 */
+	public Window size(final float width, final float height) {
+		setWidth(width);
+		setHeight(height);
+		return this;
+	}
+
+	/**
 	 * Fluent method to set window title.
 	 * @param title the window title
 	 * @return this windows for chaining

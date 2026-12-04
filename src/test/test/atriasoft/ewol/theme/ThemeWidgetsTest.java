@@ -274,7 +274,7 @@ class ThemeWidgetsTest {
 			final Button button = new Button();
 			final TestWindow windows = new TestWindow();
 			windows.setSubWidget(button);
-			context.setWindows(windows);
+			context.show(windows);
 			final Vector2f before = button.getCalculateMinSize();
 			assertEquals(new Vector2f(2 * 14 + 2 * 1, 2 * 4 + 2 * 1), before);
 			ThemeManager.set(roomy);

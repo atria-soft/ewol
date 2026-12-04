@@ -91,7 +91,7 @@ public class Showcase extends Window {
 			} else if ("light".equalsIgnoreCase(Showcase.optionTheme)) {
 				ThemeManager.set(Theme.LIGHT);
 			}
-			context.setWindows(new Showcase());
+			context.show(new Showcase());
 		}
 
 		@Override

@@ -64,7 +64,7 @@ public class ThemeGallery extends Window {
 		public void onCreate(final EwolContext context) {
 			context.setSize(new Vector2f(1180, 760));
 			Configs.getConfigFonts().set("FreeSans", 12);
-			context.setWindows(new ThemeGallery());
+			context.show(new ThemeGallery());
 		}
 
 		@Override

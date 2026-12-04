@@ -34,7 +34,7 @@ public class Appl implements EwolApplication {
 		// Create the windows
 		final var basicWindows = new BasicWindow();
 		// configure the ewol context to use the new windows
-		context.setWindows(basicWindows);
+		context.show(basicWindows);
 		// ! [ewol_sample_HW_main_set_windows]
 	}
 

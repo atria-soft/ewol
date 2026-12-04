@@ -35,7 +35,7 @@ class FocusEventsTest {
 	@BeforeEach
 	void setUp() {
 		this.windows = new Window();
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 		Ewol.getContext().getWidgetManager().focusClear();
 		this.events.clear();
 	}

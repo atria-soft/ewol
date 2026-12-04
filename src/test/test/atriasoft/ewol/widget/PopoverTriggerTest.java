@@ -60,7 +60,7 @@ class PopoverTriggerTest {
 	void setUp() {
 		this.windows = new Window() {
 		};
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 		this.windows.setSize(WINDOW);
 		this.windows.onChangeSize();
 		this.manager = this.windows.getPopoverManager();

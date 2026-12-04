@@ -135,7 +135,7 @@ class FocusTraversalTest {
 	@BeforeEach
 	void setUp() {
 		this.windows = new TestWindow();
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 	}
 
 	@AfterEach

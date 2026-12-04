@@ -12,6 +12,7 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.Subscription;
@@ -599,21 +600,40 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
-	 * set the current windows to display :
-	 * @param windows Window that might be displayed
+	 * Show a window: it fills the screen of the application, in place of the one shown before (a screen of a game
+	 * switches this way). Its title becomes the title of the application, and a size set on it
+	 * ({@code Window.create("App").size(800, 600)}, logical pixels) the size of the window of the system.
+	 * @param window the window to show (not null)
+	 * @throws IllegalArgumentException for a null window
 	 */
-	public void setWindows(final Window windows) {
+	public void show(final Window window) {
+		if (window == null) {
+			throw new IllegalArgumentException("EwolContext.show(null): give the window to show, "
+					+ "Window.create(\"Title\").content(...)");
+		}
+		if (window.getWidth() > 0 && window.getHeight() > 0) {
+			final float scale = Ewol.getUiScale();
+			setSize(new Vector2f(window.getWidth() * scale, window.getHeight() * scale));
+		}
+		replaceWindow(window);
+	}
+
+	/**
+	 * Put a window in place of the current one (null: none, for the tests). INTERNAL: {@link #show(Window)}.
+	 * @param window the window, null for none
+	 */
+	private void replaceWindow(final Window window) {
 		LOGGER.info("set New windows");
 		// remove current focus :
 		this.widgetManager.focusSetDefault(null);
 		this.widgetManager.focusRelease();
 		// set the new pointer as windows system
-		this.windowsCurrent = windows;
+		this.windowsCurrent = window;
 		// a key held over the previous window is not the new one's
 		this.windowShortCutType = null;
 		this.windowShortCutValue = null;
 		// set the new default focus:
-		this.widgetManager.focusSetDefault(windows);
+		this.widgetManager.focusSetDefault(window);
 		// display the title of the Window:
 		if (this.windowsCurrent != null) {
 			setTitle(this.windowsCurrent.propertyTitle);

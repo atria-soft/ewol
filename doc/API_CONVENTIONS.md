@@ -232,6 +232,13 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   ewol's own widgets moved from gale's periodic thread to the UI thread (`UiLoop.FRAME`, internal), so no widget is
   touched elsewhere; `ObjectManager.periodicCall` / `timeCall` are gone.
 
+- **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
+  lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
+  abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces
+  `setWindows` (one verb with the overlays' `show()`); a window's `size(w, h)` (its `width` / `height`, as a dialog's
+  frame) sizes the window of the system when it is shown, in logical pixels. `Window.create(title)` beside the public
+  constructor (a subclass still builds its screen in its constructor).
+
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
 - An unknown XML attribute or tag, or an unknown style key, throws in debug and logs once in production.
@@ -270,7 +277,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `FieldSet` | `Section` | `checkable`, `checked` |
 | `DialogSkin` | (fold into a theme) | |
 | `Worker` | remove | |
-| `EwolContext.setWindows` | `Ewol.show(Window)` / `app.show(...)` | |
+| `EwolContext.setWindows` | `app.show(window)` (`EwolContext.show`; `show(null)` throws) | lot 6; with `Window.create(title)`, `Window.size(w, h)` |
 
 ### `Widget` (common)
 | Old | New |
@@ -426,7 +433,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 | `EventInput.inputId()` (1, 3, 4, 5) | `button()` → `MouseButton.LEFT/RIGHT/WHEEL_UP/WHEEL_DOWN` |
 | `StyleState.HOVER…` (int) | `EnumSet<StyleState>` |
 | Style keys `"background"`… | `StyleKey.BACKGROUND`… |
-| `EwolApplication` (6 methods, 5 mandatory) | `default` no-ops; `Ewol.run(args, ctx -> …)` |
+| `EwolApplication` (6 methods, 5 mandatory) | `default` no-ops but `onCreate`; `Ewol.run(args, app -> …)` (lot 6) |
 
 ---
 

@@ -7,6 +7,7 @@ package org.atriasoft.ewol;
  */
 
 import java.time.Duration;
+import java.util.function.Consumer;
 
 import org.atriasoft.esvg.Esvg;
 import org.atriasoft.etk.Uri;
@@ -42,6 +43,8 @@ public class Ewol {
 	private static final boolean DEBUG = Boolean.getBoolean("ewol.debug") || assertionsEnabled();
 	/** The UI scale: how many pixels of the screen a logical pixel is. */
 	private static volatile float uiScale = 1.0f;
+	/** {@link #init()} ran. */
+	private static boolean initialized = false;
 
 	@SuppressWarnings("all")
 	private static boolean assertionsEnabled() {
@@ -119,10 +122,41 @@ public class Ewol {
 		return EwolContext.getContext();
 	}
 	
-	public static void init() {
+	/**
+	 * Register the resources of ewol and start its libraries (gale, esvg). {@link #run} calls it: call it yourself only
+	 * to use ewol's resources before. A second call does nothing.
+	 */
+	public static synchronized void init() {
+		if (initialized) {
+			return;
+		}
+		initialized = true;
 		Uri.addLibrary("ewol", Ewol.class, "/resources/ewol/");
 		Gale.init();
 		Esvg.init();
+	}
+
+	/**
+	 * Run an application that needs no lifecycle callback: {@code onCreate} builds the interface and shows it, the
+	 * rest is done by ewol. This is the whole {@code main}:
+	 * <pre>{@code
+	 * public static void main(final String[] args) {
+	 *     Ewol.run(args, app -> app.show(Window.create("Users").size(800, 600).content(usersScreen())));
+	 * }
+	 * }</pre>
+	 * Implement {@link EwolApplication} instead to hear {@code onPause}, {@code onResume}, {@code onStop}... (every
+	 * callback but {@code onCreate} has an empty default).
+	 * @param args the arguments of {@code main}
+	 * @param onCreate builds the interface, on the UI thread, once the context is ready (not null)
+	 * @return the exit code of the application
+	 * @throws IllegalArgumentException for a null {@code onCreate}
+	 */
+	public static int run(final String[] args, final Consumer<EwolContext> onCreate) {
+		if (onCreate == null) {
+			throw new IllegalArgumentException("Ewol.run(args, null): give what builds the interface, "
+					+ "app -> app.show(Window.create(\"Title\").content(...))");
+		}
+		return run((EwolApplication) onCreate::accept, args);
 	}
 	
 	/**
@@ -137,6 +171,7 @@ public class Ewol {
 	 * @return normal error int for the application error management
 	 */
 	public static int run(final EwolApplication application, final String[] args) {
+		init();
 		ETranslate.autoDetectLanguage();
 		EwolContext context = new EwolContext(application);
 		return Gale.run(context, args);

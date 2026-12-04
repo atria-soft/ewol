@@ -47,7 +47,7 @@ class MenuKeyboardTest {
 		this.actions.clear();
 		this.windows = new Window() {
 		};
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 		this.windows.setSize(WINDOW);
 		this.windows.onChangeSize();
 	}

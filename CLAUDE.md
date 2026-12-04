@@ -7,45 +7,22 @@ Java widget framework with OpenGL rendering via GALE. Provides a complete UI too
 ### Minimal Application
 
 ```java
-// 1. Main entry point
-public class Main {
-    public static void main(String[] args) {
-        Ewol.init();
-        Uri.setApplication(Main.class, "my-app/");
-        Ewol.run(new MyApp(), args);
-    }
-}
-
-// 2. Application lifecycle (implement EwolApplication)
-public class MyApp implements EwolApplication {
-    @Override
-    public void onCreate(EwolContext context) {
-        context.setSize(new Vector2f(800, 600));
-        Configs.getConfigFonts().set("FreeSherif", 12);
-        context.setWindows(new MyWindows());
-    }
-    @Override public void onStart(EwolContext context) {}
-    @Override public void onStop(EwolContext context) {}
-    @Override public void onPause(EwolContext context) {}
-    @Override public void onResume(EwolContext context) {}
-    @Override public void onDestroy(EwolContext context) {}
-}
-
-// 3. Main window
-public class MyWindows extends Window {
-    public MyWindows() {
-        setTitle("My Application");
-        setSubWidget(
-            Column.of(                       // children in the factory, 8 px between them
-                Label.title("Hello World!"),      // theme templates: Label.title|heading|muted, Box.panel(child)
-                Box.panel(Label.muted("A card of the theme")),
-                Spacer.flex(),                    // pushes the next one to the end
-                Button.primary("Click me", () -> System.out.println("Clicked!"))
-            ).gap(8).padding(12)         // a Column fills the window by itself
-        );
-    }
+public final class Main {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(Window.create("My Application").size(800, 600).content(
+				Column.of(                       // children in the factory, 8 px between them
+						Label.title("Hello World!"),      // theme templates: Label.title|heading|muted, Box.panel(child)
+						Box.panel(Label.muted("A card of the theme")),
+						Spacer.flex(),                    // pushes the next one to the end
+						Button.primary("Click me", () -> System.out.println("Clicked!"))
+				).gap(8).padding(12))));         // a Column fills the window by itself
+	}
 }
 ```
+
+`Ewol.run(args, app -> ...)` initializes ewol and runs the lambda on the UI thread once the context is ready; an
+application that needs lifecycle callbacks implements `EwolApplication` (only `onCreate` is mandatory) and calls
+`Ewol.run(application, args)`. Resources of the application: `Uri.setApplication(Main.class, "my-app/")` first.
 
 ## Build / test
 

@@ -168,9 +168,19 @@ of an application is **no tab stop** unless it asks (`tabStop(true)`): a game vi
 
 ### Window
 
-Top-level window. Set it via `context.setWindows(myWindows)`. Built (as every widget) once the context exists:
-in `EwolApplication.onCreate(...)` or later, never in `main()` nor in a static field (an `IllegalStateException`
-says so).
+Top-level window, shown with `app.show(window)` (`EwolContext.show`: it takes the place of the window shown before, its
+title becomes the application's, and its `size(w, h)` the size of the window of the system). Built (as every widget)
+once the context exists: in `onCreate` or later, never in `main()` nor in a static field (an `IllegalStateException`
+says so). The whole `main` of an application without lifecycle callbacks:
+
+```java
+public static void main(final String[] args) {
+	Ewol.run(args, app -> app.show(Window.create("Users").size(800, 600).content(usersScreen())));
+}
+```
+
+`Ewol.run(args, app -> ...)` calls `Ewol.init()` itself; an application that needs `onPause`, `onResume`... implements
+`EwolApplication` (every method but `onCreate` has an empty default) and starts with `Ewol.run(application, args)`.
 
 ```java
 // Setter API
@@ -183,7 +193,7 @@ w.getPopupCount(); w.isPopup(widget);
 w.notifications().info("Saved", "map.emap");   // the toasts of the window (never null, see Toast)
 
 // Fluent API
-new Window().title("My App").content(mainLayout);
+Window.create("My App").size(800, 600).content(mainLayout);   // size: the window of the system, logical px
 new Window().tabFromNothing(true);  // a form: Tab from nothing goes to the first field (off: a game keeps Tab)
 ```
 

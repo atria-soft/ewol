@@ -61,7 +61,7 @@ class TooltipTest {
 	void setUp() {
 		this.windows = new Window() {
 		};
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 		this.windows.setSize(WINDOW);
 		this.first = Button.create("First").tooltip("Tip of the first");
 		this.second = Button.create("Second").tooltip("Tip of the second");

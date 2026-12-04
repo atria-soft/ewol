@@ -1,5 +1,6 @@
 package test.atriasoft.ewol;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -30,6 +31,25 @@ public class EwolTestContext {
 		final Window window = new Window() {};
 		WINDOWS.add(window);
 		return window;
+	}
+
+	/**
+	 * Put a window in place of the current one, as {@code EwolContext.show(window)} does, or none (null: the state
+	 * before the application shows one, which show(...) refuses).
+	 * @param window the window, null for none
+	 */
+	public static void setCurrentWindow(final Window window) {
+		if (window != null) {
+			Ewol.getContext().show(window);
+			return;
+		}
+		try {
+			final Method replace = EwolContext.class.getDeclaredMethod("replaceWindow", Window.class);
+			replace.setAccessible(true);
+			replace.invoke(Ewol.getContext(), (Object) null);
+		} catch (final ReflectiveOperationException ex) {
+			throw new IllegalStateException("EwolContext.replaceWindow is not there any more", ex);
+		}
 	}
 
 	/**

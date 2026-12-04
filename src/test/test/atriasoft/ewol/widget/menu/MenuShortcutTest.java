@@ -91,7 +91,7 @@ class MenuShortcutTest {
 		this.entry = new TextField();
 		this.windows = new Window();
 		this.windows.setSubWidget(Column.of(this.bar, this.entry));
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 		Ewol.getContext().getWidgetManager().focusClear();
 	}
 

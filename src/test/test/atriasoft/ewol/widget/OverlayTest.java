@@ -56,12 +56,12 @@ class OverlayTest {
 		this.previous = Ewol.getContext().getWindows();
 		this.windows = new Window() {};
 		this.windows.setSize(new Vector2f(800, 600));
-		Ewol.getContext().setWindows(this.windows);
+		EwolTestContext.setCurrentWindow(this.windows);
 	}
 
 	@AfterEach
 	void tearDown() {
-		Ewol.getContext().setWindows(this.previous);
+		EwolTestContext.setCurrentWindow(this.previous);
 	}
 
 	private static EntrySystem escape() {
@@ -129,7 +129,7 @@ class OverlayTest {
 			overlay.close();
 		}
 		// no window shown yet: show() says how to give one
-		Ewol.getContext().setWindows(null);
+		EwolTestContext.setCurrentWindow(null);
 		for (final Overlay overlay : overlays()) {
 			final IllegalStateException none = assertThrows(IllegalStateException.class, overlay::show);
 			assertTrue(none.getMessage().contains("show(window)"), none.getMessage());
