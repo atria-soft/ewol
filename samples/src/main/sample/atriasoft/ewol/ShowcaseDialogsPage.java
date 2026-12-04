@@ -2,6 +2,7 @@ package sample.atriasoft.ewol;
 
 import java.util.List;
 
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -9,10 +10,14 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
-/** Dialogs: a form with a primary button, a nested confirmation, a number that needs correcting, a prompt. */
+/**
+ * Dialogs: a form with a primary button, a nested confirmation, a number that needs correcting, a prompt, an alert; a
+ * work on a thread of its own that shows its progress.
+ */
 final class ShowcaseDialogsPage extends ShowcasePage {
 	@Override
 	String titleKey() {
@@ -21,7 +26,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("dialogs", 6);
+		return helpKeys("dialogs", 7);
 	}
 
 	@Override
@@ -30,7 +35,36 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 				buttons(Button.create(tr("showcase.dialogs.form"), ShowcaseDialogsPage::openForm),
 						Button.create(tr("showcase.dialogs.number"), ShowcaseDialogsPage::openNumber),
 						Button.create(tr("showcase.dialogs.rename"), ShowcaseDialogsPage::openRename),
-						Button.danger(tr("showcase.dialogs.delete"), ShowcaseDialogsPage::openDelete))));
+						Button.danger(tr("showcase.dialogs.delete"), ShowcaseDialogsPage::openDelete),
+						Button.create(tr("showcase.dialogs.about"), () -> Dialog.alert(tr("showcase.dialogs.about.title"),
+								tr("showcase.dialogs.about.text")).show()))));
+		final ProgressBar progress = ProgressBar.create().minWidth(240);
+		final Button load = Button.create(tr("showcase.dialogs.load"));
+		load.onClick(() -> load(load, progress));
+		sections.add(section(tr("showcase.dialogs.load.section"), row(load, progress)));
+	}
+
+	/** The slow part on a thread of its own; each change of a widget goes back to the UI thread (Ewol.runLater). */
+	private static void load(final Button load, final ProgressBar progress) {
+		load.setDisabled(true);
+		progress.setProgress(0);
+		final int count = 40;
+		new Thread(() -> {
+			for (int iii = 1; iii <= count; iii++) {
+				try {
+					Thread.sleep(50);
+				} catch (final InterruptedException ex) {
+					Thread.currentThread().interrupt();
+					return;
+				}
+				final float done = iii / (float) count;
+				Ewol.runLater(() -> progress.setProgress(done));
+			}
+			Ewol.runLater(() -> {
+				load.setDisabled(false);
+				info(tr("showcase.dialogs.loaded"), tr("showcase.dialogs.loaded.text", count));
+			});
+		}, "showcase-load").start();
 	}
 
 	/**

@@ -2,14 +2,18 @@ package sample.atriasoft.ewol;
 
 import java.util.List;
 
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Icon;
+import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 
-/** Buttons and theme: the variants, the states, the icon buttons, the Panel and Label styles. */
+/** Buttons and theme: the variants, the states, the icon buttons, an image and icons, the Panel and Label styles. */
 final class ShowcaseButtonsPage extends ShowcasePage {
 	@Override
 	String titleKey() {
@@ -38,6 +42,9 @@ final class ShowcaseButtonsPage extends ShowcasePage {
 						Button.danger(tr("showcase.buttons.delete"), () -> {}),
 						Button.create(tr("showcase.common.cancel"), () -> {}))));
 		card.stretch();
+		sections.add(section(tr("showcase.buttons.images"),
+				row(Image.create(new Uri("DATA", "mireC.png")).imageSize(160, 120),
+						Icon.create("home").iconSize(32), Icon.create("alert").iconSize(32).tint(Color.ORANGE))));
 		sections.add(section(tr("showcase.buttons.styles"),
 				Label.title("Label.title"),
 				Label.heading("Label.heading"),
