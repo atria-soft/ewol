@@ -247,6 +247,16 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` throws (a group holds radios,
   and a radio without value would break `getValue`). `getSelected()` becomes `getSelectedRadio()` (the widget, beside
   the value). The value is never null; a value set before its radio is checked when it arrives (as `selectedIndex`).
+- **`ListView<T>`.** A framed list of items of any type, the item API of `Select<T>` and its rules (an item is never
+  null, `remove(T)` the first equal one and `remove(null)` false, the selection follows its item, a selection set before
+  its item waits for it, `setItems` keeps the index). The selection is `getSelectedItem()/setSelectedItem(T)/
+  selectedItem(T)` and `selectedIndex`, not `value`: a list is a view whose selection is the target of actions (delete,
+  open), with the vocabulary of lists and trees (`onSelect`, `onActivate`, as `TreeView.getSelectedNode`), where a
+  `Select` is an input whose value is submitted. Single selection; the user cannot unselect. `onSelect(Consumer<? super
+  T>)` fires once per change made by the user (click, keys, letters typed), `onActivate` on a double click or Enter
+  (Enter not taken when nothing is selected or nobody listens: a dialog's default button). A frame of the theme (border
+  in the accent with the focus) holds the rows; the least size is 160 px by three rows, and the list grows and
+  stretches like every scrollable widget. Rows drawn by the list, no widget per row (a cell factory is not in lot 6).
 - **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
   lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
   abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces

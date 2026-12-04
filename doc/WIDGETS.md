@@ -956,6 +956,46 @@ Empty space widget for layout spacing. `Spacer.flex()` is a flexible one: it tak
 `LinearLayout` along its axis (a spacer in a row grows in width only), which pushes the other children apart.
 `Spacer.of(size)` is a fixed one; or give any spacer a size with `minSize(w, h)` (logical px).
 
+### ListView
+
+A list of items of any type `T`, one row each, in a frame: the user selects one (a click, the arrows, the letters
+typed) and activates it (a double click, Enter). The rows are drawn by the list (no widget per row), only those on
+screen: thousands of items cost the rows shown. The list grows and stretches by default, like a scroll view; its least
+size is 160 px by three rows (`minHeight`, `height` change it).
+
+```java
+ListView<User> users = ListView.create(repository.all())
+    .itemText(User::name)                        // String.valueOf by default
+    .placeholder("No user yet")                  // dimmed, while the list is empty
+    .onSelect(user -> details.show(user))        // Consumer<? super T>: a click, a key
+    .onActivate(user -> edit(user));             // a double click, Enter
+
+users.add(newUser);                              // the item API of Select
+users.remove(users.getSelectedItem());           // false (and nothing) when none is selected
+users.removeAt(0);  users.clear();  users.items(list);  users.getItems();  users.getItemCount();
+
+users.setSelectedItem(alice);                    // never emits; scrolls to show it
+users.getSelectedItem();                         // T, null for none
+users.setSelectedIndex(2);  users.getSelectedIndex();
+```
+
+The items follow the rules of `Select`: an item is never null, `remove(T)` takes the first equal item, the selection
+follows its item (an item removed above it moves the index, the item selected removed selects none), and a selection
+set before its item (`selectedItem(x)`, `selectedIndex(3)`) is made when the item arrives. The user cannot unselect
+(a click under the last row keeps the selection).
+
+**Events:** `ListView.SELECT` (`onSelect`: the item the user selected, once per change), `ListView.ACTIVATE`
+(`onActivate`: a double click on a row, or Enter). The setters never emit.
+
+**Keyboard** (a tab stop): Up/Down, Page up/down, Home/End move the selection (with none, Down goes to the first row,
+Up to the last), the letters typed jump to the next item whose text starts with them, Enter activates the item
+selected; Enter is not taken when nothing is selected or nobody listens to `ACTIVATE` (the default button of a dialog
+gets it). The selection is scrolled into view; a held key repeats the moves.
+
+**Theme:** a frame (`background`, `border-color`, `border-width`, `border-radius`, `padding` between the frame and the
+rows) in the accent while the list has the focus, the hover and the selection inside it (stronger with the focus).
+Style keys: see `ListView` in `doc/THEMES.md`.
+
 ### TreeView
 
 Generic tree view widget (`TreeView<T>`) with configurable columns. Extends `ScrollableWidget`. Draws everything via `CompositingGC` + `CompositingText` (no child widgets per row). Features: expand/collapse chevrons, column headers with resize, selection highlight, vertical indent guide lines with hover/click.

@@ -481,6 +481,28 @@
 		},
 		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
 		"ListFileSystem": { "extends": "AbstractCellList", "selected": "@selectionStrong" },
+		// A list of items in a frame (ListView<T>): the rows drawn by the list, the hover and the selection inside the
+		// frame, the selection stronger and the frame in the accent while it has the keyboard focus
+		"ListView": {
+			"extends": "ScrollableWidget",
+			"background": "@surface",
+			"border-color": "@borderControl",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			// between the frame and the rows
+			"padding": 4,
+			"text": "@text",
+			"placeholder-color": "@textMuted",
+			"hover": "@hover",
+			"selected": "@selection",
+			"selected-text": "@text",
+			"row-height": 30,
+			"row-radius": "@radius-small",
+			"states": {
+				"focused": { "border-color": "@focus", "selected": "@selectionStrong" },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text": "@textDisabled", "selected-text": "@textDisabled" },
+			},
+		},
 		"TreeView": {
 			"extends": "ScrollableWidget",
 			"text": "@text",

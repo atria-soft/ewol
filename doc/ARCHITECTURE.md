@@ -37,6 +37,7 @@ EwolObject                    -- Base object with naming, parent tracking
     CheckMark                      -- Toggle indicator (cached SVG, used internally by CheckBox)
     RadioMark            -- Circular radio indicator (used internally by RadioButton)
     ScrollableWidget            -- Base for scrollable widgets (scroll management, scrollbars)
+      ListView<T>             -- A framed list of items of any type: select, activate (rows drawn by the list)
       TreeView                -- Generic tree view with expand/collapse, columns, indent guides
     TreeNode<T>               -- Generic tree data node (parent/children/expanded/leaf)
     TreeColumn                -- Column definition (name, width, renderer)
@@ -82,6 +83,7 @@ ewol/
       EwolContext.java           -- Main context (extends GaleApplication)
       InputManager.java          -- Mouse/touch input routing
     widget/                      -- All widget classes
+      ListView.java              -- A list of items of any type (onSelect, onActivate)
       TreeView.java              -- Generic tree view (expand/collapse, columns, indent guides)
       TreeNode.java              -- Generic tree data node
       TreeColumn.java            -- Column definition
