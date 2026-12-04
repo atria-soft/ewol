@@ -42,9 +42,10 @@ public final class UiLoop {
 	/**
 	 * The longest time between two frames that the frame listeners are told: a frame that comes after a pause (a window
 	 * dragged, a breakpoint, a suspended machine) tells them this, not the whole pause (a toast would be gone, an
-	 * animation would jump).
+	 * animation would jump). It absorbs a freeze, it does not slow a slow machine down: above 4 frames per second a frame
+	 * tells its real time (at 100 ms, whatever counts in frame time ran 1.7 times too long at 6 frames per second).
 	 */
-	private static final Duration MAX_FRAME_DELTA = Duration.ofMillis(100);
+	private static final Duration MAX_FRAME_DELTA = Duration.ofMillis(250);
 
 	/**
 	 * A timer: due at {@code due} (System.nanoTime), then every {@code period}. The timers of {@link Ewol#every} are

@@ -257,13 +257,13 @@ class OverlayTest {
 		final Toast toast = Toast.info("Saved", "The map is saved").overrideTimeout(1.0f).onClose(results::add).show();
 		final NotificationManager manager = this.windows.notifications();
 		assertTrue(manager.hasActiveToasts());
-		// frames of 100 ms at most, as a real loop: a frame after a longer pause tells 100 ms only
-		for (int frame = 1; frame <= 5; frame++) {
-			UiLoop.frame(clock, start + frame * 100_000_000L);
+		// frames of 250 ms at most, as a real loop: a frame after a longer pause tells 250 ms only
+		for (int frame = 1; frame <= 2; frame++) {
+			UiLoop.frame(clock, start + frame * 250_000_000L);
 		}
 		assertTrue(toast.isShowing());
-		for (int frame = 6; frame <= 15; frame++) {
-			UiLoop.frame(clock, start + frame * 100_000_000L);
+		for (int frame = 3; frame <= 6; frame++) {
+			UiLoop.frame(clock, start + frame * 250_000_000L);
 		}
 		assertFalse(toast.isShowing());
 		assertEquals(List.of(CloseResult.CANCELLED), results);

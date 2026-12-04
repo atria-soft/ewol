@@ -256,12 +256,20 @@ class RunLaterEveryTest {
 	}
 
 	@Test
-	void theFirstFrameHasNoDeltaAndALongPauseTellsAtMostOneTenthOfASecond() {
+	void theFirstFrameHasNoDeltaAndALongPauseTellsAtMostAQuarterOfASecond() {
 		final long start = System.nanoTime();
 		final List<Duration> deltas = deltas(start, start + 16_000_000L, start + 16_000_000L + 30 * SECOND);
 		assertEquals(Duration.ZERO, deltas.get(0), "the time since the class was loaded is not a frame");
 		assertEquals(Duration.ofMillis(16), deltas.get(1));
-		assertEquals(Duration.ofMillis(100), deltas.get(2), "a pause is capped");
+		assertEquals(Duration.ofMillis(250), deltas.get(2), "a pause is capped");
+	}
+
+	@Test
+	void aSlowMachineIsNotSlowedDownAt6FramesPerSecond() {
+		final long start = System.nanoTime();
+		final List<Duration> deltas = deltas(start, start + 167_000_000L, start + 334_000_000L);
+		assertEquals(Duration.ofMillis(167), deltas.get(1), "a frame of 167 ms tells its real time");
+		assertEquals(Duration.ofMillis(167), deltas.get(2));
 	}
 
 	@Test
