@@ -55,7 +55,7 @@ Problems encountered during development — read these to avoid repeating the sa
 
 - **A text 63.7 px wide is cut by a pixel.** Sizes are rounded up to whole pixels (64), never down; a custom `measure` that truncates loses the last glyph.
 
-- **Widget children use absolute coordinates.** Calling `setOrigin()` on a parent Box without calling `onLayout()` moves the box background but NOT its children. Always call `parent.onLayout()` after `setOrigin()` to propagate position changes to children.
+- **Widget children use absolute coordinates.** Calling `setOrigin()` on a parent Box without calling `onLayout()` moves the box background but NOT its children. Always call `onLayout()` after `setOrigin()` to propagate position changes to children (both are protected: a widget does it for itself, a container moves a child with `placeChild(child, origin, size)`, which lays it out).
 
 - **`onLayout()` is heavy** — it triggers full layout recalculation (`measure()` etc.). For per-frame position updates (e.g. follow-mouse), create a fast path that only recalculates the position, arrow, and hit-box without full relayout. See `Popover.relocateToAnchor()`.
 

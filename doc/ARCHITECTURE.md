@@ -68,7 +68,7 @@ EwolObject                    -- Base object with naming, parent tracking
 | `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont` |
-| `org.atriasoft.ewol.internal` | Internal: `UiLoop` (the UI thread, the tasks of `runLater`, the timers of `every`, the frame tick of ewol's widgets), `OwnerListeners`, `JsonHelper` (the JSON of the themes, the color files and the translations) |
+| `org.atriasoft.ewol.internal` | Internal: `WidgetInternals` (the bridge to the internals of a widget for the context, the overlays of other packages and the tests), `UiLoop` (the UI thread, the tasks of `runLater`, the timers of `every`, the frame tick of ewol's widgets), `OwnerListeners`, `JsonHelper` (the JSON of the themes, the color files and the translations) |
 
 
 ## File Structure
@@ -97,7 +97,7 @@ ewol/
       EwolObject.java            -- Base object with ID, name, parent
       ObjectManager.java         -- Lifecycle management
     event/                       -- WidgetEvent, Subscription, input event types
-    internal/                    -- UiLoop (UI thread, runLater, every, frame tick), OwnerListeners, JsonHelper
+    internal/                    -- WidgetInternals (bridge), UiLoop (UI thread, runLater, every, frame tick), OwnerListeners, JsonHelper
     compositing/                 -- Rendering primitives
     resource/                    -- Resource loaders (fonts, colors, configs)
   samples/                       -- Example applications

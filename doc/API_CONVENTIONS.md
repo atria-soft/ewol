@@ -16,8 +16,8 @@ wins, and the difference is a lot that is not done yet (see "Lots" at the end).
 | Setters | A setter never emits. `onChange` reports a user action only. Call order never loses a value. |
 | Overlays | `show()` / `close(result)` / `onClose` on every overlay. `Dialog.button(label, action)` closes after the action. `Dialog.confirm/alert/prompt`. Size to content, capped at 80 %. |
 | New pieces | `ListView<T>`, `Form`, a top-down `Grid` with column weights, working keyboard shortcuts (menus and `Window.shortcut`), `Ewol.runLater` / `Ewol.every` with a UI-thread check in debug. |
-| XML | Widget XML is removed (`WidgetDeserializer`, `Composer`). Java fluent is the only way. |
-| Public surface | Dead classes are removed. Internals stop being public. A `module-info` exports `widget`, `theme`, `event` and `compositing`. |
+| XML | Widget XML is removed (`WidgetDeserializer`, `Composer`). Java fluent is the only way. Done (lot 7); the JSON of the themes stays. |
+| Public surface | Dead classes are removed. Internals stop being public: Java visibility and an `internal` package (a `module-info` cannot be built nor enforced, lot 7 below). Done (lot 7). |
 | Y axis | Y stays up (OpenGL), stated in big letters in the `Widget` javadoc, with a helper to convert from the top. |
 | Delivery | One lot per topic. Each lot migrates downstream, passes the full suite and the downstream builds, is reviewed, then pushed. |
 
@@ -149,7 +149,7 @@ adds two users and deletes one through the dialog.
 ### Children and overlays
 - Single child: `content(w)` / `getContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `getChildren()`.
 - Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`.
-- Compound widgets are `final` and built by composition: no inherited `setSubWidget`/`add` that breaks them.
+- Compound widgets are `final`, and an inherited `setContent` / `add` that would break them throws or goes to their slot (lot 7).
 - Every overlay (`Dialog`, `Popup`, `Popover`, `Menu`, `FileChooser`, `ColorPickerDialog`, `Toast`) has:
   - `show()` (the current window) and `show(Window)`
   - `close()` / `close(result)`
@@ -256,7 +256,7 @@ adds two users and deletes one through the dialog.
 - **`RadioGroup<T>`.** As `Select<T>`: each radio stands for a value, `getValue()/setValue(T)/value(T)` is the value of
   the radio checked, `onChange(Consumer<? super T>)`. A radio is made by the group: `add(value)` (text
   `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` and the other mutators of the layout
-  (`subWidgetRemove`, `subWidgetRemoveAll`, `setSubWidgets`, `subWidgetReplace`...) throw and name the call to use (a
+  (`insert`, `remove(widget)`, `replace`, `setChildren`) throw and name the call to use (a
   group holds radios, and a radio without value or a ghost radio would break `getValue`); `remove(T)` and `clear()` as
   on `Select`. `getSelected()` becomes `getSelectedRadio()` (the widget, beside
   the value). A radio's value is never null (`getValue()` is null when no radio is checked); a value set before its radio is checked when it arrives (as `selectedIndex`).
@@ -287,12 +287,80 @@ adds two users and deletes one through the dialog.
   frame) sizes the window of the system when it is shown, in logical pixels. `Window.create(title)` beside the public
   constructor (a subclass still builds its screen in its constructor).
 
+### Public surface: the precise rules (lot 7, decided 2026-12-04)
+- **No `module-info`: Java visibility and an `internal` package.** A module would protect nothing and cannot be built
+  today: gale, etk, esvg, esignal and loader3d ship neither a `module-info` nor an `Automatic-Module-Name` (the
+  disabled `src/main/module-info.java_` requires an `org.atriasoft.gale` module that does not exist); `xml-apis`
+  (batik, through esvg) splits the `javax.xml` packages of `java.xml`, which the module path refuses; and ege,
+  dementia and the editors run on the classpath, where the `module-info` of a jar is ignored. So the surface is
+  what Java visibility allows, `PublicSurfaceTest` checks its rules, and `org.atriasoft.ewol.internal` holds what
+  must be public for ewol's own packages but is no API (`WidgetInternals`, `UiLoop`, `JsonHelper`, `OwnerListeners`).
+- **XML.** The widget XML is gone: `Composer`, `WidgetDeserializer`, the Jackson XML annotations of the widgets and
+  the `dataformat.xml` requirement. What stays is no widget tree: the JSON of the themes, the color files and the
+  translations (jackson-databind, `internal.JsonHelper`), the markup of a text (`<b>`, `<i>`, `<font>`, `<br>` of
+  `TextBase`, `Label.markup`) and SVG (esvg).
+- **Three surfaces.**
+  - *The widget user* (public): the properties (`getX` / `setX` / `isX` and the fluent `x(v)`), the events (`onX`,
+    `subscribe`), the children (below), `requestFocus()` / `requestFocus(FocusCause)` / `releaseFocus()`,
+    `requestRedraw()` / `requestRedrawTree()` / `requestLayout()` / `isRedrawNeeded()`, `getMeasuredMinSize()` /
+    `getMeasuredMaxSize()`, `getSize()` / `getOrigin()`, `getWindow()`, `dispose()` / `isDisposed()`, `findById` /
+    `id(...)` / `getId()` / `getUid()`; `Window.closePopup(widget)`, `EwolContext.getFocusedWidget()`.
+  - *The widget author* (protected, for a subclass): `measure()` (and `Box.measure(insideMinSize)`), `onLayout()`,
+    `setSize` / `setOrigin` / `setOffset`, `layoutInSlot`, the hooks `onDraw`, `onRegenerateDisplay`, `onEventInput`,
+    `onEventEntry`, `onEventShortCut`, `onEventClipboard`, `onDispose`, the `system*` methods (to observe an event
+    without consuming it), `consumeRedraw()`, `setParent` / `removeParent` / `requestDestroyFromChild`,
+    `grabEvents()` / `unGrabEvents()`, `drawWidgetTree`, `px(...)`. A protected method cannot be called on another
+    widget from another package: a container reaches its children through the protected static helpers
+    `measureChild`, `placeChild`, `placeChildInSlot`, `drawChild`, `regenerateChild`. A container of an application
+    extends `SingleContainer` or `MultiContainer` (they parent the children). `AuthorWidgetTest` is such code, in a
+    package of its own. Hooks of a widget: `Select.setDisplay(widget)` / `updateDisplay()`,
+    `Dialog.setPrimaryButton(button)`.
+  - *Internal*: package-private (`Window.addPopup` / `removePopup` / `sysDraw`, `Widget.setFocus`, the `subWidget`
+    fields of the containers), or in `org.atriasoft.ewol.internal`: `WidgetInternals` is the bridge the context, the
+    overlays of the other packages and ewol's tests use to call an internal of a widget.
+- **Still public, internal in fact** (they cross ewol's packages: `widget`, `widget.meta`, `widget.notification`,
+  `context`; hiding them means a bridge per call, more than this lot): `EwolContext.getWidgetManager()` /
+  `getObjectManager()`, `Widget.getWidgetManager()`, `Window.getPopoverManager()` / `getTooltipManager()`, the classes
+  `WidgetManager`, `ObjectManager`, `PopoverManager`, `TooltipManager`, the input calls of `EwolContext`
+  (`inputEvent*`, `onPointer`, `onKeyboard`, `requestLayout`...) and `EwolObject` (not folded into `Widget`). Downstream
+  used one (`getWidgetManager().focusGet()`, now `getFocusedWidget()`).
+- **Children.** `content(w)` / `setContent(w)` / `getContent()` for one child (`SingleContainer`, `Window`, `Popup`,
+  `Dialog`: the body, inside its frame; the frame is `getChildren().get(0)`), `add(w...)`, `insert(i, w)`, `remove(w)`,
+  `clear()`, `replace(a, b)`, `setChildren(list)`, `getChildren()` (a view that cannot be changed) for several;
+  `SplitPane.first(w)` / `second(w)` (`setFirst` / `getFirst`...), `Grid.add(w, row, col)` / `remove(w)` / `clear()`.
+- **A compound widget keeps its parts.** `Select`, `ColorPicker`, `CheckBox`, `Section`, `Form` and `PromptDialog`
+  refuse `setContent` (an `IllegalStateException` that names the call to use: `Section.add(...)` fills the body,
+  `CheckBox.text(...)`); `NumberField` and `RadioGroup` refuse the children calls of their layout;
+  `RadioButton.content(w)` goes next to the mark. Final: `Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`,
+  `Form`, `PromptDialog`, `CheckMark`, `RadioMark`, `SplitPane`, `ColorPickerDialog`, `FileChooser`, `Menu`, `MenuBar`,
+  `MenuItem`, `MenuSeparator`, `ShortcutBadge`, `Popover`, `PopoverTrigger`, `Toast`, `SelectList`, the parts of the
+  color picker and of the file chooser. Open, made to be extended: `Widget`, `SingleContainer`, `MultiContainer`,
+  `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`, `ScrollableWidget`, `AbstractCellList`,
+  `FileList`, `Window`, `Popup`, `Dialog`, `TextField`, `Select`, and the leaves `Label`, `Icon`, `Image`, `SvgLabel`,
+  `Slider`, `ProgressBar`, `Spacer`. Still open because ewol's tests reach their parts through a subclass:
+  `NumberField`, `ListView`, `TreeView`, `ColorPicker`, `SelectPopup` (lot 8 can test them through the input and close
+  them). A new open class is a decision: it goes in `PublicSurfaceTest` and here.
+- **The review points.** `Switcher` is removed (never finished, no user). The dead members are removed
+  (`setInitImage`, `getObjectNamed`, `getStatic`, `get/setStatusResource`, `calculateSize`, `Icon.color`, the second ways
+  `subWidgetAddBack/AddEnd/AddFront`, `subWidgetUnLink`, `subWidgetRemoveAllDelayed`, `SplitPane.left/right/top/bottom`,
+  the color configuration of `Window`...). `CompositingGC` strokes its three `addRectangle` the same way: a band of the
+  stroke width inside the rectangle (the sides of the `Vector2f`-radius version and of the square one were centered on
+  the edge, half outside, cut where the widget clips). The Showcase starts with `Ewol.run(args, context -> ...)`.
+- **Left for later** (they change what an application writes beyond this lot): `EventInput.inputId()` → `button()`,
+  `StyleState` as an `EnumSet`, `StyleKey`, one painter API (`CompositingDrawing` + `CompositingGC`; the third
+  `addRectangle` takes a start and a stop, the two others a position and a size), `DialogSkin` folded into the theme,
+  esignal `connectAuto`, `LinearLayout.setMode(DisplayMode)` (kept: `Row` / `Column` cover it), the managers above.
+- **Migration.** `tools/migrate-surface` rewrites the call sites (attributed by javac against the ewol of before lot 7)
+  and lists what it cannot decide: an internal called on another widget (use the helpers, or `requestLayout()`), a
+  result of `subWidgetAdd` used as an index, a write to a `subWidget` field, a subclass whose own `getContent` /
+  `setContent` already meant something else.
+
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.
 - An unknown style key throws in debug and logs once in production.
 - All widget calls happen on the UI thread; `Ewol.runLater(Runnable)` comes from elsewhere, and a periodic update is `widget.every(Duration, Runnable)` (or `Ewol.every` for the application's). In debug, an assertion checks the thread.
 - Java fluent is the only way: widget XML is removed.
-- The internals are not public: managers, `system*`, `calculateMinMaxSize`, `setSize`, `setOrigin`, `onChangeSize`. A `module-info` exports `widget`, `theme`, `event` and `compositing` only.
+- The internals are not public: `system*`, `measure`, `setSize`, `setOrigin`, `onLayout` are protected (the widget author), the rest package-private or in `org.atriasoft.ewol.internal`; the managers are still reachable (lot 7 above).
 
 ---
 
@@ -349,10 +417,10 @@ adds two users and deletes one through the dialog.
 | `markToRedrawTree()` | `requestRedrawTree()` |
 | `requestUpdateSize()` | `requestLayout()` |
 | `needRedraw()` | `consumeRedraw()` (and a non-destructive `isRedrawNeeded()`) |
-| `calculateMinMaxSize()` / `getCalculateMinSize()` / `getCalculateMaxSize()` | `measure()` / `getMeasuredMinSize()` / `getMeasuredMaxSize()` (internal) |
-| `onChangeSize()` | `onLayout()` (internal) |
-| `setSize` / `setOrigin` / `setOffset` | internal |
-| `setMouseLimit(n)` / `getMouseLimit` | `maxClickCount(n)` |
+| `calculateMinMaxSize()` / `getCalculateMinSize()` / `getCalculateMaxSize()` | `measure()` (protected) / `getMeasuredMinSize()` / `getMeasuredMaxSize()`; `Box.calculateMinMaxSizeChild(v)` → `measure(v)` (lot 7) |
+| `onChangeSize()` | `onLayout()` (protected) |
+| `setSize` / `setOrigin` / `setOffset` | protected (a container: `placeChild(child, origin, size)`) |
+| `setMouseLimit(n)` / `getMouseLimit` | `setMaxClickCount(n)` / `getMaxClickCount()` (no fluent: a knob of the widget author, set in its constructor) |
 | `shortCutAdd(..)` (protected) + `signalShortcut` | `shortcut(String, Runnable)` (public) |
 | `getWindows()` | `getWindow()` (walks the parents) |
 | `destroy()` / `autoDestroy()` | `dispose()` (one public), internal `onDispose` |
@@ -363,12 +431,12 @@ adds two users and deletes one through the dialog.
 ### Containers and children
 | Old | New |
 |---|---|
-| `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` (`Dialog.setContent` / `getContent`: lot 5) |
+| `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` (`Dialog.setContent` / `getContent`: lot 5; `Window.setSubWidget` and `getContent`: lot 7) |
 | `getSubWidget()` | `getContent()` |
 | `subWidgetAdd/AddBack/AddEnd`, `Sizer.add`, `Layer.add`, `FieldSet.add` | `add(Widget...)` (returns `this`) |
 | `subWidgetAddFront/AddStart` | `insert(0, w)` |
-| `subWidgetRemove(w)` / `subWidgetUnLink(w)` | `remove(w)` |
-| `subWidgetRemoveAll()` / `subWidgetRemoveAllDelayed()` | `clear()` |
+| `subWidgetRemove(w)` / `subWidgetUnLink(w)` (`Grid.subWidgetRemove` too) | `remove(w)` |
+| `subWidgetRemoveAll()` / `subWidgetRemoveAllDelayed()` (`Grid.subWidgetRemoveAll` too) | `clear()` |
 | `subWidgetReplace(a, b)` | `replace(a, b)` |
 | `getSubWidgets()` / `setSubWidgets(list)` | `getChildren()` / `setChildren(list)` |
 | `Sizer.border(Dimension2f)`, `Sizer.padding(float)`, `getPropertyBorderSize` | `padding(float)` |
@@ -377,7 +445,7 @@ adds two users and deletes one through the dialog.
 | `Gird.add(col, row, w)`, `subWidgetAdd(col, row, w)` | `Grid.add(w, row, col)` (row first) |
 | `Gird.setColNumber/setColSize/setRowSize/rowSize` | `columns(weights...)`, `rowHeight` |
 | `Gird.setGravityButtom/gravityBottom/gravityTop` | remove (top-down) |
-| `SplitPane.first/second/left/right/top/bottom/setFirstWidget/setSecondWidget` | `first(w)` / `second(w)` |
+| `SplitPane.first/second/left/right/top/bottom/setFirstWidget/setSecondWidget` | `first(w)` / `second(w)`, `setFirst` / `getFirst` / `setSecond` / `getSecond` (lot 7) |
 | `RadioGroup.addRadio/addRadioWidget` | `add(value)` / `add(value, text)` / `add(value, widget)` (lot 6: each radio has a value; the inherited `add(widget)` throws) |
 | `Windows.popUpWidgetPush(w)` / `pushPopup(w)`, `FileChooser.show(windows)`, `MenuPopup.show(windows)` | `overlay.show()` / `show(window)`; `window.showPopup(w)` for a widget that is no overlay (lot 5) |
 | `Windows.popUpWidgetPop()` | `window.closeTopPopup()` (an overlay closes `CANCELLED`: its `onClose` runs) (lot 5) |
@@ -474,7 +542,8 @@ adds two users and deletes one through the dialog.
 | `WidgetList.clearOObjectList`, `addComposeElemnent` & co. | `clearObjects`, `addComposeElement` |
 | `TextBase.disableAlignement` | `disableAlignment` |
 | `EwolContext.inputEventTransfertWidget`, `EVENTINPUTTYPETRANSFERT` | `transferInput`, `TRANSFER` |
-| `EwolContext.getEObjectManager()` | `getObjectManager()` (internal) |
+| `EwolContext.getEObjectManager()` | `getObjectManager()` (internal, still public: lot 7) |
+| `EwolContext.requestUpdateSize()`, `getWindows()` | `requestLayout()`, `getWindow()` (lot 7) |
 | `EwolContext.setInitImage` (no-op) | remove |
 | `CompositingText/TextBase.drawD/drawMT` | `drawDepth` / `drawMatrix` (or internal) |
 | `CompositingDrawing` (setPos/rectangle) + `CompositingGC` (addRectangle/setPaintFillColor) | one painter API |
@@ -503,5 +572,9 @@ adds two users and deletes one through the dialog.
    pieces: the precise rules" above); `Grid` came with lot 3 and the shortcuts (`Widget.shortcut`) with lot 4. The
    example "With the target API" compiles and runs as written. A migration tool (`tools/migrate-pieces`) rewrites the
    call sites and reports the ones left to the hand (the `periodicCall` timers, the radios without a value).
-7. Public surface and XML removal.
+7. Public surface and XML removal. Done (2026-12-04) in ewol ("Public surface: the precise rules" above): the widget XML,
+   `Switcher` and the dead members removed, the renames of "Widget (common)" and "Containers and children", the
+   internals protected or package-private, the children API, the compound widgets final, `CompositingGC` strokes
+   inside; `PublicSurfaceTest` and `AuthorWidgetTest` hold the rules. A migration tool (`tools/migrate-surface`)
+   rewrites the call sites and reports the ones left to the hand. Downstream is not migrated yet.
 8. Docs: one guide, rewritten for the first try, checked by a cold-start test.

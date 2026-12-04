@@ -260,10 +260,15 @@ public void measure() {
   The layout applies them anyway.
 - `getContentAlign()`: where to place the content inside the widget's own area (a label's text): its `align`, else
   the one its parent gives its children.
-- **A custom container** places its children with `child.layoutInSlot(slotOrigin, slotSize, fillX, fillY, inherited)`:
-  `fillX` / `fillY` say whether the child takes the whole slot on that axis (`child.fillsSlot()` for a container
-  without an axis, or its grow and stretch along and across your own axis), `inherited` is `getChildAlign()`. Override
-  `getDefaultChildAlign()` to set what your container gives its children when it has no `align` (`CENTER` by default).
+- **A custom container** extends `SingleContainer` or `MultiContainer` (they parent the children; `getContent()` /
+  `getChildren()` give them). The internals of a child are protected: from your package, reach them through the
+  protected static helpers of `Widget`: `measureChild(child)` in your `measure()`, then `child.getMeasuredMinSize()`;
+  `placeChild(child, origin, size)` (it sets them and lays the child out) or
+  `placeChildInSlot(child, slotOrigin, slotSize, fillX, fillY, inherited)` in your `onLayout()`: `fillX` / `fillY` say
+  whether the child takes the whole slot on that axis (`fillsSlot()` for a container without an axis, or its grow and
+  stretch along and across your own axis), `inherited` is `getChildAlign()`; `drawChild(child, displayProp)` and
+  `regenerateChild(child)` when you draw them yourself. Override `getDefaultChildAlign()` to set what your container
+  gives its children when it has no `align` (`CENTER` by default). Anything else asks `requestLayout()`.
 - The y axis goes up (OpenGL), the origin of a widget is its bottom left corner. `Alignment` names read on the
   screen: `TOP` is the top.
 
