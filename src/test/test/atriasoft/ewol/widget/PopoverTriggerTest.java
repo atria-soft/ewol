@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
@@ -306,5 +307,18 @@ class PopoverTriggerTest {
 				.anchor(new Vector2f(100, 500), new Vector2f(100, 30));
 		layOut(popover);
 		assertSame(popover, TestAccess.getWidgetAtPos(popover, FAR));
+	}
+
+	@Test
+	void aContentFactoryThatReturnsNullNamesTheFactoryAndWhatToReturn() {
+		this.trigger.popoverContent(() -> null);
+		point(ON_TRIGGER);
+		mouse(KeyStatus.move, ON_TRIGGER);
+		// the popover opens after the hover delay: the error comes out of the frame that opens it
+		final IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> tick(0.3f));
+		assertTrue(thrown.getMessage().contains("PopoverTrigger.popoverContent(factory)"), thrown.getMessage());
+		assertTrue(thrown.getMessage().contains("return the widget"), thrown.getMessage());
+		assertFalse(thrown.getMessage().contains("setContent(null)"), thrown.getMessage());
+		assertFalse(this.manager.hasActivePopovers());
 	}
 }

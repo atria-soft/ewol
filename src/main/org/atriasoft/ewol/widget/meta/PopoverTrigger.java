@@ -331,8 +331,13 @@ public final class PopoverTrigger extends SingleContainer {
 			return; // not in a window: nothing to show over
 		}
 
+		final Widget content = this.popoverContentFactory.get();
+		if (content == null) {
+			throw new IllegalStateException("PopoverTrigger.popoverContent(factory): the factory returned null for the popover of this trigger; "
+					+ "return the widget to show in the popover (a new one each time the popover opens)");
+		}
 		final Popover popover = Popover.create()
-				.content(this.popoverContentFactory.get())
+				.content(content)
 				.position(this.preferredPosition)
 				.closeOnOutsideClick(false)
 				.closeOnHoverLeave(false)
