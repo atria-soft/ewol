@@ -2,7 +2,6 @@ package org.atriasoft.ewol.widget;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -33,9 +32,6 @@ public class CheckMark extends Box {
 	/** The check mark colored with {@link #coloredWith} (the style's {@code check-color}). */
 	private String cachedColoredSvgData = null;
 	private Color coloredWith = null;
-	
-	/** Periodic call handle to remove it when needed */
-	protected Connection periodicConnectionHandle = new Connection();
 	
 	private boolean propertyValue = false;
 	private boolean isDown = false;

@@ -21,7 +21,6 @@ public class ObjectManager {
 
 	private final List<WeakReference<EwolObject>> eObjectList = new ArrayList<>(); // all widget allocated  == > all time increment ... never removed ...
 
-	private final List<EwolObject> workerList = new ArrayList<>();
 
 	public ObjectManager(final EwolContext context) {
 		this.context = context;
@@ -111,10 +110,6 @@ public class ObjectManager {
 	 */
 	public synchronized void unInit() {
 		LOGGER.debug(" == > Un-Init Object-Manager");
-		if (this.workerList.size() > 0) {
-			LOGGER.debug(" == > Remove all workers");
-			this.workerList.clear();
-		}
 		// The objects have no destruction step: the garbage collector frees them once nothing references them
 		// (their OpenGL resources with them). The ones left are still referenced (the application keeps its
 		// windows) or not collected yet; it is not a leak.
@@ -129,28 +124,6 @@ public class ObjectManager {
 					living);
 		}
 		this.eObjectList.clear();
-	}
-
-	/**
-	 * Add a worker on the system list.
-	 * @param worker Worker to add in the list.
-	 */
-	public synchronized void workerAdd(final EwolObject worker) {
-		this.workerList.add(worker);
-	}
-
-	/**
-	 * Remove a worker on the system list.
-	 * @param worker Worker to add in the list.
-	 */
-	public synchronized void workerRemove(final EwolObject worker) {
-		final Iterator<EwolObject> iterator = this.workerList.iterator();
-		while (iterator.hasNext()) {
-			final EwolObject elem = iterator.next();
-			if (elem == worker) {
-				iterator.remove();
-			}
-		}
 	}
 
 }

@@ -2,7 +2,6 @@ package org.atriasoft.ewol.widget;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -11,7 +10,6 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -46,19 +44,6 @@ public class Button extends Box {
 		out.setSubWidget(labelWidget);
 		return out;
 	}
-
-	/**
-	 * Periodic call to update graphic display.
-	 * @param self The button instance
-	 * @param event Time generic event
-	 */
-	protected static void periodicCall(final Button self, final EventTime event) {
-		LOGGER.trace("Periodic call on Button({})", event);
-		self.markToRedraw();
-	}
-
-	/** Periodic call handle to remove it when needed */
-	protected Connection periodicConnectionHandle = new Connection();
 
 	/** Kept for the "config" attribute of older layouts: the look of a button comes from the theme now. */
 	private Uri propertyConfig = null;

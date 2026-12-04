@@ -7,15 +7,11 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
-import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class Box extends SingleContainer {
-	private static final Logger LOGGER = LoggerFactory.getLogger(Box.class);
 	protected CompositingGC vectorialDraw = new CompositingGC();
 
 	public static class BoxParameter {
@@ -27,15 +23,6 @@ public class Box extends SingleContainer {
 		public String color;
 	}
 
-	/**
-	 * Periodic call to update grapgic display
-	 * @param event Time generic event
-	 */
-	protected static void periodicCall(final Box self, final EventTime event) {
-		LOGGER.trace("Periodic call on Entry({})", event);
-		self.markToRedraw();
-	}
-	
 	Vector2f overPositionStart = Vector2f.ZERO;
 	Vector2f overPositionStop = Vector2f.ZERO;
 	Vector2f insidePositionStart = Vector2f.ZERO;

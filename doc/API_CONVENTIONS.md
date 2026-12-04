@@ -320,7 +320,7 @@ adds two users and deletes one through the dialog.
 | `WidgetList` | `AbstractCellList` (+ new `ListView<T>`) | |
 | `FieldSet` | `Section` | `checkable`, `checked` |
 | `DialogSkin` | (fold into a theme) | |
-| `Worker` | remove | |
+| `Worker` | removed (lot 6: no user left) | |
 | `EwolContext.setWindows` | `app.show(window)` (`EwolContext.show`; `show(null)` throws) | lot 6; with `Window.create(title)`, `Window.size(w, h)` |
 
 ### `Widget` (common)

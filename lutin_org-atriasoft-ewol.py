@@ -65,7 +65,6 @@ def configure(target, my_module):
 	    'src/org/atriasoft/ewol/internal/WidgetDeserializer.java',
 	    'src/org/atriasoft/ewol/object/EwolObject.java',
 	    'src/org/atriasoft/ewol/object/ObjectManager.java',
-	    'src/org/atriasoft/ewol/object/Worker.java',
 	    'src/org/atriasoft/ewol/Padding.java',
 	    'src/org/atriasoft/ewol/resource/font/FontMode.java',
 	    'src/org/atriasoft/ewol/resource/font/GlyphProperty.java',

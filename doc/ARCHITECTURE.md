@@ -64,7 +64,7 @@ EwolObject                    -- Base object with naming, parent tracking
 | `org.atriasoft.ewol.widget.menu` | Menu system (`Menu`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
-| `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager`, `Worker` |
+| `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager` |
 | `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont` |
@@ -96,7 +96,6 @@ ewol/
     object/
       EwolObject.java            -- Base object with ID, name, parent
       ObjectManager.java         -- Lifecycle management
-      Worker.java                -- An object kept in a list (no thread; to remove, lot 7)
     event/                       -- WidgetEvent, Subscription, input event types
     internal/                    -- UiLoop (UI thread, runLater, every, frame tick), OwnerListeners, XML deserializer
     compositing/                 -- Rendering primitives

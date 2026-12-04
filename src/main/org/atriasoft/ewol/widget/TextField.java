@@ -6,7 +6,6 @@ import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -17,7 +16,6 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
-import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.gale.context.ClipBoard;
@@ -42,18 +40,6 @@ import org.slf4j.LoggerFactory;
 public class TextField extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextField.class);
 	
-	/**
-	 * Periodic call to update graphic display
-	 * @param _event Time generic event
-	 */
-	protected static void periodicCall(final TextField self, final EventTime event) {
-		LOGGER.trace("Periodic call on TextField({})", event);
-		//		if (!self.shape.periodicCall(event)) {
-		//			self.periodicConnectionHanble.close();
-		//		}
-		self.markToRedraw();
-	}
-
 	/// color property of the text foreground
 	private int colorIdTextFg;
 	/// Cursor must be display only when the widget has the focus
@@ -70,8 +56,6 @@ public class TextField extends Box {
 	private final CompositingText text = new CompositingText();
 	/// text position can have change
 	private boolean needUpdateTextPos = true;
-	/** Periodic call handle to remove it when needed */
-	protected Connection periodicConnectionHandle = new Connection();
 	private int propertyMaxCharacter = Integer.MAX_VALUE; //!< number max of Character in the list
 	private boolean propertyPassword = false; //!< Disable display of the content of the entry
 
