@@ -23,10 +23,11 @@ import org.slf4j.LoggerFactory;
  * the left, vertically centered: a label next to an entry). The grid stretches across its parent's axis, like every
  * layout.
  * <pre>
- * Grid.create().columns(0, 1).gap(8)
- *     .addRow(new Label("Name"), new TextField().stretch())
- *     .addRow(new Label("Email"), new TextField().stretch());
+ * Grid.create().columns(0, 1, 2).gap(8)
+ *     .addRow(Label.create("Wood"), woodBar, woodCount)
+ *     .addRow(Label.create("Stone"), stoneBar, stoneCount);
  * </pre>
+ * A form (labels and their fields) is a {@link Form}.
  */
 public class Grid extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Grid.class);
@@ -188,11 +189,23 @@ public class Grid extends Widget {
 			if (it.widget == null || it.column >= columns || it.row >= rows) {
 				continue;
 			}
-			final boolean fill = it.widget.fillsSlot();
-			it.widget.layoutInSlot(new Vector2f(lefts[it.column], bottoms[it.row]),
-					new Vector2f(widths[it.column], this.naturalHeights[it.row]), fill, fill, cellAlign);
+			layoutCell(it, new Vector2f(lefts[it.column], bottoms[it.row]),
+					new Vector2f(widths[it.column], this.naturalHeights[it.row]), cellAlign);
 		}
 		markToRedraw();
+	}
+
+	/**
+	 * Lay a widget out in its cell: it fills the cell when it grows or stretches, else keeps its natural size and sits
+	 * by its alignment. A grid that decides otherwise for some cells (the fields of a {@link Form}) overrides it.
+	 * @param cell the cell and its widget
+	 * @param origin the bottom left of the cell, in the coordinates of the window
+	 * @param size the size of the cell
+	 * @param align the alignment of the cells (the widget's own wins)
+	 */
+	protected void layoutCell(final Cell cell, final Vector2f origin, final Vector2f size, final Alignment align) {
+		final boolean fill = cell.widget.fillsSlot();
+		cell.widget.layoutInSlot(origin, size, fill, fill, align);
 	}
 
 	@Override

@@ -668,15 +668,38 @@ natural size and sits by its alignment (by default left, vertically centered: a 
 `padding` are logical pixels; the grid stretches across its parent's axis like every layout.
 
 ```java
-// A form: a fixed label column, a field column that takes the free width
-Grid.create().columns(0, 1).gap(8)
-    .addRow(Label.create("Name"), TextField.create().stretch())
-    .addRow(Label.create("Email"), TextField.create().stretch());
+// A board: a fixed first column, two columns that share the free width by a third and two thirds
+Grid.create().columns(0, 1, 2).gap(8)
+    .addRow(Label.create("Wood"), woodBar, woodCount)
+    .addRow(Label.create("Stone"), stoneBar, stoneCount);
 
 grid.add(widget, row, column);        // one cell, row first, row 0 at the top
 grid.removeAt(row, column);  grid.getAt(row, column);
 grid.gap(columnGap, rowGap);
 ```
+
+A form (labels and their fields) is a `Form`, below.
+
+### Form
+
+Rows of a label and its field, from the top: a `Grid` whose first column holds the labels (as wide as the widest)
+and whose second column, the fields, takes the rest of the width. The field of a labelled row fills its column (its
+height stays its own unless it grows or stretches); a widget alone (`row(widget)`: a check box, a note, the buttons)
+sits in the column of the fields at its natural size. 12 px between the labels and the fields, 8 between the rows.
+
+```java
+Form.create()
+    .row("Name", TextField.create().placeholder("Name"))
+    .row("Quality", Select.create(Quality.values()))
+    .row(CheckBox.create("Administrator"))
+    .gap(16, 8)                        // between the columns, between the rows
+    .columnWidth(0, 120);              // the labels of two forms one above the other, aligned
+```
+
+A form is made of rows only: the inherited `add(widget, row, column)` and `addRow(...)` throw and name `row(...)`; a
+null label or field throws. The label is a `Label` made by the form (the text is the application's, translated by
+it).
+
 
 ### ScrollView
 

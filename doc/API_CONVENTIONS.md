@@ -257,6 +257,12 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   (Enter not taken when nothing is selected or nobody listens: a dialog's default button). A frame of the theme (border
   in the accent with the focus) holds the rows; the least size is 160 px by three rows, and the list grows and
   stretches like every scrollable widget. Rows drawn by the list, no widget per row (a cell factory is not in lot 6).
+- **`Form`.** A final `Grid` of two columns: `row(String label, Widget field)` and `row(Widget)` (a widget alone, in
+  the column of the fields: a check box, the buttons). The field of a labelled row fills the width of its column (the
+  form decides, the field's own `stretch` is not touched); a widget alone keeps its size. Defaults `columns(0, 1)`,
+  `gap(12, 8)`; the grid's tweaks stay (`gap`, `columnWidth(0, w)` to align two forms, `padding`). The inherited
+  `add(w, row, column)` / `addRow` throw and name `row(...)` (one way to build a form). Labels are made by the form from
+  the text; label-for (a click on the label focuses the field) is not in lot 6.
 - **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
   lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
   abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces
