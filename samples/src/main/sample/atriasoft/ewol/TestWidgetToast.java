@@ -9,6 +9,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.ewol.widget.notification.ToastType;
 import org.slf4j.Logger;
@@ -72,7 +73,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		row2.subWidgetAdd(Button.create("3 Toasts").onClick(() -> {
 			final var windows = Ewol.getContext().getWindows();
 			if (windows != null) {
-				final var nm = windows.notifications();
+				final NotificationManager nm = windows.notifications();
 				nm.info("Step 1", "First notification in the stack.");
 				nm.warning("Step 2", "Second notification, stacked above.");
 				nm.error("Step 3", "Third notification, on top of all.");

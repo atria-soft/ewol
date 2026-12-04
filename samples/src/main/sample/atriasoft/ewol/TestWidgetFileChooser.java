@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
  * The file chooser in its modes: open a file, open images with the preview, open several files,
  * choose a folder, save a file. The path chosen shows under the buttons.
  *
- * <p>The callbacks given to the fluent API ({@code onValidate}, {@code onClick}) are held by
+ * <p>The callbacks given to the fluent API ({@code onConfirm}, {@code onClick}) are held by
  * the widget they are given to: a lambda is fine there.</p>
  */
 public class TestWidgetFileChooser implements TestWidgetInterface {
