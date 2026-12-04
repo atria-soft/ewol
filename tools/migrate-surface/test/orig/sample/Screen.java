@@ -48,5 +48,6 @@ public class Screen {
 
 	public static void later(final Column panel, final Label label) {
 		Ewol.runLater(() -> panel.subWidgetAdd(label));
+		List.of(label).forEach(panel::subWidgetAdd);
 	}
 }

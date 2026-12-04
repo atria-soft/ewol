@@ -5,7 +5,7 @@
 - files scanned: 4 (excluded: 0), files changed: 4
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 47; UNDECIDED sites (code left as it is): 7
+- REWRITTEN sites: 48; UNDECIDED sites (code left as it is): 7
 
 ## Counts per rule
 
@@ -41,6 +41,7 @@
 | rename.setSecondWidget->setSecond | 1 |
 | rename.setSubWidget->setContent | 2 |
 | rename.subWidgetAdd->add | 2 |
+| rename.subWidgetAdd->add (reference, result unused) | 1 |
 | rename.subWidgetRemove->remove | 2 |
 | rename.subWidgetRemoveAll->clear | 2 |
 | rename.updateDisplayLabel->updateDisplay | 1 |
@@ -106,6 +107,7 @@
 | test/sample/Screen.java:45 | rename.subWidgetRemoveAll->clear | `grid.subWidgetRemoveAll();` | `grid.clear();` |
 | test/sample/Screen.java:46 | rename.requestUpdateSize->requestLayout | `Ewol.getContext().requestUpdateSize();` | `Ewol.getContext().requestLayout();` |
 | test/sample/Screen.java:50 | rename.subWidgetAdd->add | `Ewol.runLater(() -> panel.subWidgetAdd(label));` | `Ewol.runLater(() -> panel.add(label));` |
+| test/sample/Screen.java:51 | rename.subWidgetAdd->add (reference, result unused) | `List.of(label).forEach(panel::subWidgetAdd);` | `List.of(label).forEach(panel::add);` |
 | test/sample/ShortSelect.java:10 | declaration.updateDisplayLabel->updateDisplay | `protected void updateDisplayLabel() {` | `protected void updateDisplay() {` |
 | test/sample/ShortSelect.java:11 | rename.updateDisplayLabel->updateDisplay | `super.updateDisplayLabel();` | `super.updateDisplay();` |
 | test/sample/ShortSelect.java:17 | declaration.calculateMinMaxSizeChild->measure | `protected void calculateMinMaxSizeChild(final Vector2f childMinSize) {` | `protected void measure(final Vector2f childMinSize) {` |

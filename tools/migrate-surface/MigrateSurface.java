@@ -385,6 +385,26 @@ public final class MigrateSurface {
 		final Types types;
 		final Map<String, ExecutableElement> roots = new LinkedHashMap<>();
 
+		/** Whether a functional interface type (the target of a method reference) returns nothing. */
+		boolean returnsVoid(final javax.lang.model.type.TypeMirror type) {
+			if (!(type instanceof final DeclaredType declared) || declared.asElement().getKind() != ElementKind.INTERFACE) {
+				return false;
+			}
+			for (final Element member : this.elements.getAllMembers((TypeElement) declared.asElement())) {
+				if (member.getKind() != ElementKind.METHOD || !member.getModifiers().contains(Modifier.ABSTRACT)) {
+					continue;
+				}
+				final ExecutableElement method = (ExecutableElement) member;
+				final String name = method.getSimpleName().toString();
+				final int arity = method.getParameters().size();
+				if (name.equals("equals") && arity == 1 || (name.equals("hashCode") || name.equals("toString")) && arity == 0) {
+					continue;
+				}
+				return method.getReturnType().getKind() == TypeKind.VOID;
+			}
+			return false;
+		}
+
 		Env(final Trees trees, final Elements elements, final Types types) {
 			this.trees = trees;
 			this.elements = elements;
@@ -777,6 +797,10 @@ public final class MigrateSurface {
 				if (rule != null && rule.kind == Kind.RENAME && !rule.resultChanges) {
 					final long at = end(node) - name.length();
 					rewrite("rename." + name + "->" + rule.to + " (reference)", new Edit((int) at, (int) end(node), rule.to));
+				} else if (rule != null && rule.kind == Kind.RENAME && this.env.returnsVoid(this.trees.getTypeMirror(getCurrentPath()))) {
+					// the result that changed is not used: the reference is a Consumer, a Runnable...
+					final long at = end(node) - name.length();
+					rewrite("rename." + name + "->" + rule.to + " (reference, result unused)", new Edit((int) at, (int) end(node), rule.to));
 				} else if (rule != null) {
 					undecided(start(node), "undecided.reference." + name, "a reference to " + name, rule.suggestion == null ? rule.to : rule.suggestion);
 				}
