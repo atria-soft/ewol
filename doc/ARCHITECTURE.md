@@ -37,7 +37,7 @@ EwolObject                    -- Base object with naming, parent tracking
     Stack                     -- Children on top of each other (MultiContainer)
     CheckMark                      -- Toggle indicator (cached SVG, used internally by CheckBox)
     RadioMark            -- Circular radio indicator (used internally by RadioButton)
-    ScrollableWidget            -- Base for scrollable widgets (scroll management, scrollbars)
+    ScrollableWidget            -- Base for scrollable widgets (scroll management, scrollbars; scrollbarInset() keeps them inside a frame the widget draws)
       ListView<T>             -- A framed list of items of any type: select, activate (rows drawn by the list)
       TreeView                -- Generic tree view with expand/collapse, columns, indent guides
     TreeNode<T>               -- Generic tree data node (parent/children/expanded/leaf)
