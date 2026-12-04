@@ -86,6 +86,8 @@ public final class TreeView<T> extends ScrollableWidget {
 	// Column model
 	// ========================
 	private final List<TreeColumn> columns = new ArrayList<>();
+	/** The column drawn while the application gave none ({@link #column}): the label of each node, the whole width. */
+	private final TreeColumn implicitColumn = new TreeColumn("", 0, defaultLabelRenderer());
 
 	// ========================
 	// Flattened visible rows
@@ -587,6 +589,14 @@ public final class TreeView<T> extends ScrollableWidget {
 		// bleeds into the fixed header zone
 		this.compositingDrawing.setClippingWidth(
 				new Vector2f(0, 0), new Vector2f(this.size.x(), viewportTop));
+		// no column given: the labels of the nodes, over the whole width
+		final List<TreeColumn> drawnColumns;
+		if (this.columns.isEmpty()) {
+			this.implicitColumn.setWidth(this.size.x() / Ewol.getUiScale());
+			drawnColumns = List.of(this.implicitColumn);
+		} else {
+			drawnColumns = this.columns;
+		}
 
 		for (int rowIndex = 0; rowIndex < this.visibleRows.size(); rowIndex++) {
 			final TreeNode<?> node = this.visibleRows.get(rowIndex);
@@ -621,8 +631,8 @@ public final class TreeView<T> extends ScrollableWidget {
 
 			// Draw columns
 			float xOffset = -this.scrollOrigin.x();
-			for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
-				final TreeColumn col = this.columns.get(colIndex);
+			for (int colIndex = 0; colIndex < drawnColumns.size(); colIndex++) {
+				final TreeColumn col = drawnColumns.get(colIndex);
 				final float cellX = xOffset;
 				final float cellWidth = columnWidthPx(col);
 
