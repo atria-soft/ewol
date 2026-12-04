@@ -75,4 +75,16 @@ public class Hooks extends Widget {
 			super.setOffset(offset);
 		}
 	}
+
+	/** The hit-test is protected now: a public override goes back to protected, a call on another widget is undecided. */
+	public static class Hitting extends Widget {
+		@Override
+		public Widget getWidgetAtPos(final Vector2f pos) {
+			return super.getWidgetAtPos(pos);
+		}
+
+		public Widget under(final Widget other, final Vector2f pos) {
+			return other.getWidgetAtPos(pos);
+		}
+	}
 }

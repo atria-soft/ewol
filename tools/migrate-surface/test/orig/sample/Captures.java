@@ -1,5 +1,7 @@
 package sample;
 
+import java.util.Iterator;
+
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Widget;
@@ -20,6 +22,41 @@ public class Captures {
 			this.subWidgetAdd(widget);
 			other.subWidgetRemoveAll();
 			column.subWidgetRemoveAll();
+		}
+	}
+
+	/**
+	 * A container whose anonymous classes are around the calls: the one that has its own remove() captures an unqualified
+	 * renamed call (Java binds remove(w) to the innermost class that has a method named remove); the one that has none does not.
+	 */
+	public static class Walker extends MultiContainer {
+		public Iterator<Widget> iterator(final Widget widget) {
+			return new Iterator<Widget>() {
+				@Override
+				public boolean hasNext() {
+					return false;
+				}
+
+				@Override
+				public Widget next() {
+					subWidgetRemove(widget);
+					return null;
+				}
+
+				@Override
+				public void remove() {
+					subWidgetRemove(widget);
+				}
+			};
+		}
+
+		public Runnable task(final Widget widget) {
+			return new Runnable() {
+				@Override
+				public void run() {
+					subWidgetRemove(widget);
+				}
+			};
 		}
 	}
 

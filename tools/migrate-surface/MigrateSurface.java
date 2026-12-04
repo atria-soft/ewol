@@ -12,15 +12,20 @@
  *
  * A rename that would change what a call does is not made: a method of the code being migrated that already has
  * the new name (a user's add(w), clear(), measure()... in the class the call reaches, found from the receiver's
- * static type, or, without a receiver, from the class around the call that has the method: an anonymous or local
- * class reaches the one around it), a Dialog's getContent() / setContent(w) (its content, not its frame), a call
- * that would call the method it is in. Those are UNDECIDED. A method of the code being migrated that has the new
+ * static type, or, without a receiver, from the class around the call that has the method), an inner class around an
+ * unqualified call that has a method of the new name (an anonymous Iterator with its own remove(): Java binds the call
+ * to the innermost class that has a method of that name), a Dialog's getContent() / setContent(w) (its content, not its
+ * frame), a call that would call the method it is in. Those are UNDECIDED. A method of the code being migrated that has the new
  * name of an ewol method without overriding one already is a NOTE (once migrated, it overrides the ewol one).
  * The NOTE sites are listed in their own section of the report.
  *
  * Other rules of the surface:
  * - a public override, in a widget of the code being migrated, of a method that is protected in the new ewol
- *   (PROTECTED_IN_NEW, every system*) goes back to protected, with a NOTE per site (javac flags a caller elsewhere);
+ *   (PROTECTED_IN_NEW, every system*, getWidgetAtPos) goes back to protected, with a NOTE per site (javac flags a caller
+ *   elsewhere: a subclass that stays public compiles all the same, it widens the method);
+ * - getWidgetAtPos(pos) and getTooltipOwner() called on another widget are protected / package-private now: UNDECIDED
+ *   (a container asks hitChild(child, pos); with --bridge, WidgetInternals). isInside(), ringRadius() and getFrameBounds()
+ *   of the boxes are protected or package-private too: javac flags a caller, no rule;
  *   one that implements an interface method stays public (NOTE);
  * - in a widget, child.setOrigin(o); child.setSize(s); child.onChangeSize(); (consecutive, the first two in any
  *   order, a receiver that is a name or a field, arguments without side effect) becomes placeChild(child, o, s);
@@ -39,8 +44,8 @@
  * - the compound widgets have no children API: any content or children call on a Select, CheckBox, ColorPicker, Form,
  *   Section, TextField, ColorField, CheckMark, RadioMark, FilePreview, NumberField, RadioGroup (its add(Widget),
  *   insert, replace... only: add(value, text), remove(value), clear() are its own), PromptDialog, ColorPickerDialog or
- *   FileChooser is UNDECIDED with what to use (the table COMPOUNDS); the getChildren() of those widgets gives their one
- *   part: a NOTE when the result is indexed or iterated;
+ *   FileChooser is UNDECIDED with what to use (the table COMPOUNDS); the getChildren() of those widgets gives nothing
+ *   now (their part is their own): a NOTE when the result is indexed or iterated;
  * - a class that extends (or subclasses anonymously) a class that is final now (FINAL_CLASSES: NumberField, ListView,
  *   TreeView, ColorPicker, SelectPopup, CheckBox, Section, Form, RadioGroup) is UNDECIDED: compose it;
  * - Box.panel(null) becomes Box.panel(); subWidgetReplace(a, null) on a layout becomes remove(a) (replace throws on null);
@@ -192,7 +197,7 @@ public final class MigrateSurface {
 	private static final Set<String> PROTECTED_IN_NEW = Set.of("measure", "onLayout", "setSize", "setOrigin", "setOffset", "layoutInSlot",
 			"consumeRedraw", "onDispose", "onDraw", "onRegenerateDisplay", "regenerateDisplay", "onEventInput", "onEventEntry", "onEventShortCut",
 			"onEventClipboard", "onGetFocus", "onLostFocus", "drawWidgetTree", "grabEvents", "unGrabEvents", "setParent", "removeParent",
-			"requestDestroyFromChild", "getChildAlign");
+			"requestDestroyFromChild", "getChildAlign", "getWidgetAtPos");
 	private static final String PROTECTED_PREFIX = "system";
 	/** The fields of the ewol classes that stay protected (the layout state of an author), "owner#name"; every other field is private now. */
 	private static final Set<String> PROTECTED_FIELDS = Set.of(WIDGET + "#minSize", WIDGET + "#maxSize", WIDGET + "#size", WIDGET + "#origin", WIDGET + "#offset",
@@ -246,7 +251,7 @@ public final class MigrateSurface {
 	/** The classes that are final now: extending one (or an anonymous subclass) does not compile, compose it. */
 	private static final Set<String> FINAL_CLASSES = Set.of(EWOL + "widget.NumberField", EWOL + "widget.ListView", EWOL + "widget.TreeView", EWOL + "widget.ColorPicker",
 			META + "SelectPopup", EWOL + "widget.CheckBox", EWOL + "widget.Section", EWOL + "widget.Form", EWOL + "widget.RadioGroup");
-	/** The widgets that hold one part: their getChildren() gives that part, not children. */
+	/** The compound widgets: their getChildren() gives nothing (their part is their own). */
 	private static final Set<String> PART_HOLDERS = Set.of(EWOL + "widget.Select", EWOL + "widget.ColorPicker", EWOL + "widget.Section", EWOL + "widget.TextField",
 			META + "colorpicker.ColorField", EWOL + "widget.CheckMark", EWOL + "widget.RadioMark", META + "filechooser.FilePreview", EWOL + "widget.CheckBox", EWOL + "widget.Form",
 			EWOL + "widget.NumberField", EWOL + "widget.RadioGroup");
@@ -364,6 +369,8 @@ public final class MigrateSurface {
 		INTERNALS.put(WIDGET + "#needRedraw/0", "consumeRedraw");
 		INTERNALS.put(WIDGET + "#setFocus/0", "setFocus");
 		INTERNALS.put(WIDGET + "#onEventShortCut/4", "onEventShortCut");
+		INTERNALS.put(WIDGET + "#getWidgetAtPos/1", "getWidgetAtPos");
+		INTERNALS.put(WIDGET + "#getTooltipOwner/0", "getTooltipOwner");
 		// the compound widgets: no children API at compile time
 		final String compoundReason = " is a compound widget: its parts are its own, it has no content or children API any more";
 		compound(EWOL + "widget.Select", CONTENT_CALLS, "a Select" + compoundReason, "items(...) / itemText(...); an author of a select uses the protected setDisplay(...)");
@@ -876,8 +883,8 @@ public final class MigrateSurface {
 			}
 			if ((name.equals("getChildren") || name.equals("getChildWidgets")) && node.getArguments().isEmpty() && !inWidgetPackage() && traversed(node)
 					&& PART_HOLDERS.stream().anyMatch(q -> isSubtype(receiverType(receiver, m), q))) {
-				note(start(node), "note.getChildren(part)", name + "() of a widget that holds one part gives that part (one widget), not children",
-						"check what is done with the result: indexed, iterated or counted, it is not the old list of children");
+				note(start(node), "note.getChildren(part)", name + "() of a compound widget gives nothing now (its part is its own, and the application cannot reach it)",
+						"the result is empty: what was looked for in it is what the application gave the widget (Section.add, Select.items, RadioGroup.add...)");
 			}
 			if (name.equals("panel") && !inWidgetPackage() && node.getArguments().size() == 1 && isNullLiteral(node.getArguments().get(0)) && m.getModifiers().contains(Modifier.STATIC)
 					&& m.getEnclosingElement() instanceof final TypeElement box && box.getQualifiedName().contentEquals(BOX)) {
@@ -906,6 +913,15 @@ public final class MigrateSurface {
 				if (isEnclosingInstance(receiver) && rule.to.equals(self)) {
 					undecided(start(node), "undecided.self." + name + "->" + rule.to, "inside " + self + "(...), " + name + " renamed would call "
 							+ self + " itself", "super." + rule.to + "(...) for the inherited one, or the field of the container");
+					return;
+				}
+				final ExecutableElement innerCaptured = receiver == null ? capturedByInnerClass(m, rule.to) : null;
+				if (innerCaptured != null) {
+					final String where = ((TypeElement) innerCaptured.getEnclosingElement()).getSimpleName().toString();
+					undecided(start(node), "undecided.innerClass." + name + "->" + rule.to, "an inner class around the call has its own " + rule.to
+							+ "(...) (" + (where.isEmpty() ? "anonymous" : where) + "): Java binds an unqualified " + rule.to
+							+ "(...) to the innermost class that has a method of that name, so the renamed call would reach it, not the container",
+							"qualify the call: Outer.this." + rule.to + "(...), with the class of the container for Outer");
 					return;
 				}
 				final ExecutableElement captured = capturedBy(receiver, m, rule.to, newArity(key, rule));
@@ -1109,6 +1125,35 @@ public final class MigrateSurface {
 			return null;
 		}
 
+		/**
+		 * A method of the new name in a class around an unqualified call that is inside the class the call reaches
+		 * (an anonymous Iterator that has its own remove(), a local class): Java binds the call to the innermost class
+		 * that has a method of that name, whatever its parameters.
+		 * @return that method, null when none
+		 */
+		private ExecutableElement capturedByInnerClass(final ExecutableElement called, final String to) {
+			final TypeElement target = receiverType(null, called);
+			if (target == null) {
+				return null;
+			}
+			for (TreePath p = getCurrentPath(); p != null; p = p.getParentPath()) {
+				if (!(p.getLeaf() instanceof ClassTree) || !(this.trees.getElement(p) instanceof final TypeElement t)) {
+					continue;
+				}
+				if (t.equals(target)) {
+					return null;
+				}
+				for (final Element member : this.env.elements.getAllMembers(t)) {
+					if (member instanceof final ExecutableElement other && member.getKind() == ElementKind.METHOD && other.getSimpleName().contentEquals(to)
+							&& this.env.keyOf(other, RULES) == null && other.getEnclosingElement() instanceof final TypeElement declaring
+							&& !declaring.getQualifiedName().contentEquals("java.lang.Object")) {
+						return other;
+					}
+				}
+			}
+			return null;
+		}
+
 		/** The number of parameters of the new method of a rule. */
 		private int newArity(final String key, final Rule rule) {
 			if (rule.kind == Kind.TEMPLATE) {
@@ -1152,6 +1197,8 @@ public final class MigrateSurface {
 			return switch (name) {
 			case "calculateMinMaxSize" -> "in a container, measureChild(child) (protected static helper of Widget); elsewhere child.requestLayout() (the next frame measures and lays out the window)";
 			case "setOrigin", "setSize", "onChangeSize" -> "in a container, placeChild(child, origin, size) (origin, size, then its layout; protected static helper of Widget); elsewhere child.requestLayout()";
+			case "getWidgetAtPos" -> "in a container, hitChild(child, pos) (protected static helper of Widget); the window of the context finds the widget under the pointer for the events";
+			case "getTooltipOwner" -> "none: the tooltip manager of the window decides the owner; ask the window for the tooltip, or keep the widget that has the tooltip";
 			default -> CONTAINER_HELPERS;
 			};
 		}

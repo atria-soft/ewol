@@ -5,7 +5,7 @@
 - files scanned: 12 (excluded: 0), files changed: 10
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 120; UNDECIDED sites (code left as it is): 92; NOTE sites: 33
+- REWRITTEN sites: 122; UNDECIDED sites (code left as it is): 95; NOTE sites: 34
 
 ## Counts per rule
 
@@ -20,6 +20,7 @@
 | declaration.calculateMinMaxSize->measure, public->protected | 4 |
 | declaration.calculateMinMaxSizeChild->measure | 1 |
 | declaration.getChildAlign public->protected | 1 |
+| declaration.getWidgetAtPos public->protected | 1 |
 | declaration.onChangeSize->onLayout, public->protected | 5 |
 | declaration.onEventInput public->protected | 1 |
 | declaration.setOffset public->protected | 1 |
@@ -49,6 +50,7 @@
 | note.placement | 4 |
 | note.public(interface).setSize | 1 |
 | note.public->protected.getChildAlign | 1 |
+| note.public->protected.getWidgetAtPos | 1 |
 | note.public->protected.measure | 4 |
 | note.public->protected.onEventInput | 1 |
 | note.public->protected.onLayout | 5 |
@@ -84,7 +86,7 @@
 | rename.setSubWidget->setContent | 5 |
 | rename.subWidgetAdd->add | 2 |
 | rename.subWidgetAdd->add (reference, result unused) | 1 |
-| rename.subWidgetRemove->remove | 2 |
+| rename.subWidgetRemove->remove | 3 |
 | rename.subWidgetRemoveAll->clear | 6 |
 | rename.subWidgetReplace->replace | 1 |
 | rename.updateDisplayLabel->updateDisplay | 1 |
@@ -151,11 +153,14 @@
 | undecided.final.NumberField | 1 |
 | undecided.final.SelectPopup | 1 |
 | undecided.final.TreeView | 1 |
+| undecided.innerClass.subWidgetRemove->remove | 1 |
 | undecided.internal.calculateMinMaxSize | 2 |
+| undecided.internal.getWidgetAtPos | 1 |
 | undecided.internal.onChangeSize | 6 |
 | undecided.internal.setOrigin | 6 |
 | undecided.internal.setSize | 7 |
 | undecided.self.subWidgetAdd->add | 1 |
+| undecided.self.subWidgetRemove->remove | 1 |
 | undecided.self.subWidgetRemoveAll->clear | 1 |
 | undecided.subWidgetAdd(result used) | 1 |
 
@@ -163,11 +168,13 @@
 
 | site | old code | reason | suggestion |
 |---|---|---|---|
-| test/sample/Captures.java:12 | `subWidgetAdd(widget);` | inside add(...), subWidgetAdd renamed would call add itself | super.add(...) for the inherited one, or the field of the container |
-| test/sample/Captures.java:16 | `this.subWidgetRemoveAll();` | inside clear(...), subWidgetRemoveAll renamed would call clear itself | super.clear(...) for the inherited one, or the field of the container |
-| test/sample/Captures.java:20 | `this.subWidgetAdd(widget);` | Shelf already has a method add(...), which is not subWidgetAdd: renamed, the call would reach that one | rename your add(...) first, or call super.add(...) if the ewol method is meant |
-| test/sample/Captures.java:21 | `other.subWidgetRemoveAll();` | Shelf already has a method clear(...), which is not subWidgetRemoveAll: renamed, the call would reach that one | rename your clear(...) first, or call super.clear(...) if the ewol method is meant |
-| test/sample/Captures.java:45 | `calculateMinMaxSize();` | Metered already has a method measure(...), which is not calculateMinMaxSize: renamed, the call would reach that one | rename your measure(...) first, or call super.measure(...) if the ewol method is meant |
+| test/sample/Captures.java:14 | `subWidgetAdd(widget);` | inside add(...), subWidgetAdd renamed would call add itself | super.add(...) for the inherited one, or the field of the container |
+| test/sample/Captures.java:18 | `this.subWidgetRemoveAll();` | inside clear(...), subWidgetRemoveAll renamed would call clear itself | super.clear(...) for the inherited one, or the field of the container |
+| test/sample/Captures.java:22 | `this.subWidgetAdd(widget);` | Shelf already has a method add(...), which is not subWidgetAdd: renamed, the call would reach that one | rename your add(...) first, or call super.add(...) if the ewol method is meant |
+| test/sample/Captures.java:23 | `other.subWidgetRemoveAll();` | Shelf already has a method clear(...), which is not subWidgetRemoveAll: renamed, the call would reach that one | rename your clear(...) first, or call super.clear(...) if the ewol method is meant |
+| test/sample/Captures.java:42 | `subWidgetRemove(widget);` | an inner class around the call has its own remove(...) (anonymous): Java binds an unqualified remove(...) to the innermost class that has a method of that name, so the renamed call would reach it, not the container | qualify the call: Outer.this.remove(...), with the class of the container for Outer |
+| test/sample/Captures.java:48 | `subWidgetRemove(widget);` | inside remove(...), subWidgetRemove renamed would call remove itself | super.remove(...) for the inherited one, or the field of the container |
+| test/sample/Captures.java:82 | `calculateMinMaxSize();` | Metered already has a method measure(...), which is not calculateMinMaxSize: renamed, the call would reach that one | rename your measure(...) first, or call super.measure(...) if the ewol method is meant |
 | test/sample/Contents.java:32 | `final Box chained = box.child(null);` | child(null) returned the container, clearContent() returns nothing | split the chain: container.clearContent(); then the rest of the chain on the container |
 | test/sample/Contents.java:33 | `final Window shown = window.content(null);` | content(null) returned the container, clearContent() returns nothing | split the chain: container.clearContent(); then the rest of the chain on the container |
 | test/sample/Contents.java:44 | `select.setSubWidget(label);` | a Select is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | items(...) / itemText(...); an author of a select uses the protected setDisplay(...) |
@@ -210,6 +217,7 @@
 | test/sample/Fields.java:54 | `this.parent = null;` | parent of EwolObject is private now: use its getter / setter | its setter |
 | test/sample/Fields.java:100 | `final Color old = this.propertyColor;` | propertyColor of Box is private now: use its getter / setter | getBackground() resolves the theme, it is not the same value: keep the color in a field of yours |
 | test/sample/Fields.java:116 | `return this.subWidget;` | subWidget of Window is private now: use its getter / setter | its getter |
+| test/sample/Hooks.java:87 | `return other.getWidgetAtPos(pos);` | getWidgetAtPos() is protected now (the surface of a widget author) | in a container, hitChild(child, pos) (protected static helper of Widget); the window of the context finds the widget under the pointer for the events |
 | test/sample/Notice.java:10 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
 | test/sample/Notice.java:14 | `return other.getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
 | test/sample/Notice.java:21 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
@@ -260,11 +268,11 @@
 
 | site | code | note | suggestion |
 |---|---|---|---|
-| test/sample/Captures.java:11 | `public void add(final Widget widget) {` | add(...) is also the new name of subWidgetAdd(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
-| test/sample/Captures.java:15 | `public void clear() {` | clear(...) is also the new name of subWidgetRemoveAll(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
-| test/sample/Captures.java:41 | `public void measure() {` | measure(...) is also the new name of calculateMinMaxSize(...) of Widget: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
-| test/sample/Captures.java:53 | `public void calculateMinMaxSize () {` | measure() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
-| test/sample/Captures.java:59 | `public void /* onChangeSize( */ onChangeSize () {` | onLayout() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
+| test/sample/Captures.java:13 | `public void add(final Widget widget) {` | add(...) is also the new name of subWidgetAdd(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+| test/sample/Captures.java:17 | `public void clear() {` | clear(...) is also the new name of subWidgetRemoveAll(...) of MultiContainer: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+| test/sample/Captures.java:78 | `public void measure() {` | measure(...) is also the new name of calculateMinMaxSize(...) of Widget: once migrated, this method overrides the ewol one | rename this method, or keep it if it is meant as the override |
+| test/sample/Captures.java:90 | `public void calculateMinMaxSize () {` | measure() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
+| test/sample/Captures.java:96 | `public void /* onChangeSize( */ onChangeSize () {` | onLayout() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
 | test/sample/Contents.java:34 | `box.setSubWidget(maybe);` | setSubWidget(maybe): the content throws on null now | clearContent() to empty the container |
 | test/sample/Contents.java:35 | `box.child(box.getSubWidget());` | child(box.getSubWidget()): the content throws on null now | clearContent() to empty the container |
 | test/sample/Contents.java:37 | `box.setSubWidget(label);` | setSubWidget(label): the content throws on null now | clearContent() to empty the container |
@@ -281,13 +289,14 @@
 | test/sample/Hooks.java:42 | `public boolean onEventInput(final EventInput event) {` | onEventInput() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
 | test/sample/Hooks.java:66 | `public void setSize(final Vector2f size) {` | setSize() is protected in ewol now, but this method implements an interface method: it stays public | a caller of the widget through that interface still compiles; a caller on the widget itself is flagged by javac |
 | test/sample/Hooks.java:74 | `public void setOffset(final Vector2f offset) {` | setOffset() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
+| test/sample/Hooks.java:82 | `public Widget getWidgetAtPos(final Vector2f pos) {` | getWidgetAtPos() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
 | test/sample/Placer.java:18 | `public void onChangeSize() {` | onLayout() is protected in ewol now: this public override goes back to protected | a caller outside this class and its package does not compile any more (javac flags it): call requestLayout() or the helpers of the container instead |
 | test/sample/Placer.java:34 | `pieces.get(2).setOrigin(this.origin);` | pieces.get(2).setOrigin / setSize / onChangeSize in a row: the receiver or an argument is not simple (a call, a side effect, the receiver itself read), so it is not rewritten | placeChild(pieces.get(2), origin, size); (protected static helper of Widget: origin, size, then its layout) |
 | test/sample/Placer.java:37 | `first.setOrigin(next());` | first.setOrigin / setSize / onChangeSize in a row: the receiver or an argument is not simple (a call, a side effect, the receiver itself read), so it is not rewritten | placeChild(first, origin, size); (protected static helper of Widget: origin, size, then its layout) |
 | test/sample/Placer.java:40 | `second.setSize(second.getSize());` | second.setOrigin / setSize / onChangeSize in a row: the receiver or an argument is not simple (a call, a side effect, the receiver itself read), so it is not rewritten | placeChild(second, origin, size); (protected static helper of Widget: origin, size, then its layout) |
 | test/sample/Placer.java:43 | `this.head.setOrigin(this.origin);` | this.head.setOrigin / setSize / onChangeSize in a row: comments between the statements, so it is not rewritten | placeChild(this.head, origin, size); (protected static helper of Widget: origin, size, then its layout) |
-| test/sample/Remodel.java:61 | `final Widget part = select.getChildWidgets().get(0);` | getChildWidgets() of a widget that holds one part gives that part (one widget), not children | check what is done with the result: indexed, iterated or counted, it is not the old list of children |
-| test/sample/Remodel.java:62 | `for (final Widget child : number.getChildWidgets()) {` | getChildWidgets() of a widget that holds one part gives that part (one widget), not children | check what is done with the result: indexed, iterated or counted, it is not the old list of children |
+| test/sample/Remodel.java:61 | `final Widget part = select.getChildWidgets().get(0);` | getChildWidgets() of a compound widget gives nothing now (its part is its own, and the application cannot reach it) | the result is empty: what was looked for in it is what the application gave the widget (Section.add, Select.items, RadioGroup.add...) |
+| test/sample/Remodel.java:62 | `for (final Widget child : number.getChildWidgets()) {` | getChildWidgets() of a compound widget gives nothing now (its part is its own, and the application cannot reach it) | the result is empty: what was looked for in it is what the application gave the widget (Section.add, Select.items, RadioGroup.add...) |
 | test/sample/Screen.java:22 | `box.setSubWidget(label);` | setSubWidget(label): the content throws on null now | clearContent() to empty the container |
 | test/sample/Screen.java:23 | `box.child(label);` | child(label): the content throws on null now | clearContent() to empty the container |
 | test/sample/Screen.java:40 | `window.setSubWidget(split);` | setSubWidget(split): the content throws on null now | clearContent() to empty the container |
@@ -298,16 +307,17 @@
 
 | site | rule | old code | new code |
 |---|---|---|---|
-| test/sample/Captures.java:22 | rename.subWidgetRemoveAll->clear | `column.subWidgetRemoveAll();` | `column.clear();` |
-| test/sample/Captures.java:29 | declaration.subWidgetRemoveAll->clear | `public void subWidgetRemoveAll() {` | `public void clear() {` |
-| test/sample/Captures.java:30 | rename.subWidgetRemoveAll->clear | `super.subWidgetRemoveAll();` | `super.clear();` |
-| test/sample/Captures.java:34 | rename.subWidgetRemoveAll->clear | `subWidgetRemoveAll();` | `clear();` |
-| test/sample/Captures.java:35 | rename.subWidgetRemoveAll->clear | `this.subWidgetRemoveAll ();` | `this.clear ();` |
-| test/sample/Captures.java:46 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize();` | `super.measure();` |
-| test/sample/Captures.java:53 | declaration.calculateMinMaxSize->measure, public->protected | `public void calculateMinMaxSize () {` | `protected void measure () {` |
-| test/sample/Captures.java:54 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize ();` | `super.measure ();` |
-| test/sample/Captures.java:59 | declaration.onChangeSize->onLayout, public->protected | `public void /* onChangeSize( */ onChangeSize () {` | `protected void /* onChangeSize( */ onLayout () {` |
-| test/sample/Captures.java:60 | rename.onChangeSize->onLayout | `super.onChangeSize();` | `super.onLayout();` |
+| test/sample/Captures.java:24 | rename.subWidgetRemoveAll->clear | `column.subWidgetRemoveAll();` | `column.clear();` |
+| test/sample/Captures.java:57 | rename.subWidgetRemove->remove | `subWidgetRemove(widget);` | `remove(widget);` |
+| test/sample/Captures.java:66 | declaration.subWidgetRemoveAll->clear | `public void subWidgetRemoveAll() {` | `public void clear() {` |
+| test/sample/Captures.java:67 | rename.subWidgetRemoveAll->clear | `super.subWidgetRemoveAll();` | `super.clear();` |
+| test/sample/Captures.java:71 | rename.subWidgetRemoveAll->clear | `subWidgetRemoveAll();` | `clear();` |
+| test/sample/Captures.java:72 | rename.subWidgetRemoveAll->clear | `this.subWidgetRemoveAll ();` | `this.clear ();` |
+| test/sample/Captures.java:83 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize();` | `super.measure();` |
+| test/sample/Captures.java:90 | declaration.calculateMinMaxSize->measure, public->protected | `public void calculateMinMaxSize () {` | `protected void measure () {` |
+| test/sample/Captures.java:91 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize ();` | `super.measure ();` |
+| test/sample/Captures.java:96 | declaration.onChangeSize->onLayout, public->protected | `public void /* onChangeSize( */ onChangeSize () {` | `protected void /* onChangeSize( */ onLayout () {` |
+| test/sample/Captures.java:97 | rename.onChangeSize->onLayout | `super.onChangeSize();` | `super.onLayout();` |
 | test/sample/Contents.java:24 | clear.setSubWidget(null)->clearContent() | `box.setSubWidget(null);` | `box.clearContent();` |
 | test/sample/Contents.java:25 | clear.child(null)->clearContent() | `box.child(null);` | `box.clearContent();` |
 | test/sample/Contents.java:26 | clear.content(null)->clearContent() | `scroll.content(null);` | `scroll.clearContent();` |
@@ -363,6 +373,7 @@
 | test/sample/Hooks.java:37 | declaration.getChildAlign public->protected | `public Alignment getChildAlign() {` | `protected Alignment getChildAlign() {` |
 | test/sample/Hooks.java:42 | declaration.onEventInput public->protected | `public boolean onEventInput(final EventInput event) {` | `protected boolean onEventInput(final EventInput event) {` |
 | test/sample/Hooks.java:74 | declaration.setOffset public->protected | `public void setOffset(final Vector2f offset) {` | `protected void setOffset(final Vector2f offset) {` |
+| test/sample/Hooks.java:82 | declaration.getWidgetAtPos public->protected | `public Widget getWidgetAtPos(final Vector2f pos) {` | `protected Widget getWidgetAtPos(final Vector2f pos) {` |
 | test/sample/Placer.java:18 | declaration.onChangeSize->onLayout, public->protected | `public void onChangeSize() {` | `protected void onLayout() {` |
 | test/sample/Placer.java:19 | rename.getSubWidgets->getChildren | `final List<Widget> pieces = this.getSubWidgets();` | `final List<Widget> pieces = this.getChildren();` |
 | test/sample/Placer.java:23 | placement.setOrigin+setSize+onChangeSize->placeChild | `first.setOrigin(this.origin);` | `placeChild(first, this.origin, this.size);` |
