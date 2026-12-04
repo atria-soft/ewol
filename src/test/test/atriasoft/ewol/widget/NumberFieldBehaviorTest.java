@@ -17,6 +17,7 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TestEvents;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -36,46 +37,44 @@ import org.atriasoft.ewol.widget.FocusCause;
  */
 class NumberFieldBehaviorTest {
 
-	/** Gives the tests the parts of the input and the hold timing. */
-	private static final class Probe extends NumberField {
-		TextField entry() {
-			return this.widgetEntry;
-		}
+	// the parts of the input and the hold timing, through TestAccess (a NumberField is final)
+	private static TextField entry(final NumberField field) {
+		return TestAccess.numberEntry(field);
+	}
 
-		Button down() {
-			return this.widgetButtonDown;
-		}
+	private static Button down(final NumberField field) {
+		return TestAccess.numberStepDown(field);
+	}
 
-		Button up() {
-			return this.widgetButtonUp;
-		}
+	private static Button up(final NumberField field) {
+		return TestAccess.numberStepUp(field);
+	}
 
-		/** The text of the entry changed, as its input handling reports it when the user types (whole texts at once). */
-		void type(final String text) {
-			this.widgetEntry.setText(text);
-			TestEvents.emit(this.widgetEntry, TextField.CHANGE, text);
-		}
+	/** The text of the entry changed, as its input handling reports it when the user types (whole texts at once). */
+	private static void type(final NumberField field, final String text) {
+		entry(field).setText(text);
+		TestEvents.emit(entry(field), TextField.CHANGE, text);
+	}
 
-		/** The user presses Enter in the entry. */
-		void enter() {
-			UserInput.type(this.widgetEntry, '\r');
-		}
+	/** The user presses Enter in the entry. */
+	private static void enter(final NumberField field) {
+		UserInput.type(entry(field), '\r');
+	}
 
-		void hold(final int direction) {
-			startHold(direction);
-		}
+	private static void hold(final NumberField field, final int direction) {
+		TestAccess.startHold(field, direction);
+	}
 
-		void tick(final float seconds) {
-			holdTick(seconds);
-		}
+	private static void tick(final NumberField field, final float seconds) {
+		TestAccess.holdTick(field, seconds);
+	}
 
-		void release() {
-			stopHold();
-		}
+	private static void release(final NumberField field) {
+		TestAccess.stopHold(field);
+	}
 
-		boolean holding() {
-			return isHolding();
-		}
+	private static boolean holding(final NumberField field) {
+		return TestAccess.isHolding(field);
 	}
 
 	@BeforeAll
@@ -93,7 +92,7 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void theValueIsShownWithItsDecimals() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.setDecimals(2);
 		input.setValue(1);
 		assertEquals("1.00", input.getText());
@@ -128,37 +127,37 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void aTypedDecimalGivesTheNumberCallersRead() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0.25, 4).value(1).decimals(2);
-		input.type("2.5");
+		type(input, "2.5");
 		assertEquals(2.5, input.getValue(), 1e-9);
-		input.enter();
+		enter(input);
 		assertEquals("2.50", input.getText());
 	}
 
 	@Test
 	void theRangeIsEnforcedOnCommitNotOnEachKey() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(25, 400).value(100);
 		final List<Double> seen = new ArrayList<>();
 		input.onChange(seen::add);
 		// "50" typed: first "5", out of the range, then "50"
-		input.type("5");
+		type(input, "5");
 		assertEquals("5", input.getText(), "the text is not rewritten while typing");
 		assertTrue(input.isInvalid());
 		assertEquals(100, input.getValue(), "an out of range text is not applied");
-		input.type("50");
+		type(input, "50");
 		assertFalse(input.isInvalid());
 		assertEquals(50, input.getValue());
 		assertEquals(List.of(50.0), seen);
 		// out of the range at the end: clamped by Enter
-		input.type("5");
+		type(input, "5");
 		assertTrue(input.isInvalid());
-		input.enter();
+		enter(input);
 		assertFalse(input.isInvalid());
 		assertEquals(25, input.getValue());
 		assertEquals("25", input.getText());
-		input.type("9999");
+		type(input, "9999");
 		assertTrue(input.isInvalid());
 		input.commit();
 		assertEquals(400, input.getValue());
@@ -167,15 +166,15 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void aTextThatIsNotANumberIsInvalidAndDroppedOnCommit() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(40);
-		input.type("4x");
+		type(input, "4x");
 		assertTrue(input.isInvalid());
 		assertEquals(40, input.getValue());
 		input.commit();
 		assertFalse(input.isInvalid());
 		assertEquals("40", input.getText());
-		input.type("");
+		type(input, "");
 		assertTrue(input.isInvalid());
 		input.commit();
 		assertEquals("40", input.getText());
@@ -183,20 +182,20 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void theInvalidStateIsInTheStyleOfTheEntry() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		final Style entry = ThemeManager.style("NumberField.entry");
 		final int state = StyleState.INVALID | StyleState.FOCUSED;
 		assertEquals(ThemeManager.get().color("danger"), entry.color("border-color", state));
 		assertEquals(ThemeManager.get().color("focus"), entry.color("border-color", StyleState.FOCUSED));
 		assertEquals(0.0f, entry.number("outline-width", state, -1.0f));
-		assertEquals(StyleState.NORMAL, input.entry().getStyleState());
-		input.type("abc");
-		assertEquals(StyleState.INVALID, input.entry().getStyleState());
+		assertEquals(StyleState.NORMAL, entry(input).getStyleState());
+		type(input, "abc");
+		assertEquals(StyleState.INVALID, entry(input).getStyleState());
 	}
 
 	@Test
 	void aStepNeverOverflowsAndSaturates() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.value(9.0e18).increment(1.0e18);
 		assertTrue(input.step(1));
 		assertEquals((double) Long.MAX_VALUE, input.getValue());
@@ -213,36 +212,36 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void theStepButtonsAreDisabledAtTheLimits() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 10).value(5);
-		assertFalse(input.down().isSelfDisabled());
-		assertFalse(input.up().isSelfDisabled());
+		assertFalse(down(input).isSelfDisabled());
+		assertFalse(up(input).isSelfDisabled());
 		input.step(100);
 		assertEquals(10, input.getValue());
-		assertTrue(input.up().isSelfDisabled());
-		assertFalse(input.down().isSelfDisabled());
+		assertTrue(up(input).isSelfDisabled());
+		assertFalse(down(input).isSelfDisabled());
 		input.step(-100);
-		assertTrue(input.down().isSelfDisabled());
-		assertFalse(input.up().isSelfDisabled());
+		assertTrue(down(input).isSelfDisabled());
+		assertFalse(up(input).isSelfDisabled());
 	}
 
 	@Test
 	void aClickOnAStepButtonMovesByTheIncrement() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(50).increment(5);
-		UserInput.click(input.up());
+		UserInput.click(up(input));
 		assertEquals(55, input.getValue());
-		UserInput.click(input.down());
-		UserInput.click(input.down());
+		UserInput.click(down(input));
+		UserInput.click(down(input));
 		assertEquals(45, input.getValue());
 		assertEquals("45", input.getText());
 	}
 
 	@Test
 	void aStepStartsFromTheTypedText() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(50);
-		input.type("5");
+		type(input, "5");
 		key(input, KeyKeyboard.UP);
 		assertEquals(6, input.getValue());
 		assertEquals("6", input.getText());
@@ -250,7 +249,7 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void theKeysStepTheValue() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(50).increment(2);
 		assertTrue(key(input, KeyKeyboard.UP));
 		assertEquals(52, input.getValue());
@@ -292,12 +291,12 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void theWheelStepsOnlyAFocusedInput() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(50);
 		// not focused: a ScrollView around keeps the wheel
 		assertFalse(wheel(input, 5, KeyStatus.down));
 		assertEquals(50, input.getValue());
-		input.entry().requestFocus();
+		entry(input).requestFocus();
 		assertTrue(input.isEntryFocused(), "the entry takes the focus");
 		assertTrue(wheel(input, 5, KeyStatus.down));
 		assertTrue(wheel(input, 5, KeyStatus.up));
@@ -305,67 +304,67 @@ class NumberFieldBehaviorTest {
 		assertTrue(wheel(input, 4, KeyStatus.down));
 		assertTrue(wheel(input, 4, KeyStatus.up));
 		assertEquals(50, input.getValue());
-		input.entry().releaseFocus();
+		entry(input).releaseFocus();
 	}
 
 	@Test
 	void aHeldButtonRepeatsAfterTheDelayThenFaster() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 1000).value(0);
-		input.hold(1);
-		assertTrue(input.holding());
-		input.tick(0.3f);
+		hold(input, 1);
+		assertTrue(holding(input));
+		tick(input, 0.3f);
 		assertEquals(0, input.getValue(), "nothing before the delay");
-		input.tick(0.15f);
+		tick(input, 0.15f);
 		assertEquals(1, input.getValue(), "first repeat after the delay");
-		input.tick(0.05f);
+		tick(input, 0.05f);
 		assertEquals(1, input.getValue());
-		input.tick(0.06f);
+		tick(input, 0.06f);
 		assertEquals(2, input.getValue(), "then one every interval");
 		// the interval shrinks: a second of holding does more than 1 / start interval
 		final double before = input.getValue();
 		for (int iii = 0; iii < 100; iii++) {
-			input.tick(0.01f);
+			tick(input, 0.01f);
 		}
 		assertTrue(input.getValue() - before > 1.0f / 0.15f + 1);
-		input.release();
-		assertFalse(input.holding());
+		release(input);
+		assertFalse(holding(input));
 		final double stopped = input.getValue();
-		input.tick(5.0f);
+		tick(input, 5.0f);
 		assertEquals(stopped, input.getValue());
 	}
 
 	@Test
 	void aHeldButtonStopsAtTheLimit() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 3).value(0);
-		input.hold(1);
-		input.tick(0.4f);
-		input.tick(5.0f);
+		hold(input, 1);
+		tick(input, 0.4f);
+		tick(input, 5.0f);
 		assertEquals(3, input.getValue());
-		assertFalse(input.holding());
+		assertFalse(holding(input));
 	}
 
 	@Test
 	void theClickThatFollowsAHoldIsNotAStep() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 1000).value(0);
-		UserInput.press(input.up());
-		input.tick(0.45f);
+		UserInput.press(up(input));
+		tick(input, 0.45f);
 		assertEquals(1, input.getValue());
-		UserInput.release(input.up());
-		UserInput.click(input.up());
+		UserInput.release(up(input));
+		UserInput.click(up(input));
 		assertEquals(1, input.getValue());
 		// a plain click: pressed and released before the delay
-		UserInput.press(input.up());
-		input.tick(0.1f);
-		UserInput.release(input.up());
+		UserInput.press(up(input));
+		tick(input, 0.1f);
+		UserInput.release(up(input));
 		assertEquals(1, input.getValue());
 	}
 
 	@Test
 	void settingTheValueByCodeDoesNotEmit() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		final List<Double> seen = new ArrayList<>();
 		input.onChange(seen::add);
 		input.range(0, 10).value(5);
@@ -378,22 +377,22 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void moreDecimalsThanTheMantisIsInvalidAndRoundedOnCommit() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 1000).value(1);
-		input.type("2.5");
+		type(input, "2.5");
 		assertTrue(input.isInvalid());
 		assertEquals(1, input.getValue(), "a text that goes past the decimals is not applied");
 		input.commit();
 		assertFalse(input.isInvalid());
 		assertEquals(3, input.getValue());
-		input.type("1,000");
+		type(input, "1,000");
 		assertTrue(input.isInvalid(), "a thousands separator is not read");
 		input.commit();
 		assertEquals(1, input.getValue());
 		input.decimals(2);
-		input.type("1.5");
+		type(input, "1.5");
 		assertFalse(input.isInvalid());
-		input.type("1.505");
+		type(input, "1.505");
 		assertTrue(input.isInvalid());
 		input.commit();
 		assertEquals(1.51, input.getValue(), 1e-9);
@@ -403,55 +402,55 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void aStepButtonDisabledByTheLossOfTheFocusOfTheEntryDoesNotTakeTheFocus() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(16, 64).value(32);
-		input.entry().requestFocus();
+		entry(input).requestFocus();
 		assertTrue(input.isEntryFocused());
-		input.type("0");
+		type(input, "0");
 		assertTrue(input.isInvalid());
 		// the press on "-" moves the focus: the entry commits 16, which disables "-"
-		input.down().requestFocus();
+		down(input).requestFocus();
 		assertEquals(16, input.getValue());
-		assertTrue(input.down().isSelfDisabled());
-		assertFalse(input.down().isFocused(), "a disabled button does not take the focus");
+		assertTrue(down(input).isSelfDisabled());
+		assertFalse(down(input).isFocused(), "a disabled button does not take the focus");
 		// the press goes on to the hold (a disabled button gets no input: start it as the press does): nothing to
 		// hold, the keyboard goes back to the entry
-		input.hold(-1);
-		assertFalse(input.holding());
+		hold(input, -1);
+		assertFalse(holding(input));
 		assertTrue(input.isEntryFocused());
-		input.entry().releaseFocus();
+		entry(input).releaseFocus();
 	}
 
 	@Test
 	void aDisabledWidgetCannotTakeTheFocusByAClick() {
-		final Probe input = new Probe();
-		input.entry().requestFocus();
-		input.up().setDisabled(true);
-		input.up().requestFocus();
-		assertFalse(input.up().isFocused());
+		final NumberField input = new NumberField();
+		entry(input).requestFocus();
+		up(input).setDisabled(true);
+		up(input).requestFocus();
+		assertFalse(up(input).isFocused());
 		assertTrue(input.isEntryFocused(), "the focus stays where it was");
-		input.entry().releaseFocus();
+		entry(input).releaseFocus();
 	}
 
 	@Test
 	void aHoldThatReachesTheBoundIsOver() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 2).value(0);
-		UserInput.press(input.up());
-		input.tick(0.4f);
-		input.tick(1.0f);
+		UserInput.press(up(input));
+		tick(input, 0.4f);
+		tick(input, 1.0f);
 		assertEquals(2, input.getValue());
-		assertFalse(input.holding());
-		assertTrue(input.up().isSelfDisabled());
-		assertFalse(input.up().isPressed());
+		assertFalse(holding(input));
+		assertTrue(up(input).isSelfDisabled());
+		assertFalse(up(input).isPressed());
 	}
 
 	@Test
 	void theFocusGivenToTheInputGoesToItsEntry() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.requestFocus();
 		assertTrue(input.isEntryFocused(), "a dialog opens with the keys on the number");
-		assertEquals(input.entry(), Ewol.getContext().getFocusedWidget());
+		assertEquals(entry(input), Ewol.getContext().getFocusedWidget());
 		Ewol.getContext().getWidgetManager().focusClear();
 		input.requestFocus(FocusCause.KEYBOARD);
 		assertTrue(input.isEntryFocused());
@@ -460,32 +459,32 @@ class NumberFieldBehaviorTest {
 
 	@Test
 	void aDestroyedInputStopsItsHold() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(0);
-		input.hold(1);
-		assertTrue(input.holding());
+		hold(input, 1);
+		assertTrue(holding(input));
 		input.dispose();
-		assertFalse(input.holding());
+		assertFalse(holding(input));
 	}
 
 	@Test
 	void aNumberTypedKeyByKeyIsAppliedAndToldAsItGrows() {
-		final Probe input = new Probe();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(0);
 		final List<Double> seen = new ArrayList<>();
 		input.onChange(seen::add);
-		input.entry().requestFocus();
-		input.entry().setText("");
-		UserInput.type(input.entry(), '4');
-		UserInput.type(input.entry(), '2');
+		entry(input).requestFocus();
+		entry(input).setText("");
+		UserInput.type(entry(input), '4');
+		UserInput.type(entry(input), '2');
 		assertEquals(42, input.getValue());
 		assertEquals(List.of(4.0, 42.0), seen);
-		UserInput.type(input.entry(), '9');
+		UserInput.type(entry(input), '9');
 		assertTrue(input.isInvalid(), "429 is out of the range: not applied until the user is done");
 		assertEquals(List.of(4.0, 42.0), seen);
-		input.enter();
+		enter(input);
 		assertEquals(100, input.getValue());
 		assertEquals(List.of(4.0, 42.0, 100.0), seen);
-		input.entry().releaseFocus();
+		entry(input).releaseFocus();
 	}
 }

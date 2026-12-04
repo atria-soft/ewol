@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
  * is restored and CHANGE is emitted with it), so that a listener that applied the live colors reverts. The setters
  * never emit.</p>
  */
-public class ColorPicker extends AbstractBox {
+public final class ColorPicker extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPicker.class);
 
 	/**
@@ -124,7 +124,7 @@ public class ColorPicker extends AbstractBox {
 	/**
 	 * Opens the color picker popup.
 	 */
-	protected void openColorPickerPopup() {
+	private void openColorPickerPopup() {
 		final Window windows = getWindow();
 		if (windows == null) {
 			LOGGER.error("Cannot open popup: no windows found");
@@ -139,7 +139,7 @@ public class ColorPicker extends AbstractBox {
 	 * set the value (and emit {@link #CHANGE}), a cancel gives back the color it has now.
 	 * @return a new popup, not shown yet
 	 */
-	protected ColorPickerDialog createPopup() {
+	ColorPickerDialog createPopup() {
 		this.valueBeforePopup = this.propertyValue;
 		this.lastEmitted = this.propertyValue;
 		final ColorPickerDialog popup = ColorPickerDialog.create(this.propertyValue);

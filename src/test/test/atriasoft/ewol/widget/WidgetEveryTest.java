@@ -16,11 +16,13 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Stack;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.MetaTestAccess;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -320,18 +322,11 @@ class WidgetEveryTest {
 		assertEquals(1, runs.get());
 	}
 
-	/** The list of a SelectPopup, which a test of another package reaches through a subclass. */
-	private static final class OpenList extends SelectPopup {
-		Widget list() {
-			return this.list;
-		}
-	}
-
 	@Test
 	void theTimerOfTheListOfASelectPopupRunsWhileThePopupIsShown() {
-		final OpenList popup = new OpenList();
+		final SelectPopup popup = new SelectPopup();
 		final AtomicInteger runs = new AtomicInteger();
-		popup.list().every(Duration.ZERO, runs::incrementAndGet);
+		MetaTestAccess.selectList(popup).every(Duration.ZERO, runs::incrementAndGet);
 		final long start = System.nanoTime();
 		frame(start + 1);
 		assertEquals(0, runs.get());

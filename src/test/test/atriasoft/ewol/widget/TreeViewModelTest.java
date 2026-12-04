@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -24,14 +25,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
 
 /** A tree view follows its model by itself: a change of a node redraws it, a removed selection goes. */
 class TreeViewModelTest {
-	/** A tree that tells whether it has to be drawn again (and forgets it, as a drawing does). */
-	private static final class ProbeTree extends TreeView<String> {
-		boolean redrawPending() {
-			return consumeRedraw();
-		}
-	}
-
-	private ProbeTree tree;
+	private TreeView<String> tree;
 	private TreeNode<String> root;
 	private TreeNode<String> alpha;
 	private TreeNode<String> beta;
@@ -49,34 +43,34 @@ class TreeViewModelTest {
 		this.root.addChild(this.alpha);
 		this.root.addChild(this.beta);
 		this.root.setExpanded(true);
-		this.tree = new ProbeTree();
+		this.tree = new TreeView<>();
 		WidgetInternals.setSize(this.tree, new Vector2f(300, 200));
 		this.tree.setRootNode(this.root);
 		// the setup itself asked for a drawing: it is done
-		this.tree.redrawPending();
-		assertFalse(this.tree.redrawPending());
+		TestAccess.consumeRedraw(this.tree);
+		assertFalse(TestAccess.consumeRedraw(this.tree));
 	}
 
 	@Test
 	void aChangeOfTheModelMarksTheViewToRedrawByItself() {
 		this.root.addChild(new TreeNode<>("gamma", "gamma"));
-		assertTrue(this.tree.redrawPending(), "addChild");
+		assertTrue(TestAccess.consumeRedraw(this.tree), "addChild");
 		this.root.removeChild(this.beta);
-		assertTrue(this.tree.redrawPending(), "removeChild");
+		assertTrue(TestAccess.consumeRedraw(this.tree), "removeChild");
 		this.alpha.setLabel("alpha 2");
-		assertTrue(this.tree.redrawPending(), "setLabel");
+		assertTrue(TestAccess.consumeRedraw(this.tree), "setLabel");
 		this.alpha.setExpanded(true);
-		assertTrue(this.tree.redrawPending(), "setExpanded");
-		assertFalse(this.tree.redrawPending(), "nothing changed since");
+		assertTrue(TestAccess.consumeRedraw(this.tree), "setExpanded");
+		assertFalse(TestAccess.consumeRedraw(this.tree), "nothing changed since");
 	}
 
 	@Test
 	void aChangeDeepInTheTreeReachesTheViewToo() {
 		final TreeNode<String> deep = new TreeNode<>("deep", "deep");
 		this.alpha.addChild(deep);
-		this.tree.redrawPending();
+		TestAccess.consumeRedraw(this.tree);
 		deep.setLabel("deeper");
-		assertTrue(this.tree.redrawPending());
+		assertTrue(TestAccess.consumeRedraw(this.tree));
 	}
 
 	@Test
@@ -114,19 +108,19 @@ class TreeViewModelTest {
 
 	@Test
 	void twoViewsOfOneTreeBothFollowItAndLeaveEachOtherAlone() {
-		final ProbeTree other = new ProbeTree();
+		final TreeView<String> other = new TreeView<>();
 		WidgetInternals.setSize(other, new Vector2f(300, 200));
 		other.setRootNode(this.root);
-		other.redrawPending();
+		TestAccess.consumeRedraw(other);
 		this.alpha.setLabel("alpha 2");
-		assertTrue(this.tree.redrawPending(), "the first view");
-		assertTrue(other.redrawPending(), "the second view");
+		assertTrue(TestAccess.consumeRedraw(this.tree), "the first view");
+		assertTrue(TestAccess.consumeRedraw(other), "the second view");
 		// the first view shows another tree: the second one still follows this one
 		this.tree.setRootNode(new TreeNode<>("other", "other"));
-		this.tree.redrawPending();
+		TestAccess.consumeRedraw(this.tree);
 		this.beta.setLabel("beta 2");
-		assertTrue(other.redrawPending(), "the second view after the first left");
-		assertFalse(this.tree.redrawPending(), "the first view does not show this tree any more");
+		assertTrue(TestAccess.consumeRedraw(other), "the second view after the first left");
+		assertFalse(TestAccess.consumeRedraw(this.tree), "the first view does not show this tree any more");
 	}
 
 	@Test

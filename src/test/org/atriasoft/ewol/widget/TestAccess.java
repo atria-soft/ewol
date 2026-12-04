@@ -11,6 +11,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 
 /**
  * Call a protected hook of a widget from a test, as the framework does (this class is in the package of
@@ -47,6 +48,95 @@ public final class TestAccess {
 	 */
 	public static void onGetFocus(final Widget widget) {
 		widget.onGetFocus();
+	}
+
+	/**
+	 * Whether a redraw was asked for since the last call, and forget it (as a drawing does).
+	 * @param widget the widget
+	 * @return true when the widget had to be drawn again
+	 */
+	public static boolean consumeRedraw(final Widget widget) {
+		return widget.consumeRedraw();
+	}
+
+	/**
+	 * The scroll of a scrollable widget (a list, a tree), in pixels.
+	 * @param widget the widget
+	 * @return its scroll origin
+	 */
+	public static Vector2f scrollOrigin(final ScrollableWidget widget) {
+		return widget.scrollOrigin;
+	}
+
+	/**
+	 * The dialog a color picker opens on a click, on its color, not shown yet.
+	 * @param picker the picker
+	 * @return a new dialog
+	 */
+	public static ColorPickerDialog colorPickerDialog(final ColorPicker picker) {
+		return picker.createPopup();
+	}
+
+	/**
+	 * The entry of a number field.
+	 * @param field the field
+	 * @return its entry
+	 */
+	public static TextField numberEntry(final NumberField field) {
+		return field.widgetEntry;
+	}
+
+	/**
+	 * The button of a number field that steps down.
+	 * @param field the field
+	 * @return the button
+	 */
+	public static Button numberStepDown(final NumberField field) {
+		return field.widgetButtonDown;
+	}
+
+	/**
+	 * The button of a number field that steps up.
+	 * @param field the field
+	 * @return the button
+	 */
+	public static Button numberStepUp(final NumberField field) {
+		return field.widgetButtonUp;
+	}
+
+	/**
+	 * A step button of a number field is pressed and held (it steps once, then repeats on the ticks).
+	 * @param field the field
+	 * @param direction 1 up, -1 down
+	 */
+	public static void startHold(final NumberField field, final int direction) {
+		field.startHold(direction);
+	}
+
+	/**
+	 * Time passes while a step button is held.
+	 * @param field the field
+	 * @param seconds the time of the frame
+	 */
+	public static void holdTick(final NumberField field, final float seconds) {
+		field.holdTick(seconds);
+	}
+
+	/**
+	 * The held step button is released.
+	 * @param field the field
+	 */
+	public static void stopHold(final NumberField field) {
+		field.stopHold();
+	}
+
+	/**
+	 * Whether a step button of a number field is held.
+	 * @param field the field
+	 * @return true while held
+	 */
+	public static boolean isHolding(final NumberField field) {
+		return field.isHolding();
 	}
 
 	/**

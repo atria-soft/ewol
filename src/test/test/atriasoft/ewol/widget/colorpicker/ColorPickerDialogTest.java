@@ -524,22 +524,14 @@ class ColorPickerDialogTest {
 	// ColorPicker, the button
 	// ----------------------------------------------------------------------------------------------------
 
-	/** A ColorPicker that gives its popup, shown over a window of its own. */
-	private static final class OpenPicker extends ColorPicker {
-		ColorPickerDialog open() {
-			final ColorPickerDialog popup = createPopup();
-			popup.show(EwolTestContext.window());
-			return popup;
-		}
-	}
-
 	@Test
 	void theButtonHasTheColorItHadAfterACancel() {
-		final OpenPicker picker = new OpenPicker();
+		final ColorPicker picker = new ColorPicker();
 		picker.setValue(ORIGINAL);
 		final List<Color> told = new ArrayList<>();
 		picker.onChange(told::add);
-		final ColorPickerDialog popup = picker.open();
+		final ColorPickerDialog popup = TestAccess.colorPickerDialog(picker);
+		popup.show(EwolTestContext.window());
 		popup.pick(RED);
 		popup.pick(BLUE);
 		assertEquals(BLUE, picker.getValue());
@@ -551,11 +543,12 @@ class ColorPickerDialogTest {
 
 	@Test
 	void theButtonKeepsTheSelectedColor() {
-		final OpenPicker picker = new OpenPicker();
+		final ColorPicker picker = new ColorPicker();
 		picker.setValue(ORIGINAL);
 		final List<Color> told = new ArrayList<>();
 		picker.onChange(told::add);
-		final ColorPickerDialog popup = picker.open();
+		final ColorPickerDialog popup = TestAccess.colorPickerDialog(picker);
+		popup.show(EwolTestContext.window());
 		popup.pick(RED);
 		popup.select();
 		assertEquals(RED, picker.getValue());
@@ -566,9 +559,10 @@ class ColorPickerDialogTest {
 	@Test
 	void theButtonRestoresEvenIfThePopupSaidNothing() {
 		// a popup that is cancelled after the button was changed by another way
-		final OpenPicker picker = new OpenPicker();
+		final ColorPicker picker = new ColorPicker();
 		picker.setValue(ORIGINAL);
-		final ColorPickerDialog popup = picker.open();
+		final ColorPickerDialog popup = TestAccess.colorPickerDialog(picker);
+		popup.show(EwolTestContext.window());
 		picker.setValue(BLUE);
 		popup.cancel();
 		assertEquals(ORIGINAL, picker.getValue());

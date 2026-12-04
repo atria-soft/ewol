@@ -57,7 +57,7 @@ import org.atriasoft.gale.key.KeyStatus;
  *
  * @param <T> the type of the items
  */
-public class ListView<T> extends ScrollableWidget {
+public final class ListView<T> extends ScrollableWidget {
 	/** The room between the left of a row and its text, in logical pixels. */
 	private static final float TEXT_X = 8.0f;
 	private static final float MIN_WIDTH = 160.0f;
@@ -118,7 +118,7 @@ public class ListView<T> extends ScrollableWidget {
 	 * @return its text
 	 * @throws IllegalStateException when the text function gives null
 	 */
-	protected String textOf(final T item) {
+	private String textOf(final T item) {
 		final String value = this.itemText.apply(item);
 		if (value == null) {
 			throw new IllegalStateException("ListView.itemText gave null for the item " + item

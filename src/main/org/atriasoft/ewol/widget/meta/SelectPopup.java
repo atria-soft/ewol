@@ -41,7 +41,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * <p>The popup positions itself below or above the anchor widget depending on available space,
  * and is at least as wide as the anchor.</p>
  */
-public class SelectPopup extends Widget implements Overlay {
+public final class SelectPopup extends Widget implements Overlay {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectPopup.class);
 
 	// Look: the theme's "SelectPopup.frame" (the box) and "SelectList" (the rows) styles
@@ -65,7 +65,8 @@ public class SelectPopup extends Widget implements Overlay {
 
 	// UI components - internal popup box
 	private Box popupBox;
-	protected SelectList list;
+	/** The rows: the tests reach it through their MetaTestAccess (a SelectPopup is final). */
+	SelectList list;
 
 	// Computed popup position and size
 	private Vector2f popupOrigin = Vector2f.ZERO;
@@ -141,7 +142,7 @@ public class SelectPopup extends Widget implements Overlay {
 	/**
 	 * Give the items and the current value to the list.
 	 */
-	protected void updateItemsDisplay() {
+	private void updateItemsDisplay() {
 		this.list.setContent(this.items, this.selectedIndex);
 		requestRedraw();
 	}
@@ -149,7 +150,7 @@ public class SelectPopup extends Widget implements Overlay {
 	/**
 	 * Handle the choice of a row (a click, Enter or Space).
 	 */
-	protected void onItemChosen(final Integer index) {
+	private void onItemChosen(final Integer index) {
 		if (this.closed || index == null || index < 0 || index >= this.items.size()) {
 			return;
 		}
@@ -213,7 +214,7 @@ public class SelectPopup extends Widget implements Overlay {
 	/**
 	 * Check if a position is inside the popup box.
 	 */
-	protected boolean isInsidePopup(final Vector2f pos) {
+	private boolean isInsidePopup(final Vector2f pos) {
 		return isInsideFrame(pos);
 	}
 

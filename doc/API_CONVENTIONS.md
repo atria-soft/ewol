@@ -362,13 +362,13 @@ adds two users and deletes one through the dialog.
   `IllegalStateException` naming `Dialog.create().content(widget)` (a dialog base without the content API would mean
   splitting `Popup` and `Dialog` as `Box` was split: left for later). `RadioButton.content(w)` goes next to the mark. Final: `Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`,
   `Form`, `PromptDialog`, `CheckMark`, `RadioMark`, `SplitPane`, `ColorPickerDialog`, `FileChooser`, `Menu`, `MenuBar`,
-  `MenuItem`, `MenuSeparator`, `ShortcutBadge`, `Popover`, `PopoverTrigger`, `Toast`, `SelectList`, the parts of the
-  color picker and of the file chooser. Open, made to be extended: `Widget`, `SingleContainer`, `MultiContainer`,
+  `MenuItem`, `MenuSeparator`, `ShortcutBadge`, `Popover`, `PopoverTrigger`, `Toast`, `SelectList`, `NumberField`,
+  `ListView`, `TreeView`, `ColorPicker`, `SelectPopup` (lot 7: ewol's tests reach their parts through `TestAccess`, in
+  the package of the widget, in the tests only), the parts of the color picker and of the file chooser. Open, made to be extended: `Widget`, `SingleContainer`, `MultiContainer`,
   `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`, `ScrollableWidget`, `AbstractCellList`,
   `FileList`, `Window`, `Popup`, `Dialog`, `TextField`, `Select`, and the leaves `Label`, `Icon`, `Image`, `SvgLabel`,
-  `Slider`, `ProgressBar`, `Spacer`. Still open because ewol's tests reach their parts through a subclass:
-  `NumberField`, `ListView`, `TreeView`, `ColorPicker`, `SelectPopup` (lot 8 can test them through the input and close
-  them). A new open class is a decision: it goes in `PublicSurfaceTest` and here.
+  `Slider`, `ProgressBar`, `Spacer`; abstract, made to be extended: `CompoundWidget`, `AbstractBox`. A new open class
+  is a decision: it goes in `PublicSurfaceTest` and here.
 - **The review points.** `Switcher` is removed (never finished, no user). The dead members are removed
   (`setInitImage`, `getObjectNamed`, `getStatic`, `get/setStatusResource`, `calculateSize`, `Icon.color`, the second ways
   `subWidgetAddBack/AddEnd/AddFront`, `subWidgetUnLink`, `subWidgetRemoveAllDelayed`, `SplitPane.left/right/top/bottom`,

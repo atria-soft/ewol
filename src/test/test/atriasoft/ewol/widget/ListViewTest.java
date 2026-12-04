@@ -13,6 +13,7 @@ import java.util.List;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -34,20 +35,13 @@ class ListViewTest {
 
 	private record User(String name, int age) {}
 
-	/** A list that shows its scroll. */
-	private static final class ProbeList<T> extends ListView<T> {
-		float scroll() {
-			return this.scrollOrigin.y();
-		}
-	}
-
 	@BeforeAll
 	static void setUpClass() {
 		EwolTestContext.init();
 	}
 
-	private static <T> ProbeList<T> list(final List<T> items) {
-		final ProbeList<T> list = new ProbeList<>();
+	private static <T> ListView<T> list(final List<T> items) {
+		final ListView<T> list = new ListView<>();
 		list.setItems(items);
 		WidgetInternals.measure(list);
 		WidgetInternals.setSize(list, new Vector2f(300, 200));
@@ -71,7 +65,7 @@ class ListViewTest {
 
 	@Test
 	void setItemsKeepsTheIndexOfADuplicateThatIsStillThere() {
-		final ProbeList<String> list = list(List.of("A", "B", "A"));
+		final ListView<String> list = list(List.of("A", "B", "A"));
 		list.setSelectedIndex(2);
 		list.setItems(list.getItems());
 		assertEquals(2, list.getSelectedIndex(), "the same list: the selection stays on index 2, not the first A");
@@ -164,7 +158,7 @@ class ListViewTest {
 	@Test
 	void aDoubleClickActivatesTheItemClickedEvenWhenTheSelectionListenerChangesTheList() {
 		final List<String> activated = new ArrayList<>();
-		final ProbeList<String> list = list(List.of("a", "b", "c"));
+		final ListView<String> list = list(List.of("a", "b", "c"));
 		list.onActivate(activated::add);
 		list.onSelect(item -> list.removeAt(0));
 		UserInput.mouse(list, KeyStatus.pressDouble, 1, rowCenter(2));
@@ -175,7 +169,7 @@ class ListViewTest {
 	@Test
 	void aClickSelectsAndTellsTheItemTypedOnce() {
 		final List<User> told = new ArrayList<>();
-		final ProbeList<User> list = list(List.of(new User("Alice", 31), new User("Bob", 42)));
+		final ListView<User> list = list(List.of(new User("Alice", 31), new User("Bob", 42)));
 		list.itemText(User::name).onSelect(user -> told.add(user));
 		click(list, 1);
 		assertEquals("Bob", list.getSelectedItem().name());
@@ -189,7 +183,7 @@ class ListViewTest {
 	@Test
 	void aDoubleClickOrEnterActivates() {
 		final List<String> activated = new ArrayList<>();
-		final ProbeList<String> list = list(List.of("a", "b", "c"));
+		final ListView<String> list = list(List.of("a", "b", "c"));
 		// nobody listens: Enter is not taken (the default button of a dialog gets it)
 		list.setSelectedIndex(0);
 		assertFalse(key(list, KeyKeyboard.CHARACTER, '\r'));
@@ -205,7 +199,7 @@ class ListViewTest {
 	@Test
 	void theKeysMoveTheSelectionAndTellIt() {
 		final List<String> told = new ArrayList<>();
-		final ProbeList<String> list = list(List.of("apple", "banana", "blueberry", "cherry"));
+		final ListView<String> list = list(List.of("apple", "banana", "blueberry", "cherry"));
 		list.onSelect(told::add);
 		assertTrue(key(list, KeyKeyboard.DOWN, null));
 		assertEquals("apple", list.getSelectedItem(), "nothing selected: Down goes to the first");
@@ -230,23 +224,23 @@ class ListViewTest {
 		for (int iii = 0; iii < 100; iii++) {
 			numbers.add(iii);
 		}
-		final ProbeList<Integer> list = list(numbers);
-		assertEquals(0.0f, list.scroll());
+		final ListView<Integer> list = list(numbers);
+		assertEquals(0.0f, TestAccess.scrollOrigin(list).y());
 		key(list, KeyKeyboard.END, null);
 		// 100 rows of 30 in a view of 190: the last one at the bottom
-		assertEquals(100 * ROW - 190.0f, list.scroll(), 0.5f);
+		assertEquals(100 * ROW - 190.0f, TestAccess.scrollOrigin(list).y(), 0.5f);
 		key(list, KeyKeyboard.START, null);
-		assertEquals(0.0f, list.scroll());
+		assertEquals(0.0f, TestAccess.scrollOrigin(list).y());
 		// the code selects: scrolled once drawn
 		list.setSelectedItem(50);
 		WidgetInternals.systemRegenerateDisplay(list);
-		assertTrue(list.scroll() <= 50 * ROW && list.scroll() + 190.0f >= 51 * ROW, "row 50 shows: " + list.scroll());
+		assertTrue(TestAccess.scrollOrigin(list).y() <= 50 * ROW && TestAccess.scrollOrigin(list).y() + 190.0f >= 51 * ROW, "row 50 shows: " + TestAccess.scrollOrigin(list).y());
 	}
 
 	@Test
 	void aDisabledListTakesNoInput() {
 		final List<String> told = new ArrayList<>();
-		final ProbeList<String> list = list(List.of("a", "b"));
+		final ListView<String> list = list(List.of("a", "b"));
 		list.onSelect(told::add).disabled(true);
 		click(list, 1);
 		assertFalse(key(list, KeyKeyboard.DOWN, null));

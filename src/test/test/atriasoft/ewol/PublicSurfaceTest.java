@@ -75,21 +75,13 @@ class PublicSurfaceTest {
 	private static final Set<String> LEAVES = Set.of("Label", "Icon", "Image", "SvgLabel", "Slider", "ProgressBar",
 			"Spacer");
 	/**
-	 * Compounds still open because tests of ewol reach their parts through a subclass (lot 8 can test them through
-	 * the user's input and close them).
-	 */
-	private static final Set<String> PROBED = Set.of("NumberField", "ListView", "TreeView", "ColorPicker", "SelectPopup");
-
-	/**
 	 * The protected fields of the widget classes: the state an author reads and writes in {@code measure()} and
 	 * {@code onLayout()} ({@code minSize}, {@code maxSize}, {@code size}, {@code origin}, {@code offset}), the scroll
 	 * of a scrollable widget. Any other field of a widget is private or package-private: a subclass changes the state
 	 * through the setters, which redraw and lay out (a field written by hand compiles and shows nothing).
 	 */
 	private static final Set<String> AUTHOR_FIELDS = Set.of("Widget.minSize", "Widget.maxSize", "Widget.size",
-			"Widget.origin", "Widget.offset", "ScrollableWidget.scrollOrigin", "ScrollableWidget.maxSize",
-			// the parts that tests of ewol still reach through a subclass
-			"NumberField.widgetEntry", "NumberField.widgetButtonDown", "NumberField.widgetButtonUp", "SelectPopup.list");
+			"Widget.origin", "Widget.offset", "ScrollableWidget.scrollOrigin", "ScrollableWidget.maxSize");
 
 	/** The public classes of ewol. */
 	private static final List<Class<?>> CLASSES = new ArrayList<>();
@@ -187,7 +179,7 @@ class PublicSurfaceTest {
 				continue;
 			}
 			final String name = type.getSimpleName();
-			if (!BASES.contains(name) && !LEAVES.contains(name) && !PROBED.contains(name)) {
+			if (!BASES.contains(name) && !LEAVES.contains(name)) {
 				open.add(type.getName());
 			}
 		}

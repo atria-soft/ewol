@@ -19,6 +19,7 @@ import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
@@ -212,22 +213,15 @@ class SettersNeverEmitTest {
 		assertEquals(List.of("child"), selected);
 	}
 
-	/** A color picker that gives its popup (it has no window to push it in). */
-	private static final class OpenPicker extends ColorPicker {
-		ColorPickerDialog open() {
-			return createPopup();
-		}
-	}
-
 	@Test
 	void aColorPickerTellsTheUserOnly() {
 		final List<Color> seen = new ArrayList<>();
-		final OpenPicker picker = new OpenPicker();
+		final ColorPicker picker = new ColorPicker();
 		picker.onChange(seen::add);
 		picker.setValue(Color.RED);
 		picker.setValue(Color.BLUE);
 		assertTrue(seen.isEmpty(), "no setter emits: " + seen);
-		final ColorPickerDialog popup = picker.open();
+		final ColorPickerDialog popup = TestAccess.colorPickerDialog(picker);
 		assertNotNull(popup);
 		popup.pick(Color.GREEN);
 		assertEquals(List.of(Color.GREEN), seen);

@@ -846,9 +846,10 @@ it there: `RadioButton.content(w)` goes next to the mark, `Dialog.content(w)` in
 `FileChooser` and `ColorPickerDialog`, dialogs built of their own, refuse `content(w)` and `clearContent()` with an
 `IllegalStateException`. The compound widgets are final
 (`Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`, `Form`, `PromptDialog`, the menus, the popovers, the
-parts of the file chooser and of the color picker...); the classes made to be extended stay open: `Widget`,
-`SingleContainer`, `MultiContainer`, `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`,
-`ScrollableWidget`, `AbstractCellList`, `FileList`, `Window`, `Popup`, `Dialog`, `TextField`, `Label`, `Select`.
+parts of the file chooser and of the color picker, `NumberField`, `ListView`, `TreeView`, `ColorPicker`, `SelectPopup`...);
+the classes made to be extended stay open: `Widget`, `CompoundWidget`, `AbstractBox`, `SingleContainer`,
+`MultiContainer`, `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`, `ScrollableWidget`,
+`AbstractCellList`, `FileList`, `Window`, `Popup`, `Dialog`, `TextField`, `Label`, `Select`.
 
 ### Box
 

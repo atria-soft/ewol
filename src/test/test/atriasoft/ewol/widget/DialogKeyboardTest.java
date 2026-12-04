@@ -17,6 +17,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
@@ -212,30 +213,28 @@ class DialogKeyboardTest {
 	}
 
 	/** A number input in a dialog. */
-	private static final class KeyboardNumberField extends NumberField {
-		TextField entry() {
-			return this.widgetEntry;
-		}
+	private static TextField entry(final NumberField field) {
+		return TestAccess.numberEntry(field);
+	}
 
-		/** The text of the entry changed, as its input handling reports it when the user types. */
-		void type(final String text) {
-			this.widgetEntry.setText(text);
-			TestEvents.emit(this.widgetEntry, TextField.CHANGE, text);
-		}
+	/** The text of the entry changed, as its input handling reports it when the user types. */
+	private static void type(final NumberField field, final String text) {
+		entry(field).setText(text);
+		TestEvents.emit(entry(field), TextField.CHANGE, text);
 	}
 
 	@Test
 	void enterInANumberInputCommitsItThenPressesThePrimaryButton() {
 		final Probe probe = new Probe();
-		final KeyboardNumberField input = new KeyboardNumberField();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		final List<String> events = new ArrayList<>();
 		input.onChange(value -> events.add("value:" + value));
 		probe.ok.onClick(() -> events.add("click"));
 		probe.dialog.content(input);
-		input.entry().requestFocus();
-		input.type("42");
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		entry(input).requestFocus();
+		type(input, "42");
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		// the listener of the value saw the committed value before the button action
 		assertEquals(42, input.getValue());
 		assertEquals(List.of("value:42.0", "click"), events);
@@ -245,11 +244,11 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithNothingTypedPressesThePrimaryButton() {
 		final Probe probe = new Probe();
-		final KeyboardNumberField input = new KeyboardNumberField();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
-		input.entry().requestFocus();
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		entry(input).requestFocus();
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		assertEquals(10, input.getValue());
 		assertEquals(1, probe.clicked[0]);
 	}
@@ -257,35 +256,35 @@ class DialogKeyboardTest {
 	@Test
 	void enterInANumberInputWithAnInvalidValueOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final KeyboardNumberField input = new KeyboardNumberField();
+		final NumberField input = new NumberField();
 		input.range(0, 100).value(10);
 		probe.dialog.content(input);
-		input.entry().requestFocus();
+		entry(input).requestFocus();
 		// out of the range: clamped, the button is not pressed
-		input.type("500");
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		type(input, "500");
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		assertEquals(100, input.getValue());
 		assertEquals("100", input.getText());
 		assertEquals(0, probe.clicked[0]);
 		// not a number: the last value comes back
-		input.type("abc");
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		type(input, "abc");
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		assertEquals("100", input.getText());
 		assertEquals(0, probe.clicked[0]);
 		// the corrected value is now clean: the next Enter goes through
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		assertEquals(1, probe.clicked[0]);
 	}
 
 	@Test
 	void enterInADecimalNumberInputThatRoundsOnlyCorrectsIt() {
 		final Probe probe = new Probe();
-		final KeyboardNumberField input = new KeyboardNumberField();
+		final NumberField input = new NumberField();
 		input.range(0, 1000).value(0);
 		probe.dialog.content(input);
-		input.entry().requestFocus();
-		input.type("2.5");
-		assertTrue(WidgetInternals.systemEventEntry(input.entry(), enter()));
+		entry(input).requestFocus();
+		type(input, "2.5");
+		assertTrue(WidgetInternals.systemEventEntry(entry(input), enter()));
 		assertEquals(3, input.getValue());
 		assertEquals(0, probe.clicked[0]);
 	}

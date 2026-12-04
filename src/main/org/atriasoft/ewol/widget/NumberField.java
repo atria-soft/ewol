@@ -46,7 +46,7 @@ import org.slf4j.LoggerFactory;
  *
  * @ingroup ewolWidgetGroup
  */
-public class NumberField extends CompoundWidget {
+public final class NumberField extends CompoundWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(NumberField.class);
 	/** The size of the minus and plus glyphs of the step buttons, in pixels. */
 	private static final float STEP_ICON_SIZE = 14.0f;
@@ -56,13 +56,13 @@ public class NumberField extends CompoundWidget {
 	/** The steps of Page Up and Page Down. */
 	private static final int PAGE_STEPS = 10;
 	/** Seconds a step button is held before it repeats. */
-	protected static final float HOLD_DELAY = 0.4f;
+	private static final float HOLD_DELAY = 0.4f;
 	/** Seconds between the first repeats of a held step button. */
-	protected static final float HOLD_INTERVAL_START = 0.15f;
+	private static final float HOLD_INTERVAL_START = 0.15f;
 	/** Seconds between the last repeats (the fastest) of a held step button. */
-	protected static final float HOLD_INTERVAL_MIN = 0.03f;
+	private static final float HOLD_INTERVAL_MIN = 0.03f;
 	/** What the interval of the repeat is multiplied by after each repeat. */
-	protected static final float HOLD_ACCELERATION = 0.85f;
+	private static final float HOLD_ACCELERATION = 0.85f;
 	/** The repeats done at most in one frame (a long frame must not freeze the application). */
 	private static final int HOLD_MAX_PER_TICK = 8;
 	/** Nanoseconds after a held button is released during which its click is ignored. */
@@ -218,9 +218,10 @@ public class NumberField extends CompoundWidget {
 	private long propertyIncrement = 1;
 	private int propertyMantis = 0;
 
-	protected TextField widgetEntry = null;
-	protected Button widgetButtonDown = null;
-	protected Button widgetButtonUp = null;
+	/** The entry: the tests reach it through their TestAccess (a NumberField is final). */
+	TextField widgetEntry = null;
+	Button widgetButtonDown = null;
+	Button widgetButtonUp = null;
 	private NumberEntry numberEntry = null;
 
 	/** What is shown in the entry was typed by the user (and may not be the value yet). */
@@ -694,7 +695,7 @@ public class NumberField extends CompoundWidget {
 		return clean;
 	}
 
-	protected void onCallbackDown() {
+	private void onCallbackDown() {
 		LOGGER.debug("NumberField decrement button clicked");
 		if (isClickAfterHold()) {
 			return;
@@ -702,7 +703,7 @@ public class NumberField extends CompoundWidget {
 		step(-1);
 	}
 
-	protected void onCallbackUp() {
+	private void onCallbackUp() {
 		LOGGER.debug("NumberField increment button clicked");
 		if (isClickAfterHold()) {
 			return;
@@ -719,13 +720,13 @@ public class NumberField extends CompoundWidget {
 	 * button of a dialog (the listeners of the value have been told before); a corrected one stays here,
 	 * so that the user sees the corrected value first.
 	 */
-	protected void onCallbackEnter(final String value) {
+	private void onCallbackEnter(final String value) {
 		if (!commitChecked() && this.widgetEntry != null) {
 			this.widgetEntry.consumeEnter();
 		}
 	}
 
-	protected void onCallbackModify(final String value) {
+	private void onCallbackModify(final String value) {
 		if (this.writingText) {
 			return;
 		}
@@ -845,7 +846,7 @@ public class NumberField extends CompoundWidget {
 	 * faster and faster, until the button is released.
 	 * @param direction 1 for plus, -1 for minus
 	 */
-	protected void startHold(final int direction) {
+	void startHold(final int direction) {
 		stopHold();
 		final Button button = direction > 0 ? this.widgetButtonUp : this.widgetButtonDown;
 		if (button != null && button.isDisabled()) {
@@ -864,7 +865,7 @@ public class NumberField extends CompoundWidget {
 		this.holdPeriodic = UiLoop.FRAME.connect(this::onHoldPeriodic);
 	}
 
-	protected void stopHold() {
+	void stopHold() {
 		this.holdDirection = 0;
 		this.holdRepeated = false;
 		if (this.holdPeriodic != null) {
@@ -876,7 +877,7 @@ public class NumberField extends CompoundWidget {
 	/**
 	 * @return whether a step button is held and repeating (or about to)
 	 */
-	protected boolean isHolding() {
+	boolean isHolding() {
 		return this.holdDirection != 0;
 	}
 
@@ -901,7 +902,7 @@ public class NumberField extends CompoundWidget {
 	 * Let time pass for the auto-repeat.
 	 * @param seconds the time since the last call
 	 */
-	protected void holdTick(final float seconds) {
+	void holdTick(final float seconds) {
 		if (this.holdDirection == 0) {
 			return;
 		}

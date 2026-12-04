@@ -11,6 +11,7 @@ import java.util.List;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -28,14 +29,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * the selection in view.
  */
 class TreeViewKeyboardTest {
-	/** A tree that shows its scroll. */
-	private static final class ProbeTree extends TreeView<String> {
-		float scrollY() {
-			return this.scrollOrigin.y();
-		}
-	}
-
-	private ProbeTree tree;
+	private TreeView<String> tree;
 	private TreeNode<String> root;
 	private TreeNode<String> alpha;
 	private TreeNode<String> alpha1;
@@ -65,7 +59,7 @@ class TreeViewKeyboardTest {
 		this.root.addChild(this.beta);
 		this.root.addChild(this.gamma);
 		this.root.setExpanded(true);
-		this.tree = new ProbeTree();
+		this.tree = new TreeView<>();
 		WidgetInternals.setSize(this.tree, new Vector2f(300, 200));
 		this.tree.setRootNode(this.root);
 		this.subscriptions.clear();
@@ -187,11 +181,11 @@ class TreeViewKeyboardTest {
 			this.root.addChild(new TreeNode<>("n" + iii, "n" + iii, true));
 		}
 		key(KeyKeyboard.START);
-		assertEquals(0.0f, this.tree.scrollY(), 0.01f);
+		assertEquals(0.0f, TestAccess.scrollOrigin(this.tree).y(), 0.01f);
 		key(KeyKeyboard.END);
-		assertTrue(this.tree.scrollY() > 0.0f, "the last row is out of the first screen");
+		assertTrue(TestAccess.scrollOrigin(this.tree).y() > 0.0f, "the last row is out of the first screen");
 		key(KeyKeyboard.START);
-		assertEquals(0.0f, this.tree.scrollY(), 0.01f);
+		assertEquals(0.0f, TestAccess.scrollOrigin(this.tree).y(), 0.01f);
 	}
 
 	@Test

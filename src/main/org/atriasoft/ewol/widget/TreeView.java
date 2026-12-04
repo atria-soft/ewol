@@ -41,7 +41,7 @@ import org.slf4j.LoggerFactory;
  *
  * @param <T> the type of the data of the nodes
  */
-public class TreeView<T> extends ScrollableWidget {
+public final class TreeView<T> extends ScrollableWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TreeView.class);
 
 	// ========================
@@ -143,7 +143,7 @@ public class TreeView<T> extends ScrollableWidget {
 	 * @param fallback color when the theme has none
 	 * @return the color
 	 */
-	protected Color themeColor(final String key, final Color fallback) {
+	private Color themeColor(final String key, final Color fallback) {
 		return getStyle().color(key, getStyleState(), fallback);
 	}
 
