@@ -117,6 +117,26 @@ class MenuShortcutTest {
 	}
 
 	@Test
+	void aMenuWhoseButtonLeftTheBarRunsNoShortcut() {
+		final Widget fileButton = this.bar.getChildren().get(0);
+		this.bar.remove(fileButton);
+		press(ctrl(), KeyKeyboard.CHARACTER, 'n');
+		press(ctrl(), KeyKeyboard.CHARACTER, 'c');
+		assertEquals(List.of("copy"), this.ran, "the File menu left with its button");
+		// the bar emptied: no menu is left
+		this.bar.clear();
+		press(ctrl(), KeyKeyboard.CHARACTER, 'c');
+		assertEquals(List.of("copy"), this.ran);
+		// a button moved to another container leaves the bar too
+		final MenuBar other = MenuBar.create().menu("View", () -> Menu.create().item("Zoom", null, "ctrl+m", () -> this.ran.add("zoom")));
+		this.windows.setContent(Column.of(other, this.entry));
+		press(ctrl(), KeyKeyboard.CHARACTER, 'm');
+		Column.of(other.getChildren().get(0));
+		press(ctrl(), KeyKeyboard.CHARACTER, 'm');
+		assertEquals(List.of("copy", "zoom"), this.ran);
+	}
+
+	@Test
 	void aFocusedTextFieldLeavesTheShortcutToTheMenuAndTypesNothing() {
 		this.entry.requestFocus();
 		press(ctrl(), KeyKeyboard.CHARACTER, 's');

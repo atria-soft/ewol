@@ -12,6 +12,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventShortCut;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
@@ -140,6 +141,66 @@ public final class MenuBar extends LinearLayout {
 		this.entries.add(entry);
 		add(btn);
 		return this;
+	}
+
+	/**
+	 * Take a widget out of the bar; a menu button taken out leaves the bar for good: the arrows and the shortcuts skip
+	 * its menu ({@link #menu(String, Supplier)} adds one).
+	 * @param widget the child; a widget that is not one does nothing
+	 */
+	@Override
+	public void remove(final Widget widget) {
+		super.remove(widget);
+		syncEntries();
+	}
+
+	/** Take every widget out of the bar, its menus with them. */
+	@Override
+	public void clear() {
+		super.clear();
+		syncEntries();
+	}
+
+	@Override
+	public void replace(final Widget oldWidget, final Widget newWidget) {
+		super.replace(oldWidget, newWidget);
+		syncEntries();
+	}
+
+	/** The menus follow their buttons: the ones left out of the list leave the bar, the others take its order. */
+	@Override
+	public void setChildren(final List<Widget> listData) {
+		super.setChildren(listData);
+		syncEntries();
+	}
+
+	/** A menu button destroyed, or added to another container, leaves the bar with its menu. */
+	@Override
+	protected void requestDestroyFromChild(final EwolObject child) {
+		super.requestDestroyFromChild(child);
+		syncEntries();
+	}
+
+	/**
+	 * Keep the menus whose button is still in the bar, in the order of the buttons; the menu open closes when its
+	 * button left.
+	 */
+	private void syncEntries() {
+		final List<Widget> children = getChildren();
+		final List<MenuEntry> kept = new ArrayList<>();
+		for (final Widget child : children) {
+			for (final MenuEntry entry : this.entries) {
+				if (entry.button == child) {
+					kept.add(entry);
+					break;
+				}
+			}
+		}
+		this.entries.clear();
+		this.entries.addAll(kept);
+		if (this.activeMenu != null && !children.contains(this.activeButton)) {
+			this.activeMenu.close();
+		}
 	}
 
 	// ========================================================================
