@@ -107,7 +107,7 @@ public class TextField extends Box {
 
 	@Override
 	protected void measure() {
-		calculateMinMaxSizeChild(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
+		measure(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
 	}
 
 	/** The natural width of the text of an entry, in logical pixels: about twenty characters. */

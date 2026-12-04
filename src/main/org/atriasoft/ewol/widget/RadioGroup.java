@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
  *
  * @param <T> the type of the values
  */
-public class RadioGroup<T> extends LinearLayout {
+public final class RadioGroup<T> extends LinearLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioGroup.class);
 
 	/** The user checked another radio of the group (never a setter): its value (a {@code T}: {@link #onChange} gives it typed). */

@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user toggles it (a click); {@link #setChecked(boolean)}
  * and {@link #toggle()} never emit.</p>
  */
-public class CheckMark extends Box {
+public final class CheckMark extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CheckMark.class);
 	
 	private final CompositingSVG compositingTick = new CompositingSVG();

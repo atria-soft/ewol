@@ -19,6 +19,7 @@ import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
@@ -45,8 +46,8 @@ class ThemeManagerTest {
 		}
 	}
 
-	/** An application class the theme does not know: it takes the style of its superclass. */
-	private static final class MyButton extends Button {}
+	/** An application class the theme does not know: it takes the style of its superclass (TextField: @surface). */
+	private static final class MyField extends TextField {}
 
 	@BeforeAll
 	static void setUpClass() {
@@ -124,7 +125,7 @@ class ThemeManagerTest {
 		final Button button = new Button().variant(ButtonVariant.PRIMARY);
 		assertEquals("Button.primary", button.getStyleName());
 		assertEquals(ThemeManager.get().color("primary"), button.getBackground());
-		final MyButton mine = new MyButton();
+		final MyField mine = new MyField();
 		assertEquals(ThemeManager.get().color("surface"), mine.getBackground());
 		final Box box = new Box();
 		assertEquals(Color.NONE, box.getBackground());

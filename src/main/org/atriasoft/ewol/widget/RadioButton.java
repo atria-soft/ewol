@@ -25,7 +25,7 @@ import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks the radio, or when its group unchecks it because
  * the user checked another one; {@link #setChecked} never emits it.</p>
  */
-public class RadioButton extends SingleContainer {
+public final class RadioButton extends SingleContainer {
 	/**
 	 * The user checked the radio, or its group unchecked it after the user checked another one (never a setter): the
 	 * new state.
@@ -36,7 +36,8 @@ public class RadioButton extends SingleContainer {
 	private static final float DEFAULT_GAP = 8.0f;
 	private final LinearLayout layout;
 	private final RadioMark indicator;
-	private final Widget content;
+	/** What is shown next to the mark, null for nothing. */
+	private Widget content;
 
 	/**
 	 * Constructor with no content (indicator only).
@@ -61,7 +62,7 @@ public class RadioButton extends SingleContainer {
 		final LinearLayout subs = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout = subs;
 		subs.setAlign(Alignment.CENTER);
-		setContent(subs);
+		super.setContent(subs);
 
 		this.indicator = new RadioMark();
 		this.indicator.setAlign(Alignment.CENTER);
@@ -69,19 +70,41 @@ public class RadioButton extends SingleContainer {
 		// what the user does to the mark is what the user does to the radio
 		this.indicator.onChange((final Boolean value) -> emit(CHANGE, value));
 
-		if (contentWidget != null) {
-			this.content = contentWidget;
-			// the content takes the rest of the width: a click there selects too
-			this.content.setGrow(1.0f);
-			this.content.setAlign(Alignment.LEFT);
-			subs.add(this.content);
-			if (this.content instanceof Label) {
-				((Label) this.content).onClick(() -> this.indicator.setCheckedByUser(true));
-			}
-		} else {
-			this.content = null;
-		}
+		placeContent(contentWidget);
 		applyGap();
+	}
+
+	/**
+	 * Set the content shown next to the mark (the mark stays): the one there was leaves.
+	 * @param newWidget the content, null for the mark alone
+	 */
+	@Override
+	public void setContent(final Widget newWidget) {
+		if (newWidget == this.content) {
+			return;
+		}
+		if (this.content != null) {
+			this.layout.remove(this.content);
+		}
+		placeContent(newWidget);
+	}
+
+	private void placeContent(final Widget contentWidget) {
+		this.content = contentWidget;
+		if (contentWidget == null) {
+			return;
+		}
+		// the content takes the rest of the width: a click there selects too
+		contentWidget.setGrow(1.0f);
+		contentWidget.setAlign(Alignment.LEFT);
+		this.layout.add(contentWidget);
+		if (contentWidget instanceof final Label label) {
+			label.onClick(() -> {
+				if (this.content == label) {
+					this.indicator.setCheckedByUser(true);
+				}
+			});
+		}
 	}
 
 	/** The space between the indicator and its content: the {@code gap} of the style (a metric of the theme). */

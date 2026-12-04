@@ -21,7 +21,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * focus (the text is then put in its normal form), steps with up and down (a channel), and shows an invalid text
  * with the {@code invalid} state of the {@code TextField} style (the danger color on its frame).
  */
-public class ColorField extends TextField {
+public final class ColorField extends TextField {
 	/** The field lost the focus with a text typed: commit it. */
 	public static final WidgetEvent<Void> COMMIT = WidgetEvent.of(ColorField.class, "COMMIT");
 	/** The user stepped the value (Up/Down, Page Up/Down, the wheel): the step. */

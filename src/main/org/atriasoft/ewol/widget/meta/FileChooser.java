@@ -79,7 +79,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Shown again, the dialog opens on the folder it was left in.</p>
  */
-public class FileChooser extends Dialog {
+public final class FileChooser extends Dialog {
 	private static final Logger LOGGER = LoggerFactory.getLogger(FileChooser.class);
 
 	/** What the dialog chooses. */

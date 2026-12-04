@@ -48,7 +48,7 @@ import org.slf4j.LoggerFactory;
  *     );
  * </pre>
  */
-public class MenuBar extends LinearLayout {
+public final class MenuBar extends LinearLayout {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MenuBar.class);
 
 	// Colors: the theme's "MenuBar" style (background, border-color) and "MenuBar.button"

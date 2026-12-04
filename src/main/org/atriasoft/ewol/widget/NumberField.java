@@ -3,6 +3,7 @@ package org.atriasoft.ewol.widget;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Connection;
@@ -924,8 +925,8 @@ public class NumberField extends LinearLayout {
 		return icon;
 	}
 
-	protected void updateGui() {
-		clear();
+	private void updateGui() {
+		super.clear();
 		requestRedraw();
 		requestLayout();
 		if (this.widgetEntry == null) {
@@ -954,34 +955,75 @@ public class NumberField extends LinearLayout {
 		}
 		switch (this.propertySpinMode) {
 			case NONE_NONE:
-				add(this.widgetEntry);
+				super.add(this.widgetEntry);
 				break;
 			case NONE_RIGHT:
-				add(this.widgetEntry);
-				add(this.widgetButtonUp);
+				super.add(this.widgetEntry);
+				super.add(this.widgetButtonUp);
 				break;
 			case LEFT_NONE:
-				add(this.widgetButtonDown);
-				add(this.widgetEntry);
+				super.add(this.widgetButtonDown);
+				super.add(this.widgetEntry);
 				break;
 			case LEFT_RIGHT:
-				add(this.widgetButtonDown);
-				add(this.widgetEntry);
-				add(this.widgetButtonUp);
+				super.add(this.widgetButtonDown);
+				super.add(this.widgetEntry);
+				super.add(this.widgetButtonUp);
 				break;
 			case LEFT_LEFT:
-				add(this.widgetButtonDown);
-				add(this.widgetButtonUp);
-				add(this.widgetEntry);
+				super.add(this.widgetButtonDown);
+				super.add(this.widgetButtonUp);
+				super.add(this.widgetEntry);
 				break;
 			case RIGHT_RIGHT:
-				add(this.widgetEntry);
-				add(this.widgetButtonDown);
-				add(this.widgetButtonUp);
+				super.add(this.widgetEntry);
+				super.add(this.widgetButtonDown);
+				super.add(this.widgetButtonUp);
 				break;
 			default:
 				break;
 		}
+	}
+
+	private IllegalStateException refuse(final String call) {
+		return new IllegalStateException("NumberField." + call + ": a number field is made of its entry and its "
+				+ "buttons; spinMode(...) places the buttons");
+	}
+
+	/** A number field is made of its entry and its buttons: {@code spinMode(...)} places the buttons. */
+	@Override
+	public NumberField add(final Widget... widgets) {
+		throw refuse("add(widgets...)");
+	}
+
+	/** A number field is made of its entry and its buttons. */
+	@Override
+	public NumberField insert(final int index, final Widget widget) {
+		throw refuse("insert(index, widget)");
+	}
+
+	/** A number field is made of its entry and its buttons. */
+	@Override
+	public void remove(final Widget widget) {
+		throw refuse("remove(widget)");
+	}
+
+	/** A number field is made of its entry and its buttons. */
+	@Override
+	public void replace(final Widget oldWidget, final Widget newWidget) {
+		throw refuse("replace(old, new)");
+	}
+
+	/** A number field is made of its entry and its buttons. */
+	@Override
+	public void setChildren(final List<Widget> widgets) {
+		throw refuse("setChildren(widgets)");
+	}
+
+	/** A number field is made of its entry and its buttons. */
+	@Override
+	public void clear() {
+		throw refuse("clear()");
 	}
 
 	/**
@@ -1165,19 +1207,6 @@ public class NumberField extends LinearLayout {
 	@Override
 	public NumberField padding(final float padding) {
 		super.padding(padding);
-		return this;
-	}
-
-	// from MultiContainer
-	@Override
-	public NumberField add(final Widget... widgets) {
-		super.add(widgets);
-		return this;
-	}
-
-	@Override
-	public NumberField insert(final int index, final Widget widget) {
-		super.insert(index, widget);
 		return this;
 	}
 

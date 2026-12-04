@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
  * A split pane widget that divides its space between two child widgets
  * with a draggable separator to resize them dynamically.
  */
-public class SplitPane extends Widget {
+public final class SplitPane extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SplitPane.class);
 
 	public enum Orientation {

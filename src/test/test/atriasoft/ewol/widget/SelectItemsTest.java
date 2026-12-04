@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -36,10 +38,11 @@ class SelectItemsTest {
 		}
 	}
 
-	/** A select that shows what it displays (its label is protected). */
+	/** A select that shows what it displays: its label, first in the row it holds. */
 	private static final class ShownSelect<T> extends Select<T> {
 		String shown() {
-			return this.displayLabel.getText();
+			final MultiContainer row = (MultiContainer) getContent();
+			return ((Label) row.getChildren().get(0)).getText();
 		}
 	}
 

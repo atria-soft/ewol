@@ -40,7 +40,7 @@ import org.slf4j.LoggerFactory;
  *     .position(PopoverPosition.TOP);
  * </pre>
  */
-public class PopoverTrigger extends SingleContainer {
+public final class PopoverTrigger extends SingleContainer {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PopoverTrigger.class);
 
 	// Configuration — factory creates fresh content for each popover cycle

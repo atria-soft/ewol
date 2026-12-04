@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Supports enabled/disabled state and hover highlighting.</p>
  */
-public class MenuItem extends Widget {
+public final class MenuItem extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MenuItem.class);
 
 	// Dimensions

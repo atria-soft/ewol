@@ -268,7 +268,7 @@ public class Box extends SingleContainer {
 	 * border around it.
 	 * @param childMinSize the least size of what is inside when it is not a child widget (a text of a subclass)
 	 */
-	protected void calculateMinMaxSizeChild(final Vector2f childMinSize) {
+	protected void measure(final Vector2f childMinSize) {
 		super.measure();
 		final Vector2f inside = this.minSize.max(childMinSize).max(px(this.leastInside));
 		this.minSize = inside.add(getBorderAggregation().toVector2f());
@@ -278,7 +278,7 @@ public class Box extends SingleContainer {
 
 	@Override
 	protected void measure() {
-		calculateMinMaxSizeChild(Vector2f.ZERO);
+		measure(Vector2f.ZERO);
 	}
 
 	/**

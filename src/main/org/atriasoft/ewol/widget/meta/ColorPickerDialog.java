@@ -71,7 +71,7 @@ import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
  * <p>Theme styles: {@code ColorPicker.plane}, {@code ColorPicker.strip}, {@code ColorPicker.preview},
  * {@code ColorPicker.swatches}, {@code ColorPicker.checker}.</p>
  */
-public class ColorPickerDialog extends Dialog {
+public final class ColorPickerDialog extends Dialog {
 	/**
 	 * The title of a new picker, in English (what it always was); {@link #defaultTitle()} is the one in the language.
 	 */

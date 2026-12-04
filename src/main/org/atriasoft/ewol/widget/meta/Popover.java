@@ -37,7 +37,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * <p>Usage pattern follows {@link SelectPopup}: extends Widget, pushed onto
  * the popup stack, manages its own internal Box for visible content.</p>
  */
-public class Popover extends Widget implements Overlay {
+public final class Popover extends Widget implements Overlay {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Popover.class);
 
 

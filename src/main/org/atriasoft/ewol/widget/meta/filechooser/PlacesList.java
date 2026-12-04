@@ -33,7 +33,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code text}, {@code title} (the group titles), {@code icon}, {@code hover}, {@code selected},
  * {@code selected-text}, {@code row-height}, {@code row-radius}.</p>
  */
-public class PlacesList extends ScrollableWidget {
+public final class PlacesList extends ScrollableWidget {
 	/** The icons of the places (one atlas). */
 	public static final List<String> ICONS = List.of("home", "desktop", "documents", "download", "pictures", "music",
 			"videos", "computer", "drive", "bookmark", "history", "folder");

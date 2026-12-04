@@ -77,6 +77,8 @@ public final class MigrateSurface {
 	private static final String OBJECT = EWOL + "object.EwolObject";
 	private static final String SINGLE = EWOL + "widget.SingleContainer";
 	private static final String MULTI = EWOL + "widget.MultiContainer";
+	private static final String BOX = EWOL + "widget.Box";
+	private static final String SELECT = EWOL + "widget.Select";
 	private static final String CONTEXT = EWOL + "context.EwolContext";
 	private static final String WIDGET_PACKAGE = EWOL + "widget";
 	private static final String BRIDGE = EWOL + "internal.WidgetInternals";
@@ -183,6 +185,9 @@ public final class MigrateSurface {
 		rename(MULTI, "subWidgetReplace", 2, "replace");
 		rename(MULTI, "getSubWidgets", 0, "getChildren");
 		rename(MULTI, "setSubWidgets", 1, "setChildren");
+		// author hooks of the widgets
+		rename(BOX, "calculateMinMaxSizeChild", 1, "measure");
+		rename(SELECT, "updateDisplayLabel", 0, "updateDisplay");
 		// context
 		rename(CONTEXT, "getWindows", 0, "getWindow");
 		gone(CONTEXT, "setInitImage", 1, "remove the call: it did nothing");

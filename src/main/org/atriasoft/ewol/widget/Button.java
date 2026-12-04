@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
  * {@link #RELEASE} ({@link #onRelease}) of the mouse button, {@link #HOVER_ENTER} ({@link #onHoverEnter}) and
  * {@link #HOVER_LEAVE} ({@link #onHoverLeave}) of the cursor.</p>
  */
-public class Button extends Box {
+public final class Button extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Button.class);
 	/** The style of a button that holds only an icon. */
 	public static final String ICON_STYLE = "Button.icon";

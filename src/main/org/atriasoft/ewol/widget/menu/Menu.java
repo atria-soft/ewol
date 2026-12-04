@@ -47,7 +47,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  *     .show();
  * </pre>
  */
-public class Menu extends Widget implements Overlay {
+public final class Menu extends Widget implements Overlay {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Menu.class);
 
 	private static final float POPUP_MAX_HEIGHT = 400.0f;

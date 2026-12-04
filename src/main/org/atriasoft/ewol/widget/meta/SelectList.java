@@ -38,7 +38,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code max-rows} (the rows shown before it scrolls), {@code border-radius} (of the rows),
  * {@code font-size} (0 for the system's), and the {@code track} / {@code thumb} of its scrollbar.</p>
  */
-public class SelectList extends ScrollableWidget {
+public final class SelectList extends ScrollableWidget {
 	private static final int ICON_SIZE = 16;
 	private static final List<String> ICONS = List.of("check");
 	private static final float PAD_X = 10.0f;

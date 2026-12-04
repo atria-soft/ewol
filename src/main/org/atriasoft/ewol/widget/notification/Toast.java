@@ -35,7 +35,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * frame is a Box holding a title, a description and the close icon, in the theme's {@code Toast.info},
  * {@code Toast.warning}, {@code Toast.error} styles.</p>
  */
-public class Toast implements Overlay {
+public final class Toast implements Overlay {
 	/** The style of the description (its text color); the toast's style when the theme has none. */
 	private static final String DESCRIPTION_STYLE = "Toast.description";
 	/** The style of the close icon (its text color). */

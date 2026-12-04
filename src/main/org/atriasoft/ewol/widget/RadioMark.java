@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks it (a click); {@link #setChecked(boolean)}
  * never emits.</p>
  */
-public class RadioMark extends Box {
+public final class RadioMark extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioMark.class);
 
 	private final CompositingGC compositingCircle = new CompositingGC();

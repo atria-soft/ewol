@@ -39,7 +39,7 @@ import org.atriasoft.ewol.widget.Widget;
  * <p>Theme styles: {@code FileChooser.preview} (the pane), {@code FileChooser.thumbnail} (the
  * frame of the picture), {@code FileChooser.previewName} (the name).</p>
  */
-public class FilePreview extends Box {
+public final class FilePreview extends Box {
 	/** How long the selection rests before its thumbnail is decoded. */
 	public static final long DEBOUNCE_NANOS = 120_000_000L;
 	/** The number of thumbnails kept. */

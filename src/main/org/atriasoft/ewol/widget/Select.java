@@ -63,35 +63,36 @@ public class Select<T> extends Box {
 	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(Select.class, "INDEX_CHANGE");
 
 	// Items list
-	protected final List<T> items = new ArrayList<>();
+	private final List<T> items = new ArrayList<>();
 	/** The text of an item. */
 	private Function<? super T, String> itemText = String::valueOf;
 
 	/** The selected index (-1 = none); past the items, it selects nothing until its item exists. */
-	protected int propertySelectedIndex = -1;
+	private int propertySelectedIndex = -1;
 	/** A value asked for before its item existed, null for none: selected (and forgotten) when its item arrives. */
 	private T wantedValue = null;
 	/** The first drawing checked (in debug) that what was asked for is among the items. */
 	private boolean waitingChecked = false;
 
 	// Placeholder text when no selection
-	protected String propertyPlaceholder = "";
+	private String propertyPlaceholder = "";
 
 	// The letters typed on the closed select
 	private final TypeAhead typeAhead = new TypeAhead();
 
 	// Popup open state
-	protected boolean popupOpen = false;
+	private boolean popupOpen = false;
 	// The open list, to close it with the select
 	private SelectPopup openPopup = null;
 	/** The listeners of a choice of the user run: an item change they make does not close the list (it closes next). */
 	private boolean choosing = false;
 	private boolean destroying = false;
 
-	// UI components
-	protected Label displayLabel;
-	protected Icon arrowIcon;
-	protected LinearLayout contentSizer;
+	// UI components: the row holds the widget that shows the selection (the label unless setDisplay() changed it) and the arrow
+	private final Label displayLabel;
+	private Widget display;
+	private final Icon arrowIcon;
+	private final LinearLayout contentSizer;
 
 	/**
 	 * Default constructor.
@@ -113,6 +114,7 @@ public class Select<T> extends Box {
 		this.displayLabel.setGrow(1.0f);
 		this.displayLabel.setAlign(Alignment.LEFT);
 		this.contentSizer.add(this.displayLabel);
+		this.display = this.displayLabel;
 
 		// Arrow icon (chevron down when closed, chevron up when open)
 		this.arrowIcon = Icon.create("chevron-down")
@@ -122,8 +124,8 @@ public class Select<T> extends Box {
 		this.arrowIcon.setAlign(Alignment.CENTER);
 		this.contentSizer.add(this.arrowIcon);
 
-		setContent(this.contentSizer);
-		updateDisplayLabel();
+		super.setContent(this.contentSizer);
+		updateDisplay();
 	}
 
 	/**
@@ -157,10 +159,7 @@ public class Select<T> extends Box {
 	/**
 	 * Updates the arrow icon based on popup state.
 	 */
-	protected void updateArrowIcon() {
-		if (this.arrowIcon == null) {
-			return;
-		}
+	private void updateArrowIcon() {
 		if (this.popupOpen) {
 			this.arrowIcon.icon("chevron-up");
 		} else {
@@ -169,10 +168,31 @@ public class Select<T> extends Box {
 	}
 
 	/**
-	 * Updates the display label with the current selection.
+	 * Widget author: shows the selection in another widget than the label of the select (one that shortens a long
+	 * text, an icon and a text...), in the place of the label; {@link #updateDisplay()} then keeps it up to date.
+	 * @param display the widget that shows the selection
+	 * @throws IllegalArgumentException when display is null
 	 */
-	protected void updateDisplayLabel() {
-		if (this.displayLabel == null) {
+	protected void setDisplay(final Widget display) {
+		if (display == null) {
+			throw new IllegalArgumentException("Select.setDisplay(null): give the widget that shows the selection");
+		}
+		if (display == this.display) {
+			return;
+		}
+		this.contentSizer.replace(this.display, display);
+		this.display = display;
+		updateDisplay();
+	}
+
+	/**
+	 * Widget author: shows the current selection; called when the selection, the items, the text of the items or the
+	 * placeholder change. The select's own label shows the text of the item, or the placeholder in italics. A
+	 * subclass that gave its widget with {@link #setDisplay(Widget)} overrides it (it may run before the subclass's
+	 * fields are set: the constructor of the select calls it).
+	 */
+	protected void updateDisplay() {
+		if (this.display != this.displayLabel) {
 			return;
 		}
 		final int selected = getSelectedIndex();
@@ -304,7 +324,7 @@ public class Select<T> extends Box {
 				this.wantedValue = null;
 			}
 		}
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -343,7 +363,7 @@ public class Select<T> extends Box {
 				this.propertySelectedIndex = -1;
 			}
 		}
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -354,7 +374,7 @@ public class Select<T> extends Box {
 		this.items.clear();
 		this.propertySelectedIndex = -1;
 		this.wantedValue = null;
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -406,7 +426,7 @@ public class Select<T> extends Box {
 			return;
 		}
 		this.propertySelectedIndex = index;
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -437,7 +457,7 @@ public class Select<T> extends Box {
 		}
 		this.wantedValue = value;
 		this.propertySelectedIndex = -1;
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -450,7 +470,7 @@ public class Select<T> extends Box {
 			return;
 		}
 		this.propertyPlaceholder = placeholder != null ? placeholder : "";
-		updateDisplayLabel();
+		updateDisplay();
 		requestRedraw();
 	}
 
@@ -804,6 +824,15 @@ public class Select<T> extends Box {
 		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener
 				.accept(index, index >= 0 && index < this.items.size() ? this.items.get(index) : null));
 		return this;
+	}
+
+	/**
+	 * A select shows its selection and its arrow: its content is its own.
+	 * @throws IllegalStateException always (items(...) and itemText(...) say what it shows)
+	 */
+	@Override
+	public void setContent(final Widget newWidget) {
+		throw new IllegalStateException("Select.setContent(widget): a select shows its selection and its arrow, its content is its own; items(...) and itemText(...) say what it shows");
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)

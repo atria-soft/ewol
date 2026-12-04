@@ -670,6 +670,12 @@ look, the row of the current value the `selected` look and a check mark; at most
 (`font-size` of the style, else the system's), like the label of the select. Style keys: see `SelectList` in
 `doc/THEMES.md`. The model (items, current value, highlight, type-ahead, rows visible for a scroll) is `SelectListModel`.
 
+**A select of its own (widget author).** A subclass shows the selection in another widget than the label with
+`setDisplay(widget)` (in its constructor: the widget takes the place of the label, before the arrow) and overrides
+`updateDisplay()`, called when the selection, the items, their text or the placeholder change (the constructor of
+`Select` calls it before the subclass's fields are set: check for null). `getSelectedIndex()`, `getItem(i)` and
+`textOf(item)` give what to show.
+
 ### Grid
 
 A grid of cells, **rows from the top**, columns from the left. Each column is as wide as its widest cell (or
@@ -813,8 +819,9 @@ Single-child container.
 
 ```java
 SingleContainer c = new SingleContainer();
-c.setContent(child);         // set child
-c.remove();           // remove child (setContent(null) does the same)
+c.setContent(child);         // set child (the one there was leaves)
+c.setContent(null);          // remove the child
+Widget child = c.getContent();
 
 // Fluent
 container.content(widget);
@@ -825,6 +832,16 @@ container.content(widget);
 the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
 `IllegalArgumentException` (`add`, `insert`, a `Grid` cell, `Window.showPopup`);
 `setContent(null)` empties a single-child container.
+
+**A compound widget keeps its parts.** A widget that ewol builds from widgets of its own (`Select`, `ColorPicker`,
+`CheckBox`, `Section`, `Form`, `PromptDialog`, `NumberField`, `RadioGroup`) refuses the children calls that would
+break them with an `IllegalStateException` naming the call to use (`Section.add(widgets...)` fills the body of a
+section, `CheckBox.text(label)` its text); the one with a place for a widget of the application puts it there:
+`RadioButton.content(w)` goes next to the mark, `Dialog.content(w)` inside the frame. The compound widgets are final
+(`Button`, `CheckBox`, `RadioButton`, `RadioGroup`, `Section`, `Form`, `PromptDialog`, the menus, the popovers, the
+parts of the file chooser and of the color picker...); the classes made to be extended stay open: `Widget`,
+`SingleContainer`, `MultiContainer`, `Box`, `LinearLayout`, `Row`, `Column`, `Stack`, `Grid`, `ScrollView`,
+`ScrollableWidget`, `AbstractCellList`, `FileList`, `Window`, `Popup`, `Dialog`, `TextField`, `Label`, `Select`.
 
 ### Box
 
