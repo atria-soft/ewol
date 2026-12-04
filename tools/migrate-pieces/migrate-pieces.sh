@@ -2,7 +2,7 @@
 # Rewrites the sources written against the ewol of before lot 6 (commit e645574) to the new pieces: Select<T> and
 # RadioGroup<T> (the value is the item, or the value of the radio checked; their old string methods renamed),
 # EwolContext.show(window) for setWindows, Ewol.run(args, application) for run(application, args), and lists the sites of the frame tick of the ObjectManager (periodicCall,
-# gone: Ewol.every) and of the old CHANGE events. The README is the header of MigratePieces.java.
+# gone: widget.every or Ewol.every), notes the calls whose null argument now throws, and lists the old CHANGE events. The README is the header of MigratePieces.java.
 #
 #   migrate-pieces.sh --src DIR... [--sourcepath DIR...] --classpath FILE --report FILE
 #                     [--exclude SUFFIX...] [--dry-run] [--base DIR] [--batch N]

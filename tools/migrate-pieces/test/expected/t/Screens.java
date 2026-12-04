@@ -61,6 +61,15 @@ public class Screens {
 		Ewol.getContext().setWindows(null);
 	}
 
+	/** A null item or list was ignored, it throws now: a NOTE for each argument that is not a literal. */
+	public void items(final String maybeNull, final List<String> list) {
+		this.quality.add(maybeNull);
+		this.quality.setItems(list);
+		this.quality.items("a", maybeNull);
+		this.quality.items("a", "b");
+		this.quality.add("literal");
+	}
+
 	/** An application's own methods of the same names are not touched. */
 	public void addItem(final String text) {
 		getSelected().add(text);

@@ -5,7 +5,7 @@
 - files scanned: 4 (excluded: 0), files changed: 3
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 37; UNDECIDED sites (code left as it is): 8; NOTE sites (to check by hand): 0
+- REWRITTEN sites: 39; UNDECIDED sites (code left as it is): 8; NOTE sites (to check by hand): 4
 
 ## Counts per rule
 
@@ -15,7 +15,10 @@
 | factory.RadioGroup.vertical()->RadioGroup.<String>vertical() | 1 |
 | factory.Select.create()->Select.<String>create() | 2 |
 | new.Select->Select<String> | 1 |
-| rename.addItem->add | 2 |
+| note.Select.addItem(non-literal) | 2 |
+| note.Select.items(non-literal) | 1 |
+| note.Select.setItems(non-literal) | 1 |
+| rename.addItem->add | 4 |
 | rename.addRadio(String)->add(String) | 3 |
 | rename.clearItems->clear | 1 |
 | rename.getSelected->getSelectedRadio | 1 |
@@ -50,12 +53,16 @@
 | test/t/Screens.java:54 | `this.mode.subscribe(RadioGroup.CHANGE, (final String text) -> System.out.println(text));` | RadioGroup.CHANGE carries an Object now (a static constant has no T) | onChange(Consumer<? super T>) gives the value typed; subscribe(RadioGroup.CHANGE, (Object value) -> ...) keeps a Subscription |
 | test/t/Screens.java:61 | `Ewol.getContext().setWindows(null);` | show(null) throws: an application shows a window | show the next window (show(window)) instead of none |
 | test/t/Starter.java:14 | `return Ewol.run(new EwolApplication() {` | Ewol.run takes the arguments first now | Ewol.run(args, application): swap the two arguments by hand |
-| test/t/Ticker.java:13 | `this.handle = EwolObject.getObjectManager().periodicCall.connect(this, Ticker::tick);` | the frame tick of the ObjectManager is gone: Ewol.every(Duration.ofMillis(100), action) runs it on the UI thread (the old period; Duration.ZERO: every frame) and returns the Subscription that stops it (keep it where the Connection was, unsubscribe() where it was closed: the timer holds its action, so the widget, until then) | Ewol.every(Duration.ofMillis(100), this::markToRedraw) |
+| test/t/Ticker.java:13 | `this.handle = EwolObject.getObjectManager().periodicCall.connect(this, Ticker::tick);` | the frame tick of the ObjectManager is gone: widget.every(Duration.ofMillis(100), action) if the action refreshes this widget (the widget holds the timer, it runs only while the widget is in the displayed window and stops with destroy(): nothing to unsubscribe), Ewol.every(Duration.ofMillis(100), action) + unsubscribe() for a timer of the application (the Subscription it returns, kept where the Connection was, unsubscribed where it was closed: the timer holds its action, so what the action captures, until then). Both run on the UI thread, with the old period (Duration.ZERO: every frame) | this.every(Duration.ofMillis(100), this::markToRedraw) (a widget), or Ewol.every(Duration.ofMillis(100), action) |
 
 ## NOTE sites
 
 | site | old code | note | suggestion |
 |---|---|---|---|
+| test/t/CitySelect.java:14 | `super.addItem(item.trim());` | a null item (or, for setItems, a null list) was ignored here and the item skipped; it throws an IllegalArgumentException now (an item is never null: null is the value of no selection), so check that this argument cannot be null | a non-null argument: filter the nulls out first (list.stream().filter(Objects::nonNull).toList()) |
+| test/t/Screens.java:66 | `this.quality.addItem(maybeNull);` | a null item (or, for setItems, a null list) was ignored here and the item skipped; it throws an IllegalArgumentException now (an item is never null: null is the value of no selection), so check that this argument cannot be null | a non-null argument: filter the nulls out first (list.stream().filter(Objects::nonNull).toList()) |
+| test/t/Screens.java:67 | `this.quality.setItems(list);` | a null item (or, for setItems, a null list) was ignored here and the item skipped; it throws an IllegalArgumentException now (an item is never null: null is the value of no selection), so check that this argument cannot be null | a non-null argument: filter the nulls out first (list.stream().filter(Objects::nonNull).toList()) |
+| test/t/Screens.java:68 | `this.quality.items("a", maybeNull);` | a null item (or, for setItems, a null list) was ignored here and the item skipped; it throws an IllegalArgumentException now (an item is never null: null is the value of no selection), so check that this argument cannot be null | a non-null argument: filter the nulls out first (list.stream().filter(Objects::nonNull).toList()) |
 
 ## REWRITTEN sites
 
@@ -97,4 +104,6 @@
 | test/t/Screens.java:45 | type.RadioGroup->RadioGroup<String> | `final RadioGroup cast = (RadioGroup) content;` | `RadioGroup<String>` |
 | test/t/Screens.java:49 | rename.getSelected->getSelectedRadio | `return this.mode.getSelected();` | `return this.mode.getSelectedRadio();` |
 | test/t/Screens.java:60 | rename.setWindows->show | `Ewol.getContext().setWindows(window);` | `Ewol.getContext().show(window);` |
+| test/t/Screens.java:66 | rename.addItem->add | `this.quality.addItem(maybeNull);` | `this.quality.add(maybeNull);` |
+| test/t/Screens.java:70 | rename.addItem->add | `this.quality.addItem("literal");` | `this.quality.add("literal");` |
 | test/t/Starter.java:10 | swap.Ewol.run(application, args)->run(args, application) | `return Ewol.run(new Starter(), args);` | `Ewol.run(args, new Starter())` |

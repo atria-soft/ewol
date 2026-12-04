@@ -10,7 +10,7 @@
  * It rewrites Java sources written against the OLD ewol API (before lot 6, commit e645574) to the new one:
  * Select and RadioGroup are generic (Select<T>, RadioGroup<T>: the value is the item, or the value of the radio
  * checked), EwolContext.show(Window) replaces setWindows, Ewol.run takes the arguments first, and the frame tick of
- * the ObjectManager (periodicCall, timeCall) is gone (Ewol.every / Ewol.runLater; see doc/API_CONVENTIONS.md, "New pieces: the precise rules").
+ * the ObjectManager (periodicCall, timeCall) is gone (widget.every, Ewol.every, Ewol.runLater; see doc/API_CONVENTIONS.md, "New pieces: the precise rules").
  * Like tools/migrate-overlays, it does not use regular expressions on the source: the sources are parsed AND
  * ATTRIBUTED with the JDK compiler API against the old ewol classes, so every decision uses real symbols (an
  * application's own addItem or getSelected is never touched). The edits are textual replacements computed from
@@ -57,9 +57,12 @@
  *    made by the group with a value: add(value, widget)).
  * 5. Ewol.run(application, args) -> Ewol.run(args, application) (one entry point: the arguments first, then the
  *    application, which can be a lambda). UNDECIDED when the application is an anonymous class (braces).
- * 6. UNDECIDED: a use of Select.CHANGE or RadioGroup.CHANGE (they carry an Object now: onChange(Consumer<? super T>)
- *    gives it typed); ObjectManager.periodicCall / timeCall / timeCallHave / timeCallResume (gone: Ewol.every(period,
- *    action) returns the Subscription that stops it; the old tick ran every 100 ms on gale's periodic thread);
+ * 6. NOTE: Select.addItem / item / setItems / items with an argument that is not a string literal: a null (an item,
+ *    or the list of setItems) was ignored, it throws now.
+ * 7. UNDECIDED: a use of Select.CHANGE or RadioGroup.CHANGE (they carry an Object now: onChange(Consumer<? super T>)
+ *    gives it typed); ObjectManager.periodicCall / timeCall / timeCallHave / timeCallResume (gone: widget.every(period,
+ *    action) for a widget that refreshes itself, Ewol.every(period, action) + unsubscribe() for the application;
+ *    the old tick ran every 100 ms on gale's periodic thread);
  *    an override, in a subclass of Select or RadioGroup, of a method that is gone (addItem, getSelectedValue,
  *    addRadio, getSelected...).
  *
@@ -143,10 +146,17 @@ public final class MigratePieces {
 	private static final Map<String, String> GONE_OVERRIDES = new LinkedHashMap<>();
 	/** The factories without argument that get the type: "Class.method". */
 	private static final List<String> FACTORIES = List.of("Select.create", "RadioGroup.vertical", "RadioGroup.horizontal");
-	private static final String PERIODIC = "the frame tick of the ObjectManager is gone: Ewol.every(Duration.ofMillis(100), "
-			+ "action) runs it on the UI thread (the old period; Duration.ZERO: every frame) and returns the Subscription "
-			+ "that stops it (keep it where the Connection was, unsubscribe() where it was closed: the timer holds its "
-			+ "action, so the widget, until then)";
+	private static final String PERIODIC = "the frame tick of the ObjectManager is gone: widget.every(Duration.ofMillis(100), "
+			+ "action) if the action refreshes this widget (the widget holds the timer, it runs only while the widget is in "
+			+ "the displayed window and stops with destroy(): nothing to unsubscribe), Ewol.every(Duration.ofMillis(100), "
+			+ "action) + unsubscribe() for a timer of the application (the Subscription it returns, kept where the "
+			+ "Connection was, unsubscribed where it was closed: the timer holds its action, so what the action captures, "
+			+ "until then). Both run on the UI thread, with the old period (Duration.ZERO: every frame)";
+	/** Select.addItem / item / setItems / items: a null was ignored, it throws now. */
+	private static final List<String> NULL_IGNORED = List.of("addItem", "item", "setItems", "items");
+	private static final String NULL_NOW_THROWS = "a null item (or, for setItems, a null list) was ignored here and the "
+			+ "item skipped; it throws an IllegalArgumentException now (an item is never null: null is the value of no "
+			+ "selection), so check that this argument cannot be null";
 
 	static {
 		RENAMES.put("EwolContext.setWindows/1", "show");
@@ -522,6 +532,14 @@ public final class MigratePieces {
 			count(rule);
 		}
 
+		private void note(final long pos, final String rule, final String reason, final String suggestion) {
+			if (inSkipped((int) pos)) {
+				return;
+			}
+			this.localSites.add(new Site(SiteKind.NOTE, this.rel, lineOf(pos), lineText(pos), reason, suggestion));
+			count(rule);
+		}
+
 		private void undecided(final long pos, final String rule, final String reason, final String suggestion) {
 			if (inSkipped((int) pos)) {
 				return;
@@ -572,7 +590,7 @@ public final class MigratePieces {
 				final String owner = Env.known(e.getEnclosingElement());
 				final String name = e.getSimpleName().toString();
 				if ("ObjectManager".equals(owner) && name.equals("periodicCall")) {
-					undecided(start(node), "undecided.periodicCall", PERIODIC, "Ewol.every(Duration.ofMillis(100), this::markToRedraw)");
+					undecided(start(node), "undecided.periodicCall", PERIODIC, "this.every(Duration.ofMillis(100), this::markToRedraw) (a widget), or Ewol.every(Duration.ofMillis(100), action)");
 				}
 			}
 			if (getCurrentPath().getParentPath().getLeaf() instanceof ImportTree) {
@@ -649,6 +667,10 @@ public final class MigratePieces {
 						"show the next window (show(window)) instead of none");
 				return;
 			}
+			if (owner.equals("Select") && NULL_IGNORED.contains(name) && hasNonLiteralArgument(node)) {
+				note(start(node), "note.Select." + name + "(non-literal)", NULL_NOW_THROWS,
+						"a non-null argument: filter the nulls out first (list.stream().filter(Objects::nonNull).toList())");
+			}
 			if (key.equals("Ewol.run/2") && m.getParameters().get(0).asType().toString().equals(APPLICATION)) {
 				swapRunArguments(node);
 				return;
@@ -669,13 +691,23 @@ public final class MigratePieces {
 				return;
 			}
 			if (owner.equals("ObjectManager") && name.startsWith("timeCall")) {
-				undecided(start(node), "undecided." + name, PERIODIC, "Ewol.every(Duration, Runnable) / Ewol.runLater(Runnable)");
+				undecided(start(node), "undecided." + name, PERIODIC, "widget.every(Duration, Runnable) / Ewol.every(Duration, Runnable) / Ewol.runLater(Runnable)");
 				return;
 			}
 			final String to = RENAMES.get(key);
 			if (to != null) {
 				rename(select, name, to, "rename." + name + "->" + to);
 			}
+		}
+
+		/** Whether a call has an argument that is not a string literal (it may be null). */
+		private boolean hasNonLiteralArgument(final MethodInvocationTree node) {
+			for (final ExpressionTree argument : node.getArguments()) {
+				if (!(argument instanceof LiteralTree) || ((LiteralTree) argument).getValue() == null) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/** Ewol.run(application, args) -> Ewol.run(args, application): the one entry point takes the arguments first. */
