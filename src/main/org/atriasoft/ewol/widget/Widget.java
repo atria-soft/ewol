@@ -1566,11 +1566,28 @@ public class Widget extends EwolObject {
 
 	@Override
 	protected void onDispose() {
+		releaseFocusWithin();
 		super.onDispose();
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
 		clearListeners();
 		stopTimers();
+	}
+
+	/**
+	 * A widget that goes takes the focus with it when the focus is in it (itself or a widget it holds): nobody has
+	 * the focus afterwards, so the keys no longer reach a widget out of every window. The widgets left hear BLUR
+	 * before their listeners go.
+	 */
+	private void releaseFocusWithin() {
+		final WidgetManager manager = getWidgetManager();
+		final Widget focused = manager == null ? null : manager.focusGet();
+		for (Widget up = focused; up != null; up = up.getParentWidget()) {
+			if (up == this) {
+				manager.focusClear();
+				return;
+			}
+		}
 	}
 
 	@Override

@@ -1,6 +1,8 @@
 package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.ArrayList;
@@ -118,18 +120,33 @@ class FocusEventsTest {
 	}
 
 	@Test
-	void aFocusUnderADestroyedWidgetEndsItsChainThere() {
+	void aDestroyedWidgetTakesTheFocusInItAway() {
 		final TextField first = watched(TextField.create(), "A");
 		final Column column = watched(Column.of(first), "column");
 		final TextField other = watched(TextField.create(), "other");
 		this.windows.setContent(Column.of(column, other));
 		first.requestFocus();
-		column.dispose();
 		this.events.clear();
-		// the focus stays on A, under the destroyed column: this looped forever, adding the column again and again
-		first.requestFocus();
-		assertEquals(List.of(), this.events, "the destroyed column hears nothing, A keeps the focus");
+		column.dispose();
+		// the focus was in the column: it goes with it (A and the column hear it, nearest first), nobody has it
+		assertEquals(List.of("blur A", "blur column"), this.events);
+		assertNull(Ewol.getContext().getFocusedWidget());
+		assertFalse(first.isFocused());
+		this.events.clear();
 		other.requestFocus();
-		assertEquals(List.of("blur A", "focus other"), this.events);
+		assertEquals(List.of("focus other"), this.events);
+	}
+
+	@Test
+	void aDestroyedWidgetOutsideTheFocusLeavesIt() {
+		final TextField first = watched(TextField.create(), "A");
+		final TextField other = watched(TextField.create(), "other");
+		final Column column = watched(Column.of(other), "column");
+		this.windows.setContent(Column.of(first, column));
+		first.requestFocus();
+		this.events.clear();
+		column.dispose();
+		assertEquals(List.of(), this.events);
+		assertSame(first, Ewol.getContext().getFocusedWidget());
 	}
 }

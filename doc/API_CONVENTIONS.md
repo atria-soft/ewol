@@ -305,7 +305,8 @@ adds two users and deletes one through the dialog.
   - *The widget user* (public): the properties (`getX` / `setX` / `isX` and the fluent `x(v)`), the events (`onX`,
     `subscribe`), the children (below), `requestFocus()` / `requestFocus(FocusCause)` / `releaseFocus()`,
     `requestRedraw()` / `requestRedrawTree()` / `requestLayout()` / `isRedrawNeeded()`, `getMeasuredMinSize()` /
-    `getMeasuredMaxSize()`, `getSize()` / `getOrigin()`, `getWindow()`, `dispose()` / `isDisposed()`, `findById` /
+    `getMeasuredMaxSize()`, `getSize()` / `getOrigin()`, `getWindow()`, `dispose()` / `isDisposed()` (a widget
+    disposed with the focus in it takes the focus away: nobody has it, the keys reach no widget out of the window), `findById` /
     `id(...)` / `getId()` / `getUid()`; `Window.closePopup(widget)`, `EwolContext.getFocusedWidget()`.
   - *The widget author* (protected, for a subclass): `measure()` (and `Box.measure(insideMinSize)`), `onLayout()`,
     `setSize` / `setOrigin` / `setOffset`, `layoutInSlot`, the hooks `onDraw`, `onRegenerateDisplay`, `onEventInput`,
