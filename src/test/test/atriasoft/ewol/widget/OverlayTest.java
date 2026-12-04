@@ -1,0 +1,257 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.object.ObjectManager;
+import org.atriasoft.ewol.widget.CloseResult;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Overlay;
+import org.atriasoft.ewol.widget.Popup;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.ewol.widget.notification.NotificationManager;
+import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * The contract shared by every overlay (Popup, Dialog, Menu, the list of a select, Popover, Toast): show over the
+ * window of the context or a given one, close once with a result, onClose after it left, shown again with its
+ * listeners, and the errors that name the fix. The window's own pop-up calls too.
+ */
+class OverlayTest {
+	private Window windows;
+	private Window previous;
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	@BeforeEach
+	void setUp() {
+		this.previous = Ewol.getContext().getWindows();
+		this.windows = new Window() {};
+		this.windows.setSize(new Vector2f(800, 600));
+		Ewol.getContext().setWindows(this.windows);
+	}
+
+	@AfterEach
+	void tearDown() {
+		Ewol.getContext().setWindows(this.previous);
+	}
+
+	private static EntrySystem escape() {
+		return new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B);
+	}
+
+	/** Every overlay, built afresh: the rules below hold for each. */
+	private static List<Overlay> overlays() {
+		return List.of(Popup.create().content(new Label("popup")), Menu.create().item("Open", () -> {}),
+				SelectPopup.create(List.of("a", "b"), 0), Popover.create().content(new Label("tip")),
+				Toast.info("Saved", "The map is saved"), ColorPickerDialog.create(Color.RED));
+	}
+
+	@Test
+	void showUsesTheWindowOfTheContextAndShowingTwiceDoesNothing() {
+		for (final Overlay overlay : overlays()) {
+			final String who = overlay.getClass().getSimpleName();
+			assertFalse(overlay.isShowing(), who);
+			assertSame(overlay, overlay.show(), who);
+			assertTrue(overlay.isShowing(), who);
+			overlay.show();
+			overlay.show(this.windows);
+			assertTrue(overlay.isShowing(), who);
+			overlay.close();
+			assertFalse(overlay.isShowing(), who);
+		}
+	}
+
+	@Test
+	void closeRunsTheListenersOnceWithTheResultAfterTheOverlayLeft() {
+		for (final Overlay overlay : overlays()) {
+			final String who = overlay.getClass().getSimpleName();
+			final List<CloseResult> results = new ArrayList<>();
+			final List<Boolean> showingThen = new ArrayList<>();
+			overlay.onClose(result -> {
+				results.add(result);
+				showingThen.add(overlay.isShowing());
+			});
+			// not shown: nothing to close
+			overlay.close();
+			assertEquals(List.of(), results, who);
+			overlay.show();
+			overlay.close();
+			overlay.close();
+			assertEquals(List.of(CloseResult.CANCELLED), results, who);
+			assertEquals(List.of(false), showingThen, who + ": the listener runs once it left the window");
+			// shown again: same listeners, another closing
+			overlay.show();
+			overlay.close(CloseResult.CONFIRMED);
+			assertEquals(List.of(CloseResult.CANCELLED, CloseResult.CONFIRMED), results, who);
+		}
+	}
+
+	@Test
+	void theWrongCallsNameTheFix() {
+		for (final Overlay overlay : overlays()) {
+			final String who = overlay.getClass().getSimpleName();
+			final IllegalArgumentException nullWindow = assertThrows(IllegalArgumentException.class, () -> overlay.show(null), who);
+			assertTrue(nullWindow.getMessage().contains("show()"), nullWindow.getMessage());
+			final IllegalArgumentException nullResult = assertThrows(IllegalArgumentException.class, () -> overlay.close(null), who);
+			assertTrue(nullResult.getMessage().contains("close()"), nullResult.getMessage());
+			overlay.show();
+			final IllegalStateException other = assertThrows(IllegalStateException.class, () -> overlay.show(new Window() {}), who);
+			assertTrue(other.getMessage().contains("close()"), other.getMessage());
+			overlay.close();
+		}
+		// no window shown yet: show() says how to give one
+		Ewol.getContext().setWindows(null);
+		for (final Overlay overlay : overlays()) {
+			final IllegalStateException none = assertThrows(IllegalStateException.class, overlay::show);
+			assertTrue(none.getMessage().contains("show(window)"), none.getMessage());
+		}
+	}
+
+	@Test
+	void escapeClosesAPopupCancelled() {
+		final Popup popup = Popup.create().content(new Label("popup"));
+		final List<CloseResult> results = new ArrayList<>();
+		popup.onClose(results::add);
+		popup.show();
+		assertTrue(popup.systemEventEntry(escape()));
+		assertEquals(List.of(CloseResult.CANCELLED), results);
+		// closed, it takes no key
+		assertFalse(popup.systemEventEntry(escape()));
+	}
+
+	@Test
+	void aCancelActionReplacesTheClosing() {
+		final Popup popup = Popup.create().content(new Label("loading"));
+		final int[] asked = new int[1];
+		popup.cancelAction(() -> asked[0]++).show();
+		popup.systemEventEntry(escape());
+		assertEquals(1, asked[0]);
+		assertTrue(popup.isShowing(), "the action decides: it did not close");
+		popup.cancelAction(null);
+		popup.cancel();
+		assertFalse(popup.isShowing());
+	}
+
+	@Test
+	void anItemOfAMenuClosesItConfirmed() {
+		final List<String> done = new ArrayList<>();
+		final Menu menu = Menu.create().item("Open", () -> done.add("open"));
+		final List<CloseResult> results = new ArrayList<>();
+		menu.onClose(results::add).show();
+		menu.systemEventEntry(new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
+		menu.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+		assertEquals(List.of("open"), done);
+		assertEquals(List.of(CloseResult.CONFIRMED), results);
+	}
+
+	@Test
+	void aChoiceInTheListOfASelectClosesItConfirmed() {
+		final SelectPopup list = SelectPopup.create(List.of("a", "b"), 0);
+		final List<Integer> chosen = new ArrayList<>();
+		final List<CloseResult> results = new ArrayList<>();
+		list.onChoose(chosen::add).onClose(results::add).show();
+		list.systemEventEntry(new EntrySystem(KeyKeyboard.DOWN, KeyStatus.down, new KeySpecial(), null));
+		list.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r'));
+		assertEquals(List.of(1), chosen);
+		assertEquals(List.of(CloseResult.CONFIRMED), results);
+	}
+
+	@Test
+	void aPickerShownAgainStartsFromItsCurrentColor() {
+		final ColorPickerDialog picker = ColorPickerDialog.create(Color.RED);
+		final List<Color> confirmed = new ArrayList<>();
+		picker.onConfirm(confirmed::add).show();
+		picker.pick(Color.BLUE);
+		picker.select();
+		assertEquals(List.of(Color.BLUE), confirmed);
+		// shown again: the color it ended on is the original one, a cancel goes back to it
+		picker.show();
+		assertEquals(Color.BLUE, picker.getOriginalColor());
+		picker.pick(Color.GREEN);
+		picker.cancel();
+		assertEquals(Color.BLUE, picker.getCurrentColor());
+		assertEquals(List.of(Color.BLUE), confirmed);
+	}
+
+	@Test
+	void aToastClosesCancelledAtTheEndOfItsDelay() {
+		final ObjectManager objects = EwolObject.getObjectManager();
+		final Clock clock = Clock.systemUTC();
+		final long start = System.nanoTime();
+		objects.timeCall(clock, start);
+		final List<CloseResult> results = new ArrayList<>();
+		final Toast toast = Toast.info("Saved", "The map is saved").overrideTimeout(1.0f).onClose(results::add).show();
+		final NotificationManager manager = this.windows.notifications();
+		assertTrue(manager.hasActiveToasts());
+		objects.timeCall(clock, start + 500_000_000L);
+		assertTrue(toast.isShowing());
+		objects.timeCall(clock, start + 1_500_000_000L);
+		assertFalse(toast.isShowing());
+		assertEquals(List.of(CloseResult.CANCELLED), results);
+		assertFalse(manager.hasActiveToasts());
+	}
+
+	@Test
+	void theWindowShowsAPlainWidgetAndClosesThePopUpOnTop() {
+		final Widget pause = new Label("pause");
+		this.windows.showPopup(pause);
+		this.windows.showPopup(pause);
+		assertEquals(1, this.windows.getPopupCount());
+		assertTrue(this.windows.isPopup(pause));
+		// an overlay given to showPopup shows itself
+		final Popup popup = Popup.create().content(new Label("popup"));
+		final List<CloseResult> results = new ArrayList<>();
+		popup.onClose(results::add);
+		this.windows.showPopup(popup);
+		assertTrue(popup.isShowing());
+		assertEquals(2, this.windows.getPopupCount());
+		// the top one: the overlay closes (its listeners run), then the plain widget is taken away
+		this.windows.closeTopPopup();
+		assertEquals(List.of(CloseResult.CANCELLED), results);
+		this.windows.closeTopPopup();
+		assertEquals(0, this.windows.getPopupCount());
+		this.windows.closeTopPopup();
+		final IllegalArgumentException none = assertThrows(IllegalArgumentException.class, () -> this.windows.showPopup(null));
+		assertTrue(none.getMessage().contains("showPopup"), none.getMessage());
+	}
+
+	@Test
+	void theNotificationsOfAWindowAreAlwaysThere() {
+		final NotificationManager manager = this.windows.notifications();
+		assertSame(manager, this.windows.notifications());
+		final Toast toast = manager.info("Saved", "The map is saved");
+		assertTrue(toast.isShowing());
+		toast.close();
+		assertFalse(manager.hasActiveToasts());
+	}
+}
