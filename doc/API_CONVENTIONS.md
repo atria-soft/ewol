@@ -107,6 +107,9 @@ static Widget usersScreen() {
 
 That is 20 lines. Every listener lives as long as its widget, and every chain keeps its type. A list grows by itself, buttons keep their size, and the dialog sizes to its content and closes when its button runs.
 
+Since lot 6 it compiles and runs as written: the sample `UsersExample` holds it, and `TargetApiExampleTest` builds it,
+adds two users and deletes one through the dialog.
+
 ---
 
 ## Conventions
