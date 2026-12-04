@@ -15,7 +15,7 @@ import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.Switcher;
+import org.atriasoft.ewol.widget.Stack;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -343,12 +343,29 @@ class WidgetEveryTest {
 		assertEquals(1, runs.get());
 	}
 
+	/** A container that displays one of its children at a time ({@code Widget.displaysChild}), as a pager does. */
+	private static final class OnePageAtATime extends Stack {
+		private Widget shown;
+
+		OnePageAtATime show(final Widget page) {
+			this.shown = page;
+			return this;
+		}
+
+		@Override
+		protected boolean displaysChild(final Widget child) {
+			return child == this.shown;
+		}
+	}
+
 	@Test
-	void theTimerOfThePageThatIsNotSelectedInASwitcherWaits() {
+	void theTimerOfAChildThatItsContainerDoesNotDisplayWaits() {
 		final Label first = Label.create("first");
 		final Label second = Label.create("second");
-		final Switcher switcher = Switcher.create().first(first).second(second);
-		this.window.content(switcher);
+		final OnePageAtATime pages = new OnePageAtATime();
+		pages.add(first, second);
+		pages.show(first);
+		this.window.content(pages);
 		final AtomicInteger firstRuns = new AtomicInteger();
 		final AtomicInteger secondRuns = new AtomicInteger();
 		first.every(Duration.ZERO, firstRuns::incrementAndGet);
@@ -356,12 +373,12 @@ class WidgetEveryTest {
 		final long start = System.nanoTime();
 		frame(start + 1);
 		frame(start + 2);
-		assertEquals(2, firstRuns.get(), "the first page is selected");
+		assertEquals(2, firstRuns.get(), "the first page is displayed");
 		assertEquals(0, secondRuns.get(), "the second page is not displayed");
-		switcher.showSecond();
+		pages.show(second);
 		frame(start + 3);
-		assertEquals(2, firstRuns.get(), "the first page is hidden now");
-		assertEquals(1, secondRuns.get(), "the second page runs once it is selected");
+		assertEquals(2, firstRuns.get(), "the first page is not displayed now");
+		assertEquals(1, secondRuns.get(), "the second page runs once it is displayed");
 	}
 
 	@Test

@@ -13,7 +13,6 @@ import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.SplitPane;
-import org.atriasoft.ewol.widget.Switcher;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -132,18 +131,6 @@ class SingleContainerReparentTest {
 		// still its parent: taken by a sizer, it leaves the pane
 		Row.of(label);
 		assertNull(split.getFirstWidget());
-	}
-
-	@Test
-	void aWidgetMovedToAnotherSlotOfAToggleLeavesTheFirstSlot() {
-		final Label label = Label.create("slot");
-		final Switcher toggle = new Switcher();
-		toggle.setSubWidget(label, 0);
-		toggle.setSubWidget(label, 1);
-		assertNull(toggle.getSubWidgets()[0]);
-		assertSame(label, toggle.getSubWidgets()[1]);
-		Row.of(label);
-		assertNull(toggle.getSubWidgets()[1], "still its parent: taken by a sizer, it leaves the toggle");
 	}
 
 	@Test

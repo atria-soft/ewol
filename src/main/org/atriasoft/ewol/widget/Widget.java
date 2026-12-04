@@ -308,8 +308,9 @@ public class Widget extends EwolObject {
 	 * nobody holds any more is collected with it, and {@code destroy()} stops it. The action runs only while the widget
 	 * is in the window that is displayed (and itself and what holds it are visible): out of it (taken out of its parent,
 	 * its window not shown, hidden) the timer waits, and runs again, once, at the first frame after the widget is back.
-	 * A widget in the page of a {@code Switcher} that is not selected is not displayed, and a widget in an overlay (a
-	 * {@code Dialog}, a {@code Menu}, a {@code Popover}...) is while the overlay is shown. Same rules as
+	 * A widget that its container does not display ({@link #displaysChild(Widget)}: a page of a pager that is not
+	 * selected) is not displayed, and a widget in an overlay (a {@code Dialog}, a {@code Menu}, a {@code Popover}...) is
+	 * while the overlay is shown. Same rules as
 	 * {@link org.atriasoft.ewol.Ewol#every(Duration, Runnable)}: first run one period from now, {@code Duration.ZERO}
 	 * runs at every frame, a late frame runs it once, an action that throws is logged and stops its timer.
 	 *
@@ -342,8 +343,8 @@ public class Widget extends EwolObject {
 
 	/**
 	 * @return whether this widget is in the window that is displayed: neither it nor a widget that holds it is
-	 *         destroyed, hidden or taken out of its parent, every widget on the way up shows the one below it (the
-	 *         selected page of a {@code Switcher}), and the top of the chain is the current window. The way up is
+	 *         destroyed, hidden or taken out of its parent, every widget on the way up shows the one below it
+	 *         ({@link #displaysChild(Widget)}), and the top of the chain is the current window. The way up is
 	 *         {@link #displayParent()}: the parent, or the overlay an overlay's frame is shown by
 	 */
 	private boolean isInDisplayedWindow() {
@@ -384,7 +385,7 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Whether this widget displays a child at the moment: true by default. A container that shows one child at a
-	 * time (the pages of a {@code Switcher}) answers false for the others, whose timers then wait.
+	 * time (the pages of a pager) answers false for the others, whose timers then wait.
 	 * @param child a widget whose {@link #displayParent()} is this one
 	 * @return true when the child is displayed
 	 */

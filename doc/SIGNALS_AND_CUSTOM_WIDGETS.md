@@ -54,7 +54,8 @@ poll.unsubscribe();
   at the first frame after each period, from now on (a frame comes about every 16 ms: a shorter period runs once per
   frame; a late frame runs it once, not once per period missed), and only while the widget is in the window that is
   displayed. "Displayed" means: from the widget up to the top, nothing is hidden, destroyed or taken out of its parent,
-  the page of a `Switcher` is the selected one, and the top is the window the application shows now. The content of an
+  every container shows the widget below it (a custom pager answers `displaysChild(child)` false for its pages
+  that are not selected), and the top is the window the application shows now. The content of an
   overlay counts while the overlay is shown: a `Dialog`, `Popup`, `Menu` or `SelectPopup` is in the window it is shown
   over, a `Popover` too (its content is not its child; the popover tells where it is shown), and the timer waits when
   the overlay is closed and runs again when it is shown again. A widget that holds widgets without making them its

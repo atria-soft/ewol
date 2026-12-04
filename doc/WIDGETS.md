@@ -29,8 +29,6 @@ One model, the same in every container. A parent hands each child a **slot**; th
 - **Split panes**: each of the two panes is a slot; its child fills it when it grows or stretches, else it keeps its
   natural size and sits in the pane by the `align` of the split pane (CENTER by default), within its least and largest
   sizes and its percent of the pane.
-- **`Switcher`** (two pages, one shown) is not finished: it does not lay its pages out, has no least size and answers
-  every click itself. It follows none of this; use a `Stack` or a `Box` and `visible(...)` instead.
 - **Container properties**: `gap` and `padding` (floats, logical pixels) and `align`.
 - **Lists, trees, scroll views and split panes grow and stretch by default**: they share out the room they have, never 0x0.
 - **Nothing propagates up.** A container grows only when it is told to: a `Column` of growing children is not
