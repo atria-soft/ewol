@@ -82,16 +82,24 @@ public class ProgressBar extends Widget {
 		final Vector2f corner = new Vector2f(radius, radius);
 		final Color border = getBorderColor();
 
-		// The track, its frame, then the filled portion over it
+		// The track and its frame, then the filled portion over it, then the frame again over the fill: the frame is a
+		// band inside the bar, which the fill would cover
+		final Vector2f barOrigin = new Vector2f(padding, padding);
+		final Vector2f barSize = new Vector2f(barWidth, barHeight);
+		final float stroke = border.a() > 0.0f ? px(1.0f) : 0.0f;
 		this.vectorialDraw.setPaintFillColor(getTrackColor());
 		this.vectorialDraw.setPaintStrokeColor(border);
-		this.vectorialDraw.setPaintStrokeWidth(border.a() > 0.0f ? px(1.0f) : 0.0f);
-		this.vectorialDraw.addRectangle(new Vector2f(padding, padding), new Vector2f(barWidth, barHeight), corner);
+		this.vectorialDraw.setPaintStrokeWidth(stroke);
+		this.vectorialDraw.addRectangle(barOrigin, barSize, corner);
 		if (filledWidth > 0) {
 			this.vectorialDraw.setPaintFillColor(getFillColor());
 			this.vectorialDraw.setPaintStrokeWidth(0.0f);
-			this.vectorialDraw.addRectangle(new Vector2f(padding, padding),
-					new Vector2f(Math.max(filledWidth, radius * 2.0f), barHeight), corner);
+			this.vectorialDraw.addRectangle(barOrigin, new Vector2f(Math.max(filledWidth, radius * 2.0f), barHeight), corner);
+			if (stroke > 0.0f) {
+				this.vectorialDraw.setPaintFillColor(Color.NONE);
+				this.vectorialDraw.setPaintStrokeWidth(stroke);
+				this.vectorialDraw.addRectangle(barOrigin, barSize, corner);
+			}
 		}
 		this.vectorialDraw.flush();
 	}
@@ -171,6 +179,16 @@ public class ProgressBar extends Widget {
 	 */
 	public ProgressBar trackColor(final Color color) {
 		setTrackColor(color);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the color of the frame (a band of 1 px inside the bar, over the fill).
+	 * @param color the color of the frame, null to take the theme's again
+	 * @return this progress bar for chaining
+	 */
+	public ProgressBar borderColor(final Color color) {
+		setBorderColor(color);
 		return this;
 	}
 

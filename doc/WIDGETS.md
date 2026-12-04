@@ -811,7 +811,10 @@ pb.setProgress(0.75f);         // 0.0 to 1.0
 pb.setFillColor(Color.GREEN);   // default: theme style ProgressBar (fill-color, track-color, border-color)
 pb.setTrackColor(Color.NONE);
 pb.setBorderColor(Color.BLACK); // null gives a color back to the theme
+ProgressBar.create().progress(0.75f).fillColor(Color.GREEN).borderColor(Color.BLACK); // the same, fluent
 ```
+
+The frame is a band of 1 px inside the bar, drawn over the fill.
 
 ### SingleContainer
 
