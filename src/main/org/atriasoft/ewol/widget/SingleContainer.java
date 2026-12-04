@@ -29,14 +29,16 @@ public class SingleContainer extends Widget {
 	
 	/**
 	 * Constructor with his child: the child gets this container as parent (and leaves the one it had).
-	 * @param subWidget the child, null for none
+	 * @param subWidget the child (the constructor without argument makes an empty container)
+	 * @throws IllegalArgumentException when the child is null
 	 */
 	public SingleContainer(final Widget subWidget) {
-		if (subWidget != null) {
-			// not setContent(): an overridable method must not run before the subclass is built
-			this.subWidget = subWidget;
-			subWidget.setParent(this);
+		if (subWidget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + "(null): give the child, or build it empty");
 		}
+		// not setContent(): an overridable method must not run before the subclass is built
+		this.subWidget = subWidget;
+		subWidget.setParent(this);
 	}
 
 	@Override
@@ -148,9 +150,13 @@ public class SingleContainer extends Widget {
 
 	/**
 	 * Set the child: the one there was leaves (it is not destroyed), the new one leaves the container it was in.
-	 * @param newWidget the child, null to leave the container empty
+	 * @param newWidget the child
+	 * @throws IllegalArgumentException when the child is null: {@link #clearContent()} empties the container
 	 */
 	public void setContent(final Widget newWidget) {
+		if (newWidget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".setContent(null): clearContent() empties it");
+		}
 		if (newWidget == this.subWidget) {
 			return;
 		}
@@ -162,6 +168,19 @@ public class SingleContainer extends Widget {
 			this.subWidget = newWidget;
 			newWidget.setParent(this);
 		}
+		requestRedraw();
+		requestLayout();
+	}
+
+	/**
+	 * Take the child out (it is not destroyed: it can go elsewhere); an empty container stays empty.
+	 */
+	public void clearContent() {
+		if (this.subWidget == null) {
+			return;
+		}
+		this.subWidget.removeParent();
+		this.subWidget = null;
 		requestRedraw();
 		requestLayout();
 	}

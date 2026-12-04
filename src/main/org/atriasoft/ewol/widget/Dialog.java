@@ -751,9 +751,21 @@ public class Dialog extends Popup {
 	/**
 	 * Set the content widget displayed in the dialog body.
 	 * @param widget the content widget
+	 * @throws IllegalArgumentException when it is null: {@link #clearContent()} empties the body
 	 */
 	public void setContent(final Widget widget) {
+		if (widget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".setContent(null): clearContent() empties the body");
+		}
 		this.contentBox.setContent(widget);
+	}
+
+	/**
+	 * Take the content out of the dialog body (it is not destroyed).
+	 */
+	@Override
+	public void clearContent() {
+		this.contentBox.clearContent();
 	}
 
 	/**

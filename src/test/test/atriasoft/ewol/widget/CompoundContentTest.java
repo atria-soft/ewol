@@ -124,7 +124,8 @@ class CompoundContentTest {
 		assertEquals(2, row.size());
 		assertSame(radio.getIndicator(), row.get(0));
 		assertSame(second, row.get(1));
-		radio.setContent(null);
+		assertThrows(IllegalArgumentException.class, () -> radio.setContent(null));
+		radio.clearContent();
 		assertNull(radio.getContent());
 		assertEquals(1, radio.getChildren().get(0).getChildren().size());
 	}

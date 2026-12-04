@@ -147,8 +147,8 @@ adds two users and deletes one through the dialog.
 - Setters work in any order, before or after the widget is attached: a value asked for outside the range is kept and shown when the range allows it (`range(0, 10).value(25).range(0, 100)` shows 25). A bad value (null, NaN, an inverted `range`, an unknown index) throws an `IllegalArgumentException` whose message names the fix.
 
 ### Children and overlays
-- Single child: `content(w)` / `getContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `getChildren()`.
-- Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`.
+- Single child: `content(w)` / `getContent()` / `clearContent()`. Several: `add(w...)`, `insert(i, w)`, `remove(w)`, `clear()`, `setChildren(list)`, `replace(old, w)`, `getChildren()`.
+- Adding reparents the widget (it leaves its previous parent). `null` throws `IllegalArgumentException`, everywhere (`content(null)`, the constructor `new Box(null)`, `add(a, null, b)`, `setChildren`, `replace(old, null)`), checked before anything changes; `clearContent()` empties a single-child container (lot 7).
 - Compound widgets are `final`, and an inherited `setContent` / `add` that would break them throws or goes to their slot (lot 7).
 - Every overlay (`Dialog`, `Popup`, `Popover`, `Menu`, `FileChooser`, `ColorPickerDialog`, `Toast`) has:
   - `show()` (the current window) and `show(Window)`
@@ -182,7 +182,8 @@ adds two users and deletes one through the dialog.
   a destroyed overlay cannot be shown again (the exception says to build a new one).
 - **The window**: `showPopup(widget)` shows a widget that is no overlay on top (a pause screen), and hands an overlay
   over to `overlay.show(window)`; `closeTopPopup()` closes the one on top (an overlay `CANCELLED`, its `onClose`
-  runs), `closePopup(widget)` any of them, wherever it is in the stack (lot 7); `getPopupCount()`, `isPopup(widget)`,
+  runs), `closePopup(widget)` any of them, wherever it is in the stack, or a `Popover` (lot 7; a `Toast` is no widget:
+  `toast.close()`); `getPopupCount()`, `isPopup(widget)` (the stack: not the popovers),
   `notifications()` (never null). `addPopup` / `removePopup` are what the overlays call: internal since lot 7.
 - **The focus after a closing** goes back to the widget that had it before the overlay opened, if it is still shown and
   enabled in what is now on top (the dialog below, or the window when no pop-up is left); else to the pop-up on top
@@ -457,6 +458,7 @@ adds two users and deletes one through the dialog.
 |---|---|
 | `setSubWidget(w)`, `child(w)`, `content(w)` (Windows, PopUp, ScrollView), `Dialog.setContentWidget` | `content(w)` / `setContent(w)` (`Dialog.setContent` / `getContent`: lot 5; `Window.setSubWidget` and `getContent`: lot 7) |
 | `getSubWidget()` | `getContent()` |
+| `setContent(null)` / `content(null)` / `setSubWidget(null)` (to empty) | `clearContent()` (null throws: lot 7) |
 | `subWidgetAdd/AddBack/AddEnd`, `Sizer.add`, `Layer.add`, `FieldSet.add` | `add(Widget...)` (returns `this`) |
 | `subWidgetAddFront/AddStart` | `insert(0, w)` |
 | `subWidgetRemove(w)` / `subWidgetUnLink(w)` (`Grid.subWidgetRemove` too) | `remove(w)` |

@@ -22,6 +22,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.debug.WidgetInspector;
+import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverManager;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
@@ -281,7 +282,8 @@ public class Window extends Widget {
 	}
 
 	/**
-	 * Whether a widget is one of the pop-ups of this window (a dialog, a menu), not a widget in one.
+	 * Whether a widget is one of the pop-ups of this window (a dialog, a menu), not a widget in one. A popover is in a
+	 * layer of its own, above the pop-ups: not one ({@link #closePopup(Widget)} closes it all the same).
 	 * @param widget the widget
 	 * @return true for a pop-up
 	 */
@@ -351,13 +353,21 @@ public class Window extends Widget {
 	}
 
 	/**
-	 * Close a pop-up of this window, wherever it is in the stack: an {@link Overlay} closes
-	 * {@link CloseResult#CANCELLED} (its {@code onClose} listeners run), a widget shown with {@link #showPopup(Widget)}
-	 * is taken away. The focus goes back where it was before the pop-up.
-	 * @param widget the pop-up
-	 * @return true when it was a pop-up of this window, false else (nothing done)
+	 * Close an overlay widget shown over this window: a pop-up wherever it is in the stack, or a {@link Popover}. An
+	 * {@link Overlay} closes {@link CloseResult#CANCELLED} (its {@code onClose} listeners run), a widget shown with
+	 * {@link #showPopup(Widget)} is taken away; the focus goes back where it was before the pop-up. A {@code Toast} is
+	 * no widget: {@code toast.close()} closes it.
+	 * @param widget the pop-up or the popover
+	 * @return true when it was shown over this window, false else (nothing done)
 	 */
 	public boolean closePopup(final Widget widget) {
+		if (widget instanceof final Popover popover) {
+			if (!this.popoverManager.contains(popover)) {
+				return false;
+			}
+			popover.close(CloseResult.CANCELLED);
+			return true;
+		}
 		if (widget == null || !this.popUpWidgetList.contains(widget)) {
 			return false;
 		}
@@ -561,19 +571,31 @@ public class Window extends Widget {
 	
 	/**
 	 * Set the content of the window (the one there was leaves).
-	 * @param widget the content, null for an empty window
+	 * @param widget the content
+	 * @throws IllegalArgumentException when the content is null: {@link #clearContent()} empties the window
 	 */
 	public void setContent(final Widget widget) {
+		if (widget == null) {
+			throw new IllegalArgumentException("Window.setContent(null): clearContent() empties the window");
+		}
 		if (this.subWidget != null) {
-			LOGGER.debug("Remove current main windows Widget");
 			this.subWidget.removeParent();
-			this.subWidget = null;
 		}
-		if (widget != null) {
-			this.subWidget = widget;
-			this.subWidget.setParent(this);
-		}
+		this.subWidget = widget;
+		this.subWidget.setParent(this);
 		// Regenerate the size calculation :
+		onLayout();
+	}
+
+	/**
+	 * Take the content out of the window (it is not destroyed); an empty window stays empty.
+	 */
+	public void clearContent() {
+		if (this.subWidget == null) {
+			return;
+		}
+		this.subWidget.removeParent();
+		this.subWidget = null;
 		onLayout();
 	}
 

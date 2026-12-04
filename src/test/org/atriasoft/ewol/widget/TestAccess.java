@@ -50,6 +50,15 @@ public final class TestAccess {
 	}
 
 	/**
+	 * The parent of a widget (a container, a widget holding parts, the window).
+	 * @param widget the widget
+	 * @return its parent, null when it has none
+	 */
+	public static Widget parentOf(final Widget widget) {
+		return widget.getParentWidget();
+	}
+
+	/**
 	 * Give a cell list the heights of its rows, as its drawing measures them (a test that does not draw).
 	 * @param list the list
 	 * @param heights the height of each row, in pixels

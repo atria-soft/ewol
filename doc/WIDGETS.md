@@ -193,7 +193,7 @@ w.setTitle("My App");
 w.setContent(mainLayout);          // Set main content
 w.showPopup(pauseScreen);            // a widget that is no overlay, on top (an overlay: overlay.show(), see Popup)
 w.closeTopPopup();                   // the one on top goes (an overlay closes CANCELLED: its onClose runs)
-w.closePopup(pauseScreen);           // any of them, wherever it is in the stack (false when it is not one)
+w.closePopup(pauseScreen);           // any of them, wherever it is in the stack, or a Popover (false when not shown here)
 w.getPopupCount(); w.isPopup(widget);
 w.notifications().info("Saved", "map.emap");   // the toasts of the window (never null, see Toast)
 
@@ -823,7 +823,7 @@ Single-child container.
 ```java
 SingleContainer c = new SingleContainer();
 c.setContent(child);         // set child (the one there was leaves)
-c.setContent(null);          // remove the child
+c.clearContent();            // remove the child (setContent(null) throws)
 Widget child = c.getContent();
 
 // Fluent
@@ -833,8 +833,9 @@ container.content(widget);
 **A widget is in one place.** Added to a container (`setContent`, `add`, a constructor such as
 `new Box(child)`, `Column.of(...)`), a widget leaves the one it was in: it is not drawn twice nor left behind in
 the first. Added again to the same sizer it moves to its new place. A `null` child is refused with an
-`IllegalArgumentException` (`add`, `insert`, a `Grid` cell, `Window.showPopup`);
-`setContent(null)` empties a single-child container.
+`IllegalArgumentException` (`setContent`, `add`, `insert`, `setChildren`, `replace`, a `Grid` cell,
+`Window.showPopup`), before anything changes (`add(a, null, b)` adds nothing); `clearContent()` empties a
+single-child container.
 
 **A compound widget keeps its parts.** A widget that ewol builds from widgets of its own (`Select`, `ColorPicker`,
 `CheckBox`, `Section`, `Form`, `PromptDialog`, `NumberField`, `RadioGroup`) refuses the children calls that would

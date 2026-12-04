@@ -110,9 +110,21 @@ public final class Popover extends Widget implements Overlay {
 
 	/**
 	 * Set the content widget displayed inside the popover.
+	 * @param widget the content
+	 * @throws IllegalArgumentException when it is null: {@link #clearContent()} empties the popover
 	 */
 	public void setContent(final Widget widget) {
+		if (widget == null) {
+			throw new IllegalArgumentException("Popover.setContent(null): clearContent() empties the popover");
+		}
 		this.popupBox.setContent(widget);
+	}
+
+	/**
+	 * Take the content out of the popover (it is not destroyed).
+	 */
+	public void clearContent() {
+		this.popupBox.clearContent();
 	}
 
 	// ========================================================================

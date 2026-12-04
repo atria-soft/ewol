@@ -416,14 +416,20 @@ public final class Section extends Box {
 	}
 
 	/**
-	 * Fluent method to add multiple widgets to the content area.
-	 * @param widgets the widgets to add
+	 * Add widgets at the end of the body, in a column. A widget is in one place: one that has a parent leaves it.
+	 * @param widgets the widgets (none null: IllegalArgumentException, checked before the first is added)
 	 * @return this Section for chaining
 	 */
 	public Section add(final Widget... widgets) {
-		for (final Widget widget : widgets) {
-			this.contentSizer.add(widget);
+		if (widgets == null) {
+			throw new IllegalArgumentException("Section.add(null): the body takes widgets, not null");
 		}
+		for (int iii = 0; iii < widgets.length; iii++) {
+			if (widgets[iii] == null) {
+				throw new IllegalArgumentException("Section.add(...): the widget at " + iii + " is null, the body takes widgets (nothing was added)");
+			}
+		}
+		this.contentSizer.add(widgets);
 		return this;
 	}
 

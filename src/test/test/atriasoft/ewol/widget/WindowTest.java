@@ -12,6 +12,7 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.Popover;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -54,5 +55,20 @@ class WindowTest {
 		assertFalse(window.closePopup(first), "not a pop-up any more");
 		assertFalse(window.closePopup(Label.create("never shown")));
 		assertTrue(window.isPopup(second));
+	}
+
+	@Test
+	void aPopoverClosesThroughTheWindowToo() {
+		final Window window = new Window().content(Label.create("main"));
+		final Popover popover = Popover.create().content(Label.create("tip"));
+		final List<CloseResult> closed = new ArrayList<>();
+		popover.onClose(closed::add);
+		assertFalse(window.closePopup(popover), "not shown");
+		popover.show(window);
+		assertFalse(window.isPopup(popover), "a popover is in its own layer");
+		assertTrue(window.closePopup(popover));
+		assertFalse(popover.isShowing());
+		assertEquals(List.of(CloseResult.CANCELLED), closed);
+		assertFalse(window.closePopup(popover), "closed already");
 	}
 }

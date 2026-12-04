@@ -164,15 +164,26 @@ public class MultiContainer extends Widget {
 		}
 	}
 
+	/**
+	 * Replace every child by the widgets of a list, in its order. A widget is in one place: one that has a parent leaves
+	 * it, one listed twice is added once. The list is copied first (it may be the children of a container).
+	 * @param listData the widgets (none null: IllegalArgumentException, checked before any change)
+	 */
 	public void setChildren(final List<Widget> listData) {
+		if (listData == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".setChildren(null): give a list, clear() empties the container");
+		}
 		// a copy first: the list may be the live children of this container or of another one, which the moves below
 		// change (each widget taken here leaves the container it was in)
 		final List<Widget> widgets = new ArrayList<>(listData);
+		for (int iii = 0; iii < widgets.size(); iii++) {
+			checkChild(widgets.get(iii), "setChildren", iii);
+		}
 		// Clean all previous widget
 		clear();
 		// add separately all widgets
 		for (final Widget elem : widgets) {
-			if (elem == null || this.subWidget.contains(elem)) {
+			if (this.subWidget.contains(elem)) {
 				// a widget is in one place: listed twice, it is added once
 				continue;
 			}
@@ -186,14 +197,33 @@ public class MultiContainer extends Widget {
 	/**
 	 * Add children at the end. A widget is in one place: one that has a parent leaves it, one already here moves to
 	 * the end.
-	 * @param widgets the widgets (none null: IllegalArgumentException)
+	 * @param widgets the widgets (none null: IllegalArgumentException, checked before the first is added)
 	 * @return this container
 	 */
 	public MultiContainer add(final Widget... widgets) {
+		if (widgets == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".add(null): a child is a widget, not null");
+		}
+		for (int iii = 0; iii < widgets.length; iii++) {
+			checkChild(widgets[iii], "add", iii);
+		}
 		for (final Widget widget : widgets) {
 			insertAt(-1, widget, "add");
 		}
 		return this;
+	}
+
+	/**
+	 * Refuse a null child, naming the call and the position of the argument.
+	 * @param widget the child
+	 * @param call the method called
+	 * @param index the position of the argument
+	 */
+	private void checkChild(final Widget widget, final String call, final int index) {
+		if (widget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + "." + call + "(...): the widget at " + index
+					+ " is null, a child is a widget (nothing was changed)");
+		}
 	}
 
 	/**
@@ -266,12 +296,16 @@ public class MultiContainer extends Widget {
 
 	/**
 	 * Put a widget in the place of a child (the child leaves; the widget leaves its previous place).
-	 * @param oldWidget The widget to replace.
-	 * @param newWidget The widget to set.
+	 * @param oldWidget the child to replace; a widget that is not one does nothing (a warning)
+	 * @param newWidget the widget to put there (not null: IllegalArgumentException, {@link #remove(Widget)} takes a
+	 *        child out)
 	 */
 	public void replace(final Widget oldWidget, final Widget newWidget) {
+		if (newWidget == null) {
+			throw new IllegalArgumentException(getClass().getSimpleName() + ".replace(old, null): a child is a widget, remove(old) takes it out");
+		}
 		boolean haveChange = false;
-		if (newWidget != null && newWidget != oldWidget && this.subWidget.contains(oldWidget)) {
+		if (newWidget != oldWidget && this.subWidget.contains(oldWidget)) {
 			// a child of this container that replaces another moves to its place (it is not there twice)
 			this.subWidget.removeIf(elem -> elem == newWidget);
 		}
@@ -282,9 +316,7 @@ public class MultiContainer extends Widget {
 				continue;
 			}
 			elem.removeParent();
-			if (newWidget != null) {
-				newWidget.setParent(this);
-			}
+			newWidget.setParent(this);
 			it.set(newWidget);
 			haveChange = true;
 		}

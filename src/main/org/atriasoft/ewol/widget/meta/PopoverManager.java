@@ -47,6 +47,15 @@ public class PopoverManager {
 	}
 
 	/**
+	 * Whether a popover is in the layer (shown over its window).
+	 * @param popover the popover
+	 * @return true when it is shown here
+	 */
+	public boolean contains(final Popover popover) {
+		return popover != null && this.activePopovers.contains(popover);
+	}
+
+	/**
 	 * Remove a popover from the layer.
 	 */
 	public void remove(final Popover popover) {

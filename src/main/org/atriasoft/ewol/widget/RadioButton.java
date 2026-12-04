@@ -76,10 +76,14 @@ public final class RadioButton extends SingleContainer {
 
 	/**
 	 * Set the content shown next to the mark (the mark stays): the one there was leaves.
-	 * @param newWidget the content, null for the mark alone
+	 * @param newWidget the content
+	 * @throws IllegalArgumentException when it is null: {@link #clearContent()} leaves the mark alone
 	 */
 	@Override
 	public void setContent(final Widget newWidget) {
+		if (newWidget == null) {
+			throw new IllegalArgumentException("RadioButton.setContent(null): clearContent() leaves the mark alone");
+		}
 		if (newWidget == this.content) {
 			return;
 		}
@@ -87,6 +91,18 @@ public final class RadioButton extends SingleContainer {
 			this.layout.remove(this.content);
 		}
 		placeContent(newWidget);
+	}
+
+	/**
+	 * Take the content next to the mark out (it is not destroyed): the mark stays alone.
+	 */
+	@Override
+	public void clearContent() {
+		if (this.content == null) {
+			return;
+		}
+		this.layout.remove(this.content);
+		this.content = null;
 	}
 
 	private void placeContent(final Widget contentWidget) {
