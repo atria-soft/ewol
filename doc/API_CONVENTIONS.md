@@ -164,7 +164,9 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   through a typed `onConfirm`: `Dialog.onConfirm(Runnable)`, `PromptDialog.onConfirm(Consumer<String>)`,
   `ColorPickerDialog.onConfirm(Consumer<Color>)`, `FileChooser.onConfirm(Consumer<Path>)` (once per path chosen) and
   `onConfirmAll(Consumer<List<Path>>)`; `Dialog.onCancel(Runnable)` for the other way. Why: a listener of the value
-  can never receive null, and a dialog subclass needs no generic parameter.
+  can never receive null, and a dialog subclass needs no generic parameter. `onConfirm(Runnable)` runs once per closing, `onConfirm(Consumer<Path>)` once per path; write
+  a lambda (`onConfirm(() -> ...)`, `onConfirm(path -> ...)`): a method reference to an overloaded method
+  (`onConfirm(System.out::println)`) fits both and does not compile.
 - **`onClose` runs once per closing, on every path**, after the overlay left the window; the `onConfirm` listeners of
   a value run before it. `onClose(Runnable)` (lot 4) goes: one listener type. A `close()` while the listeners are
   told does nothing (it is closed already); once a listener showed it again, a `close()` is a new closing.
@@ -182,7 +184,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
 - **The focus after a closing** goes back to the widget that had it before the overlay opened, if it is still shown and
   enabled in what is now on top (the dialog below, or the window when no pop-up is left); else to the pop-up on top
   (a dialog: the keys reach it, Tab goes to its first field). An overlay closed while another is above it hands the
-  focus it remembered to the one above (the focus of that one was in it).
+  focus it remembered to the one above (which had remembered a focus inside it).
 - **Keys and clicks**, the defaults:
 
   | Overlay | Escape | click outside | Enter |
@@ -196,7 +198,7 @@ That is 20 lines. Every listener lives as long as its widget, and every chain ke
   `cancel()` runs the `cancelAction` when one is set (to ask before losing a form, or to refuse: a loading dialog),
   else closes `CANCELLED`. The close button of a dialog and its cancel button call `cancel()` too. A key first goes to
   the widget that has the focus (an `Enter` that validates a field, an `Escape` that leaves a search).
-- **Dialog buttons**: `button(label[, action])` (secondary), `primaryButton(label[, action])` (the default button:
+- **Dialog buttons**: `button(label[, action])` (the default look), `primaryButton(label[, action])` (the default button:
   Enter, the primary look, the last at the right), `cancelButton([label])`; each closes after its action (a button
   `CONFIRMED`, the cancel one through `cancel()`); an action that throws keeps the dialog open, and an action that
   calls a bare `close()` closes it `CONFIRMED` too (`close(result)` always gives the result asked). `confirmButton(label[,

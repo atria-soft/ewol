@@ -49,7 +49,7 @@ import org.atriasoft.ewol.theme.ThemeManager;
  * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #cancelAction(Runnable) cancel action} if one is set,
  * else the dialog closes {@link CloseResult#CANCELLED}), Enter presses the {@link #primaryButton primary button}
  * unless the focused widget took the key (a {@link TextField} that validates, a button, a list). The primary button
- * has the PRIMARY variant and stays the last of the footer, at the right, after the secondary ones.</p>
+ * has the PRIMARY variant and stays the last of the footer, at the right, after the other buttons (which keep the default look).</p>
  *
  * <p>Size: {@code minWidth}, {@code maxSize}, {@link #size(float, float)}, {@link #sizePercent(float, float)}... size
  * the frame, not the veil.</p>
@@ -761,7 +761,7 @@ public class Dialog extends Popup {
 	 */
 	public Dialog addFooter(final Widget widget) {
 		this.footerSizer.subWidgetAdd(widget);
-		// the primary button stays the last, at the right: the secondary ones go before it
+		// the primary button stays the last, at the right: the other ones go before it
 		movePrimaryButtonLast();
 		return this;
 	}

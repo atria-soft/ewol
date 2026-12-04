@@ -844,7 +844,7 @@ frame, plain title and the measures it was made with, whatever the theme.
 Dialog.create()
     .title("Export the map")
     .content(myContentWidget)
-    .button("Later", () -> ...)          // secondary buttons first; each one closes after its action (CONFIRMED)
+    .button("Later", () -> ...)          // the other buttons (default look) first; each one closes after its action (CONFIRMED)
     .cancelButton()                      // "Cancel": what Escape does (cancel())
     .primaryButton("Export", () -> ...)  // the last, at the right, the primary look: Enter presses it
     .cancelAction(() -> ...)             // what Escape and Cancel do instead of closing (ask first, refuse)
