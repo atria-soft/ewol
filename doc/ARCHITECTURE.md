@@ -33,7 +33,7 @@ EwolObject                    -- Base object with naming, parent tracking
     ProgressBar               -- Progress indicator (0.0 to 1.0)
     Spacer                    -- Empty space widget (flex() = grow(1), of(size))
     Grid                      -- Rows from the top, columns by weight (extends Widget)
-      Form                    -- Rows of a label and its field (final, extends Grid)
+    Form                      -- Rows of a label and its field (final, extends SingleContainer: holds a private Grid)
     Stack                     -- Children on top of each other (MultiContainer)
     CheckMark                      -- Toggle indicator (cached SVG, used internally by CheckBox)
     RadioMark            -- Circular radio indicator (used internally by RadioButton)

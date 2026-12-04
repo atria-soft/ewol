@@ -700,10 +700,13 @@ A form (labels and their fields) is a `Form`, below.
 
 ### Form
 
-Rows of a label and its field, from the top: a `Grid` whose first column holds the labels (as wide as the widest)
-and whose second column, the fields, takes the rest of the width. The field of a labelled row fills its column (its
+Rows of a label and its field, from the top: a compound widget (final, built by composition: it holds a `Grid` that
+nobody else reaches, and is no `Grid`) whose first column holds the labels (as wide as the widest) and whose second
+column, the fields, takes the rest of the width. The field of a labelled row fills its column (its
 height stays its own unless it grows or stretches); a widget alone (`row(widget)`: a check box, a note, the buttons)
-sits in the column of the fields at its natural size. 12 px between the labels and the fields, 8 between the rows.
+sits in the column of the fields at its natural size. 12 px between the labels and the fields (none while no row has a
+label: no empty column at the left), 8 between the rows. The label of a field at least twice as high as the label (a
+list, a tall area) sits at the top of its row, the other labels at its middle. The form stretches across its slot.
 
 ```java
 Form.create()
@@ -714,8 +717,8 @@ Form.create()
     .columnWidth(0, 120);              // the labels of two forms one above the other, aligned
 ```
 
-A form is made of rows only: the inherited `add(widget, row, column)` and `addRow(...)` throw and name `row(...)`; a
-null label or field throws. The label is a `Label` made by the form (the text is the application's, translated by
+A form is made of rows only: it has no `add` / `put` (it is no grid), the `setSubWidget` and `child` it inherits throw
+and name `row(...)`, a null label or field throws; `getRowCount()`, `getLabel(row)` and `getField(row)` read it back. The label is a `Label` made by the form (the text is the application's, translated by
 it).
 
 
