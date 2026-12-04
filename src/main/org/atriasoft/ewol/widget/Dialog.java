@@ -475,6 +475,16 @@ public class Dialog extends Popup {
 	}
 
 	/**
+	 * Register a button of the footer as the cancel button: {@link #cancelButton(String)} then refuses to add a second
+	 * one, as {@link #primaryButton(String, Runnable)} refuses a second primary button. For a subclass that makes its
+	 * own Cancel button and wires it to {@link #cancel()} (a ready-made dialog: the color picker, the file chooser).
+	 * @param button the button, null for none
+	 */
+	protected void setCancelButton(final Button button) {
+		this.cancelButton = button;
+	}
+
+	/**
 	 * @return the button Enter presses, null when there is none
 	 */
 	public Button getPrimaryButton() {

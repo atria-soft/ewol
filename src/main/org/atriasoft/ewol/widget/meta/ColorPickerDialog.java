@@ -239,6 +239,7 @@ public class ColorPickerDialog extends Dialog {
 		// Cancel, then Select (the primary one, last at the right); Enter selects, Escape cancels
 		addFooter(this.cancelButton);
 		addFooter(this.selectButton);
+		setCancelButton(this.cancelButton);
 		setPrimaryButton(this.selectButton);
 
 		this.recentSwatches.setColors(RecentColors.get());

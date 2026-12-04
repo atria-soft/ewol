@@ -249,6 +249,7 @@ public class FileChooser extends Dialog {
 		addFooter(Spacer.flex());
 		addFooter(this.cancelButton);
 		addFooter(this.validateButton);
+		setCancelButton(this.cancelButton);
 		setPrimaryButton(this.validateButton);
 		applyMode();
 	}

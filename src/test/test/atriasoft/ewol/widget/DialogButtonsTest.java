@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
@@ -20,6 +21,8 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.PromptDialog;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
+import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -200,6 +203,21 @@ class DialogButtonsTest {
 		assertTrue(noAction.getMessage().contains("primaryButton(label)"), noAction.getMessage());
 		assertThrows(IllegalArgumentException.class, () -> Dialog.create().onConfirm(null));
 		assertThrows(IllegalArgumentException.class, () -> Dialog.create().title(null));
+	}
+
+	@Test
+	void aReadyMadeDialogHasItsCancelButtonAndRefusesASecondOne() {
+		final ColorPickerDialog picker = ColorPickerDialog.create(Color.RED);
+		final int pickerButtons = picker.getFooterWidgets().size();
+		final IllegalStateException twice = assertThrows(IllegalStateException.class, picker::cancelButton);
+		assertTrue(twice.getMessage().contains("button(label, action)"), twice.getMessage());
+		assertThrows(IllegalStateException.class, () -> picker.primaryButton("Again"));
+		assertEquals(pickerButtons, picker.getFooterWidgets().size());
+		final FileChooser chooser = FileChooser.open();
+		final int chooserButtons = chooser.getFooterWidgets().size();
+		assertThrows(IllegalStateException.class, () -> chooser.cancelButton("No"));
+		assertThrows(IllegalStateException.class, () -> chooser.primaryButton("Again"));
+		assertEquals(chooserButtons, chooser.getFooterWidgets().size());
 	}
 
 	@Test
