@@ -7,6 +7,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.ewol.widget.notification.ToastType;
@@ -39,7 +40,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		row1.add(Button.create("Info Toast").onClick(() -> {
 			LOGGER.info(">>> Info Toast button CLICKED");
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().info("Information", "This is an info notification.");
 			}
@@ -47,7 +48,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		row1.add(Button.create("Warning Toast").onClick(() -> {
 			LOGGER.info(">>> Warning Toast button CLICKED");
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().warning("Warning", "Something needs your attention.");
 			}
@@ -55,7 +56,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 
 		row1.add(Button.create("Error Toast").onClick(() -> {
 			LOGGER.info(">>> Error Toast button CLICKED");
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().error("Error", "Something went wrong!");
 			}
@@ -69,7 +70,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.add(row2);
 
 		row2.add(Button.create("3 Toasts").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				final NotificationManager nm = windows.notifications();
 				nm.info("Step 1", "First notification in the stack.");
@@ -79,7 +80,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row2.add(Button.create("Dismiss All").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().closeAll();
 			}
@@ -93,7 +94,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.add(row3);
 
 		row3.add(Button.create("Bottom-Left").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.BOTTOM_LEFT);
 				windows.notifications().info("Bottom-Left", "Position changed to bottom-left.");
@@ -101,7 +102,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row3.add(Button.create("Bottom-Center").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.BOTTOM);
 				windows.notifications().info("Bottom-Center", "Position changed to bottom-center.");
@@ -109,7 +110,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row3.add(Button.create("Bottom-Right").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.BOTTOM_RIGHT);
 				windows.notifications().info("Bottom-Right", "Position changed to bottom-right.");
@@ -120,7 +121,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.add(row3b);
 
 		row3b.add(Button.create("Top-Left").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.TOP_LEFT);
 				windows.notifications().info("Top-Left", "Position changed to top-left.");
@@ -128,7 +129,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row3b.add(Button.create("Top-Center").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.TOP);
 				windows.notifications().info("Top-Center", "Position changed to top-center.");
@@ -136,7 +137,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row3b.add(Button.create("Top-Right").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().position(Alignment.TOP_RIGHT);
 				windows.notifications().info("Top-Right", "Position changed to top-right.");
@@ -151,7 +152,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.add(row4);
 
 		row4.add(Button.create("1s Timeout").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				Toast.create(ToastType.INFO, "Quick", "Disappears in 1 second.")
 						.overrideTimeout(1.0f)
@@ -160,7 +161,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row4.add(Button.create("10s Timeout").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				Toast.create(ToastType.WARNING, "Persistent", "Stays for 10 seconds.")
 						.overrideTimeout(10.0f)
@@ -169,7 +170,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row4.add(Button.create("No Timeout").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				Toast.create(ToastType.ERROR, "Manual Close", "Only closes via the X button.")
 						.overrideTimeout(0f)
@@ -185,7 +186,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.add(row5);
 
 		row5.add(Button.create("Narrow (250px)").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().width(250f);
 				windows.notifications().info("Narrow", "Width set to 250px.");
@@ -193,7 +194,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row5.add(Button.create("Default (350px)").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().width(350f);
 				windows.notifications().info("Default", "Width set to 350px.");
@@ -201,7 +202,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		}));
 
 		row5.add(Button.create("Wide (500px)").onClick(() -> {
-			final var windows = Ewol.getContext().getWindow();
+			final Window windows = Ewol.getContext().getWindow();
 			if (windows != null) {
 				windows.notifications().getConfig().width(500f);
 				windows.notifications().info("Wide", "Width set to 500px. This toast has more room for longer descriptions.");
