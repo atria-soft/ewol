@@ -1,0 +1,889 @@
+/*
+ * Migration of the public surface of ewol (lot 7): the renames of the "Widget (common)", "Containers and children"
+ * and "Constants, enums, typos, context" tables of doc/API_CONVENTIONS.md, the fields of the containers that became
+ * private, and the internals that stopped being public.
+ *
+ * Each call, method reference and method declaration is attributed by javac against the OLD API: a call is
+ * rewritten when the method it calls is one of the table or overrides one (a subclass that overrides
+ * markToRedraw() is renamed with it), a declaration when it overrides one. The fields subWidget of SingleContainer
+ * and MultiContainer, read from a subclass, become getContent() / getChildren(). What cannot be decided (a result
+ * used where the new method returns something else, a write of a field, an internal called on another widget)
+ * is left as it is and listed in the report as UNDECIDED, with the fix to make by hand.
+ *
+ * With --bridge (ewol itself only: its tests and its packages other than org.atriasoft.ewol.widget), an internal
+ * called on another widget goes through org.atriasoft.ewol.internal.WidgetInternals. Downstream code does not use
+ * the bridge: a container lays out its children with the protected static helpers of Widget (measureChild,
+ * placeChild, drawChild, regenerateChild), anything else asks requestLayout().
+ *
+ * Usage: see migrate-surface.sh. Java conventions of the repository do not apply to this tool (a script).
+ */
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticCollector;
+import javax.tools.JavaCompiler;
+import javax.tools.JavaFileObject;
+import javax.tools.StandardJavaFileManager;
+import javax.tools.ToolProvider;
+
+import com.sun.source.tree.AssignmentTree;
+import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.CompoundAssignmentTree;
+import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.ImportTree;
+import com.sun.source.tree.LambdaExpressionTree;
+import com.sun.source.tree.MemberReferenceTree;
+import com.sun.source.tree.MemberSelectTree;
+import com.sun.source.tree.MethodInvocationTree;
+import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.Tree;
+import com.sun.source.util.JavacTask;
+import com.sun.source.util.SourcePositions;
+import com.sun.source.util.TreePath;
+import com.sun.source.util.TreePathScanner;
+import com.sun.source.util.Trees;
+
+public final class MigrateSurface {
+	private static final String EWOL = "org.atriasoft.ewol.";
+	private static final String WIDGET = EWOL + "widget.Widget";
+	private static final String OBJECT = EWOL + "object.EwolObject";
+	private static final String SINGLE = EWOL + "widget.SingleContainer";
+	private static final String MULTI = EWOL + "widget.MultiContainer";
+	private static final String CONTEXT = EWOL + "context.EwolContext";
+	private static final String WIDGET_PACKAGE = EWOL + "widget";
+	private static final String BRIDGE = EWOL + "internal.WidgetInternals";
+	private static final String FOCUS_CAUSE = EWOL + "widget.FocusCause";
+
+	private enum Kind {
+		RENAME, TEMPLATE, GONE
+	}
+
+	/** A rule on a method of the old API: "owner#name/arity". */
+	private static final class Rule {
+		final Kind kind;
+		final String to;
+		/** TEMPLATE: the new arguments, "$0" being the old first argument. */
+		final String args;
+		final String importNeeded;
+		/** The old method returned a value the new one does not give (an int index, ...): a used result is UNDECIDED. */
+		final boolean resultChanges;
+		final String suggestion;
+
+		Rule(final Kind kind, final String to, final String args, final String importNeeded, final boolean resultChanges, final String suggestion) {
+			this.kind = kind;
+			this.to = to;
+			this.args = args;
+			this.importNeeded = importNeeded;
+			this.resultChanges = resultChanges;
+			this.suggestion = suggestion;
+		}
+	}
+
+	private static final Map<String, Rule> RULES = new LinkedHashMap<>();
+	/**
+	 * The new names that a subclass may already have with another meaning: Dialog.getContent() / setContent(w) are
+	 * its content, inside the frame that SingleContainer.getSubWidget() / setSubWidget(w) gave. (The add(w) of a
+	 * layout, the content(w) of a window or a popup were already what the old method did.)
+	 */
+	private static final Set<String> CAPTURE_CHECKED = Set.of("getContent", "setContent");
+	/** The internals now protected, called on another widget: old "owner#name/arity" -> the name of the new method. */
+	private static final Map<String, String> INTERNALS = new LinkedHashMap<>();
+	private static final String CONTAINER_HELPERS = "in a container, the protected static helpers of Widget: measureChild(child), "
+			+ "placeChild(child, origin, size) (origin, size, then its layout), drawChild(child, displayProp), regenerateChild(child); "
+			+ "elsewhere child.requestLayout() (the next frame measures and lays out the window)";
+
+	private static void rename(final String owner, final String name, final int arity, final String to) {
+		RULES.put(owner + "#" + name + "/" + arity, new Rule(Kind.RENAME, to, null, null, false, null));
+	}
+
+	private static void template(final String owner, final String name, final int arity, final String to, final String args, final String importNeeded) {
+		RULES.put(owner + "#" + name + "/" + arity, new Rule(Kind.TEMPLATE, to, args, importNeeded, false, null));
+	}
+
+	private static void gone(final String owner, final String name, final int arity, final String suggestion) {
+		RULES.put(owner + "#" + name + "/" + arity, new Rule(Kind.GONE, null, null, null, false, suggestion));
+	}
+
+	static {
+		// Widget (common)
+		rename(WIDGET, "keepFocus", 0, "requestFocus");
+		template(WIDGET, "keepFocusFromKeyboard", 0, "requestFocus", "FocusCause.KEYBOARD", FOCUS_CAUSE);
+		rename(WIDGET, "rmFocus", 0, "releaseFocus");
+		rename(WIDGET, "markToRedraw", 0, "requestRedraw");
+		rename(WIDGET, "markToRedrawTree", 0, "requestRedrawTree");
+		rename(WIDGET, "requestUpdateSize", 0, "requestLayout");
+		rename(WIDGET, "needRedraw", 0, "consumeRedraw");
+		rename(WIDGET, "calculateMinMaxSize", 0, "measure");
+		rename(WIDGET, "getCalculateMinSize", 0, "getMeasuredMinSize");
+		rename(WIDGET, "getCalculateMaxSize", 0, "getMeasuredMaxSize");
+		rename(WIDGET, "onChangeSize", 0, "onLayout");
+		rename(WIDGET, "setMouseLimit", 1, "setMaxClickCount");
+		rename(WIDGET, "getMouseLimit", 0, "getMaxClickCount");
+		rename(WIDGET, "getWindows", 0, "getWindow");
+		rename(WIDGET, "getChildWidgets", 0, "getChildren");
+		gone(WIDGET, "calculateSize", 0, "remove the call: it did nothing (measure() and onLayout() do the work)");
+		// EwolObject, folded into Widget
+		rename(OBJECT, "destroy", 0, "dispose");
+		rename(OBJECT, "autoDestroy", 0, "onDispose");
+		rename(OBJECT, "isDestroyed", 0, "isDisposed");
+		rename(OBJECT, "getSubObjectNamed", 1, "findById");
+		rename(OBJECT, "setName", 1, "setId");
+		rename(OBJECT, "getName", 0, "getId");
+		rename(OBJECT, "getId", 0, "getUid");
+		gone(OBJECT, "getObjectNamed", 1, "window.findById(id) (the widgets of a window), or keep the widget in a field");
+		gone(OBJECT, "getStatusResource", 0, "remove: it was never read");
+		gone(OBJECT, "setStatusResource", 1, "remove: it was never read");
+		gone(OBJECT, "getStatic", 0, "remove: it was never read");
+		// SingleContainer
+		rename(SINGLE, "setSubWidget", 1, "setContent");
+		rename(SINGLE, "child", 1, "content");
+		rename(SINGLE, "getSubWidget", 0, "getContent");
+		template(SINGLE, "subWidgetRemove", 0, "setContent", "null", null);
+		template(SINGLE, "subWidgetUnLink", 0, "setContent", "null", null);
+		gone(SINGLE, "subWidgetReplace", 2, "setContent(newWidget) (one child: the old one leaves)");
+		// MultiContainer
+		RULES.put(MULTI + "#subWidgetAdd/1", new Rule(Kind.RENAME, "add", null, null, true,
+				"add(w) returns the container, not an index: getChildren().indexOf(w) after the add"));
+		RULES.put(MULTI + "#subWidgetAddBack/1", new Rule(Kind.RENAME, "add", null, null, true, "add(w) returns the container"));
+		RULES.put(MULTI + "#subWidgetAddEnd/1", new Rule(Kind.RENAME, "add", null, null, true, "add(w) returns the container"));
+		RULES.put(MULTI + "#subWidgetAddStart/1", new Rule(Kind.TEMPLATE, "insert", "0, $0", null, true, "insert(0, w) returns the container"));
+		RULES.put(MULTI + "#subWidgetAddFront/1", new Rule(Kind.TEMPLATE, "insert", "0, $0", null, true, "insert(0, w) returns the container"));
+		rename(MULTI, "subWidgetRemove", 1, "remove");
+		rename(MULTI, "subWidgetUnLink", 1, "remove");
+		rename(MULTI, "subWidgetRemoveAll", 0, "clear");
+		rename(MULTI, "subWidgetRemoveAllDelayed", 0, "clear");
+		rename(MULTI, "subWidgetReplace", 2, "replace");
+		rename(MULTI, "getSubWidgets", 0, "getChildren");
+		rename(MULTI, "setSubWidgets", 1, "setChildren");
+		// context
+		rename(CONTEXT, "getWindows", 0, "getWindow");
+		gone(CONTEXT, "setInitImage", 1, "remove the call: it did nothing");
+		// the internals now protected (author surface)
+		INTERNALS.put(WIDGET + "#calculateMinMaxSize/0", "measure");
+		INTERNALS.put(WIDGET + "#onChangeSize/0", "onLayout");
+		INTERNALS.put(WIDGET + "#setSize/1", "setSize");
+		INTERNALS.put(WIDGET + "#setOrigin/1", "setOrigin");
+		INTERNALS.put(WIDGET + "#setOffset/1", "setOffset");
+		INTERNALS.put(WIDGET + "#layoutInSlot/5", "layoutInSlot");
+		INTERNALS.put(WIDGET + "#systemDraw/1", "systemDraw");
+		INTERNALS.put(WIDGET + "#systemRegenerateDisplay/0", "systemRegenerateDisplay");
+		INTERNALS.put(WIDGET + "#systemEventInput/1", "systemEventInput");
+		INTERNALS.put(WIDGET + "#systemEventEntry/1", "systemEventEntry");
+		INTERNALS.put(WIDGET + "#needRedraw/0", "consumeRedraw");
+		INTERNALS.put(WIDGET + "#setFocus/0", "setFocus");
+		INTERNALS.put(WIDGET + "#onEventShortCut/4", "onEventShortCut");
+	}
+
+	// ===========================================================================================
+
+	private static final class Options {
+		final List<Path> src = new ArrayList<>();
+		final List<Path> sourcepath = new ArrayList<>();
+		Path classpathFile = null;
+		Path report = null;
+		Path base = Paths.get("").toAbsolutePath();
+		final List<String> exclude = new ArrayList<>();
+		boolean dryRun = false;
+		boolean bridge = false;
+		int batch = 50;
+	}
+
+	private enum SiteKind {
+		REWRITTEN, UNDECIDED, NOTE
+	}
+
+	private static final class Site {
+		final SiteKind kind;
+		final String path;
+		final int line;
+		final String old;
+		final String reason;
+		final String suggestion;
+
+		Site(final SiteKind kind, final String path, final int line, final String old, final String reason, final String suggestion) {
+			this.kind = kind;
+			this.path = path;
+			this.line = line;
+			this.old = old;
+			this.reason = reason;
+			this.suggestion = suggestion;
+		}
+	}
+
+	private static final class Edit {
+		final int start;
+		final int end;
+		final String text;
+
+		Edit(final int start, final int end, final String text) {
+			this.start = start;
+			this.end = end;
+			this.text = text;
+		}
+	}
+
+	private final Options options;
+	private final List<Site> sites = new ArrayList<>();
+	private final Map<String, Integer> counts = new TreeMap<>();
+	private final Map<Path, String> newTexts = new LinkedHashMap<>();
+	private final List<String> diagnostics = new ArrayList<>();
+	private int errorCount = 0;
+	private int filesExcluded = 0;
+	private int conflicts = 0;
+
+	private MigrateSurface(final Options options) {
+		this.options = options;
+	}
+
+	public static void main(final String[] args) throws Exception {
+		final Options o = new Options();
+		for (int i = 0; i < args.length; i++) {
+			switch (args[i]) {
+			case "--src" -> o.src.add(Paths.get(args[++i]).toAbsolutePath().normalize());
+			case "--sourcepath" -> o.sourcepath.add(Paths.get(args[++i]).toAbsolutePath().normalize());
+			case "--classpath" -> o.classpathFile = Paths.get(args[++i]);
+			case "--report" -> o.report = Paths.get(args[++i]);
+			case "--exclude" -> o.exclude.add(args[++i]);
+			case "--base" -> o.base = Paths.get(args[++i]).toAbsolutePath().normalize();
+			case "--batch" -> o.batch = Integer.parseInt(args[++i]);
+			case "--dry-run" -> o.dryRun = true;
+			case "--bridge" -> o.bridge = true;
+			default -> {
+				System.err.println("unknown option: " + args[i]);
+				System.exit(2);
+			}
+			}
+		}
+		if (o.src.isEmpty() || o.classpathFile == null || o.report == null) {
+			System.err.println("usage: --src DIR... [--sourcepath DIR...] --classpath FILE --report FILE [--exclude SUFFIX...] [--dry-run] [--bridge] [--base DIR] [--batch N]");
+			System.exit(2);
+		}
+		new MigrateSurface(o).run();
+	}
+
+	private void run() throws IOException {
+		final List<Path> files = new ArrayList<>();
+		for (final Path root : this.options.src) {
+			try (Stream<Path> s = Files.walk(root)) {
+				s.filter(p -> p.toString().endsWith(".java") && !p.getFileName().toString().equals("module-info.java")).sorted().forEach(files::add);
+			}
+		}
+		final String classpath = Files.readString(this.options.classpathFile).trim();
+		final List<String> sp = new ArrayList<>();
+		this.options.src.forEach(p -> sp.add(p.toString()));
+		this.options.sourcepath.forEach(p -> sp.add(p.toString()));
+		final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+		for (int from = 0; from < files.size(); from += this.options.batch) {
+			final List<Path> batch = files.subList(from, Math.min(files.size(), from + this.options.batch));
+			analyzeBatch(compiler, batch, classpath, String.join(":", sp));
+			System.err.println("batch " + (from / this.options.batch + 1) + "/" + ((files.size() + this.options.batch - 1) / this.options.batch) + " done");
+		}
+		if (!this.options.dryRun) {
+			for (final Map.Entry<Path, String> e : this.newTexts.entrySet()) {
+				Files.writeString(e.getKey(), e.getValue(), StandardCharsets.UTF_8);
+			}
+		}
+		writeReport(files.size());
+		System.err.println("done: " + this.newTexts.size() + " files changed, " + count(SiteKind.REWRITTEN) + " rewritten, " + count(SiteKind.UNDECIDED)
+				+ " undecided, " + count(SiteKind.NOTE) + " notes, report " + this.options.report);
+	}
+
+	private long count(final SiteKind k) {
+		return this.sites.stream().filter(s -> s.kind == k).count();
+	}
+
+	private void analyzeBatch(final JavaCompiler compiler, final List<Path> batch, final String classpath, final String sourcepath) throws IOException {
+		final DiagnosticCollector<JavaFileObject> diag = new DiagnosticCollector<>();
+		try (StandardJavaFileManager fm = compiler.getStandardFileManager(diag, null, StandardCharsets.UTF_8)) {
+			final List<String> opts = new ArrayList<>(Arrays.asList("-proc:none", "-encoding", "UTF-8", "-Xlint:none", "-implicit:none", "-Xmaxerrs", "100000",
+					"-classpath", classpath, "-sourcepath", sourcepath));
+			final JavacTask task = (JavacTask) compiler.getTask(null, fm, diag, opts, null, fm.getJavaFileObjectsFromPaths(batch));
+			final List<CompilationUnitTree> cus = new ArrayList<>();
+			for (final CompilationUnitTree cu : task.parse()) {
+				cus.add(cu);
+			}
+			task.analyze();
+			final Env env = new Env(Trees.instance(task), task.getElements(), task.getTypes());
+			for (final CompilationUnitTree cu : cus) {
+				final Path file = Paths.get(cu.getSourceFile().toUri());
+				if (isExcluded(file)) {
+					this.filesExcluded++;
+					continue;
+				}
+				new UnitProcessor(env, cu, file, cu.getSourceFile().getCharContent(true).toString()).process();
+			}
+			for (final Diagnostic<? extends JavaFileObject> d : diag.getDiagnostics()) {
+				if (d.getKind() == Diagnostic.Kind.ERROR) {
+					this.errorCount++;
+					if (this.diagnostics.size() < 40) {
+						this.diagnostics.add((d.getSource() == null ? "?" : relPath(Paths.get(d.getSource().toUri()))) + ":" + d.getLineNumber() + ": " + d.getMessage(null));
+					}
+				}
+			}
+		}
+	}
+
+	private String relPath(final Path p) {
+		final Path abs = p.toAbsolutePath().normalize();
+		return abs.startsWith(this.options.base) ? this.options.base.relativize(abs).toString() : abs.toString();
+	}
+
+	private boolean isExcluded(final Path file) {
+		final String s = file.toString().replace('\\', '/');
+		return this.options.exclude.stream().anyMatch(x -> s.equals(x) || s.endsWith("/" + x));
+	}
+
+	/** The javac view of one batch: finds the rule of a method, through what it overrides. */
+	private static final class Env {
+		final Trees trees;
+		final Elements elements;
+		final Types types;
+		final Map<String, ExecutableElement> roots = new LinkedHashMap<>();
+
+		Env(final Trees trees, final Elements elements, final Types types) {
+			this.trees = trees;
+			this.elements = elements;
+			this.types = types;
+			final Set<String> keys = new LinkedHashSet<>(RULES.keySet());
+			keys.addAll(INTERNALS.keySet());
+			for (final String key : keys) {
+				final String owner = key.substring(0, key.indexOf('#'));
+				final String name = key.substring(key.indexOf('#') + 1, key.indexOf('/'));
+				final int arity = Integer.parseInt(key.substring(key.indexOf('/') + 1));
+				final TypeElement type = elements.getTypeElement(owner);
+				if (type == null) {
+					continue;
+				}
+				for (final Element member : type.getEnclosedElements()) {
+					if (member instanceof final ExecutableElement m && member.getKind() == ElementKind.METHOD && m.getSimpleName().contentEquals(name)
+							&& m.getParameters().size() == arity) {
+						this.roots.put(key, m);
+					}
+				}
+			}
+		}
+
+		/** @return the key of the method of the tables that m is, or overrides; null when none */
+		String keyOf(final ExecutableElement m, final Map<String, ?> table) {
+			for (final Map.Entry<String, ExecutableElement> e : this.roots.entrySet()) {
+				if (!table.containsKey(e.getKey())) {
+					continue;
+				}
+				final ExecutableElement root = e.getValue();
+				if (!root.getSimpleName().contentEquals(m.getSimpleName()) || root.getParameters().size() != m.getParameters().size()) {
+					continue;
+				}
+				if (root.equals(m)) {
+					return e.getKey();
+				}
+				if (m.getEnclosingElement() instanceof final TypeElement in && !m.getModifiers().contains(Modifier.STATIC)
+						&& this.elements.overrides(m, root, in)) {
+					return e.getKey();
+				}
+			}
+			return null;
+		}
+	}
+
+	private final class UnitProcessor extends TreePathScanner<Void, Void> {
+		final Env env;
+		final Trees trees;
+		final CompilationUnitTree cu;
+		final SourcePositions sp;
+		final Path file;
+		final String rel;
+		final String text;
+		final String pkg;
+		final List<int[]> skip = new ArrayList<>();
+		final List<Edit> edits = new ArrayList<>();
+		final Set<String> imports = new LinkedHashSet<>();
+		final List<Site> localSites = new ArrayList<>();
+		final Map<String, Integer> localCounts = new TreeMap<>();
+
+		UnitProcessor(final Env env, final CompilationUnitTree cu, final Path file, final String text) {
+			this.env = env;
+			this.trees = env.trees;
+			this.cu = cu;
+			this.sp = this.trees.getSourcePositions();
+			this.file = file;
+			this.rel = relPath(file);
+			this.text = text;
+			this.pkg = cu.getPackageName() == null ? "" : cu.getPackageName().toString();
+			int from = 0;
+			while (true) {
+				final int b = text.indexOf("// BEGIN fluent overrides", from);
+				if (b < 0) {
+					break;
+				}
+				final int e = text.indexOf("// END fluent overrides", b);
+				final int end = e < 0 ? text.length() : text.indexOf('\n', e) < 0 ? text.length() : text.indexOf('\n', e) + 1;
+				this.skip.add(new int[] { text.lastIndexOf('\n', b) + 1, end });
+				from = end;
+			}
+		}
+
+		void process() {
+			scan(new TreePath(this.cu), null);
+			addImports();
+			final String out = apply();
+			MigrateSurface.this.sites.addAll(this.localSites);
+			this.localCounts.forEach((k, v) -> MigrateSurface.this.counts.merge(k, v, Integer::sum));
+			if (!out.equals(this.text)) {
+				MigrateSurface.this.newTexts.put(this.file, out);
+			}
+		}
+
+		// ------------------------------------------------------------------ utilities
+
+		private boolean inSkipped(final long pos) {
+			return this.skip.stream().anyMatch(r -> pos >= r[0] && pos < r[1]);
+		}
+
+		private long start(final Tree t) {
+			return this.sp.getStartPosition(this.cu, t);
+		}
+
+		private long end(final Tree t) {
+			return this.sp.getEndPosition(this.cu, t);
+		}
+
+		private String source(final Tree t) {
+			return this.text.substring((int) start(t), (int) end(t));
+		}
+
+		private String lineText(final long pos) {
+			final int s = this.text.lastIndexOf('\n', (int) pos - 1) + 1;
+			final int e = this.text.indexOf('\n', (int) pos);
+			return this.text.substring(s, e < 0 ? this.text.length() : e).strip();
+		}
+
+		private void site(final SiteKind kind, final long pos, final String rule, final String reason, final String suggestion) {
+			this.localSites.add(new Site(kind, this.rel, (int) this.cu.getLineMap().getLineNumber(pos), lineText(pos), reason, suggestion));
+			this.localCounts.merge(rule, 1, Integer::sum);
+		}
+
+		/** Records the edits of one rewrite, and its site (the new code shown is the line with the edits applied). */
+		private void rewrite(final String rule, final Edit... list) {
+			if (inSkipped(list[0].start)) {
+				return;
+			}
+			for (final Edit e : list) {
+				this.edits.add(e);
+			}
+			final int ls = this.text.lastIndexOf('\n', list[0].start - 1) + 1;
+			int le = this.text.indexOf('\n', list[list.length - 1].end);
+			le = le < 0 ? this.text.length() : le;
+			final StringBuilder line = new StringBuilder();
+			int at = ls;
+			for (final Edit e : list) {
+				if (e.start < at || e.end > le) {
+					line.setLength(0);
+					line.append("(several lines)");
+					at = le;
+					break;
+				}
+				line.append(this.text, at, e.start).append(e.text);
+				at = e.end;
+			}
+			line.append(this.text, Math.min(at, le), le);
+			site(SiteKind.REWRITTEN, list[0].start, rule, rule, line.toString().strip());
+		}
+
+		private void undecided(final long pos, final String rule, final String reason, final String suggestion) {
+			if (!inSkipped(pos)) {
+				site(SiteKind.UNDECIDED, pos, rule, reason, suggestion);
+			}
+		}
+
+		private void addImports() {
+			for (final String imp : this.imports) {
+				final String simple = imp.substring(imp.lastIndexOf('.') + 1);
+				final String importPkg = imp.substring(0, imp.lastIndexOf('.'));
+				if (importPkg.equals(this.pkg) || this.text.contains("import " + imp + ";")) {
+					continue;
+				}
+				if (this.text.matches("(?s).*import [\\w.]+\\." + simple + ";.*")) {
+					continue;
+				}
+				long at;
+				if (!this.cu.getImports().isEmpty()) {
+					final ImportTree last = this.cu.getImports().get(this.cu.getImports().size() - 1);
+					at = end(last);
+				} else if (this.cu.getPackage() != null) {
+					at = end(this.cu.getPackage());
+				} else {
+					at = 0;
+				}
+				this.edits.add(new Edit((int) at, (int) at, "\nimport " + imp + ";"));
+			}
+		}
+
+		private String apply() {
+			if (this.edits.isEmpty()) {
+				return this.text;
+			}
+			this.edits.sort(Comparator.comparingInt((Edit x) -> x.start).thenComparingInt(x -> x.end));
+			final StringBuilder out = new StringBuilder();
+			int at = 0;
+			for (final Edit e : this.edits) {
+				if (e.start < at) {
+					MigrateSurface.this.conflicts++;
+					continue;
+				}
+				out.append(this.text, at, e.start).append(e.text);
+				at = e.end;
+			}
+			return out.append(this.text.substring(at)).toString();
+		}
+
+		private boolean inWidgetPackage() {
+			return this.pkg.equals(WIDGET_PACKAGE);
+		}
+
+		private boolean isThisOrSuper(final ExpressionTree receiver) {
+			if (receiver instanceof final IdentifierTree id) {
+				return id.getName().contentEquals("this") || id.getName().contentEquals("super");
+			}
+			return receiver instanceof final MemberSelectTree ms && (ms.getIdentifier().contentEquals("this") || ms.getIdentifier().contentEquals("super"));
+		}
+
+		/** The class whose code this is (the outermost one), as javac sees it. */
+		private TypeElement enclosingType() {
+			for (TreePath p = getCurrentPath(); p != null; p = p.getParentPath()) {
+				if (p.getLeaf() instanceof com.sun.source.tree.ClassTree) {
+					final Element e = this.trees.getElement(p);
+					if (e instanceof final TypeElement t) {
+						return t;
+					}
+				}
+			}
+			return null;
+		}
+
+		private boolean isWidgetSubclass(final TypeElement type) {
+			final TypeElement widget = this.env.elements.getTypeElement(WIDGET);
+			return type != null && widget != null && this.env.types.isSubtype(this.env.types.erasure(type.asType()), this.env.types.erasure(widget.asType()));
+		}
+
+		// ------------------------------------------------------------------ calls
+
+		@Override
+		public Void visitMethodInvocation(final MethodInvocationTree node, final Void unused) {
+			if (this.trees.getElement(getCurrentPath()) instanceof final ExecutableElement m) {
+				invocation(node, m);
+			}
+			return super.visitMethodInvocation(node, unused);
+		}
+
+		private void invocation(final MethodInvocationTree node, final ExecutableElement m) {
+			final ExpressionTree select = node.getMethodSelect();
+			final String name = m.getSimpleName().toString();
+			final ExpressionTree receiver = select instanceof final MemberSelectTree ms ? ms.getExpression() : null;
+			// EwolContext.getWidgetManager().focusGet() -> getFocusedWidget()
+			if (name.equals("focusGet") && receiver instanceof final MethodInvocationTree inner && inner.getArguments().isEmpty()
+					&& this.trees.getElement(new TreePath(getCurrentPath(), inner)) instanceof final ExecutableElement im
+					&& im.getSimpleName().contentEquals("getWidgetManager") && im.getEnclosingElement() instanceof final TypeElement t
+					&& t.getQualifiedName().contentEquals(CONTEXT) && inner.getMethodSelect() instanceof final MemberSelectTree ims) {
+				final long from = end(ims.getExpression());
+				rewrite("chain.getWidgetManager().focusGet()->getFocusedWidget()", new Edit((int) from, (int) end(node), ".getFocusedWidget()"));
+				return;
+			}
+			final String internal = this.env.keyOf(m, INTERNALS);
+			if (internal != null && receiver != null && !isThisOrSuper(receiver) && !inWidgetPackage()) {
+				bridged(node, receiver, internal);
+				return;
+			}
+			final String key = this.env.keyOf(m, RULES);
+			if (key == null) {
+				return;
+			}
+			final Rule rule = RULES.get(key);
+			final long at = select instanceof MemberSelectTree ? end(select) - name.length() : start(select);
+			final boolean resultUsed = isResultUsed();
+			if (rule.kind != Kind.GONE) {
+				final String captured = !CAPTURE_CHECKED.contains(rule.to) ? null : capturedBy(receiver, rule.to, rule.kind == Kind.TEMPLATE ? -1 : m.getParameters().size());
+				if (captured != null) {
+					undecided(start(node), "undecided.captured." + name + "->" + rule.to, captured + " already has a method " + rule.to
+							+ ", which is not " + name + " (a Dialog's getContent() is its content, not its frame)",
+							"the call meant: getChildren().get(0) for the frame of a dialog or a popup, else " + rule.to);
+					return;
+				}
+				final String self = enclosingMethodName();
+				if (receiver == null && rule.to.equals(self)) {
+					undecided(start(node), "undecided.self." + name + "->" + rule.to, "inside " + self + "(...), " + name + " renamed would call "
+							+ self + " itself", "super." + rule.to + "(...) for the inherited one, or the field of the container");
+					return;
+				}
+			}
+			switch (rule.kind) {
+			case GONE -> undecided(start(node), "gone." + name, name + " is gone", rule.suggestion);
+			case RENAME -> {
+				if (rule.resultChanges && resultUsed) {
+					undecided(start(node), "undecided." + name + "(result used)", name + " returned a value, " + rule.to + " returns the container", rule.suggestion);
+					return;
+				}
+				rewrite("rename." + name + "->" + rule.to, new Edit((int) at, (int) at + name.length(), rule.to));
+			}
+			case TEMPLATE -> {
+				if (rule.resultChanges && resultUsed) {
+					undecided(start(node), "undecided." + name + "(result used)", name + " returned a value, " + rule.to + " returns the container", rule.suggestion);
+					return;
+				}
+				final String args = rule.args.replace("$0", node.getArguments().isEmpty() ? "" : source(node.getArguments().get(0)));
+				// the name, then the argument list (the argument keeps its own rewrites: only the text around it changes)
+				final int open = this.text.indexOf('(', (int) at + name.length());
+				final List<Edit> list = new ArrayList<>();
+				list.add(new Edit((int) at, (int) at + name.length(), rule.to));
+				if (node.getArguments().isEmpty()) {
+					list.add(new Edit(open + 1, open + 1, args));
+				} else if (rule.args.startsWith("0, ")) {
+					list.add(new Edit((int) start(node.getArguments().get(0)), (int) start(node.getArguments().get(0)), "0, "));
+				}
+				rewrite("template." + name + "->" + rule.to + "(" + rule.args.replace("$0", "w") + ")", list.toArray(new Edit[0]));
+				if (rule.importNeeded != null) {
+					this.imports.add(rule.importNeeded);
+				}
+			}
+			}
+		}
+
+		/**
+		 * A class between the type of the call and the old method that already has a method of the new name, other
+		 * than the old one (a Dialog's getContent() is its content, while SingleContainer.getSubWidget() gave its frame).
+		 * @param arity the number of parameters of the new method, -1 for any
+		 * @return the name of that class, null when none
+		 */
+		private String capturedBy(final ExpressionTree receiver, final String to, final int arity) {
+			TypeElement type = null;
+			if (receiver == null || isThisOrSuper(receiver)) {
+				type = enclosingType();
+			} else if (this.trees.getTypeMirror(new TreePath(getCurrentPath(), receiver)) instanceof final DeclaredType declared
+					&& declared.asElement() instanceof final TypeElement t) {
+				type = t;
+			}
+			if (type == null) {
+				return null;
+			}
+			for (final Element member : this.env.elements.getAllMembers(type)) {
+				if (member instanceof final ExecutableElement other && member.getKind() == ElementKind.METHOD && other.getSimpleName().contentEquals(to)
+						&& (arity < 0 || other.getParameters().size() == arity) && this.env.keyOf(other, RULES) == null
+						&& !((TypeElement) other.getEnclosingElement()).getQualifiedName().toString().equals("java.lang.Object")) {
+					return ((TypeElement) other.getEnclosingElement()).getSimpleName().toString();
+				}
+			}
+			return null;
+		}
+
+		/** The name of the method whose code this is, null outside a method. */
+		private String enclosingMethodName() {
+			for (TreePath p = getCurrentPath(); p != null; p = p.getParentPath()) {
+				if (p.getLeaf() instanceof final MethodTree method) {
+					final Element e = this.trees.getElement(p);
+					final String key = e instanceof final ExecutableElement m ? this.env.keyOf(m, RULES) : null;
+					return key == null ? method.getName().toString() : RULES.get(key).to;
+				}
+			}
+			return null;
+		}
+
+		/** Whether the value of the current call is used: not a statement, nor the body of a lambda that returns nothing. */
+		private boolean isResultUsed() {
+			final TreePath parent = getCurrentPath().getParentPath();
+			if (parent.getLeaf() instanceof ExpressionStatementTree) {
+				return false;
+			}
+			if (parent.getLeaf() instanceof LambdaExpressionTree
+					&& this.trees.getTypeMirror(parent) instanceof final DeclaredType target
+					&& target.asElement() instanceof final TypeElement itf) {
+				for (final Element member : this.env.elements.getAllMembers(itf)) {
+					if (member instanceof final ExecutableElement method && method.getModifiers().contains(Modifier.ABSTRACT)) {
+						return method.getReturnType().getKind() != TypeKind.VOID;
+					}
+				}
+			}
+			return true;
+		}
+
+		/** An internal called on another widget, outside the package of Widget. */
+		private void bridged(final MethodInvocationTree node, final ExpressionTree receiver, final String key) {
+			final String to = INTERNALS.get(key);
+			final String name = key.substring(key.indexOf('#') + 1, key.indexOf('/'));
+			if (!MigrateSurface.this.options.bridge) {
+				undecided(start(node), "undecided.internal." + name, name + "() is protected now (the surface of a widget author)", CONTAINER_HELPERS);
+				return;
+			}
+			final List<Edit> list = new ArrayList<>();
+			list.add(new Edit((int) start(receiver), (int) start(receiver), "WidgetInternals." + to + "("));
+			if (node.getArguments().isEmpty()) {
+				list.add(new Edit((int) end(receiver), (int) end(node), ")"));
+			} else {
+				list.add(new Edit((int) end(receiver), (int) start(node.getArguments().get(0)), ", "));
+			}
+			rewrite("bridge." + name + "->WidgetInternals." + to, list.toArray(new Edit[0]));
+			this.imports.add(BRIDGE);
+		}
+
+		@Override
+		public Void visitMemberReference(final MemberReferenceTree node, final Void unused) {
+			if (this.trees.getElement(getCurrentPath()) instanceof final ExecutableElement m) {
+				final String key = this.env.keyOf(m, RULES);
+				final Rule rule = key == null ? null : RULES.get(key);
+				final String name = m.getSimpleName().toString();
+				if (rule != null && rule.kind == Kind.RENAME && !rule.resultChanges) {
+					final long at = end(node) - name.length();
+					rewrite("rename." + name + "->" + rule.to + " (reference)", new Edit((int) at, (int) end(node), rule.to));
+				} else if (rule != null) {
+					undecided(start(node), "undecided.reference." + name, "a reference to " + name, rule.suggestion == null ? rule.to : rule.suggestion);
+				}
+			}
+			return super.visitMemberReference(node, unused);
+		}
+
+		// ------------------------------------------------------------------ declarations (overrides)
+
+		@Override
+		public Void visitMethod(final MethodTree node, final Void unused) {
+			if (this.trees.getElement(getCurrentPath()) instanceof final ExecutableElement m) {
+				final String key = this.env.keyOf(m, RULES);
+				final Rule rule = key == null ? null : RULES.get(key);
+				final String name = node.getName().toString();
+				if (rule != null && (rule.kind == Kind.RENAME || rule.kind == Kind.TEMPLATE) && !rule.resultChanges && rule.args == null) {
+					final int at = this.text.indexOf(name + "(", (int) (node.getReturnType() == null ? start(node) : end(node.getReturnType())));
+					if (at >= 0) {
+						rewrite("declaration." + name + "->" + rule.to, new Edit(at, at + name.length(), rule.to));
+					}
+				} else if (rule != null) {
+					undecided(start(node), "undecided.override." + name, name + " overrides a method that is " + (rule.kind == Kind.GONE ? "gone" : "replaced"),
+							rule.suggestion == null ? rule.to + "(" + rule.args + ")" : rule.suggestion);
+				}
+			}
+			return super.visitMethod(node, unused);
+		}
+
+		// ------------------------------------------------------------------ the fields of the containers
+
+		@Override
+		public Void visitIdentifier(final IdentifierTree node, final Void unused) {
+			field(node, null);
+			return super.visitIdentifier(node, unused);
+		}
+
+		@Override
+		public Void visitMemberSelect(final MemberSelectTree node, final Void unused) {
+			if (!(getCurrentPath().getParentPath().getLeaf() instanceof ImportTree)) {
+				field(node, node);
+			}
+			return super.visitMemberSelect(node, unused);
+		}
+
+		/** A read of SingleContainer.subWidget / MultiContainer.subWidget from outside the package of Widget. */
+		private void field(final ExpressionTree node, final MemberSelectTree select) {
+			if (!(this.trees.getElement(getCurrentPath()) instanceof final Element e) || e.getKind() != ElementKind.FIELD
+					|| !e.getSimpleName().contentEquals("subWidget") || !(e.getEnclosingElement() instanceof final TypeElement owner)) {
+				return;
+			}
+			final String q = owner.getQualifiedName().toString();
+			if ((!q.equals(SINGLE) && !q.equals(MULTI)) || inWidgetPackage()) {
+				return;
+			}
+			final String getter = q.equals(SINGLE) ? "getContent()" : "getChildren()";
+			final Tree parent = getCurrentPath().getParentPath().getLeaf();
+			if ((parent instanceof final AssignmentTree a && a.getVariable() == node) || (parent instanceof final CompoundAssignmentTree c && c.getVariable() == node)) {
+				undecided(start(node), "undecided.field.subWidget(write)", "the field subWidget is private now",
+						q.equals(SINGLE) ? "setContent(w)" : "add(w) / remove(w) / clear()");
+				return;
+			}
+			if (q.equals(MULTI) && parent instanceof final MemberSelectTree use && getCurrentPath().getParentPath().getParentPath().getLeaf() instanceof MethodInvocationTree
+					&& Set.of("add", "remove", "clear", "set", "addAll", "removeAll", "removeIf", "sort", "retainAll", "replaceAll").contains(use.getIdentifier().toString())) {
+				undecided(start(node), "undecided.field.subWidget(change)", "the list of the children is read-only from outside: getChildren()",
+						"add(w) / insert(i, w) / remove(w) / clear() / setChildren(list) of the container");
+				return;
+			}
+			final long at = select == null ? start(node) : end(node) - "subWidget".length();
+			rewrite("field.subWidget->" + getter, new Edit((int) at, (int) end(node), getter));
+		}
+	}
+
+	// ===========================================================================================
+
+	private void writeReport(final int fileCount) throws IOException {
+		final Comparator<Site> bySite = Comparator.comparing((Site x) -> x.path).thenComparingInt(x -> x.line);
+		final List<Site> rewritten = this.sites.stream().filter(s -> s.kind == SiteKind.REWRITTEN).sorted(bySite).collect(Collectors.toList());
+		final List<Site> undecided = this.sites.stream().filter(s -> s.kind == SiteKind.UNDECIDED).sorted(bySite).collect(Collectors.toList());
+		try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(this.options.report, StandardCharsets.UTF_8))) {
+			w.println("# Public surface migration report (lot 7)");
+			w.println();
+			w.println("- roots: " + this.options.src.stream().map(this::relPath).collect(Collectors.joining(", ")));
+			w.println("- options: dry-run=" + this.options.dryRun + ", bridge=" + this.options.bridge);
+			w.println("- files scanned: " + fileCount + " (excluded: " + this.filesExcluded + "), files changed: " + this.newTexts.size());
+			w.println("- javac errors while attributing (type resolution may be degraded around them): " + this.errorCount);
+			w.println("- edit conflicts dropped: " + this.conflicts);
+			w.println("- REWRITTEN sites: " + rewritten.size() + "; UNDECIDED sites (code left as it is): " + undecided.size());
+			w.println();
+			w.println("## Counts per rule");
+			w.println();
+			w.println("| rule | count |");
+			w.println("|---|---|");
+			this.counts.forEach((k, v) -> w.println("| " + esc(k) + " | " + v + " |"));
+			w.println();
+			if (!this.diagnostics.isEmpty()) {
+				w.println("## First javac errors");
+				w.println();
+				this.diagnostics.forEach(d -> w.println("- " + d.replace('\n', ' ')));
+				w.println();
+			}
+			w.println("## UNDECIDED sites");
+			w.println();
+			w.println("| site | old code | reason | suggestion |");
+			w.println("|---|---|---|---|");
+			for (final Site s : undecided) {
+				w.println("| " + s.path + ":" + s.line + " | `" + esc(s.old.replace("`", "'")) + "` | " + esc(s.reason) + " | " + esc(s.suggestion) + " |");
+			}
+			w.println();
+			w.println("## REWRITTEN sites");
+			w.println();
+			w.println("| site | rule | old code | new code |");
+			w.println("|---|---|---|---|");
+			for (final Site s : rewritten) {
+				w.println("| " + s.path + ":" + s.line + " | " + esc(s.reason) + " | `" + esc(s.old.replace("`", "'")) + "` | `" + esc(s.suggestion.replace("`", "'")) + "` |");
+			}
+		}
+	}
+
+	private static String esc(final String s) {
+		return s.replace("|", "\\|");
+	}
+
+	@SuppressWarnings("unused")
+	private static boolean isPackage(final Element e) {
+		return e instanceof PackageElement;
+	}
+}
