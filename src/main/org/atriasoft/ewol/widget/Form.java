@@ -46,7 +46,7 @@ public final class Form extends SingleContainer {
 		 * field is tall (twice its height); the rest is laid out as in a grid.
 		 */
 		@Override
-		protected void layoutCell(final Cell cell, final Vector2f origin, final Vector2f size, final Alignment align) {
+		void layoutCell(final Cell cell, final Vector2f origin, final Vector2f size, final Alignment align) {
 			if (cell.column == 1 && getAt(cell.row, 0) != null) {
 				cell.widget.layoutInSlot(origin, size, true, cell.widget.fillsSlot(), align);
 				return;

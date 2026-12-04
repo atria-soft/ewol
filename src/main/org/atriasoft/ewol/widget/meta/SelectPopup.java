@@ -56,20 +56,20 @@ public class SelectPopup extends Widget implements Overlay {
 	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(SelectPopup.class, "CLOSE");
 
 	// Items
-	protected final List<String> items = new ArrayList<>();
-	protected int selectedIndex = -1;
+	private final List<String> items = new ArrayList<>();
+	private int selectedIndex = -1;
 
 	// Anchor position (position of the Select widget)
-	protected Vector2f anchorOrigin = Vector2f.ZERO;
-	protected Vector2f anchorSize = Vector2f.ZERO;
+	private Vector2f anchorOrigin = Vector2f.ZERO;
+	private Vector2f anchorSize = Vector2f.ZERO;
 
 	// UI components - internal popup box
-	protected Box popupBox;
+	private Box popupBox;
 	protected SelectList list;
 
 	// Computed popup position and size
-	protected Vector2f popupOrigin = Vector2f.ZERO;
-	protected Vector2f popupSize = Vector2f.ZERO;
+	private Vector2f popupOrigin = Vector2f.ZERO;
+	private Vector2f popupSize = Vector2f.ZERO;
 
 	/** The popup is closing or closed: it answers nothing more (a second click, a key repeated) until shown again. */
 	private boolean closed = false;
@@ -78,10 +78,10 @@ public class SelectPopup extends Widget implements Overlay {
 	 * Default constructor.
 	 */
 	public SelectPopup() {
-		this.propertyCanFocus = true;
+		setFocusable(true);
 		setMaxClickCount(1);
 		// This widget fills the whole window
-		this.propertyStretch = true;
+		setStretch(true);
 
 		// Create popup box with border
 		// the frame is not a child of the popup (see below): it is displayed by it, which is in the window it is shown over
@@ -325,7 +325,7 @@ public class SelectPopup extends Widget implements Overlay {
 
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return;
 		}
 		// Only draw the popup box (not the whole overlay)
@@ -335,7 +335,7 @@ public class SelectPopup extends Widget implements Overlay {
 
 	@Override
 	public Widget getWidgetAtPos(final Vector2f pos) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return null;
 		}
 		// Always return this - we handle event dispatching ourselves

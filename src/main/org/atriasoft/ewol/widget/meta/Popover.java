@@ -88,10 +88,10 @@ public final class Popover extends Widget implements Overlay {
 	private Window shownIn = null;
 
 	public Popover() {
-		this.propertyCanFocus = true;
+		setFocusable(true);
 		setMaxClickCount(1);
 		// the layer of the popover is the whole window
-		this.propertyStretch = true;
+		setStretch(true);
 
 		// the frame is not a child of the popover (it takes its own events): it is displayed by it
 		this.popupBox = new Box() {
@@ -431,7 +431,7 @@ public final class Popover extends Widget implements Overlay {
 
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return;
 		}
 		// Draw the popup box clipped to its region (same pattern as SelectPopup)
@@ -468,7 +468,7 @@ public final class Popover extends Widget implements Overlay {
 
 	@Override
 	public Widget getWidgetAtPos(final Vector2f pos) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return null;
 		}
 		// In managed mode, the popover is purely visual — it never intercepts

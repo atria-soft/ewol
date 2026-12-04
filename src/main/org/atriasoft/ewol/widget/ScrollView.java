@@ -33,27 +33,27 @@ public class ScrollView extends SingleContainer {
 	protected static final float SCROLLBAR_PADDING = 2.0f;
 
 	// Scrollbar visibility options
-	protected boolean propertyShowHorizontal = true;
-	protected boolean propertyShowVertical = true;
+	private boolean propertyShowHorizontal = true;
+	private boolean propertyShowVertical = true;
 
 	// Scroll offset
-	protected Vector2f scrollOffset = Vector2f.ZERO;
+	private Vector2f scrollOffset = Vector2f.ZERO;
 
 	// Compositing for drawing scrollbars
-	protected CompositingGC compositing = new CompositingGC();
+	private CompositingGC compositing = new CompositingGC();
 
 	// Colors: the theme's "ScrollView" style (track, thumb, thumb-hover, thumb-drag)
 
 	// Drag state
-	protected boolean isDraggingVertical = false;
-	protected boolean isDraggingHorizontal = false;
-	protected boolean isHoveringVertical = false;
-	protected boolean isHoveringHorizontal = false;
-	protected float dragStartOffset = 0;
-	protected float dragStartMouse = 0;
+	private boolean isDraggingVertical = false;
+	private boolean isDraggingHorizontal = false;
+	private boolean isHoveringVertical = false;
+	private boolean isHoveringHorizontal = false;
+	private float dragStartOffset = 0;
+	private float dragStartMouse = 0;
 
 	// Pixel scrolling amount for mouse wheel
-	protected float pixelScrolling = 30.0f;
+	private float pixelScrolling = 30.0f;
 
 	/** The natural size of a scroll view on each axis, in logical pixels, when its content is larger. */
 	public static final float NATURAL_SIZE = 100.0f;

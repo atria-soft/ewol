@@ -241,7 +241,7 @@ public class Dialog extends Popup {
 	 * content's size: {@link #onLayout()}).
 	 */
 	@Override
-	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+	float extentIn(final float slot, final boolean horizontal, final boolean fill) {
 		return slot;
 	}
 

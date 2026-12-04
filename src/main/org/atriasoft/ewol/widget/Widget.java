@@ -100,7 +100,7 @@ public class Widget extends EwolObject {
 	/** The theme generation this widget was last drawn with (see {@link #consumeRedraw()}). */
 	private long drawnThemeGeneration = -1;
 	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
-	protected boolean propertyDisabled = false;
+	private boolean propertyDisabled = false;
 	/**
 	 * The text of the tooltip, null for none: the only thing a widget keeps of it (the card is built when it is shown).
 	 */
@@ -112,39 +112,39 @@ public class Widget extends EwolObject {
 	
 	protected Vector2f maxSize = Vector2f.MAX_VALUE;
 	protected Vector2f minSize = Vector2f.ZERO;
-	protected boolean needRegenerateDisplay = true;
+	private boolean needRegenerateDisplay = true;
 	protected Vector2f offset = Vector2f.ZERO;
 	protected Vector2f origin = Vector2f.ZERO;
-	protected boolean propertyCanFocus = false;
+	boolean propertyCanFocus = false;
 	/**
 	 * Tab and Shift+Tab stop on this widget (a field, a button, a list): see {@link #isTabStop()}. Off by
 	 * default, so that a widget of an application that takes the focus (a game view) never loses Tab to a traversal.
 	 */
-	protected boolean propertyTabStop = false;
+	boolean propertyTabStop = false;
 	/** Share of the free space along the axis of the parent (0: the natural size). */
-	protected float propertyGrow = 0.0f;
+	float propertyGrow = 0.0f;
 	/** The widget takes the whole slot across the axis of the parent. */
-	protected boolean propertyStretch = false;
+	boolean propertyStretch = false;
 	/** Where the widget sits in its slot, null for the alignment its parent gives its children. */
-	protected Alignment propertyAlign = null;
-	protected boolean propertyHide = false;
+	private Alignment propertyAlign = null;
+	boolean propertyHide = false;
 	/** Least size, in logical pixels (0: the size of the content). */
-	protected float propertyMinWidth = 0.0f;
-	protected float propertyMinHeight = 0.0f;
+	private float propertyMinWidth = 0.0f;
+	private float propertyMinHeight = 0.0f;
 	/** Largest size, in logical pixels ({@link Float#MAX_VALUE}: none). */
-	protected float propertyMaxWidth = Float.MAX_VALUE;
-	protected float propertyMaxHeight = Float.MAX_VALUE;
+	private float propertyMaxWidth = Float.MAX_VALUE;
+	private float propertyMaxHeight = Float.MAX_VALUE;
 	/** Fixed size, in logical pixels (0: none). */
-	protected float propertyWidth = 0.0f;
-	protected float propertyHeight = 0.0f;
+	private float propertyWidth = 0.0f;
+	private float propertyHeight = 0.0f;
 	/** Size in percent of the slot the parent hands out (0: none). */
-	protected float propertyWidthPercent = 0.0f;
-	protected float propertyHeightPercent = 0.0f;
+	private float propertyWidthPercent = 0.0f;
+	private float propertyHeightPercent = 0.0f;
 	/** The 0x0 warning of the debug mode was given for this widget (once). */
 	private boolean zeroSizeWarned = false;
 
 	protected Vector2f size = Vector2f.VALUE_16;
-	protected float zoom = 1.0f;
+	float zoom = 1.0f;
 
 	/**
 	 * Constructor of the widget classes
@@ -352,7 +352,7 @@ public class Widget extends EwolObject {
 		Widget widget = this;
 		int depth = 0;
 		while (widget != null && depth++ < MAX_DISPLAY_DEPTH) {
-			if (widget.propertyHide || widget.destroy || widget.detached) {
+			if (widget.propertyHide || widget.isDisposed() || widget.detached) {
 				return false;
 			}
 			if (widget instanceof final Window window) {
@@ -746,7 +746,7 @@ public class Widget extends EwolObject {
 	 * @param fill take the whole slot (else the natural size)
 	 * @return the size, within the least and the largest sizes
 	 */
-	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+	float extentIn(final float slot, final boolean horizontal, final boolean fill) {
 		final Vector2f min = getMeasuredMinSize();
 		final Vector2f max = getMeasuredMaxSize();
 		final float least = horizontal ? min.x() : min.y();
@@ -766,7 +766,7 @@ public class Widget extends EwolObject {
 	 * @param inherited the alignment the parent gives its children
 	 * @return the alignment used
 	 */
-	public Alignment getEffectiveAlign(final Alignment inherited) {
+	Alignment getEffectiveAlign(final Alignment inherited) {
 		if (getAlign() != null) {
 			return getAlign();
 		}
@@ -791,7 +791,7 @@ public class Widget extends EwolObject {
 	 * ({@link #getDefaultChildAlign()}).
 	 * @return the alignment of the children
 	 */
-	public Alignment getChildAlign() {
+	protected Alignment getChildAlign() {
 		return getAlign() != null ? getAlign() : getDefaultChildAlign();
 	}
 
@@ -808,7 +808,7 @@ public class Widget extends EwolObject {
 	 * Whether the widget fills a slot without an axis (a single child, a layer, a grid cell): it grows or stretches.
 	 * @return true when it takes the whole slot
 	 */
-	public boolean fillsSlot() {
+	boolean fillsSlot() {
 		return getGrow() > 0.0f || isStretch();
 	}
 
@@ -818,7 +818,7 @@ public class Widget extends EwolObject {
 	 * @param root the top of the tree to check
 	 * @param out the widgets found are added to it
 	 */
-	public static void collectEmptyWidgets(final Widget root, final List<Widget> out) {
+	static void collectEmptyWidgets(final Widget root, final List<Widget> out) {
 		if (root == null || root.propertyHide) {
 			return;
 		}
@@ -851,7 +851,7 @@ public class Widget extends EwolObject {
 		for (int iii = 0; iii < level; ++iii) {
 			space.append("    ");
 		}
-		LOGGER.info("{}[{}] name='{}' type={} o={}  s={} hide={}", space, getUid(), this.name,
+		LOGGER.info("{}[{}] name='{}' type={} o={}  s={} hide={}", space, getUid(), getId(),
 				getClass().getCanonicalName(), this.origin, this.size, this.propertyHide);
 	}
 
@@ -945,14 +945,6 @@ public class Widget extends EwolObject {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * Get the full creation stack trace (for detailed inspection).
-	 * @return the raw stack trace captured at widget construction
-	 */
-	public StackTraceElement[] getCreationTrace() {
-		return this.creationTrace;
 	}
 
 	/**
@@ -1296,10 +1288,11 @@ public class Widget extends EwolObject {
 	 * @return the parent widget
 	 */
 	protected Widget getParentWidget() {
-		if (this.parent == null) {
+		final EwolObject parentObject = getParentObject();
+		if (parentObject == null) {
 			return null;
 		}
-		return this.parent.get() instanceof final Widget widget ? widget : null;
+		return parentObject instanceof final Widget widget ? widget : null;
 	}
 
 	/**
@@ -1506,7 +1499,7 @@ public class Widget extends EwolObject {
 		Widget widget = this;
 		int depth = 0;
 		while (widget != null && depth++ < 256) {
-			if (widget.propertyHide || widget.propertyDisabled || widget.destroy || widget.detached) {
+			if (widget.propertyHide || widget.propertyDisabled || widget.isDisposed() || widget.detached) {
 				return false;
 			}
 			widget = widget.getParentWidget();
@@ -1521,7 +1514,7 @@ public class Widget extends EwolObject {
 	 * @param event the event
 	 * @param target the widget under the pointer, null when there is none (the pointer is outside the content)
 	 */
-	public final void notifyTooltipPointer(final InputSystem event, final Widget target) {
+	protected final void notifyTooltipPointer(final InputSystem event, final Widget target) {
 		if (event.event().inputId() != 0) {
 			return;
 		}
@@ -2299,7 +2292,7 @@ public class Widget extends EwolObject {
 	 * @param downOffsetY the part of the widget cut at the bottom by its parents
 	 * @return the translation of the camera
 	 */
-	public static Vector3f cameraTranslation(final float width, final float height, final Vector2f offset,
+	protected static Vector3f cameraTranslation(final float width, final float height, final Vector2f offset,
 			final int downOffsetX, final int downOffsetY) {
 		final Vector3f shift = new Vector3f(offset.x() + downOffsetX, offset.y() + downOffsetY, 0.0f).clipInteger();
 		return new Vector3f(-width / 2 + shift.x(), -height / 2 + shift.y(), -1.0f);
@@ -2349,7 +2342,7 @@ public class Widget extends EwolObject {
 	 * @return false if the event has not been used
 	 */
 	protected boolean systemEventEntry(final EntrySystem event) {
-		if (this.parent != null && this.parent.get() != null && this.parent.get() instanceof final Widget up) {
+		if (getParentObject() instanceof final Widget up) {
 			if (up.systemEventEntry(event)) {
 				return true;
 			}
@@ -2369,8 +2362,8 @@ public class Widget extends EwolObject {
 		if (event.dest() == this) {
 			notifyTooltipPointer(event, this);
 		}
-		if (this.parent != null) {
-			final Widget up = (Widget) this.parent.get();
+		if (getParentObject() != null) {
+			final Widget up = (Widget) getParentObject();
 			if (up != null) {
 				if (up.systemEventInput(event)) {
 					return true;

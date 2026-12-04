@@ -35,14 +35,13 @@ import test.atriasoft.ewol.EwolTestContext;
  */
 class ThemeManagerTest {
 
-	/** A box that paints itself without the setter, like Dementia's CursorFrame. */
+	/**
+	 * A box that paints itself, like Dementia's CursorFrame: through the setter (the fields of a box are private; the
+	 * setter asks for a redraw, not for a layout).
+	 */
 	private static final class PaintedBox extends Box {
 		void paint(final Color color) {
-			if (this.propertyColor.equals(color)) {
-				return;
-			}
-			this.propertyColor = color;
-			requestRedraw();
+			setBackground(color);
 		}
 	}
 
@@ -110,9 +109,8 @@ class ThemeManagerTest {
 	}
 
 	@Test
-	void aSubclassWritingTheFieldSetsTheValue() {
+	void aSubclassPaintingThroughTheSetterKeepsTheValue() {
 		final PaintedBox box = new PaintedBox();
-		// The field reads like before: Color.NONE.
 		box.paint(Color.NONE);
 		assertEquals(Color.NONE, box.getBackground());
 		box.paint(Color.GREEN);

@@ -19,24 +19,24 @@ import org.slf4j.LoggerFactory;
 
 public class Image extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Image.class);
-	protected int colorId = -1;
-	protected ResourceColorFile colorProperty = null;
-	protected CompositingImage compositing = new CompositingImage();
-	protected Vector2f imageRenderSize = Vector2f.ZERO;
+	private int colorId = -1;
+	private ResourceColorFile colorProperty = null;
+	private CompositingImage compositing = new CompositingImage();
+	private Vector2f imageRenderSize = Vector2f.ZERO;
 
 	/** The space around the image, in logical pixels. */
-	protected float propertyBorder = 0.0f;
+	private float propertyBorder = 0.0f;
 	/** The size the image is drawn at, in logical pixels (zero: the least size of the widget). */
-	protected Vector2f propertyImageSize = Vector2f.ZERO;
+	private Vector2f propertyImageSize = Vector2f.ZERO;
 	/** The size in pixels of the screen the source was made at (an SVG is drawn at that resolution). */
 	private Vector2i loadedPixelSize = null;
-	protected boolean propertyKeepRatio = true;
-	protected Vector2f propertyPosStart = Vector2f.ZERO;
-	protected Vector2f propertyPosStop = Vector2f.ONE;
+	private boolean propertyKeepRatio = true;
+	private Vector2f propertyPosStart = Vector2f.ZERO;
+	private Vector2f propertyPosStop = Vector2f.ONE;
 
-	protected boolean propertySmooth = true;
-	protected Uri propertySource = null;
-	protected boolean propertyUseThemeColor = false;
+	private boolean propertySmooth = true;
+	private Uri propertySource = null;
+	private boolean propertyUseThemeColor = false;
 	/** The user clicked the image. */
 	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(Image.class, "CLICK");
 	

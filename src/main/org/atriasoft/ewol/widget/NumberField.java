@@ -213,11 +213,11 @@ public class NumberField extends LinearLayout {
 	private Double requestedIncrement = null;
 
 	// The same, scaled by the decimals (150 is 1.50 with 2 decimals): what the entry, the steps and the range use
-	protected long propertyValue = 0;
-	protected long propertyMin = Long.MIN_VALUE;
-	protected long propertyMax = Long.MAX_VALUE;
-	protected long propertyIncrement = 1;
-	protected int propertyMantis = 0;
+	private long propertyValue = 0;
+	private long propertyMin = Long.MIN_VALUE;
+	private long propertyMax = Long.MAX_VALUE;
+	private long propertyIncrement = 1;
+	private int propertyMantis = 0;
 
 	protected TextField widgetEntry = null;
 	protected Button widgetButtonDown = null;
@@ -865,7 +865,7 @@ public class NumberField extends LinearLayout {
 
 	private void onHoldPeriodic(final EventTime event) {
 		final Button held = this.holdDirection > 0 ? this.widgetButtonUp : this.widgetButtonDown;
-		if (this.destroy || getParentWidget() == null || held == null || !held.isPressed()) {
+		if (isDisposed() || getParentWidget() == null || held == null || !held.isPressed()) {
 			// destroyed or out of the tree, released outside the button, focus taken away, button disabled
 			stopHold();
 			return;

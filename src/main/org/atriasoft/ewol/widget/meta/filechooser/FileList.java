@@ -132,8 +132,8 @@ public class FileList extends ScrollableWidget {
 	private boolean showDate;
 
 	public FileList() {
-		this.propertyCanFocus = true;
-		this.propertyTabStop = true;
+		setFocusable(true);
+		setTabStop(true);
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
 		setScrollingSize(60.0f);
 		setKeyboardRepeat(true);
@@ -328,7 +328,7 @@ public class FileList extends ScrollableWidget {
 	}
 
 	private void onSettlePeriodic(final EventTime event) {
-		if (this.destroy || !this.settlePending) {
+		if (isDisposed() || !this.settlePending) {
 			stopSettle();
 			return;
 		}

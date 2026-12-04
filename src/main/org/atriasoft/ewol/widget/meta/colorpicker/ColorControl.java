@@ -35,7 +35,7 @@ public abstract class ColorControl extends Widget {
 	/** The user moved the control: the new color. */
 	public static final WidgetEvent<HsvColor> CHANGE = WidgetEvent.of(ColorControl.class, "CHANGE");
 
-	protected HsvColor model = HsvColor.WHITE;
+	HsvColor model = HsvColor.WHITE;
 
 	private final CompositingGC under = new CompositingGC();
 	private final CompositingGC fill = new CompositingGC();
@@ -44,8 +44,8 @@ public abstract class ColorControl extends Widget {
 	private boolean dragging = false;
 
 	protected ColorControl(final String styleName) {
-		this.propertyCanFocus = true;
-		this.propertyTabStop = true;
+		setFocusable(true);
+		setTabStop(true);
 		setMaxClickCount(1);
 		setStyleName(styleName);
 	}

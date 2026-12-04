@@ -36,7 +36,7 @@ public class Popup extends Box implements Overlay {
 	/** The pop-up closed (every path: Escape, a button, a click outside, the code): how it closed. */
 	public static final WidgetEvent<CloseResult> CLOSE = WidgetEvent.of(Popup.class, "CLOSE");
 
-	protected boolean propertyCloseOutEvent = false;
+	private boolean propertyCloseOutEvent = false;
 	/** What Escape (and the close paths that cancel) does instead of closing, null to close. */
 	private Runnable cancelAction = null;
 
@@ -144,7 +144,7 @@ public class Popup extends Box implements Overlay {
 
 	/** A pop-up is its own frame: in the window, it takes its content's size (see {@link #frameExtent}). */
 	@Override
-	public float extentIn(final float slot, final boolean horizontal, final boolean fill) {
+	float extentIn(final float slot, final boolean horizontal, final boolean fill) {
 		return frameExtent(this, this.subWidget, slot, horizontal);
 	}
 

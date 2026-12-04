@@ -31,21 +31,21 @@ import org.slf4j.LoggerFactory;
 public class AbstractCellList extends ScrollableWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(AbstractCellList.class);
 	// drawing capabilities ....
-	protected List<Compositing> listObject = new ArrayList<>();
+	private List<Compositing> listObject = new ArrayList<>();
 
-	protected List<Integer> listSizeX = new ArrayList<>();
+	private List<Integer> listSizeX = new ArrayList<>();
 
-	protected List<Integer> listSizeY = new ArrayList<>();
-	protected Map<String, Compositing> compositingElements = new HashMap<>();
+	List<Integer> listSizeY = new ArrayList<>();
+	private Map<String, Compositing> compositingElements = new HashMap<>();
 	// list properties ...
-	protected int paddingSizeX = 0;
-	protected int paddingSizeY = 0;
+	private int paddingSizeX = 0;
+	private int paddingSizeY = 0;
 	
-	protected int displayStartRaw = 0;
+	private int displayStartRaw = 0;
 
-	protected int displayCurrentNbLine = 0;
+	private int displayCurrentNbLine = 0;
 
-	protected int nbVisibleRaw = 0;
+	private int nbVisibleRaw = 0;
 
 	/** The row selected through {@link #onItemEvent} (mouse or keyboard), -1 for none. */
 	private int cursorRow = -1;

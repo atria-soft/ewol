@@ -14,7 +14,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 
 public class Spacer extends Widget {
 	private final CompositingDrawing vectorialDraw = new CompositingGC(); //!< Compositing drawing element
-	protected Color propertyColor = Color.NONE; //!< Background color
+	private Color propertyColor = Color.NONE; //!< Background color
 
 	/**
 	 * Main ructer

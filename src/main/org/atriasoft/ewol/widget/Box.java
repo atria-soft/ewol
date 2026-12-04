@@ -10,16 +10,7 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 
 public class Box extends SingleContainer {
-	protected CompositingGC vectorialDraw = new CompositingGC();
-
-	public static class BoxParameter {
-		public Float margin;
-		public Float padding;
-		public Float borderWidth;
-		public Float borderRadius;
-		public String borderColor;
-		public String color;
-	}
+	CompositingGC vectorialDraw = new CompositingGC();
 
 	Vector2f overPositionStart = Vector2f.ZERO;
 	Vector2f overPositionStop = Vector2f.ZERO;
@@ -48,7 +39,7 @@ public class Box extends SingleContainer {
 	// Style properties: a field holds the value the application set, or an
 	// Unset value (told by identity) while the theme's value is taken.
 
-	protected Insets propertyBorderWidth = Unset.INSETS;
+	private Insets propertyBorderWidth = Unset.INSETS;
 
 	/**
 	 * The border width, in logical pixels: the one set on the box, else the style's {@code border-width}.
@@ -72,7 +63,7 @@ public class Box extends SingleContainer {
 		requestLayout();
 	}
 
-	protected BorderRadius propertyBorderRadius = Unset.RADIUS;
+	private BorderRadius propertyBorderRadius = Unset.RADIUS;
 
 	/**
 	 * The corner radius, in logical pixels: the one set on the box, else the style's {@code border-radius}.
@@ -98,7 +89,7 @@ public class Box extends SingleContainer {
 		requestRedraw();
 	}
 
-	protected Color propertyBorderColor = Unset.COLOR;
+	private Color propertyBorderColor = Unset.COLOR;
 
 	/**
 	 * The border color: the one set on the box, else the style's {@code border-color} in the current state.
@@ -122,7 +113,7 @@ public class Box extends SingleContainer {
 		requestRedraw();
 	}
 
-	protected Color propertyColor = Unset.COLOR;
+	private Color propertyColor = Unset.COLOR;
 
 	/**
 	 * The background color: the one set on the box, else the style's {@code background} in the current state.
@@ -158,7 +149,7 @@ public class Box extends SingleContainer {
 		return !Unset.isSet(this.propertyColor) && super.hasThemeBackground(state);
 	}
 
-	protected Insets propertyMargin = Unset.INSETS;
+	private Insets propertyMargin = Unset.INSETS;
 
 	/**
 	 * The margin, in logical pixels: the one set on the box, else the style's {@code margin}.
@@ -182,7 +173,7 @@ public class Box extends SingleContainer {
 		requestLayout();
 	}
 
-	protected Insets propertyPadding = Unset.INSETS;
+	Insets propertyPadding = Unset.INSETS;
 	/** The least size of the inside, in logical pixels (see {@link #setLeastInside(float, float)}). */
 	private Vector2f leastInside = Vector2f.ZERO;
 
@@ -315,7 +306,7 @@ public class Box extends SingleContainer {
 	 * in its parent.
 	 */
 	@Override
-	public Alignment getChildAlign() {
+	protected Alignment getChildAlign() {
 		return getDefaultChildAlign();
 	}
 

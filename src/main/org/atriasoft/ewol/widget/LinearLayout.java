@@ -33,10 +33,10 @@ public class LinearLayout extends MultiContainer {
 	}
 
 	/** The space around the children, in logical pixels. */
-	protected float propertyPadding = 0.0f;
-	protected DisplayMode propertyMode = DisplayMode.HORIZONTAL; //!< Method to display the widget list (vert/hory ...)
+	private float propertyPadding = 0.0f;
+	private DisplayMode propertyMode = DisplayMode.HORIZONTAL; //!< Method to display the widget list (vert/hory ...)
 	/** The space between two consecutive visible children, in logical pixels. */
-	protected float propertyGap = 0.0f;
+	private float propertyGap = 0.0f;
 
 	/**
 	 * Constructor (horizontal).

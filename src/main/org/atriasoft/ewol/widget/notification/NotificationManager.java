@@ -11,7 +11,7 @@ import org.atriasoft.ewol.widget.Widget;
  */
 public abstract class NotificationManager {
 
-	protected final ToastConfig config;
+	final ToastConfig config;
 
 	protected NotificationManager(final ToastConfig config) {
 		this.config = config != null ? config : new ToastConfig();

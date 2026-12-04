@@ -36,8 +36,8 @@ public class ColorPicker extends Box {
 	 */
 	public static final WidgetEvent<Color> CHANGE = WidgetEvent.of(ColorPicker.class, "CHANGE");
 
-	protected Color propertyValue = Color.WHITE;
-	protected ColorPreview colorPreview;
+	private Color propertyValue = Color.WHITE;
+	private ColorPreview colorPreview;
 	/** The color when the popup was opened, which a cancel gives back. */
 	private Color valueBeforePopup = null;
 	/** The last color told to the listeners of {@link #CHANGE} by the popup. */

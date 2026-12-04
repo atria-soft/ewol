@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
@@ -41,9 +42,7 @@ class AbstractCellListKeyboardTest {
 
 		ProbeList() {
 			setSize(new Vector2f(200, 100));
-			for (int iii = 0; iii < ROWS; iii++) {
-				this.listSizeY.add(ROW_HEIGHT);
-			}
+			TestAccess.setRowHeights(this, Collections.nCopies(ROWS, ROW_HEIGHT));
 		}
 
 		@Override

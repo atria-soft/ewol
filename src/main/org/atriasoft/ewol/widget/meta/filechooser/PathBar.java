@@ -56,7 +56,7 @@ public final class PathBar extends Widget {
 	private final CompositingText text = new CompositingText();
 
 	public PathBar() {
-		this.propertyCanFocus = false;
+		setFocusable(false);
 	}
 
 	/**

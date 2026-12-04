@@ -37,18 +37,18 @@ public final class SplitPane extends Widget {
 	/** The user dragged the separator (never a setter): the new split position, 0 to 1. */
 	public static final WidgetEvent<Float> CHANGE = WidgetEvent.of(SplitPane.class, "CHANGE");
 
-	protected Widget firstWidget = null;
-	protected Widget secondWidget = null;
+	private Widget firstWidget = null;
+	private Widget secondWidget = null;
 
-	protected Orientation propertyOrientation = Orientation.HORIZONTAL;
-	protected float propertySplitPosition = 0.5f;
-	protected float propertySeparatorSize = 8.0f;
-	protected float propertyMinFirstSize = 50.0f;
-	protected float propertyMinSecondSize = 50.0f;
+	private Orientation propertyOrientation = Orientation.HORIZONTAL;
+	private float propertySplitPosition = 0.5f;
+	private float propertySeparatorSize = 8.0f;
+	private float propertyMinFirstSize = 50.0f;
+	private float propertyMinSecondSize = 50.0f;
 
 	// Separator colors: the theme's "SplitPane" style (separator, separator-hover, separator-drag)
 
-	protected CompositingDrawing drawing = new CompositingGC();
+	private CompositingDrawing drawing = new CompositingGC();
 
 	private boolean isDragging = false;
 	private boolean isHovering = false;

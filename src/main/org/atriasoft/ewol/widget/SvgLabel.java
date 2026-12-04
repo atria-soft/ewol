@@ -21,17 +21,17 @@ import org.slf4j.LoggerFactory;
 
 public class SvgLabel extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SvgLabel.class);
-	protected int colorDefaultBgText = -1;
-	protected int colorDefaultFgText = -1;
-	protected ResourceColorFile colorProperty;
-	protected boolean propertyAutoTranslate = true;
+	private int colorDefaultBgText = -1;
+	private int colorDefaultFgText = -1;
+	private ResourceColorFile colorProperty;
+	private boolean propertyAutoTranslate = true;
 
-	protected int propertyFontSize = 0;
-	protected String propertyValue = "";
+	private int propertyFontSize = 0;
+	private String propertyValue = "";
 	/** The user clicked the label. */
 	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(SvgLabel.class, "CLICK");
-	protected CompositingText text = new CompositingText();
-	protected String value = "";
+	private CompositingText text = new CompositingText();
+	private String value = "";
 
 	public SvgLabel() {
 		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/Label.json", "ewol")));

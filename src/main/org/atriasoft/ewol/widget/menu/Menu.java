@@ -83,11 +83,11 @@ public final class Menu extends Widget implements Overlay {
 	private boolean closing = false;
 
 	public Menu() {
-		this.propertyCanFocus = true;
+		setFocusable(true);
 		setKeyboardRepeat(true);
 		setMaxClickCount(1);
 		// the layer of the menu is the whole window
-		this.propertyStretch = true;
+		setStretch(true);
 
 		// the frame is not a child of the menu: it is displayed by it, which is in the window it is shown over
 		this.popupBox = new Box() {
@@ -400,7 +400,7 @@ public final class Menu extends Widget implements Overlay {
 
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return;
 		}
 		final DrawProperty prop = displayProp.withLimit(this.popupOrigin, this.popupSize);
@@ -413,7 +413,7 @@ public final class Menu extends Widget implements Overlay {
 
 	@Override
 	public Widget getWidgetAtPos(final Vector2f pos) {
-		if (this.propertyHide) {
+		if (!isVisible()) {
 			return null;
 		}
 		return this;

@@ -14,6 +14,7 @@ import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -149,6 +150,6 @@ class FormTest {
 		assertEquals(5.0f, name.getOrigin().y() - (mail.getOrigin().y() + mail.getSize().y()), 0.5f);
 		assertEquals(10.0f, label(form, 0).getOrigin().x(), 0.5f);
 		// stretches across its slot as a layout does, grows when told to
-		assertTrue(form.fillsSlot());
+		assertTrue(TestAccess.fillsSlot(form));
 	}
 }

@@ -43,21 +43,21 @@ public class Window extends Widget {
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
 	private final Map<Widget, WeakReference<Widget>> focusBeforePopUp = new IdentityHashMap<>();
 	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
-	protected boolean propertyFocusFirstOnTab = false;
+	private boolean propertyFocusFirstOnTab = false;
 	
 	/** The title of the window of the system: {@link #getTitle()}, {@link #setTitle(String)}. */
 	private String propertyTitle = "No title";
 
 	private Widget subWidget;
 
-	protected PopoverManager popoverManager = new PopoverManager();
+	private PopoverManager popoverManager = new PopoverManager();
 
 	/** The tooltips: a layer above everything but the inspector. */
-	protected final TooltipManager tooltipManager = new TooltipManager(this);
+	private final TooltipManager tooltipManager = new TooltipManager(this);
 
-	protected NotificationManager notificationManager = null;
+	private NotificationManager notificationManager = null;
 
-	protected final WidgetInspector widgetInspector = new WidgetInspector();
+	private final WidgetInspector widgetInspector = new WidgetInspector();
 
 	/**
 	 * Proxy widget that captures all input events and forwards them to the

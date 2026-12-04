@@ -66,7 +66,7 @@ public final class SelectList extends ScrollableWidget {
 	private Vector2f lastMouse = null;
 
 	public SelectList() {
-		this.propertyCanFocus = true;
+		setFocusable(true);
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
 		setScrollingSize(this.rowHeight * 2);
 		setKeyboardRepeat(true);

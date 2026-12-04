@@ -22,6 +22,7 @@ import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -211,11 +212,11 @@ class LayoutModelTest {
 		WidgetInternals.setOrigin(column, Vector2f.ZERO);
 		WidgetInternals.setSize(column, Vector2f.ZERO);
 		final List<Widget> empty = new ArrayList<>();
-		Widget.collectEmptyWidgets(column, empty);
+		TestAccess.collectEmptyWidgets(column, empty);
 		assertEquals(List.of(column), empty);
 		final List<Widget> none = new ArrayList<>();
 		layout(column, new Vector2f(100, 100));
-		Widget.collectEmptyWidgets(column, none);
+		TestAccess.collectEmptyWidgets(column, none);
 		assertEquals(List.of(), none);
 	}
 
@@ -226,7 +227,7 @@ class LayoutModelTest {
 		WidgetInternals.setOrigin(column, Vector2f.ZERO);
 		WidgetInternals.setSize(column, Vector2f.ZERO);
 		final List<Widget> empty = new ArrayList<>();
-		Widget.collectEmptyWidgets(column, empty);
+		TestAccess.collectEmptyWidgets(column, empty);
 		assertEquals(List.of(), empty, "no warning for a layout that has nothing to show");
 	}
 

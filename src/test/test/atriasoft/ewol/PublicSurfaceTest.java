@@ -78,7 +78,21 @@ class PublicSurfaceTest {
 	 */
 	private static final Set<String> PROBED = Set.of("NumberField", "ListView", "TreeView", "ColorPicker", "SelectPopup");
 
+	/**
+	 * The protected fields of the widget classes: the state an author reads and writes in {@code measure()} and
+	 * {@code onLayout()} ({@code minSize}, {@code maxSize}, {@code size}, {@code origin}, {@code offset}), the scroll
+	 * of a scrollable widget. Any other field of a widget is private or package-private: a subclass changes the state
+	 * through the setters, which redraw and lay out (a field written by hand compiles and shows nothing).
+	 */
+	private static final Set<String> AUTHOR_FIELDS = Set.of("Widget.minSize", "Widget.maxSize", "Widget.size",
+			"Widget.origin", "Widget.offset", "ScrollableWidget.scrollOrigin", "ScrollableWidget.maxSize",
+			// the parts that tests of ewol still reach through a subclass
+			"NumberField.widgetEntry", "NumberField.widgetButtonDown", "NumberField.widgetButtonUp", "SelectPopup.list");
+
+	/** The public classes of ewol. */
 	private static final List<Class<?>> CLASSES = new ArrayList<>();
+	/** The classes a subclass of another package reaches: the public ones and the protected nested ones. */
+	private static final List<Class<?>> REACHABLE = new ArrayList<>();
 
 	@BeforeAll
 	static void loadTheClasses() throws URISyntaxException {
@@ -90,6 +104,9 @@ class PublicSurfaceTest {
 				final Class<?> type = Class.forName(name, false, Widget.class.getClassLoader());
 				if (Modifier.isPublic(type.getModifiers())) {
 					CLASSES.add(type);
+				}
+				if (Modifier.isPublic(type.getModifiers()) || Modifier.isProtected(type.getModifiers())) {
+					REACHABLE.add(type);
 				}
 			}
 		} catch (final IOException ex) {
@@ -173,6 +190,36 @@ class PublicSurfaceTest {
 			}
 		}
 		assertEquals(Set.of(), open, "open widget classes: make them final, or add them to a list here and in the doc");
+	}
+
+	@Test
+	void theFieldsOfAWidgetAreNoSurfaceButTheAuthorState() {
+		final Set<String> found = new TreeSet<>();
+		for (final Class<?> type : REACHABLE) {
+			final Class<?> outer = type.getEnclosingClass() == null ? type : type.getEnclosingClass();
+			if (!EwolObject.class.isAssignableFrom(outer)) {
+				continue;
+			}
+			for (final Field field : type.getDeclaredFields()) {
+				final int modifiers = field.getModifiers();
+				final String name = type.getSimpleName() + "." + field.getName();
+				if (field.isSynthetic() || !Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers)) {
+					continue;
+				}
+				if (field.getName().startsWith("signal")) {
+					found.add(name + " (an event: a WidgetEvent constant and onX)");
+				} else if (Modifier.isStatic(modifiers)) {
+					if (!Modifier.isFinal(modifiers)) {
+						found.add(name + " (static, not final)");
+					}
+				} else if (Modifier.isPublic(modifiers)) {
+					found.add(name + " (public)");
+				} else if (!AUTHOR_FIELDS.contains(name)) {
+					found.add(name + " (protected)");
+				}
+			}
+		}
+		assertEquals(Set.of(), found, "fields of the widget classes: private or package-private, or in AUTHOR_FIELDS and the doc");
 	}
 
 	@Test

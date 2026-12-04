@@ -107,12 +107,12 @@ public class MyWidget extends Widget {
     private CompositingText textDraw = new CompositingText();
 
     public MyWidget() {
-        propertyCanFocus = true;   // enable focus
+        setFocusable(true);           // enable focus
         setMaxClickCount(1);          // accept mouse events
     }
 
     @Override
-    public void measure() {
+    protected void measure() {
         super.measure();
         // Set minimum size based on content
         this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
@@ -246,7 +246,7 @@ scale (`Ewol.setUiScale`) turns into pixels. A widget converts the lengths it dr
 
 ```java
 @Override
-public void measure() {
+protected void measure() {
     super.measure();
     // minSize / maxSize are in pixels of the screen: px(logical) applies the UI scale
     this.minSize = Vector2f.max(this.minSize, new Vector2f(px(100), px(30)));
@@ -265,8 +265,8 @@ public void measure() {
   protected static helpers of `Widget`: `measureChild(child)` in your `measure()`, then `child.getMeasuredMinSize()`;
   `placeChild(child, origin, size)` (it sets them and lays the child out) or
   `placeChildInSlot(child, slotOrigin, slotSize, fillX, fillY, inherited)` in your `onLayout()`: `fillX` / `fillY` say
-  whether the child takes the whole slot on that axis (`fillsSlot()` for a container without an axis, or its grow and
-  stretch along and across your own axis), `inherited` is `getChildAlign()`; `drawChild(child, displayProp)` and
+  whether the child takes the whole slot on that axis (`child.getGrow() > 0 || child.isStretch()` for a container
+  without an axis, or its grow and stretch along and across your own axis), `inherited` is `getChildAlign()`; `drawChild(child, displayProp)` and
   `regenerateChild(child)` when you draw them yourself. Override `getDefaultChildAlign()` to set what your container
   gives its children when it has no `align` (`CENTER` by default). Anything else asks `requestLayout()`.
 - The y axis goes up (OpenGL), the origin of a widget is its bottom left corner. `Alignment` names read on the

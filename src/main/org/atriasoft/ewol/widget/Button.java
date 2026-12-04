@@ -222,7 +222,7 @@ public final class Button extends Box {
 	protected void onLostFocus() {
 		this.buttonPressed = false;
 		requestRedrawTree();
-		LOGGER.trace("{}: Lost focus", this.name);
+		LOGGER.trace("{}: Lost focus", getId());
 	}
 
 	/**

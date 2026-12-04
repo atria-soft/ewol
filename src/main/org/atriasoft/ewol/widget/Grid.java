@@ -33,26 +33,26 @@ public class Grid extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Grid.class);
 
 	/** A widget in its cell. */
-	protected static final class Cell {
+	static final class Cell {
 		public Widget widget;
 		public int row;
 		public int column;
 	}
 
 	/** The widgets, by row then by column. */
-	protected List<Cell> cells = new ArrayList<>();
+	private List<Cell> cells = new ArrayList<>();
 	/** The weight of each column in the share of the free width (0: none). */
-	protected float[] columnWeights = new float[0];
+	private float[] columnWeights = new float[0];
 	/** The width set on each column, in logical pixels (0: the widest cell's). */
-	protected float[] columnWidths = new float[0];
+	private float[] columnWidths = new float[0];
 	/** The height of every row, in logical pixels (0: the highest cell's). */
-	protected float propertyRowHeight = 0.0f;
+	private float propertyRowHeight = 0.0f;
 	/** The space between two columns, in logical pixels. */
-	protected float propertyColumnGap = 0.0f;
+	private float propertyColumnGap = 0.0f;
 	/** The space between two rows, in logical pixels. */
-	protected float propertyRowGap = 0.0f;
+	private float propertyRowGap = 0.0f;
 	/** The space around the cells, in logical pixels. */
-	protected float propertyPadding = 0.0f;
+	private float propertyPadding = 0.0f;
 
 	// computed by the measure (pixels of the screen)
 	private float[] naturalWidths = new float[0];
@@ -203,7 +203,7 @@ public class Grid extends Widget {
 	 * @param size the size of the cell
 	 * @param align the alignment of the cells (the widget's own wins)
 	 */
-	protected void layoutCell(final Cell cell, final Vector2f origin, final Vector2f size, final Alignment align) {
+	void layoutCell(final Cell cell, final Vector2f origin, final Vector2f size, final Alignment align) {
 		final boolean fill = cell.widget.fillsSlot();
 		cell.widget.layoutInSlot(origin, size, fill, fill, align);
 	}

@@ -54,8 +54,8 @@ public class Label extends Widget {
 	private float accentRoom = 3.0f;
 
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
-	protected Color propertyTextColor = Unset.COLOR;
-	protected boolean propertyAutoTranslate = true;
+	private Color propertyTextColor = Unset.COLOR;
+	private boolean propertyAutoTranslate = true;
 	
 	public Label() {
 		this("---");

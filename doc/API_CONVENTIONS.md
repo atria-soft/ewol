@@ -311,7 +311,12 @@ adds two users and deletes one through the dialog.
     without consuming it), `consumeRedraw()`, `setParent` / `removeParent` / `requestDestroyFromChild`,
     `grabEvents()` / `unGrabEvents()`, `drawWidgetTree`, `px(...)`. A protected method cannot be called on another
     widget from another package: a container reaches its children through the protected static helpers
-    `measureChild`, `placeChild`, `placeChildInSlot`, `drawChild`, `regenerateChild`. A container of an application
+    `measureChild`, `placeChild`, `placeChildInSlot`, `drawChild`, `regenerateChild`; `getChildAlign()`,
+    `notifyTooltipPointer` (a layer that forwards the pointer) and the static `cameraTranslation` (a widget that draws
+    its own viewport, a 3D scene) are protected too. The fields an author reads and writes are the layout state of
+    `Widget` (`minSize`, `maxSize` in `measure()`, `size`, `origin`, `offset`) and the scroll of a `ScrollableWidget`
+    (`scrollOrigin`, `maxSize`); every other field of a widget is private or package-private (the flags are set with
+    `setFocusable`, `setTabStop`, `setStretch`, `setVisible`, which redraw and lay out). A container of an application
     extends `SingleContainer` or `MultiContainer` (they parent the children). `AuthorWidgetTest` is such code, in a
     package of its own. Hooks of a widget: `Select.setDisplay(widget)` / `updateDisplay()`,
     `Dialog.setPrimaryButton(button)`.
@@ -319,6 +324,14 @@ adds two users and deletes one through the dialog.
     fields of the containers; the title, the child and the pop-ups of a `Window` are private: `getTitle()`,
     `getContent()`, `getPopupCount()`), or in `org.atriasoft.ewol.internal`: `WidgetInternals` is the bridge the context, the
     overlays of the other packages and ewol's tests use to call an internal of a widget.
+- **How the rules are checked.** `PublicSurfaceTest` reads the compiled classes: no public method of a widget is
+  named like an internal (`measure`, `onLayout`, `setSize`...), `system*`, or an `on*` hook (an `on*` method that
+  registers no listener: `onDraw`, `onRegenerateDisplay`, `onEventInput`, `onGetFocus`...); no public or protected
+  method keeps an old name (the rename table, `setPropertyX`, `signalX`); no field of a widget class is public, and
+  a protected one is in its list of author fields; a widget class is final unless listed as open. A hook redeclared
+  `public` by a subclass, a public field or a new open class fails it. The internal `extentIn`, `fillsSlot`,
+  `getEffectiveAlign` and `collectEmptyWidgets` are package-private, `getCreationTrace` is removed;
+  `getSourceLocation()` stays public on purpose (where the widget was built, for a log of the application).
 - **Still public, internal in fact** (they cross ewol's packages: `widget`, `widget.meta`, `widget.notification`,
   `context`; hiding them means a bridge per call, more than this lot): `EwolContext.getWidgetManager()` /
   `getObjectManager()`, `Widget.getWidgetManager()`, `Window.getPopoverManager()` / `getTooltipManager()`, the classes

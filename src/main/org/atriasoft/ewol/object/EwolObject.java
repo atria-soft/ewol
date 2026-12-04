@@ -38,11 +38,14 @@ public class EwolObject {
 		return Ewol.getContext().getObjectManager();
 	}
 
-	protected boolean destroy = false; //!< Flag to know if the object is requesting has destroy.
+	/** Set by {@code dispose()}: {@link #isDisposed()}. */
+	private boolean destroy = false;
 
-	protected String name = ""; //!< name of the element ...
+	/** The id of {@code findById} ({@code Widget.id(...)}). */
+	private String name = "";
 
-	protected WeakReference<EwolObject> parent = null; //!< Reference on the current parent.
+	/** The parent, held weakly: {@link #getParentObject()}; set by {@code setParent}, cleared by {@code removeParent}. */
+	private WeakReference<EwolObject> parent = null;
 
 	private final int uniqueId; //!< Object UniqueID  == > TODO : Check if it use is needed
 
@@ -121,6 +124,14 @@ public class EwolObject {
 	 */
 	public boolean isDisposed() {
 		return this.destroy;
+	}
+
+	/**
+	 * The object this one is in (for a widget: its container), null for a root or once it left its parent.
+	 * @return the parent, or null
+	 */
+	protected final EwolObject getParentObject() {
+		return this.parent == null ? null : this.parent.get();
 	}
 
 	/**

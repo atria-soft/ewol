@@ -30,7 +30,7 @@ public class ScrollableWidget extends Widget {
 
 	public static final int CALCULATE_SIMULTANEOUS_FINGER = 5;
 
-	protected CompositingDrawing compositingScrollbar = new CompositingGC();
+	private CompositingDrawing compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
 
 	/**
@@ -56,7 +56,7 @@ public class ScrollableWidget extends Widget {
 	// Scrollbar colors: the theme's ("track" and "thumb" of the widget's style, "ScrollableWidget" by default)
 	protected Vector2f scrollOrigin = Vector2f.ZERO;
 	protected Vector2f maxSize = Vector2f.ZERO;
-	protected Vector2f limitScrolling = Vector2f.ZERO;
+	Vector2f limitScrolling = Vector2f.ZERO;
 	private ScrollMode scrollMode = ScrollMode.NORMAL;
 	private float pixelScrolling = 20;
 	private Vector2f highSpeedStartPos;

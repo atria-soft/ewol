@@ -1251,7 +1251,7 @@ Context menus, dropdown menus, and menu bars. Located in `org.atriasoft.ewol.wid
 ```java
 // On right-click
 @Override
-public boolean onEventInput(final EventInput event) {
+protected boolean onEventInput(final EventInput event) {
     if (event.inputId() == 3 && event.status() == KeyStatus.pressSingle) {
         Menu.create()
             .item("Cut", null, "ctrl+x", () -> cut())
