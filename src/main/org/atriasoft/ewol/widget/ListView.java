@@ -135,9 +135,10 @@ public class ListView<T> extends ScrollableWidget {
 	}
 
 	/**
-	 * Set the items. The selected index is kept: past the new items it selects nothing until its item exists; an item
-	 * selected before it was in the list ({@link #setSelectedItem}) is selected when it is (the rules of
-	 * {@link Select#setItems}).
+	 * Set the items. The selection keeps its item, not its index: the item selected stays selected at its place in the
+	 * new list (the first equal one), and nothing is selected when it is not there. An index asked for by the code before
+	 * its items ({@code selectedIndex(1).items(...)}) or an item asked for before it was in the list
+	 * ({@link #setSelectedItem}) waits for them (the rules of {@link Select#setItems}). No event: a setter never emits.
 	 * @param items the items (an empty list for none)
 	 * @throws IllegalArgumentException for a null list or a null item
 	 */
@@ -148,8 +149,14 @@ public class ListView<T> extends ScrollableWidget {
 		for (final T item : items) {
 			checkItem(item, "setItems");
 		}
+		// the selection follows its item; an index that still waits for its items (past the old ones) is kept
+		final T chosen = getSelectedItem();
+		final boolean waiting = this.wantedItem == null && this.selectedIndex >= this.items.size();
 		this.items.clear();
 		this.items.addAll(items);
+		if (this.wantedItem == null && !waiting) {
+			this.selectedIndex = chosen == null ? -1 : this.items.indexOf(chosen);
+		}
 		itemsChanged();
 	}
 
@@ -480,8 +487,10 @@ public class ListView<T> extends ScrollableWidget {
 		}
 		if (event.status() == KeyStatus.pressDouble) {
 			if (row >= 0) {
+				// the item of the row clicked, taken before a listener of the selection changes the list
+				final T item = this.items.get(row);
 				selectByUser(row);
-				emit(ACTIVATE, (Object) this.items.get(row));
+				emit(ACTIVATE, (Object) item);
 			}
 			return true;
 		}

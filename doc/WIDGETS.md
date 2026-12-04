@@ -648,9 +648,10 @@ color.clear(); color.setItems(List.of("A", "B")); color.getItems(); color.getIte
 
 **Events:** `CHANGE` (the item, `onChange(Consumer<T>)`) and `INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its
 index): the user's input only. `setItems`, `add`, `remove`, `setSelectedIndex` and `setValue` never emit. The constant
-`Select.CHANGE` is a `WidgetEvent<Object>` (a constant has no `T`): `onChange` gives the item typed. The index is kept
-when the items change: an index past the items selects nothing until the item exists (`getSelectedIndex()` is -1
-meanwhile), and a value given before its item is chosen when the item arrives. Removing the selected item selects none;
+`Select.CHANGE` is a `WidgetEvent<Object>` (a constant has no `T`): `onChange` gives the item typed. The item is kept
+when the items change (`setItems`): the value stays selected at its new place, and nothing is selected when it is not in
+the new list. An index the code asked for before the items exist selects nothing until the item exists
+(`getSelectedIndex()` is -1 meanwhile), and a value given before its item is chosen when the item arrives. Removing the selected item selects none;
 an index below -1, a null item or list, or a text function that gives null throws (the message names the fix).
 
 **Keyboard.** Closed (the select has the focus): Space or Alt+Up/Alt+Down open the list (Enter does not: it goes on, so a dialog's default button takes it); Up/Down change the value
@@ -1009,7 +1010,7 @@ users.add(newUser);                              // the item API of Select
 users.remove(users.getSelectedItem());           // false (and nothing) when none is selected
 users.removeAt(0);  users.clear();  users.items(list);  users.getItems();  users.getItemCount();
 
-users.setSelectedItem(alice);                    // never emits; scrolls to show it
+users.setSelectedItem(alice);                    // never emits; scrolls to show it; setItems keeps the item, not its index
 users.getSelectedItem();                         // T, null for none
 users.setSelectedIndex(2);  users.getSelectedIndex();
 ```

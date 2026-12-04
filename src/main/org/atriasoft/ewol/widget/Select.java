@@ -199,8 +199,10 @@ public class Select<T> extends Box {
 	}
 
 	/**
-	 * Set the list of items. The selected index is kept: past the new items it selects nothing until its item
-	 * exists; a value asked for before its item ({@link #setValue}) is selected when it is in the list.
+	 * Set the list of items. The selection keeps its item, not its index: the value stays selected at its place in the
+	 * new list (the first equal item), and nothing is selected when it is not there. An index asked for by the code
+	 * before its items ({@code selectedIndex(1).items(...)}) or a value asked for before its item
+	 * ({@link #setValue}) waits for them. No event: a setter never emits.
 	 * @param items the items to set (an empty list for none)
 	 * @throws IllegalArgumentException for a null list or a null item
 	 */
@@ -211,8 +213,14 @@ public class Select<T> extends Box {
 		for (final T item : items) {
 			checkItem(item, "setItems");
 		}
+		// the selection follows its item; an index that still waits for its items (past the old ones) is kept
+		final T chosen = getValue();
+		final boolean waiting = this.wantedValue == null && this.propertySelectedIndex >= this.items.size();
 		this.items.clear();
 		this.items.addAll(items);
+		if (this.wantedValue == null && !waiting) {
+			this.propertySelectedIndex = chosen == null ? -1 : this.items.indexOf(chosen);
+		}
 		itemsChanged();
 	}
 

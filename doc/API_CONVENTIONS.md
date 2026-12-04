@@ -256,7 +256,7 @@ adds two users and deletes one through the dialog.
   the value). The value is never null; a value set before its radio is checked when it arrives (as `selectedIndex`).
 - **`ListView<T>`.** A framed list of items of any type, the item API of `Select<T>` and its rules (an item is never
   null, `remove(T)` the first equal one and `remove(null)` false, the selection follows its item, a selection set before
-  its item waits for it, `setItems` keeps the index). The selection is `getSelectedItem()/setSelectedItem(T)/
+  its item waits for it, `setItems` keeps the item: it follows it to its new place, and nothing is selected when it is not in the new list; only an index the code asked for before the items exist waits for them). The selection is `getSelectedItem()/setSelectedItem(T)/
   selectedItem(T)` and `selectedIndex`, not `value`: a list is a view whose selection is the target of actions (delete,
   open), with the vocabulary of lists and trees (`onSelect`, `onActivate`, as `TreeView.getSelectedNode`), where a
   `Select` is an input whose value is submitted. Single selection; the user cannot unselect. `onSelect(Consumer<? super

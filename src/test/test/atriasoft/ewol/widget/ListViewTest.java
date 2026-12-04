@@ -130,6 +130,34 @@ class ListViewTest {
 	}
 
 	@Test
+	void newItemsKeepTheSelectedItemNotItsIndex() {
+		final List<String> told = new ArrayList<>();
+		final ListView<String> list = ListView.create("Basel", "Bern", "Zurich").selectedItem("Bern");
+		list.onSelect(told::add);
+		list.items("Aarau", "Basel", "Bern", "Zurich");
+		assertEquals("Bern", list.getSelectedItem(), "an item inserted before the selection does not change it");
+		assertEquals(2, list.getSelectedIndex());
+		list.items("Aarau", "Basel");
+		assertNull(list.getSelectedItem(), "the item is not in the new list: nothing is selected");
+		list.items("Aarau", "Bern");
+		assertNull(list.getSelectedItem());
+		assertTrue(told.isEmpty(), "a setter never emits");
+		// an index asked for before the items still waits for them
+		assertEquals("c", ListView.<String>create().selectedIndex(2).items("x").items("a", "b", "c").getSelectedItem());
+	}
+
+	@Test
+	void aDoubleClickActivatesTheItemClickedEvenWhenTheSelectionListenerChangesTheList() {
+		final List<String> activated = new ArrayList<>();
+		final ProbeList<String> list = list(List.of("a", "b", "c"));
+		list.onActivate(activated::add);
+		list.onSelect(item -> list.removeAt(0));
+		UserInput.mouse(list, KeyStatus.pressDouble, 1, rowCenter(2));
+		assertEquals(List.of("c"), activated);
+		assertEquals(List.of("b", "c"), list.getItems());
+	}
+
+	@Test
 	void aClickSelectsAndTellsTheItemTypedOnce() {
 		final List<User> told = new ArrayList<>();
 		final ProbeList<User> list = list(List.of(new User("Alice", 31), new User("Bob", 42)));

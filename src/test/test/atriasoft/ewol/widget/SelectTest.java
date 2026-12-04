@@ -384,12 +384,45 @@ class SelectTest {
 	}
 
 	@Test
-	void newItemsKeepTheSelectedIndexWithoutClampingIt() {
-		final Select<String> select = Select.<String>create().items("x", "y", "z").selectedIndex(2);
+	void newItemsKeepTheSelectedItemNotItsIndex() {
+		final Select<String> select = Select.<String>create().items("Basel", "Bern", "Zurich").selectedIndex(1);
+		assertEquals("Bern", select.getValue());
+		select.items("Aarau", "Basel", "Bern", "Zurich");
+		assertEquals("Bern", select.getValue(), "an item inserted before the value does not change the value");
+		assertEquals(2, select.getSelectedIndex(), "the index followed its item");
+		select.items("Zurich", "Bern");
+		assertEquals("Bern", select.getValue());
+		assertEquals(1, select.getSelectedIndex());
+		select.items("Aarau", "Basel");
+		assertNull(select.getValue(), "the item is not in the new list: nothing is selected");
+		assertEquals(-1, select.getSelectedIndex());
+		select.items("Aarau", "Bern");
+		assertNull(select.getValue(), "and it does not come back by its old position");
+	}
+
+	@Test
+	void newItemsTellNothingWhenTheValueMovesOrGoes() {
+		final List<String> told = new ArrayList<>();
+		final Select<String> select = Select.<String>create().items("b", "c").value("c");
+		select.onChange(item -> told.add(item));
+		select.items("a", "b", "c");
 		select.items("a");
-		assertEquals(-1, select.getSelectedIndex(), "the index 2 has no item in the new list: nothing is selected");
+		assertTrue(told.isEmpty(), "a setter never emits");
+	}
+
+	@Test
+	void anIndexOfTheCodeThatWaitsForItsItemsSurvivesNewItemsTooShort() {
+		final Select<String> select = Select.<String>create().selectedIndex(2).items("x").items("y");
+		assertEquals(-1, select.getSelectedIndex());
+		select.items("a", "b", "c");
+		assertEquals("c", select.getValue(), "the index asked for before its items still waits for them");
+	}
+
+	@Test
+	void aValueThatWaitsForItsItemSurvivesNewItemsWithoutIt() {
+		final Select<String> select = Select.<String>create().value("c").items("a", "b");
 		assertNull(select.getValue());
 		select.items("a", "b", "c");
-		assertEquals("c", select.getValue(), "and it selects its item when it exists again");
+		assertEquals("c", select.getValue());
 	}
 }
