@@ -498,7 +498,7 @@ adds two users and deletes one through the dialog.
    sizes, `Dialog.confirm/alert/prompt`, `Toast.show()`, `Menu`, the window calls and the focus after a closing ("Overlays:
    the precise rules" above); a migration tool (`tools/migrate-overlays`) rewrites the call sites and reports what it
    cannot decide. Downstream is not migrated yet.
-6. New pieces. Done in ewol (2026-12-04), downstream not migrated: `Select<T>`, `RadioGroup<T>`, `ListView<T>`, `Form`,
+6. New pieces. Done (2026-12-04), downstream migrated: `Select<T>`, `RadioGroup<T>`, `ListView<T>`, `Form`,
    `Ewol.runLater` / `Ewol.every` and the UI-thread check of debug, `Ewol.run(args, app -> app.show(window))` ("New
    pieces: the precise rules" above); `Grid` came with lot 3 and the shortcuts (`Widget.shortcut`) with lot 4. The
    example "With the target API" compiles and runs as written. A migration tool (`tools/migrate-pieces`) rewrites the
