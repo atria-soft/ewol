@@ -412,7 +412,7 @@ public final class Menu extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (!isVisible()) {
 			return null;
 		}
@@ -431,7 +431,7 @@ public final class Menu extends Widget implements Overlay {
 		// Handle hover: manage hover state centrally to ensure proper enter/leave across items
 		if (event.event().inputId() == 0) {
 			if (inside) {
-				final Widget under = this.popupBox.getWidgetAtPos(pos);
+				final Widget under = hitChild(this.popupBox, pos);
 				// the widget the pointer is on (not the popup that got the event) gives the tooltip
 				notifyTooltipPointer(event, under == this || under == this.popupBox ? null : under);
 			} else {
@@ -446,7 +446,7 @@ public final class Menu extends Widget implements Overlay {
 		}
 
 		if (inside) {
-			final Widget target = this.popupBox.getWidgetAtPos(pos);
+			final Widget target = hitChild(this.popupBox, pos);
 			if (target != null && target != this && target != this.popupBox) {
 				return WidgetInternals.systemEventInput(target, event);
 			}

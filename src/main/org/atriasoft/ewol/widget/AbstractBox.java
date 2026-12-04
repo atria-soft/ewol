@@ -30,8 +30,14 @@ public abstract class AbstractBox extends CompoundWidget {
 	Vector2f overPositionStop = Vector2f.ZERO;
 	Vector2f insidePositionStart = Vector2f.ZERO;
 	Vector2f insidePositionStop = Vector2f.ZERO;
-	
-	public boolean isInside(final Vector2f value) {
+
+	/**
+	 * Whether a position (relative to the widget) is inside its frame, the margin excluded: what
+	 * a subclass asks in its own pointer handling.
+	 * @param value the position, relative to the widget
+	 * @return true when inside
+	 */
+	protected boolean isInside(final Vector2f value) {
 		return value.x() > this.overPositionStart.x() //
 				&& value.y() > this.overPositionStart.y() //
 				&& value.x() < this.overPositionStop.x() //
@@ -369,7 +375,7 @@ public abstract class AbstractBox extends CompoundWidget {
 		drawOutline(radius);
 		this.vectorialDraw.flush();
 	}
-	
+
 	/**
 	 * Draw the shadow of the style in the current state under the box frame
 	 * ({@code shadow-color}, {@code shadow-blur}, {@code shadow-offset}: the
@@ -399,7 +405,7 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @param offset how far out the ring lies
 	 * @return the corners of the ring
 	 */
-	public static BorderRadius ringRadius(final BorderRadius radius, final float offset) {
+	static BorderRadius ringRadius(final BorderRadius radius, final float offset) {
 		if (offset == 0.0f) {
 			return radius;
 		}

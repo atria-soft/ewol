@@ -16,6 +16,7 @@ import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
@@ -295,8 +296,8 @@ class PopoverTriggerTest {
 		final Popover popover = Popover.create().content(new Label("x"))
 				.anchor(new Vector2f(100, 500), new Vector2f(100, 30)).closeOnOutsideClick(false).closeOnHoverLeave(false);
 		layOut(popover);
-		assertNull(popover.getWidgetAtPos(FAR), "the popover captures the whole window");
-		assertSame(popover, popover.getWidgetAtPos(new Vector2f(150, 515)));
+		assertNull(TestAccess.getWidgetAtPos(popover, FAR), "the popover captures the whole window");
+		assertSame(popover, TestAccess.getWidgetAtPos(popover, new Vector2f(150, 515)));
 	}
 
 	@Test
@@ -304,6 +305,6 @@ class PopoverTriggerTest {
 		final Popover popover = Popover.create().content(new Label("x"))
 				.anchor(new Vector2f(100, 500), new Vector2f(100, 30));
 		layOut(popover);
-		assertSame(popover, popover.getWidgetAtPos(FAR));
+		assertSame(popover, TestAccess.getWidgetAtPos(popover, FAR));
 	}
 }

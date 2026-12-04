@@ -28,7 +28,7 @@ public class Spacer extends Widget {
 	}
 
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		return null;
 	}
 

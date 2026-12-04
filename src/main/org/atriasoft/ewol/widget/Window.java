@@ -123,7 +123,7 @@ public class Window extends Widget {
 	}
 	
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		// When inspector is active, route ALL events to the inspector proxy
 		if (this.widgetInspector.isEnabled()) {
 			return this.inspectorProxy;
@@ -137,7 +137,7 @@ public class Window extends Widget {
 	 * @param pos absolute position in window coordinates
 	 * @return the widget at the given position
 	 */
-	public Widget getWidgetAtPosForInspection(final Vector2f pos) {
+	Widget getWidgetAtPosForInspection(final Vector2f pos) {
 		// calculate relative position
 		final Vector2f relativePos = relativePosition(pos);
 		// check toast notifications first (they are rendered on top of everything)
@@ -244,7 +244,7 @@ public class Window extends Widget {
 	 * @param focused the widget that has the focus, null for none
 	 * @return the root of the scope, null when the window is empty
 	 */
-	public Widget getFocusScope(final Widget focused) {
+	Widget getFocusScope(final Widget focused) {
 		Widget root = focused;
 		while (root != null && root != this) {
 			final Widget up = root.getParentWidget();

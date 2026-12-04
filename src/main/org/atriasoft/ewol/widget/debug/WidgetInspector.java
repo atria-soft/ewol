@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget.debug;
 
+import org.atriasoft.ewol.internal.WidgetInternals;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.file.Files;
@@ -99,7 +100,7 @@ public class WidgetInspector {
 		// Hover: find the real widget under the cursor
 		if (event.inputId() == 0) {
 			if (event.status() == KeyStatus.move || event.status() == KeyStatus.enter) {
-				final Widget realWidget = windows.getWidgetAtPosForInspection(event.pos());
+				final Widget realWidget = WidgetInternals.getWidgetAtPosForInspection(windows, event.pos());
 				updateHoveredWidget(realWidget);
 			}
 			return true;

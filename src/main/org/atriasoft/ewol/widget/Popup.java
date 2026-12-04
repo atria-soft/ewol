@@ -76,7 +76,7 @@ public class Popup extends Box implements Overlay {
 	 * would belong to nobody otherwise, and the click would be lost).
 	 */
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (this.propertyHide) {
 			return null;
 		}

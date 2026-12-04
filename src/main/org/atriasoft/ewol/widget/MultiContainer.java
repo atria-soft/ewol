@@ -86,7 +86,7 @@ public class MultiContainer extends Widget {
 	}
 
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (this.propertyHide) {
 			return null;
 		}

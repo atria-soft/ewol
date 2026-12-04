@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,11 +80,11 @@ class CheckBoxTest {
 		WidgetInternals.measure(this.checkBox);
 		WidgetInternals.setSize(this.checkBox, new Vector2f(200, 30));
 		WidgetInternals.onLayout(this.checkBox);
-		final Widget onMark = this.checkBox.getWidgetAtPos(new Vector2f(8, 15));
+		final Widget onMark = TestAccess.getWidgetAtPos(this.checkBox, new Vector2f(8, 15));
 		assertNotNull(onMark);
 		UserInput.click(onMark);
 		assertEquals(List.of(true), seen, "a click toggles the box and tells it");
-		UserInput.click(this.checkBox.getWidgetAtPos(new Vector2f(150, 15)));
+		UserInput.click(TestAccess.getWidgetAtPos(this.checkBox, new Vector2f(150, 15)));
 		assertEquals(List.of(true, false), seen, "a click on its label too");
 	}
 }

@@ -482,7 +482,7 @@ public final class Popover extends Widget implements Overlay {
 	// ========================================================================
 
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (!isVisible()) {
 			return null;
 		}
@@ -509,7 +509,7 @@ public final class Popover extends Widget implements Overlay {
 			return true;
 		}
 		// If inside popup, forward event to the popup box children
-		final Widget target = insidePopup ? this.popupBox.getWidgetAtPos(pos) : null;
+		final Widget target = insidePopup ? hitChild(this.popupBox, pos) : null;
 		final boolean forward = target != null && target != this && target != this.popupBox;
 		// the widget the pointer is on (not the popover that got the event) gives the tooltip
 		notifyTooltipPointer(event, forward ? target : null);

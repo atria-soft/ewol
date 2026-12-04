@@ -11,6 +11,7 @@ import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -108,7 +109,7 @@ class LinearLayoutTest {
 	/** A child that takes the clicks of its rectangle, like a button or a field, unless it is hidden. */
 	private static final class Clickable extends Spacer {
 		@Override
-		public Widget getWidgetAtPos(final Vector2f pos) {
+		protected Widget getWidgetAtPos(final Vector2f pos) {
 			return isVisible() ? this : null;
 		}
 	}
@@ -130,14 +131,14 @@ class LinearLayoutTest {
 		// the banner is on top: y from 50 to 90
 		final Vector2f oldCorner = banner.getOrigin();
 		assertEquals(new Vector2f(0, 50), oldCorner);
-		assertEquals(banner, column.getWidgetAtPos(new Vector2f(50, 70)), "the banner takes the click before");
+		assertEquals(banner, TestAccess.getWidgetAtPos(column, new Vector2f(50, 70)), "the banner takes the click before");
 		banner.setVisible(false);
 		layout(column, size);
 		assertEquals(60, field.getOrigin().y(), DELTA, "the field moved up, into the area of the banner");
-		assertEquals(field, column.getWidgetAtPos(new Vector2f(50, 75)), "a click in the old area of the banner");
+		assertEquals(field, TestAccess.getWidgetAtPos(column, new Vector2f(50, 75)), "a click in the old area of the banner");
 		// A hidden widget has no size but keeps its old origin: the pixel of that origin was a dead spot, the
 		// hit-test stopped on the hidden banner there (the button is under this pixel now).
-		assertEquals(button, column.getWidgetAtPos(oldCorner), "the pixel where the banner began");
+		assertEquals(button, TestAccess.getWidgetAtPos(column, oldCorner), "the pixel where the banner began");
 	}
 
 	@Test

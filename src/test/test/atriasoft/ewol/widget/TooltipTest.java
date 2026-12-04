@@ -20,6 +20,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -197,8 +198,8 @@ class TooltipTest {
 		final Label inside = Label.create("Inside");
 		holder.setContent(inside);
 		holder.setTooltip("Of the holder");
-		assertSame(holder, inside.getTooltipOwner());
-		assertNull(this.plain.getTooltipOwner());
+		assertSame(holder, WidgetInternals.getTooltipOwner(inside));
+		assertNull(WidgetInternals.getTooltipOwner(this.plain));
 	}
 
 	@Test
@@ -591,7 +592,7 @@ class TooltipTest {
 		assertTrue(this.manager.isShown());
 		final Vector2f spot = this.manager.getFrameOrigin().add(this.manager.getFrameSize().multiply(0.5f));
 		assertTrue(spot.y() < top.getOrigin().y(), "the card is over the big button");
-		assertFalse(this.windows.getWidgetAtPos(spot) == null, "something is under the card");
+		assertFalse(TestAccess.getWidgetAtPos(this.windows, spot) == null, "something is under the card");
 		point(spot);
 		press(1, spot);
 		assertEquals(1, clicks[0], "the click reached the widget under the card");

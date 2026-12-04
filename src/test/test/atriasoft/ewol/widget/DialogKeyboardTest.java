@@ -366,14 +366,14 @@ class DialogKeyboardTest {
 		final Vector2f far = new Vector2f(-5, -5);
 
 		// not asked: the click outside belongs to nobody, nothing closes
-		assertNotSame(popup, popup.getWidgetAtPos(far));
+		assertNotSame(popup, TestAccess.getWidgetAtPos(popup, far));
 		assertFalse(WidgetInternals.systemEventInput(popup, click(popup, far)));
 		assertEquals(0, outside[0]);
 
 		popup.closeOnOutsideClick(true);
 		assertTrue(popup.isCloseOnOutsideClick());
 		// outside, the pop-up takes the click
-		assertSame(popup, popup.getWidgetAtPos(far));
+		assertSame(popup, TestAccess.getWidgetAtPos(popup, far));
 		assertTrue(WidgetInternals.systemEventInput(popup, click(popup, far)));
 		assertEquals(1, outside[0]);
 		// another button, or the press itself, does not close
@@ -400,7 +400,7 @@ class DialogKeyboardTest {
 		assertEquals(0, cancelled[0]);
 
 		probe.dialog.closeOnOutsideClick(true);
-		assertSame(probe.dialog, probe.dialog.getWidgetAtPos(corner));
+		assertSame(probe.dialog, TestAccess.getWidgetAtPos(probe.dialog, corner));
 		assertTrue(WidgetInternals.systemEventInput(probe.dialog, click(probe.dialog, corner)));
 		assertEquals(1, cancelled[0]);
 		assertFalse(WidgetInternals.systemEventInput(probe.dialog, click(probe.dialog, center)));

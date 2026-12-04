@@ -21,8 +21,10 @@ import java.util.stream.Stream;
 
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.CompoundWidget;
 import org.atriasoft.ewol.widget.MultiContainer;
+import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,7 +41,8 @@ class PublicSurfaceTest {
 	 * What the framework calls on a widget, by name: protected (the author surface) or package-private, never public.
 	 * The patterns below catch the families ({@code system*}, the {@code on*} hooks); this list holds the rest.
 	 */
-	private static final Set<String> INTERNALS = Set.of("measure", "onLayout", "setSize", "setOrigin", "setOffset",
+	private static final Set<String> INTERNALS = Set.of("getWidgetAtPos", "getWidgetAtPosForInspection", "getTooltipOwner",
+			"isInside", "ringRadius", "getFrameBounds", "treeChildren", "focusAfterLayerClosed", "measure", "onLayout", "setSize", "setOrigin", "setOffset",
 			"layoutInSlot", "consumeRedraw", "setFocus", "setParent", "removeParent", "requestDestroyFromChild",
 			"drawWidgetTree", "grabEvents", "unGrabEvents", "sysDraw", "addPopup", "removePopup", "regenerateDisplay");
 	/** The methods the framework calls to deliver an event or a frame: {@code systemDraw}, {@code systemEventInput}... */
@@ -68,11 +71,13 @@ class PublicSurfaceTest {
 			"expand", "fill", "gravity", "hide", "canFocus", "minSizePixel", "setNoMinSize", "setNoMaxSize",
 			"keepConnection", "shortCutAdd", "shortCutClean", "shortCutRemove");
 	/** The widget classes made to be extended by an application: the bases and the containers. */
-	private static final Set<String> BASES = Set.of("Widget", "SingleContainer", "MultiContainer", "Box", "LinearLayout",
-			"Row", "Column", "Stack", "Grid", "ScrollView", "ScrollableWidget", "AbstractCellList", "FileList", "Window",
+	private static final Set<String> BASES = qualified("Widget", "SingleContainer", "MultiContainer", "Box", "LinearLayout",
+			"Row", "Column", "Stack", "Grid", "ScrollView", "ScrollableWidget", "AbstractCellList", "Window",
 			"Popup", "Dialog", "TextField", "Select");
+	/** The widget classes made to be extended that are out of the package of the widgets. */
+	private static final Set<String> BASES_ELSEWHERE = Set.of("org.atriasoft.ewol.widget.meta.filechooser.FileList");
 	/** The leaves an application may extend (a label of its own, an icon, a slider drawn otherwise). */
-	private static final Set<String> LEAVES = Set.of("Label", "Icon", "Image", "SvgLabel", "Slider", "ProgressBar",
+	private static final Set<String> LEAVES = qualified("Label", "Icon", "Image", "SvgLabel", "Slider", "ProgressBar",
 			"Spacer");
 	/**
 	 * The protected fields of the widget classes: the state an author reads and writes in {@code measure()} and
@@ -83,6 +88,16 @@ class PublicSurfaceTest {
 	private static final Set<String> AUTHOR_FIELDS = Set.of("Widget.minSize", "Widget.maxSize", "Widget.size",
 			"Widget.origin", "Widget.offset", "ScrollableWidget.scrollOrigin", "ScrollableWidget.maxSize");
 
+	private static Set<String> qualified(final String... names) {
+		final Set<String> out = new TreeSet<>();
+		for (final String name : names) {
+			out.add("org.atriasoft.ewol.widget." + name);
+		}
+		return out;
+	}
+
+	/** Every class of ewol, public or not (the compound widgets, whatever their nested parts). */
+	private static final List<Class<?>> ALL = new ArrayList<>();
 	/** The public classes of ewol. */
 	private static final List<Class<?>> CLASSES = new ArrayList<>();
 	/** The classes a subclass of another package reaches: the public ones and the protected nested ones. */
@@ -96,6 +111,7 @@ class PublicSurfaceTest {
 			for (final Path file : files.filter(p -> p.toString().endsWith(".class")).toList()) {
 				final String name = root.relativize(file).toString().replace('/', '.').replace(".class", "");
 				final Class<?> type = Class.forName(name, false, Widget.class.getClassLoader());
+				ALL.add(type);
 				if (Modifier.isPublic(type.getModifiers())) {
 					CLASSES.add(type);
 				}
@@ -174,12 +190,12 @@ class PublicSurfaceTest {
 		final Set<String> open = new TreeSet<>();
 		for (final Class<?> type : CLASSES) {
 			final int modifiers = type.getModifiers();
-			if (!Widget.class.isAssignableFrom(type) || Modifier.isFinal(modifiers) || Modifier.isAbstract(modifiers)
-					|| type.getEnclosingClass() != null) {
+			if (!Widget.class.isAssignableFrom(type) || Modifier.isFinal(modifiers) || Modifier.isAbstract(modifiers)) {
 				continue;
 			}
-			final String name = type.getSimpleName();
-			if (!BASES.contains(name) && !LEAVES.contains(name)) {
+			// by the qualified name, nested classes too: a public nested widget class is a public class like the others
+			if (!BASES.contains(type.getName()) && !LEAVES.contains(type.getName())
+					&& !BASES_ELSEWHERE.contains(type.getName())) {
 				open.add(type.getName());
 			}
 		}
@@ -240,6 +256,59 @@ class PublicSurfaceTest {
 		// writing the title field would not change the title of the system window: setTitle / getTitle
 		for (final String name : List.of("propertyTitle", "popUpWidgetList", "subWidget")) {
 			assertTrue(Modifier.isPrivate(Window.class.getDeclaredField(name).getModifiers()), "Window." + name + " is private");
+		}
+	}
+
+	/**
+	 * The public methods that give a widget (or a list of them) out of another one, each a decision: the application's
+	 * own widgets (its content, its children, the field of a form), the controls a widget exposes on purpose
+	 * ({@code getIndicator}, {@code getSelectedRadio}) and the managers still public (doc/API_CONVENTIONS.md). Not the
+	 * parts of a compound widget: nothing here gives one.
+	 */
+	private static final Set<String> WIDGET_GIVERS = Set.of("Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
+			"CompoundWidget.getChildren", "Dialog.getContent", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
+			"FileChooser.getContent", "Form.getField", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
+			"Menu.getHighlightedItem", "MultiContainer.getChildren", "PromptDialog.getContent", "PromptDialog.getField",
+			"RadioButton.getContent", "RadioButton.getIndicator", "RadioGroup.getSelectedRadio", "SingleContainer.getChildren",
+			"SingleContainer.getContent", "SplitPane.getChildren", "SplitPane.getFirst", "SplitPane.getSecond",
+			"Widget.getChildren", "Widget.getWidgetManager", "Widget.getWindow", "Window.getChildren", "Window.getContent",
+			"Window.getWidgetInspector");
+
+	@Test
+	void theWidgetsAMethodGivesAreTheApplicationsOwn() {
+		final Set<String> found = new TreeSet<>();
+		for (final Class<?> type : CLASSES) {
+			if (!Widget.class.isAssignableFrom(type)) {
+				continue;
+			}
+			for (final Method method : type.getDeclaredMethods()) {
+				if (!Modifier.isPublic(method.getModifiers()) || Modifier.isStatic(method.getModifiers()) || method.isSynthetic()
+						|| method.getReturnType() == type) {
+					continue;
+				}
+				if (Widget.class.isAssignableFrom(method.getReturnType()) || method.getGenericReturnType().getTypeName().contains("Widget")) {
+					found.add(type.getSimpleName() + "." + method.getName());
+				}
+			}
+		}
+		assertEquals(new TreeSet<>(WIDGET_GIVERS), found, "a method that gives a widget: a decision, written in WIDGET_GIVERS and the doc");
+	}
+
+	@Test
+	void aCompoundWidgetGivesNoPartThroughGetChildren() throws ClassNotFoundException {
+		// only the widgets that hold the application's content (a single container, a box) give children; any other
+		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own
+		for (final Class<?> type : ALL) {
+			if (!CompoundWidget.class.isAssignableFrom(type) || SingleContainer.class.isAssignableFrom(type)
+					|| Box.class.isAssignableFrom(type)) {
+				continue;
+			}
+			try {
+				assertEquals(CompoundWidget.class, type.getMethod("getChildren").getDeclaringClass(),
+						type.getName() + " gives its parts through getChildren()");
+			} catch (final NoSuchMethodException ex) {
+				throw new IllegalStateException(ex);
+			}
 		}
 	}
 }

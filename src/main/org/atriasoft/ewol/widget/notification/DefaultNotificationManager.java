@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget.notification;
 
+import org.atriasoft.ewol.internal.WidgetInternals;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -252,7 +253,7 @@ public class DefaultNotificationManager extends NotificationManager {
 					&& pos.x() < entry.frameOrigin.x() + entry.frameSize.x()
 					&& pos.y() >= entry.frameOrigin.y()
 					&& pos.y() < entry.frameOrigin.y() + entry.frameSize.y()) {
-				return entry.toast.getRootBox().getWidgetAtPos(pos);
+				return WidgetInternals.getWidgetAtPos(entry.toast.getRootBox(), pos);
 			}
 		}
 		return null;

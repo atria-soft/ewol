@@ -133,13 +133,6 @@ public final class SelectPopup extends Widget implements Overlay {
 	}
 
 	/**
-	 * @return the list that draws the rows (its model holds the highlight)
-	 */
-	public SelectList getList() {
-		return this.list;
-	}
-
-	/**
 	 * Give the items and the current value to the list.
 	 */
 	private void updateItemsDisplay() {
@@ -335,7 +328,7 @@ public final class SelectPopup extends Widget implements Overlay {
 	}
 
 	@Override
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (!isVisible()) {
 			return null;
 		}
@@ -352,7 +345,7 @@ public final class SelectPopup extends Widget implements Overlay {
 			return true;
 		}
 		// If inside popup, find the target widget and forward the event
-		final Widget target = inside ? this.popupBox.getWidgetAtPos(pos) : null;
+		final Widget target = inside ? hitChild(this.popupBox, pos) : null;
 		final boolean forward = target != null && target != this && target != this.popupBox;
 		// the widget the pointer is on (not the popup that got the event) gives the tooltip
 		notifyTooltipPointer(event, forward ? target : null);

@@ -1028,7 +1028,7 @@ public final class NumberField extends CompoundWidget {
 	 * its last (their margins, the room of the ring, around it).
 	 * @return the start and the stop of the frame, null without a part
 	 */
-	public Vector2f[] getFrameBounds() {
+	Vector2f[] getFrameBounds() {
 		Vector2f start = null;
 		Vector2f stop = null;
 		for (final Widget part : this.row.getChildren()) {

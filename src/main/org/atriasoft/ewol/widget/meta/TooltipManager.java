@@ -129,7 +129,7 @@ public class TooltipManager {
 	 * @param position the position of the pointer
 	 */
 	public void onHover(final Widget target, final Vector2f position) {
-		final Widget widget = target == null ? null : target.getTooltipOwner();
+		final Widget widget = target == null ? null : WidgetInternals.getTooltipOwner(target);
 		if (widget == null) {
 			// a place without tooltip: the one waiting or shown (not for the focus) goes
 			if (this.suppressed != NONE) {
@@ -200,7 +200,7 @@ public class TooltipManager {
 	 * @param widget the widget that got it
 	 */
 	public void onKeyboardFocus(final Widget widget) {
-		final Widget tipOwner = widget == null ? null : widget.getTooltipOwner();
+		final Widget tipOwner = widget == null ? null : WidgetInternals.getTooltipOwner(widget);
 		if (tipOwner == null || !tipOwner.canShowTooltip()) {
 			return;
 		}
@@ -218,7 +218,7 @@ public class TooltipManager {
 	 * @param widget the widget that lost it
 	 */
 	public void onFocusLost(final Widget widget) {
-		if (this.phase != Phase.IDLE && this.fromFocus && widget != null && widget.getTooltipOwner() == this.owner.get()) {
+		if (this.phase != Phase.IDLE && this.fromFocus && widget != null && WidgetInternals.getTooltipOwner(widget) == this.owner.get()) {
 			hide(false);
 		}
 	}
@@ -291,7 +291,7 @@ public class TooltipManager {
 	private static boolean isFocused(final Widget widget) {
 		final WidgetManager manager = Ewol.getContext().getWidgetManager();
 		final Widget focused = manager == null ? null : manager.focusGet();
-		return focused != null && focused.getTooltipOwner() == widget;
+		return focused != null && WidgetInternals.getTooltipOwner(focused) == widget;
 	}
 
 	/**

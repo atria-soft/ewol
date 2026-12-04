@@ -629,6 +629,17 @@ public class Widget extends EwolObject {
 		child.systemRegenerateDisplay();
 	}
 
+	/**
+	 * The widget that receives the mouse at a position, among a child and what it holds (what a container asks of each
+	 * child in its own {@link #getWidgetAtPos(Vector2f)}).
+	 * @param child a child of this widget
+	 * @param pos absolute position in the window, in pixels of the screen
+	 * @return the widget found, null if none (a child that is hidden or transparent to the mouse)
+	 */
+	protected static Widget hitChild(final Widget child, final Vector2f pos) {
+		return child.getWidgetAtPos(pos);
+	}
+
 	/** What ewol itself calls on a widget from another package: {@link org.atriasoft.ewol.internal.WidgetInternals}. */
 	private static final class Internals implements WidgetInternals.Access {
 		@Override
@@ -712,6 +723,21 @@ public class Widget extends EwolObject {
 		@Override
 		public void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
 			widget.onEventClipboard(clipboard);
+		}
+
+		@Override
+		public Widget getWidgetAtPos(final Widget widget, final Vector2f pos) {
+			return widget.getWidgetAtPos(pos);
+		}
+
+		@Override
+		public Widget getTooltipOwner(final Widget widget) {
+			return widget.getTooltipOwner();
+		}
+
+		@Override
+		public Widget getWidgetAtPosForInspection(final Window window, final Vector2f pos) {
+			return window.getWidgetAtPosForInspection(pos);
 		}
 
 		@Override
@@ -998,7 +1024,7 @@ public class Widget extends EwolObject {
 	 * @param pos absolute position in the window, in pixels of the screen
 	 * @return the widget found, null if none
 	 */
-	public Widget getWidgetAtPos(final Vector2f pos) {
+	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (!this.propertyHide) {
 			return this;
 		}
@@ -1496,7 +1522,7 @@ public class Widget extends EwolObject {
 	 * (this one included), that has a tooltip.
 	 * @return the widget, null when none has a tooltip
 	 */
-	public Widget getTooltipOwner() {
+	Widget getTooltipOwner() {
 		Widget widget = this;
 		int depth = 0;
 		while (widget != null && depth++ < 256) {

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.TestAccess;
 
 class NumberFieldTest {
 
@@ -99,7 +100,7 @@ class NumberFieldTest {
 		assertEquals(0.0f, entry.number("outline-width", StyleState.FOCUSED, -1.0f));
 		assertEquals(ThemeManager.get().color("focus"), entry.color("border-color", StyleState.FOCUSED));
 		// the ring of the whole input lies in the margin of its parts, inside the input
-		final Vector2f[] bounds = this.numberInput.getFrameBounds();
+		final Vector2f[] bounds = TestAccess.frameBounds(this.numberInput);
 		assertNotNull(bounds);
 		assertEquals(offset, bounds[0].x(), 0.01f);
 		assertEquals(offset, bounds[0].y(), 0.01f);
@@ -110,8 +111,8 @@ class NumberFieldTest {
 
 	@Test
 	void aRingKeepsTheSquareCornersOfItsFrameSquare() {
-		assertEquals(new BorderRadius(8, 0, 0, 8), Box.ringRadius(new BorderRadius(6, 0, 0, 6), 2));
-		assertEquals(new BorderRadius(6, 0, 0, 6), Box.ringRadius(new BorderRadius(6, 0, 0, 6), 0));
-		assertEquals(new BorderRadius(0), Box.ringRadius(new BorderRadius(0), 2));
+		assertEquals(new BorderRadius(8, 0, 0, 8), TestAccess.ringRadius(new BorderRadius(6, 0, 0, 6), 2));
+		assertEquals(new BorderRadius(6, 0, 0, 6), TestAccess.ringRadius(new BorderRadius(6, 0, 0, 6), 0));
+		assertEquals(new BorderRadius(0), TestAccess.ringRadius(new BorderRadius(0), 2));
 	}
 }

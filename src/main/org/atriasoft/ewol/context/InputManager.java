@@ -227,7 +227,7 @@ class InputManager {
 				// grab all events ...
 				tmpWidget = this.grabWidget.get();
 			} else if (tmpWindows != null) {
-				tmpWidget = tmpWindows.getWidgetAtPos(pos);
+				tmpWidget = WidgetInternals.getWidgetAtPos(tmpWindows, pos);
 			}
 			if (eventTable[pointerID].currentWidgetEvent != null
 					&& tmpWidget != eventTable[pointerID].currentWidgetEvent.get()
@@ -392,7 +392,7 @@ class InputManager {
 						LOGGER.trace("InputManager: using grabWidget for mouse");
 						eventTable[pointerID].currentWidgetEvent = new WeakReference<>(tmpWidget);
 					} else {
-						tmpWidget = tmpWindows.getWidgetAtPos(pos);
+						tmpWidget = WidgetInternals.getWidgetAtPos(tmpWindows, pos);
 						LOGGER.trace("InputManager: getWidgetAtPos returned: {}", tmpWidget != null ? tmpWidget.getClass().getSimpleName() : "null");
 						eventTable[pointerID].currentWidgetEvent = new WeakReference<>(tmpWidget);
 						/*

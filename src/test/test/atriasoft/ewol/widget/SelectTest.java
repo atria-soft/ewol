@@ -13,6 +13,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.meta.MetaTestAccess;
 import org.atriasoft.ewol.widget.meta.SelectList;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -204,7 +205,7 @@ class SelectTest {
 		final SelectPopup popup = popup(FRUITS, 1);
 		final List<Integer> chosen = new ArrayList<>();
 		popup.onChoose(chosen::add);
-		final SelectList list = popup.getList();
+		final SelectList list = MetaTestAccess.selectList(popup);
 		assertEquals(1, list.getModel().getHighlighted(), "the current value is highlighted on open");
 		assertTrue(key(popup, KeyKeyboard.DOWN));
 		assertTrue(key(popup, KeyKeyboard.DOWN));
@@ -261,15 +262,15 @@ class SelectTest {
 	void lettersInThePopupJumpToTheMatchingItem() {
 		final SelectPopup popup = popup(FRUITS, 0);
 		typed(popup, 'b');
-		assertEquals(2, popup.getList().getModel().getHighlighted());
+		assertEquals(2, MetaTestAccess.selectList(popup).getModel().getHighlighted());
 		typed(popup, 'l');
-		assertEquals(3, popup.getList().getModel().getHighlighted(), "\"bl\" is Blueberry");
+		assertEquals(3, MetaTestAccess.selectList(popup).getModel().getHighlighted(), "\"bl\" is Blueberry");
 	}
 
 	@Test
 	void aLongListIsAtMostMaxRowsHighAndScrollsToTheCurrentValue() {
 		final SelectPopup popup = popup(numbered(200), 120);
-		final SelectList list = popup.getList();
+		final SelectList list = MetaTestAccess.selectList(popup);
 		final float row = list.getRowHeight();
 		assertEquals(row * list.getMaxRows(), list.getSize().y(), 0.01f);
 		final int[] visible = list.getVisibleRows();
@@ -281,7 +282,7 @@ class SelectTest {
 	@Test
 	void aShortListIsAsHighAsItsItems() {
 		final SelectPopup popup = popup(FRUITS, 0);
-		final SelectList list = popup.getList();
+		final SelectList list = MetaTestAccess.selectList(popup);
 		assertEquals(5 * list.getRowHeight(), list.getSize().y(), 0.01f);
 		assertEquals(0.0f, list.getScroll(), 0.01f);
 	}
@@ -289,7 +290,7 @@ class SelectTest {
 	@Test
 	void theKeyboardScrollsTheListToKeepTheHighlightInView() {
 		final SelectPopup popup = popup(numbered(200), 0);
-		final SelectList list = popup.getList();
+		final SelectList list = MetaTestAccess.selectList(popup);
 		for (int iii = 0; iii < 30; iii++) {
 			key(popup, KeyKeyboard.DOWN);
 		}
@@ -321,7 +322,7 @@ class SelectTest {
 		WidgetInternals.setSize(popup, WINDOW);
 		WidgetInternals.onLayout(popup);
 		assertTrue(popup.getFrameOrigin().y() >= 72.0f, "frame bottom " + popup.getFrameOrigin().y());
-		assertNotNull(popup.getList());
+		assertNotNull(MetaTestAccess.selectList(popup));
 	}
 
 	@Test
@@ -329,7 +330,7 @@ class SelectTest {
 		final SelectPopup popup = popup(FRUITS, 0);
 		final List<Integer> chosen = new ArrayList<>();
 		popup.onChoose(chosen::add);
-		final SelectList list = popup.getList();
+		final SelectList list = MetaTestAccess.selectList(popup);
 		// the third row (index 2), 1.5 rows under the top of the list
 		final Vector2f pos = list.getOrigin().add(10, list.getSize().y() - list.getRowHeight() * 2.5f);
 		assertTrue(WidgetInternals.systemEventInput(popup, new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, pos, popup, 0, new KeySpecial())));

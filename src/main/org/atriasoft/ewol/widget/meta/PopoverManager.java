@@ -145,7 +145,7 @@ public class PopoverManager {
 		final List<Popover> snapshot = List.copyOf(this.activePopovers);
 		for (int i = snapshot.size() - 1; i >= 0; i--) {
 			final Popover popover = snapshot.get(i);
-			final Widget w = popover.getWidgetAtPos(pos);
+			final Widget w = WidgetInternals.getWidgetAtPos(popover, pos);
 			if (w != null) {
 				return w;
 			}

@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget;
 
 import java.util.List;
 
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.event.EventEntry;
@@ -67,6 +68,35 @@ public final class TestAccess {
 	 */
 	public static List<Widget> treeChildren(final Widget widget) {
 		return widget.treeChildren();
+	}
+
+	/**
+	 * The widget that receives the mouse at a position, asked of this widget itself (the hook of its author).
+	 * @param widget the widget
+	 * @param pos the position in the window, in pixels of the screen
+	 * @return the widget found, null if none
+	 */
+	public static Widget getWidgetAtPos(final Widget widget, final Vector2f pos) {
+		return widget.getWidgetAtPos(pos);
+	}
+
+	/**
+	 * The frame of a whole number field, from its first part to its last.
+	 * @param field the number field
+	 * @return the start and the stop of the frame
+	 */
+	public static Vector2f[] frameBounds(final NumberField field) {
+		return field.getFrameBounds();
+	}
+
+	/**
+	 * The corners of a ring drawn out of a frame.
+	 * @param radius the corners of the frame
+	 * @param offset how far out the ring lies
+	 * @return the corners of the ring
+	 */
+	public static BorderRadius ringRadius(final BorderRadius radius, final float offset) {
+		return AbstractBox.ringRadius(radius, offset);
 	}
 
 	/**

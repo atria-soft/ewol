@@ -62,6 +62,12 @@ public final class WidgetInternals {
 
 		void focusAfterLayerClosed(Window window, Widget layer, Widget before);
 
+		Widget getWidgetAtPos(Widget widget, Vector2f pos);
+
+		Widget getTooltipOwner(Widget widget);
+
+		Widget getWidgetAtPosForInspection(Window window, Vector2f pos);
+
 		boolean removePopup(Window window, Widget popup);
 	}
 
@@ -185,6 +191,35 @@ public final class WidgetInternals {
 	 */
 	public static boolean removePopup(final Window window, final Widget popup) {
 		return get().removePopup(window, popup);
+	}
+
+	/**
+	 * The widget that receives the mouse at a position (the input manager asks the window, a layer asks its frame).
+	 * @param widget the widget to ask
+	 * @param pos absolute position in the window, in pixels of the screen
+	 * @return the widget found, null if none
+	 */
+	public static Widget getWidgetAtPos(final Widget widget, final Vector2f pos) {
+		return get().getWidgetAtPos(widget, pos);
+	}
+
+	/**
+	 * The widget that decides the tooltip shown for a widget: itself or the nearest one above it that has a tooltip.
+	 * @param widget the widget the pointer or the focus is on
+	 * @return the owner of the tooltip, null for none
+	 */
+	public static Widget getTooltipOwner(final Widget widget) {
+		return get().getTooltipOwner(widget);
+	}
+
+	/**
+	 * The widget under a position, bypassing the inspector overlay of the window (the inspector itself).
+	 * @param window the window
+	 * @param pos absolute position in the window
+	 * @return the widget found
+	 */
+	public static Widget getWidgetAtPosForInspection(final Window window, final Vector2f pos) {
+		return get().getWidgetAtPosForInspection(window, pos);
 	}
 
 	/**
