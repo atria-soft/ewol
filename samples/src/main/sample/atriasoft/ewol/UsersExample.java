@@ -37,7 +37,7 @@ public final class UsersExample {
 						Button.danger("Delete", () -> Dialog.confirm("Delete the user?", "This cannot be undone.")
 								.confirmButton("Delete", ButtonVariant.DANGER)
 								.onConfirm(() -> users.remove(users.getSelectedItem()))
-								.show()))
+								.show())).gap(8)
 		).gap(8).padding(12);
 	}
 }
