@@ -1,0 +1,119 @@
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.EwolTestContext;
+
+/**
+ * The focus events of a widget, through the widget manager: FOCUS when the focus comes into the widget or one under it,
+ * BLUR when it goes out, nothing for a move between the widgets under it.
+ */
+class FocusEventsTest {
+	private final List<String> events = new ArrayList<>();
+	private Window windows;
+
+	@BeforeAll
+	static void setUpClass() {
+		EwolTestContext.init();
+	}
+
+	@BeforeEach
+	void setUp() {
+		this.windows = new Window();
+		Ewol.getContext().setWindows(this.windows);
+		Ewol.getContext().getWidgetManager().focusClear();
+		this.events.clear();
+	}
+
+	@AfterEach
+	void tearDown() {
+		Ewol.getContext().getWidgetManager().focusClear();
+	}
+
+	private <W extends Widget> W watched(final W widget, final String name) {
+		widget.onFocus(() -> this.events.add("focus " + name));
+		widget.onBlur(() -> this.events.add("blur " + name));
+		return widget;
+	}
+
+	@Test
+	void aMoveOfTheFocusBlursTheOldWidgetThenFocusesTheNewOne() {
+		final TextField first = watched(TextField.create(), "A");
+		final TextField second = watched(TextField.create(), "B");
+		this.windows.setSubWidget(Column.of(first, second));
+		first.keepFocus();
+		assertEquals(List.of("focus A"), this.events);
+		this.events.clear();
+		second.keepFocus();
+		assertEquals(List.of("blur A", "focus B"), this.events);
+		this.events.clear();
+		Ewol.getContext().getWidgetManager().focusClear();
+		assertEquals(List.of("blur B"), this.events);
+	}
+
+	@Test
+	void aContainerHoldingBothGetsNothingOnAMoveInsideIt() {
+		final TextField first = TextField.create();
+		final TextField second = TextField.create();
+		final Column column = watched(Column.of(first, second), "column");
+		this.windows.setSubWidget(column);
+		first.keepFocus();
+		assertEquals(List.of("focus column"), this.events);
+		this.events.clear();
+		second.keepFocus();
+		assertEquals(List.of(), this.events, "the focus stays in the column");
+		Ewol.getContext().getWidgetManager().focusClear();
+		assertEquals(List.of("blur column"), this.events);
+	}
+
+	@Test
+	void aNumberFieldGetsTheFocusOfItsEntryAndLosesItWithIt() {
+		final NumberField number = watched(NumberField.create(), "number");
+		final TextField other = watched(TextField.create(), "other");
+		this.windows.setSubWidget(Column.of(number, other));
+		number.keepFocus();
+		assertEquals(List.of("focus number"), this.events, "keepFocus on the field gives it to its entry");
+		this.events.clear();
+		other.keepFocus();
+		assertEquals(List.of("blur number", "focus other"), this.events);
+	}
+
+	@Test
+	void aListenerThatTakesTheFocusBackLeavesEveryWidgetToldWhereTheFocusIs() {
+		final TextField first = watched(TextField.create(), "A");
+		final TextField second = watched(TextField.create(), "B");
+		final Column column = watched(Column.of(first, second), "C");
+		this.windows.setSubWidget(column);
+		first.keepFocus();
+		final boolean[] takeItBack = { true };
+		first.onBlur(() -> {
+			if (takeItBack[0]) {
+				takeItBack[0] = false;
+				first.keepFocus();
+			}
+		});
+		this.events.clear();
+		second.keepFocus();
+		// B never had the focus: it hears nothing, and C did not lose it
+		assertEquals(List.of("blur A", "focus A"), this.events);
+		assertSame(first, Ewol.getContext().getWidgetManager().focusGet());
+		this.events.clear();
+		second.keepFocus();
+		assertEquals(List.of("blur A", "focus B"), this.events);
+	}
+}
