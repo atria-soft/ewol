@@ -39,15 +39,16 @@ import org.slf4j.LoggerFactory;
 public class Window extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Window.class);
 
-	protected List<Widget> popUpWidgetList = new ArrayList<>();
+	private final List<Widget> popUpWidgetList = new ArrayList<>();
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
 	private final Map<Widget, WeakReference<Widget>> focusBeforePopUp = new IdentityHashMap<>();
 	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
 	protected boolean propertyFocusFirstOnTab = false;
 	
-	public String propertyTitle = "No title";
+	/** The title of the window of the system: {@link #getTitle()}, {@link #setTitle(String)}. */
+	private String propertyTitle = "No title";
 
-	protected Widget subWidget;
+	private Widget subWidget;
 
 	protected PopoverManager popoverManager = new PopoverManager();
 

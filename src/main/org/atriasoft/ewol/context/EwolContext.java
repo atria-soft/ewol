@@ -635,7 +635,7 @@ public class EwolContext extends GaleApplication {
 		this.widgetManager.focusSetDefault(window);
 		// display the title of the Window:
 		if (this.windowsCurrent != null) {
-			setTitle(this.windowsCurrent.propertyTitle);
+			setTitle(this.windowsCurrent.getTitle());
 		}
 		// request all the widget redrawing
 		forceRedrawAll();

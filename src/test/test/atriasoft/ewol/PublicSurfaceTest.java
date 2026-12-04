@@ -22,6 +22,7 @@ import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -176,11 +177,19 @@ class PublicSurfaceTest {
 
 	@Test
 	void theChildrenOfTheContainersAreReachedThroughTheirMethods() throws NoSuchFieldException {
-		for (final Class<?> type : List.of(SingleContainer.class, MultiContainer.class)) {
+		for (final Class<?> type : List.of(SingleContainer.class, MultiContainer.class, Window.class)) {
 			final Field field = type.getDeclaredField("subWidget");
 			final int modifiers = field.getModifiers();
 			assertTrue(!Modifier.isPublic(modifiers) && !Modifier.isProtected(modifiers),
 					type.getSimpleName() + ".subWidget is package-private: getContent() / getChildren()");
+		}
+	}
+
+	@Test
+	void theStateOfAWindowIsReachedThroughItsMethods() throws NoSuchFieldException {
+		// writing the title field would not change the title of the system window: setTitle / getTitle
+		for (final String name : List.of("propertyTitle", "popUpWidgetList", "subWidget")) {
+			assertTrue(Modifier.isPrivate(Window.class.getDeclaredField(name).getModifiers()), "Window." + name + " is private");
 		}
 	}
 }

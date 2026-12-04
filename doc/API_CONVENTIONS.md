@@ -316,7 +316,8 @@ adds two users and deletes one through the dialog.
     package of its own. Hooks of a widget: `Select.setDisplay(widget)` / `updateDisplay()`,
     `Dialog.setPrimaryButton(button)`.
   - *Internal*: package-private (`Window.addPopup` / `removePopup` / `sysDraw`, `Widget.setFocus`, the `subWidget`
-    fields of the containers), or in `org.atriasoft.ewol.internal`: `WidgetInternals` is the bridge the context, the
+    fields of the containers; the title, the child and the pop-ups of a `Window` are private: `getTitle()`,
+    `getContent()`, `getPopupCount()`), or in `org.atriasoft.ewol.internal`: `WidgetInternals` is the bridge the context, the
     overlays of the other packages and ewol's tests use to call an internal of a widget.
 - **Still public, internal in fact** (they cross ewol's packages: `widget`, `widget.meta`, `widget.notification`,
   `context`; hiding them means a bridge per call, more than this lot): `EwolContext.getWidgetManager()` /
