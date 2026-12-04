@@ -376,6 +376,8 @@ adds two users and deletes one through the dialog.
   `onChangeSize` of a child in a row into `placeChild(child, origin, size)`, `setContent(null)` and `subWidgetRemove()`
   into `clearContent()`, and lists the content and children calls on the compound widgets (`Select`, `CheckBox`,
   `ColorPicker`, `Form`, `Section`, `NumberField`, `RadioGroup`, the dialogs with their own body) with what to use.
+  The protected fields of the widgets that became private (`propertyCanFocus`, `propertyHide`, `name`, `parent`...) are
+  replaced by their setter or getter when that is exact, and listed otherwise; the layout state (`size`, `origin`...) stays.
 
 ### Fail loud, one way to build
 - A widget built before the context throws an `IllegalStateException` with the fix in the message.

@@ -2,10 +2,10 @@
 
 - roots: test
 - options: dry-run=false, bridge=false
-- files scanned: 10 (excluded: 0), files changed: 8
+- files scanned: 11 (excluded: 0), files changed: 9
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 89; UNDECIDED sites (code left as it is): 61; NOTE sites: 31
+- REWRITTEN sites: 110; UNDECIDED sites (code left as it is): 76; NOTE sites: 31
 
 ## Counts per rule
 
@@ -28,6 +28,17 @@
 | declaration.subWidgetRemoveAll->clear | 1 |
 | declaration.systemDraw public->protected | 1 |
 | declaration.updateDisplayLabel->updateDisplay | 1 |
+| field.!propertyHide->isVisible() | 2 |
+| field.destroy->isDisposed() | 1 |
+| field.name->getId() | 3 |
+| field.parent.get()->getParentObject() | 1 |
+| field.propertyCanFocus->isFocusable() | 1 |
+| field.propertyCanFocus=->setFocusable | 1 |
+| field.propertyColor=->setBackground | 2 |
+| field.propertyHide->!isVisible() | 2 |
+| field.propertyHide=literal->setVisible | 2 |
+| field.propertyStretch=->setStretch | 2 |
+| field.propertyTabStop=->setTabStop | 1 |
 | field.subWidget->getChildren() | 4 |
 | gone.calculateSize | 1 |
 | note.content(maybe null) | 8 |
@@ -52,12 +63,14 @@
 | rename.destroy->dispose | 1 |
 | rename.getCalculateMinSize->getMeasuredMinSize | 1 |
 | rename.getFirstWidget->getFirst | 1 |
+| rename.getId->getUid | 1 |
+| rename.getName->getId | 1 |
 | rename.getSubWidget->getContent | 2 |
 | rename.getSubWidgets->getChildren | 2 |
 | rename.getWindows->getWindow | 2 |
 | rename.isDestroyed->isDisposed | 1 |
 | rename.keepFocus->requestFocus | 1 |
-| rename.markToRedraw->requestRedraw | 1 |
+| rename.markToRedraw->requestRedraw | 2 |
 | rename.markToRedraw->requestRedraw (reference) | 1 |
 | rename.needRedraw->consumeRedraw | 1 |
 | rename.onChangeSize->onLayout | 3 |
@@ -104,7 +117,22 @@
 | undecided.compound.Select.getSubWidget | 1 |
 | undecided.compound.Select.setSubWidget | 2 |
 | undecided.content(null)(result used) | 1 |
+| undecided.field.destroy(write) | 1 |
+| undecided.field.name(write) | 1 |
+| undecided.field.needRegenerateDisplay(write) | 1 |
+| undecided.field.parent(read) | 1 |
+| undecided.field.parent(write) | 1 |
+| undecided.field.propertyColor(read) | 1 |
+| undecided.field.propertyDisabled(read) | 1 |
+| undecided.field.propertyGrow(write) | 1 |
+| undecided.field.propertyHide(write) | 1 |
+| undecided.field.propertyMinWidth(write) | 1 |
+| undecided.field.propertyStretch(read) | 1 |
+| undecided.field.propertyStretch(write) | 1 |
+| undecided.field.propertyWidth(write) | 1 |
 | undecided.field.subWidget(change) | 1 |
+| undecided.field.subWidget(read) | 1 |
+| undecided.field.zoom(read) | 1 |
 | undecided.internal.calculateMinMaxSize | 2 |
 | undecided.internal.onChangeSize | 6 |
 | undecided.internal.setOrigin | 6 |
@@ -149,6 +177,21 @@
 | test/sample/Contents.java:75 | `setSubWidget(label);` | a Select is a compound widget: its parts are its own, it has no content or children API any more (setSubWidget) | items(...) / itemText(...); an author of a select uses the protected setDisplay(...) |
 | test/sample/Contents.java:76 | `this.child(label);` | a Select is a compound widget: its parts are its own, it has no content or children API any more (child) | items(...) / itemText(...); an author of a select uses the protected setDisplay(...) |
 | test/sample/CustomGauge.java:42 | `calculateSize();` | calculateSize is gone | remove the call: it did nothing (measure() and onLayout() do the work) |
+| test/sample/Fields.java:21 | `this.propertyStretch = other.propertyStretch;` | propertyStretch of Widget is private now: use its getter / setter | its getter |
+| test/sample/Fields.java:25 | `this.propertyHide = other.propertyHide;` | propertyHide of Widget is private now: use its getter / setter | setVisible(!value) |
+| test/sample/Fields.java:31 | `final boolean value = (this.propertyStretch = true);` | propertyStretch of Widget is private now: use its getter / setter | setStretch(value) (its value is used here) |
+| test/sample/Fields.java:35 | `final boolean off = this.propertyDisabled;` | propertyDisabled of Widget is private now: use its getter / setter | its getter |
+| test/sample/Fields.java:36 | `this.propertyWidth = 3;` | propertyWidth of Widget is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:37 | `this.propertyGrow += 1;` | propertyGrow of Widget is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:38 | `this.propertyMinWidth++;` | propertyMinWidth of Widget is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:39 | `this.needRegenerateDisplay = true;` | needRegenerateDisplay of Widget is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:40 | `final float zoomed = other.zoom;` | zoom of Widget is private now: use its getter / setter | its getter |
+| test/sample/Fields.java:51 | `final boolean orphan = this.parent == null;` | parent of EwolObject is private now: use its getter / setter | getParentObject() returns the EwolObject itself, not a WeakReference (no get() after it) |
+| test/sample/Fields.java:52 | `this.name = "x";` | name of EwolObject is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:53 | `this.destroy = true;` | destroy of EwolObject is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:54 | `this.parent = null;` | parent of EwolObject is private now: use its getter / setter | its setter |
+| test/sample/Fields.java:100 | `final Color old = this.propertyColor;` | propertyColor of Box is private now: use its getter / setter | getBackground() resolves the theme, it is not the same value: keep the color in a field of yours |
+| test/sample/Fields.java:116 | `return this.subWidget;` | subWidget of Window is private now: use its getter / setter | its getter |
 | test/sample/Notice.java:10 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
 | test/sample/Notice.java:14 | `return other.getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
 | test/sample/Notice.java:21 | `return getSubWidget();` | Dialog already has a method getContent(...), which is not getSubWidget: renamed, the call would reach that one (a Dialog's getContent() is its content, not its frame) | the call meant: getChildren().get(0) for the frame of a dialog or a popup, else getContent |
@@ -253,6 +296,27 @@
 | test/sample/CustomGauge.java:36 | rename.autoDestroy->onDispose | `super.autoDestroy();` | `super.onDispose();` |
 | test/sample/CustomGauge.java:40 | rename.keepFocus->requestFocus | `keepFocus();` | `requestFocus();` |
 | test/sample/CustomGauge.java:41 | template.keepFocusFromKeyboard->requestFocus(FocusCause.KEYBOARD) | `keepFocusFromKeyboard();` | `requestFocus(FocusCause.KEYBOARD);` |
+| test/sample/Fields.java:19 | field.propertyCanFocus=->setFocusable | `this.propertyCanFocus = true;` | `this.setFocusable(true);` |
+| test/sample/Fields.java:20 | field.propertyTabStop=->setTabStop | `propertyTabStop = false;` | `setTabStop(false);` |
+| test/sample/Fields.java:21 | field.propertyStretch=->setStretch | `this.propertyStretch = other.propertyStretch;` | `this.setStretch(other.propertyStretch);` |
+| test/sample/Fields.java:22 | field.propertyStretch=->setStretch | `other.propertyStretch = true;` | `other.setStretch(true);` |
+| test/sample/Fields.java:23 | field.propertyHide=literal->setVisible | `this.propertyHide = true;` | `this.setVisible(false);` |
+| test/sample/Fields.java:24 | field.propertyHide=literal->setVisible | `propertyHide = false;` | `setVisible(true);` |
+| test/sample/Fields.java:25 | field.propertyHide->!isVisible() | `this.propertyHide = other.propertyHide;` | `this.propertyHide = !other.isVisible();` |
+| test/sample/Fields.java:26 | field.propertyHide->!isVisible() | `final boolean hidden = this.propertyHide;` | `final boolean hidden = !this.isVisible();` |
+| test/sample/Fields.java:27 | field.!propertyHide->isVisible() | `final boolean shown = !this.propertyHide;` | `final boolean shown = this.isVisible();` |
+| test/sample/Fields.java:28 | field.propertyCanFocus->isFocusable() | `if (propertyCanFocus && !other.propertyHide) {` | `if (isFocusable() && !other.propertyHide) {` |
+| test/sample/Fields.java:28 | field.!propertyHide->isVisible() | `if (propertyCanFocus && !other.propertyHide) {` | `if (propertyCanFocus && other.isVisible()) {` |
+| test/sample/Fields.java:29 | rename.markToRedraw->requestRedraw | `markToRedraw();` | `requestRedraw();` |
+| test/sample/Fields.java:48 | field.destroy->isDisposed() | `final boolean gone = this.destroy;` | `final boolean gone = this.isDisposed();` |
+| test/sample/Fields.java:49 | field.name->getId() | `final String id = this.name;` | `final String id = this.getId();` |
+| test/sample/Fields.java:50 | field.parent.get()->getParentObject() | `final EwolObject up = this.parent.get();` | `final EwolObject up = this.getParentObject();` |
+| test/sample/Fields.java:55 | field.name->getId() | `final String shared = other.name;` | `final String shared = other.getId();` |
+| test/sample/Fields.java:72 | rename.getId->getUid | `return this.name + this.parent + this.destroy + super.getId();` | `return this.name + this.parent + this.destroy + super.getUid();` |
+| test/sample/Fields.java:76 | field.name->getId() | `return super.name;` | `return super.getId();` |
+| test/sample/Fields.java:92 | rename.getName->getId | `final String n = author.getName();` | `final String n = author.getId();` |
+| test/sample/Fields.java:99 | field.propertyColor=->setBackground | `this.propertyColor = color;` | `this.setBackground(color);` |
+| test/sample/Fields.java:101 | field.propertyColor=->setBackground | `this.propertyColor = old;` | `this.setBackground(old);` |
 | test/sample/Hooks.java:12 | declaration.calculateMinMaxSize->measure, public->protected | `public void calculateMinMaxSize() {` | `protected void measure() {` |
 | test/sample/Hooks.java:13 | rename.calculateMinMaxSize->measure | `super.calculateMinMaxSize();` | `super.measure();` |
 | test/sample/Hooks.java:17 | declaration.onChangeSize->onLayout, public->protected | `public void onChangeSize() {` | `protected void onLayout() {` |

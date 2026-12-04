@@ -29,6 +29,13 @@
  * - a single-child container (SingleContainer, Box, ScrollView, Window, Popup, Dialog and subclasses) no longer accepts
  *   null: setContent(null) / content(null) / child(null) / setSubWidget(null) and subWidgetRemove() / subWidgetUnLink()
  *   become clearContent() (UNDECIDED when the result of the fluent call is used); an argument that may be null is a NOTE;
+ * - the fields of the ewol widget classes and of EwolObject are private now, except the layout state of an author
+ *   (PROTECTED_FIELDS: minSize, maxSize, size, origin, offset, scrollOrigin), whatever the name: the field is
+ *   attributed by its declaring class, a field of the code being migrated called name, parent or size is not touched.
+ *   propertyCanFocus / propertyTabStop / propertyStretch = x becomes setFocusable / setTabStop / setStretch(x),
+ *   propertyHide = true|false becomes setVisible(false|true), a Box's propertyColor = c becomes setBackground(c); the
+ *   reads become isFocusable(), !isVisible() (isVisible() under a !), isDisposed() (destroy), getId() (name),
+ *   getParentObject() (parent.get()). Every other use of such a field is UNDECIDED, naming the field;
  * - the compound widgets have no children API: any content or children call on a Select, CheckBox, ColorPicker, Form,
  *   Section, NumberField, RadioGroup, PromptDialog, ColorPickerDialog or FileChooser is UNDECIDED with what to use
  *   (the table COMPOUNDS).
@@ -178,6 +185,9 @@ public final class MigrateSurface {
 			"onEventClipboard", "onGetFocus", "onLostFocus", "drawWidgetTree", "grabEvents", "unGrabEvents", "setParent", "removeParent",
 			"requestDestroyFromChild", "getChildAlign");
 	private static final String PROTECTED_PREFIX = "system";
+	/** The fields of the ewol classes that stay protected (the layout state of an author), "owner#name"; every other field is private now. */
+	private static final Set<String> PROTECTED_FIELDS = Set.of(WIDGET + "#minSize", WIDGET + "#maxSize", WIDGET + "#size", WIDGET + "#origin", WIDGET + "#offset",
+			EWOL + "widget.ScrollableWidget#scrollOrigin", EWOL + "widget.ScrollableWidget#maxSize");
 
 	/** The calls that set the content of a single-child container (old and new names): null is not accepted any more. */
 	private static final Set<String> CONTENT_SETTERS = Set.of("setSubWidget", "child", "content", "setContent");
@@ -1438,14 +1448,15 @@ public final class MigrateSurface {
 			return super.visitMemberSelect(node, unused);
 		}
 
-		/** A read of SingleContainer.subWidget / MultiContainer.subWidget from outside the package of Widget. */
+		/** A field of an ewol widget class (or of EwolObject) used from a subclass, outside the package of Widget. */
 		private void field(final ExpressionTree node, final MemberSelectTree select) {
-			if (!(this.trees.getElement(getCurrentPath()) instanceof final Element e) || e.getKind() != ElementKind.FIELD
-					|| !e.getSimpleName().contentEquals("subWidget") || !(e.getEnclosingElement() instanceof final TypeElement owner)) {
+			if (!(this.trees.getElement(getCurrentPath()) instanceof final Element e) || e.getKind() != ElementKind.FIELD || inWidgetPackage()
+					|| !(e.getEnclosingElement() instanceof final TypeElement owner)) {
 				return;
 			}
 			final String q = owner.getQualifiedName().toString();
-			if ((!q.equals(SINGLE) && !q.equals(MULTI)) || inWidgetPackage()) {
+			if (!e.getSimpleName().contentEquals("subWidget") || (!q.equals(SINGLE) && !q.equals(MULTI))) {
+				ewolField(node, select, e, owner);
 				return;
 			}
 			final String getter = q.equals(SINGLE) ? "getContent()" : "getChildren()";
@@ -1463,6 +1474,73 @@ public final class MigrateSurface {
 			}
 			final long at = select == null ? start(node) : end(node) - "subWidget".length();
 			rewrite("field.subWidget->" + getter, new Edit((int) at, (int) end(node), getter));
+		}
+
+		/**
+		* A field of the ewol classes that became private: the declaring class decides (a field of the code being
+		* migrated, with the same name, is none of this). The ones of the layout state stay protected (PROTECTED_FIELDS).
+		*/
+		private void ewolField(final ExpressionTree node, final MemberSelectTree select, final Element field, final TypeElement owner) {
+			final String q = owner.getQualifiedName().toString();
+			final String name = field.getSimpleName().toString();
+			if (!q.startsWith(EWOL) || !isSubtype(owner, OBJECT) || field.getModifiers().contains(Modifier.STATIC) && field.getModifiers().contains(Modifier.FINAL)
+					|| PROTECTED_FIELDS.contains(q + "#" + name)) {
+				return;
+			}
+			final Tree parent = getCurrentPath().getParentPath().getLeaf();
+			final long at = select == null ? start(node) : end(node) - name.length();
+			final String simple = q.substring(q.lastIndexOf('.') + 1);
+			final String generic = name + " of " + simple + " is private now: use its getter / setter";
+			if (parent instanceof final AssignmentTree a && a.getVariable() == node) {
+				final String setter = q.equals(BOX) && name.equals("propertyColor") ? "setBackground" : q.equals(WIDGET) ? switch (name) {
+				case "propertyCanFocus" -> "setFocusable";
+				case "propertyTabStop" -> "setTabStop";
+				case "propertyStretch" -> "setStretch";
+				default -> null;
+				} : null;
+				final boolean statement = getCurrentPath().getParentPath().getParentPath().getLeaf() instanceof ExpressionStatementTree;
+				final ExpressionTree value = a.getExpression();
+				if (q.equals(WIDGET) && name.equals("propertyHide") && statement && value instanceof final LiteralTree lit && lit.getValue() instanceof final Boolean b) {
+					rewrite("field.propertyHide=literal->setVisible", new Edit((int) at, (int) end(a), "setVisible(" + !b + ")"));
+				} else if (setter != null && statement) {
+					rewrite("field." + name + "=->" + setter, new Edit((int) at, (int) start(value), setter + "("), new Edit((int) end(value), (int) end(value), ")"));
+				} else {
+					undecided(start(node), "undecided.field." + name + "(write)", generic, name.equals("propertyHide") ? "setVisible(!value)" : setter != null ? setter + "(value) (its value is used here)"
+							: "its setter");
+				}
+				return;
+			}
+			if (parent instanceof CompoundAssignmentTree c && c.getVariable() == node || parent instanceof final UnaryTree u && isIncrement(u)) {
+				undecided(start(node), "undecided.field." + name + "(write)", generic, "its setter");
+				return;
+			}
+			// a read
+			if (q.equals(WIDGET) && name.equals("propertyHide") && parent instanceof final UnaryTree not && not.getKind() == Tree.Kind.LOGICAL_COMPLEMENT) {
+				rewrite("field.!propertyHide->isVisible()", new Edit((int) start(not), (int) start(node), ""), new Edit((int) at, (int) end(node), "isVisible()"));
+			} else if (q.equals(WIDGET) && name.equals("propertyHide")) {
+				rewrite("field.propertyHide->!isVisible()", new Edit((int) start(node), (int) start(node), "!"), new Edit((int) at, (int) end(node), "isVisible()"));
+			} else if (q.equals(WIDGET) && name.equals("propertyCanFocus")) {
+				rewrite("field.propertyCanFocus->isFocusable()", new Edit((int) at, (int) end(node), "isFocusable()"));
+			} else if (q.equals(OBJECT) && name.equals("destroy")) {
+				rewrite("field.destroy->isDisposed()", new Edit((int) at, (int) end(node), "isDisposed()"));
+			} else if (q.equals(OBJECT) && name.equals("name")) {
+				rewrite("field.name->getId()", new Edit((int) at, (int) end(node), "getId()"));
+			} else if (q.equals(OBJECT) && name.equals("parent") && parent instanceof final MemberSelectTree use && use.getIdentifier().contentEquals("get")
+					&& getCurrentPath().getParentPath().getParentPath().getLeaf() instanceof final MethodInvocationTree call && call.getArguments().isEmpty()
+					&& call.getMethodSelect() == use) {
+				rewrite("field.parent.get()->getParentObject()", new Edit((int) at, (int) end(call), "getParentObject()"));
+			} else if (q.equals(BOX) && name.equals("propertyColor")) {
+				undecided(start(node), "undecided.field.propertyColor(read)", generic, "getBackground() resolves the theme, it is not the same value: keep the color in a field of yours");
+			} else if (q.equals(OBJECT) && name.equals("parent")) {
+				undecided(start(node), "undecided.field.parent(read)", generic, "getParentObject() returns the EwolObject itself, not a WeakReference (no get() after it)");
+			} else {
+				undecided(start(node), "undecided.field." + name + "(read)", generic, "its getter");
+			}
+		}
+
+		private boolean isIncrement(final UnaryTree u) {
+			final Tree.Kind kind = u.getKind();
+			return kind == Tree.Kind.PREFIX_INCREMENT || kind == Tree.Kind.PREFIX_DECREMENT || kind == Tree.Kind.POSTFIX_INCREMENT || kind == Tree.Kind.POSTFIX_DECREMENT;
 		}
 	}
 
