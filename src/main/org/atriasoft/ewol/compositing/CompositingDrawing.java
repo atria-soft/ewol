@@ -1073,6 +1073,13 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		}
 	}
 
+	/**
+	 * The border of a rectangle with rounded corners, from the position to dest, inside it: a band of the thickness
+	 * along the sides and around the corners (in the stroke color).
+	 * @param dest the other corner of the rectangle
+	 * @param thickness the width of the band
+	 * @param radius the radius of the corners (outside the band)
+	 */
 	public void rectangleBorderRadius(final Vector2f dest, final float thickness, final float radius) {
 		rectangleBorderRadius(dest.toVector3f(), thickness, radius);
 	}
@@ -1083,18 +1090,20 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (showConstruct) {
 			internalSetColor(Color.ANTIQUE_WHITE);
 		}
+		// the band is inside the rectangle, on the sides as around the corners (the arcs go from radius to
+		// radius - thickness)
 		// Bottom
-		rectangleRaw(new Vector3f(this.position.x() + radius, this.position.y() - thickness * 0.5f, 0),
-				new Vector3f(dest.x() - radius, this.position.y() + thickness * 0.5f, 0));
+		rectangleRaw(new Vector3f(this.position.x() + radius, this.position.y(), 0),
+				new Vector3f(dest.x() - radius, this.position.y() + thickness, 0));
 		// top
-		rectangleRaw(new Vector3f(this.position.x() + radius, dest.y() - thickness * 0.5f, 0),
-				new Vector3f(dest.x() - radius, dest.y() + thickness * 0.5f, 0));
+		rectangleRaw(new Vector3f(this.position.x() + radius, dest.y() - thickness, 0),
+				new Vector3f(dest.x() - radius, dest.y(), 0));
 		// left
-		rectangleRaw(new Vector3f(this.position.x() - thickness * 0.5f, this.position.y() + radius, 0),
-				new Vector3f(this.position.x() + thickness * 0.5f, dest.y() - radius, 0));
+		rectangleRaw(new Vector3f(this.position.x(), this.position.y() + radius, 0),
+				new Vector3f(this.position.x() + thickness, dest.y() - radius, 0));
 		// right
-		rectangleRaw(new Vector3f(dest.x() - thickness * 0.5f, this.position.y() + radius, 0),
-				new Vector3f(dest.x() + thickness * 0.5f, dest.y() - radius, 0));
+		rectangleRaw(new Vector3f(dest.x() - thickness, this.position.y() + radius, 0),
+				new Vector3f(dest.x(), dest.y() - radius, 0));
 		
 		if (showConstruct) {
 			internalSetColor(Color.DARK_RED);

@@ -38,6 +38,10 @@ public class CompositingGC extends CompositingDrawing {
 		lineTo(stopPos);
 	}
 
+	/**
+	 * A rectangle: filled with the fill color, its stroke (the stroke width, in the stroke color) inside it, along its
+	 * four sides: what is drawn stays within position .. position + size, like the other addRectangle.
+	 */
 	@Override
 	public void addRectangle(final Vector2f position, final Vector2f size) {
 		setPos(position);
@@ -45,10 +49,17 @@ public class CompositingGC extends CompositingDrawing {
 			rectangle(position.add(size));
 		}
 		if (this.strokeSize > 0) {
-			rectangleBorder(position.add(size), this.strokeSize);
+			// rectangleBorder centers its band on the line it is given: half a stroke inside the sides
+			final float half = this.strokeSize * 0.5f;
+			setPos(position.add(half, half));
+			rectangleBorder(position.add(size).less(half, half), this.strokeSize);
 		}
 	}
 
+	/**
+	 * A rectangle with rounded corners (roundedCorner.x() is the radius, null or 0 for square corners): its stroke is
+	 * inside it, along the sides and around the corners, as for {@link #addRectangle(Vector2f, Vector2f)}.
+	 */
 	@Override
 	public void addRectangle(final Vector2f position, final Vector2f size, final Vector2f roundedCorner) {
 		if (roundedCorner == null || roundedCorner.x() <= 0) {
@@ -60,6 +71,7 @@ public class CompositingGC extends CompositingDrawing {
 				rectangleRadius(position.add(size), roundedCorner.x(), !hasBorder);
 			}
 			if (hasBorder) {
+				setPos(position);
 				rectangleBorderRadius(position.add(size), this.strokeSize, roundedCorner.x());
 			}
 		}
