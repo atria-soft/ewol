@@ -289,8 +289,8 @@ adds two users and deletes one through the dialog.
 
 ### Public surface: the precise rules (lot 7, decided 2026-12-04)
 - **No `module-info`: Java visibility and an `internal` package.** A module would protect nothing and cannot be built
-  today: gale, etk, esvg, esignal and loader3d ship neither a `module-info` nor an `Automatic-Module-Name` (the
-  disabled `src/main/module-info.java_` requires an `org.atriasoft.gale` module that does not exist); `xml-apis`
+  today: gale, etk, esvg, esignal and loader3d ship neither a `module-info` nor an `Automatic-Module-Name` (a
+  `module-info` of ewol would have to `requires` an `org.atriasoft.gale` module that does not exist); `xml-apis`
   (batik, through esvg) splits the `javax.xml` packages of `java.xml`, which the module path refuses; and ege,
   dementia and the editors run on the classpath, where the `module-info` of a jar is ignored. So the surface is
   what Java visibility allows, `PublicSurfaceTest` checks its rules, and `org.atriasoft.ewol.internal` holds what
