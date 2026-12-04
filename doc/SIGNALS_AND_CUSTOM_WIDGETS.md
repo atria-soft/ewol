@@ -53,8 +53,14 @@ poll.unsubscribe();
   `view.every(Duration.ofMillis(100), view::markToRedraw)`; `Duration.ZERO` runs at every frame). It runs the action
   at the first frame after each period, from now on (a frame comes about every 16 ms: a shorter period runs once per
   frame; a late frame runs it once, not once per period missed), and only while the widget is in the window that is
-  displayed (not hidden, not taken out of its parent; a page of a `Switcher` that is not selected is in the window all
-  the same). The widget holds the timer, like its listeners; the loop holds it weakly: a widget nobody holds is
+  displayed. "Displayed" means: from the widget up to the top, nothing is hidden, destroyed or taken out of its parent,
+  the page of a `Switcher` is the selected one, and the top is the window the application shows now. The content of an
+  overlay counts while the overlay is shown: a `Dialog`, `Popup`, `Menu` or `SelectPopup` is in the window it is shown
+  over, a `Popover` too (its content is not its child; the popover tells where it is shown), and the timer waits when
+  the overlay is closed and runs again when it is shown again. A widget that holds widgets without making them its
+  children gives its frame's way up by overriding `displayParent()` (the overlay, for a frame the overlay draws), and a
+  container that shows one child at a time says which one with `displaysChild(child)`. A tree nested more than 256
+  widgets is taken as not displayed (logged once). The widget holds the timer, like its listeners; the loop holds it weakly: a widget nobody holds is
   collected with its timer, and `destroy()` stops it, with no `unsubscribe()` to remember. The `Subscription` it
   returns stops it earlier.
 - `Ewol.every(period, action)` is for what lives as long as the application (a poll, a clock of the title bar): it

@@ -92,7 +92,13 @@ public class Popover extends Widget implements Overlay {
 		// the layer of the popover is the whole window
 		this.propertyStretch = true;
 
-		this.popupBox = new Box();
+		// the frame is not a child of the popover (it takes its own events): it is displayed by it
+		this.popupBox = new Box() {
+			@Override
+			protected Widget displayParent() {
+				return Popover.this;
+			}
+		};
 		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
 		this.popupBox.setStyleName("Popover.frame");
 	}
@@ -607,6 +613,12 @@ public class Popover extends Widget implements Overlay {
 	@Override
 	public boolean isShowing() {
 		return this.shownIn != null;
+	}
+
+	/** The window the popover is shown over (it has no parent), null when it is not shown: what its content is in. */
+	@Override
+	protected Widget displayParent() {
+		return this.shownIn;
 	}
 
 	/** A popover destroyed while it is shown closes first ({@link CloseResult#CANCELLED}): its listeners hear it. */

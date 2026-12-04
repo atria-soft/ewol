@@ -68,6 +68,10 @@ public class Widget extends EwolObject {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Widget.class);
 	/** The package of the widgets a theme names by their class (see {@link #getStyle()}). */
 	private static final String EWOL_PACKAGE = "org.atriasoft.ewol.";
+	/** How many widgets {@link #every} climbs to find the window before it takes the widget as not displayed. */
+	private static final int MAX_DISPLAY_DEPTH = 256;
+	/** The climb of {@link #every} hit {@link #MAX_DISPLAY_DEPTH}: logged once for the whole application. */
+	private static boolean displayDepthLogged = false;
 	/** Keyboard repeat events enabled */
 	private boolean allowRepeatKeyboardEvent = true;
 	private Cursor cursorDisplay = Cursor.arrow;
@@ -311,7 +315,8 @@ public class Widget extends EwolObject {
 	 * nobody holds any more is collected with it, and {@code destroy()} stops it. The action runs only while the widget
 	 * is in the window that is displayed (and itself and what holds it are visible): out of it (taken out of its parent,
 	 * its window not shown, hidden) the timer waits, and runs again, once, at the first frame after the widget is back.
-	 * A widget in the page of a {@code Switcher} that is not selected is in the window all the same. Same rules as
+	 * A widget in the page of a {@code Switcher} that is not selected is not displayed, and a widget in an overlay (a
+	 * {@code Dialog}, a {@code Menu}, a {@code Popover}...) is while the overlay is shown. Same rules as
 	 * {@link org.atriasoft.ewol.Ewol#every(Duration, Runnable)}: first run one period from now, {@code Duration.ZERO}
 	 * runs at every frame, a late frame runs it once, an action that throws is logged and stops its timer.
 	 *
@@ -344,21 +349,54 @@ public class Widget extends EwolObject {
 
 	/**
 	 * @return whether this widget is in the window that is displayed: neither it nor a widget that holds it is
-	 *         destroyed, hidden or taken out of its parent, and the top of its tree is the current window
+	 *         destroyed, hidden or taken out of its parent, every widget on the way up shows the one below it (the
+	 *         selected page of a {@code Switcher}), and the top of the chain is the current window. The way up is
+	 *         {@link #displayParent()}: the parent, or the overlay an overlay's frame is shown by
 	 */
 	private boolean isInDisplayedWindow() {
 		Widget widget = this;
 		int depth = 0;
-		while (widget != null && depth++ < 256) {
+		while (widget != null && depth++ < MAX_DISPLAY_DEPTH) {
 			if (widget.propertyHide || widget.destroy || widget.detached) {
 				return false;
 			}
 			if (widget instanceof final Window window) {
 				return window == EwolObject.getContext().getWindows();
 			}
-			widget = widget.getParentWidget();
+			final Widget up = widget.displayParent();
+			if (up != null && !up.displaysChild(widget)) {
+				return false;
+			}
+			widget = up;
+		}
+		if (widget != null && !displayDepthLogged) {
+			displayDepthLogged = true;
+			LOGGER.warn("{} is nested more than {} widgets deep: it is taken as not displayed, so the timers of Widget.every "
+					+ "of the widgets under it wait (a loop in the tree?). Logged once.", getClass().getSimpleName(),
+					MAX_DISPLAY_DEPTH);
 		}
 		return false;
+	}
+
+	/**
+	 * The widget that holds this one for the question "is it in the displayed window": the parent by default. An
+	 * overlay that draws a frame without making it its child (the popup box of a {@code Popover}, a {@code Menu}, a
+	 * {@code SelectPopup}) gives the frame the overlay here, and the overlay gives the window it is shown over, or null
+	 * when it is not shown. Used by {@link #every(Duration, Runnable)}; nothing else.
+	 * @return the widget this one is displayed by, null for none
+	 */
+	protected Widget displayParent() {
+		return getParentWidget();
+	}
+
+	/**
+	 * Whether this widget displays a child at the moment: true by default. A container that shows one child at a
+	 * time (the pages of a {@code Switcher}) answers false for the others, whose timers then wait.
+	 * @param child a widget whose {@link #displayParent()} is this one
+	 * @return true when the child is displayed
+	 */
+	protected boolean displaysChild(final Widget child) {
+		return true;
 	}
 
 	/** Stop every timer of {@link #every}: the widget is destroyed. */

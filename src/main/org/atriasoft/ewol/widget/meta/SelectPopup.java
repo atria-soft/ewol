@@ -83,7 +83,13 @@ public class SelectPopup extends Widget implements Overlay {
 		this.propertyStretch = true;
 
 		// Create popup box with border
-		this.popupBox = new Box();
+		// the frame is not a child of the popup (see below): it is displayed by it, which is in the window it is shown over
+		this.popupBox = new Box() {
+			@Override
+			protected Widget displayParent() {
+				return SelectPopup.this;
+			}
+		};
 		// the box is sized by onChangeSize to the height of the rows; the list (a list grows and stretches) fills it
 		this.popupBox.setStyleName("SelectPopup.frame");
 		// Don't set parent - we manage events ourselves to avoid bubbling issues

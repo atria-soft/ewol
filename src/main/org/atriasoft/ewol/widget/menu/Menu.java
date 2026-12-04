@@ -89,7 +89,13 @@ public class Menu extends Widget implements Overlay {
 		// the layer of the menu is the whole window
 		this.propertyStretch = true;
 
-		this.popupBox = new Box();
+		// the frame is not a child of the menu: it is displayed by it, which is in the window it is shown over
+		this.popupBox = new Box() {
+			@Override
+			protected Widget displayParent() {
+				return Menu.this;
+			}
+		};
 		// frame look: the theme's "Menu.frame" style
 		this.popupBox.setStyleName("Menu.frame");
 

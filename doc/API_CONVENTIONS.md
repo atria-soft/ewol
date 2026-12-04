@@ -225,7 +225,9 @@ adds two users and deletes one through the dialog.
   with AWT, the AWT event thread). `Ewol.runLater(Runnable)` runs a task once at the start of the next frame, in the
   order posted, from any thread (from the UI thread too: next frame, not now). A timer is one of two calls, by what it
   refreshes: `widget.every(Duration, Runnable)` for an action that updates a widget (the widget holds the timer like its
-  listeners, the loop holds it weakly, the action runs only while the widget is in the displayed window, `destroy()` or
+  listeners, the loop holds it weakly, the action runs only while the widget is in the displayed window: not hidden or taken out of its parent, on the selected
+  page of a `Switcher`, in an overlay that is shown (`Dialog`, `Menu`, `Popover`...), its window being the one the application
+  shows; `destroy()` or
   the collection of the widget stops it: nothing to unsubscribe), and `Ewol.every(Duration, Runnable)` for what lives as
   long as the application (the timer holds its action, so what it captures, until the `Subscription` it returns is
   unsubscribed). Both run the action at the first frame after each period; `Duration.ZERO` runs at every frame; a late

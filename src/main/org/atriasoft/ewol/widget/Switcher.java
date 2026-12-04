@@ -97,6 +97,12 @@ public class Switcher extends Widget {
 		return shown == null ? List.of() : List.of(shown);
 	}
 	
+	/** The page that is not selected is not displayed: its timers ({@code every}) wait. */
+	@Override
+	protected boolean displaysChild(final Widget child) {
+		return child == this.subWidget[this.idWidgetDisplayed];
+	}
+
 	public Padding onChangeSizePadded(final Padding padding) {
 		super.onChangeSize();
 		// the shown page takes the whole switcher

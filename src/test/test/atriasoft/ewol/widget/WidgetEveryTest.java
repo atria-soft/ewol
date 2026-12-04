@@ -12,8 +12,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.UiLoop;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Switcher;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
+import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -191,6 +199,161 @@ class WidgetEveryTest {
 		assertEquals(true, negative.getMessage().startsWith("Widget.every("), negative.getMessage());
 		assertThrows(IllegalArgumentException.class, () -> label.every(null, () -> {}));
 		assertThrows(IllegalArgumentException.class, () -> label.every(Duration.ZERO, null));
+	}
+
+	@Test
+	void theTimerOfAWidgetInAPopoverRunsWhileThePopoverIsShown() {
+		final Label label = Label.create("clock");
+		final Popover popover = Popover.create().content(label);
+		final AtomicInteger runs = new AtomicInteger();
+		label.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get(), "the popover is not shown");
+		popover.show(this.window);
+		frame(start + 2);
+		assertEquals(1, runs.get(), "shown: the timer of its content runs");
+		frame(start + 3);
+		assertEquals(2, runs.get());
+		popover.close();
+		frame(start + 4);
+		frame(start + 5);
+		assertEquals(2, runs.get(), "closed: it waits");
+		popover.show(this.window);
+		frame(start + 6);
+		assertEquals(3, runs.get(), "shown again: it runs again");
+	}
+
+	@Test
+	void theTimerOfAPopoverItselfFollowsItsShowing() {
+		final Popover popover = Popover.create().content(Label.create("x"));
+		final AtomicInteger runs = new AtomicInteger();
+		popover.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get());
+		popover.show(this.window);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+		popover.close();
+		frame(start + 3);
+		assertEquals(1, runs.get());
+	}
+
+	@Test
+	void aPopoverOverAnotherWindowThanTheDisplayedOneWaits() {
+		final Label label = Label.create("clock");
+		final Window other = EwolTestContext.window();
+		final Popover popover = Popover.create().content(label);
+		final AtomicInteger runs = new AtomicInteger();
+		label.every(Duration.ZERO, runs::incrementAndGet);
+		popover.show(other);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get(), "its window is not the displayed one");
+		EwolTestContext.setCurrentWindow(other);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+	}
+
+	@Test
+	void theTimerOfAWidgetInADialogRunsWhileTheDialogIsShown() {
+		final Label label = Label.create("clock");
+		final Dialog dialog = Dialog.create().content(label);
+		final AtomicInteger runs = new AtomicInteger();
+		label.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get(), "the dialog is not shown");
+		dialog.show(this.window);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+		dialog.close();
+		frame(start + 3);
+		assertEquals(1, runs.get(), "closed");
+		dialog.show(this.window);
+		frame(start + 4);
+		assertEquals(2, runs.get(), "shown again");
+	}
+
+	@Test
+	void theTimerOfAnItemOfAMenuRunsWhileTheMenuIsShown() {
+		final MenuItem item = MenuItem.create("Save");
+		final Menu menu = Menu.create().item(item);
+		final AtomicInteger runs = new AtomicInteger();
+		item.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get());
+		menu.show(this.window);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+		menu.close();
+		frame(start + 3);
+		assertEquals(1, runs.get());
+	}
+
+	/** The list of a SelectPopup, which a test of another package reaches through a subclass. */
+	private static final class OpenList extends SelectPopup {
+		Widget list() {
+			return this.list;
+		}
+	}
+
+	@Test
+	void theTimerOfTheListOfASelectPopupRunsWhileThePopupIsShown() {
+		final OpenList popup = new OpenList();
+		final AtomicInteger runs = new AtomicInteger();
+		popup.list().every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		assertEquals(0, runs.get());
+		popup.show(this.window);
+		frame(start + 2);
+		assertEquals(1, runs.get());
+		popup.close();
+		frame(start + 3);
+		assertEquals(1, runs.get());
+	}
+
+	@Test
+	void theTimerOfThePageThatIsNotSelectedInASwitcherWaits() {
+		final Label first = Label.create("first");
+		final Label second = Label.create("second");
+		final Switcher switcher = Switcher.create().first(first).second(second);
+		this.window.content(switcher);
+		final AtomicInteger firstRuns = new AtomicInteger();
+		final AtomicInteger secondRuns = new AtomicInteger();
+		first.every(Duration.ZERO, firstRuns::incrementAndGet);
+		second.every(Duration.ZERO, secondRuns::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		frame(start + 2);
+		assertEquals(2, firstRuns.get(), "the first page is selected");
+		assertEquals(0, secondRuns.get(), "the second page is not displayed");
+		switcher.showSecond();
+		frame(start + 3);
+		assertEquals(2, firstRuns.get(), "the first page is hidden now");
+		assertEquals(1, secondRuns.get(), "the second page runs once it is selected");
+	}
+
+	@Test
+	void aTreeNestedPastTheLimitIsTakenAsNotDisplayed() {
+		final Label label = Label.create("deep");
+		Box box = new Box();
+		box.setSubWidget(label);
+		for (int i = 0; i < 300; i++) {
+			final Box outer = new Box();
+			outer.setSubWidget(box);
+			box = outer;
+		}
+		this.window.content(box);
+		final AtomicInteger runs = new AtomicInteger();
+		label.every(Duration.ZERO, runs::incrementAndGet);
+		final long start = System.nanoTime();
+		frame(start + 1);
+		frame(start + 2);
+		assertEquals(0, runs.get(), "past 256 levels the widget is not displayed (and it is logged once)");
 	}
 
 	@Test
