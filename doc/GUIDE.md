@@ -1,0 +1,986 @@
+# ewol guide
+
+ewol is a widget toolkit for Java desktop applications, drawn with OpenGL. This guide goes from an empty project to
+a tested application. Every example is a whole file, compiled and run by the tests of ewol (`src/test/guide`): what
+you read here works as written. The API of each widget, generated from the code, is in [REFERENCE.md](REFERENCE.md).
+
+1. [Start](#1-start)
+2. [The window](#2-the-window)
+3. [Layout](#3-layout)
+4. [Containers](#4-containers)
+5. [Input widgets: values and events](#5-input-widgets-values-and-events)
+6. [Forms](#6-forms)
+7. [Lists and trees](#7-lists-and-trees)
+8. [Dialogs, file chooser, toasts](#8-dialogs-file-chooser-toasts)
+9. [Menus and shortcuts](#9-menus-and-shortcuts)
+10. [Tooltips and popovers](#10-tooltips-and-popovers)
+11. [Threads and timers](#11-threads-and-timers)
+12. [Themes and styles](#12-themes-and-styles)
+13. [Text](#13-text)
+14. [Images and icons](#14-images-and-icons)
+15. [Translations](#15-translations)
+16. [Your own widget](#16-your-own-widget)
+17. [Testing without a screen](#17-testing-without-a-screen)
+18. [Pitfalls](#18-pitfalls)
+
+## 1. Start
+
+**JDK.** ewol needs a JDK 25 or newer. `mvn -version` shows the JDK Maven runs with; if it is older, point
+`JAVA_HOME` at a newer one (your system lists them: `archlinux-java status`, `update-alternatives --list java`,
+`/usr/libexec/java_home -V`...). In the jatria_soft tree, `. .island/manifest/java-home.sh` picks the newest one.
+
+**Maven.** ewol is not on Maven Central: install it in your local repository from the jatria_soft tree
+(`./init-maven-repo.sh`, or `mvn install -DskipTests` in its modules), then depend on it:
+
+```xml
+<properties>
+	<maven.compiler.release>25</maven.compiler.release>
+</properties>
+<dependencies>
+	<dependency>
+		<groupId>org.atriasoft</groupId>
+		<artifactId>ewol</artifactId>
+		<version>0.1.0</version>
+	</dependency>
+	<!-- optional: where the logs of ewol go (slf4j); without it slf4j warns once and logs nothing -->
+	<dependency>
+		<groupId>ch.qos.logback</groupId>
+		<artifactId>logback-classic</artifactId>
+		<version>1.5.28</version>
+	</dependency>
+</dependencies>
+```
+
+Run with `mvn compile exec:java -Dexec.mainClass=guide.Hello`, or `java --enable-native-access=ALL-UNNAMED -cp ...`
+(the flag silences the warnings of the OpenGL binding).
+
+<!-- example: Hello.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Hello {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label greeting = Label.create("Hello, world!");
+		return Window.create("Hello").size(400, 200).content(
+				Column.of(
+						greeting,
+						Button.primary("Click me", () -> greeting.setText("Clicked!"))
+				).gap(8).padding(12));
+	}
+}
+```
+
+- `Ewol.run(args, app -> ...)` starts ewol, then runs the lambda on the UI thread once the context is ready;
+  `app.show(window)` shows the window. It returns when the window is closed, or at `Ewol.getContext().exit(code)`.
+- Build widgets there or later, never before `Ewol.run` nor in a static field: a widget needs the context and
+  throws an `IllegalStateException` without it.
+- An application that wants `onPause`, `onResume`, `onStop`... implements `EwolApplication` (only `onCreate` is
+  mandatory) and starts with `Ewol.run(args, new MyApplication())`.
+- The files of the application (images, translations) are classpath resources: `Uri.setApplication(Main.class,
+  "myapp/")` in `main` makes `new Uri("DATA", "logo.png")` the resource `/myapp/data/logo.png`
+  (`src/main/resources/myapp/data/logo.png`), see [14](#14-images-and-icons) and [15](#15-translations).
+
+## 2. The window
+
+`Window.create(title).size(width, height).content(widget)`: the size is the one of the system window, in logical
+pixels; the content fills it. Dialogs, menus, popovers and toasts are drawn over the content. `app.show(other)` (or
+`Ewol.getContext().show(other)`) puts another window in its place. A window can hold shortcuts
+(`window.shortcut("F5", action)`, [9](#9-menus-and-shortcuts)). Tab moves the focus between the fields, buttons and
+lists; a form application adds `tabFromNothing(true)` so that Tab also works before anything has the focus.
+
+## 3. Layout
+
+A container hands each child a **slot**; the child says three things:
+
+- `grow()` (or `grow(weight)`): take a share of the free room **along** the axis of the container (the width in a
+  `Row`, the height in a `Column`);
+- `stretch()`: fill the slot **across** the axis;
+- `align(Alignment)`: where to sit in the slot when it is larger (`CENTER`, `LEFT`, `TOP_RIGHT`...).
+
+<!-- example: Layout.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Layout {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		return Window.create("Layout").size(640, 480).content(Column.of(
+				// a toolbar: the field takes the free width, the button keeps its size
+				Row.of(Label.create("Search"), TextField.create().grow(), Button.create("Go")).gap(8),
+				// a list grows and stretches by itself: it takes the free height
+				ListView.create("Alpha", "Beta", "Gamma"),
+				// a fixed width, centered in its slot
+				Label.create("Centered, 200 px wide").width(200).align(Alignment.CENTER),
+				// half of the width of the column
+				TextField.create().placeholder("Half of the width").widthPercent(50),
+				// buttons pushed to the right by a spacer that grows
+				Row.of(Spacer.flex(), Button.create("Cancel"), Button.primary("OK", () -> {})).gap(8)
+		).gap(8).padding(12));
+	}
+}
+```
+
+| Widget | grows | stretches |
+|---|---|---|
+| `ListView`, `TreeView`, `ScrollView`, `SplitPane` | yes | yes |
+| `Row`, `Column`, `Grid`, `Stack`, `Section`, `MenuBar` | no | yes |
+| every control: `Label`, `Button`, `TextField`, `Select`, `Slider`... | no | no |
+
+- **Nothing propagates up**: a `Column` that holds a growing list does not grow itself; give it `grow()` too
+  where it must take the free room.
+- **Sizes** are floats in logical pixels: `minSize(w, h)`, `minWidth`, `maxWidth`, `width(w)` (fixed), `height(h)`,
+  `widthPercent(p)` (a percent of the slot the parent gives, never of the window). Containers have `gap` and
+  `padding`. `Ewol.setUiScale(1.5f)` scales every size of the application and of the theme, fonts included.
+- **A widget without room**: run with `-ea` (or `-Dewol.debug=true`) and a widget laid out at 0x0 logs a warning with
+  the line that built it; a test with `HeadlessUi` ([17](#17-testing-without-a-screen)) fails on a widget that the
+  layout cuts.
+
+## 4. Containers
+
+<!-- example: Containers.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Grid;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ProgressBar;
+import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.Section;
+import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.SplitPane;
+import org.atriasoft.ewol.widget.Stack;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Containers {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// a grid: rows from the top, the free width goes to the columns by weight (here the second one)
+		final Grid stock = Grid.create().columns(0, 1).gap(8)
+				.addRow(Label.create("Wood"), ProgressBar.create().progress(0.7f).stretch())
+				.addRow(Label.create("Stone"), ProgressBar.create().progress(0.3f).stretch());
+		// a long column in a scroll view: it scrolls when the room is short
+		final Column lines = Column.create().gap(4);
+		for (int iii = 1; iii <= 40; iii++) {
+			lines.add(Label.create("Line " + iii));
+		}
+		// a stack: its children on top of each other, each placed by its own align
+		final Stack badge = Stack.create().add(
+				Box.panel(Label.create("Card")).minSize(160, 80),
+				Label.muted("new").align(Alignment.TOP_RIGHT));
+		// a section: a titled group; checkable, its tick shows or hides its content
+		final Section sound = Section.create("Sound").checkable(true).checked(true)
+				.add(Slider.create().range(0, 100).value(80).stretch());
+		final Column left = Column.of(Label.heading("Stock"), stock, badge, sound).gap(12).padding(12);
+		// a split pane: two panes and a bar the user drags; the panes fill their half
+		return Window.create("Containers").size(720, 480).content(
+				SplitPane.horizontal().first(left).second(ScrollView.create().content(lines)).splitPosition(0.55f));
+	}
+}
+```
+
+- `Row` and `Column` take children in `of(...)` or `add(...)`; `remove`, `insert`, `clear` change them later.
+- `Grid`: `addRow(...)` adds a row of cells, `columns(weights...)` shares the free width, `add(widget, row, column)`
+  puts one cell.
+- `Box.panel(child)` is a card of the theme (background, border, padding); `new Box(child)` a plain box whose
+  `background`, `border`, `padding`, `margin` and `cornerRadius` the application sets.
+- A widget is in one place: adding it to a container takes it out of the previous one.
+
+## 5. Input widgets: values and events
+
+Every property has `getX()` / `setX(v)` (`isX()` for a boolean) and a fluent `x(v)` that returns the widget, so a
+chain keeps its type. `onX(listener)` adds a listener for the life of the widget; `subscribe(EVENT, listener)` does
+the same and returns a `Subscription` whose `unsubscribe()` removes it. **Setters never emit**: only the user's input
+does.
+
+<!-- example: Inputs.java -->
+```java
+import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.ColorPicker;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.ProgressBar;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Inputs {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Change something");
+		final TextField name = TextField.create().placeholder("Your name").minWidth(200)
+				.onChange(text -> status.setText("Typing: " + text))       // each change made by the user
+				.onSubmit(text -> status.setText("Hello " + text));        // Enter
+		final NumberField age = NumberField.create().range(0, 130).value(30)
+				.onChange(value -> status.setText("Age " + value.intValue()));
+		final CheckBox newsletter = CheckBox.create("Send me the newsletter")
+				.onChange(checked -> status.setText(checked ? "Subscribed" : "Unsubscribed"));
+		final ProgressBar level = ProgressBar.create().progress(0.5f).minWidth(200);
+		final Slider volume = Slider.create().range(0, 100).value(50).minWidth(200);
+		// subscribe(...) instead of onChange(...): the Subscription removes the listener
+		final Subscription following = volume.subscribe(Slider.CHANGE,
+				value -> level.setProgress(value.floatValue() / 100));
+		final ColorPicker color = ColorPicker.create(Color.CORAL).onChange(picked -> status.setText("Color " + picked));
+		final Button reset = Button.create("Reset", () -> {
+			name.setText("");          // setters never emit: no onChange runs here
+			volume.setValue(50);
+			level.setProgress(0.5f);
+		}).variant(ButtonVariant.FLAT);
+		return Window.create("Inputs").size(520, 420).content(Column.of(
+				name, age, newsletter,
+				Row.of(volume, level).gap(8),
+				color,
+				Row.of(reset, Button.danger("Stop following", following::unsubscribe)).gap(8),
+				status
+		).gap(10).padding(12));
+	}
+}
+```
+
+| Widget | Value | Events |
+|---|---|---|
+| `Button` | (`isChecked()` for a toggle) | `onClick`, `onPress`, `onRelease`, `onHoverEnter`, `onHoverLeave` |
+| `TextField` | `getText()` | `onChange(String)` at each edit, `onSubmit(String)` on Enter |
+| `NumberField` | `getValue()`: double | `onChange(Double)` |
+| `CheckBox`, `RadioButton` | `isChecked()` | `onChange(Boolean)` |
+| `Slider` | `getValue()`: double | `onChange(Double)` |
+| `ProgressBar` | `getProgress()`: 0..1 | none (the application sets it) |
+| `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
+| `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
+| `ListView<T>` | `getSelectedItem()`: T | `onSelect(T)`, `onActivate(T)` |
+| `TreeView<T>` | `getSelectedNode()`: `TreeNode<T>` | `onSelect`, `onActivate`, `onExpand`, `onCollapse` |
+| `Section` | `isChecked()` (checkable) | `onCheckedChange(Boolean)` |
+| `SplitPane` | `getSplitPosition()`: 0..1 | `onChange(Float)` |
+| `Label`, `Image`, `Icon` | | `onClick` |
+
+Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and
+`tooltip(text)`.
+
+## 6. Forms
+
+`Form` lines up labels and fields in two columns. A field the user must correct is marked with `invalid(true)` (the
+danger frame of the theme) and explained with a `Label.error(...)`: the application decides when, usually when the
+user submits.
+
+<!-- example: Forms.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Form;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Forms {
+	enum Contact { EMAIL, PHONE }
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final TextField name = TextField.create().placeholder("Required");
+		final Label nameError = Label.error("");
+		final TextField email = TextField.create().placeholder("name@example.com");
+		final Select<String> country = Select.create("France", "Germany", "Italy").value("France");
+		final RadioGroup<Contact> contact = RadioGroup.<Contact>horizontal()
+				.add(Contact.EMAIL, "E-mail").add(Contact.PHONE, "Phone").value(Contact.EMAIL);
+		final CheckBox newsletter = CheckBox.create("Send me the newsletter");
+		final Label result = Label.muted("");
+		final Runnable save = () -> {
+			final boolean missing = name.getText().isBlank();
+			name.setInvalid(missing);                         // the frame of the field turns red
+			nameError.setText(missing ? "The name is required" : "");
+			if (!missing) {
+				result.setText(name.getText() + ", " + country.getValue() + ", by " + contact.getValue()
+						+ (newsletter.isChecked() ? ", newsletter" : ""));
+			}
+		};
+		name.onSubmit(text -> save.run());                    // Enter in the field saves too
+		final Form form = Form.create()
+				.row("Name", name)
+				.row(nameError)                                // a widget alone: in the column of the fields
+				.row("E-mail", email)
+				.row("Country", country)
+				.row("Contact by", contact)
+				.row(newsletter);
+		return Window.create("Form").size(480, 360).content(Column.of(
+				form,
+				Row.of(Spacer.flex(), Button.primary("Save", save)).gap(8),
+				result
+		).gap(12).padding(12));
+	}
+}
+```
+
+- `Select.create(values...)` and `RadioGroup.<T>vertical()` / `horizontal()` hold values of any type; a value's text
+  is its `toString()`, or `itemText(function)` for a `Select`, or the text given to `add(value, text)`.
+- In a `Form`, `row(label, field)` adds a line, `row(widget)` a widget in the column of the fields.
+
+## 7. Lists and trees
+
+<!-- example: Lists.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.TreeNode;
+import org.atriasoft.ewol.widget.TreeView;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Lists {
+	record City(String name, String country) {}
+
+	static final List<City> CITIES = List.of(new City("Paris", "France"), new City("Lyon", "France"),
+			new City("Berlin", "Germany"), new City("Hamburg", "Germany"), new City("Rome", "Italy"));
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Select a city");
+		// a list of records: itemText says what a row shows
+		final ListView<City> cities = ListView.<City>create().items(CITIES).itemText(City::name)
+				.placeholder("No city matches")
+				.onSelect(city -> status.setText(city.name() + " is in " + city.country()))
+				.onActivate(city -> status.setText("Opened " + city.name()));    // double click or Enter
+		// a filter: the list shows a new list of items, the selection follows its item
+		final TextField filter = TextField.create().placeholder("Filter").stretch()
+				.onChange(text -> cities.setItems(CITIES.stream()
+						.filter(city -> city.name().toLowerCase().contains(text.toLowerCase())).toList()));
+		// a tree: a model of nodes (data, label); a change of the model redraws the view
+		final TreeNode<City> root = new TreeNode<>(null, "Cities");
+		for (final String country : List.of("France", "Germany", "Italy")) {
+			final TreeNode<City> group = new TreeNode<>(null, country);
+			CITIES.stream().filter(city -> city.country().equals(country))
+					.forEach(city -> group.addChild(new TreeNode<>(city, city.name(), true)));   // true: a leaf
+			root.addChild(group);
+		}
+		final TreeView<City> tree = TreeView.create(root).showRoot(false)
+				.onSelect(node -> status.setText(node.getData() == null ? node.getLabel() : node.getData().name()));
+		tree.expandAll();
+		return Window.create("Lists").size(560, 420).content(Column.of(
+				filter,                                         // stretch(): the whole width of the column
+				Row.of(cities, tree).gap(8).grow(),             // the row takes the free height, the lists fill it
+				status
+		).gap(8).padding(12));
+	}
+}
+```
+
+- `ListView<T>`: `items(list)` / `setItems(list)`, `itemText(function)`, `placeholder(text)` while it is empty.
+  The arrows, Home/End and Page Up/Down move the selection; Enter or a double click activates.
+- `TreeView<T>`: a model of `TreeNode<T>` (data, label, leaf); `expandAll()`, `showRoot(false)`. Changing the model
+  (`addChild`, `setExpanded`) redraws the view. `column(...)` turns it into a tree table (see REFERENCE.md).
+
+## 8. Dialogs, file chooser, toasts
+
+Every overlay (`Dialog`, `Popup`, `Menu`, `Popover`, `Toast`) works the same: `show()` puts it over the window,
+`close()` takes it away, `onClose(result -> ...)` hears `CloseResult.CONFIRMED` or `CANCELLED`. An overlay can be
+shown again with its content and listeners; `dispose()` is for good.
+
+<!-- example: Dialogs.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Form;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.ewol.widget.notification.Toast;
+
+public final class Dialogs {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label name = Label.create("valley");
+		final Button rename = Button.create("Rename", () -> Dialog.prompt("Rename", "New name")
+				.text(name.getText())
+				.validator(text -> text.isBlank() ? "Give a name" : null)    // a message keeps it open
+				.onConfirm(text -> name.setText(text))
+				.show());
+		final Button delete = Button.danger("Delete", () -> Dialog.confirm("Delete the map?", "This cannot be undone.")
+				.confirmButton("Delete", ButtonVariant.DANGER)
+				.onConfirm(() -> Toast.info("Deleted", name.getText() + " is deleted").show())
+				.show());
+		final Button about = Button.create("About", () -> Dialog.alert("About", "A guide example").show());
+		final Button settings = Button.create("Settings", Dialogs::showSettings);
+		final Button open = Button.create("Open", () -> FileChooser.open()
+				.filter("Images", "*.png", "*.jpg")
+				.onConfirm(path -> name.setText(path.getFileName().toString()))    // a java.nio.file.Path
+				.show());
+		return Window.create("Dialogs").size(640, 400).content(Column.of(
+				name,
+				Row.of(rename, delete, about, settings, open).gap(8)
+		).gap(12).padding(12));
+	}
+
+	/** A dialog of its own: a title, a content, buttons; each button closes it after its action. */
+	static void showSettings() {
+		final TextField server = TextField.create().text("localhost");
+		Dialog.create()
+				.title("Settings")
+				.content(Form.create().row("Server", server))
+				.cancelButton()                                  // Escape does the same
+				.primaryButton("Save", () -> Toast.info("Saved", server.getText()).show())   // Enter presses it
+				.onClose(result -> System.out.println("closed: " + result))   // CONFIRMED or CANCELLED
+				.show();
+	}
+}
+```
+
+- `Dialog.confirm(title, text)`, `Dialog.alert(title, text)` and `Dialog.prompt(title, label)` are ready-made;
+  `Dialog.create()` takes a `content(...)` and buttons: `primaryButton(text, action)` (Enter), `cancelButton()`
+  (Escape), `button(text, action)`. A button closes the dialog after its action.
+- `FileChooser.open()`, `save()`, `openFolder()`: `onConfirm(Path)`, or `multiSelect(true)` and
+  `onConfirmAll(List<Path>)`.
+- `Toast.info(title, text)`, `warning(...)`, `error(...)`: `show()`; it goes by itself after a few seconds
+  (`overrideTimeout(seconds)`).
+
+## 9. Menus and shortcuts
+
+<!-- example: Menus.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.menu.Menu;
+import org.atriasoft.ewol.widget.menu.MenuBar;
+
+public final class Menus {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Ready");
+		// a menu bar: each menu is built when it opens; the shortcut of an item runs it from anywhere in the window
+		final MenuBar bar = MenuBar.create()
+				.menu("File", () -> Menu.create()
+						.item("New", "add", "ctrl+n", () -> status.setText("New"))     // text, icon, shortcut, action
+						.item("Save", null, "ctrl+s", () -> status.setText("Saved"))   // no icon: null
+						.separator()
+						.item("Quit", () -> Ewol.getContext().exit(0)))
+				.menu("Edit", () -> Menu.create()
+						.item("Undo", null, "ctrl+z", () -> status.setText("Undone"))
+						.disabledItem("Redo"));
+		// a menu under a button
+		final Button more = Button.create("More");
+		more.onClick(() -> Menu.create()
+				.item("Rename", () -> status.setText("Rename"))
+				.item("Delete", "delete", () -> status.setText("Delete"))
+				.anchorBelow(more)
+				.show());
+		return Window.create("Menus").size(480, 320)
+				.content(Column.of(bar, Column.of(more, status).gap(8).padding(12)))
+				.shortcut("F5", () -> status.setText("Refreshed"));                // a shortcut of the whole window
+	}
+}
+```
+
+- A shortcut is its keys joined by `+`, in any case: `ctrl+s`, `Ctrl+Shift+Z`, `alt+F4`, `F2`, `escape`, `delete`.
+  The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S); a text that is no shortcut throws.
+- `widget.shortcut(keys, action)` works while that widget (or one inside it) has the focus;
+  `window.shortcut(keys, action)` and the shortcuts shown by the items of a `MenuBar` work anywhere in the window.
+- A menu opens with `show()` under a widget (`anchorBelow(widget)`) or at a point (`anchorAt(position)`); the arrows
+  move in it, Enter chooses, Escape closes.
+
+## 10. Tooltips and popovers
+
+<!-- example: Popovers.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
+import org.atriasoft.ewol.widget.meta.PopoverTrigger;
+
+public final class Popovers {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// a tooltip: a text shown after a short hover
+		final Button save = Button.icon("save", () -> {}).tooltip("Save the map (Ctrl+S)");
+		// a popover: any content next to the widget, while the mouse is over it (or the keyboard focus)
+		final PopoverTrigger help = PopoverTrigger.create(Label.create("What is a seed?"))
+				.position(PopoverPosition.RIGHT)
+				.popoverContent(() -> Column.of(
+						Label.heading("Seed"),
+						Label.create("The number the map is generated from.")).gap(4).padding(8));
+		return Window.create("Popovers").size(480, 240).content(Column.of(save, help).gap(12).padding(12));
+	}
+}
+```
+
+## 11. Threads and timers
+
+All widget calls happen on the UI thread: `onCreate`, the listeners, the timers. A slow task runs on a thread of
+its own and hands its results over with `Ewol.runLater(() -> ...)`. With `-ea` a widget built or changed from another
+thread throws, instead of failing at random later.
+
+<!-- example: Loading.java -->
+```java
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.ProgressBar;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.notification.Toast;
+
+public final class Loading {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final ProgressBar progress = ProgressBar.create().stretch();
+		final ListView<String> items = ListView.create();
+		final Button load = Button.primary("Load", () -> {});
+		load.onClick(() -> {
+			load.setDisabled(true);
+			// the slow work on a thread of its own; every widget call goes back to the UI thread
+			new Thread(() -> {
+				final List<String> loaded = new ArrayList<>();
+				for (int iii = 1; iii <= 20; iii++) {
+					loaded.add("Item " + iii);
+					sleep(50);                                   // the slow part
+					final float done = iii / 20.0f;
+					Ewol.runLater(() -> progress.setProgress(done));
+				}
+				Ewol.runLater(() -> {
+					items.setItems(loaded);
+					load.setDisabled(false);
+					Toast.info("Loaded", loaded.size() + " items").show();
+				});
+			}, "loader").start();
+		});
+		// a timer of a widget: it runs while the label is shown, and goes with it
+		final Label clock = Label.muted("");
+		clock.every(Duration.ofSeconds(1),
+				() -> clock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))));
+		return Window.create("Loading").size(480, 360).content(
+				Column.of(load, progress, items, clock).gap(8).padding(12));
+	}
+
+	private static void sleep(final long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (final InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
+	}
+}
+```
+
+- `widget.every(period, action)`: a timer held by the widget, run only while it is shown, stopped with it; it
+  returns a `Subscription`.
+- `Ewol.every(period, action)`: a timer of the application (a poll); it holds its action until `unsubscribe()`, so
+  never use it to refresh a widget.
+
+## 12. Themes and styles
+
+Colors, borders, corner radii and paddings come from the theme: `ThemeManager.set(Theme.LIGHT)` or `Theme.DARK`
+switches the theme and redraws everything. A widget takes a style by name (`style("Button.success")`); `Button.primary`,
+`Button.danger`, `variant(ButtonVariant.FLAT)`, `Label.title`, `Label.muted`, `Box.panel` are styles of the theme.
+A value the application sets (`textColor`, `background`...) wins over the theme; `null` gives it back.
+
+<!-- example: Theming.java -->
+```java
+import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.theme.StyleDefinition;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Theming {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// a style of the application: it follows the palette of the theme, light or dark
+		ThemeManager.defineStyle("Button.success", StyleDefinition.create()
+				.extend("Button.primary")
+				.set("background", "@success")
+				.set(StyleState.HOVER, "background", "mix(@base, @shade, 0.12)"));
+		return Window.create("Themes").size(480, 300).content(Column.of(
+				Label.title("Settings"),
+				Row.of(
+						Button.create("Light", () -> ThemeManager.set(Theme.LIGHT)),
+						Button.create("Dark", () -> ThemeManager.set(Theme.DARK))).gap(8),
+				Button.create("Confirm", () -> {}).style("Button.success"),            // a style by its name
+				Box.panel(Label.create("A card of the theme")),
+				Label.create("A color set by the application wins").textColor(Color.ORANGE)
+		).gap(12).padding(16));
+	}
+}
+```
+
+A style of the application names colors of the palette (`@primary`, `@success`, `@danger`, `@surface`, `@text`...)
+so that it follows the theme. The palette, the style keys of each widget and the theme file format are in
+[THEMES.md](THEMES.md).
+
+## 13. Text
+
+`Label.create(text)` and `setText` show the text as it is. `markup(text)` / `setMarkup` read `<b>`, `<i>`,
+`<font color='...'>` and `<br/>`; a text that comes from the user goes through `TextBase.escapeMarkup` first. The
+default font is FreeSans, 12 logical pixels.
+
+<!-- example: Texts.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.compositing.TextBase;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Texts {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final String userName = "Bob <admin>";
+		return Window.create("Texts").size(480, 320).content(Column.of(
+				Label.create(userName),                                     // plain text: shown as it is
+				Label.create("").markup("<b>Bold</b>, <i>italic</i>, <font color='red'>red</font>"),
+				Label.create("").markup("First line<br/>Second line"),      // a line break is <br/>
+				Label.create("").markup("Hello <b>" + TextBase.escapeMarkup(userName) + "</b>"),   // a user text in markup
+				Label.title("A title"), Label.heading("A heading"), Label.muted("A quiet note"),
+				Label.create("Large").fontSize(24)                         // logical pixels
+		).gap(8).padding(12));
+	}
+}
+```
+
+## 14. Images and icons
+
+<!-- example: Pictures.java -->
+```java
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Icon;
+import org.atriasoft.ewol.widget.Image;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Pictures {
+	public static void main(final String[] args) {
+		// the resources of the application: src/main/resources/guide/data/photo.png is DATA:photo.png
+		Uri.setApplication(Pictures.class, "guide/");
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		return Window.create("Pictures").size(480, 320).content(Column.of(
+				// an image (PNG or JPEG), drawn at a size of 160 x 120 logical pixels; the ratio is kept
+				Image.create(new Uri("DATA", "photo.png")).imageSize(160, 120),
+				// an SVG: drawn at its size on the screen, sharp at any UI scale
+				Image.create(new Uri("DATA", "logo.svg")).imageSize(48, 48),
+				// icons of the theme, by name, tinted and sized
+				Row.of(Icon.create("home"), Icon.create("settings").iconSize(32),
+						Icon.create("alert").tint(Color.ORANGE)).gap(8)
+		).gap(12).padding(12));
+	}
+}
+```
+
+- `Icon.create(name)` draws an icon of the theme, in the text color unless `tint(color)`; `Button.icon(name, action)`
+  is a button with an icon. The names (`add`, `save`, `delete`, `home`, `settings`...) are listed at the end of
+  [REFERENCE.md](REFERENCE.md#icons-of-the-theme).
+- `Image.create(uri)`: `imageSize(w, h)` in logical pixels, the ratio kept.
+
+## 15. Translations
+
+A text the user reads comes from a file per language: `translate/<name>/EN.json`, `FR.json`... in the resources of
+the application, flat JSON objects of keys and texts.
+
+<!-- example: Translations.java -->
+```java
+import org.atriasoft.etk.Uri;
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Translations {
+	public static void main(final String[] args) {
+		// guide/translate/guide/EN.json, FR.json... in the resources: { "guide.hello": "Hello", ... }
+		Uri.setApplication(Translations.class, "guide/");
+		ETranslate.addPath("guide", new Uri("TRANSLATE", "guide"));
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		return Window.create(ETranslate.tr("guide.title")).size(400, 200).content(Column.of(
+				Label.create("_T{guide.hello}"),                          // a label translates its _T{key} markers
+				Button.create(ETranslate.tr("guide.quit"), () -> Ewol.getContext().exit(0))
+		).gap(8).padding(12));
+	}
+}
+```
+
+- `ETranslate.tr(key, args...)` gives the text of a key (`{0}`, `{1}` are its arguments); a `Label` translates the
+  `_T{key}` markers of its text, and so does a tooltip.
+- The language: `ETranslate.setLanguage("fr")`, else `-Dewol.lang=fr`, else the one of the machine, else English. A
+  key missing in a language comes from English. Details in [I18N.md](I18N.md).
+
+## 16. Your own widget
+
+A widget that draws itself extends `Widget`; one made of other widgets extends `CompoundWidget` and gives them with
+`setPart(...)`.
+
+<!-- example: CustomWidgets.java -->
+```java
+import java.util.function.Consumer;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.CompoundWidget;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.key.KeyStatus;
+
+public final class CustomWidgets {
+	/** A widget that draws itself: a bar filled to its value; a click sets the value. */
+	public static final class Gauge extends Widget {
+		public static final WidgetEvent<Double> CHANGE = WidgetEvent.of(Gauge.class, "CHANGE");
+		private final CompositingGC painter = new CompositingGC();
+		private double value = 0.5;
+
+		public Gauge() {
+			setMaxClickCount(1);                        // receive single clicks
+		}
+
+		public double getValue() {
+			return this.value;
+		}
+
+		public Gauge value(final double value) {
+			this.value = Math.max(0, Math.min(1, value));
+			requestRedraw();                            // a setter redraws and never emits
+			return this;
+		}
+
+		public Gauge onChange(final Consumer<Double> listener) {
+			subscribe(CHANGE, listener);
+			return this;
+		}
+
+		@Override
+		protected void measure() {
+			super.measure();
+			this.minSize = px(new Vector2f(120, 16));   // logical pixels to pixels of the screen
+		}
+
+		@Override
+		protected void onRegenerateDisplay() {
+			if (!consumeRedraw()) {                     // true after a change, a resize or a theme switch
+				return;
+			}
+			final Vector2f size = getSize();            // pixels of the screen; (0, 0) is the bottom left corner
+			this.painter.clear();
+			this.painter.setPaintFillColor(ThemeManager.color("surfaceVariant", Color.GRAY));
+			this.painter.addRectangle(Vector2f.ZERO, size);
+			this.painter.setPaintFillColor(ThemeManager.color("primary", Color.BLUE));
+			this.painter.addRectangle(Vector2f.ZERO, new Vector2f((float) (size.x() * this.value), size.y()));
+			this.painter.flush();
+		}
+
+		@Override
+		protected void onDraw() {
+			this.painter.draw();
+		}
+
+		@Override
+		protected boolean onEventInput(final EventInput event) {
+			if (event.inputId() == 1 && event.status() == KeyStatus.pressSingle) {   // 1: the left button
+				value(relativePosition(event.pos()).x() / getSize().x());
+				emit(CHANGE, this.value);               // only the user's input emits
+				return true;
+			}
+			return false;
+		}
+	}
+
+	/** A widget built from widgets: a name, and a value the application sets. */
+	public static final class Readout extends CompoundWidget {
+		private final Label value = Label.create("");
+
+		public Readout(final String name) {
+			setPart(Row.of(Label.muted(name), Spacer.flex(), this.value).gap(8));
+		}
+
+		public Readout value(final String text) {
+			this.value.setText(text);
+			return this;
+		}
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Readout readout = new Readout("Level").value("50 %");
+		final Gauge gauge = new Gauge().onChange(level -> readout.value(Math.round(level * 100) + " %"));
+		// stretch() comes from Widget and returns a Widget: call it last, where a Widget is enough
+		return Window.create("Custom widgets").size(400, 160).content(
+				Column.of(gauge.stretch(), readout.stretch()).gap(12).padding(12));
+	}
+}
+```
+
+- `measure()` sets `minSize` (and `maxSize`) in pixels of the screen: `px(...)` turns logical pixels into them.
+- `onRegenerateDisplay()` builds what is drawn when `consumeRedraw()` says something changed (`requestRedraw()`
+  asks for it); `onDraw()` draws it. The y axis goes up: (0, 0) is the bottom left corner of the widget.
+- `onEventInput(event)` gets the mouse (`inputId()` 1 is the left button, `relativePosition(event.pos())` the
+  point in the widget); `onEventEntry(event)` the keyboard while it has the focus (`setFocusable(true)`).
+- An event is `WidgetEvent.of(MyWidget.class, "NAME")`; `emit(EVENT, value)` sends it, from the user's input only.
+- The fluent methods it inherits (`grow`, `stretch`, `minSize`...) return `Widget`: call them last in a chain.
+
+## 17. Testing without a screen
+
+`HeadlessUi` shows a window without a display, under a plain `mvn test` (with JUnit), and drives it as the
+user would.
+
+<!-- example: FormsTest.java -->
+```java
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TextField;
+import org.junit.jupiter.api.Test;
+
+class FormsTest {
+	@Test
+	void theNameIsRequired() {
+		// built, shown at its size and laid out; it fails here if a widget gets no room or is cut
+		final HeadlessUi ui = HeadlessUi.show(Forms::window);
+		final TextField name = ui.find(TextField.class);              // the first text field of the window
+		ui.click(ui.button("Save"));
+		assertTrue(name.isInvalid());
+		ui.find(Label.class, label -> label.getText().equals("The name is required"));   // throws when none is shown
+		ui.click(name).type("Alice").press("enter");                  // Enter in the field saves too
+		assertFalse(name.isInvalid());
+		ui.find(Label.class, label -> label.getText().equals("Alice, France, by EMAIL"));
+	}
+}
+```
+
+- `HeadlessUi.show(MyApp::window)` builds, shows and lays out the window, and fails when the layout cuts a widget
+  (smaller than its content, out of its container or of the window), naming the line that built it. A test that
+  builds widgets itself calls `HeadlessUi.start()` first.
+- `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
+  dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
+  focused widget. `chooseMenuItem(text)` picks an item of the open menu.
+- `find(Type.class)`, `find(Type.class, predicate)`, `findAll(Type.class)`, `button(text)` look in the pop-up on top
+  first, then the window; `focused()` is the focused widget.
+- Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
+  waits for the result of another thread, `waitFor(duration)` lets time pass.
+
+## 18. Pitfalls
+
+- A widget built before `Ewol.run` (in `main`, in a static field) throws: build the interface in the lambda of
+  `Ewol.run`, or after `HeadlessUi.start()` in a test.
+- A widget changed from another thread: hand the change over with `Ewol.runLater`.
+- A widget missing or squeezed on the screen: it was given no room. Nothing propagates up: the container on the way
+  needs `grow()` or `stretch()` too. `-ea` names it; `HeadlessUi.show` fails on it.
+- `onChange(...)` adds a listener at each call; keep the `Subscription` of `subscribe(...)` to remove one.
+- A setter emits nothing: after `field.setText(...)`, call what your `onChange` would have called if you need it.
+- `Menu.item(text, icon, shortcut, action)`: an item with a shortcut and no icon passes `null` as the icon.
+- In a chain on your own widget, an inherited fluent method returns `Widget`: call it last.
+- `Ewol.every` keeps its action (and what it captures) alive until `unsubscribe()`: a widget uses `widget.every`.
+- Custom drawing: the y axis goes up, and sizes in `measure()` are pixels of the screen (`px(...)`).
+
+More: the widget-by-widget API in [REFERENCE.md](REFERENCE.md), the theme in [THEMES.md](THEMES.md), the
+translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a page per family of widgets.

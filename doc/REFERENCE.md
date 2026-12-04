@@ -1,0 +1,513 @@
+# ewol widget reference
+
+Generated from the code by `ReferenceTest` (`src/test/guide`): do not edit, run the test with
+`-Dewol.guide.update=true`. How to use them: doc/GUIDE.md. Every size is a `float` in logical pixels.
+A widget has the properties of its bases too (below, then its `extends`).
+
+## Bases
+
+### Widget
+
+`org.atriasoft.ewol.widget.Widget`, extends `EwolObject`
+
+| | |
+|---|---|
+| Build | `new Widget()` |
+| Events | `onBlur(Runnable)` (`Widget.BLUR`), `onFocus(Runnable)` (`Widget.FOCUS`) |
+| Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setCursor(Cursor)`, `setMaxClickCount(int)`, `setStyleName(String)`, `setZoom(float)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
+| Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getStyleState()`: `int`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidgetManager()`: `WidgetManager`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `getZoom()`: `float`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
+| Actions | `canShowTooltip()`: `boolean`, `every(Duration, Runnable)`: `Subscription`, `grabCursor()`, `hasTooltip()`: `boolean`, `relativePosition(Vector2f)`: `Vector2f`, `releaseFocus()`: `boolean`, `requestFocus()`, `requestFocus(FocusCause)`, `requestLayout()`, `requestRedraw()`, `requestRedrawTree()`, `subscribe(WidgetEvent<V>, Consumer<? super V>)`: `Subscription`, `subscribe(WidgetEvent<Void>, Runnable)`: `Subscription`, `unGrabCursor()` |
+
+### AbstractBox
+
+`org.atriasoft.ewol.widget.AbstractBox`, abstract, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Properties | `background(Color)`, `border(float, Color)`, `borderColor(Color)`, `borderWidth(float)`, `cornerRadius(float...)`, `margin(float)`, `margin(float, float)`, `margin(float, float, float, float)`, `padding(float)`, `padding(float, float)`, `padding(float, float, float, float)`, `setBorderWidth(Insets)`, `setCornerRadius(BorderRadius)`, `setMargin(Insets)`, `setPadding(Insets)` |
+| Reads | `getBackground()`: `Color`, `getBorderAggregation()`: `Insets`, `getBorderColor()`: `Color`, `getBorderInsideAggregation()`: `Insets`, `getBorderWidth()`: `Insets`, `getBorderWidthPx()`: `Insets`, `getCornerRadius()`: `BorderRadius`, `getCornerRadiusPx()`: `BorderRadius`, `getMargin()`: `Insets`, `getMarginPx()`: `Insets`, `getPadding()`: `Insets`, `getPaddingPx()`: `Insets` |
+
+### SingleContainer
+
+`org.atriasoft.ewol.widget.SingleContainer`, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new SingleContainer()`, `new SingleContainer(Widget)` |
+| Properties | `content(Widget)` |
+| Reads | `getContent()`: `Widget` |
+| Actions | `clearContent()` |
+
+### MultiContainer
+
+`org.atriasoft.ewol.widget.MultiContainer`, extends `Widget`
+
+| | |
+|---|---|
+| Properties | `add(Widget...)`, `insert(int, Widget)`, `setChildren(List<Widget>)` |
+| Actions | `clear()`, `remove(Widget)`, `replace(Widget, Widget)` |
+
+### LinearLayout
+
+`org.atriasoft.ewol.widget.LinearLayout`, extends `MultiContainer`
+
+| | |
+|---|---|
+| Build | `new LinearLayout()`, `new LinearLayout(LinearLayout.DisplayMode)` |
+| Properties | `gap(float)`, `padding(float)`, `setMode(LinearLayout.DisplayMode)` |
+| Reads | `getGap()`: `float`, `getMode()`: `LinearLayout.DisplayMode`, `getPadding()`: `float` |
+
+## Widgets
+
+### Window
+
+`org.atriasoft.ewol.widget.Window`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Window()`, `Window.create(String)` |
+| Properties | `content(Widget)`, `notificationManager(NotificationManager)`, `size(float, float)`, `tabFromNothing(boolean)`, `title(String)` |
+| Reads | `getContent()`: `Widget`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
+| Actions | `clearContent()`, `closePopup(Widget)`: `boolean`, `closeTopPopup()`, `isPopup(Widget)`: `boolean`, `notifications()`: `NotificationManager`, `showPopup(Widget)` |
+
+### Row
+
+`org.atriasoft.ewol.widget.Row`, extends `LinearLayout`
+
+| | |
+|---|---|
+| Build | `new Row()`, `Row.create()`, `Row.of(Widget...)` |
+
+### Column
+
+`org.atriasoft.ewol.widget.Column`, extends `LinearLayout`
+
+| | |
+|---|---|
+| Build | `new Column()`, `Column.create()`, `Column.of(Widget...)` |
+
+### Grid
+
+`org.atriasoft.ewol.widget.Grid`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Grid()`, `Grid.create()` |
+| Properties | `add(Widget, int, int)`, `addRow(Widget...)`, `columnWidth(int, float)`, `columns(float...)`, `gap(float)`, `gap(float, float)`, `padding(float)`, `rowHeight(float)`, `setColumnWeights(float...)` |
+| Reads | `getColumnCount()`: `int`, `getRowCount()`: `int` |
+| Actions | `clear()`, `getAt(int, int)`: `Widget`, `put(Widget, int, int)`, `remove(Widget)`, `removeAt(int, int)`: `Widget` |
+
+### Stack
+
+`org.atriasoft.ewol.widget.Stack`, extends `MultiContainer`
+
+| | |
+|---|---|
+| Build | `new Stack()`, `Stack.create()` |
+
+### Box
+
+`org.atriasoft.ewol.widget.Box`, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Box()`, `new Box(Widget)`, `Box.panel()`, `Box.panel(Widget)` |
+| Properties | `content(Widget)` |
+| Reads | `getContent()`: `Widget` |
+| Actions | `clearContent()` |
+
+### ScrollView
+
+`org.atriasoft.ewol.widget.ScrollView`, extends `SingleContainer`
+
+| | |
+|---|---|
+| Build | `new ScrollView()`, `ScrollView.create()` |
+| Properties | `setScrollOffset(Vector2f)`, `showHorizontal(boolean)`, `showVertical(boolean)` |
+| Reads | `getScrollOffset()`: `Vector2f`, `isShowHorizontal()`: `boolean`, `isShowVertical()`: `boolean` |
+| Actions | `scrollToBottom()`, `scrollToLeft()`, `scrollToRight()`, `scrollToShow(Widget)`, `scrollToTop()` |
+
+### SplitPane
+
+`org.atriasoft.ewol.widget.SplitPane`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new SplitPane()`, `new SplitPane(SplitPane.Orientation)`, `SplitPane.create()`, `SplitPane.horizontal()`, `SplitPane.vertical()` |
+| Value | `getSplitPosition()`: `float` |
+| Events | `onChange(Consumer<Float>)` (`SplitPane.CHANGE`) |
+| Properties | `first(Widget)`, `minSizes(float, float)`, `orientation(SplitPane.Orientation)`, `second(Widget)`, `separatorSize(float)`, `setMinFirstSize(float)`, `setMinSecondSize(float)`, `splitPosition(float)` |
+| Reads | `getFirst()`: `Widget`, `getMinFirstSize()`: `float`, `getMinSecondSize()`: `float`, `getOrientation()`: `SplitPane.Orientation`, `getSecond()`: `Widget`, `getSeparatorSize()`: `float`, `getSplitPosition()`: `float` |
+
+### Section
+
+`org.atriasoft.ewol.widget.Section`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Section(String)`, `Section.create(String)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onCheckedChange(Consumer<Boolean>)` (`Section.CHECKED_CHANGE`) |
+| Properties | `add(Widget...)`, `checkable(boolean)`, `checked(boolean)`, `icon(String)`, `title(String)` |
+| Reads | `getTitle()`: `String`, `isCheckable()`: `boolean`, `isChecked()`: `boolean` |
+
+### Spacer
+
+`org.atriasoft.ewol.widget.Spacer`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Spacer()`, `Spacer.create()`, `Spacer.flex()`, `Spacer.of(float)` |
+| Properties | `background(Color)` |
+| Reads | `getBackground()`: `Color` |
+
+### Label
+
+`org.atriasoft.ewol.widget.Label`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Label()`, `new Label(String)`, `Label.create(String)`, `Label.error(String)`, `Label.heading(String)`, `Label.muted(String)`, `Label.title(String)` |
+| Value | `getText()`: `String` |
+| Events | `onClick(Runnable)` (`Label.CLICK`) |
+| Properties | `autoTranslate(boolean)`, `fontSize(float)`, `markup(String)`, `text(String)`, `textColor(Color)` |
+| Reads | `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
+
+### Button
+
+`org.atriasoft.ewol.widget.Button`, final, extends `Box`
+
+| | |
+|---|---|
+| Build | `new Button()`, `Button.create()`, `Button.create(String)`, `Button.create(String, Runnable)`, `Button.createLabelButton(String)`, `Button.danger(String, Runnable)`, `Button.icon(String, Runnable)`, `Button.primary(String, Runnable)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onClick(Runnable)` (`Button.CLICK`), `onHoverEnter(Runnable)` (`Button.HOVER_ENTER`), `onHoverLeave(Runnable)` (`Button.HOVER_LEAVE`), `onPress(Runnable)` (`Button.PRESS`), `onRelease(Runnable)` (`Button.RELEASE`) |
+| Properties | `checked(boolean)`, `label(String)`, `variant(ButtonVariant)` |
+| Reads | `isChecked()`: `boolean`, `isHovered()`: `boolean`, `isPressed()`: `boolean` |
+| Actions | `cancelPress()` |
+
+### TextField
+
+`org.atriasoft.ewol.widget.TextField`, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new TextField()`, `TextField.create()` |
+| Value | `getText()`: `String` |
+| Events | `onChange(Consumer<String>)` (`TextField.CHANGE`), `onSubmit(Consumer<String>)` (`TextField.SUBMIT`) |
+| Properties | `invalid(boolean)`, `maxLength(int)`, `password(boolean)`, `placeholder(String)`, `regex(String)`, `submitPassesToDialog(boolean)`, `text(String)` |
+| Reads | `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRegex()`: `String`, `getText()`: `String`, `isInvalid()`: `boolean`, `isPassword()`: `boolean`, `isSubmitPassesToDialog()`: `boolean` |
+| Actions | `consumeEnter()`, `copySelectionToClipBoard(ClipboardList)`, `removeSelected()`, `select(int, int)`, `selectAll()` |
+
+### NumberField
+
+`org.atriasoft.ewol.widget.NumberField`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new NumberField()`, `NumberField.create()` |
+| Value | `getValue()`: `double` |
+| Events | `onChange(Consumer<Double>)` (`NumberField.CHANGE`) |
+| Properties | `decimals(int)`, `increment(double)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `value(double)` |
+| Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getValue()`: `double`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
+| Actions | `commit()`, `step(int)`: `boolean` |
+
+### CheckBox
+
+`org.atriasoft.ewol.widget.CheckBox`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new CheckBox()`, `new CheckBox(String)`, `CheckBox.create(String)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onChange(Consumer<Boolean>)` (`CheckBox.CHANGE`) |
+| Properties | `checked(boolean)`, `text(String)` |
+| Reads | `getText()`: `String`, `isChecked()`: `boolean` |
+| Actions | `toggle()` |
+
+### RadioButton
+
+`org.atriasoft.ewol.widget.RadioButton`, final, extends `SingleContainer`
+
+| | |
+|---|---|
+| Build | `new RadioButton(Widget)`, `new RadioButton(String)`, `new RadioButton()`, `RadioButton.create()`, `RadioButton.create(String)`, `RadioButton.create(Widget)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onChange(Consumer<Boolean>)` (`RadioButton.CHANGE`) |
+| Properties | `checked(boolean)` |
+| Reads | `getIndicator()`: `RadioMark`, `getText()`: `String`, `isChecked()`: `boolean` |
+
+### RadioGroup
+
+`org.atriasoft.ewol.widget.RadioGroup`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new RadioGroup()`, `new RadioGroup(LinearLayout.DisplayMode)`, `RadioGroup.horizontal()`, `RadioGroup.vertical()` |
+| Value | `getValue()`: `T` |
+| Events | `onChange(Consumer<? super T>)` (`RadioGroup.CHANGE`), `onIndexChange(IntConsumer)` (`RadioGroup.INDEX_CHANGE`) |
+| Properties | `add(T)`, `add(T, String)`, `add(T, Widget)`, `gap(float)`, `padding(float)`, `selectedIndex(int)`, `value(T)` |
+| Reads | `getGap()`: `float`, `getPadding()`: `float`, `getRadioButtons()`: `List<RadioButton>`, `getSelectedIndex()`: `int`, `getSelectedRadio()`: `RadioButton`, `getValue()`: `T` |
+| Actions | `clear()`, `remove(T)`: `boolean` |
+
+### Slider
+
+`org.atriasoft.ewol.widget.Slider`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Slider()`, `Slider.create()` |
+| Value | `getValue()`: `double` |
+| Events | `onChange(Consumer<Double>)` (`Slider.CHANGE`) |
+| Properties | `cursorBorderColor(Color)`, `cursorColor(Color)`, `fillColor(Color)`, `marker(double)`, `markerColor(Color)`, `markerRadius(float)`, `markers(List<Double>)`, `markers(double...)`, `max(double)`, `min(double)`, `range(double, double)`, `step(double)`, `trackColor(Color)`, `value(double)` |
+| Reads | `getCursorBorderColor()`: `Color`, `getCursorColor()`: `Color`, `getFillColor()`: `Color`, `getMarkerColor()`: `Color`, `getMarkerRadius()`: `float`, `getMarkers()`: `List<Double>`, `getMax()`: `double`, `getMin()`: `double`, `getStep()`: `double`, `getTrackColor()`: `Color`, `getValue()`: `double` |
+| Actions | `addMarker(double)`, `clearMarkers()` |
+
+### ProgressBar
+
+`org.atriasoft.ewol.widget.ProgressBar`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new ProgressBar()`, `ProgressBar.create()` |
+| Value | `getProgress()`: `float` |
+| Properties | `borderColor(Color)`, `fillColor(Color)`, `progress(float)`, `trackColor(Color)` |
+| Reads | `getBorderColor()`: `Color`, `getFillColor()`: `Color`, `getProgress()`: `float`, `getTrackColor()`: `Color` |
+
+### ColorPicker
+
+`org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new ColorPicker()`, `ColorPicker.create()`, `ColorPicker.create(Color)` |
+| Value | `getValue()`: `Color` |
+| Events | `onChange(Consumer<Color>)` (`ColorPicker.CHANGE`) |
+| Properties | `value(Color)` |
+| Reads | `getValue()`: `Color` |
+
+### Select
+
+`org.atriasoft.ewol.widget.Select`, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Select()`, `Select.create()`, `Select.create(List<? extends T>)`, `Select.create(T...)` |
+| Value | `getValue()`: `T` |
+| Events | `onChange(BiConsumer<Integer, ? super T>)` (`Select.CHANGE`), `onChange(Consumer<? super T>)` (`Select.CHANGE`), `onIndexChange(IntConsumer)` (`Select.INDEX_CHANGE`) |
+| Properties | `add(T)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `value(T)` |
+| Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getValue()`: `T`, `isPopupOpen()`: `boolean` |
+| Actions | `clear()`, `getItem(int)`: `T`, `remove(T)`: `boolean`, `removeAt(int)` |
+
+### Form
+
+`org.atriasoft.ewol.widget.Form`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Form()`, `Form.create()` |
+| Properties | `columnWidth(int, float)`, `gap(float)`, `gap(float, float)`, `padding(float)`, `row(String, Widget)`, `row(Widget)` |
+| Reads | `getRowCount()`: `int` |
+| Actions | `getField(int)`: `Widget`, `getLabelText(int)`: `String` |
+
+### ListView
+
+`org.atriasoft.ewol.widget.ListView`, final, extends `ScrollableWidget`
+
+| | |
+|---|---|
+| Build | `new ListView()`, `ListView.create()`, `ListView.create(List<? extends T>)`, `ListView.create(T...)` |
+| Value | `getSelectedItem()`: `T` |
+| Events | `onActivate(Consumer<? super T>)` (`ListView.ACTIVATE`), `onSelect(Consumer<? super T>)` (`ListView.SELECT`) |
+| Properties | `add(T)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `selectedItem(T)` |
+| Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getSelectedItem()`: `T` |
+| Actions | `clear()`, `getItem(int)`: `T`, `remove(T)`: `boolean`, `removeAt(int)` |
+
+### TreeView
+
+`org.atriasoft.ewol.widget.TreeView`, final, extends `ScrollableWidget`
+
+| | |
+|---|---|
+| Build | `new TreeView()`, `TreeView.create()`, `TreeView.create(TreeNode<T>)` |
+| Value | `getSelectedNode()`: `TreeNode<T>` |
+| Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
+| Properties | `column(String, float, TreeCellRenderer)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
+| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
+| Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()` |
+
+### Icon
+
+`org.atriasoft.ewol.widget.Icon`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Icon()`, `Icon.create(String)`, `Icon.create(Uri)` |
+| Events | `onClick(Runnable)` (`Icon.CLICK`) |
+| Properties | `icon(String)`, `iconSize(float)`, `secondaryTint(Color)`, `source(Uri)`, `tint(Color)` |
+| Reads | `getIcon()`: `String`, `getIconSize()`: `float`, `getSecondaryTint()`: `Color`, `getSource()`: `Uri`, `getTint()`: `Color` |
+
+### Image
+
+`org.atriasoft.ewol.widget.Image`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Image()`, `Image.create()`, `Image.create(Uri)` |
+| Events | `onClick(Runnable)` (`Image.CLICK`) |
+| Properties | `border(float)`, `imageSize(float, float)`, `keepAspectRatio(boolean)`, `setCropEnd(Vector2f)`, `setCropStart(Vector2f)`, `setImageSize(Vector2f)`, `setSource(BufferedImage)`, `setUseThemeColor(boolean)`, `smooth(boolean)`, `source(Uri)` |
+| Reads | `getBorder()`: `float`, `getCropEnd()`: `Vector2f`, `getCropStart()`: `Vector2f`, `getImageSize()`: `Vector2f`, `getSource()`: `Uri`, `isKeepAspectRatio()`: `boolean`, `isSmooth()`: `boolean`, `isUseThemeColor()`: `boolean` |
+
+### SvgLabel
+
+`org.atriasoft.ewol.widget.SvgLabel`, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new SvgLabel()`, `new SvgLabel(String)`, `SvgLabel.create()`, `SvgLabel.create(String)` |
+| Value | `getText()`: `String` |
+| Events | `onClick(Runnable)` (`SvgLabel.CLICK`) |
+| Properties | `fontSize(int)`, `setAutoTranslate(boolean)`, `text(String)` |
+| Reads | `getFontSize()`: `int`, `getText()`: `String`, `isAutoTranslate()`: `boolean` |
+
+### Popup
+
+`org.atriasoft.ewol.widget.Popup`, extends `Box`
+
+| | |
+|---|---|
+| Build | `new Popup()`, `Popup.create()` |
+| Events | `onClose(Consumer<CloseResult>)` (`Popup.CLOSE`) |
+| Properties | `cancelAction(Runnable)`, `closeOnOutsideClick(boolean)`, `size(float, float)`, `sizePercent(float, float)` |
+| Reads | `isCloseOnOutsideClick()`: `boolean`, `isShowing()`: `boolean` |
+| Actions | `cancel()`, `close()`, `close(CloseResult)`, `show()`: `Popup`, `show(Window)`: `Popup` |
+
+### Dialog
+
+`org.atriasoft.ewol.widget.Dialog`, extends `Popup`
+
+| | |
+|---|---|
+| Build | `new Dialog()`, `Dialog.alert(String, String)`, `Dialog.confirm(String, String)`, `Dialog.create()`, `Dialog.prompt(String, String)` |
+| Events | `onCancel(Runnable)`, `onConfirm(Runnable)` |
+| Properties | `addFooter(Widget)`, `button(String)`, `button(String, Runnable)`, `cancelButton()`, `cancelButton(String)`, `confirmButton(String)`, `confirmButton(String, ButtonVariant)`, `primaryButton(String)`, `primaryButton(String, Runnable)`, `skin(DialogSkin)`, `title(String)` |
+| Reads | `getFooterWidgets()`: `List<Widget>`, `getPrimaryButton()`: `Button`, `getSkin()`: `DialogSkin`, `getTitle()`: `String` |
+| Actions | `pressPrimaryButton()`: `boolean` |
+
+### PromptDialog
+
+`org.atriasoft.ewol.widget.PromptDialog`, final, extends `Dialog`
+
+| | |
+|---|---|
+| Value | `getText()`: `String` |
+| Events | `onConfirm(Consumer<String>)` (`PromptDialog.CONFIRM`) |
+| Properties | `placeholder(String)`, `text(String)`, `validator(Function<String, String>)` |
+| Reads | `getField()`: `TextField`, `getText()`: `String` |
+
+### ColorPickerDialog
+
+`org.atriasoft.ewol.widget.meta.ColorPickerDialog`, final, extends `Dialog`
+
+| | |
+|---|---|
+| Build | `new ColorPickerDialog(Color)`, `new ColorPickerDialog()`, `ColorPickerDialog.create()`, `ColorPickerDialog.create(Color)` |
+| Value | `getValue()`: `Color` |
+| Events | `onChange(Consumer<Color>)` (`ColorPickerDialog.CHANGE`), `onConfirm(Consumer<Color>)` (`ColorPickerDialog.CONFIRM`) |
+| Properties | `cancelLabel(String)`, `confirmLabel(String)`, `setOriginalColor(Color)`, `value(Color)` |
+| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getCurrentColor()`: `Color`, `getOriginalColor()`: `Color`, `getValue()`: `Color` |
+| Actions | `pick(Color)`, `select()` |
+
+### FileChooser
+
+`org.atriasoft.ewol.widget.meta.FileChooser`, final, extends `Dialog`
+
+| | |
+|---|---|
+| Build | `new FileChooser()`, `FileChooser.create()`, `FileChooser.open()`, `FileChooser.openFolder()`, `FileChooser.save()` |
+| Events | `onConfirm(Consumer<Path>)` (`FileChooser.CONFIRM`), `onConfirmAll(Consumer<List<Path>>)` |
+| Properties | `bookmark(String, Path)`, `cancelLabel(String)`, `confirmLabel(String)`, `directoryOnly(boolean)`, `file(String)`, `filter(FileTypeFilter)`, `filter(String, String...)`, `filterExtension(String)`, `mode(FileChooser.Mode)`, `multiSelect(boolean)`, `path(Path)`, `path(String)`, `showHidden(boolean)`, `showPreview(boolean)` |
+| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getFile()`: `String`, `getFilterExtension()`: `String`, `getFullPath()`: `String`, `getMode()`: `FileChooser.Mode`, `getPath()`: `String`, `isDirectoryOnly()`: `boolean`, `isShowHidden()`: `boolean`, `isShowPreview()`: `boolean` |
+| Actions | `goBack()`, `goForward()`, `goUp()`, `validate()` |
+
+### Menu
+
+`org.atriasoft.ewol.widget.menu.Menu`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Menu()`, `Menu.create()` |
+| Events | `onClose(Consumer<CloseResult>)` (`Menu.CLOSE`) |
+| Properties | `anchorAt(Vector2f)`, `anchorBelow(Widget)`, `disabledItem(String)`, `disabledItem(String, String)`, `item(MenuItem)`, `item(String, Runnable)`, `item(String, String, Runnable)`, `item(String, String, String, Runnable)`, `separator()` |
+| Reads | `getFrameOrigin()`: `Vector2f`, `getFrameSize()`: `Vector2f`, `getHighlightedItem()`: `MenuItem`, `isShowing()`: `boolean` |
+| Actions | `close()`, `close(CloseResult)`, `isInsideFrame(Vector2f)`: `boolean`, `show()`: `Menu`, `show(Window)`: `Menu` |
+
+### MenuBar
+
+`org.atriasoft.ewol.widget.menu.MenuBar`, final, extends `LinearLayout`
+
+| | |
+|---|---|
+| Build | `new MenuBar()`, `MenuBar.create()` |
+| Properties | `menu(String, Supplier<Menu>)` |
+
+### MenuItem
+
+`org.atriasoft.ewol.widget.menu.MenuItem`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new MenuItem()`, `MenuItem.create(String)` |
+| Value | `getText()`: `String` |
+| Events | `onClick(Runnable)` (`MenuItem.CLICK`) |
+| Properties | `icon(String)`, `setHovered(boolean)`, `setReserveIconSpace(boolean)`, `shortcut(String)` |
+| Reads | `getText()`: `String`, `isHovered()`: `boolean` |
+| Actions | `hasIcon()`: `boolean` |
+
+### MenuSeparator
+
+`org.atriasoft.ewol.widget.menu.MenuSeparator`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new MenuSeparator()`, `MenuSeparator.create()` |
+
+### Popover
+
+`org.atriasoft.ewol.widget.meta.Popover`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new Popover()`, `Popover.create()`, `Popover.showAt(Vector2f, Vector2f, Widget, PopoverPosition)`, `Popover.showAt(Vector2f, Widget)` |
+| Events | `onClose(Consumer<CloseResult>)` (`Popover.CLOSE`) |
+| Properties | `anchor(Vector2f)`, `anchor(Vector2f, Vector2f)`, `arrowSize(float)`, `borderColor(Color)`, `borderRadius(BorderRadius)`, `borderWidth(Insets)`, `closeOnHoverLeave(boolean)`, `closeOnOutsideClick(boolean)`, `color(Color)`, `content(Widget)`, `managed(boolean)`, `padding(Insets)`, `position(PopoverPosition)` |
+| Reads | `isClosedByKey()`: `boolean`, `isManaged()`: `boolean`, `isShowing()`: `boolean` |
+| Actions | `clearContent()`, `close()`, `close(CloseResult)`, `show()`: `Popover`, `show(Window)`: `Popover` |
+
+### PopoverTrigger
+
+`org.atriasoft.ewol.widget.meta.PopoverTrigger`, final, extends `SingleContainer`
+
+| | |
+|---|---|
+| Build | `new PopoverTrigger()`, `new PopoverTrigger(Widget)`, `PopoverTrigger.create()`, `PopoverTrigger.create(Widget)` |
+| Properties | `followMouse(boolean)`, `hoverDelay(float)`, `popoverBorderColor(Color)`, `popoverColor(Color)`, `popoverContent(Supplier<Widget>)`, `position(PopoverPosition)`, `setHoverDelaySeconds(float)`, `setPreferredPosition(PopoverPosition)` |
+| Reads | `getHoverDelaySeconds()`: `float`, `getPreferredPosition()`: `PopoverPosition` |
+
+### Toast
+
+`org.atriasoft.ewol.widget.notification.Toast`, final
+
+| | |
+|---|---|
+| Build | `new Toast(ToastType, String, String, ToastConfig)`, `Toast.create(ToastType, String, String)`, `Toast.error(String, String)`, `Toast.info(String, String)`, `Toast.warning(String, String)` |
+| Events | `onClose(Consumer<CloseResult>)` |
+| Properties | `overridePosition(Alignment)`, `overrideTimeout(float)`, `overrideWidth(float)` |
+| Reads | `getCalculatedMinSize()`: `Vector2f`, `getDescription()`: `String`, `getOverridePosition()`: `Alignment`, `getOverrideTimeout()`: `Float`, `getOverrideWidth()`: `Float`, `getRootBox()`: `Box`, `getShadowMargin()`: `Insets`, `getTitle()`: `String`, `getType()`: `ToastType`, `isShowing()`: `boolean` |
+| Actions | `advanceTime(float)`: `boolean`, `close()`, `close(CloseResult)`, `draw(DrawProperty)`, `layoutAt(Vector2f, Vector2f)`, `regenerate()`, `show()`: `Toast`, `show(Window)`: `Toast` |
+
+## Icons of the theme
+
+`Icon.create(name)`, `Button.icon(name, action)`, `Menu.item(text, icon, ...)`, `Section.icon(name)`:
+
+`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `videos`, `view-sidebar`, `volume`
