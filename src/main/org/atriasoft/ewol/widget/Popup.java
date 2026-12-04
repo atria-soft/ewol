@@ -201,10 +201,7 @@ public class Popup extends Box implements Overlay {
 	@Override
 	public Popup show(final Window window) {
 		Overlay.checkWindow(window);
-		if (isDestroyed()) {
-			throw new IllegalStateException(getClass().getSimpleName() + " is destroyed: build a new one to show it "
-					+ "(close() closes an overlay that can be shown again; destroy() is for good)");
-		}
+		Overlay.checkNotDestroyed(this);
 		final Window shown = getShownWindow();
 		if (shown == window) {
 			return this;

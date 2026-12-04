@@ -254,6 +254,7 @@ public class Menu extends Widget implements Overlay {
 	@Override
 	public Menu show(final Window window) {
 		Overlay.checkWindow(window);
+		Overlay.checkNotDestroyed(this);
 		final Window shown = getShownWindow();
 		if (shown == window) {
 			return this;

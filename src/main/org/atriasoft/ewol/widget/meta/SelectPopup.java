@@ -159,6 +159,7 @@ public class SelectPopup extends Widget implements Overlay {
 	@Override
 	public SelectPopup show(final Window window) {
 		Overlay.checkWindow(window);
+		Overlay.checkNotDestroyed(this);
 		final Window shown = getShownWindow();
 		if (shown == window) {
 			return this;

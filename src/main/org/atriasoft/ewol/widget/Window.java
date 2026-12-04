@@ -9,7 +9,6 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.ListIterator;
 import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -528,18 +527,16 @@ public class Window extends Widget {
 	@Override
 	public void requestDestroyFromChild(final EwolObject child) {
 		LOGGER.trace("A child has been removed");
-		ListIterator<Widget> it = this.popUpWidgetList.listIterator();
-		while (it.hasNext()) {
-			final Widget elem = it.next();
-			if (elem == child) {
-				LOGGER.trace("    Find it ...");
-				if (elem != null) {
-					elem.removeParent();
-				}
-				it.remove();
-				it = this.popUpWidgetList.listIterator();
+		if (child instanceof final Widget popup && this.popUpWidgetList.contains(popup)) {
+			// an overlay that is destroyed while shown closes (CANCELLED): its onClose listeners hear it, on every path
+			if (popup instanceof final Overlay overlay) {
+				overlay.close();
+			}
+			// a widget shown with showPopup, or an overlay that was closing already
+			if (this.popUpWidgetList.remove(popup)) {
+				popup.removeParent();
 				markToRedraw();
-				focusAfterRemoval(elem);
+				focusAfterRemoval(popup);
 			}
 		}
 		if (this.subWidget == child) {

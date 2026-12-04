@@ -609,6 +609,13 @@ public class Popover extends Widget implements Overlay {
 		return this.shownIn != null;
 	}
 
+	/** A popover destroyed while it is shown closes first ({@link CloseResult#CANCELLED}): its listeners hear it. */
+	@Override
+	protected void autoDestroy() {
+		close();
+		super.autoDestroy();
+	}
+
 	/**
 	 * Show the popover over the window of the context, in the popover layer (above the dialogs).
 	 * @return this popover for chaining
@@ -626,6 +633,7 @@ public class Popover extends Widget implements Overlay {
 	@Override
 	public Popover show(final Window window) {
 		Overlay.checkWindow(window);
+		Overlay.checkNotDestroyed(this);
 		if (this.shownIn == window) {
 			return this;
 		}

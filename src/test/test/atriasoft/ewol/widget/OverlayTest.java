@@ -138,6 +138,26 @@ class OverlayTest {
 	}
 
 	@Test
+	void anOverlayDestroyedWhileShownClosesCancelledAndCannotBeShownAgain() {
+		for (final Overlay overlay : overlays()) {
+			if (!(overlay instanceof final Widget widget)) {
+				continue;
+			}
+			final String who = overlay.getClass().getSimpleName();
+			final List<CloseResult> results = new ArrayList<>();
+			overlay.onClose(results::add);
+			overlay.show();
+			widget.destroy();
+			assertEquals(List.of(CloseResult.CANCELLED), results, who + ": onClose runs when a shown overlay is destroyed");
+			assertFalse(overlay.isShowing(), who);
+			assertEquals(0, this.windows.getPopupCount(), who);
+			final IllegalStateException destroyed = assertThrows(IllegalStateException.class, overlay::show, who);
+			assertTrue(destroyed.getMessage().contains("build a new one"), destroyed.getMessage());
+			assertFalse(overlay.isShowing(), who);
+		}
+	}
+
+	@Test
 	void escapeClosesAPopupCancelled() {
 		final Popup popup = Popup.create().content(new Label("popup"));
 		final List<CloseResult> results = new ArrayList<>();

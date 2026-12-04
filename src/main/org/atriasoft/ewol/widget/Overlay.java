@@ -92,6 +92,18 @@ public interface Overlay {
 	}
 
 	/**
+	 * Check that an overlay about to be shown is not destroyed.
+	 * @param overlay the overlay, a widget
+	 * @throws IllegalStateException when it is destroyed (the message says to build a new one)
+	 */
+	static void checkNotDestroyed(final Widget overlay) {
+		if (overlay.isDestroyed()) {
+			throw new IllegalStateException(overlay.getClass().getSimpleName() + " is destroyed: build a new one to "
+					+ "show it (close() closes an overlay that can be shown again; destroy() is for good)");
+		}
+	}
+
+	/**
 	 * Check a result given to {@link #close(CloseResult)}.
 	 * @param result the result
 	 * @return the result
