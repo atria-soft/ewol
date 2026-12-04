@@ -2,7 +2,6 @@ package sample.atriasoft.ewol;
 
 import java.util.List;
 
-import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -74,8 +73,8 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 				.primaryButton(tr("showcase.common.ok"), () -> info(tr("showcase.dialogs.saved"),
 						tr("showcase.dialogs.quantity.value", Math.round(quantity.getValue()))))
 				.show();
-		// requestFocus() on a NumberField does not reach its entry: the traversal from the dialog does.
-		Ewol.getContext().getWidgetManager().focusNext();
+		// the focus of a number field goes to its entry
+		quantity.requestFocus();
 	}
 
 	/** A ready-made prompt: the field has the focus, an empty name keeps it open with a message. */

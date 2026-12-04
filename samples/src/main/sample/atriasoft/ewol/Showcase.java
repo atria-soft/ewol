@@ -9,8 +9,6 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.ewol.context.EwolApplication;
-import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
@@ -19,7 +17,6 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Row;
@@ -74,13 +71,7 @@ public class Showcase extends Window {
 		Ewol.init();
 		Uri.setApplication(Showcase.class, "test-ewol/");
 		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
-		Ewol.run(new String[0], new Application());
-	}
-
-	/** The application that shows the Showcase. */
-	private static final class Application implements EwolApplication {
-		@Override
-		public void onCreate(final EwolContext context) {
+		Ewol.run(new String[0], context -> {
 			context.setSize(new Vector2f(1280, 800));
 			Configs.getConfigFonts().set("FreeSans", 12);
 			if (Showcase.optionLang != null) {
@@ -92,22 +83,7 @@ public class Showcase extends Window {
 				ThemeManager.set(Theme.LIGHT);
 			}
 			context.show(new Showcase());
-		}
-
-		@Override
-		public void onDestroy(final EwolContext context) {}
-
-		@Override
-		public void onPause(final EwolContext context) {}
-
-		@Override
-		public void onResume(final EwolContext context) {}
-
-		@Override
-		public void onStart(final EwolContext context) {}
-
-		@Override
-		public void onStop(final EwolContext context) {}
+		});
 	}
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers" };
