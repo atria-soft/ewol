@@ -192,7 +192,7 @@ public static void main(final String[] args) {
 ```
 
 `Ewol.run(args, app -> ...)` calls `Ewol.init()` itself; an application that needs `onPause`, `onResume`... implements
-`EwolApplication` (every method but `onCreate` has an empty default) and starts with `Ewol.run(application, args)`.
+`EwolApplication` (every method but `onCreate` has an empty default) and starts with `Ewol.run(args, application)`.
 
 ```java
 // Setter API

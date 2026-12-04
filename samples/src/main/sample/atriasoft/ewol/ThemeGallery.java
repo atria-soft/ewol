@@ -55,7 +55,7 @@ public class ThemeGallery extends Window {
 		SLF4JBridgeHandler.install();
 		Ewol.init();
 		Uri.setApplication(ThemeGallery.class, "test-ewol/");
-		Ewol.run(new Application(), args);
+		Ewol.run(args, new Application());
 	}
 
 	/** The application that shows the gallery. */

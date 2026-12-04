@@ -74,7 +74,7 @@ public final class UsersWindow extends Windows {                  // Windows() i
 		popUpWidgetPush(dialog);
 	}
 }
-// + main(): Ewol.init(); Uri.setApplication(...); Ewol.run(new App(), args);
+// + main(): Ewol.init(); Uri.setApplication(...); Ewol.run(args, new App());
 // + App implements EwolApplication: onCreate { context.setSize(...); Configs.getConfigFonts().set("FreeSherif", 12);
 //   context.setWindows(new UsersWindow()); } and five empty overrides.
 ```
@@ -272,9 +272,10 @@ adds two users and deletes one through the dialog.
   `gap(12, 8)`; the grid's tweaks stay (`gap`, `columnWidth(0, w)` to align two forms, `padding`). The inherited
   `add(w, row, column)` / `addRow` throw and name `row(...)` (one way to build a form). Labels are made by the form from
   the text; label-for (a click on the label focuses the field) is not in lot 6.
-- **Start.** `Ewol.run(String[] args, Consumer<EwolContext> onCreate)` is the whole `main` of an application without
-  lifecycle callbacks; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
-  abstract (the others are empty defaults), for `Ewol.run(application, args)`. `EwolContext.show(Window)` replaces
+- **Start.** `Ewol.run(String[] args, EwolApplication application)` is the one entry point: a lambda is the whole `main` of an
+  application without lifecycle callbacks (`EwolApplication` is a `@FunctionalInterface`), an implementation is one with
+  them; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone
+  abstract (the others are empty defaults). `EwolContext.show(Window)` replaces
   `setWindows` (one verb with the overlays' `show()`); a window's `size(w, h)` (its `width` / `height`, as a dialog's
   frame) sizes the window of the system when it is shown, in logical pixels. `Window.create(title)` beside the public
   constructor (a subclass still builds its screen in its constructor).

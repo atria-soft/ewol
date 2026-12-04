@@ -22,7 +22,7 @@ public final class Main {
 
 `Ewol.run(args, app -> ...)` initializes ewol and runs the lambda on the UI thread once the context is ready; an
 application that needs lifecycle callbacks implements `EwolApplication` (only `onCreate` is mandatory) and calls
-`Ewol.run(application, args)`. Resources of the application: `Uri.setApplication(Main.class, "my-app/")` first.
+`Ewol.run(args, application)` (the same method: `EwolApplication` is a functional interface). Resources of the application: `Uri.setApplication(Main.class, "my-app/")` first.
 
 ## Build / test
 

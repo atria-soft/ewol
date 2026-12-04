@@ -74,7 +74,7 @@ public class Showcase extends Window {
 		Ewol.init();
 		Uri.setApplication(Showcase.class, "test-ewol/");
 		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
-		Ewol.run(new Application(), new String[0]);
+		Ewol.run(new String[0], new Application());
 	}
 
 	/** The application that shows the Showcase. */

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
@@ -74,7 +73,7 @@ class ApplicationStartTest {
 				() -> Ewol.getContext().show(null));
 		assertTrue(none.getMessage().contains("Window.create"), none.getMessage());
 		final IllegalArgumentException run = assertThrows(IllegalArgumentException.class,
-				() -> Ewol.run(new String[0], (Consumer<EwolContext>) null));
+				() -> Ewol.run(new String[0], (EwolApplication) null));
 		assertTrue(run.getMessage().contains("app.show"), run.getMessage());
 	}
 }

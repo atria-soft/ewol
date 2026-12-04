@@ -9,8 +9,8 @@
  * ------------
  * It rewrites Java sources written against the OLD ewol API (before lot 6, commit e645574) to the new one:
  * Select and RadioGroup are generic (Select<T>, RadioGroup<T>: the value is the item, or the value of the radio
- * checked), EwolContext.show(Window) replaces setWindows, and the frame tick of the ObjectManager (periodicCall,
- * timeCall) is gone (Ewol.every / Ewol.runLater; see doc/API_CONVENTIONS.md, "New pieces: the precise rules").
+ * checked), EwolContext.show(Window) replaces setWindows, Ewol.run takes the arguments first, and the frame tick of
+ * the ObjectManager (periodicCall, timeCall) is gone (Ewol.every / Ewol.runLater; see doc/API_CONVENTIONS.md, "New pieces: the precise rules").
  * Like tools/migrate-overlays, it does not use regular expressions on the source: the sources are parsed AND
  * ATTRIBUTED with the JDK compiler API against the old ewol classes, so every decision uses real symbols (an
  * application's own addItem or getSelected is never touched). The edits are textual replacements computed from
@@ -55,7 +55,9 @@
  * 4. RadioGroup: addRadio(String) -> add(String) (the value of the radio is its text, as the old CHANGE gave it);
  *    getSelected() -> getSelectedRadio(). UNDECIDED: addRadio(RadioButton) and addRadioWidget(widget) (a radio is
  *    made by the group with a value: add(value, widget)).
- * 5. UNDECIDED: a use of Select.CHANGE or RadioGroup.CHANGE (they carry an Object now: onChange(Consumer<? super T>)
+ * 5. Ewol.run(application, args) -> Ewol.run(args, application) (one entry point: the arguments first, then the
+ *    application, which can be a lambda). UNDECIDED when the application is an anonymous class (braces).
+ * 6. UNDECIDED: a use of Select.CHANGE or RadioGroup.CHANGE (they carry an Object now: onChange(Consumer<? super T>)
  *    gives it typed); ObjectManager.periodicCall / timeCall / timeCallHave / timeCallResume (gone: Ewol.every(period,
  *    action) returns the Subscription that stops it; the old tick ran every 100 ms on gale's periodic thread);
  *    an override, in a subclass of Select or RadioGroup, of a method that is gone (addItem, getSelectedValue,
@@ -131,6 +133,8 @@ public final class MigratePieces {
 	private static final String RADIO_GROUP = EWOL + "widget.RadioGroup";
 	private static final String CONTEXT = EWOL + "context.EwolContext";
 	private static final String OBJECT_MANAGER = EWOL + "object.ObjectManager";
+	private static final String EWOL_CLASS = EWOL + "Ewol";
+	private static final String APPLICATION = EWOL + "context.EwolApplication";
 	private static final String RADIO_BUTTON = EWOL + "widget.RadioButton";
 
 	/** Plain renames: "Class.method/arity" of the OLD declaring class -> new name. */
@@ -377,7 +381,7 @@ public final class MigratePieces {
 			this.types = types;
 		}
 
-		/** @return "Select", "RadioGroup", "EwolContext", "ObjectManager" for those classes, else null */
+		/** @return "Select", "RadioGroup", "EwolContext", "ObjectManager", "Ewol" for those classes, else null */
 		static String known(final Element e) {
 			if (!(e instanceof TypeElement)) {
 				return null;
@@ -392,6 +396,8 @@ public final class MigratePieces {
 				return "EwolContext";
 			case OBJECT_MANAGER:
 				return "ObjectManager";
+			case EWOL_CLASS:
+				return "Ewol";
 			default:
 				return null;
 			}
@@ -643,6 +649,10 @@ public final class MigratePieces {
 						"show the next window (show(window)) instead of none");
 				return;
 			}
+			if (key.equals("Ewol.run/2") && m.getParameters().get(0).asType().toString().equals(APPLICATION)) {
+				swapRunArguments(node);
+				return;
+			}
 			if (key.equals("RadioGroup.addRadio/1")) {
 				final TypeMirror arg = m.getParameters().get(0).asType();
 				if (arg.toString().equals("java.lang.String")) {
@@ -666,6 +676,24 @@ public final class MigratePieces {
 			if (to != null) {
 				rename(select, name, to, "rename." + name + "->" + to);
 			}
+		}
+
+		/** Ewol.run(application, args) -> Ewol.run(args, application): the one entry point takes the arguments first. */
+		private void swapRunArguments(final MethodInvocationTree node) {
+			final ExpressionTree application = node.getArguments().get(0);
+			final ExpressionTree arguments = node.getArguments().get(1);
+			final String applicationText = this.text.substring((int) start(application), (int) end(application));
+			final String argumentsText = this.text.substring((int) start(arguments), (int) end(arguments));
+			if (applicationText.contains("{")) {
+				// an anonymous class or a lambda body: other rules edit inside it, the two edits would overlap
+				undecided(start(node), "undecided.Ewol.run(application, args)", "Ewol.run takes the arguments first now",
+						"Ewol.run(args, application): swap the two arguments by hand");
+				return;
+			}
+			final String newCode = "Ewol.run(" + argumentsText + ", " + applicationText + ")";
+			edit(start(application), end(application), argumentsText, "swap.Ewol.run(application, args)->run(args, application)", newCode);
+			// the second half of the same site: an edit, no site of its own
+			this.edits.add(new Edit((int) start(arguments), (int) end(arguments), applicationText, "swap.Ewol.run(application, args)->run(args, application)"));
 		}
 
 		private void rename(final ExpressionTree select, final String oldName, final String newName, final String rule) {

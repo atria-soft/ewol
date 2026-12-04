@@ -13,7 +13,7 @@ public class MainApplicationStarter {
 		SLF4JBridgeHandler.install();
 		Ewol.init();
 		Uri.setApplication(MainApplicationStarter.class, "test-ewol/");
-		Ewol.run(new Appl(), args);
+		Ewol.run(args, new Appl());
 	}
 	
 	private MainApplicationStarter() {}

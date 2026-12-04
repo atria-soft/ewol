@@ -7,7 +7,6 @@ package org.atriasoft.ewol;
  */
 
 import java.time.Duration;
-import java.util.function.Consumer;
 
 import org.atriasoft.esvg.Esvg;
 import org.atriasoft.etk.Uri;
@@ -146,45 +145,36 @@ public class Ewol {
 	}
 
 	/**
-	 * Run an application that needs no lifecycle callback: {@code onCreate} builds the interface and shows it, the
-	 * rest is done by ewol. This is the whole {@code main}:
+	 * Run an application: initialize ewol, create the context and run the loop, until the application ends. The
+	 * application is a lambda when it needs nothing but its interface ({@code onCreate} builds it and shows it, on the UI
+	 * thread, once the context is ready), the whole {@code main}:
 	 * <pre>{@code
 	 * public static void main(final String[] args) {
 	 *     Ewol.run(args, app -> app.show(Window.create("Users").size(800, 600).content(usersScreen())));
 	 * }
 	 * }</pre>
-	 * Implement {@link EwolApplication} instead to hear {@code onPause}, {@code onResume}, {@code onStop}... (every
-	 * callback but {@code onCreate} has an empty default).
+	 * or an implementation of {@link EwolApplication} when it wants to hear {@code onPause}, {@code onResume},
+	 * {@code onStop}... (every callback but {@code onCreate} has an empty default):
+	 * <pre>{@code
+	 * Ewol.run(args, new MyApplication());
+	 * }</pre>
+	 * <p>The main can not be in the library: on a platform without {@code main} (Android) ewol calls the start and stop
+	 * functions itself, so one code serves every platform.</p>
 	 * @param args the arguments of {@code main}
-	 * @param onCreate builds the interface, on the UI thread, once the context is ready (not null)
+	 * @param application builds the interface ({@link EwolApplication#onCreate}), not null
 	 * @return the exit code of the application
-	 * @throws IllegalArgumentException for a null {@code onCreate}
+	 * @throws IllegalArgumentException for a null application
 	 */
-	public static int run(final String[] args, final Consumer<EwolContext> onCreate) {
-		if (onCreate == null) {
+	public static int run(final String[] args, final EwolApplication application) {
+		if (application == null) {
 			throw new IllegalArgumentException("Ewol.run(args, null): give what builds the interface, "
-					+ "app -> app.show(Window.create(\"Title\").content(...))");
+					+ "app -> app.show(Window.create(\"Title\").content(...)), or an EwolApplication");
 		}
-		return run((EwolApplication) onCreate::accept, args);
-	}
-	
-	/**
-	 * This is the only one things the User might done in his main();
-	 * @note To answare you before you ask the question, this is really simple:
-	 *       Due to the fect that the current system is multiple-platform, you "main"
-	 *       Does not exist in the android platform, then ewol call other start
-	 *       and stop function, to permit to have only one code
-	 * @note The main can not be in the ewol, due to the fact thet is an librairy
-	 * @param application just created instance of the applicationo
-	 * @param args Standard args
-	 * @return normal error int for the application error management
-	 */
-	public static int run(final EwolApplication application, final String[] args) {
 		init();
 		ETranslate.autoDetectLanguage();
-		EwolContext context = new EwolContext(application);
+		final EwolContext context = new EwolContext(application);
 		return Gale.run(context, args);
 	}
-	
+
 	private Ewol() {}
 }

@@ -2,10 +2,10 @@
 
 - roots: test
 - options: dry-run=false
-- files scanned: 3 (excluded: 0), files changed: 2
+- files scanned: 4 (excluded: 0), files changed: 3
 - javac errors while attributing (type resolution may be degraded around them): 0
 - edit conflicts dropped: 0
-- REWRITTEN sites: 36; UNDECIDED sites (code left as it is): 7; NOTE sites (to check by hand): 0
+- REWRITTEN sites: 37; UNDECIDED sites (code left as it is): 8; NOTE sites (to check by hand): 0
 
 ## Counts per rule
 
@@ -26,9 +26,11 @@
 | rename.setSelectedValue->setValue | 2 |
 | rename.setSelectedValue->setValue (reference) | 1 |
 | rename.setWindows->show | 1 |
+| swap.Ewol.run(application, args)->run(args, application) | 1 |
 | type.RadioGroup->RadioGroup<?> | 1 |
 | type.RadioGroup->RadioGroup<String> | 4 |
 | type.Select->Select<String> | 8 |
+| undecided.Ewol.run(application, args) | 1 |
 | undecided.RadioGroup.CHANGE | 1 |
 | undecided.Select.CHANGE | 1 |
 | undecided.addRadio(RadioButton) | 1 |
@@ -47,6 +49,7 @@
 | test/t/Screens.java:53 | `this.quality.subscribe(Select.CHANGE, (final String text) -> System.out.println(text));` | Select.CHANGE carries an Object now (a static constant has no T) | onChange(Consumer<? super T>) gives the value typed; subscribe(Select.CHANGE, (Object value) -> ...) keeps a Subscription |
 | test/t/Screens.java:54 | `this.mode.subscribe(RadioGroup.CHANGE, (final String text) -> System.out.println(text));` | RadioGroup.CHANGE carries an Object now (a static constant has no T) | onChange(Consumer<? super T>) gives the value typed; subscribe(RadioGroup.CHANGE, (Object value) -> ...) keeps a Subscription |
 | test/t/Screens.java:61 | `Ewol.getContext().setWindows(null);` | show(null) throws: an application shows a window | show the next window (show(window)) instead of none |
+| test/t/Starter.java:14 | `return Ewol.run(new EwolApplication() {` | Ewol.run takes the arguments first now | Ewol.run(args, application): swap the two arguments by hand |
 | test/t/Ticker.java:13 | `this.handle = EwolObject.getObjectManager().periodicCall.connect(this, Ticker::tick);` | the frame tick of the ObjectManager is gone: Ewol.every(Duration.ofMillis(100), action) runs it on the UI thread (the old period; Duration.ZERO: every frame) and returns the Subscription that stops it (keep it where the Connection was, unsubscribe() where it was closed: the timer holds its action, so the widget, until then) | Ewol.every(Duration.ofMillis(100), this::markToRedraw) |
 
 ## NOTE sites
@@ -94,3 +97,4 @@
 | test/t/Screens.java:45 | type.RadioGroup->RadioGroup<String> | `final RadioGroup cast = (RadioGroup) content;` | `RadioGroup<String>` |
 | test/t/Screens.java:49 | rename.getSelected->getSelectedRadio | `return this.mode.getSelected();` | `return this.mode.getSelectedRadio();` |
 | test/t/Screens.java:60 | rename.setWindows->show | `Ewol.getContext().setWindows(window);` | `Ewol.getContext().show(window);` |
+| test/t/Starter.java:10 | swap.Ewol.run(application, args)->run(args, application) | `return Ewol.run(new Starter(), args);` | `Ewol.run(args, new Starter())` |

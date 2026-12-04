@@ -8,7 +8,7 @@ public class ComplexWindow1Main {
 		Ewol.init();
 		//Uri.addLibrary("ne", MainCollisionTest.class, "testDataLoxelEngine/");
 		Uri.setApplication(ComplexWindow1Main.class);
-		Ewol.run(new Appl(), args);
+		Ewol.run(args, new Appl());
 	}
 	
 	private ComplexWindow1Main() {}
