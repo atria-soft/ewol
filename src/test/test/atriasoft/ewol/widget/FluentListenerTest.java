@@ -35,6 +35,7 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
@@ -136,6 +137,7 @@ class FluentListenerTest {
 		widgets.add(ColorPicker.create());
 		widgets.add(ColorPickerDialog.create());
 		widgets.add(TreeView.<String>create());
+		widgets.add(ListView.<String>create());
 		widgets.add(MenuItem.create("m"));
 		widgets.add(Menu.create());
 		widgets.add(Dialog.create());
