@@ -1,12 +1,14 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -28,8 +30,10 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@link #CHANGE} ({@link #onChange}, the value) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index). A value
  * or an index given before its radio is added is checked when the radio arrives.</p>
  *
- * <p>The group lays its radios out as a {@link LinearLayout} (vertical by default); it holds radios only:
- * {@link #add(Object, Widget)} makes a radio of any widget, and the {@code add(Widget)} of the layout throws.</p>
+ * <p>The group lays its radios out as a {@link LinearLayout} (vertical by default); it holds radios only, made by the
+ * group: {@link #add(Object, Widget)} makes a radio of any widget, {@link #remove(Object)} and {@link #clear()} take
+ * them away. The mutators of the layout it inherits ({@code add(Widget)}, {@code subWidgetRemove}, {@code setSubWidgets}...)
+ * would leave the group without track of its radios: they throw and name the call to use.</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
@@ -142,11 +146,12 @@ public class RadioGroup<T> extends LinearLayout {
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
 		this.values.add(value);
-		subWidgetAdd(radioButton);
-		// the user checked it (a radio cannot be unchecked by the user): the others go
+		super.subWidgetAdd(radioButton);
+		// the user checked it (a radio cannot be unchecked by the user): the others go (its place may change when
+		// another radio is removed)
 		radioButton.onChange((final Boolean checked) -> {
 			if (!this.updating && Boolean.TRUE.equals(checked)) {
-				selectIndex(index, true);
+				selectIndex(this.radioButtons.indexOf(radioButton), true);
 			}
 		});
 		if (this.pendingValue != null && this.pendingValue.equals(value)) {
@@ -209,6 +214,124 @@ public class RadioGroup<T> extends LinearLayout {
 		} else if (index == this.selectedIndex) {
 			this.selectedIndex = -1;
 		}
+	}
+
+	/**
+	 * Remove the radio of the first value equal to one, and destroy it. The selection follows its radio: removing the
+	 * radio checked checks none (and tells nothing: a setter never emits).
+	 * @param value the value to remove (null: nothing, so {@code remove(getValue())} with none checked is safe)
+	 * @return true when there was a radio for it
+	 */
+	public boolean remove(final T value) {
+		final int index = value == null ? -1 : this.values.indexOf(value);
+		if (index < 0) {
+			return false;
+		}
+		// the radio takes itself out of the group (requestDestroyFromChild)
+		this.radioButtons.get(index).destroy();
+		return true;
+	}
+
+	/**
+	 * Remove all the radios (they are destroyed), and the selection, an index or a value waiting for its radio too.
+	 */
+	public void clear() {
+		for (final RadioButton radio : new ArrayList<>(this.radioButtons)) {
+			radio.destroy();
+		}
+		this.pendingIndex = -1;
+		this.pendingValue = null;
+		this.selectedIndex = -1;
+	}
+
+	/**
+	 * A radio left the group (it is destroyed, or added to another container): the group forgets it and its value; the
+	 * selection follows its radio.
+	 */
+	@Override
+	public void requestDestroyFromChild(final EwolObject child) {
+		final int index = child instanceof final RadioButton radio ? this.radioButtons.indexOf(radio) : -1;
+		if (index >= 0) {
+			this.radioButtons.remove(index);
+			this.values.remove(index);
+			if (index == this.selectedIndex) {
+				this.selectedIndex = -1;
+			} else if (index < this.selectedIndex) {
+				this.selectedIndex--;
+			}
+		}
+		super.requestDestroyFromChild(child);
+	}
+
+	private IllegalStateException refuse(final String call, final String fix) {
+		return new IllegalStateException("RadioGroup." + call + ": a radio group keeps track of its radios, which it makes "
+				+ "itself; " + fix);
+	}
+
+	/** A group holds the radios it made: {@code add(value, text)} or {@code add(value, widget)}. */
+	@Override
+	public int subWidgetAdd(final Widget newWidget) {
+		throw refuse("subWidgetAdd(widget)", "add(value, text) or add(value, widget) makes a radio");
+	}
+
+	/** A group holds the radios it made: {@code add(value, text)} or {@code add(value, widget)}. */
+	@Override
+	public int subWidgetAddStart(final Widget newWidget) {
+		throw refuse("subWidgetAddStart(widget)", "add(value, text) or add(value, widget) makes a radio");
+	}
+
+	/** A radio is taken away with {@link #remove(Object)}. */
+	@Override
+	public void subWidgetRemove(final Widget newWidget) {
+		throw refuse("subWidgetRemove(widget)", "remove(value) takes a radio away");
+	}
+
+	/** The radios are taken away with {@link #clear()}. */
+	@Override
+	public void subWidgetRemoveAll() {
+		throw refuse("subWidgetRemoveAll()", "clear() takes all the radios away");
+	}
+
+	/** The radios are taken away with {@link #clear()}. */
+	@Override
+	public void subWidgetRemoveAllDelayed() {
+		throw refuse("subWidgetRemoveAllDelayed()", "clear() takes all the radios away");
+	}
+
+	/** A group has one radio per value: {@code remove(value)} then {@code add(value, ...)}. */
+	@Override
+	public void subWidgetReplace(final Widget oldWidget, final Widget newWidget) {
+		throw refuse("subWidgetReplace(old, new)", "remove(value) then add(value, text) replaces a radio");
+	}
+
+	/** A radio is taken away with {@link #remove(Object)}. */
+	@Override
+	public void subWidgetUnLink(final Widget newWidget) {
+		throw refuse("subWidgetUnLink(widget)", "remove(value) takes a radio away");
+	}
+
+	/** The radios are made by the group: {@code clear()} then {@code add(value, text)} for each. */
+	@Override
+	public void setSubWidgets(final List<Widget> listData) {
+		throw refuse("setSubWidgets(widgets)", "clear() then add(value, text) for each value sets the radios");
+	}
+
+	/** The radios are made by the group: {@code add(value, text)}. */
+	@Override
+	public void addChildWidget(final String name, final Widget widget) {
+		throw refuse("addChildWidget(name, widget)", "add(value, text) or add(value, widget) makes a radio");
+	}
+
+	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
+	@Override
+	public List<Widget> getSubWidgets() {
+		return Collections.unmodifiableList(super.getSubWidgets());
+	}
+
+	/** @return the radios, as a view that cannot be changed (use {@link #add(Object, Widget)}, {@link #remove}) */
+	@Override
+	public List<Widget> getChildWidgets() {
+		return Collections.unmodifiableList(super.getChildWidgets());
 	}
 
 	/**

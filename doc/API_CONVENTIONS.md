@@ -251,9 +251,11 @@ adds two users and deletes one through the dialog.
   super T>)` gives the item typed. Downstream that used strings writes `Select<String>`.
 - **`RadioGroup<T>`.** As `Select<T>`: each radio stands for a value, `getValue()/setValue(T)/value(T)` is the value of
   the radio checked, `onChange(Consumer<? super T>)`. A radio is made by the group: `add(value)` (text
-  `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` throws (a group holds radios,
-  and a radio without value would break `getValue`). `getSelected()` becomes `getSelectedRadio()` (the widget, beside
-  the value). The value is never null; a value set before its radio is checked when it arrives (as `selectedIndex`).
+  `String.valueOf`), `add(value, text)`, `add(value, widget)`; the inherited `add(widget)` and the other mutators of the layout
+  (`subWidgetRemove`, `subWidgetRemoveAll`, `setSubWidgets`, `subWidgetReplace`...) throw and name the call to use (a
+  group holds radios, and a radio without value or a ghost radio would break `getValue`); `remove(T)` and `clear()` as
+  on `Select`. `getSelected()` becomes `getSelectedRadio()` (the widget, beside
+  the value). A radio's value is never null (`getValue()` is null when no radio is checked); a value set before its radio is checked when it arrives (as `selectedIndex`).
 - **`ListView<T>`.** A framed list of items of any type, the item API of `Select<T>` and its rules (an item is never
   null, `remove(T)` the first equal one and `remove(null)` false, the selection follows its item, a selection set before
   its item waits for it, `setItems` keeps the item: it follows it to its new place, and nothing is selected when it is not in the new list; only an index the code asked for before the items exist waits for them). The selection is `getSelectedItem()/setSelectedItem(T)/

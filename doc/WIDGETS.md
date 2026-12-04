@@ -477,10 +477,15 @@ colors.getValue();              // T, null for none
 colors.setSelectedIndex(1);
 colors.getSelectedIndex();      // int (-1 if none)
 colors.getSelectedRadio();      // the RadioButton checked, or null
+colors.remove("pink");          // the first radio of that value (false when absent, remove(null) false); it is destroyed
+colors.clear();                 // every radio, the selection and what waited for a radio
 ```
 
-A group holds radios only: the inherited `add(widget)` throws and names `add(value, widget)`. A value is never null
-(null is the value of no radio checked).
+A group holds the radios it made, and keeps track of them: the inherited mutators (`add(widget)`, `subWidgetAdd`,
+`subWidgetRemove`, `subWidgetRemoveAll`, `subWidgetReplace`, `setSubWidgets`...) throw and name the call to use
+(`add(value, widget)`, `remove(value)`, `clear()`), and `getSubWidgets()` is a view that cannot be changed. A radio's
+value is never null (null is the value of no radio checked: `getValue()` is null while none is). The selection follows
+its radio when another is removed.
 
 **Events:** `RadioGroup.CHANGE` (`onChange(Consumer<? super T>)`: the value of the radio checked),
 `RadioGroup.INDEX_CHANGE` (`Integer`, `onIndexChange(IntConsumer)`: its index), `RadioButton.CHANGE` (`Boolean`,
