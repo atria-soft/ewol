@@ -41,11 +41,15 @@ public class ColorField extends TextField {
 		return this;
 	}
 
+	/** What a color field holds: the hash, the hex digits of both cases. */
+	private static final String GLYPHS = "#0123456789ABCDEFabcdef";
+
 	/**
 	 * The natural width of the text: the digits it can hold ({@link #getMaxLength()}: 3 for a channel, 9 for a hex
-	 * code), not the twenty characters of any other entry, so that the four channels and the hex code fit a color
-	 * picker of 400 logical px. The wider of the digits and of the hex letters is measured; without a limit, an
-	 * entry's own width.
+	 * code) at the width of the widest of {@code #0123456789ABCDEFabcdef}, and 2 px more (the scroll test of the
+	 * entry is strict, so a text as wide as the field would scroll and cut the hash), not the twenty characters of any
+	 * other entry, so that the four channels and the hex code fit a color picker of 400 logical px. A placeholder
+	 * wider than that is the width. Without a limit, an entry's own width.
 	 * @return the width in pixels of the screen
 	 */
 	@Override
@@ -54,7 +58,16 @@ public class ColorField extends TextField {
 		if (digits <= 0 || digits == Integer.MAX_VALUE) {
 			return super.getNaturalTextWidth();
 		}
-		return Math.max(measureText("0".repeat(digits)), measureText("D".repeat(digits)));
+		float widest = 0.0f;
+		for (final char glyph : GLYPHS.toCharArray()) {
+			widest = Math.max(widest, measureText(String.valueOf(glyph)));
+		}
+		float width = digits * widest + px(2.0f);
+		final String help = getPlaceholder();
+		if (help != null && !help.isEmpty()) {
+			width = Math.max(width, measureText(help) + px(2.0f));
+		}
+		return width;
 	}
 
 	public boolean isInvalid() {

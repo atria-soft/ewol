@@ -4,17 +4,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.TestEvents;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
 import org.atriasoft.ewol.widget.meta.colorpicker.HsvColor;
 import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
@@ -67,7 +75,7 @@ class ColorPickerDialogTest {
 		final List<Color> changed = new ArrayList<>();
 		final List<Color> validated = new ArrayList<>();
 		final int[] cancelled = new int[1];
-		final org.atriasoft.ewol.widget.Window window = EwolTestContext.window();
+		final Window window = EwolTestContext.window();
 
 		Probe(final Color color) {
 			this.popup = ColorPickerDialog.create(color);
@@ -78,7 +86,7 @@ class ColorPickerDialogTest {
 		}
 
 		ColorField field(final String name) throws ReflectiveOperationException {
-			final java.lang.reflect.Field one = ColorPickerDialog.class.getDeclaredField(name);
+			final Field one = ColorPickerDialog.class.getDeclaredField(name);
 			one.setAccessible(true);
 			return (ColorField) one.get(this.popup);
 		}
@@ -93,23 +101,23 @@ class ColorPickerDialogTest {
 	@Test
 	void theWholeDialogFitsItsFrameOf400() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
-		final org.atriasoft.ewol.widget.Window window = probe.window;
-		window.setSize(new org.atriasoft.etk.math.Vector2f(1280, 900));
+		final Window window = probe.window;
+		window.setSize(new Vector2f(1280, 900));
 		window.onChangeSize();
-		final org.atriasoft.ewol.widget.Widget frame = probe.popup.getSubWidget();
+		final Widget frame = probe.popup.getSubWidget();
 		assertEquals(400, frame.getSize().x(), 0.5f, "the frame keeps its 400 px");
 		final float right = frame.getOrigin().x() + frame.getSize().x();
 		// the four channels, the hex code and the buttons of the footer end inside the frame
-		final java.util.List<org.atriasoft.ewol.widget.Widget> inside = new java.util.ArrayList<>(probe.popup.getFooterWidgets());
+		final List<Widget> inside = new ArrayList<>(probe.popup.getFooterWidgets());
 		inside.add(probe.field("hexField"));
-		final java.lang.reflect.Field channelsField = ColorPickerDialog.class.getDeclaredField("channels");
+		final Field channelsField = ColorPickerDialog.class.getDeclaredField("channels");
 		channelsField.setAccessible(true);
-		for (final Object channel : (java.util.List<?>) channelsField.get(probe.popup)) {
-			final java.lang.reflect.Field one = channel.getClass().getDeclaredField("field");
+		for (final Object channel : (List<?>) channelsField.get(probe.popup)) {
+			final Field one = channel.getClass().getDeclaredField("field");
 			one.setAccessible(true);
-			inside.add((org.atriasoft.ewol.widget.Widget) one.get(channel));
+			inside.add((Widget) one.get(channel));
 		}
-		for (final org.atriasoft.ewol.widget.Widget widget : inside) {
+		for (final Widget widget : inside) {
 			assertTrue(widget.getOrigin().x() + widget.getSize().x() <= right + 0.5f,
 					widget.getClass().getSimpleName() + " ends at " + (widget.getOrigin().x() + widget.getSize().x())
 							+ ", the frame at " + right);
@@ -118,11 +126,42 @@ class ColorPickerDialogTest {
 	}
 
 	@Test
+	void theHexFieldIsWiderThanItsWidestCodeSoThatItNeverScrolls() throws ReflectiveOperationException {
+		final Method measure = TextField.class.getDeclaredMethod("measureText", String.class);
+		measure.setAccessible(true);
+		final ColorField hex = new ColorField().maxLength(9);
+		hex.calculateMinMaxSize();
+		// the width of the text: the natural size without the margin, the padding and the border around it
+		final float text = hex.getCalculateMinSize().x() - hex.getBorderAggregation().toVector2f().x();
+		float widest = 0.0f;
+		for (final char glyph : "#0123456789ABCDEFabcdef".toCharArray()) {
+			widest = Math.max(widest, (Float) measure.invoke(hex, String.valueOf(glyph)));
+		}
+		assertTrue(text >= 9 * widest + 2.0f - 0.01f, "9 glyphs of " + widest + " px and a margin, in " + text);
+		for (final String code : new String[] { "#DDDDDDDD", "#00000000", "#FFFFFFFF", "#BBBBBBBB", "#dddddddd" }) {
+			final float width = (Float) measure.invoke(hex, code);
+			assertTrue(width < text, code + " is " + width + " px, the text of the field " + text);
+		}
+		// a placeholder wider than the code is the width
+		final ColorField help = new ColorField().maxLength(3).placeholder("a very long placeholder");
+		help.calculateMinMaxSize();
+		final float helpText = help.getCalculateMinSize().x() - help.getBorderAggregation().toVector2f().x();
+		assertTrue(helpText > (Float) measure.invoke(help, "a very long placeholder"));
+		// in the dialog, the field leaves its widest code in view
+		final Probe probe = new Probe(ORIGINAL);
+		probe.window.setSize(new Vector2f(1280, 900));
+		probe.window.onChangeSize();
+		final ColorField inDialog = probe.field("hexField");
+		final float room = inDialog.getSize().x() - inDialog.getBorderAggregation().toVector2f().x();
+		assertTrue((Float) measure.invoke(inDialog, "#DDDDDDDD") < room);
+	}
+
+	@Test
 	void theOldColorOfThePreviewTellsThatAClickRestoresIt() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
-		final java.lang.reflect.Field one = ColorPickerDialog.class.getDeclaredField("preview");
+		final Field one = ColorPickerDialog.class.getDeclaredField("preview");
 		one.setAccessible(true);
-		assertEquals(ColorPickerDialog.TIP_OLD, ((org.atriasoft.ewol.widget.Widget) one.get(probe.popup)).getTooltip());
+		assertEquals(ColorPickerDialog.TIP_OLD, ((Widget) one.get(probe.popup)).getTooltip());
 	}
 
 	@Test
@@ -198,17 +237,17 @@ class ColorPickerDialogTest {
 		final Probe probe = new Probe(ORIGINAL);
 		probe.popup.pick(RED);
 		// the preview tells the popup, which goes back to the original color
-		final org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview preview = findPreview(probe.popup);
+		final ColorPreview preview = findPreview(probe.popup);
 		UserInput.mouse(preview, KeyStatus.pressSingle, 1, preview.getOrigin().add(2, 8));
 		assertEquals(ORIGINAL, probe.popup.getCurrentColor());
 		assertEquals(ORIGINAL, probe.changed.get(probe.changed.size() - 1));
 	}
 
-	private static org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview findPreview(final ColorPickerDialog popup) {
+	private static ColorPreview findPreview(final ColorPickerDialog popup) {
 		try {
-			final java.lang.reflect.Field one = ColorPickerDialog.class.getDeclaredField("preview");
+			final Field one = ColorPickerDialog.class.getDeclaredField("preview");
 			one.setAccessible(true);
-			return (org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview) one.get(popup);
+			return (ColorPreview) one.get(popup);
 		} catch (final ReflectiveOperationException e) {
 			throw new IllegalStateException(e);
 		}
@@ -265,10 +304,10 @@ class ColorPickerDialogTest {
 	@Test
 	void enterInAChannelFieldSelectsOnceAndCorrectsAnInvalidNumber() throws ReflectiveOperationException {
 		final Probe probe = new Probe(ORIGINAL);
-		final java.lang.reflect.Field channelsField = ColorPickerDialog.class.getDeclaredField("channels");
+		final Field channelsField = ColorPickerDialog.class.getDeclaredField("channels");
 		channelsField.setAccessible(true);
 		final List<?> channels = (List<?>) channelsField.get(probe.popup);
-		final java.lang.reflect.Field fieldOfChannel = channels.get(0).getClass().getDeclaredField("field");
+		final Field fieldOfChannel = channels.get(0).getClass().getDeclaredField("field");
 		fieldOfChannel.setAccessible(true);
 		final ColorField red = (ColorField) fieldOfChannel.get(channels.get(0));
 		red.keepFocus();
@@ -422,10 +461,10 @@ class ColorPickerDialogTest {
 	void theChannelFieldsSetTheColor() throws ReflectiveOperationException {
 		final Probe probe = new Probe(HsvColor.rgb8(10, 20, 30, 255));
 		// the fields are, in order, R, G, B, A, in the popup's list of channels
-		final java.lang.reflect.Field list = ColorPickerDialog.class.getDeclaredField("channels");
+		final Field list = ColorPickerDialog.class.getDeclaredField("channels");
 		list.setAccessible(true);
 		final List<?> channels = (List<?>) list.get(probe.popup);
-		final java.lang.reflect.Field fieldOf = channels.get(0).getClass().getDeclaredField("field");
+		final Field fieldOf = channels.get(0).getClass().getDeclaredField("field");
 		fieldOf.setAccessible(true);
 		final ColorField red = (ColorField) fieldOf.get(channels.get(0));
 		final ColorField alpha = (ColorField) fieldOf.get(channels.get(3));
@@ -472,9 +511,9 @@ class ColorPickerDialogTest {
 		final float hue = HsvColor.fromColor(HsvColor.rgb8(255, 128, 0, 255)).hue();
 		probe.popup.pick(HsvColor.rgb8(100, 100, 100, 255));
 		assertEquals("#646464", ColorHex.format(probe.popup.getCurrentColor()));
-		final java.lang.reflect.Field one = ColorPickerDialog.class.getDeclaredField("hueStrip");
+		final Field one = ColorPickerDialog.class.getDeclaredField("hueStrip");
 		one.setAccessible(true);
-		final org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip strip = (org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip) one
+		final ColorStrip strip = (ColorStrip) one
 				.get(probe.popup);
 		assertEquals(hue, strip.getModel().hue(), 0.0f);
 	}
