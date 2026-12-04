@@ -23,6 +23,16 @@ public record EventEntry(
 		return this.unicodeData;
 	}
 
+	/**
+	 * Whether this event is the press of Enter: a typed character, down, that is {@code '\r'} or {@code '\n'} (AWT
+	 * sends the line feed, other backends the carriage return).
+	 * @return true for an Enter press
+	 */
+	public boolean isEnter() {
+		return this.type == KeyKeyboard.CHARACTER && this.status == KeyStatus.down && this.unicodeData != null
+				&& (this.unicodeData == '\r' || this.unicodeData == '\n');
+	}
+
 	@Override
 	public String toString() {
 		return "EventEntry [type=" + this.type + ", status=" + this.status + ", unicodeData=" + this.unicodeData + ", specialKey=" + this.specialKey + ", repeat=" + this.repeat + "]";

@@ -122,6 +122,21 @@ class DialogButtonsTest {
 	}
 
 	@Test
+	void enterOnAFocusedCancelButtonCancelsWhicheverEnterAwtOrOtherBackendsSend() {
+		for (final char typed : new char[] { '\r', '\n' }) {
+			final List<String> done = new ArrayList<>();
+			final Probe probe = new Probe(Dialog.create().title("Delete").cancelButton()
+					.primaryButton("Delete", () -> done.add("delete")));
+			final Button cancel = footer(probe.dialog).get(0);
+			cancel.keepFocus();
+			assertTrue(cancel.isFocused());
+			assertTrue(probe.dialog.systemEventEntry(key(typed)), "Enter " + (int) typed);
+			assertEquals(List.of(), done, "the focused Cancel button took Enter, not the primary one");
+			assertEquals(List.of("cancel", "close CANCELLED"), probe.events);
+		}
+	}
+
+	@Test
 	void thePrimaryButtonIsLastWithThePrimaryLookAndTheButtonsKeepAWidth() {
 		final Dialog dialog = Dialog.create().primaryButton("OK").cancelButton().button("Help");
 		final List<Button> buttons = footer(dialog);

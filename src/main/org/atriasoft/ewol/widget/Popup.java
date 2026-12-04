@@ -329,7 +329,7 @@ public class Popup extends Box implements Overlay {
 	}
 
 	private static boolean isEnter(final EventEntry event) {
-		return isKey(event, '\r') || isKey(event, '\n');
+		return event.isEnter();
 	}
 
 	/**
