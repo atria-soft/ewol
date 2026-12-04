@@ -1103,7 +1103,8 @@ public class NumberField extends LinearLayout {
 		final BorderRadius frameRadius = radius == null ? new BorderRadius(0.0f) : px(radius);
 		this.focusRing.setPaintFillColor(Color.NONE);
 		this.focusRing.setPaintStrokeColor(color);
-		this.focusRing.addRectangle(bounds[0].less(offset, offset), bounds[1].add(offset, offset), new Insets(width),
+		final Vector2f ringStart = bounds[0].less(offset, offset);
+		this.focusRing.addRectangle(ringStart, bounds[1].add(offset, offset).less(ringStart), new Insets(width),
 				Box.ringRadius(frameRadius, offset));
 	}
 

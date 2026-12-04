@@ -125,7 +125,7 @@ class CompositingGCStrokeTest {
 	@Test
 	void theInsetsVersionStrokesTheSameBand() {
 		final ProbeGC gc = new ProbeGC();
-		gc.addRectangle(POSITION, POSITION.add(SIZE), new Insets(STROKE), new BorderRadius(8));
+		gc.addRectangle(POSITION, SIZE, new Insets(STROKE), new BorderRadius(8));
 		assertBandInside(gc);
 	}
 }

@@ -487,7 +487,7 @@ public class Slider extends Widget {
 						trackCenterY - px(this.propertyMarkerRadius));
 				final Vector2f markerStop = new Vector2f(markerX + px(this.propertyMarkerRadius),
 						trackCenterY + px(this.propertyMarkerRadius));
-				this.trackBackground.addRectangle(markerStart, markerStop, new Insets(0),
+				this.trackBackground.addRectangle(markerStart, markerStop.less(markerStart), new Insets(0),
 						new BorderRadius(px(this.propertyMarkerRadius)));
 			}
 		}
@@ -631,7 +631,7 @@ public class Slider extends Widget {
 
 		// Draw track background (unfilled portion)
 		this.trackBackground.setPaintFillColor(getTrackColor());
-		this.trackBackground.addRectangle(this.overPositionStart, this.overPositionStop, new Insets(0),
+		this.trackBackground.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart), new Insets(0),
 				new BorderRadius(trackRadius));
 
 		// Draw markers
@@ -657,7 +657,7 @@ public class Slider extends Widget {
 			final float filledWidth = trackWidth * ratio;
 			final Vector2f fillStop = new Vector2f(trackStartX + filledWidth, trackY + px(this.propertyTrackHeight));
 			this.cursorOverlay.setPaintFillColor(getFillColor());
-			this.cursorOverlay.addRectangle(this.overPositionStart, fillStop, new Insets(0),
+			this.cursorOverlay.addRectangle(this.overPositionStart, fillStop.less(this.overPositionStart), new Insets(0),
 					new BorderRadius(trackRadius, 0, 0, trackRadius));
 		}
 
@@ -673,21 +673,21 @@ public class Slider extends Widget {
 			final Color ring = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
 			if (ring.a() > 0.0f) {
 				this.cursorOverlay.setPaintFillColor(ring);
-				this.cursorOverlay.addRectangle(cursorStart.less(px(FOCUS_RING), px(FOCUS_RING)),
-						cursorStop.add(px(FOCUS_RING), px(FOCUS_RING)), new Insets(0),
+				final Vector2f ringStart = cursorStart.less(px(FOCUS_RING), px(FOCUS_RING));
+				this.cursorOverlay.addRectangle(ringStart, cursorStop.add(px(FOCUS_RING), px(FOCUS_RING)).less(ringStart), new Insets(0),
 						new BorderRadius(cursorRadius + px(FOCUS_RING)));
 			}
 		}
 
 		// Cursor border
 		this.cursorOverlay.setPaintFillColor(getCursorBorderColor());
-		this.cursorOverlay.addRectangle(cursorStart, cursorStop, new Insets(0), new BorderRadius(cursorRadius));
+		this.cursorOverlay.addRectangle(cursorStart, cursorStop.less(cursorStart), new Insets(0), new BorderRadius(cursorRadius));
 
 		final float borderWidth = px(this.propertyCursorHeight) * 0.15f;
 		final Vector2f innerStart = cursorStart.add(borderWidth, borderWidth);
 		final Vector2f innerStop = cursorStop.less(borderWidth, borderWidth);
 		this.cursorOverlay.setPaintFillColor(getCursorColor());
-		this.cursorOverlay.addRectangle(innerStart, innerStop, new Insets(0),
+		this.cursorOverlay.addRectangle(innerStart, innerStop.less(innerStart), new Insets(0),
 				new BorderRadius(cursorRadius - borderWidth));
 
 		this.cursorOverlay.flush();

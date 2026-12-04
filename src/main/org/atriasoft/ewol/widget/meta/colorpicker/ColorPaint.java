@@ -194,7 +194,7 @@ final class ColorPaint {
 		}
 		gc.setPaintFillColor(CLEAR);
 		gc.setPaintStrokeColor(color);
-		gc.addRectangle(new Vector2f(x0, y0), new Vector2f(x1, y1), new Insets(width), new BorderRadius(radius));
+		gc.addRectangle(new Vector2f(x0, y0), new Vector2f(x1 - x0, y1 - y0), new Insets(width), new BorderRadius(radius));
 	}
 
 	/**
@@ -211,7 +211,7 @@ final class ColorPaint {
 			final float radius, final Color color) {
 		gc.setPaintFillColor(color);
 		gc.setPaintStrokeColor(CLEAR);
-		gc.addRectangle(new Vector2f(x0, y0), new Vector2f(x1, y1), new Insets(0.0f), new BorderRadius(radius));
+		gc.addRectangle(new Vector2f(x0, y0), new Vector2f(x1 - x0, y1 - y0), new Insets(0.0f), new BorderRadius(radius));
 	}
 
 	/**

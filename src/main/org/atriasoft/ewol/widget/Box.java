@@ -359,7 +359,7 @@ public class Box extends SingleContainer {
 		drawShadow(radius);
 		this.vectorialDraw.setPaintFillColor(getBackground());
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
-		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop,
+		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart),
 				getBorderWidthPx(), radius);
 		drawOutline(radius);
 		this.vectorialDraw.flush();
@@ -429,8 +429,9 @@ public class Box extends SingleContainer {
 		final BorderRadius ringRadius = ringRadius(radius, offset);
 		this.vectorialDraw.setPaintFillColor(Color.NONE);
 		this.vectorialDraw.setPaintStrokeColor(color);
-		this.vectorialDraw.addRectangle(this.overPositionStart.less(offset, offset),
-				this.overPositionStop.add(offset, offset), new Insets(width), ringRadius);
+		final Vector2f ringStart = this.overPositionStart.less(offset, offset);
+		this.vectorialDraw.addRectangle(ringStart, this.overPositionStop.add(offset, offset).less(ringStart), new Insets(width),
+				ringRadius);
 	}
 
 	@Override

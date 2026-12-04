@@ -77,13 +77,14 @@ public class CompositingGC extends CompositingDrawing {
 		}
 	}
 
+	/**
+	 * A rectangle (position and size, as the two others) with a border width per side and a radius per corner: the
+	 * border is inside it.
+	 */
 	@Override
-	public void addRectangle(
-			final Vector2f positionStart,
-			final Vector2f positionStop,
-			final Insets thickness,
-			final BorderRadius radius) {
-		setPos(positionStart);
+	public void addRectangle(final Vector2f position, final Vector2f size, final Insets thickness, final BorderRadius radius) {
+		final Vector2f positionStop = position.add(size);
+		setPos(position);
 		final boolean hasBorder = !thickness.isZero();
 		if (this.color.a() != 0) {
 			rectangleRadius(positionStop, thickness, radius, !hasBorder);

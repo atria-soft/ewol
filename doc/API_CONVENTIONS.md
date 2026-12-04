@@ -364,8 +364,8 @@ adds two users and deletes one through the dialog.
   stroke width inside the rectangle (the sides of the `Vector2f`-radius version and of the square one were centered on
   the edge, half outside, cut where the widget clips). The Showcase starts with `Ewol.run(args, context -> ...)`.
 - **Left for later** (they change what an application writes beyond this lot): `EventInput.inputId()` → `button()`,
-  `StyleState` as an `EnumSet`, `StyleKey`, one painter API (`CompositingDrawing` + `CompositingGC`; the third
-  `addRectangle` takes a start and a stop, the two others a position and a size), `DialogSkin` folded into the theme,
+  `StyleState` as an `EnumSet`, `StyleKey`, one painter API (`CompositingDrawing` + `CompositingGC`; the three
+  `addRectangle` of `CompositingGC` take a position and a size since lot 7), `DialogSkin` folded into the theme,
   esignal `connectAuto`, `LinearLayout.setMode(DisplayMode)` (kept: `Row` / `Column` cover it), the managers above.
 - **Migration.** `tools/migrate-surface` rewrites the call sites (attributed by javac against the ewol of before lot 7)
   and lists what it cannot decide: an internal called on another widget (use the helpers, or `requestLayout()`), a
