@@ -13,7 +13,6 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.AbstractCellList;
 import org.atriasoft.ewol.widget.Dialog;
-import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -167,7 +166,7 @@ class AbstractCellListKeyboardTest {
 		final int[] clicked = new int[1];
 		this.list.ignoreDouble = true;
 		final Dialog dialog = Dialog.create().content(this.list).primaryButton("OK", () -> clicked[0]++);
-		dialog.show(new Window() {});
+		dialog.show(EwolTestContext.window());
 		this.list.keepFocus();
 		key(KeyKeyboard.DOWN);
 		assertTrue(this.list.systemEventEntry(

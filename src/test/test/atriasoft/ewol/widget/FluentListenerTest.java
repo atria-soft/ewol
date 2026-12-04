@@ -50,7 +50,6 @@ import org.atriasoft.ewol.widget.TreeColumnAction;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
@@ -428,7 +427,7 @@ class FluentListenerTest {
 		collectGarbage();
 		assertNotNull(payload.get(), "the listener of a live widget was collected");
 		// closed, a dialog can be shown again: it keeps its listener
-		dialog.show(new Window() {});
+		dialog.show(EwolTestContext.window());
 		dialog.cancel();
 		assertEquals(1, calls.get());
 		collectGarbage();

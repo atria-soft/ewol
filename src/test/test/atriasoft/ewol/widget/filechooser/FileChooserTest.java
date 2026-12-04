@@ -14,7 +14,6 @@ import java.util.List;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.TextField;
-import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -75,7 +74,7 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.save().path(dir.resolve("maps")).file("valley.emap");
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertEquals(dir.resolve("maps/valley.emap").toString(), chooser.getFullPath());
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertEquals("valley.emap", chooser.getFile());
@@ -92,7 +91,7 @@ class FileChooserTest {
 	void theFolderShownAfterGoingUpIsTheFolderChosen(@TempDir final Path dir) throws IOException {
 		Files.createDirectories(dir.resolve("maps/valley"));
 		final FileChooser chooser = FileChooser.openFolder().path(dir.resolve("maps/valley"));
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
@@ -107,7 +106,7 @@ class FileChooserTest {
 	void goingUpToOpenAFileSelectsTheFolderLeft(@TempDir final Path dir) throws IOException {
 		Files.createDirectories(dir.resolve("maps/valley"));
 		final FileChooser chooser = FileChooser.open().path(dir.resolve("maps/valley"));
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		chooser.goUp();
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
@@ -119,7 +118,7 @@ class FileChooserTest {
 	@Test
 	void theLegacyDialogAddsItsExtensionToATypedName(@TempDir final Path dir) {
 		final FileChooser chooser = FileChooser.create().filterExtension(".mapFactory").path(dir).file("level");
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
@@ -161,7 +160,7 @@ class FileChooserTest {
 	void enterInTheNameFieldOfASaveDialogValidatesOnceThroughThePrimaryButton(@TempDir final Path dir)
 			throws ReflectiveOperationException {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
@@ -180,7 +179,7 @@ class FileChooserTest {
 	void enterInThePathFieldGoesToTheFolderAndValidatesNothing(@TempDir final Path dir) throws Exception {
 		Files.createDirectories(dir.resolve("maps"));
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
@@ -206,7 +205,7 @@ class FileChooserTest {
 		Files.writeString(dir.resolve("level.emap"), "x");
 		Files.writeString(dir.resolve("other.emap"), "x");
 		final FileChooser chooser = FileChooser.open().path(dir);
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		chooser.onConfirmAll(chosen::addAll);
@@ -224,7 +223,7 @@ class FileChooserTest {
 	@Test
 	void escapeCancelsAndEnterValidatesWithTheKeysOfTheDialog(@TempDir final Path dir) {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
-		chooser.show(new Window() {});
+		chooser.show(EwolTestContext.window());
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		final int[] cancelled = new int[1];
@@ -239,7 +238,7 @@ class FileChooserTest {
 		assertEquals(1, chosen.size());
 		// Escape cancels
 		final FileChooser other = FileChooser.save().path(dir).file("level.emap");
-		other.show(new Window() {});
+		other.show(EwolTestContext.window());
 		other.onGetFocus();
 		other.onCancel(() -> cancelled[0]++);
 		assertTrue(other.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));

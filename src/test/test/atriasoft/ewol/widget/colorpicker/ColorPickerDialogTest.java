@@ -13,7 +13,6 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.TestEvents;
-import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
@@ -74,7 +73,7 @@ class ColorPickerDialogTest {
 			this.popup.onChange(this.changed::add);
 			this.popup.onConfirm(this.validated::add);
 			this.popup.onCancel(() -> this.cancelled[0]++);
-			this.popup.show(new Window() {});
+			this.popup.show(EwolTestContext.window());
 		}
 
 		ColorField field(final String name) throws ReflectiveOperationException {
@@ -460,7 +459,7 @@ class ColorPickerDialogTest {
 	private static final class OpenPicker extends ColorPicker {
 		ColorPickerDialog open() {
 			final ColorPickerDialog popup = createPopup();
-			popup.show(new Window() {});
+			popup.show(EwolTestContext.window());
 			return popup;
 		}
 	}

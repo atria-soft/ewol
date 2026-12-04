@@ -4,6 +4,7 @@ import org.atriasoft.etk.Configs;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.context.GaleContext;
 
 /**
@@ -14,6 +15,19 @@ import org.atriasoft.gale.context.GaleContext;
 public class EwolTestContext {
 
 	private static boolean initialized = false;
+	/** The windows of the tests: a widget holds its parent weakly, so a window nobody holds may be collected. */
+	private static final java.util.List<Window> WINDOWS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/**
+	 * A window a test can show an overlay over: it is kept alive for the whole run (a window held only by an
+	 * overlay's weak parent could be collected under the test).
+	 * @return a new window
+	 */
+	public static Window window() {
+		final Window window = new Window() {};
+		WINDOWS.add(window);
+		return window;
+	}
 
 	/**
 	 * Initialize the test context. This method is idempotent - it can be called

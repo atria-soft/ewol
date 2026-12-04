@@ -87,7 +87,7 @@ class DialogKeyboardTest {
 		final Button cancel = Button.create("Cancel");
 
 		Probe() {
-			this(new Window() {});
+			this(EwolTestContext.window());
 		}
 
 		Probe(final Window windows) {
