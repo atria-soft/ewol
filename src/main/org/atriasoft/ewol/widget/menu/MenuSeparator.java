@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
  * A simple horizontal separator line for use in menus.
  * Height is fixed at 9px (4px top margin + 1px line + 4px bottom margin).
  */
-public class MenuSeparator extends Widget {
+public final class MenuSeparator extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MenuSeparator.class);
 
 	private static final float SEPARATOR_HEIGHT = 9.0f;

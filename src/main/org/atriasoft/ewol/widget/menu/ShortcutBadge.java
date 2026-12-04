@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  * Small badge widget that displays a keyboard key label (e.g., "Ctrl", "S", "F5")
  * inside a rounded rectangle, styled like a physical key cap.
  */
-public class ShortcutBadge extends Widget {
+public final class ShortcutBadge extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ShortcutBadge.class);
 
 	// Colors: the theme's "ShortcutBadge" style (background, border-color, text-color)

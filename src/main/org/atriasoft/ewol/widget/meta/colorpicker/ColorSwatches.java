@@ -31,7 +31,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * mouse and of the one that is the color of the picker); the checkerboard is the style
  * {@code ColorPicker.checker}.</p>
  */
-public class ColorSwatches extends Widget {
+public final class ColorSwatches extends Widget {
 	/** The user picked a swatch: its color. */
 	public static final WidgetEvent<Color> PICK = WidgetEvent.of(ColorSwatches.class, "PICK");
 

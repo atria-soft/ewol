@@ -23,7 +23,7 @@ import org.atriasoft.gale.key.KeyKeyboard;
  * {@code cursor-radius} (of the ring, also the room around the square), {@code cursor-color} (the ring),
  * {@code cursor-halo} (the dark lines on its sides).</p>
  */
-public class ColorPlane extends ColorControl {
+public final class ColorPlane extends ColorControl {
 	private static final float DEFAULT_RADIUS = 9.0f;
 
 	public ColorPlane() {

@@ -33,7 +33,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code border-radius}, {@code text} (the folder shown), {@code text-muted} (its parents),
  * {@code separator}, {@code hover}, {@code height}.</p>
  */
-public class PathBar extends Widget {
+public final class PathBar extends Widget {
 	private static final List<String> ICONS = List.of("home", "computer", "chevron-right");
 	private static final int ICON_SIZE = 16;
 	private static final float PAD_X = 6.0f;

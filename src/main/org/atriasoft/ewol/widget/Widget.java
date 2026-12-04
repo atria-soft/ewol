@@ -466,16 +466,12 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Calculate the least and the largest size of the widget, its content alone (INTERNAL EWOL SYSTEM): the sizes the
+	 * Widget author: calculate the least and the largest size of the widget, its content alone: the sizes the
 	 * application asks for ({@link #minWidth}, {@link #width}...) are applied by {@link #getMeasuredMinSize()} and
 	 * {@link #getMeasuredMaxSize()}. Sizes are in pixels of the screen: a length in logical pixels goes through
 	 * {@link #px(float)}.
 	 */
 	protected void measure() {
-		calculateMinMaxSizeWidget();
-	}
-
-	protected void calculateMinMaxSizeWidget() {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
 		requestRedraw();

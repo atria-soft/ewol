@@ -23,7 +23,7 @@ import org.atriasoft.gale.key.KeyKeyboard;
  * room at each end), {@code cursor-color}, {@code cursor-halo}; the checkerboard is the style
  * {@code ColorPicker.checker}.</p>
  */
-public class ColorStrip extends ColorControl {
+public final class ColorStrip extends ColorControl {
 	/** What the strip sets. */
 	public enum Kind {
 		/** The hue, 0 to 360 degrees. */

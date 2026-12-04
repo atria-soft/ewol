@@ -25,7 +25,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * {@code divider-color} (between the halves), {@code hover-color} (over the old half under the mouse),
  * {@code min-width}, {@code min-height}; the checkerboard is the style {@code ColorPicker.checker}.</p>
  */
-public class ColorPreview extends Widget {
+public final class ColorPreview extends Widget {
 	/** The user clicked the original color. */
 	public static final WidgetEvent<Void> OLD_CLICK = WidgetEvent.of(ColorPreview.class, "OLD_CLICK");
 
