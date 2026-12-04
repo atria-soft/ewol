@@ -14,6 +14,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.context.ClipBoard;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -54,6 +55,8 @@ public class TextField extends AbstractBox {
 	private boolean needUpdateTextPos = true;
 	private int propertyMaxCharacter = Integer.MAX_VALUE; //!< number max of Character in the list
 	private boolean propertyPassword = false; //!< Disable display of the content of the entry
+	/** The text is no valid value: the frame takes the danger color of the theme (the {@code invalid} state). */
+	private boolean invalid = false;
 
 	/// regular expression value
 	private String propertyRegex = ".*";
@@ -184,6 +187,46 @@ public class TextField extends AbstractBox {
 
 	public boolean isPassword() {
 		return this.propertyPassword;
+	}
+
+	/**
+	 * @return true while the field shows that its text is no valid value ({@link #setInvalid(boolean)})
+	 */
+	public boolean isInvalid() {
+		return this.invalid;
+	}
+
+	/**
+	 * Show that the text is no valid value (or that it is again): the frame takes the danger color of the theme (the
+	 * {@code invalid} state of the {@code TextField} style). The application decides when: a form checks its fields
+	 * when the user submits it, and says why beside the field ({@code Label.error(...)}).
+	 * @param invalid true for the invalid state
+	 */
+	public void setInvalid(final boolean invalid) {
+		if (this.invalid == invalid) {
+			return;
+		}
+		this.invalid = invalid;
+		requestRedraw();
+	}
+
+	/**
+	 * Fluent {@link #setInvalid(boolean)}.
+	 * @param invalid true for the invalid state
+	 * @return this field
+	 */
+	public TextField invalid(final boolean invalid) {
+		setInvalid(invalid);
+		return this;
+	}
+
+	@Override
+	protected int getStyleState(final boolean disabled) {
+		int state = super.getStyleState(disabled);
+		if (this.invalid) {
+			state |= StyleState.INVALID;
+		}
+		return state;
 	}
 
 	/**

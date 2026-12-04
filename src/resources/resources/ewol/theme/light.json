@@ -107,6 +107,10 @@
 		"Label.muted": {
 			"text-color": "@textMuted",
 		},
+		// An error message under a field (Label.error).
+		"Label.error": {
+			"text-color": "@danger",
+		},
 		// Page title and section heading: larger than the body text and bold. "font-size" is
 		// absolute (like Label.setFontSize, which wins over it), "font-bold" a flag.
 		"Label.title": {

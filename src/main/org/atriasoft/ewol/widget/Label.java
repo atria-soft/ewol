@@ -32,6 +32,8 @@ public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
 	/** The style of a quiet text (the muted text color). */
 	public static final String MUTED_STYLE = "Label.muted";
+	/** The style of an error message (the danger color of the theme). */
+	public static final String ERROR_STYLE = "Label.error";
 	/** The style of a page title (large and bold). */
 	public static final String TITLE_STYLE = "Label.title";
 	/** The style of a section heading (a little larger than the text, bold). */
@@ -379,6 +381,16 @@ public class Label extends Widget {
 	 */
 	public static Label muted(final String text) {
 		return styled(text, MUTED_STYLE);
+	}
+
+	/**
+	 * Create an error message, in the danger color of the theme (the {@code Label.error} style): what a form says
+	 * under a field the user must correct ({@code TextField.invalid(true)} marks the field).
+	 * @param text the text to display (empty while there is no error)
+	 * @return a new Label
+	 */
+	public static Label error(final String text) {
+		return styled(text, ERROR_STYLE);
 	}
 
 	private static Label styled(final String text, final String styleName) {

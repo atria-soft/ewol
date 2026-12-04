@@ -78,19 +78,9 @@ public final class NumberField extends CompoundWidget {
 
 	private static final class NumberEntry extends TextField {
 		private final NumberField owner;
-		private boolean invalid = false;
 
 		NumberEntry(final NumberField owner) {
 			this.owner = owner;
-		}
-
-		@Override
-		protected int getStyleState(final boolean disabled) {
-			int state = super.getStyleState(disabled);
-			if (this.invalid) {
-				state |= StyleState.INVALID;
-			}
-			return state;
 		}
 
 		@Override
@@ -111,13 +101,6 @@ public final class NumberField extends CompoundWidget {
 			return Math.max(measureText(format(min, mantis)), measureText(format(max, mantis))) + px(TEXT_ROOM);
 		}
 
-		void setInvalid(final boolean invalid) {
-			if (this.invalid == invalid) {
-				return;
-			}
-			this.invalid = invalid;
-			requestRedraw();
-		}
 	}
 
 	/**
@@ -324,7 +307,7 @@ public final class NumberField extends CompoundWidget {
 	}
 
 	private void setInvalid(final boolean invalid) {
-		if (this.numberEntry != null && this.numberEntry.invalid != invalid) {
+		if (this.numberEntry != null && this.numberEntry.isInvalid() != invalid) {
 			this.numberEntry.setInvalid(invalid);
 			// the ring of the whole input follows
 			requestRedraw();
@@ -335,7 +318,7 @@ public final class NumberField extends CompoundWidget {
 	 * @return whether the text of the entry is a number out of the range, or not a number
 	 */
 	public boolean isInvalid() {
-		return this.numberEntry != null && this.numberEntry.invalid;
+		return this.numberEntry != null && this.numberEntry.isInvalid();
 	}
 
 	/**
