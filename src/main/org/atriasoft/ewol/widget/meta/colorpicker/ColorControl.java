@@ -7,14 +7,15 @@ package org.atriasoft.ewol.widget.meta.colorpicker;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -31,8 +32,8 @@ import org.atriasoft.gale.key.KeyStatus;
  * cursor are rebuilt at each change.</p>
  */
 public abstract class ColorControl extends Widget {
-	/** The color after a change made by the user (mouse or keyboard). */
-	public final Signal<HsvColor> signalChanged = new Signal<>();
+	/** The user moved the control: the new color. */
+	public static final WidgetEvent<HsvColor> CHANGE = WidgetEvent.of(ColorControl.class, "CHANGE");
 
 	protected HsvColor model = HsvColor.WHITE;
 
@@ -155,7 +156,7 @@ public abstract class ColorControl extends Widget {
 		if (next != null && !next.equals(this.model)) {
 			this.model = next;
 			markToRedraw();
-			this.signalChanged.emit(next);
+			emit(CHANGE, next);
 		}
 	}
 
@@ -219,7 +220,7 @@ public abstract class ColorControl extends Widget {
 		if (!next.equals(this.model)) {
 			this.model = next;
 			markToRedraw();
-			this.signalChanged.emit(next);
+			emit(CHANGE, next);
 		}
 		return true;
 	}
@@ -279,5 +280,16 @@ public abstract class ColorControl extends Widget {
 	 */
 	protected static Color opaque(final Color color) {
 		return new Color(color.r(), color.g(), color.b(), 1.0f);
+	}
+
+	/**
+	 * Add a listener of {@link #CHANGE}, called for each move of the user, with the new color. It lives as long as the
+	 * widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public ColorControl onChange(final Consumer<HsvColor> listener) {
+		subscribe(CHANGE, listener);
+		return this;
 	}
 }

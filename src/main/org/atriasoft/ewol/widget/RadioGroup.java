@@ -3,10 +3,10 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
-import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -23,22 +23,29 @@ import org.atriasoft.gale.key.KeyStatus;
  *     .addRadio("Option B")
  *     .addRadio("Option C")
  *     .selectedIndex(0)
- *     .onSelectionChanged(index -> System.out.println("Selected: " + index));
+ *     .onChange((final String text) -> System.out.println("Selected: " + text));
  * }</pre>
  *
- * Signals emitted:
- * - signalSelectionChanged: when the selected index changes (emits the new index)
+ * <p>Events (the user checked another radio, by the mouse or the arrows; the setters never emit): {@link #CHANGE}
+ * ({@link #onChange}, the text of the radio) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index).</p>
  *
  * <p>Keyboard: the group is one tab stop (the radio checked, else the first one); the arrows move to the previous
  * or next radio and check it, around the group.</p>
  */
 public class RadioGroup extends LinearLayout {
 
-	public Signal<Integer> signalSelectionChanged = new Signal<>();
+	/**
+	 * The user checked another radio of the group (never a setter): its text ({@link RadioButton#getText()}, null for
+	 * a radio whose content is not a label: listen to {@link #INDEX_CHANGE} then).
+	 */
+	public static final WidgetEvent<String> CHANGE = WidgetEvent.of(RadioGroup.class, "CHANGE");
+	/** The user checked another radio of the group (never a setter): its index. */
+	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(RadioGroup.class, "INDEX_CHANGE");
 
 	private final List<RadioButton> radioButtons = new ArrayList<>();
-	private final List<Connection> radioConnections = new ArrayList<>();
 	private int selectedIndex = -1;
+	/** The index the code asked for before its radio was added (-1: none): applied when it arrives. */
+	private int pendingIndex = -1;
 	private boolean updating = false;
 
 	/**
@@ -65,20 +72,25 @@ public class RadioGroup extends LinearLayout {
 	 * @return this group for chaining
 	 */
 	public RadioGroup addRadio(final RadioButton radioButton) {
+		if (radioButton == null) {
+			throw new IllegalArgumentException("RadioGroup.addRadio: the radio button is null");
+		}
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
 		subWidgetAdd(radioButton);
-
-		final Connection connection = radioButton.signalValue.connect((final Boolean value) -> {
-			if (this.updating) {
-				return;
-			}
-			if (Boolean.TRUE.equals(value)) {
-				selectIndex(index);
+		// the user checked it (a radio cannot be unchecked by the user): the others go
+		radioButton.onChange((final Boolean value) -> {
+			if (!this.updating && Boolean.TRUE.equals(value)) {
+				selectIndex(index, true);
 			}
 		});
-		this.radioConnections.add(connection);
-
+		if (this.pendingIndex == index) {
+			this.pendingIndex = -1;
+			selectIndex(index, false);
+		} else if (radioButton.isChecked()) {
+			// a radio checked before it joined: the group follows it
+			selectIndex(index, false);
+		}
 		return this;
 	}
 
@@ -101,41 +113,84 @@ public class RadioGroup extends LinearLayout {
 	}
 
 	/**
-	 * Select a radio button by index.
+	 * Check one radio and uncheck the others.
 	 * @param index the index to select (-1 to deselect all)
+	 * @param byUser true for what the user did (the radios unchecked and the group emit their events), false for the
+	 *               code (nothing is emitted)
 	 */
-	private void selectIndex(final int index) {
+	private void selectIndex(final int index, final boolean byUser) {
 		if (this.selectedIndex == index) {
 			return;
 		}
 		this.updating = true;
 		try {
-			// Deselect all others
-			for (int i = 0; i < this.radioButtons.size(); i++) {
-				if (i != index) {
-					this.radioButtons.get(i).setChecked(false);
+			for (int iii = 0; iii < this.radioButtons.size(); iii++) {
+				final RadioButton radio = this.radioButtons.get(iii);
+				final boolean checked = iii == index;
+				if (byUser) {
+					radio.setCheckedByUser(checked);
+				} else {
+					radio.setChecked(checked);
 				}
-			}
-			// Ensure the selected one is selected
-			if (index >= 0 && index < this.radioButtons.size()) {
-				this.radioButtons.get(index).setChecked(true);
 			}
 			this.selectedIndex = index;
 		} finally {
 			this.updating = false;
 		}
-		this.signalSelectionChanged.emit(index);
+		if (byUser && index >= 0) {
+			emit(CHANGE, this.radioButtons.get(index).getText());
+			emit(INDEX_CHANGE, index);
+		}
 	}
 
+	/**
+	 * A radio of the group was checked or unchecked by the code ({@link RadioButton#setChecked}): the group follows,
+	 * without event.
+	 * @param radio the radio
+	 * @param checked its new state
+	 */
+	void onRadioSet(final RadioButton radio, final boolean checked) {
+		if (this.updating) {
+			return;
+		}
+		final int index = this.radioButtons.indexOf(radio);
+		if (index < 0) {
+			return;
+		}
+		if (checked) {
+			selectIndex(index, false);
+		} else if (index == this.selectedIndex) {
+			this.selectedIndex = -1;
+		}
+	}
+
+	/**
+	 * @return the index of the radio checked, -1 for none (an index asked for before its radio is added gives -1
+	 *         until the radio arrives)
+	 */
 	public int getSelectedIndex() {
 		return this.selectedIndex;
 	}
 
+	/**
+	 * Check a radio from the code: {@link #CHANGE} and {@link #INDEX_CHANGE} are not emitted. An index past the radios
+	 * added so far is kept and applied when its radio is added ({@code selectedIndex(1)} before {@code addRadio}
+	 * works).
+	 * @param index the index of the radio, -1 to uncheck them all
+	 * @throws IllegalArgumentException for an index under -1
+	 */
 	public void setSelectedIndex(final int index) {
-		if (index < -1 || index >= this.radioButtons.size()) {
+		if (index < -1) {
+			throw new IllegalArgumentException("RadioGroup.setSelectedIndex(" + index
+					+ "): give the index of a radio (0 for the first one), or -1 to uncheck them all");
+		}
+		if (index >= this.radioButtons.size()) {
+			this.pendingIndex = index;
+			selectIndex(-1, false);
 			return;
 		}
-		selectIndex(index);
+		this.pendingIndex = -1;
+		selectIndex(index, false);
 	}
 
 	/**
@@ -216,7 +271,7 @@ public class RadioGroup extends LinearLayout {
 			if (indicator.isDisabled() || !isShownInGroup(indicator)) {
 				continue;
 			}
-			selectIndex(next);
+			selectIndex(next, true);
 			indicator.keepFocusFromKeyboard();
 			return true;
 		}
@@ -257,8 +312,27 @@ public class RadioGroup extends LinearLayout {
 		return this;
 	}
 
-	public RadioGroup onSelectionChanged(final Consumer<Integer> callback) {
-		keepConnection(this.signalSelectionChanged.connect(callback::accept));
+	/**
+	 * Add a listener of {@link #CHANGE}, called for each choice the user makes, with the text of the radio (null for a
+	 * radio whose content is not a label). It lives as long as the widget, with nothing to keep;
+	 * {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public RadioGroup onChange(final Consumer<String> listener) {
+		subscribe(CHANGE, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #INDEX_CHANGE}, called for each choice the user makes, with the index of the radio. It
+	 * lives as long as the widget, with nothing to keep; {@code subscribe(INDEX_CHANGE, listener)} returns a
+	 * subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public RadioGroup onIndexChange(final IntConsumer listener) {
+		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener.accept(index));
 		return this;
 	}
 
@@ -290,6 +364,18 @@ public class RadioGroup extends LinearLayout {
 
 	// from Widget
 	@Override
+	public RadioGroup onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public RadioGroup onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public RadioGroup tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -298,6 +384,12 @@ public class RadioGroup extends LinearLayout {
 	@Override
 	public RadioGroup tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public RadioGroup shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

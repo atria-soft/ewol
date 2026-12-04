@@ -638,6 +638,18 @@ public class Box extends SingleContainer {
 
 	// from Widget
 	@Override
+	public Box onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Box onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Box tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -646,6 +658,12 @@ public class Box extends SingleContainer {
 	@Override
 	public Box tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Box shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

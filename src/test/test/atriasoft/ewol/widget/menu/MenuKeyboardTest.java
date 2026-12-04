@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EntrySystem;
@@ -26,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import test.atriasoft.ewol.UserInput;
 
 /**
  * The keys of a menu: Up/Down skip the separators and the disabled items, Enter and Space activate,
@@ -155,11 +155,10 @@ class MenuKeyboardTest {
 	void escapeClosesTheMenu() {
 		final MenuPopup popup = fileMenu();
 		final int[] closed = new int[1];
-		final Connection connection = popup.signalClosed.connect(() -> closed[0]++);
+		popup.onClose(() -> closed[0]++);
 		layOut(popup);
 		assertTrue(popup.systemEventEntry(character((char) 0x1B, false)));
 		assertEquals(1, closed[0]);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -177,7 +176,7 @@ class MenuKeyboardTest {
 		this.windows.onChangeSize();
 		final Button file = (Button) bar.getSubWidgets().get(0);
 		final Button edit = (Button) bar.getSubWidgets().get(1);
-		file.signalClick.emit();
+		UserInput.click(file);
 		assertTrue(file.isChecked());
 		assertFalse(edit.isChecked());
 		// Right: the next menu, its first item highlighted
@@ -198,7 +197,7 @@ class MenuKeyboardTest {
 		this.windows.onChangeSize();
 		final Button file = (Button) bar.getSubWidgets().get(0);
 		final Button edit = (Button) bar.getSubWidgets().get(1);
-		edit.signalClick.emit();
+		UserInput.click(edit);
 		assertTrue(edit.isChecked());
 		send(key(KeyKeyboard.RIGHT));
 		assertTrue(file.isChecked());

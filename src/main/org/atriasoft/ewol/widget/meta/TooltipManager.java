@@ -6,6 +6,7 @@ import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventTime;
@@ -484,7 +485,7 @@ public class TooltipManager {
 			}
 			markup.append(wrap(ETranslate.get(text), width, false));
 		}
-		label.setText(markup.toString());
+		label.setMarkup(markup.toString());
 		box.setSubWidget(label);
 		return box;
 	}
@@ -558,11 +559,11 @@ public class TooltipManager {
 		if (plain.isEmpty()) {
 			return "";
 		}
-		return bold ? "<b>" + Label.escape(plain) + "</b>" : Label.escape(plain);
+		return bold ? "<b>" + TextBase.escapeMarkup(plain) + "</b>" : TextBase.escapeMarkup(plain);
 	}
 
 	private static float widthOf(final Label probe, final String plain, final boolean bold) {
-		probe.setText(line(plain, bold));
+		probe.setMarkup(line(plain, bold));
 		probe.calculateMinMaxSize();
 		return probe.getCalculateMinSize().x();
 	}

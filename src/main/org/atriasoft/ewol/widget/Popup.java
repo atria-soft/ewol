@@ -202,6 +202,18 @@ public class Popup extends Box {
 
 	// from Widget
 	@Override
+	public Popup onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Popup onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Popup tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -210,6 +222,12 @@ public class Popup extends Box {
 	@Override
 	public Popup tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Popup shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

@@ -3,8 +3,6 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -13,19 +11,18 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.function.Consumer;
 
 /**
  * CheckMark widget (checkbox indicator) that can be toggled on/off.
  *
- * Signals emitted:
- * - signalDown: when tick is pressed down
- * - signalUp: when tick is released
- * - signalClick: when tick is clicked
- * - signalValue: when tick value changes (emits the new boolean value)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user toggles it (a click); {@link #setChecked(boolean)}
+ * and {@link #toggle()} never emit.</p>
  */
 public class CheckMark extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CheckMark.class);
@@ -44,13 +41,11 @@ public class CheckMark extends Box {
 	private boolean isDown = false;
 	private boolean mouseHover = false;
 	
-	public SignalEmpty signalDown = new SignalEmpty();
 
-	public SignalEmpty signalUp = new SignalEmpty();
 
-	public SignalEmpty signalClick = new SignalEmpty();
 
-	public Signal<Boolean> signalValue = new Signal<>();
+	/** The user checked or unchecked the mark (never a setter): the new state. */
+	public static final WidgetEvent<Boolean> CHANGE = WidgetEvent.of(CheckMark.class, "CHANGE");
 	
 	/**
 	 * Default constructor.
@@ -128,8 +123,7 @@ public class CheckMark extends Box {
 		
 		if (KeyStatus.pressSingle == event.status() && over) {
 			keepFocus();
-			this.signalClick.emit();
-			setChecked(!this.propertyValue);
+			toggleByUser();
 			return true;
 		}
 		
@@ -137,7 +131,6 @@ public class CheckMark extends Box {
 			keepFocus();
 			this.isDown = true;
 			markToRedraw();
-			this.signalDown.emit();
 			return true;
 		}
 		
@@ -151,7 +144,6 @@ public class CheckMark extends Box {
 		if (KeyStatus.up == event.status() && this.isDown) {
 			keepFocus();
 			this.isDown = false;
-			this.signalUp.emit();
 			markToRedraw();
 			return true;
 		}
@@ -198,20 +190,29 @@ public class CheckMark extends Box {
 		this.compositingTick.flush();
 	}
 	
+	/**
+	 * Check or uncheck the mark, from the code: {@link #CHANGE} is not emitted.
+	 * @param checked the new state
+	 */
 	public void setChecked(final boolean checked) {
 		if (this.propertyValue == checked) {
 			return;
 		}
 		this.propertyValue = checked;
-		this.signalValue.emit(this.propertyValue);
 		onChangePropertyValue();
 	}
-	
+
 	/**
-	 * Toggle the tick value.
+	 * Toggle the tick value, from the code: {@link #CHANGE} is not emitted.
 	 */
 	public void toggle() {
 		setChecked(!this.propertyValue);
+	}
+
+	/** The user toggled the mark (a click on it, or on the label of its check box): {@link #CHANGE} is emitted. */
+	void toggleByUser() {
+		setChecked(!this.propertyValue);
+		emit(CHANGE, this.propertyValue);
 	}
 	
 	/**
@@ -245,22 +246,13 @@ public class CheckMark extends Box {
 	}
 	
 	/**
-	 * Fluent method to connect a value change callback.
-	 * @param callback the callback to invoke when value changes
-	 * @return this tick for chaining
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new state. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public CheckMark onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
-		return this;
-	}
-	
-	/**
-	 * Fluent method to connect a click callback.
-	 * @param callback the callback to invoke when clicked
-	 * @return this tick for chaining
-	 */
-	public CheckMark onClick(final Runnable callback) {
-		keepConnection(this.signalClick.connect(callback));
+	public CheckMark onChange(final Consumer<Boolean> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -341,6 +333,18 @@ public class CheckMark extends Box {
 
 	// from Widget
 	@Override
+	public CheckMark onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public CheckMark onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public CheckMark tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -349,6 +353,12 @@ public class CheckMark extends Box {
 	@Override
 	public CheckMark tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public CheckMark shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

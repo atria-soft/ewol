@@ -28,7 +28,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		// Create horizontal split pane
 		final var horizontalSplit = SplitPane.horizontal().splitPosition(0.4f).separatorSize(8).minSizes(80, 80)
 				.first(leftContent).second(rightContent)
-				.onSplitChange(ratio -> System.out.println("Horizontal split ratio: " + ratio));
+				.onChange(ratio -> System.out.println("Horizontal split ratio: " + ratio));
 		
 		// Create top panel for vertical split
 		final var topBox = new Box();
@@ -40,7 +40,7 @@ public class TestWidgetSplitPane implements TestWidgetInterface {
 		// Create main vertical split pane containing horizontal split at bottom
 		final var mainSplit = SplitPane.vertical().splitPosition(0.3f).separatorSize(8).minSizes(60, 100)
 				.first(topContent).second(horizontalSplit)
-				.onSplitChange(ratio -> System.out.println("Vertical split ratio: " + ratio)).grow();
+				.onChange(ratio -> System.out.println("Vertical split ratio: " + ratio)).grow();
 		
 		return mainSplit;
 	}

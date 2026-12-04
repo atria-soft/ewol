@@ -29,7 +29,7 @@ public class TestWidgetContextMenu implements TestWidgetInterface {
 		mainSizer.setGrow(1);
 
 		// Title
-		final Label titleLabel = new Label("<b>Context Menu Demo</b>");
+		final Label titleLabel = new Label("").markup("<b>Context Menu Demo</b>");
 		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 

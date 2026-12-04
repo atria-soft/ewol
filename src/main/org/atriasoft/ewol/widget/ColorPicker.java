@@ -5,14 +5,16 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.function.Consumer;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
 import org.atriasoft.gale.key.KeyStatus;
@@ -25,21 +27,24 @@ import org.slf4j.LoggerFactory;
  * This is a simple widget that shows the current color as a colored rectangle (over a checkerboard, so that
  * a transparent color shows). When clicked, it opens a ColorPickerDialog for detailed color selection.
  *
- * Signals emitted:
- * - signalColorChanged: when the color is changed, while the popup is open as well (a live preview); if the
- *   popup is cancelled, the color the picker had when it was opened is given back (the value is restored
- *   and signalColorChanged is emitted with it), so that a listener that applied the live colors reverts.
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user changes the color, while the popup is open as well
+ * (a live preview); if the popup is cancelled, the color the picker had when it was opened is given back (the value
+ * is restored and CHANGE is emitted with it), so that a listener that applied the live colors reverts. The setters
+ * never emit.</p>
  */
 public class ColorPicker extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPicker.class);
 
-	public Signal<Color> signalColorChanged = new Signal<>();
+	/**
+	 * The user picked a color (live while the picker is open, the color back on a cancel; never a setter): the color.
+	 */
+	public static final WidgetEvent<Color> CHANGE = WidgetEvent.of(ColorPicker.class, "CHANGE");
 
 	protected Color propertyValue = Color.WHITE;
 	protected ColorPreview colorPreview;
 	/** The color when the popup was opened, which a cancel gives back. */
 	private Color valueBeforePopup = null;
-	/** The last color told to the listeners of {@link #signalColorChanged} by the popup. */
+	/** The last color told to the listeners of {@link #CHANGE} by the popup. */
 	private Color lastEmitted = null;
 
 	/**
@@ -66,7 +71,15 @@ public class ColorPicker extends Box {
 		return this.propertyValue;
 	}
 
+	/**
+	 * Set the color, from the code ({@link #CHANGE} is not emitted).
+	 * @param value the color (not null: {@link Color#NONE} for none)
+	 * @throws IllegalArgumentException for a null color
+	 */
 	public void setValue(final Color value) {
+		if (value == null) {
+			throw new IllegalArgumentException("ColorPicker.setValue(null): give a color (Color.NONE for none)");
+		}
 		if (this.propertyValue.equals(value)) {
 			return;
 		}
@@ -129,42 +142,42 @@ public class ColorPicker extends Box {
 
 	/**
 	 * The popup that sets the color of this picker, on the color it has now: the live colors and the selection
-	 * set the value (and emit {@link #signalColorChanged}), a cancel gives back the color it has now.
+	 * set the value (and emit {@link #CHANGE}), a cancel gives back the color it has now.
 	 * @return a new popup, not shown yet
 	 */
 	protected ColorPickerDialog createPopup() {
 		this.valueBeforePopup = this.propertyValue;
 		this.lastEmitted = this.propertyValue;
 		final ColorPickerDialog popup = ColorPickerDialog.create(this.propertyValue);
-		popup.signalColorChanged.connectAuto(this, ColorPicker::onCallbackColorChanged);
-		popup.signalValidate.connectAuto(this, ColorPicker::onCallbackColorValidate);
-		popup.signalCancel.connectAuto(this, ColorPicker::onCallbackCancel);
+		popup.onChange(this::popupColorChanged);
+		popup.onValidate(this::popupValidated);
+		popup.onCancel(this::popupCancelled);
 		return popup;
 	}
 
-	// Static callback methods for signal connections (avoid lambda GC issues)
-	private static void onCallbackColorChanged(final ColorPicker self, final Color color) {
-		self.setValue(color);
-		self.lastEmitted = color;
-		self.signalColorChanged.emit(color);
+	/** A live change in the popup: the picker takes the color and says so. */
+	private void popupColorChanged(final Color color) {
+		setValue(color);
+		this.lastEmitted = color;
+		emit(CHANGE, color);
 	}
 
 	/** The selection: the listeners already have the color if the live changes gave it, they are told only if not. */
-	private static void onCallbackColorValidate(final ColorPicker self, final Color color) {
-		self.setValue(color);
-		if (!color.equals(self.lastEmitted)) {
-			self.lastEmitted = color;
-			self.signalColorChanged.emit(color);
+	private void popupValidated(final Color color) {
+		setValue(color);
+		if (!color.equals(this.lastEmitted)) {
+			this.lastEmitted = color;
+			emit(CHANGE, color);
 		}
 	}
 
 	/** The popup is cancelled: the picker has the color it had when the popup opened, and says so. */
-	private static void onCallbackCancel(final ColorPicker self) {
-		final Color before = self.valueBeforePopup;
-		if (before != null && !before.equals(self.propertyValue)) {
-			self.setValue(before);
-			self.lastEmitted = before;
-			self.signalColorChanged.emit(before);
+	private void popupCancelled() {
+		final Color before = this.valueBeforePopup;
+		if (before != null && !before.equals(this.propertyValue)) {
+			setValue(before);
+			this.lastEmitted = before;
+			emit(CHANGE, before);
 		}
 	}
 
@@ -202,12 +215,13 @@ public class ColorPicker extends Box {
 	}
 
 	/**
-	 * Fluent method to connect a color changed callback.
-	 * @param callback the callback to invoke when color changes
-	 * @return this picker for chaining
+	 * Add a listener of {@link #CHANGE}, called for each color the user picks. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public ColorPicker onColorChanged(final java.util.function.Consumer<Color> callback) {
-		keepConnection(this.signalColorChanged.connect(callback));
+	public ColorPicker onChange(final Consumer<Color> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -288,6 +302,18 @@ public class ColorPicker extends Box {
 
 	// from Widget
 	@Override
+	public ColorPicker onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public ColorPicker onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public ColorPicker tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -296,6 +322,12 @@ public class ColorPicker extends Box {
 	@Override
 	public ColorPicker tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public ColorPicker shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

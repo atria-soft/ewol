@@ -2,50 +2,21 @@ package org.atriasoft.ewol.widget;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import java.util.function.Consumer;
 
 /**
  * CheckBox widget combining a CheckMark (checkbox indicator) and a Label.
  * Clicking on either the tick or the label toggles the checkbox state.
  *
- * Signals emitted:
- * - signalDown: when checkbox is pressed down
- * - signalUp: when checkbox is released
- * - signalClick: when checkbox is clicked
- * - signalValue: when checkbox value changes (emits the new boolean value)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks or unchecks the box; {@link #setChecked} never
+ * emits it.</p>
  */
 public class CheckBox extends SingleContainer {
-
-	protected static void eventLabelClick(final CheckBox self) {
-		self.signalClick.emit();
-	}
-
-	protected static void eventTickClick(final CheckBox self) {
-		self.signalClick.emit();
-	}
-
-	protected static void eventTickDown(final CheckBox self) {
-		self.signalDown.emit();
-	}
-
-	protected static void eventTickUp(final CheckBox self) {
-		self.signalUp.emit();
-	}
-
-	protected static void eventTickValue(final CheckBox self, final Boolean value) {
-		self.signalValue.emit(value);
-	}
-
-	public SignalEmpty signalDown = new SignalEmpty();
-
-	public SignalEmpty signalUp = new SignalEmpty();
-
-	public SignalEmpty signalClick = new SignalEmpty();
-
-	public Signal<Boolean> signalValue = new Signal<>();
+	/** The user checked or unchecked the box (never a setter): the new state. */
+	public static final WidgetEvent<Boolean> CHANGE = WidgetEvent.of(CheckBox.class, "CHANGE");
 
 	/** The gap when the theme has no {@code CheckBox} style. */
 	private static final float DEFAULT_GAP = 8.0f;
@@ -73,17 +44,15 @@ public class CheckBox extends SingleContainer {
 		this.tick = new CheckMark();
 		this.tick.setAlign(Alignment.CENTER);
 		subs.subWidgetAdd(this.tick);
-		this.tick.signalClick.connectAuto(this, CheckBox::eventTickClick);
-		this.tick.signalUp.connectAuto(this, CheckBox::eventTickUp);
-		this.tick.signalDown.connectAuto(this, CheckBox::eventTickDown);
-		this.tick.signalValue.connectAuto(this, CheckBox::eventTickValue);
+		// what the user does to the mark is what the user does to the box
+		this.tick.onChange((final Boolean value) -> emit(CHANGE, value));
 
 		this.label = new Label(basicLabel);
 		// the label takes the rest of the width: a click there ticks too
 		this.label.setGrow(1.0f);
 		this.label.setAlign(Alignment.LEFT);
 		subs.subWidgetAdd(this.label);
-		this.label.signalPressed.connectAuto(this, CheckBox::eventLabelClick);
+		this.label.onClick(this.tick::toggleByUser);
 		applyGap();
 	}
 
@@ -120,7 +89,7 @@ public class CheckBox extends SingleContainer {
 	}
 
 	/**
-	 * Set the checkbox state.
+	 * Set the checkbox state, from the code: {@link #CHANGE} is not emitted.
 	 * @param value true for checked, false for unchecked
 	 */
 	public void setChecked(final boolean value) {
@@ -128,7 +97,7 @@ public class CheckBox extends SingleContainer {
 	}
 
 	/**
-	 * Toggle the checkbox state.
+	 * Toggle the checkbox state, from the code: {@link #CHANGE} is not emitted.
 	 */
 	public void toggle() {
 		setChecked(!isChecked());
@@ -168,22 +137,13 @@ public class CheckBox extends SingleContainer {
 	}
 
 	/**
-	 * Fluent method to connect a value change callback.
-	 * @param callback the callback to invoke on value change
-	 * @return this checkbox for chaining
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new state. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public CheckBox onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
-		return this;
-	}
-
-	/**
-	 * Fluent method to connect a click callback.
-	 * @param callback the callback to invoke when clicked
-	 * @return this checkbox for chaining
-	 */
-	public CheckBox onClick(final Runnable callback) {
-		keepConnection(this.signalClick.connect(callback));
+	public CheckBox onChange(final Consumer<Boolean> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -197,6 +157,18 @@ public class CheckBox extends SingleContainer {
 
 	// from Widget
 	@Override
+	public CheckBox onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public CheckBox onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public CheckBox tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -205,6 +177,12 @@ public class CheckBox extends SingleContainer {
 	@Override
 	public CheckBox tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public CheckBox shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

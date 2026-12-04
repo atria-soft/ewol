@@ -12,10 +12,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
@@ -26,6 +25,7 @@ import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
@@ -75,18 +75,14 @@ public class FileList extends ScrollableWidget {
 	/** How long the keyboard must stay still for the selection to be settled, in seconds. */
 	public static final float SETTLE_DELAY = 0.15f;
 
-	/** The selected entry changed (the last one clicked or reached by the keyboard); null for none. */
-	public final Signal<FileEntry> signalSelect = new Signal<>();
-	/**
-	 * The selection settled: at once after a click (or a selection made by the code), and once
-	 * the keyboard stopped moving it for {@link #SETTLE_DELAY} seconds. For what costs to do on each
-	 * selection (loading a preview): holding an arrow key crosses the rows without stopping on them.
-	 */
-	public final Signal<FileEntry> signalSettle = new Signal<>();
-	/** An entry is opened: double click or Enter. */
-	public final Signal<FileEntry> signalActivate = new Signal<>();
-	/** Backspace: the user asks for the parent folder. */
-	public final SignalEmpty signalParent = new SignalEmpty();
+	/** The user selected a file: the file. */
+	public static final WidgetEvent<FileEntry> SELECT = WidgetEvent.of(FileList.class, "SELECT");
+	/** The selection rested for a while: the file. */
+	public static final WidgetEvent<FileEntry> SETTLE = WidgetEvent.of(FileList.class, "SETTLE");
+	/** The user activated a file (double click, Enter): the file. */
+	public static final WidgetEvent<FileEntry> ACTIVATE = WidgetEvent.of(FileList.class, "ACTIVATE");
+	/** The user asked for the parent folder (Backspace). */
+	public static final WidgetEvent<Void> PARENT = WidgetEvent.of(FileList.class, "PARENT");
 
 	private final FileListModel model = new FileListModel();
 	private String error = null;
@@ -123,7 +119,9 @@ public class FileList extends ScrollableWidget {
 	/** The widths of the size and date columns: the default ones, or what the words of the language need. */
 	private float sizeWidth = SIZE_COLUMN;
 	private float dateWidth = DATE_COLUMN;
-	/** What the widths were measured for: the texts (language) and the sizes of the fonts of the list and of its header. */
+	/**
+	 * What the widths were measured for: the texts (language) and the sizes of the fonts of the list and of its header.
+	 */
 	private int measuredRevision = -1;
 	private float measuredTextSize = -1.0f;
 	private float measuredHeadSize = -1.0f;
@@ -270,7 +268,7 @@ public class FileList extends ScrollableWidget {
 			ensureVisible(index);
 		}
 		changed();
-		this.signalSelect.emit(getCursorEntry());
+		emit(SELECT, getCursorEntry());
 		settleNow();
 	}
 
@@ -298,7 +296,7 @@ public class FileList extends ScrollableWidget {
 		this.cursor = path;
 		ensureVisible(index);
 		changed();
-		this.signalSelect.emit(getCursorEntry());
+		emit(SELECT, getCursorEntry());
 		if (keyboard) {
 			settleLater();
 		} else {
@@ -309,7 +307,7 @@ public class FileList extends ScrollableWidget {
 	/** The selection is final: tell it, and drop the wait of the keyboard. */
 	private void settleNow() {
 		stopSettle();
-		this.signalSettle.emit(getCursorEntry());
+		emit(SETTLE, getCursorEntry());
 	}
 
 	/** The keyboard moved the selection: tell it once the keyboard is still. */
@@ -371,7 +369,7 @@ public class FileList extends ScrollableWidget {
 			this.selection.add(entry.path());
 		}
 		changed();
-		this.signalSelect.emit(getCursorEntry());
+		emit(SELECT, getCursorEntry());
 		settleNow();
 	}
 
@@ -386,7 +384,7 @@ public class FileList extends ScrollableWidget {
 		clampScroll();
 		changed();
 		if (before != getCursorEntry()) {
-			this.signalSelect.emit(getCursorEntry());
+			emit(SELECT, getCursorEntry());
 			settleNow();
 		}
 	}
@@ -606,7 +604,7 @@ public class FileList extends ScrollableWidget {
 		if (event.status() == KeyStatus.pressDouble && !inHeader) {
 			final int row = rowAt(rel.y());
 			if (row >= 0) {
-				this.signalActivate.emit(this.model.get(row));
+				emit(ACTIVATE, this.model.get(row));
 			}
 			return true;
 		}
@@ -657,12 +655,12 @@ public class FileList extends ScrollableWidget {
 			final FileEntry entry = getCursorEntry();
 			if (entry != null) {
 				settleNow();
-				this.signalActivate.emit(entry);
+				emit(ACTIVATE, entry);
 			}
 			return true;
 		}
 		if (value == 0x08) {
-			this.signalParent.emit();
+			emit(PARENT);
 			return true;
 		}
 		if (ctrl && !alt && Character.toLowerCase(value) == 'a' && this.multiSelect) {
@@ -992,8 +990,64 @@ public class FileList extends ScrollableWidget {
 		super.onDraw();
 	}
 
+	/**
+	 * Add a listener of {@link #SELECT}, called for each file the user selects. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(SELECT, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public FileList onSelect(final Consumer<FileEntry> listener) {
+		subscribe(SELECT, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #SETTLE}, called for each selection that rests. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(SETTLE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public FileList onSettle(final Consumer<FileEntry> listener) {
+		subscribe(SETTLE, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #ACTIVATE}, called for each file the user activates. It lives as long as the widget,
+	 * with nothing to keep; {@code subscribe(ACTIVATE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public FileList onActivate(final Consumer<FileEntry> listener) {
+		subscribe(ACTIVATE, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #PARENT}, called for each request of the parent folder. It lives as long as the widget,
+	 * with nothing to keep; {@code subscribe(PARENT, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public FileList onParent(final Runnable listener) {
+		subscribe(PARENT, listener);
+		return this;
+	}
+
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Widget
+	@Override
+	public FileList onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public FileList onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
 	@Override
 	public FileList tooltip(final String text) {
 		super.tooltip(text);
@@ -1003,6 +1057,12 @@ public class FileList extends ScrollableWidget {
 	@Override
 	public FileList tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public FileList shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

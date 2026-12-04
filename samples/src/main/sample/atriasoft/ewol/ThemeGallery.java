@@ -195,9 +195,9 @@ public class ThemeGallery extends Window {
 	}
 
 	private static Section texts() {
-		return section("Labels", new Label("A label in the text color, with <b>bold</b> and <i>italic</i>."),
+		return section("Labels", new Label("").markup("A label in the text color, with <b>bold</b> and <i>italic</i>."),
 				Label.muted("A muted label (style Label.muted)"),
-				new Label("Markup colors win: <font color=\"#C62828\">red</font>."));
+				new Label("").markup("Markup colors win: <font color=\"#C62828\">red</font>."));
 	}
 
 	private Section overlays() {
@@ -233,7 +233,7 @@ public class ThemeGallery extends Window {
 		root.addChild(src);
 		root.addChild(new TreeNode<>("c", "README.md", true));
 		root.setExpanded(true);
-		final TreeView tree = TreeView.create().rootNode(root).showRoot(false).showHeaders(true)
+		final TreeView<String> tree = TreeView.<String>create().rootNode(root).showRoot(false).showHeaders(true)
 				.column("Name", 220, TreeView.defaultLabelRenderer());
 		final SplitPane split = SplitPane.horizontal();
 		split.setSplitPosition(0.6f);

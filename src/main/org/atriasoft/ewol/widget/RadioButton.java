@@ -1,7 +1,8 @@
 package org.atriasoft.ewol.widget;
 
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
+import java.util.function.Consumer;
+
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
 
@@ -21,41 +22,15 @@ import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
  * RadioButton rb2 = RadioButton.create(myCustomWidget);
  * }</pre>
  *
- * Signals emitted:
- * - signalDown: when radio button is pressed down
- * - signalUp: when radio button is released
- * - signalClick: when radio button is clicked
- * - signalValue: when radio button value changes (emits the new boolean value)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks the radio, or when its group unchecks it because
+ * the user checked another one; {@link #setChecked} never emits it.</p>
  */
 public class RadioButton extends SingleContainer {
-
-	protected static void eventIndicatorClick(final RadioButton self) {
-		self.signalClick.emit();
-	}
-
-	protected static void eventIndicatorDown(final RadioButton self) {
-		self.signalDown.emit();
-	}
-
-	protected static void eventIndicatorUp(final RadioButton self) {
-		self.signalUp.emit();
-	}
-
-	protected static void eventIndicatorValue(final RadioButton self, final Boolean value) {
-		self.signalValue.emit(value);
-	}
-
-	protected static void eventContentClick(final RadioButton self) {
-		self.signalClick.emit();
-		if (!self.indicator.isChecked()) {
-			self.indicator.setChecked(true);
-		}
-	}
-
-	public SignalEmpty signalDown = new SignalEmpty();
-	public SignalEmpty signalUp = new SignalEmpty();
-	public SignalEmpty signalClick = new SignalEmpty();
-	public Signal<Boolean> signalValue = new Signal<>();
+	/**
+	 * The user checked the radio, or its group unchecked it after the user checked another one (never a setter): the
+	 * new state.
+	 */
+	public static final WidgetEvent<Boolean> CHANGE = WidgetEvent.of(RadioButton.class, "CHANGE");
 
 	/** The gap when the theme has no {@code RadioButton} style. */
 	private static final float DEFAULT_GAP = 8.0f;
@@ -91,10 +66,8 @@ public class RadioButton extends SingleContainer {
 		this.indicator = new RadioMark();
 		this.indicator.setAlign(Alignment.CENTER);
 		subs.subWidgetAdd(this.indicator);
-		this.indicator.signalClick.connectAuto(this, RadioButton::eventIndicatorClick);
-		this.indicator.signalUp.connectAuto(this, RadioButton::eventIndicatorUp);
-		this.indicator.signalDown.connectAuto(this, RadioButton::eventIndicatorDown);
-		this.indicator.signalValue.connectAuto(this, RadioButton::eventIndicatorValue);
+		// what the user does to the mark is what the user does to the radio
+		this.indicator.onChange((final Boolean value) -> emit(CHANGE, value));
 
 		if (contentWidget != null) {
 			this.content = contentWidget;
@@ -103,7 +76,7 @@ public class RadioButton extends SingleContainer {
 			this.content.setAlign(Alignment.LEFT);
 			subs.subWidgetAdd(this.content);
 			if (this.content instanceof Label) {
-				((Label) this.content).signalPressed.connectAuto(this, RadioButton::eventContentClick);
+				((Label) this.content).onClick(() -> this.indicator.setCheckedByUser(true));
 			}
 		} else {
 			this.content = null;
@@ -131,8 +104,32 @@ public class RadioButton extends SingleContainer {
 		return this.indicator.isChecked();
 	}
 
+	/**
+	 * Check or uncheck the radio, from the code: {@link #CHANGE} is not emitted (in a {@link RadioGroup}, the group
+	 * follows: the other radios are unchecked).
+	 * @param value the new state
+	 */
 	public void setChecked(final boolean value) {
 		this.indicator.setChecked(value);
+		if (getParentWidget() instanceof final RadioGroup group) {
+			group.onRadioSet(this, value);
+		}
+	}
+
+	/**
+	 * @return the text of the radio when its content is a label, else null
+	 */
+	public String getText() {
+		return this.content instanceof final Label label ? label.getText() : null;
+	}
+
+	/**
+	 * Check or uncheck the radio on behalf of the user (its group unchecking it after the user checked another one):
+	 * {@link #CHANGE} is emitted when the state changes.
+	 * @param value the new state
+	 */
+	void setCheckedByUser(final boolean value) {
+		this.indicator.setCheckedByUser(value);
 	}
 
 	/**
@@ -172,13 +169,14 @@ public class RadioButton extends SingleContainer {
 		return this;
 	}
 
-	public RadioButton onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
-		return this;
-	}
-
-	public RadioButton onClick(final Runnable callback) {
-		keepConnection(this.signalClick.connect(callback));
+	/**
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new state. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public RadioButton onChange(final Consumer<Boolean> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -192,6 +190,18 @@ public class RadioButton extends SingleContainer {
 
 	// from Widget
 	@Override
+	public RadioButton onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public RadioButton onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public RadioButton tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -200,6 +210,12 @@ public class RadioButton extends SingleContainer {
 	@Override
 	public RadioButton tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public RadioButton shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

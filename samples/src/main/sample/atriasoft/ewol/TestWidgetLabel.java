@@ -8,7 +8,7 @@ public class TestWidgetLabel implements TestWidgetInterface {
 	@Override
 	public Widget getWidget() {
 		final var testWidget = new Label();
-		testWidget.setText(
+		testWidget.setMarkup(
 				// Basic text + bold
 				"He<b>llo.</b> "
 				// Font color (foreground)

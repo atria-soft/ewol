@@ -8,7 +8,6 @@ package org.atriasoft.ewol.widget;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
@@ -16,6 +15,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -47,7 +47,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * windows.popUpWidgetPush(dialog);
  * }</pre>
  *
- * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #onCancel(Runnable) cancel action} if
+ * <p>Keyboard: Escape cancels ({@link #cancel()}: the {@link #cancelAction(Runnable) cancel action} if
  * one is set, else the dialog closes), Enter runs the {@link #defaultButton(Button) default button}
  * unless the focused widget took the key (an {@link TextField} that validates, a button, a list).
  * The default button is the primary one: it gets the PRIMARY variant and stays the last of the
@@ -96,10 +96,11 @@ public class Dialog extends Popup {
 	}
 
 	// ========================================================================
-	// Signal
+	// Event
 	// ========================================================================
 
-	public final SignalEmpty signalClose = new SignalEmpty();
+	/** The dialog closed (Escape, its close button, a click outside). */
+	public static final WidgetEvent<Void> CLOSE = WidgetEvent.of(Dialog.class, "CLOSE");
 
 	// ========================================================================
 	// Internal widgets
@@ -154,7 +155,7 @@ public class Dialog extends Popup {
 		// Escape closes too: Tab goes from the content to the footer, not to the title bar
 		this.closeButton.setTabStop(false);
 		this.closeButton.setSubWidget(closeIcon);
-		this.closeButton.signalClick.connectAuto(this, Dialog::onCloseClicked);
+		this.closeButton.onClick(() -> onCloseClicked(this));
 
 		// Content area
 		this.contentBox = new Box();
@@ -350,16 +351,16 @@ public class Dialog extends Popup {
 
 	/**
 	 * Called when the close button is clicked.
-	 * Default: emit signalClose and destroy.
+	 * Default: emit {@link #CLOSE} and destroy.
 	 * Subclasses can override to add pre-close logic.
 	 */
 	protected void handleClose() {
-		// once: a key or a click that arrives late must not emit signalClose again
+		// once: a key or a click that arrives late must not emit CLOSE again
 		if (this.closing || isDestroyed()) {
 			return;
 		}
 		this.closing = true;
-		this.signalClose.emit();
+		emit(CLOSE);
 		autoDestroy();
 	}
 
@@ -368,8 +369,8 @@ public class Dialog extends Popup {
 	// ========================================================================
 
 	/**
-	 * Cancel the dialog, as Escape does: run the cancel action set with {@link #onCancel(Runnable)},
-	 * else close ({@link #handleClose()}: {@link #signalClose} is emitted and the dialog destroyed).
+	 * Cancel the dialog, as Escape does: run the cancel action set with {@link #cancelAction(Runnable)},
+	 * else close ({@link #handleClose()}: {@link #CLOSE} is emitted and the dialog destroyed).
 	 * The cancel action replaces the closing: it closes the dialog itself ({@code dialog::destroy}),
 	 * or does not (to ask for a confirmation first).
 	 */
@@ -394,11 +395,11 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * Fluent method to set what Escape does.
-	 * @param action the action, replacing the closing (it must close the dialog if it should close)
+	 * Fluent method to set what Escape does (an action, not a listener: there is one, the last one set).
+	 * @param action the action, replacing the closing (it must close the dialog if it should close); null to close
 	 * @return this dialog for chaining
 	 */
-	public Dialog onCancel(final Runnable action) {
+	public Dialog cancelAction(final Runnable action) {
 		setCancelAction(action);
 		return this;
 	}
@@ -453,7 +454,7 @@ public class Dialog extends Popup {
 		if (isDestroyed() || button == null || button.isDisabled() || !button.isVisible()) {
 			return false;
 		}
-		button.signalClick.emit();
+		button.activate();
 		return true;
 	}
 
@@ -721,13 +722,14 @@ public class Dialog extends Popup {
 	}
 
 	/**
-	 * Fluent method to connect a close callback.
-	 * @param callback the callback to invoke when the dialog is closed
+	 * Add a listener of {@link #CLOSE}, called when the dialog closes (Escape, its close button, a click outside, the
+	 * code). It lives as long as the widget, with nothing to keep; {@code subscribe(CLOSE, listener)} returns a
+	 * subscription that removes it.
+	 * @param listener the listener (not null)
 	 * @return this dialog for chaining
 	 */
-	public Dialog onClose(final Runnable callback) {
-		// the signal holds its callbacks weakly: the dialog keeps the connection
-		keepConnection(this.signalClose.connect(callback));
+	public Dialog onClose(final Runnable listener) {
+		subscribe(CLOSE, listener);
 		return this;
 	}
 
@@ -815,6 +817,18 @@ public class Dialog extends Popup {
 
 	// from Widget
 	@Override
+	public Dialog onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Dialog onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Dialog tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -823,6 +837,12 @@ public class Dialog extends Popup {
 	@Override
 	public Dialog tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Dialog shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

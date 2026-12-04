@@ -22,19 +22,19 @@ public class TestWidgetTextRendering implements TestWidgetInterface {
 			content.subWidgetAdd(regular);
 
 			// Bold
-			final Label bold = new Label("<b>Bold " + size + "px: The quick brown fox jumps over the lazy dog</b>");
+			final Label bold = new Label("").markup("<b>Bold " + size + "px: The quick brown fox jumps over the lazy dog</b>");
 			bold.setFontSize(size);
 			bold.setStretch(true);
 			content.subWidgetAdd(bold);
 
 			// Italic
-			final Label italic = new Label("<i>Italic " + size + "px: The quick brown fox jumps over the lazy dog</i>");
+			final Label italic = new Label("").markup("<i>Italic " + size + "px: The quick brown fox jumps over the lazy dog</i>");
 			italic.setFontSize(size);
 			italic.setStretch(true);
 			content.subWidgetAdd(italic);
 
 			// Bold + Italic
-			final Label boldItalic = new Label("<b><i>Bold Italic " + size + "px: The quick brown fox</i></b>");
+			final Label boldItalic = new Label("").markup("<b><i>Bold Italic " + size + "px: The quick brown fox</i></b>");
 			boldItalic.setFontSize(size);
 			boldItalic.setStretch(true);
 			content.subWidgetAdd(boldItalic);

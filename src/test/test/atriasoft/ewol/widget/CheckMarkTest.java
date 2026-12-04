@@ -2,12 +2,16 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.atriasoft.ewol.widget.CheckMark;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import test.atriasoft.ewol.UserInput;
 
 class CheckMarkTest {
 
@@ -20,49 +24,52 @@ class CheckMarkTest {
 
 	@BeforeEach
 	void setUp() {
-		tick = new CheckMark();
+		this.tick = new CheckMark();
 	}
 
 	@Test
 	void testDefaultState() {
-		assertFalse(tick.isChecked(), "CheckMark should be unchecked by default");
-		assertFalse(tick.isPressed(), "CheckMark should not be pressed by default");
+		assertFalse(this.tick.isChecked(), "CheckMark should be unchecked by default");
+		assertFalse(this.tick.isPressed(), "CheckMark should not be pressed by default");
 	}
 
 	@Test
 	void testSetValue() {
-		tick.setChecked(true);
-		assertTrue(tick.isChecked(), "CheckMark should be checked after setting value to true");
+		this.tick.setChecked(true);
+		assertTrue(this.tick.isChecked(), "CheckMark should be checked after setting value to true");
 
-		tick.setChecked(false);
-		assertFalse(tick.isChecked(), "CheckMark should be unchecked after setting value to false");
+		this.tick.setChecked(false);
+		assertFalse(this.tick.isChecked(), "CheckMark should be unchecked after setting value to false");
 	}
 
 	@Test
 	void testToggle() {
-		assertFalse(tick.isChecked(), "Initial state should be unchecked");
+		assertFalse(this.tick.isChecked(), "Initial state should be unchecked");
 
-		tick.toggle();
-		assertTrue(tick.isChecked(), "After toggle, should be checked");
+		this.tick.toggle();
+		assertTrue(this.tick.isChecked(), "After toggle, should be checked");
 
-		tick.toggle();
-		assertFalse(tick.isChecked(), "After second toggle, should be unchecked");
+		this.tick.toggle();
+		assertFalse(this.tick.isChecked(), "After second toggle, should be unchecked");
 	}
 
 	@Test
-	void testSignalsNotNull() {
-		assertNotNull(tick.signalClick, "signalClick should not be null");
-		assertNotNull(tick.signalDown, "signalDown should not be null");
-		assertNotNull(tick.signalUp, "signalUp should not be null");
-		assertNotNull(tick.signalValue, "signalValue should not be null");
+	void onlyTheUserEmitsChange() {
+		final List<Boolean> seen = new ArrayList<>();
+		this.tick.onChange(seen::add);
+		this.tick.setChecked(true);
+		this.tick.toggle();
+		assertTrue(seen.isEmpty(), "setChecked and toggle never emit");
+		UserInput.click(this.tick);
+		assertEquals(List.of(true), seen, "a click toggles the mark and tells it");
 	}
 
 	@Test
 	void testIsChecked() {
-		tick.setChecked(true);
-		assertTrue(tick.isChecked(), "isChecked should return true");
+		this.tick.setChecked(true);
+		assertTrue(this.tick.isChecked(), "isChecked should return true");
 
-		tick.setChecked(false);
-		assertFalse(tick.isChecked(), "isChecked should return false");
+		this.tick.setChecked(false);
+		assertFalse(this.tick.isChecked(), "isChecked should return false");
 	}
 }

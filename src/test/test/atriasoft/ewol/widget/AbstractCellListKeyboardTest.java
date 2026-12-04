@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.event.EntrySystem;
@@ -168,7 +167,7 @@ class AbstractCellListKeyboardTest {
 		final Dialog dialog = Dialog.create();
 		final Button ok = Button.create("OK");
 		final int[] clicked = new int[1];
-		final Connection connection = ok.signalClick.connect(() -> clicked[0]++);
+		ok.onClick(() -> clicked[0]++);
 		this.list.ignoreDouble = true;
 		dialog.content(this.list).footer(ok).defaultButton(ok);
 		this.list.keepFocus();
@@ -176,7 +175,6 @@ class AbstractCellListKeyboardTest {
 		assertTrue(this.list.systemEventEntry(
 				new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r', false)));
 		assertEquals(1, clicked[0]);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test

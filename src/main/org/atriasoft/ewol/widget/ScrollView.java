@@ -917,6 +917,18 @@ public class ScrollView extends SingleContainer {
 
 	// from Widget
 	@Override
+	public ScrollView onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public ScrollView onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public ScrollView tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -925,6 +937,12 @@ public class ScrollView extends SingleContainer {
 	@Override
 	public ScrollView tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public ScrollView shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

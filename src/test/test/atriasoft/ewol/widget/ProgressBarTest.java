@@ -64,9 +64,4 @@ class ProgressBarTest {
 		progressBar.setTrackColor(Color.RED);
 		assertEquals(Color.RED, progressBar.getTrackColor(), "Color off should be RED");
 	}
-
-	@Test
-	void testSignalNotNull() {
-		assertNotNull(progressBar.signalValue, "signalValue should not be null");
-	}
 }

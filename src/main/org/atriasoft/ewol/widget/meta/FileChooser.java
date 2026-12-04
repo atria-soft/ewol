@@ -15,14 +15,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
@@ -113,15 +112,13 @@ public class FileChooser extends Dialog {
 	public static final String TIP_PREVIEW = "_T{ewol.filechooser.tip.preview}";
 
 	// ========================================================================
-	// Signals
+	// Events
 	// ========================================================================
 
 	/** The dialog is closed without a choice. */
-	public final SignalEmpty signalCancel = new SignalEmpty();
-	/** The path chosen (once per path when several files are chosen). */
-	public final Signal<String> signalValidate = new Signal<>();
-	/** The paths chosen, all at once. */
-	public final Signal<List<Path>> signalValidatePaths = new Signal<>();
+	public static final WidgetEvent<Void> CANCEL = WidgetEvent.of(FileChooser.class, "CANCEL");
+	/** The user chose: the paths chosen, all at once (one for a single choice). */
+	public static final WidgetEvent<List<Path>> VALIDATE = WidgetEvent.of(FileChooser.class, "VALIDATE");
 
 	// ========================================================================
 	// Properties
@@ -179,26 +176,26 @@ public class FileChooser extends Dialog {
 		this.places.setGrow(0.0f);
 		this.places.minSize(196, 120);
 		this.places.maxSize(196, 100000);
-		this.places.signalSelect.connectAuto(this, FileChooser::onPlace);
+		this.places.onSelect(this::onPlace);
 
 		this.backButton = tool("arrow-back", TIP_BACK, this::goBack);
 		this.forwardButton = tool("arrow-forward", TIP_FORWARD, this::goForward);
 		this.upButton = tool("arrow-upward", TIP_UP, this::goUp);
 		this.pathBar = new PathBar();
 		this.pathBar.setGrow(1.0f);
-		this.pathBar.signalNavigate.connectAuto(this, FileChooser::onCrumb);
-		this.pathBar.signalEdit.connectAuto(this, FileChooser::startPathEdit);
+		this.pathBar.onNavigate(this::onCrumb);
+		this.pathBar.onEdit(this::startPathEdit);
 		this.pathEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.path"));
 		this.pathEntry.setGrow(1.0f);
 		this.pathEntry.setVisible(false);
-		this.pathEntry.signalEnter.connectAuto(this, FileChooser::onPathEnter);
+		this.pathEntry.onSubmit(this::onPathEnter);
 		// Enter goes to the folder typed: it does not go on to the default button
 		this.pathEntry.setSubmitPassesToDialog(false);
 		this.searchEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.search"));
 		// wide enough for "Rechercher dans ce dossier" (the placeholder is longer in French)
 		this.searchEntry.minSize(230, 10);
-		this.searchEntry.signalModify.connectAuto(this, FileChooser::onSearch);
-		this.searchEntry.signalEnter.connectAuto(this, FileChooser::onSearchEnter);
+		this.searchEntry.onChange(this::onSearch);
+		this.searchEntry.onSubmit(this::onSearchEnter);
 		// Enter jumps to the first match: it does not go on to the default button
 		this.searchEntry.setSubmitPassesToDialog(false);
 		this.newFolderButton = tool("folder-new", TIP_NEW_FOLDER, this::askNewFolder);
@@ -209,9 +206,9 @@ public class FileChooser extends Dialog {
 				this.previewButton).gap(2);
 
 		this.fileList = new FileList();
-		this.fileList.signalSelect.connectAuto(this, FileChooser::onSelect);
-		this.fileList.signalActivate.connectAuto(this, FileChooser::onActivate);
-		this.fileList.signalParent.connectAuto(this, FileChooser::goUp);
+		this.fileList.onSelect(this::onSelect);
+		this.fileList.onActivate(this::onActivate);
+		this.fileList.onParent(this::goUp);
 		this.fileList.getModel().setSort(rememberedSortKey, rememberedAscending);
 		this.fileList.setShowHidden(rememberedShowHidden);
 		this.hiddenButton.setChecked(rememberedShowHidden);
@@ -231,10 +228,10 @@ public class FileChooser extends Dialog {
 		this.nameEntry = TextField.create().placeholder(ETranslate.tr("ewol.filechooser.placeholder.name"));
 		this.nameEntry.setGrow(1.0f);
 		this.nameEntry.minSize(300, 10);
-		this.nameEntry.signalModify.connectAuto(this, FileChooser::onNameChange);
+		this.nameEntry.onChange(this::onNameChange);
 		// Enter in the name is not wired: it goes on to the default button, which validates
 		this.filterSelect = Select.create();
-		this.filterSelect.signalSelectionChanged.connectAuto(this, FileChooser::onFilterChange);
+		this.filterSelect.onIndexChange(this::onFilterChange);
 		this.errorLabel = new Label("");
 		this.errorLabel.setStyleName("FileChooser.error");
 		this.errorLabel.setVisible(false);
@@ -450,35 +447,35 @@ public class FileChooser extends Dialog {
 	}
 
 	/**
-	 * @param callback called with the path chosen (once per path)
+	 * Add a listener of {@link #VALIDATE} that takes the paths one by one: called with each path the user chose. It
+	 * lives as long as the widget, with nothing to keep.
+	 * @param listener called with the path chosen, once per path (not null)
 	 * @return this
 	 */
-	public FileChooser onValidate(final Consumer<Path> callback) {
-		if (callback != null) {
-			keepConnection(this.signalValidatePaths.connect(paths -> paths.forEach(callback)));
-		}
+	public FileChooser onValidate(final Consumer<Path> listener) {
+		subscribe(VALIDATE, listener == null ? null : (final List<Path> paths) -> paths.forEach(listener));
 		return this;
 	}
 
 	/**
-	 * @param callback called once with all the paths chosen
+	 * Add a listener of {@link #VALIDATE}: called once with all the paths the user chose. It lives as long as the
+	 * widget, with nothing to keep; {@code subscribe(VALIDATE, listener)} returns a subscription that removes it.
+	 * @param listener called once with all the paths chosen (not null)
 	 * @return this
 	 */
-	public FileChooser onValidateAll(final Consumer<List<Path>> callback) {
-		if (callback != null) {
-			keepConnection(this.signalValidatePaths.connect(callback));
-		}
+	public FileChooser onValidateAll(final Consumer<List<Path>> listener) {
+		subscribe(VALIDATE, listener);
 		return this;
 	}
 
 	/**
-	 * @param callback called when the dialog is closed without a choice
+	 * Add a listener of {@link #CANCEL}: called when the dialog is closed without a choice. It lives as long as the
+	 * widget, with nothing to keep; {@code subscribe(CANCEL, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
 	 * @return this
 	 */
-	public FileChooser onCancel(final Runnable callback) {
-		if (callback != null) {
-			keepConnection(this.signalCancel.connect(callback));
-		}
+	public FileChooser onCancel(final Runnable listener) {
+		subscribe(CANCEL, listener);
 		return this;
 	}
 
@@ -1142,10 +1139,7 @@ public class FileChooser extends Dialog {
 			this.propertyFile = first.getFileName().toString();
 		}
 		LOGGER.trace("Chosen: {}", paths);
-		for (final Path path : paths) {
-			this.signalValidate.emit(path.toString());
-		}
-		this.signalValidatePaths.emit(List.copyOf(paths));
+		emit(VALIDATE, List.copyOf(paths));
 		autoDestroy();
 	}
 
@@ -1181,7 +1175,7 @@ public class FileChooser extends Dialog {
 		if (isDestroyed()) {
 			return;
 		}
-		this.signalCancel.emit();
+		emit(CANCEL);
 		super.handleClose();
 	}
 
@@ -1269,6 +1263,12 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
+	public FileChooser cancelAction(final Runnable action) {
+		super.cancelAction(action);
+		return this;
+	}
+
+	@Override
 	public FileChooser defaultButton(final Button button) {
 		super.defaultButton(button);
 		return this;
@@ -1299,8 +1299,8 @@ public class FileChooser extends Dialog {
 	}
 
 	@Override
-	public FileChooser onClose(final Runnable callback) {
-		super.onClose(callback);
+	public FileChooser onClose(final Runnable listener) {
+		super.onClose(listener);
 		return this;
 	}
 
@@ -1387,6 +1387,18 @@ public class FileChooser extends Dialog {
 
 	// from Widget
 	@Override
+	public FileChooser onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public FileChooser onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public FileChooser tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -1395,6 +1407,12 @@ public class FileChooser extends Dialog {
 	@Override
 	public FileChooser tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public FileChooser shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

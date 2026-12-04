@@ -3,6 +3,7 @@ package sample.atriasoft.ewol;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
@@ -43,7 +44,7 @@ final class ShowcaseFilePage extends ShowcasePage {
 		if (start != null) {
 			chooser.path(start);
 		}
-		chooser.onValidateAll(paths -> result.setText(describe(paths)))
+		chooser.onValidateAll(paths -> result.setMarkup(describe(paths)))
 				.onCancel(() -> result.setText(tr("showcase.files.canceled")));
 		chooser.show(windows());
 	}
@@ -54,7 +55,7 @@ final class ShowcaseFilePage extends ShowcasePage {
 			if (text.length() > 0) {
 				text.append("<br/>");
 			}
-			text.append(Label.escape(path.toString()));
+			text.append(TextBase.escapeMarkup(path.toString()));
 		}
 		return text.toString();
 	}

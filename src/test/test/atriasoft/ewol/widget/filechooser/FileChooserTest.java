@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.TextField;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import test.atriasoft.ewol.EwolTestContext;
+import test.atriasoft.ewol.UserInput;
 
 /**
  * The dialog itself, headless: the legacy API keeps its meaning, each mode has its words, the
@@ -92,13 +92,12 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.openFolder().path(dir.resolve("maps/valley"));
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
-		final Connection connection = chooser.signalValidatePaths.connect(chosen::addAll);
+		chooser.onValidateAll(chosen::addAll);
 		chooser.goUp();
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		// the folder left is not selected: Select gives the folder shown, not "valley"
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("maps")), chosen);
-		connection.close();
 	}
 
 	@Test
@@ -118,10 +117,9 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.create().filterExtension(".mapFactory").path(dir).file("level");
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
-		final Connection connection = chooser.signalValidatePaths.connect(chosen::addAll);
+		chooser.onValidateAll(chosen::addAll);
 		chooser.validate();
 		assertEquals(List.of(dir.resolve("level.mapFactory")), chosen);
-		connection.close();
 	}
 
 	private static Button buttonOf(final FileChooser chooser, final String field) throws ReflectiveOperationException {
@@ -160,7 +158,7 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
-		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		chooser.onValidateAll(chosen::addAll);
 		final TextField name = entryOf(chooser, "nameEntry");
 		name.keepFocus();
 		// the entry only passes Enter on: the field has no wiring of its own, the default button validates
@@ -170,7 +168,6 @@ class FileChooserTest {
 		name.setSubmitPassesToDialog(true);
 		assertTrue(enter(name));
 		assertEquals(List.of(dir.resolve("level.emap")), chosen);
-		validated.close();
 	}
 
 	@Test
@@ -179,7 +176,7 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.save().path(dir).file("level.emap");
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
-		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		chooser.onValidateAll(chosen::addAll);
 		final java.lang.reflect.Method start = FileChooser.class.getDeclaredMethod("startPathEdit");
 		start.setAccessible(true);
 		final TextField path = entryOf(chooser, "pathEntry");
@@ -195,7 +192,6 @@ class FileChooserTest {
 		assertTrue(enter(path));
 		assertEquals(dir.resolve("maps").toString(), chooser.getPath());
 		assertTrue(chosen.isEmpty());
-		validated.close();
 	}
 
 	@Test
@@ -205,15 +201,16 @@ class FileChooserTest {
 		final FileChooser chooser = FileChooser.open().path(dir);
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
-		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
+		chooser.onValidateAll(chosen::addAll);
 		final TextField search = entryOf(chooser, "searchEntry");
 		search.keepFocus();
-		search.setText("lev");
-		search.signalModify.emit("lev");
+		UserInput.type(search, 'l');
+		UserInput.type(search, 'e');
+		UserInput.type(search, 'v');
+		assertEquals("lev", search.getText());
 		assertTrue(enter(search));
 		assertTrue(chosen.isEmpty());
 		assertEquals(dir.toString(), chooser.getPath());
-		validated.close();
 	}
 
 	@Test
@@ -222,8 +219,8 @@ class FileChooserTest {
 		chooser.onGetFocus();
 		final List<Path> chosen = new ArrayList<>();
 		final int[] cancelled = new int[1];
-		final Connection validated = chooser.signalValidatePaths.connect(chosen::addAll);
-		final Connection cancel = chooser.signalCancel.connect(() -> cancelled[0]++);
+		chooser.onValidateAll(chosen::addAll);
+		chooser.onCancel(() -> cancelled[0]++);
 		// Enter in the name field validates
 		assertTrue(chooser.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), '\r')));
 		assertEquals(List.of(dir.resolve("level.emap")), chosen);
@@ -234,13 +231,10 @@ class FileChooserTest {
 		// Escape cancels
 		final FileChooser other = FileChooser.save().path(dir).file("level.emap");
 		other.onGetFocus();
-		final Connection otherCancel = other.signalCancel.connect(() -> cancelled[0]++);
+		other.onCancel(() -> cancelled[0]++);
 		assertTrue(other.systemEventEntry(new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B)));
 		assertEquals(1, cancelled[0]);
 		assertTrue(other.getDefaultButton() != null);
-		otherCancel.close();
-		validated.close();
-		cancel.close();
 	}
 
 	@Test

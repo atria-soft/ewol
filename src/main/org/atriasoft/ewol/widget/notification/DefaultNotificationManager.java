@@ -29,16 +29,14 @@ public class DefaultNotificationManager extends NotificationManager {
 
 	private static class ToastEntry {
 		final Toast toast;
-		final Connection dismissConnection;
 		Vector2f origin = Vector2f.ZERO;
 		Vector2f size = Vector2f.ZERO;
 		// the visible card, without the margin of its shadow: it alone takes the clicks
 		Vector2f frameOrigin = Vector2f.ZERO;
 		Vector2f frameSize = Vector2f.ZERO;
 
-		ToastEntry(final Toast toast, final Connection dismissConnection) {
+		ToastEntry(final Toast toast) {
 			this.toast = toast;
-			this.dismissConnection = dismissConnection;
 		}
 	}
 
@@ -75,8 +73,8 @@ public class DefaultNotificationManager extends NotificationManager {
 	@Override
 	public Toast showToast(final ToastType type, final String title, final String description) {
 		final Toast toast = new Toast(type, title, description, this.config);
-		final Connection dismissConn = toast.signalDismiss.connect(() -> dismiss(toast));
-		final ToastEntry entry = new ToastEntry(toast, dismissConn);
+		toast.setDismissAction(() -> dismiss(toast));
+		final ToastEntry entry = new ToastEntry(toast);
 		this.activeToasts.add(entry);
 
 		ensurePeriodicCallActive();
@@ -92,7 +90,7 @@ public class DefaultNotificationManager extends NotificationManager {
 	public void dismiss(final Toast toast) {
 		for (final ToastEntry entry : this.activeToasts) {
 			if (entry.toast == toast) {
-				entry.dismissConnection.close();
+				entry.toast.setDismissAction(null);
 				this.activeToasts.remove(entry);
 				break;
 			}
@@ -107,7 +105,7 @@ public class DefaultNotificationManager extends NotificationManager {
 	@Override
 	public void dismissAll() {
 		for (final ToastEntry entry : this.activeToasts) {
-			entry.dismissConnection.close();
+			entry.toast.setDismissAction(null);
 		}
 		this.activeToasts.clear();
 		stopPeriodicCall();
@@ -145,7 +143,7 @@ public class DefaultNotificationManager extends NotificationManager {
 	}
 
 	private void removeEntry(final ToastEntry entry) {
-		entry.dismissConnection.close();
+		entry.toast.setDismissAction(null);
 		this.activeToasts.remove(entry);
 	}
 

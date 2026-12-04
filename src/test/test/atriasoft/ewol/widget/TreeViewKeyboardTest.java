@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -28,7 +28,7 @@ import test.atriasoft.ewol.EwolTestContext;
  */
 class TreeViewKeyboardTest {
 	/** A tree that shows its scroll. */
-	private static final class ProbeTree extends TreeView {
+	private static final class ProbeTree extends TreeView<String> {
 		float scrollY() {
 			return this.scrollOrigin.y();
 		}
@@ -42,7 +42,7 @@ class TreeViewKeyboardTest {
 	private TreeNode<String> beta;
 	private TreeNode<String> gamma;
 	private final List<String> events = new ArrayList<>();
-	private final List<Connection> connections = new ArrayList<>();
+	private final List<Subscription> subscriptions = new ArrayList<>();
 
 	@BeforeAll
 	static void setUpClass() {
@@ -67,9 +67,13 @@ class TreeViewKeyboardTest {
 		this.tree = new ProbeTree();
 		this.tree.setSize(new Vector2f(300, 200));
 		this.tree.setRootNode(this.root);
-		this.connections.add(this.tree.signalExpand.connect(node -> this.events.add("expand " + node.getLabel())));
-		this.connections.add(this.tree.signalCollapse.connect(node -> this.events.add("collapse " + node.getLabel())));
-		this.connections.add(this.tree.signalActivate.connect(node -> this.events.add("activate " + node.getLabel())));
+		this.subscriptions.clear();
+		this.subscriptions
+				.add(this.tree.subscribe(TreeView.EXPAND, node -> this.events.add("expand " + node.getLabel())));
+		this.subscriptions
+				.add(this.tree.subscribe(TreeView.COLLAPSE, node -> this.events.add("collapse " + node.getLabel())));
+		this.subscriptions
+				.add(this.tree.subscribe(TreeView.ACTIVATE, node -> this.events.add("activate " + node.getLabel())));
 	}
 
 	private boolean key(final KeyKeyboard type) {
@@ -157,8 +161,8 @@ class TreeViewKeyboardTest {
 		assertFalse(enter(false));
 		assertTrue(this.events.isEmpty());
 		this.tree.setSelectedNode(this.beta);
-		for (final Connection connection : this.connections) {
-			connection.close();
+		for (final Subscription subscription : this.subscriptions) {
+			subscription.unsubscribe();
 		}
 		this.events.clear();
 		assertFalse(enter(false), "a leaf nobody listens to: not taken");

@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import org.atriasoft.ewol.Ewol;
@@ -30,6 +31,8 @@ public class WidgetManager {
 	// --  Focus area
 	// ---------------------------------------------
 	private WeakReference<Widget> focusWidgetDefault; //!< default focus when no current focus is set
+	/** The widgets told {@link Widget#FOCUS} and not {@link Widget#BLUR} since (the focused one and its holders). */
+	private final List<WeakReference<Widget>> focusWithin = new ArrayList<>();
 
 	private Runnable funcRedrawNeeded = null;
 
@@ -46,7 +49,7 @@ public class WidgetManager {
 	 * @return The pointer on the current focused element.
 	 */
 	public Widget focusGet() {
-		return this.focusWidgetCurrent.get();
+		return this.focusWidgetCurrent == null ? null : this.focusWidgetCurrent.get();
 	}
 
 	/**
@@ -54,6 +57,66 @@ public class WidgetManager {
 	 * @param newWidget Widget that might get the focus.
 	 */
 	public void focusKeep(final Widget newWidget) {
+		try {
+			focusKeepNow(newWidget);
+		} finally {
+			focusMoved();
+		}
+	}
+
+	/**
+	 * Tell the widgets the focus came into or went out of ({@link Widget#FOCUS}, {@link Widget#BLUR}), from the
+	 * widgets last told FOCUS to the focused widget and those that hold it now: those left get BLUR, then those
+	 * entered get FOCUS (each the nearest first). A move inside a widget tells it nothing. One change at a time,
+	 * recorded before its emit: a listener that moves the focus again runs this again, and every widget hears
+	 * FOCUS and BLUR in turn, ending with where the focus is (a widget taken out of the tree with the focus hears
+	 * BLUR at the next move away, not a second FOCUS).
+	 */
+	private void focusMoved() {
+		while (true) {
+			final List<Widget> entered = new ArrayList<>();
+			for (Widget up = focusGet(); up != null; up = up.getParentWidget()) {
+				entered.add(up);
+			}
+			Widget left = null;
+			for (final Iterator<WeakReference<Widget>> it = this.focusWithin.iterator(); it.hasNext();) {
+				final Widget widget = it.next().get();
+				if (widget == null || widget.isDestroyed()) {
+					it.remove();
+				} else if (left == null && !entered.contains(widget)) {
+					left = widget;
+					it.remove();
+				}
+			}
+			if (left != null) {
+				left.focusWithinChanged(false);
+				continue;
+			}
+			Widget reached = null;
+			for (final Widget widget : entered) {
+				if (!isFocusWithin(widget)) {
+					reached = widget;
+					break;
+				}
+			}
+			if (reached == null) {
+				return;
+			}
+			this.focusWithin.add(new WeakReference<>(reached));
+			reached.focusWithinChanged(true);
+		}
+	}
+
+	private boolean isFocusWithin(final Widget widget) {
+		for (final WeakReference<Widget> ref : this.focusWithin) {
+			if (ref.get() == widget) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void focusKeepNow(final Widget newWidget) {
 		if (newWidget == null) {
 			// nothing to do ...
 			return;
@@ -248,12 +311,21 @@ public class WidgetManager {
 			current.rmFocus();
 		}
 		this.focusWidgetCurrent = new WeakReference<>(null);
+		focusMoved();
 	}
 
 	/**
 	 * Release the current focus (back on default if possible).
 	 */
 	public void focusRelease() {
+		try {
+			focusReleaseNow();
+		} finally {
+			focusMoved();
+		}
+	}
+
+	private void focusReleaseNow() {
 		final Widget focusWidgetDefault = this.focusWidgetDefault.get();
 		Widget focusWidgetCurrent = this.focusWidgetCurrent.get();
 		if (focusWidgetDefault == focusWidgetCurrent) {
@@ -277,6 +349,14 @@ public class WidgetManager {
 	 * @param newWidget Widget that might get the focus (when nothing else).
 	 */
 	public void focusSetDefault(final Widget newWidget) {
+		try {
+			focusSetDefaultNow(newWidget);
+		} finally {
+			focusMoved();
+		}
+	}
+
+	private void focusSetDefaultNow(final Widget newWidget) {
 		if ((newWidget != null) && (!newWidget.propertyCanFocus)) {
 			LOGGER.trace("Widget can not have focus, id={}", newWidget.getId());
 			return;

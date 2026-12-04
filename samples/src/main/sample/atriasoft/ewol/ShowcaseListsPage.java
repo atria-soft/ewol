@@ -48,7 +48,8 @@ final class ShowcaseListsPage extends ShowcasePage {
 
 		// The tree of the TestWidgetTreeView sample.
 		final Label treeStatus = Label.muted(tr("showcase.lists.nothing"));
-		final TreeView tree = (TreeView) new TestWidgetTreeView().getWidget();
+		@SuppressWarnings("unchecked")
+		final TreeView<String> tree = (TreeView<String>) new TestWidgetTreeView().getWidget();
 		tree.onSelect(node -> treeStatus.setText(tr("showcase.lists.selected", node.getLabel())))
 				.onActivate(node -> info(tr("showcase.lists.activated"), node.getLabel()));
 		tree.minSize(280, 240);

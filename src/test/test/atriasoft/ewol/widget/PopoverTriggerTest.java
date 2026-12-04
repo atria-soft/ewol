@@ -1,5 +1,6 @@
 package test.atriasoft.ewol.widget;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -9,7 +10,6 @@ import java.time.Clock;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Button;
@@ -266,14 +266,14 @@ class PopoverTriggerTest {
 	void anOpenTooltipDoesNotEatTheEscapeOfADialog() {
 		final Dialog dialog = Dialog.create();
 		final int[] closed = new int[1];
-		final Connection connection = dialog.signalClose.connect(() -> closed[0]++);
+		dialog.onClose(() -> closed[0]++);
 		this.windows.popUpWidgetPush(dialog);
 		hoverTheTrigger();
 		assertTrue(this.manager.hasActivePopovers());
 		final Widget focused = Ewol.getContext().getWidgetManager().focusGet();
 		assertTrue(focused != null && focused.systemEventEntry(escape()));
 		assertFalse(this.manager.hasActivePopovers());
-		assertTrue(closed[0] == 1 && connection.isConnected(), "the same Escape closed the dialog too");
+		assertEquals(1, closed[0], "the same Escape closed the dialog too");
 	}
 
 	@Test

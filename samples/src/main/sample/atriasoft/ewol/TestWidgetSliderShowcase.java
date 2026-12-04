@@ -17,7 +17,7 @@ public class TestWidgetSliderShowcase implements TestWidgetInterface {
 				.range(0, 100)
 				.value(50)
 				.step(1)
-				.onValueChange(v -> valueLabel.setText("Value: " + String.format("%.1f", v)));
+				.onChange((final Double v) -> valueLabel.setText("Value: " + String.format("%.1f", v)));
 		defaultSlider.setStretch(true);
 
 		// Green themed slider

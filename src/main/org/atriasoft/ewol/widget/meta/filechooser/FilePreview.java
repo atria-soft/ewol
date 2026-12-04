@@ -318,6 +318,18 @@ public class FilePreview extends Box {
 
 	// from Widget
 	@Override
+	public FilePreview onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public FilePreview onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public FilePreview tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -326,6 +338,12 @@ public class FilePreview extends Box {
 	@Override
 	public FilePreview tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public FilePreview shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

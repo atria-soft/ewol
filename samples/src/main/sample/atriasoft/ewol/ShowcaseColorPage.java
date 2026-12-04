@@ -31,7 +31,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final Label code = new Label(ColorHex.format(start));
 		// The picker follows the user's work live: a Cancel gives the color of before back through the same signal.
 		final ColorPicker picker = ColorPicker.create(start);
-		picker.onColorChanged(color -> {
+		picker.onChange(color -> {
 			swatch.background(color);
 			code.setText(ColorHex.format(color));
 		});
@@ -43,7 +43,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 		final Label events = Label.muted(tr("showcase.color.events.none"));
 		final Button open = Button.create(tr("showcase.color.open"), () -> {
 			final ColorPickerDialog popup = ColorPickerDialog.create(Color.CORAL);
-			popup.onColorChanged(color -> events.setText(
+			popup.onChange(color -> events.setText(
 					tr("showcase.color.events.live", ColorHex.format(color))));
 			popup.onValidate(color -> events.setText(
 					tr("showcase.color.events.validated", ColorHex.format(color))));

@@ -12,8 +12,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -78,11 +76,16 @@ public class Widget extends EwolObject {
 	private final StackTraceElement[] creationTrace;
 	/** Maximum number of mouse events supported [0..3] */
 	private int limitMouseEvent = 3;
-	private final List<EventShortCut> localShortcut = new ArrayList<>();
-	/** The resources this widget created or kept (color files...), released when it is collected; built at the first one. */
+	/** A shortcut of the widget ({@link #shortcut(String, Runnable)}) and what it runs. */
+	private record Shortcut(EventShortCut keys, Runnable action) {
+	}
+
+	private final List<Shortcut> localShortcut = new ArrayList<>();
+	/**
+	 * The resources this widget created or kept (color files...), released when it is collected; built at the first
+	 * one.
+	 */
 	private OwnedResources ownedResources = null;
-	/** The connections of the listeners given to this widget ({@link #keepConnection}); built at the first one. */
-	private List<Connection> keptConnections = null;
 	/** The listeners of the events of this widget ({@link #subscribe}), by event; built at the first one. */
 	private Map<WidgetEvent<?>, List<Listener>> listeners = null;
 	/** The name of the theme style chosen for this widget, null for the one of its class. */
@@ -96,7 +99,9 @@ public class Widget extends EwolObject {
 	private long drawnThemeGeneration = -1;
 	/** The widget takes no input and is drawn in its disabled state (and so are its children). */
 	protected boolean propertyDisabled = false;
-	/** The text of the tooltip, null for none: the only thing a widget keeps of it (the card is built when it is shown). */
+	/**
+	 * The text of the tooltip, null for none: the only thing a widget keeps of it (the card is built when it is shown).
+	 */
 	private String propertyTooltip = null;
 	/** The bold first line of the tooltip, null for none. */
 	private String propertyTooltipTitle = null;
@@ -135,9 +140,7 @@ public class Widget extends EwolObject {
 	protected float propertyHeightPercent = 0.0f;
 	/** The 0x0 warning of the debug mode was given for this widget (once). */
 	private boolean zeroSizeWarned = false;
-	
-	public Signal<String> signalShortcut = new Signal<>();
-	
+
 	protected Vector2f size = Vector2f.VALUE_16;
 	protected float zoom = 1.0f;
 
@@ -177,42 +180,45 @@ public class Widget extends EwolObject {
 		}
 	}
 
-	/**
-	 * Keep a connection as long as this widget lives. A signal holds the connection of a listener only
-	 * weakly: a listener whose connection nobody keeps stops at the next garbage collection. Every fluent
-	 * {@code onX(...)} of a widget keeps the connection of its listener here, on the widget whose signal it
-	 * listens to: the listener then lives as long as the widget, and goes with it (a listener that captures
-	 * the widget makes a cycle inside the widget only, which the garbage collector takes). The connections
-	 * are closed when the widget is destroyed: a destroyed widget holds no listener.
-	 * @param connection The connection returned by {@code connect(...)} (null accepted).
-	 * @return {@code connection}.
-	 */
-	protected final Connection keepConnection(final Connection connection) {
-		if (connection == null) {
-			return null;
-		}
-		if (this.keptConnections == null) {
-			this.keptConnections = new ArrayList<>();
-		}
-		this.keptConnections.add(connection);
-		return connection;
-	}
-
-	/** Close the connections kept by {@link #keepConnection(Connection)}: the listeners stop. */
-	private void closeKeptConnections() {
-		if (this.keptConnections == null) {
-			return;
-		}
-		final List<Connection> connections = this.keptConnections;
-		this.keptConnections = null;
-		for (final Connection connection : connections) {
-			connection.close();
-		}
-	}
-
 	// ========================================================================
 	// Events: onX(...), subscribe(...), emit(...)
 	// ========================================================================
+
+	/**
+	 * The keyboard focus came into the widget: it, or a widget under it, got the focus while none of them had it (a
+	 * move of the focus between the widgets under it tells nothing).
+	 */
+	public static final WidgetEvent<Void> FOCUS = WidgetEvent.of(Widget.class, "FOCUS");
+	/** The keyboard focus went out of the widget: neither it nor a widget under it has the focus any more. */
+	public static final WidgetEvent<Void> BLUR = WidgetEvent.of(Widget.class, "BLUR");
+
+	/**
+	 * Add a listener of {@link #FOCUS}, called each time the keyboard focus comes into the widget (it, or a widget
+	 * under it: a {@code NumberField} gets it when its entry does). It lives as long as the widget, with nothing to
+	 * keep; {@code subscribe(FOCUS, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public Widget onFocus(final Runnable listener) {
+		subscribe(FOCUS, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #BLUR}, called each time the keyboard focus goes out of the widget (see
+	 * {@link #onFocus(Runnable)}).
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public Widget onBlur(final Runnable listener) {
+		subscribe(BLUR, listener);
+		return this;
+	}
+
+	/** The focus came into (true) or went out of (false) this widget. INTERNAL EWOL SYSTEM: the focus manager. */
+	void focusWithinChanged(final boolean within) {
+		emit(within ? FOCUS : BLUR);
+	}
 
 	/** A listener of an event of this widget; {@code active} goes false when it is removed (even during an emit). */
 	private static final class Listener {
@@ -445,9 +451,9 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Lay this widget out in a slot its parent hands out (INTERNAL: the containers call it). On an axis where
-	 * {@code fillX} / {@code fillY} is set, the widget takes the whole slot, else its natural (least) size; a percent of
-	 * the slot ({@link #widthPercent(float)}) wins over both; its least and largest sizes always hold. It is then placed
-	 * in the slot by its alignment, or by {@code inherited} when it has none.
+	 * {@code fillX} / {@code fillY} is set, the widget takes the whole slot, else its natural (least) size; a percent
+	 * of the slot ({@link #widthPercent(float)}) wins over both; its least and largest sizes always hold. It is then
+	 * placed in the slot by its alignment, or by {@code inherited} when it has none.
 	 * @param slotOrigin the bottom left corner of the slot, in window coordinates
 	 * @param slotSize the size of the slot
 	 * @param fillX take the whole width of the slot
@@ -773,7 +779,8 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-			 * Grab the cursor : This get all the movement of the mouse in PC mode, and generate an offset instead of a position.
+			 * Grab the cursor : This get all the movement of the mouse in PC mode, and generate an offset instead of a
+			 * position.
 			 * @note : the generation of the offset is due to the fact the cursor position is forced at the center of the widget.
 			 * @note This done nothing in "Finger" or "Stylet" mode.
 			 */
@@ -1018,9 +1025,9 @@ public class Widget extends EwolObject {
 
 	/**
 	 * The widgets directly in this one, in the order of the tree (the order of the layout): the keyboard traversal
-	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link SingleContainer}, {@link MultiContainer} and the
-	 * other widgets that hold widgets give theirs, and a widget of an application that holds some must too, or Tab
-	 * never reaches them.
+	 * ({@link WidgetManager#focusNext()}) walks them. A leaf has none; {@link SingleContainer}, {@link MultiContainer}
+	 * and the other widgets that hold widgets give theirs, and a widget of an application that holds some must too, or
+	 * Tab never reaches them.
 	 * @return the children, never null
 	 */
 	@JsonIgnore
@@ -1295,7 +1302,6 @@ public class Widget extends EwolObject {
 		super.autoDestroy();
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
-		closeKeptConnections();
 		clearListeners();
 	}
 
@@ -1421,7 +1427,8 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Event on a short-cut of this Widget (in case of return false, the event on the keyevent will arrive in the function @ref onEventKb).
+	 * Event on a short-cut of this Widget (in case of return false, the event on the keyevent will arrive in the
+	 * function @ref onEventKb).
 	 * @param special All the special kay pressed at this time.
 	 * @param unicodeValue Key pressed by the user not used if the kbMove!=ewol::EVENTKBMOVETYPENONE.
 	 * @param kbMove Special key of the keyboard.
@@ -1438,7 +1445,7 @@ public class Widget extends EwolObject {
 		// Remove the up event of the shortcut...
 		if (!isDown) {
 			for (int iii = this.localShortcut.size() - 1; iii >= 0; iii--) {
-				final EventShortCut shortcut = this.localShortcut.get(iii);
+				final EventShortCut shortcut = this.localShortcut.get(iii).keys();
 				if (shortcut.isActive && shortcut.isKey(unicodeValue, kbMove)) {
 					// In this case we grap the event in case of an error can occured ...
 					shortcut.isActive = false;
@@ -1448,12 +1455,13 @@ public class Widget extends EwolObject {
 			}
 		}
 		for (int iii = this.localShortcut.size() - 1; iii >= 0; iii--) {
-			final EventShortCut shortcut = this.localShortcut.get(iii);
+			final Shortcut entry = this.localShortcut.get(iii);
+			final EventShortCut shortcut = entry.keys();
 			if (shortcut.matches(special, unicodeValue, kbMove)) {
 				if (isDown) {
 					shortcut.isActive = true;
-					LOGGER.trace("Generate shortCut: {}", shortcut.message());
-					this.signalShortcut.emit(shortcut.message());
+					LOGGER.trace("Run the shortcut: {}", shortcut.message());
+					entry.action().run();
 				}
 				return true;
 			}
@@ -1570,7 +1578,8 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Need to be call When the size of the current widget have change  ==> this force the system to recalculate all the widget positions.
+	 * Need to be call When the size of the current widget have change  ==> this force the system to recalculate all the
+	 * widget positions.
 	 */
 	public void requestUpdateSize() {
 		EwolObject.getContext().requestUpdateSize();
@@ -1961,42 +1970,27 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * add a specific shortcut with his description
-	 * @param descriptiveString Description string of the shortcut
+	 * Run an action when a key is pressed while this widget has the focus (a window: while it is shown, before the
+	 * widget that has the focus). The key is used: it types nothing and goes no further. The keys are joined by
+	 * {@code +}, in any case: {@code ctrl+s}, {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code F2} (see
+	 * {@link EventShortCut#parse(String, String)}). The last shortcut added for a key wins.
+	 * @param keys the keys of the shortcut
+	 * @param action what the key runs (not null)
+	 * @return this widget for chaining
+	 * @throws IllegalArgumentException for keys that are not a shortcut, or a null action
 	 */
-	protected void shortCutAdd(final String descriptiveString) {
-		shortCutAdd(descriptiveString, "");
-	}
-
-	/**
-	 * add a specific shortcut with his description: its parts joined by {@code +}, in any case ({@code ctrl+s},
-	 * {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code ctrl+alt+delete}; see {@link EventShortCut#parse(String, String)}).
-	 * @param descriptiveString Description string of the shortcut
-	 * @param sendMessage massage to generate (empty: the description itself)
-	 */
-	protected void shortCutAdd(final String descriptiveString, final String sendMessage) {
-		final EventShortCut shortcut = EventShortCut.parse(
-				sendMessage == null || sendMessage.isEmpty() ? descriptiveString : sendMessage, descriptiveString);
-		if (shortcut == null) {
-			LOGGER.error("[{}] not a shortcut: '{}'", getId(), descriptiveString);
-			return;
+	public Widget shortcut(final String keys, final Runnable action) {
+		final String name = getClass().getSimpleName() + ".shortcut(\"" + keys + "\")";
+		if (action == null) {
+			throw new IllegalArgumentException(name + ": the action is null");
 		}
-		this.localShortcut.add(shortcut);
-	}
-
-	/**
-	 * remove all current shortCut
-	 */
-	protected void shortCutClean() {
-		this.localShortcut.clear();
-	}
-
-	/**
-			 * remove a specific shortCut with his event name
-			 * @param message generated event name
-			 */
-	protected void shortCutRemove(final String message) {
-		this.localShortcut.removeIf(eventShortCut -> eventShortCut.message().contentEquals(message));
+		final EventShortCut parsed = keys == null ? null : EventShortCut.parse(keys, keys);
+		if (parsed == null) {
+			throw new IllegalArgumentException(name + ": not a shortcut; join its keys with +: ctrl+s, ctrl+shift+z,"
+					+ " alt+F4, F2");
+		}
+		this.localShortcut.add(new Shortcut(parsed, action));
+		return this;
 	}
 
 	/**
@@ -2008,7 +2002,8 @@ public class Widget extends EwolObject {
 
 	/**
 	 * {SYSTEM} extern interface to request a draw ...  (called by the drawing thread [Android, X11, ...])
-	 * This function generate a clipping with the view-port openGL system. Like this a widget draw can not draw over an other widget
+	 * This function generate a clipping with the view-port openGL system. Like this a widget draw can not draw over an
+	 * other widget
 	 * @note This function is  for the scrolled widget, and the more complicated openGL widget
 	 * @param displayProp properties of the current display
 	 * @note : INTERNAL EWOL SYSTEM

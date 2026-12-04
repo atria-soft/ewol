@@ -1,14 +1,14 @@
 package org.atriasoft.ewol.widget;
 
-import org.atriasoft.esignal.SignalEmpty;
+import java.util.function.Consumer;
+
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.BorderRadius;
-import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 
 /**
@@ -54,11 +54,11 @@ public class Section extends Box {
 	public static final String TITLE_STYLE = "Section.title";
 
 	// ========================================================================
-	// Signals
+	// Events
 	// ========================================================================
 
-	public final SignalEmpty signalActivate = new SignalEmpty();
-	public final SignalEmpty signalDeactivate = new SignalEmpty();
+	/** The user checked or unchecked the box of a checkable section (never a setter): the new state. */
+	public static final WidgetEvent<Boolean> CHECKED_CHANGE = WidgetEvent.of(Section.class, "CHECKED_CHANGE");
 
 	// ========================================================================
 	// Internal widgets
@@ -69,19 +69,19 @@ public class Section extends Box {
 	private final LinearLayout contentSizer;
 	private final LinearLayout mainSizer;
 	private CheckMark tick;
+	/** The state of the box, kept before {@link #checkable(boolean)} adds it (checked by default). */
+	private boolean propertyChecked = true;
 	private Icon icon;
 
 	// ========================================================================
-	// Callbacks (ewol static convention)
+	// Callbacks
 	// ========================================================================
 
-	private static void onTickValueChanged(final Section self, final Boolean value) {
-		self.contentSizer.setVisible(value);
-		if (value) {
-			self.signalActivate.emit();
-		} else {
-			self.signalDeactivate.emit();
-		}
+	/** The user checked or unchecked the box. */
+	private void onTickChangedByUser(final boolean value) {
+		this.propertyChecked = value;
+		this.contentSizer.setVisible(value);
+		emit(CHECKED_CHANGE, value);
 	}
 
 	// ========================================================================
@@ -312,25 +312,37 @@ public class Section extends Box {
 	}
 
 	/**
-	 * Set the enabled state (check/uncheck the tick).
-	 * No-op if the Section has no tick.
-	 * @param enabled true to enable (check), false to disable (uncheck)
+	 * Check or uncheck the box of the section, from the code ({@link #CHECKED_CHANGE} is not emitted): unchecked, the
+	 * content of a checkable section is hidden. The state is kept when the section is not checkable yet, and given to
+	 * the box {@link #checkable(boolean)} adds: {@code checked(false).checkable(true)} and
+	 * {@code checkable(true).checked(false)} give the same section.
+	 * @param checked true to check the box
 	 */
-	public void setChecked(final boolean enabled) {
+	public void setChecked(final boolean checked) {
+		this.propertyChecked = checked;
 		if (this.tick != null) {
-			this.tick.setChecked(enabled);
+			this.tick.setChecked(checked);
 		}
+		updateContentVisibility();
 	}
 
 	/**
-	 * Get the enabled state.
-	 * @return true if enabled or if no tick is present
+	 * @return the state of the box (true by default; the state set when the section is not checkable)
 	 */
 	public boolean isChecked() {
-		if (this.tick != null) {
-			return this.tick.isChecked();
-		}
-		return true;
+		return this.propertyChecked;
+	}
+
+	/**
+	 * @return whether the section has a box in its header
+	 */
+	public boolean isCheckable() {
+		return this.tick != null;
+	}
+
+	/** The content shows unless the section is checkable and unchecked. */
+	private void updateContentVisibility() {
+		this.contentSizer.setVisible(this.tick == null || this.propertyChecked);
 	}
 
 	// ========================================================================
@@ -361,33 +373,35 @@ public class Section extends Box {
 	}
 
 	/**
-	 * Fluent method to add a checkbox (CheckMark) to the header.
-	 * When checked, the content is visible. When unchecked, the content is hidden.
-	 * @param checkable true to add a tick
+	 * Fluent method to add a box (CheckMark) to the header, or take it away. Checked, the content is visible;
+	 * unchecked, it is hidden. The box takes the state set by {@link #setChecked(boolean)} (checked by default).
+	 * @param checkable true to add a box, false to take it away (the content shows again)
 	 * @return this Section for chaining
 	 */
 	public Section checkable(final boolean checkable) {
-		if (!checkable || this.tick != null) {
+		if (checkable == (this.tick != null)) {
 			return this;
 		}
-		this.tick = CheckMark.create().checked(true);
-		this.tick.setAlign(Alignment.CENTER);
-		this.tick.signalValue.connectAuto(this, Section::onTickValueChanged);
+		if (checkable) {
+			this.tick = CheckMark.create().checked(this.propertyChecked);
+			this.tick.setAlign(Alignment.CENTER);
+			this.tick.onChange(this::onTickChangedByUser);
+		} else {
+			this.tick = null;
+		}
 		rebuildHeader();
+		updateContentVisibility();
 		return this;
 	}
 
 	/**
-	 * Fluent method to set the initial checked state of the tick.
-	 * Must be called after {@link #checkable(boolean)}.
+	 * Fluent method to check or uncheck the box, from the code (see {@link #setChecked(boolean)}): before or after
+	 * {@link #checkable(boolean)}.
 	 * @param checked true for checked (content visible), false for unchecked (content hidden)
 	 * @return this Section for chaining
 	 */
 	public Section checked(final boolean checked) {
-		if (this.tick != null) {
-			this.tick.setChecked(checked);
-			this.contentSizer.setVisible(checked);
-		}
+		setChecked(checked);
 		return this;
 	}
 
@@ -424,22 +438,14 @@ public class Section extends Box {
 	}
 
 	/**
-	 * Fluent method to connect an activation callback.
-	 * @param callback the callback to invoke when the section is activated
-	 * @return this Section for chaining
+	 * Add a listener of {@link #CHECKED_CHANGE}, called for each change the user makes to the box, with the new state.
+	 * It lives as long as the widget, with nothing to keep; {@code subscribe(CHECKED_CHANGE, listener)} returns a
+	 * subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Section onActivate(final Runnable callback) {
-		keepConnection(this.signalActivate.connect(callback));
-		return this;
-	}
-
-	/**
-	 * Fluent method to connect a deactivation callback.
-	 * @param callback the callback to invoke when the section is deactivated
-	 * @return this Section for chaining
-	 */
-	public Section onDeactivate(final Runnable callback) {
-		keepConnection(this.signalDeactivate.connect(callback));
+	public Section onCheckedChange(final Consumer<Boolean> listener) {
+		subscribe(CHECKED_CHANGE, listener);
 		return this;
 	}
 
@@ -520,6 +526,18 @@ public class Section extends Box {
 
 	// from Widget
 	@Override
+	public Section onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Section onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Section tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -528,6 +546,12 @@ public class Section extends Box {
 	@Override
 	public Section tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Section shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

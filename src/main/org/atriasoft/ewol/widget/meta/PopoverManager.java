@@ -3,7 +3,6 @@ package org.atriasoft.ewol.widget.meta;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
@@ -66,7 +65,7 @@ public class PopoverManager {
 			markGlobalRedraw();
 			// their owners (a PopoverTrigger) must know they are gone
 			for (final Popover popover : removed) {
-				popover.signalDismissed.emit();
+				popover.notifyClosed();
 			}
 		}
 	}

@@ -111,12 +111,12 @@ class FluentTypingTest {
 	void chainsKeepTheirType() {
 		// each line used to stop compiling at the second call: the listener methods were not found
 		final Button button = Button.create("OK").grow().onClick(() -> { });
-		final TextField field = TextField.create().text("x").stretch().onModify(value -> { });
+		final TextField field = TextField.create().text("x").stretch().onChange(value -> { });
 		final Button icon = Button.icon("save", () -> { }).tooltip("Save").onClick(() -> { });
 		final Button padded = Button.create("Save").padding(4).onClick(() -> { });
 		final Row row = Row.create().gap(8).grow().add(Label.create("a"));
 		final Dialog dialog = Dialog.create().closeOnOutsideClick(true).title("Title").content(Label.create("b"));
-		final CheckBox box = CheckBox.create("a").visible(true).checked(true).onValueChange(value -> { });
+		final CheckBox box = CheckBox.create("a").visible(true).checked(true).onChange(value -> { });
 		final NumberField number = NumberField.create().minWidth(20).decimals(2).value(10);
 		final Label label = Label.create("x").align(Alignment.LEFT).fontSize(12).disabled(false);
 		assertTrue(button != null && field != null && icon != null && padded != null && row != null

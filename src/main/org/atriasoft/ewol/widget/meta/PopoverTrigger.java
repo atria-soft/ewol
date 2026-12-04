@@ -11,6 +11,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.SingleContainer;
@@ -77,7 +78,7 @@ public class PopoverTrigger extends SingleContainer {
 
 	// Active popover
 	private Popover currentPopover;
-	private Connection dismissConnection;
+	private Subscription dismissSubscription;
 
 	public PopoverTrigger() {
 	}
@@ -360,7 +361,7 @@ public class PopoverTrigger extends SingleContainer {
 		}
 
 		this.currentPopover = popover;
-		this.dismissConnection = popover.signalDismissed.connect(this::onPopoverDismissed);
+		this.dismissSubscription = popover.subscribe(Popover.CLOSE, this::onPopoverDismissed);
 		popover.show();
 		startWatch();
 		LOGGER.debug("Popover shown for trigger {}", getId());
@@ -369,7 +370,7 @@ public class PopoverTrigger extends SingleContainer {
 	private void closePopover() {
 		if (this.currentPopover != null) {
 			this.currentPopover.closePopup();
-			// onPopoverDismissed will be called via signal
+			// onPopoverDismissed is called by its CLOSE event
 		}
 	}
 
@@ -383,9 +384,9 @@ public class PopoverTrigger extends SingleContainer {
 			this.mouseHover = false;
 		}
 		stopWatch();
-		if (this.dismissConnection != null) {
-			this.dismissConnection.close();
-			this.dismissConnection = null;
+		if (this.dismissSubscription != null) {
+			this.dismissSubscription.unsubscribe();
+			this.dismissSubscription = null;
 		}
 	}
 
@@ -449,6 +450,18 @@ public class PopoverTrigger extends SingleContainer {
 
 	// from Widget
 	@Override
+	public PopoverTrigger onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public PopoverTrigger tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -457,6 +470,12 @@ public class PopoverTrigger extends SingleContainer {
 	@Override
 	public PopoverTrigger tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

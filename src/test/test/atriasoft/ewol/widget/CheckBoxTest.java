@@ -2,12 +2,18 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import test.atriasoft.ewol.UserInput;
 
 class CheckBoxTest {
 
@@ -20,13 +26,13 @@ class CheckBoxTest {
 
 	@BeforeEach
 	void setUp() {
-		checkBox = new CheckBox("Test Label");
+		this.checkBox = new CheckBox("Test Label");
 	}
 
 	@Test
 	void testDefaultState() {
-		assertFalse(checkBox.isChecked(), "CheckBox should be unchecked by default");
-		assertEquals("Test Label", checkBox.getText(), "Label should match constructor argument");
+		assertFalse(this.checkBox.isChecked(), "CheckBox should be unchecked by default");
+		assertEquals("Test Label", this.checkBox.getText(), "Label should match constructor argument");
 	}
 
 	@Test
@@ -37,35 +43,46 @@ class CheckBoxTest {
 
 	@Test
 	void testSetValue() {
-		checkBox.setChecked(true);
-		assertTrue(checkBox.isChecked(), "CheckBox should be checked after setting value to true");
+		this.checkBox.setChecked(true);
+		assertTrue(this.checkBox.isChecked(), "CheckBox should be checked after setting value to true");
 
-		checkBox.setChecked(false);
-		assertFalse(checkBox.isChecked(), "CheckBox should be unchecked after setting value to false");
+		this.checkBox.setChecked(false);
+		assertFalse(this.checkBox.isChecked(), "CheckBox should be unchecked after setting value to false");
 	}
 
 	@Test
 	void testToggle() {
-		assertFalse(checkBox.isChecked(), "Initial state should be unchecked");
+		assertFalse(this.checkBox.isChecked(), "Initial state should be unchecked");
 
-		checkBox.toggle();
-		assertTrue(checkBox.isChecked(), "After toggle, should be checked");
+		this.checkBox.toggle();
+		assertTrue(this.checkBox.isChecked(), "After toggle, should be checked");
 
-		checkBox.toggle();
-		assertFalse(checkBox.isChecked(), "After second toggle, should be unchecked");
+		this.checkBox.toggle();
+		assertFalse(this.checkBox.isChecked(), "After second toggle, should be unchecked");
 	}
 
 	@Test
 	void testSetLabel() {
-		checkBox.setText("New Label");
-		assertEquals("New Label", checkBox.getText(), "Label should be updated");
+		this.checkBox.setText("New Label");
+		assertEquals("New Label", this.checkBox.getText(), "Label should be updated");
 	}
 
 	@Test
-	void testSignalsNotNull() {
-		assertNotNull(checkBox.signalClick, "signalClick should not be null");
-		assertNotNull(checkBox.signalDown, "signalDown should not be null");
-		assertNotNull(checkBox.signalUp, "signalUp should not be null");
-		assertNotNull(checkBox.signalValue, "signalValue should not be null");
+	void onlyTheUserEmitsChange() {
+		final List<Boolean> seen = new ArrayList<>();
+		this.checkBox.onChange(seen::add);
+		this.checkBox.setChecked(true);
+		this.checkBox.toggle();
+		assertTrue(seen.isEmpty(), "setChecked and toggle never emit");
+		// the click goes to the part of the box under the pointer: the mark, or its label
+		this.checkBox.calculateMinMaxSize();
+		this.checkBox.setSize(new Vector2f(200, 30));
+		this.checkBox.onChangeSize();
+		final Widget onMark = this.checkBox.getWidgetAtPos(new Vector2f(8, 15));
+		assertNotNull(onMark);
+		UserInput.click(onMark);
+		assertEquals(List.of(true), seen, "a click toggles the box and tells it");
+		UserInput.click(this.checkBox.getWidgetAtPos(new Vector2f(150, 15)));
+		assertEquals(List.of(true, false), seen, "a click on its label too");
 	}
 }

@@ -18,7 +18,7 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 		group.setStretch(true);
 
 		// Option 1: Label with colored text
-		final Label coloredLabel = new Label("<font color='#E91E63'>Pink option</font> with <b>formatted</b> text");
+		final Label coloredLabel = new Label("").markup("<font color='#E91E63'>Pink option</font> with <b>formatted</b> text");
 		coloredLabel.setAlign(Alignment.LEFT);
 		group.addRadio(new RadioButton(coloredLabel));
 
@@ -34,7 +34,7 @@ public class TestWidgetRadioButtonWidget implements TestWidgetInterface {
 		group.addRadio(new RadioButton(iconRow));
 
 		// Option 3: Multi-line label
-		final Label multiLine = new Label("Multi-line option<br/><font color='#808080'>with a description below</font>");
+		final Label multiLine = new Label("").markup("Multi-line option<br/><font color='#808080'>with a description below</font>");
 		multiLine.setAlign(Alignment.LEFT);
 		group.addRadio(new RadioButton(multiLine));
 

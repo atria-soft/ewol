@@ -167,12 +167,12 @@ public class Showcase extends Window {
 		final boolean dark = Theme.DARK.equals(ThemeManager.get().getName());
 		final RadioGroup theme = RadioGroup.horizontal().addRadio(ShowcasePage.tr("showcase.theme.light"))
 				.addRadio(ShowcasePage.tr("showcase.theme.dark")).selectedIndex(dark ? 1 : 0);
-		theme.onSelectionChanged(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT));
+		theme.onIndexChange(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT));
 		theme.gap(12);
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
 		final RadioGroup lang = RadioGroup.horizontal().addRadio("English").addRadio("Français")
 				.selectedIndex(french ? 1 : 0);
-		lang.onSelectionChanged(index -> {
+		lang.onIndexChange(index -> {
 			ETranslate.setLanguage(index == 1 ? "fr" : "en");
 			build();
 		});

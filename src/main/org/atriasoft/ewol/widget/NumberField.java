@@ -8,10 +8,8 @@ import java.util.function.Consumer;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
@@ -20,6 +18,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
@@ -34,19 +33,19 @@ import org.slf4j.LoggerFactory;
  * NumberField widget allowing the user to select a numeric value using +/- buttons, the keyboard, the
  * mouse wheel or direct entry.
  *
- * <p>The value is a <b>scaled long</b>: with {@code mantis(2)} the stored value {@code 150} is the number
- * 1.50, shown "1.50" and typed with its decimal point. {@code min}, {@code max} and {@code increment} are
- * scaled the same way. {@link #getValue()} gives the scaled long, {@link #getValueAsDouble()} the
- * number.</p>
+ * <p>The value, the range and the step are numbers ({@code double}); {@link #decimals(int)} says how many
+ * decimals are shown and typed: {@code NumberField.create().range(0, 1).decimals(2).value(0.5)} shows "0.50" and
+ * steps by 0.01 (one unit of the last decimal, unless {@link #increment(double)} says otherwise). The value is
+ * rounded to the decimals (half up) and kept in the range; the value asked for is kept, so the setters work in any
+ * order: {@code value(25).range(0, 100)} gives 25, and {@code range(0, 10).value(25)} gives 10 until a wider range
+ * comes.</p>
  *
  * <p>What the user types is applied at once when it is a number inside the range, but the range is only
  * enforced on commit (Enter, loss of the focus, a step): a text out of the range or not a number is shown
  * in the {@link StyleState#INVALID} state of the entry until then.</p>
  *
- * Signals emitted (by a change of the user, or of the range that moves the value; not by
- * {@link #setValue(long)}):
- * - signalValue: when the value changes (emits Long value, scaled)
- * - signalValueDouble: when the value changes (emits Double value with mantis applied)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user changes the value (typed and committed, a step, a
+ * key, the wheel). The setters never emit, even when a new range or new decimals move the value.</p>
  *
  * @ingroup ewolWidgetGroup
  */
@@ -203,12 +202,19 @@ public class NumberField extends LinearLayout {
 		}
 	}
 
-	public Signal<Long> signalValue = new Signal<>();
-
-	public Signal<Double> signalValueDouble = new Signal<>();
+	/** The user changed the value (typed and committed, a step, a key, the wheel; never a setter): the new value. */
+	public static final WidgetEvent<Double> CHANGE = WidgetEvent.of(NumberField.class, "CHANGE");
 
 	private SpinPosition propertySpinMode = SpinPosition.RIGHT_RIGHT;
 
+	/** The value asked for (by the code or the user), before the rounding and the range. */
+	private double requestedValue = 0.0;
+	private double requestedMin = Double.NEGATIVE_INFINITY;
+	private double requestedMax = Double.POSITIVE_INFINITY;
+	/** The step, null for one unit of the last decimal. */
+	private Double requestedIncrement = null;
+
+	// The same, scaled by the decimals (150 is 1.50 with 2 decimals): what the entry, the steps and the range use
 	protected long propertyValue = 0;
 	protected long propertyMin = Long.MIN_VALUE;
 	protected long propertyMax = Long.MAX_VALUE;
@@ -219,13 +225,6 @@ public class NumberField extends LinearLayout {
 	protected Button widgetButtonDown = null;
 	protected Button widgetButtonUp = null;
 	private NumberEntry numberEntry = null;
-
-	private Connection connectionEntry = new Connection();
-	private Connection connectionEnter = new Connection();
-	private Connection connectionButtonUp = new Connection();
-	private Connection connectionButtonDown = new Connection();
-	private final Connection[] connectionsHold = new Connection[] { new Connection(), new Connection(),
-			new Connection(), new Connection() };
 
 	/** What is shown in the entry was typed by the user (and may not be the value yet). */
 	private boolean draft = false;
@@ -262,11 +261,11 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Apply a new value as the user would (a commit), clamping it to the range: the entry shows it, the
-	 * signals are emitted when it changes.
-	 * @param value The new value to set
+	 * Apply a new value as the user does (a commit), clamping it to the range: the entry shows it, {@link #CHANGE}
+	 * is emitted when it changes.
+	 * @param value the new value, scaled
 	 */
-	public void checkValue(final long value) {
+	private void checkValue(final long value) {
 		this.draft = false;
 		applyValue(clamp(value));
 		showValue();
@@ -277,16 +276,16 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Store a value and tell it when it changes (the entry is not touched).
-	 * @param value the value, already clamped
+	 * Store a value the user gave and tell it when it changes (the entry is not touched).
+	 * @param value the value, scaled and already clamped
 	 */
 	private void applyValue(final long value) {
 		final boolean changed = this.propertyValue != value;
 		this.propertyValue = value;
+		this.requestedValue = unscale(value);
 		updateButtons();
 		if (changed) {
-			this.signalValue.emit(this.propertyValue);
-			emitDoubleValue();
+			emit(CHANGE, getValue());
 		}
 	}
 
@@ -351,66 +350,247 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Emit the double value signal with mantis applied.
+	 * Connect the entry and the buttons to their callbacks (once: they live as long as the field).
 	 */
-	private void emitDoubleValue() {
-		this.signalValueDouble.emit(getValueAsDouble());
+	private void connectGui() {
+		updateGui();
+		this.widgetEntry.onChange(this::onCallbackModify);
+		this.widgetEntry.onSubmit(this::onCallbackEnter);
+		this.widgetButtonUp.onClick(this::onCallbackUp);
+		this.widgetButtonUp.onPress(this::onHoldUpStart);
+		this.widgetButtonUp.onRelease(this::onHoldEnd);
+		this.widgetButtonDown.onClick(this::onCallbackDown);
+		this.widgetButtonDown.onPress(this::onHoldDownStart);
+		this.widgetButtonDown.onRelease(this::onHoldEnd);
+		refresh();
+	}
+
+	// ========================================================================
+	// Scaled values
+	// ========================================================================
+
+	/**
+	 * The scaled value of a number with the decimals of the field: rounded half up, saturated, infinities at the ends.
+	 */
+	private long scale(final double value) {
+		if (value == Double.POSITIVE_INFINITY) {
+			return Long.MAX_VALUE;
+		}
+		if (value == Double.NEGATIVE_INFINITY) {
+			return Long.MIN_VALUE;
+		}
+		final BigInteger scaled = BigDecimal.valueOf(value).setScale(scaleOf(this.propertyMantis), RoundingMode.HALF_UP)
+				.unscaledValue();
+		if (scaled.bitLength() > 63) {
+			return scaled.signum() > 0 ? Long.MAX_VALUE : Long.MIN_VALUE;
+		}
+		return scaled.longValue();
+	}
+
+	/** The number of a scaled value (the double nearest to it). */
+	private double unscale(final long value) {
+		return BigDecimal.valueOf(value, scaleOf(this.propertyMantis)).doubleValue();
 	}
 
 	/**
-	 * Connect GUI elements (buttons and entry) to their callbacks.
+	 * Apply what the code asked for (the value, the range, the step, the decimals): the value is rounded and kept in
+	 * the range, the entry shows it; nothing is emitted.
 	 */
-	public void connectGui() {
-		LOGGER.debug("connectGui [START]");
-		updateGui();
-		if (this.widgetEntry != null && !this.connectionEntry.isConnected()) {
-			this.connectionEntry = this.widgetEntry.signalModify.connect(this, NumberField::onCallbackModify);
-		}
-		if (this.widgetEntry != null && !this.connectionEnter.isConnected()) {
-			this.connectionEnter = this.widgetEntry.signalEnter.connect(this, NumberField::onCallbackEnter);
-		}
-		if (this.widgetButtonUp != null && !this.connectionButtonUp.isConnected()) {
-			this.connectionButtonUp = this.widgetButtonUp.signalClick.connect(this, NumberField::onCallbackUp);
-			this.connectionsHold[0] = this.widgetButtonUp.signalDown.connect(this, NumberField::onHoldUpStart);
-			this.connectionsHold[1] = this.widgetButtonUp.signalUp.connect(this, NumberField::onHoldEnd);
-		}
-		if (this.widgetButtonDown != null && !this.connectionButtonDown.isConnected()) {
-			this.connectionButtonDown = this.widgetButtonDown.signalClick.connect(this, NumberField::onCallbackDown);
-			this.connectionsHold[2] = this.widgetButtonDown.signalDown.connect(this, NumberField::onHoldDownStart);
-			this.connectionsHold[3] = this.widgetButtonDown.signalUp.connect(this, NumberField::onHoldEnd);
-		}
-		checkValue(this.propertyValue);
-		LOGGER.debug("connectGui [STOP]");
+	private void refresh() {
+		this.propertyMin = scale(this.requestedMin);
+		this.propertyMax = scale(this.requestedMax);
+		this.propertyIncrement = this.requestedIncrement == null ? 1 : Math.max(1, scale(this.requestedIncrement));
+		this.propertyValue = clamp(scale(this.requestedValue));
+		showValue();
+		updateButtons();
+		markToRedraw();
 	}
 
+	private static void checkNumber(final String call, final double value) {
+		if (Double.isNaN(value)) {
+			throw new IllegalArgumentException("NumberField." + call + "(NaN): give a number");
+		}
+	}
+
+	/**
+	 * A finite number must fit in the field with its decimals (the field counts in units of the last decimal, at most
+	 * about 9.2e18 of them).
+	 */
+	private static void checkFits(final String call, final String what, final double value, final int decimals) {
+		if (Double.isInfinite(value)) {
+			return;
+		}
+		final BigInteger scaled = BigDecimal.valueOf(value).setScale(scaleOf(decimals), RoundingMode.HALF_UP)
+				.unscaledValue();
+		if (scaled.bitLength() > 63) {
+			throw new IllegalArgumentException("NumberField." + call + ": " + what + " " + value + " does not fit with "
+					+ decimals + " decimals (9.2e18 units of the last decimal at most): give fewer decimals or a"
+					+ " smaller number");
+		}
+	}
+
+	// ========================================================================
+	// Properties
+	// ========================================================================
+
+	/**
+	 * @return the step of the buttons and the keys (one unit of the last decimal unless set)
+	 */
 	@JsonProperty("increment")
 	@JacksonXmlProperty(isAttribute = true, localName = "increment")
-	public long getIncrement() {
-		return this.propertyIncrement;
+	public double getIncrement() {
+		return unscale(this.propertyIncrement);
 	}
 
+	/**
+	 * @return the number of decimals shown and typed
+	 */
 	@JsonProperty("mantis")
 	@JacksonXmlProperty(isAttribute = true, localName = "mantis")
 	public int getDecimals() {
 		return this.propertyMantis;
 	}
 
+	/**
+	 * @return the maximum ({@link Double#POSITIVE_INFINITY} for none)
+	 */
 	@JsonProperty("max")
 	@JacksonXmlProperty(isAttribute = true, localName = "max")
-	public long getMax() {
-		return this.propertyMax;
+	public double getMax() {
+		return this.requestedMax;
 	}
 
+	/**
+	 * @return the minimum ({@link Double#NEGATIVE_INFINITY} for none)
+	 */
 	@JsonProperty("min")
 	@JacksonXmlProperty(isAttribute = true, localName = "min")
-	public long getMin() {
-		return this.propertyMin;
+	public double getMin() {
+		return this.requestedMin;
 	}
 
+	/**
+	 * @return the value, rounded to the decimals and in the range
+	 */
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public long getValue() {
-		return this.propertyValue;
+	public double getValue() {
+		return unscale(this.propertyValue);
+	}
+
+	/**
+	 * Set the value, from the code ({@link #CHANGE} is not emitted): it is rounded to the decimals and kept in the
+	 * range, and the value asked for is kept (a wider range given later lets it through). The entry shows it, a text
+	 * the user was typing is dropped.
+	 * @param value the value
+	 * @throws IllegalArgumentException for NaN, an infinity, or a number that does not fit with the decimals
+	 */
+	public void setValue(final double value) {
+		checkNumber("setValue", value);
+		if (Double.isInfinite(value)) {
+			throw new IllegalArgumentException("NumberField.setValue(" + value
+					+ "): give a finite number (the range keeps the value in it)");
+		}
+		checkFits("setValue(" + value + ")", "the value", value, this.propertyMantis);
+		this.requestedValue = value;
+		this.draft = false;
+		refresh();
+	}
+
+	/**
+	 * Set the minimum, from the code: the value is kept in the new range, without {@link #CHANGE}. While the minimum
+	 * is above the maximum (one of them set, the other one not yet), the value stays at the minimum; give both at once
+	 * with {@link #range(double, double)}.
+	 * @param min the minimum ({@link Double#NEGATIVE_INFINITY} for none)
+	 * @throws IllegalArgumentException for NaN, or a number that does not fit with the decimals
+	 */
+	public void setMin(final double min) {
+		checkNumber("setMin", min);
+		checkFits("setMin(" + min + ")", "the minimum", min, this.propertyMantis);
+		this.requestedMin = min;
+		refresh();
+		// the natural width follows the widest number of the range
+		requestUpdateSize();
+	}
+
+	/**
+	 * Set the maximum, from the code: the value is kept in the new range, without {@link #CHANGE} (see
+	 * {@link #setMin(double)}).
+	 * @param max the maximum ({@link Double#POSITIVE_INFINITY} for none)
+	 * @throws IllegalArgumentException for NaN, or a number that does not fit with the decimals
+	 */
+	public void setMax(final double max) {
+		checkNumber("setMax", max);
+		checkFits("setMax(" + max + ")", "the maximum", max, this.propertyMantis);
+		this.requestedMax = max;
+		refresh();
+		requestUpdateSize();
+	}
+
+	/**
+	 * Set the range, from the code: the value is kept in it, without {@link #CHANGE}.
+	 * @param min the minimum ({@link Double#NEGATIVE_INFINITY} for none)
+	 * @param max the maximum ({@link Double#POSITIVE_INFINITY} for none)
+	 * @throws IllegalArgumentException for NaN, a minimum above the maximum, or a number that does not fit with the
+	 *         decimals
+	 */
+	public void setRange(final double min, final double max) {
+		checkNumber("setRange", min);
+		checkNumber("setRange", max);
+		if (min > max) {
+			throw new IllegalArgumentException("NumberField.setRange(" + min + ", " + max
+					+ "): the minimum is above the maximum");
+		}
+		checkFits("setRange(" + min + ", " + max + ")", "the minimum", min, this.propertyMantis);
+		checkFits("setRange(" + min + ", " + max + ")", "the maximum", max, this.propertyMantis);
+		this.requestedMin = min;
+		this.requestedMax = max;
+		refresh();
+		requestUpdateSize();
+	}
+
+	/**
+	 * Set the step of the buttons, the arrows and the wheel (Page Up and Page Down take ten). It is rounded to the
+	 * decimals; less than one unit of the last decimal steps by one unit.
+	 * @param increment the step, above 0
+	 * @throws IllegalArgumentException for a step that is not a number above 0, or does not fit with the decimals
+	 */
+	public void setIncrement(final double increment) {
+		if (!(increment > 0.0) || Double.isInfinite(increment)) {
+			throw new IllegalArgumentException("NumberField.setIncrement(" + increment + "): give a step above 0");
+		}
+		checkFits("setIncrement(" + increment + ")", "the step", increment, this.propertyMantis);
+		this.requestedIncrement = increment;
+		refresh();
+	}
+
+	/**
+	 * Set the number of decimals shown and typed: the value, the range and the step are rounded to them again (from
+	 * what was asked for), without {@link #CHANGE}.
+	 * @param decimals 0 to 18
+	 * @throws IllegalArgumentException outside 0 to 18, or when the value, the range or the step does not fit with
+	 *         them
+	 */
+	public void setDecimals(final int decimals) {
+		if (decimals < 0 || decimals > MAX_MANTIS) {
+			throw new IllegalArgumentException("NumberField.setDecimals(" + decimals + "): give 0 to " + MAX_MANTIS
+					+ " decimals");
+		}
+		if (this.propertyMantis == decimals) {
+			return;
+		}
+		final String call = "setDecimals(" + decimals + ")";
+		checkFits(call, "the value", this.requestedValue, decimals);
+		checkFits(call, "the minimum", this.requestedMin, decimals);
+		checkFits(call, "the maximum", this.requestedMax, decimals);
+		if (this.requestedIncrement != null) {
+			checkFits(call, "the step", this.requestedIncrement, decimals);
+		}
+		this.propertyMantis = decimals;
+		this.draft = false;
+		refresh();
+		// the natural width follows the widest number of the range
+		requestUpdateSize();
 	}
 
 	@JsonProperty("spin-mode")
@@ -425,18 +605,6 @@ public class NumberField extends LinearLayout {
 		}
 		this.propertySpinMode = propertySpinMode;
 		updateGui();
-	}
-
-	/**
-	 * Get the value as a double with mantis applied.
-	 * @return The value as double
-	 */
-	public double getValueAsDouble() {
-		final int scale = scaleOf(this.propertyMantis);
-		if (scale > 0) {
-			return this.propertyValue / Math.pow(10, scale);
-		}
-		return this.propertyValue;
 	}
 
 	/**
@@ -462,8 +630,8 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Move the value by a number of increments (the typed text, when it is a number, is the start): the
-	 * result is clamped to the range, saturated at the limits of a long, and shown.
+	 * Move the value by a number of increments, as the buttons and the keys do (the typed text, when it is a number,
+	 * is the start): the result is clamped to the range and shown, and {@link #CHANGE} is emitted when it changed.
 	 * @param steps the increments, negative to go down
 	 * @return whether the value changed
 	 */
@@ -495,8 +663,9 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Validate what the user typed: out of the range it is moved into it, not a number it is dropped for
-	 * the last value. Nothing changes when the text is the value.
+	 * Validate what the user typed, as Enter does: out of the range it is moved into it, not a number it is dropped
+	 * for the last value ({@link #CHANGE} is emitted when the value changes). Nothing changes when the text is the
+	 * value.
 	 */
 	public void commit() {
 		commitChecked();
@@ -754,82 +923,6 @@ public class NumberField extends LinearLayout {
 	}
 
 	// ========================================================================
-	// Properties
-	// ========================================================================
-
-	protected void onChangePropertyIncrement() {
-		// Increment change doesn't require immediate action
-	}
-
-	protected void onChangePropertyMantis() {
-		showValue();
-		emitDoubleValue();
-		markToRedraw();
-	}
-
-	protected void onChangePropertyMax() {
-		checkValue(this.propertyValue);
-	}
-
-	protected void onChangePropertyMin() {
-		checkValue(this.propertyValue);
-	}
-
-	protected void onChangePropertyValue() {
-		markToRedraw();
-		// the value was set by the application: clamped and shown, without a signal
-		this.propertyValue = clamp(this.propertyValue);
-		showValue();
-		updateButtons();
-	}
-
-	public void setIncrement(final long propertyIncrement) {
-		if (this.propertyIncrement == propertyIncrement) {
-			return;
-		}
-		this.propertyIncrement = propertyIncrement;
-		onChangePropertyIncrement();
-	}
-
-	public void setDecimals(final int propertyMantis) {
-		if (this.propertyMantis == propertyMantis) {
-			return;
-		}
-		this.propertyMantis = propertyMantis;
-		onChangePropertyMantis();
-		// the natural width follows the widest number of the range
-		requestUpdateSize();
-	}
-
-	public void setMax(final long propertyMax) {
-		if (this.propertyMax == propertyMax) {
-			return;
-		}
-		this.propertyMax = propertyMax;
-		onChangePropertyMax();
-		// the natural width follows the widest number of the range
-		requestUpdateSize();
-	}
-
-	public void setMin(final long propertyMin) {
-		if (this.propertyMin == propertyMin) {
-			return;
-		}
-		this.propertyMin = propertyMin;
-		onChangePropertyMin();
-		// the natural width follows the widest number of the range
-		requestUpdateSize();
-	}
-
-	public void setValue(final long propertyValue) {
-		if (this.propertyValue == propertyValue && !this.draft) {
-			return;
-		}
-		this.propertyValue = propertyValue;
-		onChangePropertyValue();
-	}
-
-	// ========================================================================
 	// Layout
 	// ========================================================================
 
@@ -1017,84 +1110,74 @@ public class NumberField extends LinearLayout {
 	}
 
 	/**
-	 * Fluent method to set value.
-	 * @param value the current value
-	 * @return this spin for chaining
+	 * Fluent method to set the value (see {@link #setValue(double)}).
+	 * @param value the value
+	 * @return this field for chaining
 	 */
-	public NumberField value(final long value) {
+	public NumberField value(final double value) {
 		setValue(value);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set minimum value.
-	 * @param min the minimum value
-	 * @return this spin for chaining
+	 * Fluent method to set the minimum (see {@link #setMin(double)}).
+	 * @param min the minimum
+	 * @return this field for chaining
 	 */
-	public NumberField min(final long min) {
+	public NumberField min(final double min) {
 		setMin(min);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set maximum value.
-	 * @param max the maximum value
-	 * @return this spin for chaining
+	 * Fluent method to set the maximum (see {@link #setMax(double)}).
+	 * @param max the maximum
+	 * @return this field for chaining
 	 */
-	public NumberField max(final long max) {
+	public NumberField max(final double max) {
 		setMax(max);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set range.
-	 * @param min the minimum value
-	 * @param max the maximum value
-	 * @return this spin for chaining
+	 * Fluent method to set the range (see {@link #setRange(double, double)}).
+	 * @param min the minimum
+	 * @param max the maximum
+	 * @return this field for chaining
 	 */
-	public NumberField range(final long min, final long max) {
-		setMin(min);
-		setMax(max);
+	public NumberField range(final double min, final double max) {
+		setRange(min, max);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set increment.
-	 * @param increment the increment value
-	 * @return this spin for chaining
+	 * Fluent method to set the step (see {@link #setIncrement(double)}).
+	 * @param increment the step, above 0
+	 * @return this field for chaining
 	 */
-	public NumberField increment(final long increment) {
+	public NumberField increment(final double increment) {
 		setIncrement(increment);
 		return this;
 	}
 
 	/**
-	 * Fluent method to set mantis (decimal precision).
-	 * @param mantis number of decimal places
-	 * @return this spin for chaining
+	 * Fluent method to set the number of decimals (see {@link #setDecimals(int)}).
+	 * @param decimals 0 to 18
+	 * @return this field for chaining
 	 */
-	public NumberField decimals(final int mantis) {
-		setDecimals(mantis);
+	public NumberField decimals(final int decimals) {
+		setDecimals(decimals);
 		return this;
 	}
 
 	/**
-	 * Fluent method to connect a value change callback.
-	 * @param callback the callback to invoke when value changes
-	 * @return this spin for chaining
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new value. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public NumberField onValueChange(final Consumer<Long> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
-		return this;
-	}
-
-	/**
-	 * Fluent method to connect a double value change callback.
-	 * @param callback the callback to invoke when value changes
-	 * @return this spin for chaining
-	 */
-	public NumberField onDoubleValueChange(final Consumer<Double> callback) {
-		keepConnection(this.signalValueDouble.connect(callback::accept));
+	public NumberField onChange(final Consumer<Double> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -1126,6 +1209,18 @@ public class NumberField extends LinearLayout {
 
 	// from Widget
 	@Override
+	public NumberField onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public NumberField onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public NumberField tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -1134,6 +1229,12 @@ public class NumberField extends LinearLayout {
 	@Override
 	public NumberField tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public NumberField shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

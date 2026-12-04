@@ -21,15 +21,14 @@ import test.atriasoft.ewol.EwolTestContext;
 /** The shortcuts of a widget: read by their parts in any case, matched without a NullPointerException. */
 class ShortcutTest {
 
-	/** A widget with shortcuts of its own, which tells the messages they emit. */
+	/** A widget with shortcuts of its own, which tells the keys of the shortcut that ran. */
 	private static final class ShortcutWidget extends Widget {
 		final List<String> messages = new ArrayList<>();
 
 		ShortcutWidget(final String... shortcuts) {
 			for (final String shortcut : shortcuts) {
-				shortCutAdd(shortcut);
+				shortcut(shortcut, () -> this.messages.add(shortcut));
 			}
-			this.signalShortcut.connect(this.messages::add);
 		}
 	}
 

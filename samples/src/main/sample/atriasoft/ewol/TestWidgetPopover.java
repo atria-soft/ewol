@@ -31,7 +31,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		mainSizer.setGrow(1);
 
 		// Title
-		final Label titleLabel = new Label("<b>Popover Widget Demo</b>");
+		final Label titleLabel = new Label("").markup("<b>Popover Widget Demo</b>");
 		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
@@ -81,7 +81,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		row3.subWidgetAdd(PopoverTrigger.create(Button.create("Hover Button"))
 				.popoverContent(() -> Column.create()
-						.add(new Label("<b>Info</b>"))
+						.add(new Label("").markup("<b>Info</b>"))
 						.add(new Label("Details about this button")))
 				.hoverDelay(0.2f)
 				.position(PopoverPosition.TOP));
@@ -105,7 +105,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 		row4.subWidgetAdd(PopoverTrigger.create(Button.create("Hover + Follow"))
 				.popoverContent(() -> Column.create()
-						.add(new Label("<b>Tracking</b>"))
+						.add(new Label("").markup("<b>Tracking</b>"))
 						.add(new Label("This popover follows your mouse")))
 				.hoverDelay(0.2f)
 				.followMouse(true)
@@ -132,7 +132,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 	private void showPositionPopover(final Widget anchor, final PopoverPosition position) {
 		final Column content = Column.create()
-				.add(new Label("<b>Popover " + position + "</b>"))
+				.add(new Label("").markup("<b>Popover " + position + "</b>"))
 				.add(new Label("Position: " + position));
 		Popover.create()
 				.content(content)
@@ -151,7 +151,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		content.subWidgetAdd(img);
 
 		// Decorated text
-		content.subWidgetAdd(new Label(
+		content.subWidgetAdd(new Label("").markup(
 				"<b>Image Preview</b><br/>"
 						+ "<font color=\"#0066CC\">This is a popover</font> with an image<br/>"
 						+ "and <b>bold</b>, <i>italic</i> text."));
@@ -168,7 +168,7 @@ public class TestWidgetPopover implements TestWidgetInterface {
 
 	private void showDecoratedTextPopover(final Widget anchor) {
 		final Column content = Column.create();
-		content.subWidgetAdd(new Label(
+		content.subWidgetAdd(new Label("").markup(
 				"<font color=\"#CC0000\"><b>Warning!</b></font><br/>"
 						+ "This popover contains <b>decorated text</b>:<br/>"
 						+ "- <font color=\"#009900\">Green text</font><br/>"
@@ -190,11 +190,11 @@ public class TestWidgetPopover implements TestWidgetInterface {
 		// Header row with icon + title
 		final Row headerRow = Row.create();
 		headerRow.subWidgetAdd(Icon.create("account").tint(new Color(0x1A, 0x23, 0x7E, 0xFF)));
-		headerRow.subWidgetAdd(new Label("<b>User Profile</b>"));
+		headerRow.subWidgetAdd(new Label("").markup("<b>User Profile</b>"));
 		content.subWidgetAdd(headerRow);
 
 		// Description
-		content.subWidgetAdd(new Label(
+		content.subWidgetAdd(new Label("").markup(
 				"<font color=\"#666666\">john.doe@example.com</font><br/>"
 						+ "Member since <b>2024</b>"));
 

@@ -20,8 +20,7 @@ public class TestWidgetSectionCollapsed implements TestWidgetInterface {
 				.checked(false)
 				.add(Label.create("These options are hidden by default."))
 				.add(Slider.create().range(0, 100).value(50).stretch())
-				.onActivate(() -> LOGGER.info("Advanced section opened"))
-				.onDeactivate(() -> LOGGER.info("Advanced section closed"));
+				.onCheckedChange((final Boolean checked) -> LOGGER.info(checked ? "Advanced section opened" : "Advanced section closed"));
 		fieldSet.setGrow(1);
 		fieldSet.setStretch(false);
 		return fieldSet;

@@ -8,7 +8,6 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlText;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -18,12 +17,20 @@ import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * A text. {@link #setText(String)} shows a plain text as it is ({@code "a < b"} shows its '&lt;');
+ * {@link #setMarkup(String)} parses the text as markup ({@code "<b>bold</b> <i>italic</i>"}, {@code <font color=...>},
+ * {@code <br/>}...). A key of the translations ({@code _T{key}}) is translated in both (see {@link #setAutoTranslate}).
+ *
+ * <p>Event: {@link #CLICK} ({@link #onClick}), when the user clicks the label.</p>
+ */
 public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
 	/** The style of a quiet text (the muted text color). */
@@ -32,9 +39,12 @@ public class Label extends Widget {
 	public static final String TITLE_STYLE = "Label.title";
 	/** The style of a section heading (a little larger than the text, bold). */
 	public static final String HEADING_STYLE = "Label.heading";
-	public SignalEmpty signalPressed = new SignalEmpty();
+	/** The user clicked the label. */
+	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(Label.class, "CLICK");
 	private String propertyValue = "";
-	private int propertyFontSize = 0;
+	/** The text is markup ({@link #setMarkup}), else a plain text ({@link #setText}). */
+	private boolean propertyMarkup = false;
+	private float propertyFontSize = 0.0f;
 	private final CompositingText textCompose = new CompositingText();
 	private String value = "";
 	// Last measure of the decorated text: it only depends on the text, the width limit and the font (with its glyphs).
@@ -107,7 +117,7 @@ public class Label extends Widget {
 	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies).
 	 * @return the size, 0 for the one of the theme or the system
 	 */
-	public int getFontSize() {
+	public float getFontSize() {
 		return this.propertyFontSize;
 	}
 
@@ -117,8 +127,8 @@ public class Label extends Widget {
 	 * revision the cached measure depends on.
 	 */
 	private int getEffectiveFontSize() {
-		if (this.propertyFontSize != 0) {
-			return this.propertyFontSize;
+		if (this.propertyFontSize > 0.0f) {
+			return Math.round(this.propertyFontSize);
 		}
 		final float size = getStyle().number("font-size", StyleState.NORMAL, 0.0f);
 		return size > 0.0f ? Math.round(size) : 0;
@@ -129,16 +139,27 @@ public class Label extends Widget {
 		this.textCompose.setFontSize(getEffectiveFontSize());
 	}
 
-	/** The text as drawn: the value, in bold if the style's {@code font-bold} says so. */
+	/** The text as drawn: the value (escaped when it is plain), in bold if the style's {@code font-bold} says so. */
 	private String getMarkup() {
+		final String markup = this.propertyMarkup ? this.value : TextBase.escapeMarkup(this.value);
 		if (getStyle().bool("font-bold", StyleState.NORMAL, false)) {
-			return "<b>" + this.value + "</b>";
+			return "<b>" + markup + "</b>";
 		}
-		return this.value;
+		return markup;
 	}
-	
+
+	/**
+	 * @return the text given to {@link #setText(String)}, or the markup given to {@link #setMarkup(String)}
+	 */
 	public String getText() {
 		return this.propertyValue;
+	}
+
+	/**
+	 * @return whether the text is markup ({@link #setMarkup(String)}), not a plain text
+	 */
+	public boolean isMarkup() {
+		return this.propertyMarkup;
 	}
 	
 	public boolean isAutoTranslate() {
@@ -156,7 +177,7 @@ public class Label extends Widget {
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
 				// nothing to do ...
-				this.signalPressed.emit();
+				emit(CLICK);
 				return true;
 			}
 		}
@@ -275,46 +296,65 @@ public class Label extends Widget {
 		return this;
 	}
 
+	/**
+	 * Set the size of the font, in the unit of the {@code font-size} of the theme (rounded to a whole size).
+	 * @param fontSize the size, 0 for the one of the theme (then the system's)
+	 * @throws IllegalArgumentException for a negative size or one that is not a number
+	 */
 	@JsonProperty("font-size")
 	@JacksonXmlProperty(isAttribute = true, localName = "font-size")
-	public void setFontSize(final int propertyFontSize) {
-		if (this.propertyFontSize == propertyFontSize) {
+	public void setFontSize(final float fontSize) {
+		if (!(fontSize >= 0.0f) || Float.isInfinite(fontSize)) {
+			throw new IllegalArgumentException("Label.setFontSize(" + fontSize
+					+ "): give a size above 0, or 0 for the one of the theme");
+		}
+		if (this.propertyFontSize == fontSize) {
 			return;
 		}
-		this.propertyFontSize = propertyFontSize;
+		this.propertyFontSize = fontSize;
 		markToRedraw();
 		requestUpdateSize();
 	}
-	
+
+	/**
+	 * Show a plain text, as it is: a '&lt;' is a '&lt;', not the start of a tag (use {@link #setMarkup(String)} for
+	 * bold, colors...).
+	 * @param text the text ("" for none)
+	 * @throws IllegalArgumentException for a null text
+	 */
 	@JsonProperty("value")
 	@JacksonXmlText
-	public void setText(final String propertyValue) {
-		if (this.propertyValue.equals(propertyValue)) {
+	public void setText(final String text) {
+		applyText("setText", text, false);
+	}
+
+	/**
+	 * Show a text written in markup: {@code <b>}, {@code <i>}, {@code <u>}, {@code <font color='...'>},
+	 * {@code <br/>}, {@code <center>}... A '&lt;' of the text itself is written {@code &lt;}.
+	 * @param markup the markup ("" for none)
+	 * @throws IllegalArgumentException for a null markup
+	 */
+	public void setMarkup(final String markup) {
+		applyText("setMarkup", markup, true);
+	}
+
+	private void applyText(final String call, final String text, final boolean markup) {
+		if (text == null) {
+			throw new IllegalArgumentException("Label." + call + "(null): give a text (\"\" for none)");
+		}
+		if (this.propertyValue.equals(text) && this.propertyMarkup == markup) {
 			return;
 		}
-		if (this.propertyAutoTranslate) {
-			this.value = ETranslate.get(propertyValue);
-		} else {
-			this.value = propertyValue;
-		}
+		this.propertyValue = text;
+		this.propertyMarkup = markup;
+		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
 		markToRedraw();
 		requestUpdateSize();
-		this.propertyValue = propertyValue;
 	}
 
 	// ========================================================================
 	// Factory methods and Fluent API
 	// ========================================================================
-
-	/**
-	 * Escape a plain text to give it to a label, which parses its text as markup:
-	 * {@code Label.create(Label.escape("a < b"))} shows a literal '&lt;'.
-	 * @param text the plain text
-	 * @return the text with '&amp;', '&lt;' and '&gt;' as entities
-	 */
-	public static String escape(final String text) {
-		return TextBase.escapeMarkup(text);
-	}
 
 	/**
 	 * Create a new Label with text.
@@ -359,7 +399,7 @@ public class Label extends Widget {
 	}
 
 	/**
-	 * Fluent method to set text value.
+	 * Fluent method to show a plain text (see {@link #setText(String)}).
 	 * @param text the text to display
 	 * @return this label for chaining
 	 */
@@ -369,11 +409,21 @@ public class Label extends Widget {
 	}
 
 	/**
-	 * Fluent method to set font size.
-	 * @param size the font size (0 for system default)
+	 * Fluent method to show a text written in markup (see {@link #setMarkup(String)}).
+	 * @param markup the markup to display
 	 * @return this label for chaining
 	 */
-	public Label fontSize(final int size) {
+	public Label markup(final String markup) {
+		setMarkup(markup);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the size of the font (see {@link #setFontSize(float)}).
+	 * @param size the size, 0 for the one of the theme
+	 * @return this label for chaining
+	 */
+	public Label fontSize(final float size) {
 		setFontSize(size);
 		return this;
 	}
@@ -389,17 +439,30 @@ public class Label extends Widget {
 	}
 
 	/**
-	 * Fluent method to connect a pressed callback.
-	 * @param callback the callback to invoke when pressed
-	 * @return this label for chaining
+	 * Add a listener of {@link #CLICK}, called for each click. It lives as long as the widget, with nothing
+	 * to keep; {@code subscribe(CLICK, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Label onPressed(final Runnable callback) {
-		keepConnection(this.signalPressed.connect(callback));
+	public Label onClick(final Runnable listener) {
+		subscribe(CLICK, listener);
 		return this;
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Widget
+	@Override
+	public Label onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Label onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
 	@Override
 	public Label tooltip(final String text) {
 		super.tooltip(text);
@@ -409,6 +472,12 @@ public class Label extends Widget {
 	@Override
 	public Label tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Label shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

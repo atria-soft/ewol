@@ -12,7 +12,6 @@ import java.util.function.Consumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -23,6 +22,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -32,8 +32,18 @@ import org.slf4j.LoggerFactory;
  * Generic tree view widget with configurable columns.
  * Extends ScrollableWidget for scroll management.
  * Draws everything via CompositingGC + CompositingText (no child widgets per row).
+ *
+ * <p>The tree is a {@link TreeNode} model: a change of a node of the tree (a child added or removed, a label, an
+ * expanded state) redraws the view by itself.</p>
+ *
+ * <p>Events (the user's actions; the setters never emit): {@link #SELECT} ({@link #onSelect}), {@link #ACTIVATE}
+ * ({@link #onActivate}, a double click or Enter), {@link #EXPAND} ({@link #onExpand}), {@link #COLLAPSE}
+ * ({@link #onCollapse}) and {@link #COLUMN_ACTION} ({@link #onColumnAction}). The listeners of the {@code onX}
+ * methods get the nodes with their type: {@code TreeView<File>} gives {@code TreeNode<File>}.</p>
+ *
+ * @param <T> the type of the data of the nodes
  */
-public class TreeView extends ScrollableWidget {
+public class TreeView<T> extends ScrollableWidget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TreeView.class);
 
 	// ========================
@@ -54,20 +64,24 @@ public class TreeView extends ScrollableWidget {
 	private final CompositingText compositingText;
 
 	// ========================
-	// Signals
+	// Events
 	// ========================
-	public final Signal<TreeNode<?>> signalSelect = new Signal<>();
-	public final Signal<TreeNode<?>> signalExpand = new Signal<>();
-	public final Signal<TreeNode<?>> signalCollapse = new Signal<>();
-	/** Enter on the selected node, or a double click on a node. */
-	public final Signal<TreeNode<?>> signalActivate = new Signal<>();
-	@SuppressWarnings("rawtypes")
-	public final Signal<TreeColumnAction> signalColumnAction = new Signal<>();
+	/** The user selected a node (never a setter): the node. */
+	public static final WidgetEvent<TreeNode<?>> SELECT = WidgetEvent.of(TreeView.class, "SELECT");
+	/** The user expanded a node: the node. */
+	public static final WidgetEvent<TreeNode<?>> EXPAND = WidgetEvent.of(TreeView.class, "EXPAND");
+	/** The user collapsed a node: the node. */
+	public static final WidgetEvent<TreeNode<?>> COLLAPSE = WidgetEvent.of(TreeView.class, "COLLAPSE");
+	/** The user activated a node (double click, Enter): the node. */
+	public static final WidgetEvent<TreeNode<?>> ACTIVATE = WidgetEvent.of(TreeView.class, "ACTIVATE");
+	/** The user clicked the action of a column: the node and the column. */
+	public static final WidgetEvent<TreeColumnAction<?>> COLUMN_ACTION = WidgetEvent.of(TreeView.class,
+			"COLUMN_ACTION");
 
 	// ========================
 	// Data model
 	// ========================
-	private TreeNode<?> rootNode;
+	private TreeNode<T> rootNode;
 	private boolean showRoot = true;
 
 	// ========================
@@ -83,7 +97,7 @@ public class TreeView extends ScrollableWidget {
 	// ========================
 	// Selection
 	// ========================
-	private TreeNode<?> selectedNode;
+	private TreeNode<T> selectedNode;
 
 	// ========================
 	// Color theming
@@ -139,14 +153,48 @@ public class TreeView extends ScrollableWidget {
 	// Data model
 	// ========================================================================
 
-	public void setRootNode(final TreeNode<?> root) {
+	/**
+	 * Show a tree. The view follows the changes of its nodes by itself. The selection is kept when it is a node of
+	 * the new tree (dropped otherwise), without {@link #SELECT}.
+	 * @param root the root of the tree, null for none
+	 */
+	public void setRootNode(final TreeNode<T> root) {
+		if (this.rootNode == root) {
+			return;
+		}
+		if (this.rootNode != null) {
+			this.rootNode.detachView(this);
+		}
 		this.rootNode = root;
-		this.selectedNode = null;
+		if (root != null) {
+			root.attachView(this);
+		}
+		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
+			this.selectedNode = null;
+		}
 		markToRedraw();
 	}
 
-	public TreeNode<?> getRootNode() {
+	public TreeNode<T> getRootNode() {
 		return this.rootNode;
+	}
+
+	/** A node of the tree changed (a child, a label, a state): drop a selection taken out of it, redraw. */
+	void onModelChanged() {
+		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
+			this.selectedNode = null;
+		}
+		markToRedraw();
+	}
+
+	/** Whether a node is the root or below it. */
+	private boolean isInTree(final TreeNode<?> node) {
+		for (TreeNode<?> up = node; up != null; up = up.getParent()) {
+			if (up == this.rootNode) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// ========================================================================
@@ -171,18 +219,33 @@ public class TreeView extends ScrollableWidget {
 	// Selection
 	// ========================================================================
 
-	public TreeNode<?> getSelectedNode() {
+	public TreeNode<T> getSelectedNode() {
 		return this.selectedNode;
 	}
 
-	public void setSelectedNode(final TreeNode<?> node) {
-		selectNode(node);
-	}
-
-	private void selectNode(final TreeNode<?> node) {
+	/**
+	 * Select a node, from the code ({@link #SELECT} is not emitted). Before {@link #setRootNode(TreeNode)}, the node
+	 * is kept and selected when the tree that holds it is shown.
+	 * @param node a node of the tree, null to select none
+	 * @throws IllegalArgumentException for a node that is not in the tree shown
+	 */
+	public void setSelectedNode(final TreeNode<T> node) {
+		if (node != null && this.rootNode != null && !isInTree(node)) {
+			throw new IllegalArgumentException("TreeView.setSelectedNode(\"" + node.getLabel()
+					+ "\"): the node is not in the tree shown; add it to the tree (addChild) first");
+		}
 		if (this.selectedNode != node) {
 			this.selectedNode = node;
-			this.signalSelect.emit(node);
+			markToRedraw();
+		}
+	}
+
+	/** The user selected a node: select it and emit {@link #SELECT} when it changed. */
+	@SuppressWarnings("unchecked")
+	private void selectNode(final TreeNode<?> node) {
+		if (this.selectedNode != node) {
+			this.selectedNode = (TreeNode<T>) node;
+			emit(SELECT, node);
 			markToRedraw();
 		}
 	}
@@ -237,18 +300,29 @@ public class TreeView extends ScrollableWidget {
 	// Expand / Collapse
 	// ========================================================================
 
+	/**
+	 * Expand every node of the tree, from the code ({@link #EXPAND} is not emitted).
+	 * @throws IllegalStateException when there is no tree: call {@link #setRootNode(TreeNode)} first
+	 */
 	public void expandAll() {
-		if (this.rootNode != null) {
-			expandAllRecursive(this.rootNode);
-			markToRedraw();
+		if (this.rootNode == null) {
+			throw new IllegalStateException("TreeView.expandAll(): there is no tree yet; call setRootNode(root) first");
 		}
+		expandAllRecursive(this.rootNode);
+		markToRedraw();
 	}
 
+	/**
+	 * Collapse every node of the tree, from the code ({@link #COLLAPSE} is not emitted).
+	 * @throws IllegalStateException when there is no tree: call {@link #setRootNode(TreeNode)} first
+	 */
 	public void collapseAll() {
-		if (this.rootNode != null) {
-			collapseAllRecursive(this.rootNode);
-			markToRedraw();
+		if (this.rootNode == null) {
+			throw new IllegalStateException(
+					"TreeView.collapseAll(): there is no tree yet; call setRootNode(root) first");
 		}
+		collapseAllRecursive(this.rootNode);
+		markToRedraw();
 	}
 
 	private void expandAllRecursive(final TreeNode<?> node) {
@@ -844,9 +918,9 @@ public class TreeView extends ScrollableWidget {
 				// Toggle expand/collapse
 				clickedNode.toggleExpanded();
 				if (clickedNode.isExpanded()) {
-					this.signalExpand.emit(clickedNode);
+					emit(EXPAND, clickedNode);
 				} else {
-					this.signalCollapse.emit(clickedNode);
+					emit(COLLAPSE, clickedNode);
 				}
 				markToRedraw();
 				return true;
@@ -862,9 +936,7 @@ public class TreeView extends ScrollableWidget {
 						&& contentPos.x() < colX + colWidth) {
 					selectNode(clickedNode);
 					if (colIndex > 0) {
-						this.signalColumnAction.emit(
-								new TreeColumnAction<>(clickedNode,
-										colIndex));
+						emit(COLUMN_ACTION, new TreeColumnAction<>(clickedNode, colIndex));
 					}
 					return true;
 				}
@@ -896,9 +968,9 @@ public class TreeView extends ScrollableWidget {
 			if (guideFolder != null) {
 				guideFolder.toggleExpanded();
 				if (guideFolder.isExpanded()) {
-					this.signalExpand.emit(guideFolder);
+					emit(EXPAND, guideFolder);
 				} else {
-					this.signalCollapse.emit(guideFolder);
+					emit(COLLAPSE, guideFolder);
 				}
 				markToRedraw();
 				return true;
@@ -907,13 +979,13 @@ public class TreeView extends ScrollableWidget {
 			if (!clickedNode.isLeaf() || clickedNode.hasChildren()) {
 				clickedNode.toggleExpanded();
 				if (clickedNode.isExpanded()) {
-					this.signalExpand.emit(clickedNode);
+					emit(EXPAND, clickedNode);
 				} else {
-					this.signalCollapse.emit(clickedNode);
+					emit(COLLAPSE, clickedNode);
 				}
 				markToRedraw();
 			}
-			this.signalActivate.emit(clickedNode);
+			emit(ACTIVATE, clickedNode);
 			return true;
 		}
 
@@ -937,7 +1009,7 @@ public class TreeView extends ScrollableWidget {
 	/**
 	 * Up/Down move the selection, Home/End go to the first/last row, PageUp/PageDown move by a page,
 	 * Left collapses the node (or goes to its parent), Right expands it (or goes to its first child),
-	 * Enter toggles a node that has children and emits {@link #signalActivate}. The selected row is
+	 * Enter toggles a node that has children and emits {@link #ACTIVATE}. The selected row is
 	 * scrolled into view. A held key repeats the moves, not Enter.
 	 */
 	@Override
@@ -1000,7 +1072,7 @@ public class TreeView extends ScrollableWidget {
 		// Not taken when it would do nothing (nothing selected, a leaf nobody listens to): the dialog
 		// around the tree then presses its default button
 		final TreeNode<?> node = this.selectedNode;
-		if (node == null || !node.hasChildren() && this.signalActivate.size() == 0) {
+		if (node == null || !node.hasChildren() && !hasListener(ACTIVATE)) {
 			return false;
 		}
 		if (event.repeat()) {
@@ -1009,7 +1081,7 @@ public class TreeView extends ScrollableWidget {
 		if (node.hasChildren()) {
 			setExpanded(node, !node.isExpanded());
 		}
-		this.signalActivate.emit(node);
+		emit(ACTIVATE, node);
 		return true;
 	}
 
@@ -1080,9 +1152,9 @@ public class TreeView extends ScrollableWidget {
 		}
 		node.setExpanded(expanded);
 		if (expanded) {
-			this.signalExpand.emit(node);
+			emit(EXPAND, node);
 		} else {
-			this.signalCollapse.emit(node);
+			emit(COLLAPSE, node);
 		}
 		// a collapsed node hides the selection below it: the selection goes to the node
 		if (!expanded && this.selectedNode != null && this.selectedNode != node
@@ -1309,204 +1381,273 @@ public class TreeView extends ScrollableWidget {
 	// Factory and Fluent API
 	// ========================================================================
 
-	public static TreeView create() {
-		return new TreeView();
+	/**
+	 * @param <T> the type of the data of the nodes
+	 * @return a new tree view
+	 */
+	public static <T> TreeView<T> create() {
+		return new TreeView<>();
 	}
 
-	public TreeView rootNode(final TreeNode<?> root) {
+	/**
+	 * A tree view showing the given tree: its type of data comes from the root ({@code TreeView.create(root)} is a
+	 * {@code TreeView<String>} for a {@code TreeNode<String>} root, where {@code TreeView.create().rootNode(root)}
+	 * needs {@code TreeView.<String>create()}).
+	 * @param <T> the type of the data of the nodes
+	 * @param root the root of the tree
+	 * @return a new tree view showing that tree
+	 */
+	public static <T> TreeView<T> create(final TreeNode<T> root) {
+		final TreeView<T> view = new TreeView<>();
+		view.setRootNode(root);
+		return view;
+	}
+
+	public TreeView<T> rootNode(final TreeNode<T> root) {
 		setRootNode(root);
 		return this;
 	}
 
-	public TreeView column(final String name, final float width,
+	public TreeView<T> column(final String name, final float width,
 			final TreeCellRenderer renderer) {
 		addColumn(new TreeColumn(name, width, renderer));
 		return this;
 	}
 
-	public TreeView showRoot(final boolean show) {
+	public TreeView<T> showRoot(final boolean show) {
 		setShowRoot(show);
 		return this;
 	}
 
-	public TreeView showHeaders(final boolean show) {
+	public TreeView<T> showHeaders(final boolean show) {
 		setShowHeaders(show);
 		return this;
 	}
 
-	public TreeView stripedRows(final boolean show) {
+	public TreeView<T> stripedRows(final boolean show) {
 		setStripedRows(show);
 		return this;
 	}
 
-	public TreeView onSelect(final Consumer<TreeNode<?>> callback) {
-		keepConnection(this.signalSelect.connect(callback));
+	/**
+	 * Add a listener of {@link #SELECT}, called for each node the user selects. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(SELECT, listener)} returns a subscription that removes it.
+	 * @param listener called with the node selected (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onSelect(final Consumer<TreeNode<T>> listener) {
+		subscribe(SELECT, typed(listener));
 		return this;
 	}
 
-	public TreeView onActivate(final Consumer<TreeNode<?>> callback) {
-		keepConnection(this.signalActivate.connect(callback));
+	/**
+	 * Add a listener of {@link #ACTIVATE}, called for each node the user activates (a double click, Enter).
+	 * @param listener called with the node activated (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onActivate(final Consumer<TreeNode<T>> listener) {
+		subscribe(ACTIVATE, typed(listener));
 		return this;
 	}
 
-	public TreeView onExpand(final Consumer<TreeNode<?>> callback) {
-		keepConnection(this.signalExpand.connect(callback));
+	/**
+	 * Add a listener of {@link #EXPAND}, called for each node the user expands.
+	 * @param listener called with the node expanded (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onExpand(final Consumer<TreeNode<T>> listener) {
+		subscribe(EXPAND, typed(listener));
 		return this;
 	}
 
-	public TreeView onCollapse(final Consumer<TreeNode<?>> callback) {
-		keepConnection(this.signalCollapse.connect(callback));
+	/**
+	 * Add a listener of {@link #COLLAPSE}, called for each node the user collapses.
+	 * @param listener called with the node collapsed (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onCollapse(final Consumer<TreeNode<T>> listener) {
+		subscribe(COLLAPSE, typed(listener));
 		return this;
 	}
 
-	@SuppressWarnings("rawtypes")
-	public TreeView onColumnAction(final Consumer<TreeColumnAction> callback) {
-		keepConnection(this.signalColumnAction.connect(callback));
+	/**
+	 * Add a listener of {@link #COLUMN_ACTION}, called for each click of the user in a column after the first one.
+	 * @param listener called with the node and the column (not null)
+	 * @return this view for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public TreeView<T> onColumnAction(final Consumer<TreeColumnAction<T>> listener) {
+		subscribe(COLUMN_ACTION, listener == null ? null
+				: (final TreeColumnAction<?> action) -> listener.accept((TreeColumnAction<T>) action));
 		return this;
+	}
+
+	/** A listener of the nodes of this tree as a listener of the event (every node of the tree holds a T). */
+	@SuppressWarnings("unchecked")
+	private Consumer<TreeNode<?>> typed(final Consumer<TreeNode<T>> listener) {
+		return listener == null ? null : (final TreeNode<?> node) -> listener.accept((TreeNode<T>) node);
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Widget
 	@Override
-	public TreeView tooltip(final String text) {
+	public TreeView<T> onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public TreeView<T> onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
+	public TreeView<T> tooltip(final String text) {
 		super.tooltip(text);
 		return this;
 	}
 
 	@Override
-	public TreeView tooltip(final String title, final String text) {
+	public TreeView<T> tooltip(final String title, final String text) {
 		super.tooltip(title, text);
 		return this;
 	}
 
 	@Override
-	public TreeView visible(final boolean visible) {
+	public TreeView<T> shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
+		return this;
+	}
+
+	@Override
+	public TreeView<T> visible(final boolean visible) {
 		super.visible(visible);
 		return this;
 	}
 
 	@Override
-	public TreeView grow() {
+	public TreeView<T> grow() {
 		super.grow();
 		return this;
 	}
 
 	@Override
-	public TreeView grow(final float weight) {
+	public TreeView<T> grow(final float weight) {
 		super.grow(weight);
 		return this;
 	}
 
 	@Override
-	public TreeView stretch() {
+	public TreeView<T> stretch() {
 		super.stretch();
 		return this;
 	}
 
 	@Override
-	public TreeView stretch(final boolean stretch) {
+	public TreeView<T> stretch(final boolean stretch) {
 		super.stretch(stretch);
 		return this;
 	}
 
 	@Override
-	public TreeView align(final Alignment align) {
+	public TreeView<T> align(final Alignment align) {
 		super.align(align);
 		return this;
 	}
 
 	@Override
-	public TreeView minSize(final float width, final float height) {
+	public TreeView<T> minSize(final float width, final float height) {
 		super.minSize(width, height);
 		return this;
 	}
 
 	@Override
-	public TreeView minWidth(final float width) {
+	public TreeView<T> minWidth(final float width) {
 		super.minWidth(width);
 		return this;
 	}
 
 	@Override
-	public TreeView minHeight(final float height) {
+	public TreeView<T> minHeight(final float height) {
 		super.minHeight(height);
 		return this;
 	}
 
 	@Override
-	public TreeView maxSize(final float width, final float height) {
+	public TreeView<T> maxSize(final float width, final float height) {
 		super.maxSize(width, height);
 		return this;
 	}
 
 	@Override
-	public TreeView maxWidth(final float width) {
+	public TreeView<T> maxWidth(final float width) {
 		super.maxWidth(width);
 		return this;
 	}
 
 	@Override
-	public TreeView maxHeight(final float height) {
+	public TreeView<T> maxHeight(final float height) {
 		super.maxHeight(height);
 		return this;
 	}
 
 	@Override
-	public TreeView width(final float width) {
+	public TreeView<T> width(final float width) {
 		super.width(width);
 		return this;
 	}
 
 	@Override
-	public TreeView height(final float height) {
+	public TreeView<T> height(final float height) {
 		super.height(height);
 		return this;
 	}
 
 	@Override
-	public TreeView widthPercent(final float percent) {
+	public TreeView<T> widthPercent(final float percent) {
 		super.widthPercent(percent);
 		return this;
 	}
 
 	@Override
-	public TreeView heightPercent(final float percent) {
+	public TreeView<T> heightPercent(final float percent) {
 		super.heightPercent(percent);
 		return this;
 	}
 
 	@Override
-	public TreeView clearMinSize() {
+	public TreeView<T> clearMinSize() {
 		super.clearMinSize();
 		return this;
 	}
 
 	@Override
-	public TreeView clearMaxSize() {
+	public TreeView<T> clearMaxSize() {
 		super.clearMaxSize();
 		return this;
 	}
 
 	@Override
-	public TreeView focusable(final boolean canFocus) {
+	public TreeView<T> focusable(final boolean canFocus) {
 		super.focusable(canFocus);
 		return this;
 	}
 
 	@Override
-	public TreeView tabStop(final boolean tabStop) {
+	public TreeView<T> tabStop(final boolean tabStop) {
 		super.tabStop(tabStop);
 		return this;
 	}
 
 	@Override
-	public TreeView style(final String styleName) {
+	public TreeView<T> style(final String styleName) {
 		super.style(styleName);
 		return this;
 	}
 
 	@Override
-	public TreeView disabled(final boolean disabled) {
+	public TreeView<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
 		return this;
 	}

@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
@@ -61,7 +60,7 @@ class ColorControlsTest {
 		layOut(plane, 300, 200);
 		plane.setModel(new HsvColor(120.0f, 0.0f, 0.0f, 0.5f));
 		final List<HsvColor> told = new ArrayList<>();
-		final Connection connection = plane.signalChanged.connect(told::add);
+		plane.onChange(told::add);
 		plane.systemEventInput(mouse(plane, KeyStatus.down, 1, new Vector2f(150, 100)));
 		assertEquals(1, told.size());
 		assertEquals(0.5f, told.get(0).saturation(), 0.01f);
@@ -80,7 +79,6 @@ class ColorControlsTest {
 		assertEquals(0.0f, plane.getModel().saturation(), 0.0f);
 		assertEquals(1.0f, plane.getModel().value(), 0.0f);
 		assertEquals(120.0f, plane.getModel().hue(), 0.0f);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -89,7 +87,7 @@ class ColorControlsTest {
 		layOut(plane, 300, 200);
 		plane.setModel(new HsvColor(10.0f, 0.5f, 0.5f, 1.0f));
 		final List<HsvColor> told = new ArrayList<>();
-		final Connection connection = plane.signalChanged.connect(told::add);
+		plane.onChange(told::add);
 		assertTrue(press(plane, KeyKeyboard.RIGHT, false));
 		assertEquals(0.51f, plane.getModel().saturation(), 1e-4f);
 		assertTrue(press(plane, KeyKeyboard.UP, true));
@@ -106,7 +104,6 @@ class ColorControlsTest {
 		assertTrue(told.isEmpty());
 		// other keys are not for it
 		assertFalse(press(plane, KeyKeyboard.END, false));
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -115,7 +112,7 @@ class ColorControlsTest {
 		layOut(strip, 300, 20);
 		strip.setModel(new HsvColor(0.0f, 0.3f, 0.4f, 0.5f));
 		final List<HsvColor> told = new ArrayList<>();
-		final Connection connection = strip.signalChanged.connect(told::add);
+		strip.onChange(told::add);
 		// the bar goes from 9 to 291
 		strip.systemEventInput(mouse(strip, KeyStatus.down, 1, new Vector2f(150, 10)));
 		assertEquals(180.0f, told.get(0).hue(), 2.0f);
@@ -130,7 +127,6 @@ class ColorControlsTest {
 		assertEquals(359.0f, strip.getModel().hue(), 1e-3f);
 		press(strip, KeyKeyboard.RIGHT, true);
 		assertEquals(9.0f, strip.getModel().hue(), 1e-3f);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -139,7 +135,7 @@ class ColorControlsTest {
 		layOut(strip, 300, 20);
 		strip.setModel(new HsvColor(200.0f, 0.3f, 0.4f, 1.0f));
 		final List<HsvColor> told = new ArrayList<>();
-		final Connection connection = strip.signalChanged.connect(told::add);
+		strip.onChange(told::add);
 		strip.systemEventInput(mouse(strip, KeyStatus.down, 1, new Vector2f(-20, 10)));
 		assertEquals(0.0f, told.get(0).alpha(), 0.0f);
 		assertEquals(200.0f, told.get(0).hue(), 0.0f);
@@ -151,7 +147,6 @@ class ColorControlsTest {
 		strip.setModel(new HsvColor(0.0f, 0.0f, 0.0f, 0.0f));
 		press(strip, KeyKeyboard.LEFT, false);
 		assertEquals(0.0f, strip.getModel().alpha(), 0.0f);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -167,7 +162,7 @@ class ColorControlsTest {
 		preview.setOldColor(Color.RED);
 		preview.setNewColor(Color.BLUE);
 		final int[] clicked = new int[1];
-		final Connection connection = preview.signalOldClicked.connect(() -> clicked[0]++);
+		preview.onOldClick(() -> clicked[0]++);
 		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(80, 10)));
 		assertEquals(0, clicked[0]);
 		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
@@ -176,7 +171,6 @@ class ColorControlsTest {
 		preview.setOldColor(null);
 		preview.systemEventInput(mouse(preview, KeyStatus.pressSingle, 1, new Vector2f(20, 10)));
 		assertEquals(1, clicked[0]);
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -185,7 +179,7 @@ class ColorControlsTest {
 		layOut(swatches, 316, 24);
 		swatches.setColors(List.of(Color.RED, Color.BLUE));
 		final List<Color> picked = new ArrayList<>();
-		final Connection connection = swatches.signalPick.connect(picked::add);
+		swatches.onPick(picked::add);
 		// 10 cells and 9 gaps of 6 in 316: 26 each, the second from 32 to 58
 		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(45, 12)));
 		assertEquals(List.of(Color.BLUE), picked);
@@ -193,7 +187,6 @@ class ColorControlsTest {
 		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(29, 12)));
 		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(150, 12)));
 		assertEquals(1, picked.size());
-		assertTrue(connection.isConnected());
 	}
 
 	@Test
@@ -201,12 +194,11 @@ class ColorControlsTest {
 		final ColorSwatches swatches = ColorSwatches.themePalette(10);
 		layOut(swatches, 316, 24);
 		final List<Color> picked = new ArrayList<>();
-		final Connection connection = swatches.signalPick.connect(picked::add);
+		swatches.onPick(picked::add);
 		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(13, 12)));
 		swatches.systemEventInput(mouse(swatches, KeyStatus.pressSingle, 1, new Vector2f(303, 12)));
 		assertEquals(2, picked.size());
 		assertEquals(org.atriasoft.ewol.theme.ThemeManager.color("text", null), picked.get(0));
 		assertEquals(org.atriasoft.ewol.theme.ThemeManager.color("surface", null), picked.get(1));
-		assertTrue(connection.isConnected());
 	}
 }

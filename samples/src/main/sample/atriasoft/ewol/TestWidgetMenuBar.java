@@ -22,12 +22,12 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 		mainSizer.setGrow(1);
 
 		// Title
-		final Label titleLabel = new Label("<b>MenuBar Demo</b>");
+		final Label titleLabel = new Label("").markup("<b>MenuBar Demo</b>");
 		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 
 		// Description
-		final Label descLabel = new Label("Click menu entries to open dropdowns.<br/>Hover between entries while a menu is open to switch.<br/>Press Escape to close.");
+		final Label descLabel = new Label("").markup("Click menu entries to open dropdowns.<br/>Hover between entries while a menu is open to switch.<br/>Press Escape to close.");
 		mainSizer.subWidgetAdd(descLabel);
 
 		// MenuBar

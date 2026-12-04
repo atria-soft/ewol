@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.widget.Button;
@@ -54,12 +53,11 @@ class SelectFocusTest {
 		final Button ok = Button.create("OK");
 		final int[] clicked = new int[1];
 		final List<Integer> signals = new ArrayList<>();
-		final List<Connection> connections = new ArrayList<>();
 
 		Probe() {
 			this.windows.setSize(new Vector2f(800, 600));
-			this.connections.add(this.ok.signalClick.connect(() -> this.clicked[0]++));
-			this.connections.add(this.select.signalSelectionChanged.connect(this.signals::add));
+			this.ok.onClick(() -> this.clicked[0]++);
+			this.select.onIndexChange(this.signals::add);
 			this.dialog.content(this.select).footer(this.ok).defaultButton(this.ok);
 			this.windows.popUpWidgetPush(this.dialog);
 			this.select.keepFocus();

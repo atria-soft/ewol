@@ -3,6 +3,7 @@ package test.atriasoft.ewol.widget;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -64,9 +65,7 @@ class SelectTest {
 	}
 
 	private static Select select(final int index, final List<Integer> signals) {
-		final Select select = Select.create(FRUITS).selectedIndex(index);
-		select.signalSelectionChanged.connectAuto(select, (final Select self, final Integer value) -> signals.add(value));
-		return select;
+		return Select.create(FRUITS).selectedIndex(index).onIndexChange(signals::add);
 	}
 
 	// ========================================================================
@@ -74,7 +73,7 @@ class SelectTest {
 	// ========================================================================
 
 	@Test
-	void upAndDownChangeTheValueWithoutOpeningAndEmitTheSignal() {
+	void upAndDownChangeTheValueWithoutOpeningAndEmitTheEvent() {
 		final List<Integer> signals = new ArrayList<>();
 		final Select select = select(1, signals);
 		assertTrue(key(select, KeyKeyboard.DOWN));
@@ -181,7 +180,7 @@ class SelectTest {
 	void theKeysOfThePopupMoveTheHighlightAndEnterChoosesIt() {
 		final SelectPopup popup = popup(FRUITS, 1);
 		final List<Integer> chosen = new ArrayList<>();
-		popup.signalSelectionChanged.connectAuto(popup, (final SelectPopup self, final Integer index) -> chosen.add(index));
+		popup.onChoose(chosen::add);
 		final SelectList list = popup.getList();
 		assertEquals(1, list.getModel().getHighlighted(), "the current value is highlighted on open");
 		assertTrue(key(popup, KeyKeyboard.DOWN));
@@ -202,7 +201,7 @@ class SelectTest {
 	void spaceChoosesTheHighlightedItemToo() {
 		final SelectPopup popup = popup(FRUITS, 0);
 		final List<Integer> chosen = new ArrayList<>();
-		popup.signalSelectionChanged.connectAuto(popup, (final SelectPopup self, final Integer index) -> chosen.add(index));
+		popup.onChoose(chosen::add);
 		key(popup, KeyKeyboard.DOWN);
 		typed(popup, ' ');
 		assertEquals(List.of(1), chosen);
@@ -213,8 +212,8 @@ class SelectTest {
 		final SelectPopup popup = popup(FRUITS, 2);
 		final List<Integer> chosen = new ArrayList<>();
 		final int[] closed = { 0 };
-		popup.signalSelectionChanged.connectAuto(popup, (final SelectPopup self, final Integer index) -> chosen.add(index));
-		popup.signalClosed.connectAuto(popup, (final SelectPopup self) -> closed[0]++);
+		popup.onChoose(chosen::add);
+		popup.onClose(() -> closed[0]++);
 		key(popup, KeyKeyboard.DOWN);
 		assertTrue(typed(popup, (char) 0x1B));
 		assertTrue(chosen.isEmpty());
@@ -229,7 +228,7 @@ class SelectTest {
 	void aClickOutsideClosesWithoutAChoice() {
 		final SelectPopup popup = popup(FRUITS, 2);
 		final int[] closed = { 0 };
-		popup.signalClosed.connectAuto(popup, (final SelectPopup self) -> closed[0]++);
+		popup.onClose(() -> closed[0]++);
 		assertTrue(popup.systemEventInput(new InputSystem(KeyType.mouse, KeyStatus.pressSingle, 1, new Vector2f(700, 100), popup, 0,
 				new KeySpecial())));
 		assertEquals(1, closed[0]);
@@ -306,7 +305,7 @@ class SelectTest {
 	void aClickOnARowChoosesIt() {
 		final SelectPopup popup = popup(FRUITS, 0);
 		final List<Integer> chosen = new ArrayList<>();
-		popup.signalSelectionChanged.connectAuto(popup, (final SelectPopup self, final Integer index) -> chosen.add(index));
+		popup.onChoose(chosen::add);
 		final SelectList list = popup.getList();
 		// the third row (index 2), 1.5 rows under the top of the list
 		final Vector2f pos = list.getOrigin().add(10, list.getSize().y() - list.getRowHeight() * 2.5f);
@@ -335,24 +334,40 @@ class SelectTest {
 	}
 
 	@Test
-	void theIndexWaitingForItsItemIsToldWhenSelectedAndDroppedByTheFirstList() {
+	void theIndexWaitingForItsItemIsNotToldAndKeptByTheItemsThatAreTooShort() {
 		final List<Integer> told = new ArrayList<>();
 		final Select select = Select.create().selectedIndex(1);
-		select.onSelectionChanged((final Integer index) -> told.add(index));
+		select.onIndexChange(told::add);
 		select.items("x", "y");
-		assertEquals(List.of(1), told, "the selection made when the items arrive is told");
-		// a list too short for the index drops it: a later list does not select it
+		assertEquals(1, select.getSelectedIndex());
+		assertTrue(told.isEmpty(), "a setter never emits: the selection made when the items arrive is not told");
+		// a list too short for the index selects nothing, and keeps the index for a longer list
 		final Select tooShort = Select.create().selectedIndex(3).items("x");
 		assertEquals(-1, tooShort.getSelectedIndex());
 		tooShort.items("a", "b", "c", "d");
-		assertEquals(-1, tooShort.getSelectedIndex());
+		assertEquals(3, tooShort.getSelectedIndex());
 	}
 
 	@Test
-	void newItemsWithoutTheSelectedIndexSelectTheFirst() {
+	void removingAnItemLeavesAnIndexThatWaitsForItsItem() {
+		final Select select = Select.create().items("a", "b", "c").selectedIndex(5);
+		select.removeItem(0);
+		select.addItem("d");
+		select.addItem("e");
+		select.addItem("f");
+		select.addItem("g");
+		// items b c d e f g: index 5 is "g", the sixth one, as asked
+		assertEquals(5, select.getSelectedIndex());
+		assertEquals("g", select.getSelectedValue());
+	}
+
+	@Test
+	void newItemsKeepTheSelectedIndexWithoutClampingIt() {
 		final Select select = Select.create().items("x", "y", "z").selectedIndex(2);
 		select.items("a");
-		assertEquals(0, select.getSelectedIndex());
-		assertEquals("a", select.getSelectedValue());
+		assertEquals(-1, select.getSelectedIndex(), "the index 2 has no item in the new list: nothing is selected");
+		assertNull(select.getSelectedValue());
+		select.items("a", "b", "c");
+		assertEquals("c", select.getSelectedValue(), "and it selects its item when it exists again");
 	}
 }

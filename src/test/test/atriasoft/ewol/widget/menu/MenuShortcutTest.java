@@ -71,8 +71,8 @@ class MenuShortcutTest {
 					this.builds++;
 					return MenuPopup.create()
 							.item("New", null, "ctrl+n", () -> this.ran.add("new"))
-							.item(MenuItem.create("Save").shortcut("Ctrl+S").enabled(this.saveEnabled)
-									.onSelect(() -> this.ran.add("save")))
+							.item(MenuItem.create("Save").shortcut("Ctrl+S").disabled(!this.saveEnabled)
+									.onClick(() -> this.ran.add("save")))
 							.item("Open", null, "ctrl+o", () -> {
 								this.ran.add("open");
 								this.windows.popUpWidgetPush(this.dialog);
@@ -84,8 +84,8 @@ class MenuShortcutTest {
 					return MenuPopup.create()
 							.item("Undo", null, "ctrl+z", () -> this.ran.add("undo"))
 							.item("Copy", null, "ctrl+c", () -> this.ran.add("copy"))
-							.item(MenuItem.create("Grayed").shortcut("ctrl+g").enabled(false)
-									.onSelect(() -> this.ran.add("grayed")));
+							.item(MenuItem.create("Grayed").shortcut("ctrl+g").disabled(true)
+									.onClick(() -> this.ran.add("grayed")));
 				});
 		this.dialog = new KeyRecorder();
 		this.entry = new TextField();

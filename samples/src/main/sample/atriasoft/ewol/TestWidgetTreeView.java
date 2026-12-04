@@ -36,7 +36,7 @@ public class TestWidgetTreeView implements TestWidgetInterface {
 		mammals.setExpanded(true);
 
 		// Create TreeView with 2 columns
-		final TreeView treeView = TreeView.create()
+		final TreeView<String> treeView = TreeView.<String>create()
 				.rootNode(root)
 				.column("Name", 250.0f, TreeView.defaultLabelRenderer())
 				.column("Data", 150.0f, (gc, text, node, pos, size, sel) -> {

@@ -788,6 +788,18 @@ public class Composer extends SingleContainer {
 
 	// from Widget
 	@Override
+	public Composer onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Composer onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Composer tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -796,6 +808,12 @@ public class Composer extends SingleContainer {
 	@Override
 	public Composer tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Composer shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

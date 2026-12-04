@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
@@ -22,6 +21,7 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Popup;
+import org.atriasoft.ewol.widget.TestEvents;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -71,18 +71,17 @@ class DialogKeyboardTest {
 		return mouse(dest, KeyStatus.pressSingle, 1, pos);
 	}
 
-	/** A dialog with a Cancel and a default OK, and what it did (the signals hold their callbacks weakly). */
+	/** A dialog with a Cancel and a default OK, and what it did. */
 	private static final class Probe {
 		final Dialog dialog = Dialog.create();
 		final int[] closed = new int[1];
 		final int[] clicked = new int[1];
 		final Button ok = Button.create("OK");
 		final Button cancel = Button.create("Cancel");
-		final List<Connection> connections = new ArrayList<>();
 
 		Probe() {
-			this.connections.add(this.dialog.signalClose.connect(() -> this.closed[0]++));
-			this.connections.add(this.ok.signalClick.connect(() -> this.clicked[0]++));
+			this.dialog.onClose(() -> this.closed[0]++);
+			this.ok.onClick(() -> this.clicked[0]++);
 			this.dialog.footer(this.cancel).footer(this.ok).defaultButton(this.ok);
 		}
 	}
@@ -99,12 +98,12 @@ class DialogKeyboardTest {
 	void escapeRunsTheCancelActionInsteadOfClosing() {
 		final Probe probe = new Probe();
 		final int[] cancelled = new int[1];
-		probe.dialog.onCancel(() -> cancelled[0]++);
+		probe.dialog.cancelAction(() -> cancelled[0]++);
 		assertTrue(probe.dialog.systemEventEntry(escape()));
 		assertEquals(1, cancelled[0]);
 		assertEquals(0, probe.closed[0]);
 		// without it, it closes again
-		probe.dialog.onCancel(null);
+		probe.dialog.cancelAction(null);
 		probe.dialog.cancel();
 		assertEquals(1, probe.closed[0]);
 	}
@@ -149,8 +148,8 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed");
 		final List<String> events = new ArrayList<>();
-		probe.connections.add(entry.signalEnter.connect(text -> events.add("enter:" + text)));
-		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
+		entry.onSubmit(text -> events.add("enter:" + text));
+		probe.ok.onClick(() -> events.add("click"));
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.systemEventEntry(enter()));
@@ -168,10 +167,10 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed");
 		final List<String> validated = new ArrayList<>();
-		probe.connections.add(entry.signalEnter.connect(text -> {
+		entry.onSubmit(text -> {
 			validated.add(text);
 			entry.consumeEnter();
-		}));
+		});
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.systemEventEntry(enter()));
@@ -190,7 +189,7 @@ class DialogKeyboardTest {
 		final Probe probe = new Probe();
 		final TextField entry = TextField.create().text("typed").submitPassesToDialog(false);
 		final List<String> validated = new ArrayList<>();
-		probe.connections.add(entry.signalEnter.connect(validated::add));
+		entry.onSubmit(validated::add);
 		probe.dialog.content(entry);
 		entry.keepFocus();
 		assertTrue(entry.systemEventEntry(enter()));
@@ -204,10 +203,10 @@ class DialogKeyboardTest {
 			return this.widgetEntry;
 		}
 
-		/** What the user does: types a text in the entry. */
+		/** The text of the entry changed, as its input handling reports it when the user types. */
 		void type(final String text) {
 			this.widgetEntry.setText(text);
-			this.widgetEntry.signalModify.emit(text);
+			TestEvents.emit(this.widgetEntry, TextField.CHANGE, text);
 		}
 	}
 
@@ -217,15 +216,15 @@ class DialogKeyboardTest {
 		final KeyboardNumberField input = new KeyboardNumberField();
 		input.range(0, 100).value(10);
 		final List<String> events = new ArrayList<>();
-		probe.connections.add(input.signalValue.connect(value -> events.add("value:" + value)));
-		probe.connections.add(probe.ok.signalClick.connect(() -> events.add("click")));
+		input.onChange(value -> events.add("value:" + value));
+		probe.ok.onClick(() -> events.add("click"));
 		probe.dialog.content(input);
 		input.entry().keepFocus();
 		input.type("42");
 		assertTrue(input.entry().systemEventEntry(enter()));
 		// the listener of the value saw the committed value before the button action
 		assertEquals(42, input.getValue());
-		assertEquals(List.of("value:42", "click"), events);
+		assertEquals(List.of("value:42.0", "click"), events);
 		assertEquals(1, probe.clicked[0]);
 	}
 
@@ -281,7 +280,7 @@ class DialogKeyboardTest {
 	void enterOnAFocusedButtonPressesThatButton() {
 		final Probe probe = new Probe();
 		final int[] cancelled = new int[1];
-		probe.connections.add(probe.cancel.signalClick.connect(() -> cancelled[0]++));
+		probe.cancel.onClick(() -> cancelled[0]++);
 		probe.cancel.setFocusable(true);
 		probe.cancel.keepFocus();
 		assertTrue(probe.cancel.isFocused());
@@ -377,7 +376,7 @@ class DialogKeyboardTest {
 		probe.dialog.setDialogSizePercent(50, 50);
 		layOut(probe.dialog);
 		final int[] cancelled = new int[1];
-		probe.dialog.onCancel(() -> cancelled[0]++);
+		probe.dialog.cancelAction(() -> cancelled[0]++);
 		final Vector2f corner = new Vector2f(3, 3);
 		final Vector2f center = new Vector2f(WINDOW.x() / 2.0f, WINDOW.y() / 2.0f);
 

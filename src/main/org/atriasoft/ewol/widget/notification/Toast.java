@@ -1,12 +1,10 @@
 package org.atriasoft.ewol.widget.notification;
 
-import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
@@ -43,9 +41,6 @@ public class Toast {
 		}
 	}
 
-	/** Signal emitted when the toast requests dismissal (close clicked or timeout) */
-	public final SignalEmpty signalDismiss = new SignalEmpty();
-
 	private final ToastType type;
 	private final String title;
 	private final String description;
@@ -53,8 +48,8 @@ public class Toast {
 	private float elapsedSeconds = 0.0f;
 
 	private final Box rootBox;
-	@SuppressWarnings("unused")
-	private final Connection closeConnection;
+	/** What the close icon does (the manager dismisses the toast), null until the manager shows it. */
+	private Runnable dismissAction = null;
 
 	// Per-toast overrides (null = use global default)
 	private Alignment overridePosition;
@@ -69,7 +64,8 @@ public class Toast {
 		this.timeoutSeconds = config.getTimeoutSeconds();
 
 		// Title label (bold), in the text color of the toast's style
-		final Label titleLabel = new Label("<b>" + escapeXml(title) + "</b>");
+		final Label titleLabel = new Label("")
+				.markup("<b>" + TextBase.escapeMarkup(title == null ? "" : title) + "</b>");
 		titleLabel.setFontSize(config.getTitleFontSize());
 		titleLabel.setAutoTranslate(false);
 		// the texts take the width of the card (a click anywhere on it reaches the toast)
@@ -77,7 +73,7 @@ public class Toast {
 		titleLabel.setAlign(Alignment.LEFT);
 
 		// Description label, in the text color of the style "Toast.description" (else the toast's)
-		final Label descriptionLabel = new Label(escapeXml(description));
+		final Label descriptionLabel = new Label(description == null ? "" : description);
 		descriptionLabel.setStyleName(DESCRIPTION_STYLE);
 		descriptionLabel.setFontSize(config.getDescriptionFontSize());
 		descriptionLabel.setAutoTranslate(false);
@@ -97,7 +93,7 @@ public class Toast {
 		closeIcon.setIconSize(CLOSE_ICON_SIZE);
 		closeIcon.minSize(CLOSE_ICON_SIZE, CLOSE_ICON_SIZE);
 		closeIcon.setAlign(Alignment.TOP);
-		this.closeConnection = closeIcon.signalPressed.connect(this::onCloseClicked);
+		closeIcon.onClick(this::onCloseClicked);
 
 		// Text column: vertical sizer with title + description
 		final Column textColumn = Column.create()
@@ -151,7 +147,17 @@ public class Toast {
 	}
 
 	private void onCloseClicked() {
-		this.signalDismiss.emit();
+		if (this.dismissAction != null) {
+			this.dismissAction.run();
+		}
+	}
+
+	/**
+	 * Give what the close icon does: the manager that shows the toast dismisses it.
+	 * @param action run when the user clicks the close icon (null: nothing)
+	 */
+	void setDismissAction(final Runnable action) {
+		this.dismissAction = action;
 	}
 
 	public ToastType getType() {
@@ -232,12 +238,5 @@ public class Toast {
 
 	public Float getOverrideTimeout() {
 		return this.overrideTimeout;
-	}
-
-	private static String escapeXml(final String text) {
-		if (text == null) {
-			return "";
-		}
-		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 	}
 }

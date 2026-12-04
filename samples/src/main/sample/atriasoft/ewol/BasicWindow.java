@@ -7,7 +7,6 @@ import java.util.Map;
 
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
@@ -44,8 +43,6 @@ public class BasicWindow extends Window {
 	// Grouped tests by category
 	private final Map<String, List<TestWidgetInterface>> categorizedTests = new LinkedHashMap<>();
 
-	// Keep signal connections alive (esignal uses weak references)
-	private final List<Connection> connections = new ArrayList<>();
 
 	public BasicWindow() {
 		// Register all test widgets
@@ -142,12 +139,11 @@ public class BasicWindow extends Window {
 	public void showLandingPage() {
 		setTitle("ewol Widget Gallery");
 		clearLog();
-		this.connections.clear();
 
 		final LinearLayout landingContent = new LinearLayout(DisplayMode.VERTICAL);
 
 		// Title
-		final Label titleLabel = new Label("<b>ewol Widget Gallery</b>");
+		final Label titleLabel = new Label("").markup("<b>ewol Widget Gallery</b>");
 		titleLabel.setFontSize(20);
 		titleLabel.setAlign(Alignment.CENTER);
 		landingContent.subWidgetAdd(titleLabel);
@@ -166,7 +162,7 @@ public class BasicWindow extends Window {
 			}
 
 			// Category title
-			final Label categoryLabel = new Label("<b>" + category + "</b>");
+			final Label categoryLabel = new Label("").markup("<b>" + category + "</b>");
 			categoryLabel.setFontSize(16);
 			categoryLabel.setAlign(Alignment.LEFT);
 			landingContent.subWidgetAdd(categoryLabel);
@@ -193,12 +189,12 @@ public class BasicWindow extends Window {
 
 				final Button btn = Button.createLabelButton(test.getTitle());
 				btn.minSize(150, 0);
-				this.connections.add(btn.signalClick.connect(() -> showTest(capturedTest)));
+				btn.onClick(() -> showTest(capturedTest));
 				row.subWidgetAdd(btn);
 
 				final String description = test.getDescription();
 				if (!description.isEmpty()) {
-					final Label descLabel = new Label("<font color=\"#808080\">" + description + "</font>");
+					final Label descLabel = new Label("").markup("<font color=\"#808080\">" + description + "</font>");
 					descLabel.setGrow(1);
 					descLabel.setAlign(Alignment.LEFT);
 					row.subWidgetAdd(descLabel);
@@ -228,7 +224,6 @@ public class BasicWindow extends Window {
 		LOGGER.info("Show test: {}", test.getTitle());
 		setTitle(test.getTitle());
 		clearLog();
-		this.connections.clear();
 
 		// SplitPane: test widget (top) + log panel (bottom)
 		final SplitPane splitPane = SplitPane.vertical()
@@ -266,14 +261,14 @@ public class BasicWindow extends Window {
 		final LinearLayout header = new LinearLayout(DisplayMode.HORIZONTAL);
 		logPanel.subWidgetAdd(header);
 
-		final Label titleLabel = new Label("<b>Signal Events Log:</b>");
+		final Label titleLabel = new Label("").markup("<b>Signal Events Log:</b>");
 		titleLabel.setGrow(1);
 		titleLabel.setAlign(Alignment.LEFT);
 		header.subWidgetAdd(titleLabel);
 
 		final Button clearButton = Button.createLabelButton("Clear");
 		header.subWidgetAdd(clearButton);
-		this.connections.add(clearButton.signalClick.connect(this::clearLog));
+		clearButton.onClick(this::clearLog);
 
 		// Log content area
 		this.logContent = new LinearLayout(DisplayMode.VERTICAL);
@@ -312,7 +307,7 @@ public class BasicWindow extends Window {
 			this.logLines.remove(0);
 		}
 
-		final Label logLabel = new Label(message);
+		final Label logLabel = new Label("").markup(message);
 		logLabel.setStretch(true);
 		logLabel.setAlign(Alignment.LEFT);
 		this.logContent.subWidgetAdd(logLabel);

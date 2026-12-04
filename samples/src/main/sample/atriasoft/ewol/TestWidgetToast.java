@@ -26,7 +26,7 @@ public class TestWidgetToast implements TestWidgetInterface {
 		mainSizer.setGrow(1);
 
 		// Title
-		final var titleLabel = new Label("<b>Toast Notification Demo</b>");
+		final Label titleLabel = new Label("").markup("<b>Toast Notification Demo</b>");
 		titleLabel.setStretch(true);
 		mainSizer.subWidgetAdd(titleLabel);
 

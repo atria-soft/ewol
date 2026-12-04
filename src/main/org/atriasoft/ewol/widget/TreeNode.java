@@ -5,13 +5,15 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
  * Generic tree node holding a payload of type T.
- * Manages parent-child relationships, expand/collapse state.
+ * Manages parent-child relationships, expand/collapse state. A change of a node of a tree that a
+ * {@link TreeView} shows (a child added or removed, the label, the data, a state) redraws the view.
  * @param <T> The type of data stored in this node.
  */
 public class TreeNode<T> {
@@ -21,6 +23,8 @@ public class TreeNode<T> {
 	private TreeNode<T> parent;
 	private boolean expanded;
 	private boolean leaf;
+	/** The views that show the tree, on its root only (null elsewhere, or when no view shows it). */
+	private List<WeakReference<TreeView<?>>> views = null;
 
 	/**
 	 * Create a tree node with data and label.
@@ -57,6 +61,7 @@ public class TreeNode<T> {
 
 	public void setData(final T data) {
 		this.data = data;
+		changed();
 	}
 
 	public String getLabel() {
@@ -65,6 +70,7 @@ public class TreeNode<T> {
 
 	public void setLabel(final String label) {
 		this.label = label;
+		changed();
 	}
 
 	public List<TreeNode<T>> getChildren() {
@@ -80,7 +86,11 @@ public class TreeNode<T> {
 	}
 
 	public void setExpanded(final boolean expanded) {
+		if (this.expanded == expanded) {
+			return;
+		}
 		this.expanded = expanded;
+		changed();
 	}
 
 	public boolean isLeaf() {
@@ -89,15 +99,31 @@ public class TreeNode<T> {
 
 	public void setLeaf(final boolean leaf) {
 		this.leaf = leaf;
+		changed();
 	}
 
 	/**
-	 * Add a child node. Sets the child's parent to this node.
+	 * Add a child node. Sets the child's parent to this node (it leaves its previous parent).
 	 * @param child The child node to add.
+	 * @throws IllegalArgumentException for a null child, or this node or one that holds it (a node has one place
+	 *         in the tree)
 	 */
 	public void addChild(final TreeNode<T> child) {
+		if (child == null) {
+			throw new IllegalArgumentException("TreeNode.addChild(null): give a node");
+		}
+		for (TreeNode<T> up = this; up != null; up = up.parent) {
+			if (up == child) {
+				throw new IllegalArgumentException("TreeNode.addChild(" + child.label
+						+ "): the node holds '" + this.label + "' (or is it): a node cannot be under itself");
+			}
+		}
+		if (child.parent != null) {
+			child.parent.removeChild(child);
+		}
 		child.parent = this;
 		this.children.add(child);
+		changed();
 	}
 
 	/**
@@ -107,6 +133,7 @@ public class TreeNode<T> {
 	public void removeChild(final TreeNode<T> child) {
 		if (this.children.remove(child)) {
 			child.parent = null;
+			changed();
 		}
 	}
 
@@ -118,6 +145,7 @@ public class TreeNode<T> {
 			child.parent = null;
 		}
 		this.children.clear();
+		changed();
 	}
 
 	/**
@@ -150,5 +178,42 @@ public class TreeNode<T> {
 			return;
 		}
 		this.expanded = !this.expanded;
+		changed();
+	}
+
+	/** Shown by one more view (this node is the root of its tree). */
+	void attachView(final TreeView<?> view) {
+		if (this.views == null) {
+			this.views = new ArrayList<>(1);
+		}
+		this.views.add(new WeakReference<>(view));
+	}
+
+	/** No more shown by this view (and forget the views gone). */
+	void detachView(final TreeView<?> view) {
+		if (this.views == null) {
+			return;
+		}
+		this.views.removeIf(ref -> ref.get() == null || ref.get() == view);
+		if (this.views.isEmpty()) {
+			this.views = null;
+		}
+	}
+
+	/** Tell the views that show the tree (held by its root) that a node changed. */
+	private void changed() {
+		TreeNode<T> top = this;
+		while (top.parent != null) {
+			top = top.parent;
+		}
+		if (top.views == null) {
+			return;
+		}
+		for (final WeakReference<TreeView<?>> ref : new ArrayList<>(top.views)) {
+			final TreeView<?> view = ref.get();
+			if (view != null) {
+				view.onModelChanged();
+			}
+		}
 	}
 }

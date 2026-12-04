@@ -1,13 +1,12 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -19,6 +18,7 @@ import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.gale.context.ClipBoard;
 import org.atriasoft.gale.context.ClipboardList;
@@ -84,20 +84,16 @@ public class TextField extends Box {
 	private String propertyValue = ""; //!< string that must be displayed
 	/** Enter goes on to the widgets around (the default button of a dialog) once the entry has validated. */
 	private boolean enterPassesOn = true;
-	/** A listener of {@link #signalEnter} kept the Enter for itself. */
+	/** A listener of {@link #SUBMIT} kept the Enter for itself. */
 	private boolean enterConsumed = false;
 	private Pattern regex = null; //!< regular expression to check content
 	
 	//.create()
-	public SignalEmpty signalClick = new SignalEmpty(); //!< bang on click the entry box
-	/**
-	 * Enter is pressed: the value is validated. The key then goes on to the dialog around the entry
-	 * (its default button) unless a listener calls {@link #consumeEnter()} or {@link #isEnterPassesOn()}
-	 * is off.
-	 */
-	public Signal<String> signalEnter = new Signal<>();
+	/** The user pressed Enter in the field: its text. */
+	public static final WidgetEvent<String> SUBMIT = WidgetEvent.of(TextField.class, "SUBMIT");
 
-	public Signal<String> signalModify = new Signal<>(); //!< data change
+	/** The user changed the text (typed, cut, pasted; never a setter): the new text. */
+	public static final WidgetEvent<String> CHANGE = WidgetEvent.of(TextField.class, "CHANGE");
 
 	/**
 	 * Constructor
@@ -113,21 +109,20 @@ public class TextField extends Box {
 			LOGGER.error("can not parse regex for: {}", this.propertyRegex);
 		}
 		markToRedraw();
-		shortCutAdd("ctrl+w", "clean");
-		shortCutAdd("ctrl+x", "cut");
-		shortCutAdd("ctrl+c", "copy");
-		shortCutAdd("ctrl+v", "paste");
-		shortCutAdd("ctrl+a", "select:all");
-		shortCutAdd("ctrl+shift+a", "select:none");
 		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
-		// the menus of the window (the Undo of an editor would undo its document while the user types in a field)
-		shortCutAdd("ctrl+z", "undo");
-		shortCutAdd("ctrl+y", "redo");
-		shortCutAdd("ctrl+shift+z", "redo");
-		// The shortcuts are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub
-		// (set and request do nothing, get gives null), so a cut would erase a selection it did not copy.
-		// Once ClipBoard works: this.signalShortcut.connectAuto(this, TextField::onCallbackShortCut).
+		// the menus of the window (the Undo of an editor would undo its document while the user types in a field).
+		// They are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub (set and request do
+		// nothing, get gives null), so a cut would erase a selection it did not copy.
+		for (final String keys : new String[] { "ctrl+w", "ctrl+x", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+shift+a",
+				"ctrl+z", "ctrl+y", "ctrl+shift+z" }) {
+			shortcut(keys, TextField::editingShortcutNotYet);
+		}
 		// Colors, border and padding come from the theme ("TextField" style).
+	}
+
+	/** What an editing shortcut does until gale's ClipBoard works: nothing (the key is caught). */
+	private static void editingShortcutNotYet() {
+		// nothing yet
 	}
 
 	@Override
@@ -225,7 +220,7 @@ public class TextField extends Box {
 	private void onCallbackCut() {
 		copySelectionToClipBoard(ClipboardList.CLIPBOARD_STD);
 		removeSelected();
-		this.signalModify.emit(this.propertyValue);
+		emit(CHANGE, this.propertyValue);
 	}
 
 	private void onCallbackEntryClean() {
@@ -248,25 +243,6 @@ public class TextField extends Box {
 			this.displayCursorPosSelection = this.displayCursorPos;
 		}
 		markToRedraw();
-	}
-
-	private void onCallbackShortCut(final String value) {
-		if (value.equals("clean")) {
-			onCallbackEntryClean();
-		} else if (value.equals("cut")) {
-			onCallbackCut();
-		} else if (value.equals("copy")) {
-			onCallbackCopy();
-		} else if (value.equals("paste")) {
-			LOGGER.warn("Request past ...");
-			onCallbackPaste();
-		} else if (value.equals("select:all")) {
-			onCallbackSelect(true);
-		} else if (value.equals("select:none")) {
-			onCallbackSelect(false);
-		} else {
-			LOGGER.warn("Unknown event from ShortCut: {}", value);
-		}
 	}
 
 	protected void onChangePropertyMaxCharacter() {
@@ -334,7 +310,7 @@ public class TextField extends Box {
 				markToRedraw();
 			}
 		}
-		this.signalModify.emit(this.propertyValue);
+		emit(CHANGE, this.propertyValue);
 	}
 
 	/**
@@ -373,7 +349,7 @@ public class TextField extends Box {
 				if (event.getChar() == '\n' || event.getChar() == '\r') {
 					// Enter validates the value as it is: a selected text is not replaced by it
 					this.enterConsumed = false;
-					this.signalEnter.emit(this.propertyValue);
+					emit(SUBMIT, this.propertyValue);
 					// the dialog presses its default button after the validation, unless a listener said it
 					// did the job of the Enter itself (a value corrected, a field that moved the focus...)
 					return this.enterConsumed || !this.enterPassesOn;
@@ -414,7 +390,7 @@ public class TextField extends Box {
 						}
 					}
 				}
-				this.signalModify.emit(this.propertyValue);
+				emit(CHANGE, this.propertyValue);
 				markToRedraw();
 				return true;
 			}
@@ -472,7 +448,6 @@ public class TextField extends Box {
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
 				keepFocus();
-				this.signalClick.emit();
 				//nothing to do ...
 				return true;
 			}
@@ -898,17 +873,18 @@ public class TextField extends Box {
 	}
 
 	/**
-	 * Fluent method to connect a modify callback.
-	 * @param callback the callback to invoke on text change
-	 * @return this entry for chaining
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new text. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public TextField onModify(final java.util.function.Consumer<String> callback) {
-		keepConnection(this.signalModify.connect(callback::accept));
+	public TextField onChange(final Consumer<String> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
 	/**
-	 * Called by a {@link #signalEnter} listener: it used the Enter (it has done what the Enter is for, or
+	 * Called by a {@link #SUBMIT} listener: it used the Enter (it has done what the Enter is for, or
 	 * the value had to be corrected and the user must see it first), so it does not go on to the dialog's
 	 * default button. Only meaningful while the signal is emitted.
 	 */
@@ -943,12 +919,13 @@ public class TextField extends Box {
 	}
 
 	/**
-	 * Fluent method to connect an enter callback.
-	 * @param callback the callback to invoke on enter key
-	 * @return this entry for chaining
+	 * Add a listener of {@link #SUBMIT}, called for each Enter, with the text. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(SUBMIT, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public TextField onEnter(final java.util.function.Consumer<String> callback) {
-		keepConnection(this.signalEnter.connect(callback::accept));
+	public TextField onSubmit(final Consumer<String> listener) {
+		subscribe(SUBMIT, listener);
 		return this;
 	}
 
@@ -1029,6 +1006,18 @@ public class TextField extends Box {
 
 	// from Widget
 	@Override
+	public TextField onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public TextField onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public TextField tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -1037,6 +1026,12 @@ public class TextField extends Box {
 	@Override
 	public TextField tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public TextField shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

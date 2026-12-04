@@ -3,16 +3,30 @@ package test.atriasoft.ewol.widget;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.CheckMark;
@@ -30,28 +44,49 @@ import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.SvgLabel;
+import org.atriasoft.ewol.widget.TestEvents;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.TreeColumnAction;
+import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.menu.MenuPopup;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.SelectList;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPlane;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorPreview;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip;
+import org.atriasoft.ewol.widget.meta.colorpicker.ColorSwatches;
+import org.atriasoft.ewol.widget.meta.colorpicker.HsvColor;
+import org.atriasoft.ewol.widget.meta.filechooser.FileEntry;
+import org.atriasoft.ewol.widget.meta.filechooser.FileList;
+import org.atriasoft.ewol.widget.meta.filechooser.PathBar;
+import org.atriasoft.ewol.widget.meta.filechooser.Place;
+import org.atriasoft.ewol.widget.meta.filechooser.PlacesList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
 
 /**
- * A listener given to a fluent {@code onX(...)} lives as long as its widget: a signal holds the connection of a
- * listener only weakly, and a widget that dropped it lost the listener at the first garbage collection. The widget
- * does not keep itself alive through a listener that captures it, and a destroyed widget lets its listeners go.
+ * A listener given to an {@code onX(...)} lives as long as its widget, with nothing to keep. Exhaustive: for every
+ * event constant of every widget class, the {@code onX} method exists, returns its widget, and its listener is still
+ * there after a garbage collection and runs once per emission. A widget class that declares an event has to be in the
+ * list of this test. The widget does not keep itself alive through a listener that captures it, and a destroyed widget
+ * lets its listeners go.
  */
 class FluentListenerTest {
 
-	/** A widget, the emission of the signal its listener waits for, and the calls of that listener. */
-	private record Probe(String name, Widget widget, Runnable emit, AtomicInteger calls) {}
+	/** The extra methods that listen to an event, besides the {@code on} + the name of the constant. */
+	private static final Map<String, String> EXTRA_METHODS = Map.of("FileChooser.VALIDATE", "onValidateAll");
 
-	private final List<Probe> probes = new ArrayList<>();
+	/** A listener given to an event of a widget, and the calls it got. */
+	private record Probe(String name, Widget widget, WidgetEvent<?> event, Object value, AtomicInteger calls) {}
 
 	@BeforeAll
 	static void setUpClass() {
@@ -59,8 +94,8 @@ class FluentListenerTest {
 	}
 
 	/**
-	 * Run the garbage collector until a weakly reachable object is collected: the weak references of the
-	 * connections nobody keeps are cleared by the same collection.
+	 * Run the garbage collector until a weakly reachable object is collected: whatever a widget would hold only weakly
+	 * is cleared by the same collection.
 	 */
 	private static void collectGarbage() {
 		collectGarbageUntilCleared(new WeakReference<>(new Object()));
@@ -79,84 +114,275 @@ class FluentListenerTest {
 		System.gc();
 	}
 
-	private <T extends Widget> void probe(
-			final String name,
-			final T widget,
-			final BiConsumer<T, Runnable> connect,
-			final Consumer<T> emit) {
-		final AtomicInteger calls = new AtomicInteger();
-		connect.accept(widget, calls::incrementAndGet);
-		this.probes.add(new Probe(name, widget, () -> emit.accept(widget), calls));
+	/** One instance of each widget class that declares events (Widget's own FOCUS and BLUR come with each). */
+	private static List<Widget> widgets() {
+		final List<Widget> widgets = new ArrayList<>();
+		widgets.add(Button.create("b"));
+		widgets.add(new CheckBox("c"));
+		widgets.add(CheckMark.create());
+		widgets.add(RadioMark.create());
+		widgets.add(RadioButton.create("r"));
+		widgets.add(RadioGroup.vertical());
+		widgets.add(Label.create("l"));
+		widgets.add(Icon.create("add"));
+		widgets.add(Image.create());
+		widgets.add(SvgLabel.create("l"));
+		widgets.add(TextField.create());
+		widgets.add(NumberField.create());
+		widgets.add(Slider.create());
+		widgets.add(Select.create());
+		widgets.add(SplitPane.create());
+		widgets.add(Section.create("s"));
+		widgets.add(ColorPicker.create());
+		widgets.add(ColorPickerDialog.create());
+		widgets.add(TreeView.<String>create());
+		widgets.add(MenuItem.create("m"));
+		widgets.add(MenuPopup.create());
+		widgets.add(Dialog.create());
+		widgets.add(FileChooser.create());
+		widgets.add(Popover.create());
+		widgets.add(SelectPopup.create(List.of("a", "b"), 0));
+		widgets.add(new SelectList());
+		widgets.add(ColorPlane.create());
+		widgets.add(ColorStrip.hue());
+		widgets.add(new ColorField());
+		widgets.add(ColorPreview.create());
+		widgets.add(ColorSwatches.colors(4));
+		widgets.add(new PlacesList());
+		widgets.add(new FileList());
+		widgets.add(new PathBar());
+		return widgets;
+	}
+
+	/** Every {@code public static final WidgetEvent} of a class and of the classes above it. */
+	private static List<Field> eventsOf(final Class<?> type) {
+		final List<Field> fields = new ArrayList<>();
+		for (Class<?> up = type; up != null; up = up.getSuperclass()) {
+			fields.addAll(declaredEvents(up));
+		}
+		return fields;
+	}
+
+	private static List<Field> declaredEvents(final Class<?> type) {
+		final List<Field> fields = new ArrayList<>();
+		for (final Field field : type.getDeclaredFields()) {
+			final int modifiers = field.getModifiers();
+			if (Modifier.isPublic(modifiers) && Modifier.isStatic(modifiers) && Modifier.isFinal(modifiers)
+					&& field.getType() == WidgetEvent.class) {
+				fields.add(field);
+			}
+		}
+		return fields;
+	}
+
+	/** The name of the method that listens to an event: INDEX_CHANGE gives onIndexChange. */
+	private static String methodNameOf(final String constant) {
+		final StringBuilder name = new StringBuilder("on");
+		for (final String part : constant.split("_")) {
+			name.append(part.substring(0, 1).toUpperCase(Locale.ROOT)).append(part.substring(1).toLowerCase(Locale.ROOT));
+		}
+		return name.toString();
+	}
+
+	/** The class of the value of an event ({@code WidgetEvent<List<Path>>} gives the type {@code List<Path>}). */
+	private static Type valueTypeOf(final Field field) {
+		return ((ParameterizedType) field.getGenericType()).getActualTypeArguments()[0];
+	}
+
+	private static Class<?> rawOf(final Type type) {
+		if (type instanceof final Class<?> raw) {
+			return raw;
+		}
+		return (Class<?>) ((ParameterizedType) type).getRawType();
+	}
+
+	/** A value of a type of event, null for a type this test cannot build (the listener is called with null). */
+	private static Object sampleOf(final Type type) {
+		final Class<?> raw = rawOf(type);
+		if (raw == Boolean.class) {
+			return Boolean.TRUE;
+		}
+		if (raw == Integer.class) {
+			return 3;
+		}
+		if (raw == Double.class) {
+			return 2.5;
+		}
+		if (raw == Float.class) {
+			return 0.25f;
+		}
+		if (raw == String.class) {
+			return "x";
+		}
+		if (raw == Color.class) {
+			return Color.RED;
+		}
+		if (raw == HsvColor.class) {
+			return HsvColor.fromColor(Color.RED);
+		}
+		if (raw == Path.class) {
+			return Path.of("a");
+		}
+		if (raw == List.class) {
+			return List.of(Path.of("a"));
+		}
+		if (raw == TreeNode.class) {
+			return new TreeNode<>("n", "n");
+		}
+		if (raw == TreeColumnAction.class) {
+			return new TreeColumnAction<>(new TreeNode<>("n", "n"), 0);
+		}
+		if (raw == FileEntry.class) {
+			return FileEntry.of(Path.of("a"), false, 1, 1);
+		}
+		if (raw == Place.class) {
+			return new Place("p", "home", Path.of("a"), Place.Section.PLACES);
+		}
+		return null;
+	}
+
+	/** The method {@code name} of a widget, public with one parameter (a bridge method is the last choice). */
+	private static Method listenerMethod(final Widget widget, final String name) {
+		Method found = null;
+		for (final Method method : widget.getClass().getMethods()) {
+			if (method.getName().equals(name) && method.getParameterCount() == 1) {
+				if (found == null || found.isBridge() && !method.isBridge()) {
+					found = method;
+				}
+			}
+		}
+		return found;
+	}
+
+	/** A listener for a parameter type of an {@code onX} method, which counts its calls. */
+	private static Object listenerOf(final Class<?> parameter, final AtomicInteger calls) {
+		if (parameter == Runnable.class) {
+			return (Runnable) calls::incrementAndGet;
+		}
+		if (parameter == Consumer.class) {
+			return (Consumer<Object>) value -> calls.incrementAndGet();
+		}
+		if (parameter == IntConsumer.class) {
+			return (IntConsumer) value -> calls.incrementAndGet();
+		}
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void emit(final Probe probe) {
+		if (probe.value() == null && valueTypeOfEvent(probe) == Void.class) {
+			TestEvents.emit(probe.widget(), (WidgetEvent<Void>) probe.event());
+		} else {
+			TestEvents.emit(probe.widget(), (WidgetEvent<Object>) probe.event(), probe.value());
+		}
+	}
+
+	private static Class<?> valueTypeOfEvent(final Probe probe) {
+		for (final Field field : eventsOf(probe.widget().getClass())) {
+			try {
+				if (field.get(null) == probe.event()) {
+					return rawOf(valueTypeOf(field));
+				}
+			} catch (final IllegalAccessException error) {
+				throw new IllegalStateException(error);
+			}
+		}
+		return null;
 	}
 
 	@Test
-	void everyFluentListenerSurvivesTheGarbageCollector() {
-		probe("CheckBox.onValueChange", CheckBox.create("c"), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(true));
-		probe("CheckBox.onClick", CheckBox.create("c"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("Slider.onValueChange", Slider.create(), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(1.0f));
-		probe("TextField.onModify", TextField.create(), (w, hit) -> w.onModify(v -> hit.run()), w -> w.signalModify.emit("x"));
-		probe("TextField.onEnter", TextField.create(), (w, hit) -> w.onEnter(v -> hit.run()), w -> w.signalEnter.emit("x"));
-		probe("Label.onPressed", Label.create("l"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("RadioGroup.onSelectionChanged", RadioGroup.vertical(), (w, hit) -> w.onSelectionChanged(v -> hit.run()),
-				w -> w.signalSelectionChanged.emit(0));
-		probe("RadioButton.onValueChange", RadioButton.create("r"), (w, hit) -> w.onValueChange(v -> hit.run()),
-				w -> w.signalValue.emit(true));
-		probe("RadioButton.onClick", RadioButton.create("r"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("NumberField.onValueChange", NumberField.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
-				w -> w.signalValue.emit(1L));
-		probe("NumberField.onDoubleValueChange", NumberField.create(), (w, hit) -> w.onDoubleValueChange(v -> hit.run()),
-				w -> w.signalValueDouble.emit(1.0));
-		probe("ColorPicker.onColorChanged", ColorPicker.create(), (w, hit) -> w.onColorChanged(v -> hit.run()),
-				w -> w.signalColorChanged.emit(Color.RED));
-		probe("ColorPickerDialog.onColorChanged", ColorPickerDialog.create(), (w, hit) -> w.onColorChanged(v -> hit.run()),
-				w -> w.signalColorChanged.emit(Color.RED));
-		probe("ColorPickerDialog.onValidate", ColorPickerDialog.create(), (w, hit) -> w.onValidate(v -> hit.run()),
-				w -> w.signalValidate.emit(Color.RED));
-		probe("ColorPickerDialog.onCancel", ColorPickerDialog.create(), (w, hit) -> w.onCancel(hit), w -> w.signalCancel.emit());
-		probe("Section.onActivate", Section.create("f"), (w, hit) -> w.onActivate(hit), w -> w.signalActivate.emit());
-		probe("Section.onDeactivate", Section.create("f"), (w, hit) -> w.onDeactivate(hit), w -> w.signalDeactivate.emit());
-		probe("SplitPane.onSplitChange", SplitPane.create(), (w, hit) -> w.onSplitChange(v -> hit.run()),
-				w -> w.signalSplitChanged.emit(0.5f));
-		probe("Image.onPressed", Image.create(), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("SvgLabel.onPressed", SvgLabel.create("l"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("CheckMark.onValueChange", CheckMark.create(), (w, hit) -> w.onValueChange(v -> hit.run()), w -> w.signalValue.emit(true));
-		probe("CheckMark.onClick", CheckMark.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("RadioMark.onValueChange", RadioMark.create(), (w, hit) -> w.onValueChange(v -> hit.run()),
-				w -> w.signalValue.emit(true));
-		probe("RadioMark.onClick", RadioMark.create(), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		// the widgets that kept their connections each in a list of their own
-		probe("Button.onClick", Button.create("b"), (w, hit) -> w.onClick(hit), w -> w.signalClick.emit());
-		probe("Button.onDown", Button.create("b"), (w, hit) -> w.onDown(hit), w -> w.signalDown.emit());
-		probe("Button.onUp", Button.create("b"), (w, hit) -> w.onUp(hit), w -> w.signalUp.emit());
-		probe("Icon.onPressed", Icon.create("add"), (w, hit) -> w.onPressed(hit), w -> w.signalPressed.emit());
-		probe("TreeView.onSelect", TreeView.create(), (w, hit) -> w.onSelect(v -> hit.run()), w -> w.signalSelect.emit(null));
-		probe("TreeView.onActivate", TreeView.create(), (w, hit) -> w.onActivate(v -> hit.run()), w -> w.signalActivate.emit(null));
-		probe("TreeView.onExpand", TreeView.create(), (w, hit) -> w.onExpand(v -> hit.run()), w -> w.signalExpand.emit(null));
-		probe("TreeView.onCollapse", TreeView.create(), (w, hit) -> w.onCollapse(v -> hit.run()), w -> w.signalCollapse.emit(null));
-		probe("TreeView.onColumnAction", TreeView.create(), (w, hit) -> w.onColumnAction(v -> hit.run()),
-				w -> w.signalColumnAction.emit(null));
-		probe("MenuItem.onSelect", MenuItem.create("m"), (w, hit) -> w.onSelect(hit), w -> w.signalClick.emit());
-		probe("Dialog.onClose", Dialog.create(), (w, hit) -> w.onClose(hit), w -> w.signalClose.emit());
-		probe("FileChooser.onValidate", FileChooser.create(), (w, hit) -> w.onValidate(v -> hit.run()),
-				w -> w.signalValidatePaths.emit(List.of(Path.of("a"))));
-		probe("FileChooser.onValidateAll", FileChooser.create(), (w, hit) -> w.onValidateAll(v -> hit.run()),
-				w -> w.signalValidatePaths.emit(List.of(Path.of("a"))));
-		probe("FileChooser.onCancel", FileChooser.create(), (w, hit) -> w.onCancel(hit), w -> w.signalCancel.emit());
-		probe("Select.onSelectionChanged(index)", Select.create(), (w, hit) -> w.onSelectionChanged((final Integer v) -> hit.run()),
-				w -> w.signalSelectionChanged.emit(0));
-		probe("Select.onSelectionChanged(index, value)", Select.create(),
-				(w, hit) -> w.onSelectionChanged((final Integer v, final String s) -> hit.run()), w -> w.signalSelectionChanged.emit(0));
-
-		collectGarbage();
-
-		final List<String> lost = new ArrayList<>();
-		for (final Probe probe : this.probes) {
-			probe.emit().run();
-			if (probe.calls().get() != 1) {
-				lost.add(probe.name() + " (" + probe.calls().get() + " call)");
+	void everyEventOfEveryWidgetHasAListenerThatLivesWithItsWidget() throws ReflectiveOperationException {
+		final List<String> failures = new ArrayList<>();
+		final List<Probe> probes = new ArrayList<>();
+		for (final Widget widget : widgets()) {
+			final String who = widget.getClass().getSimpleName();
+			for (final Field field : eventsOf(widget.getClass())) {
+				final WidgetEvent<?> event = (WidgetEvent<?>) field.get(null);
+				final Type valueType = valueTypeOf(field);
+				final Object value = valueType == Void.class ? null : sampleOf(valueType);
+				final List<String> names = new ArrayList<>();
+				names.add(methodNameOf(field.getName()));
+				final String extra = EXTRA_METHODS.get(field.getDeclaringClass().getSimpleName() + "." + field.getName());
+				if (extra != null) {
+					names.add(extra);
+				}
+				for (final String name : names) {
+					final Method method = listenerMethod(widget, name);
+					if (method == null) {
+						failures.add(who + " has no public " + name + "(listener) for " + event);
+						continue;
+					}
+					final AtomicInteger calls = new AtomicInteger();
+					final Object listener = listenerOf(method.getParameterTypes()[0], calls);
+					if (listener == null) {
+						failures.add(who + "." + name + " takes a " + method.getParameterTypes()[0].getSimpleName()
+								+ ": expected a Runnable, a Consumer or an IntConsumer");
+						continue;
+					}
+					final Object returned = method.invoke(widget, listener);
+					if (returned != widget) {
+						failures.add(who + "." + name + " does not return the widget itself");
+					}
+					probes.add(new Probe(who + "." + name, widget, event, value, calls));
+				}
 			}
 		}
-		assertEquals(List.of(), lost, "listeners lost at the garbage collection");
+		collectGarbage();
+		// an event with two listener methods (onValidate and onValidateAll) is emitted once
+		final List<String> emitted = new ArrayList<>();
+		for (final Probe probe : probes) {
+			final String key = System.identityHashCode(probe.widget()) + " " + probe.event();
+			if (!emitted.contains(key)) {
+				emitted.add(key);
+				emit(probe);
+			}
+		}
+		for (final Probe probe : probes) {
+			if (probe.calls().get() != 1) {
+				failures.add(probe.name() + " got " + probe.calls().get() + " calls instead of 1 after the garbage collection"
+						+ " (event " + probe.event() + ")");
+			}
+		}
+		assertEquals(List.of(), failures, "the listeners of the events:\n" + String.join("\n", failures));
+	}
+
+	/** The classes of the main tree (a directory with Maven), in the package of ewol. */
+	private static List<Class<?>> mainClasses() throws IOException, URISyntaxException {
+		final Path root = Path.of(Widget.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+		assumeTrue(Files.isDirectory(root), "the classes of ewol are in a jar: nothing to walk");
+		final List<Class<?>> classes = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root.resolve("org/atriasoft/ewol"))) {
+			final List<Path> found = files.filter(path -> path.toString().endsWith(".class")).collect(Collectors.toList());
+			for (final Path file : found) {
+				final String name = root.relativize(file).toString().replace('/', '.');
+				try {
+					classes.add(Class.forName(name.substring(0, name.length() - ".class".length()), false,
+							Widget.class.getClassLoader()));
+				} catch (final LinkageError | ClassNotFoundException error) {
+					throw new IllegalStateException("cannot load " + name, error);
+				}
+			}
+		}
+		return classes;
+	}
+
+	@Test
+	void everyWidgetClassThatDeclaresEventsIsInTheList() throws IOException, URISyntaxException {
+		final List<Widget> widgets = widgets();
+		final List<String> missing = new ArrayList<>();
+		int declaring = 0;
+		for (final Class<?> type : mainClasses()) {
+			if (declaredEvents(type).isEmpty()) {
+				continue;
+			}
+			declaring++;
+			if (widgets.stream().noneMatch(type::isInstance)) {
+				missing.add(type.getName());
+			}
+		}
+		assertEquals(List.of(), missing,
+				"a widget class with events has to be in widgets() of this test (add one instance):\n" + String.join("\n", missing));
+		assertEquals(true, declaring > 30, "the walk found the widget classes: " + declaring);
 	}
 
 	private static WeakReference<Button> buttonListeningToItself() {

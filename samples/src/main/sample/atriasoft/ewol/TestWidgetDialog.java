@@ -19,9 +19,7 @@ import org.slf4j.LoggerFactory;
  * Demonstrates how to use Dialog with title, content, footer buttons,
  * close behavior, and custom sizing.
  *
- * A lambda given to signal.connect(...) is lost at the next garbage collection unless the Connection it returns is
- * kept: the signal holds it weakly. The fluent onX(...) of the widgets keep their listener as long as the widget;
- * connectAuto() with a static method ties it to an object.
+ * The onX(...) listeners of the widgets are kept by the widget, as long as it lives.
  */
 public class TestWidgetDialog implements TestWidgetInterface {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestWidgetDialog.class);
@@ -32,79 +30,79 @@ public class TestWidgetDialog implements TestWidgetInterface {
 	private Slider volumeSlider;
 	private CheckBox enableCheck;
 
-	// --- Static callbacks for connectAuto (safe with WeakReferences) ---
+	// --- Callbacks ---
 
-	private static void onOpenButtonClick(final TestWidgetDialog self) {
+	private void onOpenButtonClick() {
 		LOGGER.info("Opening Dialog popup...");
 
-		self.nameEntry = TextField.create().text("").placeholder("Enter your name...");
-		self.nameEntry.stretch();
+		this.nameEntry = TextField.create().text("").placeholder("Enter your name...");
+		this.nameEntry.stretch();
 
 		final Label volumeLabel = Label.create("50");
-		self.volumeSlider = Slider.create().range(0, 100).value(50).step(1);
-		self.volumeSlider.grow();
-		self.volumeSlider.signalValue.connectAuto(self, TestWidgetDialog::onVolumeChanged);
+		this.volumeSlider = Slider.create().range(0, 100).value(50).step(1);
+		this.volumeSlider.grow();
+		this.volumeSlider.onChange(this::onVolumeChanged);
 
-		self.enableCheck = CheckBox.create("Enable feature").checked(false);
-		self.enableCheck.stretch();
+		this.enableCheck = CheckBox.create("Enable feature").checked(false);
+		this.enableCheck.stretch();
 
 		// Build content
 		final Column content = Column.create();
 		content.subWidgetAdd(Label.create("Name:").stretch());
-		content.subWidgetAdd(self.nameEntry);
+		content.subWidgetAdd(this.nameEntry);
 		content.subWidgetAdd(Label.create("Volume:").stretch());
 		final Row sliderRow = Row.create();
-		sliderRow.subWidgetAdd(self.volumeSlider);
+		sliderRow.subWidgetAdd(this.volumeSlider);
 		sliderRow.subWidgetAdd(volumeLabel);
 		content.subWidgetAdd(sliderRow);
-		content.subWidgetAdd(self.enableCheck);
+		content.subWidgetAdd(this.enableCheck);
 
 		// Build dialog
-		self.currentDialog = Dialog.create().title("Sample Dialog");
-		self.currentDialog.content(content);
+		this.currentDialog = Dialog.create().title("Sample Dialog");
+		this.currentDialog.content(content);
 
 		// Footer buttons
 		final Button btnOk = Button.create("OK");
-		btnOk.signalClick.connectAuto(self, TestWidgetDialog::onOkClicked);
-		self.currentDialog.footer(btnOk);
+		btnOk.onClick(this::onOkClicked);
+		this.currentDialog.footer(btnOk);
 
 		final Button btnCancel = Button.create("Cancel");
-		btnCancel.signalClick.connectAuto(self, TestWidgetDialog::onCancelClicked);
-		self.currentDialog.footer(btnCancel);
+		btnCancel.onClick(this::onCancelClicked);
+		this.currentDialog.footer(btnCancel);
 
 		// Show as popup
-		final Window windows = self.openButton.getWindows();
+		final Window windows = this.openButton.getWindows();
 		if (windows != null) {
-			windows.popUpWidgetPush(self.currentDialog);
+			windows.popUpWidgetPush(this.currentDialog);
 			LOGGER.info("Dialog pushed to popup stack");
 		} else {
 			LOGGER.error("Cannot open Dialog: windows is null");
 		}
 	}
 
-	private static void onVolumeChanged(final TestWidgetDialog self, final Float value) {
+	private void onVolumeChanged(final Double value) {
 		LOGGER.info("Volume changed: {}", value);
 	}
 
-	private static void onOkClicked(final TestWidgetDialog self) {
+	private void onOkClicked() {
 		LOGGER.info("Dialog OK clicked - name={}, volume={}, enabled={}",
-				self.nameEntry.getText(),
-				self.volumeSlider.getValue(),
-				self.enableCheck.isChecked());
-		self.currentDialog.destroy();
-		self.currentDialog = null;
+				this.nameEntry.getText(),
+				this.volumeSlider.getValue(),
+				this.enableCheck.isChecked());
+		this.currentDialog.destroy();
+		this.currentDialog = null;
 	}
 
-	private static void onCancelClicked(final TestWidgetDialog self) {
+	private void onCancelClicked() {
 		LOGGER.info("Dialog Cancel clicked");
-		self.currentDialog.destroy();
-		self.currentDialog = null;
+		this.currentDialog.destroy();
+		this.currentDialog = null;
 	}
 
 	@Override
 	public Widget getWidget() {
 		this.openButton = Button.createLabelButton("Open Dialog");
-		this.openButton.signalClick.connectAuto(this, TestWidgetDialog::onOpenButtonClick);
+		this.openButton.onClick(this::onOpenButtonClick);
 		return this.openButton;
 	}
 

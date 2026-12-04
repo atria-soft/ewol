@@ -8,7 +8,6 @@ package org.atriasoft.ewol.context;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;

@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
@@ -100,17 +99,12 @@ class SliderTest {
 		slider.max(100);
 		assertEquals(20.0f, slider.getValue(), 0.001f, "no silent jump");
 		key(KeyKeyboard.LEFT);
-		final float moved = slider.getValue();
+		final double moved = slider.getValue();
 		assertTrue(moved < 20.0f);
 		// the value the user left (inside the range when given) is the one a range narrowed then widened gives back
 		slider.max(10);
 		slider.max(100);
 		assertEquals(moved, slider.getValue(), 0.001f);
-	}
-
-	@Test
-	void testSignalNotNull() {
-		assertNotNull(slider.signalValue, "signalValue should not be null");
 	}
 
 	private boolean key(final KeyKeyboard type) {
@@ -153,14 +147,14 @@ class SliderTest {
 	}
 
 	@Test
-	void testKeysEmitTheSignalOnceAndOtherKeysAreLeft() {
-		final List<Float> values = new ArrayList<>();
-		final Connection connection = slider.signalValue.connect(values::add);
+	void testKeysEmitTheChangeOnceAndOtherKeysAreLeft() {
+		final List<Double> values = new ArrayList<>();
+		slider.onChange(values::add);
 		slider.setStep(1.0f);
 		key(KeyKeyboard.RIGHT);
-		assertEquals(List.of(1.0f), values);
+		assertEquals(List.of(1.0), values);
 		assertFalse(key(KeyKeyboard.F1));
-		assertTrue(connection.isConnected());
+		assertEquals(List.of(1.0), values, "a key that is not the slider's emits nothing");
 	}
 
 	@Test

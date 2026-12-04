@@ -33,8 +33,8 @@ class FileListSettleTest {
 		final List<String> settled = new ArrayList<>();
 
 		Probe() {
-			this.signalSelect.connect(entry -> this.selected.add(entry == null ? null : entry.name()));
-			this.signalSettle.connect(entry -> this.settled.add(entry == null ? null : entry.name()));
+			onSelect(entry -> this.selected.add(entry == null ? null : entry.name()));
+			onSettle(entry -> this.settled.add(entry == null ? null : entry.name()));
 			setListing(new DirectoryListing(DIR, List.of( //
 					FileEntry.of(DIR.resolve("a.emf"), false, 1, 1), //
 					FileEntry.of(DIR.resolve("b.emf"), false, 1, 1), //

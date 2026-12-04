@@ -1,12 +1,12 @@
 package org.atriasoft.ewol.widget;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.function.Consumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
@@ -16,6 +16,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
@@ -26,8 +27,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Slider widget allowing the user to select a value within a range.
  *
- * Signals emitted:
- * - signalValue: when the slider value changes (emits the new Float value)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user moves the slider (a drag, a click, the keys, the
+ * wheel); the setters never emit.</p>
  */
 public class Slider extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Slider.class);
@@ -42,20 +43,21 @@ public class Slider extends Widget {
 	/** How far the focus ring goes around the cursor (the minimum height has room for it). */
 	private static final float FOCUS_RING = 2.0f;
 
-	private float propertyValue = 0.0f;
+	private double propertyValue = 0.0;
 	/** The value last asked for, before it was clamped to the range: a new range applies it again. */
-	private float requestedValue = 0.0f;
+	private double requestedValue = 0.0;
 
-	public Signal<Float> signalValue = new Signal<>();
+	/** The user moved the slider (pointer, keys, wheel; never a setter): the new value. */
+	public static final WidgetEvent<Double> CHANGE = WidgetEvent.of(Slider.class, "CHANGE");
 
 	// Element boundaries for hit detection
 	private Vector2f overPositionStart = Vector2f.ZERO;
 	private Vector2f overPositionStop = Vector2f.ZERO;
 	private Vector2f overPositionSize = Vector2f.ZERO;
 
-	private float propertyMinimum = 0.0f;
-	private float propertyMaximum = 10.0f;
-	private float propertyStep = 0.1f;
+	private double propertyMinimum = 0.0;
+	private double propertyMaximum = 10.0;
+	private double propertyStep = 0.1;
 
 	// Customizable colors, Unset: the theme's ("Slider" style, same key names)
 	private Color propertyTrackColor = Unset.COLOR;
@@ -71,7 +73,7 @@ public class Slider extends Widget {
 	private float propertyMarkerRadius = DEFAULT_MARKER_RADIUS;
 
 	// Markers (points on the track)
-	private List<Float> markers = new ArrayList<>();
+	private List<Double> markers = new ArrayList<>();
 
 	// Static track background (only regenerated on resize/style change)
 	private final CompositingGC trackBackground = new CompositingGC();
@@ -119,8 +121,8 @@ public class Slider extends Widget {
 	/**
 	 * The change of an arrow key: the step, or a hundredth of the range when there is none.
 	 */
-	private float keyStep() {
-		return this.propertyStep != 0.0f ? this.propertyStep : (this.propertyMaximum - this.propertyMinimum) / 100.0f;
+	private double keyStep() {
+		return this.propertyStep != 0.0 ? this.propertyStep : (this.propertyMaximum - this.propertyMinimum) / 100.0;
 	}
 
 	/**
@@ -132,7 +134,7 @@ public class Slider extends Widget {
 		if (event.status() != KeyStatus.down) {
 			return false;
 		}
-		final float page = Math.max(keyStep(), (this.propertyMaximum - this.propertyMinimum) / 10.0f);
+		final double page = Math.max(keyStep(), (this.propertyMaximum - this.propertyMinimum) / 10.0);
 		switch (event.type()) {
 			case LEFT:
 			case DOWN:
@@ -172,9 +174,9 @@ public class Slider extends Widget {
 				&& (input.status() == KeyStatus.down || input.status() == KeyStatus.up) && !isDisabled()
 				&& isFocused()) {
 			if (input.status() == KeyStatus.down) {
-				float stepValue = this.propertyStep != 0.0f ? this.propertyStep : 1.0f;
+				double stepValue = this.propertyStep != 0.0 ? this.propertyStep : 1.0;
 				if (input.specialKey() != null && input.specialKey().getShift()) {
-					stepValue *= 10.0f;
+					stepValue *= 10.0;
 				}
 				setUserValue(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
 			}
@@ -214,91 +216,139 @@ public class Slider extends Widget {
 	 * @param relPos The relative position of the cursor
 	 * @return The calculated value
 	 */
-	private float calculateValueFromPosition(final Vector2f relPos) {
+	private double calculateValueFromPosition(final Vector2f relPos) {
 		final float sliderWidth = this.overPositionStop.x() - this.overPositionStart.x();
 		if (sliderWidth <= 0) {
 			return this.propertyMinimum;
 		}
 		final float percent = FMath.clamp((relPos.x() - this.overPositionStart.x()) / sliderWidth, 0.0f, 1.0f);
-		float value = (this.propertyMaximum - this.propertyMinimum) * percent + this.propertyMinimum;
-		if (this.propertyStep != 0.0f) {
-			value += this.propertyStep * 0.5f;
+		double value = (this.propertyMaximum - this.propertyMinimum) * percent + this.propertyMinimum;
+		if (this.propertyStep != 0.0) {
+			value += this.propertyStep * 0.5;
 		}
 		return value;
 	}
 
+	private static void checkNumber(final String call, final double value) {
+		if (Double.isNaN(value) || Double.isInfinite(value)) {
+			throw new IllegalArgumentException("Slider." + call + "(" + value + "): give a finite number");
+		}
+	}
+
+	/**
+	 * @return the maximum (10 by default)
+	 */
 	@JsonProperty("maximum")
 	@JacksonXmlProperty(isAttribute = true, localName = "maximum")
-	public Float getMax() {
+	public double getMax() {
 		return this.propertyMaximum;
 	}
 
-	public void setMax(final Float propertyMaximum) {
-		if (Objects.equals(this.propertyMaximum, propertyMaximum)) {
-			return;
-		}
-		this.propertyMaximum = propertyMaximum;
+	/**
+	 * Set the maximum, from the code: the value asked for is applied again in the new range, without {@link #CHANGE}.
+	 * While the minimum is above the maximum (one of them set, the other one not yet), the value stays at the minimum;
+	 * give both at once with {@link #range(double, double)}.
+	 * @param max the maximum
+	 * @throws IllegalArgumentException for a value that is not a finite number
+	 */
+	public void setMax(final double max) {
+		checkNumber("setMax", max);
+		this.propertyMaximum = max;
 		updateValue(this.requestedValue);
 	}
 
+	/**
+	 * @return the minimum (0 by default)
+	 */
 	@JsonProperty("minimum")
 	@JacksonXmlProperty(isAttribute = true, localName = "minimum")
-	public Float getMin() {
+	public double getMin() {
 		return this.propertyMinimum;
 	}
 
-	public void setMin(final Float propertyMinimum) {
-		if (Objects.equals(this.propertyMinimum, propertyMinimum)) {
-			return;
-		}
-		this.propertyMinimum = propertyMinimum;
+	/**
+	 * Set the minimum, from the code: the value asked for is applied again in the new range, without {@link #CHANGE}
+	 * (see {@link #setMax(double)}).
+	 * @param min the minimum
+	 * @throws IllegalArgumentException for a value that is not a finite number
+	 */
+	public void setMin(final double min) {
+		checkNumber("setMin", min);
+		this.propertyMinimum = min;
 		updateValue(this.requestedValue);
 	}
 
+	/**
+	 * Set the range, from the code: the value asked for is applied again in it, without {@link #CHANGE}.
+	 * @param min the minimum
+	 * @param max the maximum
+	 * @throws IllegalArgumentException for a value that is not a finite number, or a minimum above the maximum
+	 */
+	public void setRange(final double min, final double max) {
+		checkNumber("setRange", min);
+		checkNumber("setRange", max);
+		if (min > max) {
+			throw new IllegalArgumentException("Slider.setRange(" + min + ", " + max + "): the minimum is above the maximum");
+		}
+		this.propertyMinimum = min;
+		this.propertyMaximum = max;
+		updateValue(this.requestedValue);
+	}
+
+	/**
+	 * @return the step (0.1 by default; 0: any value)
+	 */
 	@JsonProperty("step")
 	@JacksonXmlProperty(isAttribute = true, localName = "step")
-	public Float getStep() {
+	public double getStep() {
 		return this.propertyStep;
 	}
 
-	public void setStep(final Float propertyStep) {
-		if (Objects.equals(this.propertyStep, propertyStep)) {
-			return;
+	/**
+	 * Set the step the value snaps to, counted from the minimum, from the code (no {@link #CHANGE}).
+	 * @param step the step, 0 for any value
+	 * @throws IllegalArgumentException for a negative step, or one that is not a finite number
+	 */
+	public void setStep(final double step) {
+		checkNumber("setStep", step);
+		if (step < 0.0) {
+			throw new IllegalArgumentException("Slider.setStep(" + step + "): give a step of 0 (any value) or more");
 		}
-		this.propertyStep = propertyStep;
+		this.propertyStep = step;
 		updateValue(this.requestedValue);
 	}
 
+	/**
+	 * @return the value, in the range and on a step
+	 */
 	@JsonProperty("value")
 	@JacksonXmlProperty(isAttribute = true, localName = "value")
-	public Float getValue() {
+	public double getValue() {
 		return this.propertyValue;
 	}
 
 	/**
-	 * Set the value from the code: the value asked for is kept, so a range or a step set afterwards applies it again
-	 * ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
-	 * @param propertyValue The value (null: 0)
+	 * Set the value from the code ({@link #CHANGE} is not emitted): the value asked for is kept, so a range or a step
+	 * set afterwards applies it again ({@code value(50).range(0, 100)} gives 50, not the 10 of the default range).
+	 * @param value the value
+	 * @throws IllegalArgumentException for a value that is not a finite number
 	 */
-	public void setValue(final Float propertyValue) {
-		this.requestedValue = propertyValue != null ? propertyValue : 0.0f;
-		applyValue(this.requestedValue);
+	public void setValue(final double value) {
+		checkNumber("setValue", value);
+		this.requestedValue = value;
+		updateValue(value);
 	}
 
 	/**
 	 * A value the user gave (keys, wheel, pointer): clamped to the range, then kept as it is: a range set later does
-	 * not go back to a value asked for before.
+	 * not go back to a value asked for before. {@link #CHANGE} is emitted when the value changed.
 	 */
-	private void setUserValue(final float value) {
-		applyValue(value);
-		this.requestedValue = this.propertyValue;
-	}
-
-	private void applyValue(final float value) {
-		final float oldValue = this.propertyValue;
+	private void setUserValue(final double value) {
+		final double oldValue = this.propertyValue;
 		updateValue(value);
+		this.requestedValue = this.propertyValue;
 		if (oldValue != this.propertyValue) {
-			this.signalValue.emit(this.propertyValue);
+			emit(CHANGE, this.propertyValue);
 		}
 	}
 
@@ -402,7 +452,7 @@ public class Slider extends Widget {
 	 * Get the list of marker values.
 	 * @return the list of marker values
 	 */
-	public List<Float> getMarkers() {
+	public List<Double> getMarkers() {
 		return new ArrayList<>(this.markers);
 	}
 
@@ -410,7 +460,7 @@ public class Slider extends Widget {
 	 * Set the list of marker values.
 	 * @param markers the list of marker values
 	 */
-	public void setMarkers(final List<Float> markers) {
+	public void setMarkers(final List<Double> markers) {
 		this.markers = markers != null ? new ArrayList<>(markers) : new ArrayList<>();
 		invalidateTrackCache();
 		markToRedraw();
@@ -420,7 +470,7 @@ public class Slider extends Widget {
 	 * Add a marker at the specified value.
 	 * @param value the value where to place the marker
 	 */
-	public void addMarker(final float value) {
+	public void addMarker(final double value) {
 		this.markers.add(value);
 		invalidateTrackCache();
 		markToRedraw();
@@ -447,12 +497,12 @@ public class Slider extends Widget {
 		}
 		this.trackBackground.setPaintFillColor(getMarkerColor());
 		final float trackCenterY = trackY + px(this.propertyTrackHeight) * 0.5f;
-		final float range = this.propertyMaximum - this.propertyMinimum;
-		for (final Float markerValue : this.markers) {
+		final double range = this.propertyMaximum - this.propertyMinimum;
+		for (final Double markerValue : this.markers) {
 			if (markerValue == null) {
 				continue;
 			}
-			final float markerRatio = (markerValue - this.propertyMinimum) / range;
+			final float markerRatio = (float) ((markerValue - this.propertyMinimum) / range);
 			if (markerRatio >= 0.0f && markerRatio <= 1.0f) {
 				final float markerX = trackStartX + trackWidth * markerRatio;
 				final Vector2f markerStart = new Vector2f(markerX - px(this.propertyMarkerRadius),
@@ -466,16 +516,19 @@ public class Slider extends Widget {
 	}
 
 	/**
-	 * Update the value, clamping it to min/max and applying step (no signal). The value asked for through the code is
-	 * kept apart ({@link #setValue(Float)}): a range or a step set afterwards applies it again.
+	 * Update the value, clamping it to min/max and applying step (no event). The value asked for through the code is
+	 * kept apart ({@link #setValue(double)}): a range or a step set afterwards applies it again. While the minimum is
+	 * above the maximum, the value is the minimum.
 	 * @param requested The new value to set
 	 */
-	protected void updateValue(final float requested) {
-		float newValue = FMath.clamp(requested, this.propertyMinimum, this.propertyMaximum);
-		if (this.propertyStep != 0.0f) {
-			final float steps = Math.round((newValue - this.propertyMinimum) / this.propertyStep);
-			newValue = this.propertyMinimum + steps * this.propertyStep;
-			newValue = FMath.clamp(newValue, this.propertyMinimum, this.propertyMaximum);
+	protected void updateValue(final double requested) {
+		double newValue = Math.max(this.propertyMinimum, Math.min(this.propertyMaximum, requested));
+		if (this.propertyStep != 0.0) {
+			final long steps = Math.round((newValue - this.propertyMinimum) / this.propertyStep);
+			// in decimal, so that 3 steps of 0.1 from 0 give 0.3 (not 0.30000000000000004)
+			newValue = BigDecimal.valueOf(this.propertyMinimum)
+					.add(BigDecimal.valueOf(this.propertyStep).multiply(BigDecimal.valueOf(steps))).doubleValue();
+			newValue = Math.max(this.propertyMinimum, Math.min(this.propertyMaximum, newValue));
 		}
 		if (this.propertyValue == newValue) {
 			return;
@@ -618,7 +671,7 @@ public class Slider extends Widget {
 		// Calculate the position ratio (0.0 to 1.0)
 		float ratio = 0.0f;
 		if (this.propertyMaximum != this.propertyMinimum) {
-			ratio = (this.propertyValue - this.propertyMinimum) / (this.propertyMaximum - this.propertyMinimum);
+			ratio = (float) ((this.propertyValue - this.propertyMinimum) / (this.propertyMaximum - this.propertyMinimum));
 		}
 
 		// Draw filled portion of track
@@ -679,7 +732,7 @@ public class Slider extends Widget {
 	 * @param min the minimum value
 	 * @return this slider for chaining
 	 */
-	public Slider min(final float min) {
+	public Slider min(final double min) {
 		setMin(min);
 		return this;
 	}
@@ -689,7 +742,7 @@ public class Slider extends Widget {
 	 * @param max the maximum value
 	 * @return this slider for chaining
 	 */
-	public Slider max(final float max) {
+	public Slider max(final double max) {
 		setMax(max);
 		return this;
 	}
@@ -699,7 +752,7 @@ public class Slider extends Widget {
 	 * @param value the value
 	 * @return this slider for chaining
 	 */
-	public Slider value(final float value) {
+	public Slider value(final double value) {
 		setValue(value);
 		return this;
 	}
@@ -709,7 +762,7 @@ public class Slider extends Widget {
 	 * @param step the step value
 	 * @return this slider for chaining
 	 */
-	public Slider step(final float step) {
+	public Slider step(final double step) {
 		setStep(step);
 		return this;
 	}
@@ -720,19 +773,19 @@ public class Slider extends Widget {
 	 * @param max the maximum value
 	 * @return this slider for chaining
 	 */
-	public Slider range(final float min, final float max) {
-		setMin(min);
-		setMax(max);
+	public Slider range(final double min, final double max) {
+		setRange(min, max);
 		return this;
 	}
 
 	/**
-	 * Fluent method to connect a value change callback.
-	 * @param callback the callback to invoke on value change
-	 * @return this slider for chaining
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new value. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Slider onValueChange(final java.util.function.Consumer<Float> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
+	public Slider onChange(final Consumer<Double> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -801,7 +854,7 @@ public class Slider extends Widget {
 	 * @param values the marker values
 	 * @return this slider for chaining
 	 */
-	public Slider markers(final List<Float> values) {
+	public Slider markers(final List<Double> values) {
 		setMarkers(values);
 		return this;
 	}
@@ -811,10 +864,10 @@ public class Slider extends Widget {
 	 * @param values the marker values
 	 * @return this slider for chaining
 	 */
-	public Slider markers(final float... values) {
+	public Slider markers(final double... values) {
 		this.markers.clear();
 		if (values != null) {
-			for (final float value : values) {
+			for (final double value : values) {
 				this.markers.add(value);
 			}
 		}
@@ -828,13 +881,25 @@ public class Slider extends Widget {
 	 * @param value the marker value
 	 * @return this slider for chaining
 	 */
-	public Slider marker(final float value) {
+	public Slider marker(final double value) {
 		addMarker(value);
 		return this;
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
 	// from Widget
+	@Override
+	public Slider onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Slider onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
 	@Override
 	public Slider tooltip(final String text) {
 		super.tooltip(text);
@@ -844,6 +909,12 @@ public class Slider extends Widget {
 	@Override
 	public Slider tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Slider shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

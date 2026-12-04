@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
+import test.atriasoft.ewol.UserInput;
 
 class MenuItemTest {
 
@@ -30,24 +31,24 @@ class MenuItemTest {
 	@Test
 	void testDefaultEnabled() {
 		final MenuItem item = MenuItem.create("Test");
-		assertTrue(item.isItemEnabled(), "item should be enabled by default");
+		assertFalse(item.isDisabled(), "item should be enabled by default");
 	}
 
 	@Test
 	void testDisable() {
 		final MenuItem item = MenuItem.create("Test");
-		final MenuItem result = item.enabled(false);
-		assertEquals(item, result, "fluent enabled() should return same instance");
-		assertFalse(item.isItemEnabled());
+		final MenuItem result = item.disabled(true);
+		assertEquals(item, result, "fluent disabled() should return same instance");
+		assertTrue(item.isDisabled());
 	}
 
 	@Test
 	void testReEnable() {
 		final MenuItem item = MenuItem.create("Test");
-		item.enabled(false);
-		assertFalse(item.isItemEnabled());
-		item.enabled(true);
-		assertTrue(item.isItemEnabled());
+		item.disabled(true);
+		assertTrue(item.isDisabled());
+		item.disabled(false);
+		assertFalse(item.isDisabled());
 	}
 
 	@Test
@@ -66,28 +67,31 @@ class MenuItemTest {
 	}
 
 	@Test
-	void testSignalClickNotNull() {
+	void aClickRunsTheClickListeners() {
 		final MenuItem item = MenuItem.create("Test");
-		assertNotNull(item.signalClick, "signalClick should not be null");
+		final AtomicBoolean called = new AtomicBoolean(false);
+		item.onClick(() -> called.set(true));
+		UserInput.click(item);
+		assertTrue(called.get(), "onClick callback should be invoked on a click");
 	}
 
 	@Test
-	void testOnSelectCallback() {
-		final MenuItem item = MenuItem.create("Test");
+	void aDisabledItemIsNotClicked() {
+		final MenuItem item = MenuItem.create("Test").disabled(true);
 		final AtomicBoolean called = new AtomicBoolean(false);
-		item.onSelect(() -> called.set(true));
-		item.signalClick.emit();
-		assertTrue(called.get(), "onSelect callback should be invoked on signalClick emit");
+		item.onClick(() -> called.set(true));
+		UserInput.click(item);
+		assertFalse(called.get(), "a disabled item takes no click");
 	}
 
 	@Test
 	void testFluentChaining() {
 		final MenuItem item = MenuItem.create("Save")
 				.shortcut("ctrl+s")
-				.enabled(true)
-				.onSelect(() -> {});
+				.disabled(false)
+				.onClick(() -> {});
 		assertNotNull(item);
 		assertEquals("Save", item.getText());
-		assertTrue(item.isItemEnabled());
+		assertFalse(item.isDisabled());
 	}
 }

@@ -1,13 +1,14 @@
 package org.atriasoft.ewol.widget;
 
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
+import java.util.function.Consumer;
+
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyStatus;
@@ -21,11 +22,8 @@ import org.slf4j.LoggerFactory;
  * <p>Unlike {@link CheckMark}, clicking this widget always sets the value to {@code true}
  * (deselection is managed by {@link RadioGroup}).</p>
  *
- * Signals emitted:
- * - signalDown: when indicator is pressed down
- * - signalUp: when indicator is released
- * - signalClick: when indicator is clicked
- * - signalValue: when value changes (emits the new boolean value)
+ * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks it (a click); {@link #setChecked(boolean)}
+ * never emits.</p>
  */
 public class RadioMark extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioMark.class);
@@ -36,10 +34,8 @@ public class RadioMark extends Box {
 	private boolean isDown = false;
 	private boolean mouseHover = false;
 
-	public SignalEmpty signalDown = new SignalEmpty();
-	public SignalEmpty signalUp = new SignalEmpty();
-	public SignalEmpty signalClick = new SignalEmpty();
-	public Signal<Boolean> signalValue = new Signal<>();
+	/** The user checked the mark, or its group unchecked it (never a setter). */
+	public static final WidgetEvent<Boolean> CHANGE = WidgetEvent.of(RadioMark.class, "CHANGE");
 
 	/**
 	 * Default constructor.
@@ -74,13 +70,29 @@ public class RadioMark extends Box {
 		return this.propertyValue;
 	}
 
+	/**
+	 * Check or uncheck the mark, from the code: {@link #CHANGE} is not emitted.
+	 * @param checked the new state
+	 */
 	public void setChecked(final boolean checked) {
 		if (this.propertyValue == checked) {
 			return;
 		}
 		this.propertyValue = checked;
-		this.signalValue.emit(this.propertyValue);
 		markToRedraw();
+	}
+
+	/**
+	 * Check or uncheck the mark on behalf of the user (a click on it or on its radio button, its group unchecking it
+	 * after the user checked another radio): {@link #CHANGE} is emitted when the state changes.
+	 * @param checked the new state
+	 */
+	void setCheckedByUser(final boolean checked) {
+		if (this.propertyValue == checked) {
+			return;
+		}
+		setChecked(checked);
+		emit(CHANGE, checked);
 	}
 
 	@Override
@@ -116,11 +128,8 @@ public class RadioMark extends Box {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			keepFocus();
-			this.signalClick.emit();
 			// Radio: always set to true (deselection is managed by RadioGroup)
-			if (!this.propertyValue) {
-				setChecked(true);
-			}
+			setCheckedByUser(true);
 			return true;
 		}
 
@@ -128,7 +137,6 @@ public class RadioMark extends Box {
 			keepFocus();
 			this.isDown = true;
 			markToRedraw();
-			this.signalDown.emit();
 			return true;
 		}
 
@@ -142,7 +150,6 @@ public class RadioMark extends Box {
 		if (KeyStatus.up == event.status() && this.isDown) {
 			keepFocus();
 			this.isDown = false;
-			this.signalUp.emit();
 			markToRedraw();
 			return true;
 		}
@@ -219,13 +226,14 @@ public class RadioMark extends Box {
 		return this;
 	}
 
-	public RadioMark onValueChange(final java.util.function.Consumer<Boolean> callback) {
-		keepConnection(this.signalValue.connect(callback::accept));
-		return this;
-	}
-
-	public RadioMark onClick(final Runnable callback) {
-		keepConnection(this.signalClick.connect(callback));
+	/**
+	 * Add a listener of {@link #CHANGE}, called for each change the user makes, with the new state. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public RadioMark onChange(final Consumer<Boolean> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
@@ -306,6 +314,18 @@ public class RadioMark extends Box {
 
 	// from Widget
 	@Override
+	public RadioMark onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public RadioMark onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public RadioMark tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -314,6 +334,12 @@ public class RadioMark extends Box {
 	@Override
 	public RadioMark tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public RadioMark shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

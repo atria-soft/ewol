@@ -3,7 +3,6 @@ package org.atriasoft.ewol.widget;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
@@ -13,6 +12,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventTime;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.theme.Unset;
@@ -24,12 +24,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Button widget that can be clicked by the user.
  *
- * Signals emitted:
- * - signalDown: when button is pressed down
- * - signalUp: when button is released
- * - signalClick: when button is clicked (press + release)
- * - signalEnter: when cursor enters the button area
- * - signalLeave: when cursor leaves the button area
+ * <p>Events: {@link #CLICK} ({@link #onClick}, a click or Enter), {@link #PRESS} ({@link #onPress}) and
+ * {@link #RELEASE} ({@link #onRelease}) of the mouse button, {@link #HOVER_ENTER} ({@link #onHoverEnter}) and
+ * {@link #HOVER_LEAVE} ({@link #onHoverLeave}) of the cursor.</p>
  */
 public class Button extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Button.class);
@@ -67,15 +64,20 @@ public class Button extends Box {
 	/** Kept for the "config" attribute of older layouts: the look of a button comes from the theme now. */
 	private Uri propertyConfig = null;
 
-	public SignalEmpty signalDown = new SignalEmpty();
+	/** The pointer pressed the button (before the release). */
+	public static final WidgetEvent<Void> PRESS = WidgetEvent.of(Button.class, "PRESS");
 
-	public SignalEmpty signalUp = new SignalEmpty();
+	/** The pointer released the button it pressed. */
+	public static final WidgetEvent<Void> RELEASE = WidgetEvent.of(Button.class, "RELEASE");
 
-	public SignalEmpty signalClick = new SignalEmpty();
+	/** The user clicked the button, or pressed Enter on it while it has the focus. */
+	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(Button.class, "CLICK");
 
-	public SignalEmpty signalEnter = new SignalEmpty();
+	/** The pointer entered the button. */
+	public static final WidgetEvent<Void> HOVER_ENTER = WidgetEvent.of(Button.class, "HOVER_ENTER");
 
-	public SignalEmpty signalLeave = new SignalEmpty();
+	/** The pointer left the button. */
+	public static final WidgetEvent<Void> HOVER_LEAVE = WidgetEvent.of(Button.class, "HOVER_LEAVE");
 
 	private boolean buttonPressed = false;
 	private boolean mouseHover = false;
@@ -166,10 +168,15 @@ public class Button extends Box {
 		return state;
 	}
 
+	/** Press the button as the user does with Enter (a dialog's default button): emit {@link #CLICK}. */
+	void activate() {
+		emit(CLICK);
+	}
+
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
 		if (event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down && event.getChar() == '\r') {
-			this.signalClick.emit();
+			activate();
 			return true;
 		}
 		return super.onEventEntry(event);
@@ -184,7 +191,7 @@ public class Button extends Box {
 		if (event.status() == KeyStatus.leave) {
 			if (this.mouseHover) {
 				this.mouseHover = false;
-				this.signalLeave.emit();
+				emit(HOVER_LEAVE);
 			}
 			this.buttonPressed = false;
 			markToRedrawTree();
@@ -195,11 +202,11 @@ public class Button extends Box {
 		if (event.inputId() == 0) {
 			if (over && !this.mouseHover) {
 				this.mouseHover = true;
-				this.signalEnter.emit();
+				emit(HOVER_ENTER);
 				markToRedrawTree();
 			} else if (!over && this.mouseHover) {
 				this.mouseHover = false;
-				this.signalLeave.emit();
+				emit(HOVER_LEAVE);
 				markToRedrawTree();
 			}
 			return over;
@@ -212,7 +219,7 @@ public class Button extends Box {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			keepFocus();
-			this.signalClick.emit();
+			emit(CLICK);
 			LOGGER.debug("Button click event generated");
 			return true;
 		}
@@ -221,7 +228,7 @@ public class Button extends Box {
 			keepFocus();
 			this.buttonPressed = true;
 			markToRedrawTree();
-			this.signalDown.emit();
+			emit(PRESS);
 			return true;
 		}
 
@@ -235,7 +242,7 @@ public class Button extends Box {
 		if (KeyStatus.up == event.status() && this.buttonPressed) {
 			keepFocus();
 			this.buttonPressed = false;
-			this.signalUp.emit();
+			emit(RELEASE);
 			markToRedrawTree();
 			return true;
 		}
@@ -369,39 +376,47 @@ public class Button extends Box {
 	 * @return a new Button
 	 */
 	public static Button create(final String label, final Runnable onClick) {
-		return createLabelButton(label).onClick(onClick);
+		return withAction(createLabelButton(label), onClick);
 	}
 
 	/**
 	 * Create a button that holds only an icon (it takes the compact style {@code Button.icon}).
 	 * @param iconName the name of the icon, in theme/icon/ (without the .svg extension)
-	 * @param onClick the action run on each click
+	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new icon Button
 	 */
 	public static Button icon(final String iconName, final Runnable onClick) {
 		final Button out = new Button();
 		out.setSubWidget(Icon.create(iconName));
-		return out.onClick(onClick);
+		return withAction(out, onClick);
 	}
 
 	/**
 	 * Create the main action of a view: a button with a label, filled with the primary color.
 	 * @param label the text to display
-	 * @param onClick the action run on each click
+	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new primary Button
 	 */
 	public static Button primary(final String label, final Runnable onClick) {
-		return createLabelButton(label).variant(ButtonVariant.PRIMARY).onClick(onClick);
+		return withAction(createLabelButton(label).variant(ButtonVariant.PRIMARY), onClick);
 	}
 
 	/**
 	 * Create a destructive action: a button with a label, filled with the danger color.
 	 * @param label the text to display
-	 * @param onClick the action run on each click
+	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new danger Button
 	 */
 	public static Button danger(final String label, final Runnable onClick) {
-		return createLabelButton(label).variant(ButtonVariant.DANGER).onClick(onClick);
+		return withAction(createLabelButton(label).variant(ButtonVariant.DANGER), onClick);
+	}
+
+	/** The factories take a null action for a button that does nothing yet ({@link #onClick} refuses null). */
+	private static Button withAction(final Button button, final Runnable onClick) {
+		if (onClick != null) {
+			button.onClick(onClick);
+		}
+		return button;
 	}
 
 	/**
@@ -418,35 +433,59 @@ public class Button extends Box {
 	}
 
 	/**
-	 * Fluent method to connect a click callback.
-	 * @param callback the callback to invoke when clicked, null connects nothing
-	 * @return this button for chaining
+	 * Add a listener of {@link #CLICK}, called for each click. It lives as long as the widget, with nothing
+	 * to keep; {@code subscribe(CLICK, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Button onClick(final Runnable callback) {
-		if (callback == null) {
-			return this;
-		}
-		keepConnection(this.signalClick.connect(callback));
+	public Button onClick(final Runnable listener) {
+		subscribe(CLICK, listener);
 		return this;
 	}
 
 	/**
-	 * Fluent method to connect a down callback.
-	 * @param callback the callback to invoke when pressed down
-	 * @return this button for chaining
+	 * Add a listener of {@link #PRESS}, called for each press of the pointer on the button. It lives as long as the
+	 * widget, with nothing to keep; {@code subscribe(PRESS, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Button onDown(final Runnable callback) {
-		keepConnection(this.signalDown.connect(callback));
+	public Button onPress(final Runnable listener) {
+		subscribe(PRESS, listener);
 		return this;
 	}
 
 	/**
-	 * Fluent method to connect an up callback.
-	 * @param callback the callback to invoke when released
-	 * @return this button for chaining
+	 * Add a listener of {@link #RELEASE}, called for each release of a press. It lives as long as the widget, with
+	 * nothing to keep; {@code subscribe(RELEASE, listener)} returns a subscription that removes it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
 	 */
-	public Button onUp(final Runnable callback) {
-		keepConnection(this.signalUp.connect(callback));
+	public Button onRelease(final Runnable listener) {
+		subscribe(RELEASE, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #HOVER_ENTER}, called for each time the pointer enters the button. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(HOVER_ENTER, listener)} returns a subscription that removes
+	 * it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public Button onHoverEnter(final Runnable listener) {
+		subscribe(HOVER_ENTER, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #HOVER_LEAVE}, called for each time the pointer leaves the button. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(HOVER_LEAVE, listener)} returns a subscription that removes
+	 * it.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public Button onHoverLeave(final Runnable listener) {
+		subscribe(HOVER_LEAVE, listener);
 		return this;
 	}
 
@@ -527,6 +566,18 @@ public class Button extends Box {
 
 	// from Widget
 	@Override
+	public Button onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Button onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Button tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -535,6 +586,12 @@ public class Button extends Box {
 	@Override
 	public Button tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Button shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

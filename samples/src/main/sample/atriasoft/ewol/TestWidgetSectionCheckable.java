@@ -21,8 +21,7 @@ public class TestWidgetSectionCheckable implements TestWidgetInterface {
 				.add(CheckBox.create("Wireframe"))
 				.add(Label.create("Normal Length:"))
 				.add(Slider.create().range(0.1f, 2.0f).value(0.5f).stretch())
-				.onActivate(() -> LOGGER.info("Section activated"))
-				.onDeactivate(() -> LOGGER.info("Section deactivated"));
+				.onCheckedChange((final Boolean checked) -> LOGGER.info(checked ? "Section activated" : "Section deactivated"));
 		fieldSet.setGrow(1);
 		fieldSet.setStretch(false);
 		return fieldSet;

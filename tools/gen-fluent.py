@@ -109,7 +109,28 @@ HEADER = re.compile(
 	r"^\s*(?:@\w+(?:\([^)]*\))?\s*)*((?:public|protected|private|abstract|static|final|synchronized|native|default)\s+)*"
 	r"(?:(<[^>]+>)\s+)?([\w<>\[\],.? ]+?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s[\w.,\s]+)?$", re.S)
 CLASS = re.compile(r"(?:\b(?:public|abstract|final|sealed|non-sealed|static)\s+)*\b(class|interface|enum|record)\s+(\w+)"
-	r"(?:\s*<[^{]*?>)?(?:\s+extends\s+([\w.]+)(?:\s*<[^{]*?>)?)?")
+	r"(\s*<[^{]*?>)?(?:\s+extends\s+([\w.]+)(?:\s*<[^{]*?>)?)?")
+
+
+def self_type(name, params):
+	"""The type a fluent method of the class returns: its name with its type parameters ({@code TreeView<T>})."""
+	if not params:
+		return name
+	inner = params.strip()[1:-1]
+	names = []
+	depth = 0
+	cur = ""
+	for c in inner + ",":
+		if c == "<":
+			depth += 1
+		elif c == ">":
+			depth -= 1
+		if c == "," and depth == 0:
+			names.append(cur.strip().split()[0])
+			cur = ""
+		else:
+			cur += c
+	return "%s<%s>" % (name, ", ".join(names))
 
 
 def split_params(text):
@@ -159,7 +180,8 @@ def parse(path, root):
 	start_body = blank.index("{", cm.end())
 	modifiers = set(re.findall(r"\b(public|abstract|final|sealed|static)\b", blank[cm.start():cm.start(1)]))
 	name = cm.group(2)
-	superclass = cm.group(3).split(".")[-1] if cm.group(3) else None
+	own = self_type(name, cm.group(3))
+	superclass = cm.group(4).split(".")[-1] if cm.group(4) else None
 	# the members at depth 1
 	methods = []
 	declared = set()
@@ -184,7 +206,8 @@ def parse(path, root):
 						meth = Method(mname, params, bound)
 						declared.add(meth.signature())
 						if ("public" in mods and "static" not in mods and not NOT_FLUENT.match(mname)
-								and (ret == name or (bound and re.match(r"<\s*T\s+extends\s+" + name + r"\s*>", bound)
+								and (re.sub(r"\s+", "", ret) in (name, re.sub(r"\s+", "", own))
+								or (bound and re.match(r"<\s*T\s+extends\s+" + name + r"\s*>", bound)
 								and ret == "T"))):
 							methods.append(meth)
 			depth += 1
@@ -203,6 +226,7 @@ def parse(path, root):
 		i += 1
 	t = Type(path, root, package, name, modifiers, superclass, imports, text, methods, declared)
 	t.raw = raw
+	t.own = own
 	return t
 
 
@@ -294,7 +318,7 @@ def render(types, t):
 		plist = ", ".join("final %s %s" % (pt, pn) for pt, pn in m.params)
 		args = ", ".join(pn for _, pn in m.params)
 		lines.append("\t@Override")
-		lines.append("\tpublic %s %s(%s) {" % (t.name, m.name, plist))
+		lines.append("\tpublic %s %s(%s) {" % (t.own, m.name, plist))
 		lines.append("\t\tsuper.%s(%s);" % (m.name, args))
 		lines.append("\t\treturn this;")
 		lines.append("\t}")

@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import org.atriasoft.esignal.Connection;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
@@ -60,7 +59,6 @@ public class MenuBar extends LinearLayout {
 	private Button activeButton = null;
 
 	private final List<MenuEntry> entries = new ArrayList<>();
-	private final List<Connection> connections = new ArrayList<>();
 
 	private static class MenuEntry {
 		final String label;
@@ -135,9 +133,9 @@ public class MenuBar extends LinearLayout {
 
 		entry.button = btn;
 
-		this.connections.add(btn.signalClick.connect(() -> onButtonClicked(entry)));
+		btn.onClick(() -> onButtonClicked(entry));
 		// hover comes from the button's style
-		this.connections.add(btn.signalEnter.connect(() -> onButtonHover(entry)));
+		btn.onHoverEnter(() -> onButtonHover(entry));
 
 		this.entries.add(entry);
 		subWidgetAdd(btn);
@@ -252,7 +250,7 @@ public class MenuBar extends LinearLayout {
 	 * known to show (the shortcuts seen in each build of it are kept: when it opens, at the first key offered, at
 	 * each run), then built again to run the item as the menu would show it now (an item disabled since is not run).
 	 * An item that comes and goes (Undo) is known once seen: give it its shortcut when disabled too
-	 * ({@code MenuItem.create("Undo").shortcut("ctrl+z").enabled(false)}). The window offers the press once the widget
+	 * ({@code MenuItem.create("Undo").shortcut("ctrl+z").disabled(true)}). The window offers the press once the widget
 	 * that has the focus did not use it, never while a pop-up is open (an open menu runs its own items); the context
 	 * takes the repeats and the release of the key.
 	 */
@@ -296,13 +294,13 @@ public class MenuBar extends LinearLayout {
 		menu.setMenuBar(this);
 		final Button btn = entry.button;
 		btn.setChecked(true);
-		this.connections.add(menu.signalClosed.connect(() -> {
+		menu.onClose(() -> {
 			if (this.activeButton == btn) {
 				btn.setChecked(false);
 			}
 			this.activeMenu = null;
 			this.activeButton = null;
-		}));
+		});
 		menu.show(windows);
 		this.activeMenu = menu;
 		this.activeButton = btn;
@@ -336,6 +334,18 @@ public class MenuBar extends LinearLayout {
 
 	// from Widget
 	@Override
+	public MenuBar onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public MenuBar onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public MenuBar tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -344,6 +354,12 @@ public class MenuBar extends LinearLayout {
 	@Override
 	public MenuBar tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public MenuBar shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

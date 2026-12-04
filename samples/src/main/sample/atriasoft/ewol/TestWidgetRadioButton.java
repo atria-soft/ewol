@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol;
 
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -9,7 +10,7 @@ public class TestWidgetRadioButton implements TestWidgetInterface {
 	public Widget getWidget() {
 		final RadioGroup group = RadioGroup.vertical()
 				.addRadio("Option A")
-				.addRadio("Option <b>B</b> (bold)")
+				.addRadioWidget(new Label("").markup("Option <b>B</b> (bold)"))
 				.addRadio("Option C")
 				.selectedIndex(0);
 		group.setGrow(1);

@@ -6,18 +6,22 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import org.atriasoft.esignal.Signal;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
@@ -36,25 +40,31 @@ import org.slf4j.LoggerFactory;
  * Select select = Select.create()
  *     .items("Option 1", "Option 2", "Option 3")
  *     .selectedIndex(0)
- *     .onSelectionChanged((index, value) -> System.out.println("Selected: " + value));
+ *     .onChange((final String value) -> System.out.println("Selected: " + value));
  * }</pre>
  *
- * Signals emitted:
- * - signalSelectionChanged: when selection changes (emits index)
+ * <p>Events (the user chose another item, from the list or the keyboard; the setters never emit): {@link #CHANGE}
+ * ({@link #onChange}, the item) and {@link #INDEX_CHANGE} ({@link #onIndexChange}, its index).</p>
+ *
+ * <p>The selection is kept whatever the order of the calls: an index ({@code selectedIndex(1)}) or a value
+ * ({@code selectedValue("b")}) whose item is not there yet selects nothing (the placeholder shows) until the item
+ * arrives, then it is selected.</p>
  */
 public class Select extends Box {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Select.class);
 
-
-	public Signal<Integer> signalSelectionChanged = new Signal<>();
+	/** The user chose another item (never a setter): the item. */
+	public static final WidgetEvent<String> CHANGE = WidgetEvent.of(Select.class, "CHANGE");
+	/** The user chose another item (never a setter): its index, emitted after {@link #CHANGE}. */
+	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(Select.class, "INDEX_CHANGE");
 
 	// Items list
 	protected final List<String> items = new ArrayList<>();
 
-	// Currently selected index (-1 = no selection)
+	/** The selected index (-1 = none); past the items, it selects nothing until its item exists. */
 	protected int propertySelectedIndex = -1;
-	/** An index asked for past the items (before they were given), -1 for none: selected when its item exists. */
-	private int pendingSelectedIndex = -1;
+	/** A value asked for before its item existed, null for none: selected (and forgotten) when its item arrives. */
+	private String wantedValue = null;
 
 	// Placeholder text when no selection
 	protected String propertyPlaceholder = "";
@@ -127,10 +137,11 @@ public class Select extends Box {
 		if (this.displayLabel == null) {
 			return;
 		}
-		if (this.propertySelectedIndex >= 0 && this.propertySelectedIndex < this.items.size()) {
-			this.displayLabel.setText(this.items.get(this.propertySelectedIndex));
+		final int selected = getSelectedIndex();
+		if (selected >= 0) {
+			this.displayLabel.setText(this.items.get(selected));
 		} else if (!this.propertyPlaceholder.isEmpty()) {
-			this.displayLabel.setText("<i>" + this.propertyPlaceholder + "</i>");
+			this.displayLabel.setMarkup("<i>" + TextBase.escapeMarkup(this.propertyPlaceholder) + "</i>");
 		} else {
 			this.displayLabel.setText("");
 		}
@@ -149,79 +160,78 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Set the list of items.
-	 * @param items the items to set
+	 * Set the list of items. The selected index is kept: past the new items it selects nothing until its item
+	 * exists; a value asked for before its item ({@link #setSelectedValue}) is selected when it is in the list.
+	 * @param items the items to set (null: none)
 	 */
 	public void setItems(final List<String> items) {
 		this.items.clear();
 		if (items != null) {
-			this.items.addAll(items);
+			for (final String item : items) {
+				if (item != null) {
+					this.items.add(item);
+				}
+			}
 		}
-		final boolean pendingApplied = applyPendingSelectedIndex();
-		// the index waiting for its item is for the first list given: it fits or it is dropped
-		this.pendingSelectedIndex = -1;
-		if (!pendingApplied && this.propertySelectedIndex >= this.items.size()) {
-			// Reset selection if out of bounds
-			this.propertySelectedIndex = this.items.isEmpty() ? -1 : 0;
+		itemsChanged();
+	}
+
+	/**
+	 * Add an item to the list.
+	 * @param item the item to add (null is ignored)
+	 */
+	public void addItem(final String item) {
+		if (item != null) {
+			this.items.add(item);
+			itemsChanged();
+		}
+	}
+
+	/** Select the value asked for before its item, if it is there now, and show the selection. */
+	private void itemsChanged() {
+		if (this.wantedValue != null) {
+			final int index = this.items.indexOf(this.wantedValue);
+			if (index >= 0) {
+				this.propertySelectedIndex = index;
+				this.wantedValue = null;
+			}
 		}
 		updateDisplayLabel();
 		markToRedraw();
 	}
 
 	/**
-	 * Select the index asked for before its item existed ({@code selectedIndex(1)} before {@code items(...)}), once
-	 * there is such an item: the selection changes then, and {@link #signalSelectionChanged} says so.
-	 * @return true if it was selected
-	 */
-	private boolean applyPendingSelectedIndex() {
-		if (this.pendingSelectedIndex < 0 || this.pendingSelectedIndex >= this.items.size()) {
-			return false;
-		}
-		final int previous = this.propertySelectedIndex;
-		this.propertySelectedIndex = this.pendingSelectedIndex;
-		this.pendingSelectedIndex = -1;
-		if (previous != this.propertySelectedIndex) {
-			updateDisplayLabel();
-			this.signalSelectionChanged.emit(this.propertySelectedIndex);
-		}
-		return true;
-	}
-
-	/**
-	 * Add an item to the list.
-	 * @param item the item to add
-	 */
-	public void addItem(final String item) {
-		if (item != null) {
-			this.items.add(item);
-			applyPendingSelectedIndex();
-			updateDisplayLabel();
-			markToRedraw();
-		}
-	}
-
-	/**
-	 * Remove an item from the list.
+	 * Remove an item from the list. The selection follows its item: removing an item above it moves the index up,
+	 * removing the selected item selects nothing. An index past the items (waiting for its item) stays as it is.
 	 * @param index the index to remove
+	 * @throws IndexOutOfBoundsException when there is no such item
 	 */
 	public void removeItem(final int index) {
-		if (index >= 0 && index < this.items.size()) {
-			this.items.remove(index);
-			if (this.propertySelectedIndex >= this.items.size()) {
-				this.propertySelectedIndex = this.items.isEmpty() ? -1 : this.items.size() - 1;
-			}
-			updateDisplayLabel();
-			markToRedraw();
+		if (index < 0 || index >= this.items.size()) {
+			throw new IndexOutOfBoundsException("Select.removeItem(" + index + "): there are " + this.items.size()
+					+ " items (indexes 0 to " + (this.items.size() - 1) + ")");
 		}
+		// an index that waits for its item (past the items) waits for that index still
+		final boolean waiting = this.propertySelectedIndex >= this.items.size();
+		this.items.remove(index);
+		if (this.wantedValue == null && !waiting) {
+			if (index < this.propertySelectedIndex) {
+				this.propertySelectedIndex--;
+			} else if (index == this.propertySelectedIndex) {
+				this.propertySelectedIndex = -1;
+			}
+		}
+		updateDisplayLabel();
+		markToRedraw();
 	}
 
 	/**
-	 * Clear all items.
+	 * Clear all items, and the selection.
 	 */
 	public void clearItems() {
 		this.items.clear();
 		this.propertySelectedIndex = -1;
-		this.pendingSelectedIndex = -1;
+		this.wantedValue = null;
 		updateDisplayLabel();
 		markToRedraw();
 	}
@@ -238,25 +248,35 @@ public class Select extends Box {
 	// Property accessors
 	// ========================================================================
 
+	/**
+	 * @return the index of the selected item, -1 when none is (or when the index asked for has no item yet)
+	 */
 	@JsonProperty("selected-index")
 	@JacksonXmlProperty(isAttribute = true, localName = "selected-index")
 	public int getSelectedIndex() {
+		if (this.wantedValue != null || this.propertySelectedIndex >= this.items.size()) {
+			return -1;
+		}
 		return this.propertySelectedIndex;
 	}
 
 	/**
-	 * Select an item. An index past the items (set before them: {@code selectedIndex(1).items("x", "y")}) is kept
-	 * and selected when its item arrives; until then the index is clamped to the items there were when it was set
-	 * (none for an empty list).
+	 * Select an item, from the code ({@link #CHANGE} is not emitted). An index past the items (set before them:
+	 * {@code selectedIndex(1).items("x", "y")}) is kept and selected when its item arrives; until then nothing is
+	 * selected.
 	 * @param index the index of the item, -1 for none
+	 * @throws IllegalArgumentException for an index below -1
 	 */
 	public void setSelectedIndex(final int index) {
-		this.pendingSelectedIndex = index >= this.items.size() ? index : -1;
-		final int newIndex = Math.max(-1, Math.min(index, this.items.size() - 1));
-		if (this.propertySelectedIndex == newIndex) {
+		if (index < -1) {
+			throw new IllegalArgumentException("Select.setSelectedIndex(" + index
+					+ "): give the index of an item (0 for the first one), or -1 to select none");
+		}
+		this.wantedValue = null;
+		if (this.propertySelectedIndex == index) {
 			return;
 		}
-		this.propertySelectedIndex = newIndex;
+		this.propertySelectedIndex = index;
 		updateDisplayLabel();
 		markToRedraw();
 	}
@@ -266,21 +286,30 @@ public class Select extends Box {
 	 * @return the selected value, or null if no selection
 	 */
 	public String getSelectedValue() {
-		if (this.propertySelectedIndex >= 0 && this.propertySelectedIndex < this.items.size()) {
-			return this.items.get(this.propertySelectedIndex);
-		}
-		return null;
+		final int selected = getSelectedIndex();
+		return selected >= 0 ? this.items.get(selected) : null;
 	}
 
 	/**
-	 * Set selection by value.
-	 * @param value the value to select
+	 * Select the first item equal to a value, from the code ({@link #CHANGE} is not emitted). A value that is not
+	 * in the items yet (set before them: {@code selectedValue("b").items("a", "b")}) is kept and selected when its
+	 * item arrives; until then nothing is selected.
+	 * @param value the value to select, null to select none
 	 */
 	public void setSelectedValue(final String value) {
+		if (value == null) {
+			setSelectedIndex(-1);
+			return;
+		}
 		final int index = this.items.indexOf(value);
 		if (index >= 0) {
 			setSelectedIndex(index);
+			return;
 		}
+		this.wantedValue = value;
+		this.propertySelectedIndex = -1;
+		updateDisplayLabel();
+		markToRedraw();
 	}
 
 	@JsonProperty("placeholder")
@@ -341,7 +370,7 @@ public class Select extends Box {
 	/**
 	 * Keyboard on the closed select (while the popup is open, it has the focus): Space,
 	 * Alt+Up or Alt+Down open the list; Up, Down, Home and End change the value at once (and emit
-	 * {@link #signalSelectionChanged}); letters jump to the next item that starts with them.
+	 * {@link #CHANGE}); letters jump to the next item that starts with them.
 	 */
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
@@ -352,7 +381,7 @@ public class Select extends Box {
 		final boolean ctrl = special != null && special.getCtrl();
 		final boolean alt = special != null && special.getAlt();
 		final int count = this.items.size();
-		final int current = this.propertySelectedIndex;
+		final int current = getSelectedIndex();
 		switch (event.type()) {
 			case UP:
 			case DOWN:
@@ -398,15 +427,20 @@ public class Select extends Box {
 
 	/**
 	 * The user changes the value without opening the list: the new row is kept inside the items
-	 * (the first and the last are the ends, no wrap), and the signal says so when it differs.
+	 * (the first and the last are the ends, no wrap), and the events say so when it differs.
 	 */
 	private void changeSelection(final int index) {
-		final int target = Math.max(0, Math.min(index, this.items.size() - 1));
-		if (target == this.propertySelectedIndex) {
+		selectByUser(Math.max(0, Math.min(index, this.items.size() - 1)));
+	}
+
+	/** The user chose an item: select it and emit the events when it differs. */
+	private void selectByUser(final int index) {
+		if (index < 0 || index >= this.items.size() || index == getSelectedIndex()) {
 			return;
 		}
-		setSelectedIndex(target);
-		this.signalSelectionChanged.emit(target);
+		setSelectedIndex(index);
+		emit(CHANGE, this.items.get(index));
+		emit(INDEX_CHANGE, index);
 	}
 
 	/**
@@ -452,10 +486,10 @@ public class Select extends Box {
 		final Vector2f selectSize = this.size;
 
 		// Create the popup with anchor position
-		final SelectPopup popup = SelectPopup.create(this.items, this.propertySelectedIndex)
+		final SelectPopup popup = SelectPopup.create(this.items, getSelectedIndex())
 				.anchorPosition(selectOrigin, selectSize);
-		popup.signalSelectionChanged.connectAuto(this, Select::onCallbackSelectionChanged);
-		popup.signalClosed.connectAuto(this, Select::onCallbackPopupClosed);
+		popup.onChoose(this::selectByUser);
+		popup.onClose(this::popupClosed);
 
 		// Update state
 		this.openPopup = popup;
@@ -483,31 +517,23 @@ public class Select extends Box {
 		super.autoDestroy();
 	}
 
-	// Static callback for signal connection
-	private static void onCallbackSelectionChanged(final Select self, final Integer index) {
-		if (index != null && index >= 0 && index < self.items.size() && index != self.propertySelectedIndex) {
-			self.setSelectedIndex(index);
-			self.signalSelectionChanged.emit(index);
-		}
-	}
-
 	/**
 	 * The list is closing. The keyboard goes back to the select when the focus was on the popup
 	 * (or its list) and the select is still in the window: this runs before the popup leaves the
 	 * window, which then finds the focus elsewhere and leaves it there (else it goes to the pop-up
 	 * below). A select that is gone or taken out of the tree is left alone.
 	 */
-	private static void onCallbackPopupClosed(final Select self) {
-		final SelectPopup popup = self.openPopup;
-		self.openPopup = null;
-		self.popupOpen = false;
-		self.updateArrowIcon();
-		if (popup == null || self.destroying || self.isDestroyed() || !self.isInTree()) {
+	private void popupClosed() {
+		final SelectPopup popup = this.openPopup;
+		this.openPopup = null;
+		this.popupOpen = false;
+		updateArrowIcon();
+		if (popup == null || this.destroying || isDestroyed() || !isInTree()) {
 			return;
 		}
-		Widget focused = self.getWidgetManager().focusGet();
+		final Widget focused = getWidgetManager().focusGet();
 		if (focused != null && (focused == popup || focused == popup.getList())) {
-			self.keepFocus();
+			keepFocus();
 		}
 	}
 
@@ -540,13 +566,7 @@ public class Select extends Box {
 	 * @return a new Select
 	 */
 	public static Select create(final String... items) {
-		final Select select = new Select();
-		if (items != null) {
-			for (final String item : items) {
-				select.addItem(item);
-			}
-		}
-		return select;
+		return new Select().items(items);
 	}
 
 	/**
@@ -565,15 +585,7 @@ public class Select extends Box {
 	 * @return this select for chaining
 	 */
 	public Select items(final String... items) {
-		final List<String> list = new ArrayList<>();
-		if (items != null) {
-			for (final String item : items) {
-				if (item != null) {
-					list.add(item);
-				}
-			}
-		}
-		setItems(list);
+		setItems(items == null ? null : Arrays.asList(items));
 		return this;
 	}
 
@@ -618,25 +630,25 @@ public class Select extends Box {
 	}
 
 	/**
-	 * Fluent method to connect a selection changed callback.
-	 * @param callback the callback to invoke when selection changes
+	 * Add a listener of {@link #CHANGE}, called for each item the user chooses, with the item. It lives as long as
+	 * the widget, with nothing to keep; {@code subscribe(CHANGE, listener)} returns a subscription that removes it.
+	 * @param listener called with the item chosen (not null)
 	 * @return this select for chaining
 	 */
-	public Select onSelectionChanged(final java.util.function.Consumer<Integer> callback) {
-		keepConnection(this.signalSelectionChanged.connect(callback::accept));
+	public Select onChange(final Consumer<String> listener) {
+		subscribe(CHANGE, listener);
 		return this;
 	}
 
 	/**
-	 * Fluent method to connect a selection changed callback with value.
-	 * @param callback the callback to invoke when selection changes (receives index and value)
+	 * Add a listener of {@link #INDEX_CHANGE}, called for each item the user chooses, with its index. It lives as
+	 * long as the widget, with nothing to keep; {@code subscribe(INDEX_CHANGE, listener)} returns a subscription that
+	 * removes it.
+	 * @param listener called with the index of the item chosen (not null)
 	 * @return this select for chaining
 	 */
-	public Select onSelectionChanged(final java.util.function.BiConsumer<Integer, String> callback) {
-		keepConnection(this.signalSelectionChanged.connect((final Integer index) -> {
-			final String value = (index >= 0 && index < this.items.size()) ? this.items.get(index) : null;
-			callback.accept(index, value);
-		}));
+	public Select onIndexChange(final IntConsumer listener) {
+		subscribe(INDEX_CHANGE, listener == null ? null : (final Integer index) -> listener.accept(index));
 		return this;
 	}
 
@@ -717,6 +729,18 @@ public class Select extends Box {
 
 	// from Widget
 	@Override
+	public Select onFocus(final Runnable listener) {
+		super.onFocus(listener);
+		return this;
+	}
+
+	@Override
+	public Select onBlur(final Runnable listener) {
+		super.onBlur(listener);
+		return this;
+	}
+
+	@Override
 	public Select tooltip(final String text) {
 		super.tooltip(text);
 		return this;
@@ -725,6 +749,12 @@ public class Select extends Box {
 	@Override
 	public Select tooltip(final String title, final String text) {
 		super.tooltip(title, text);
+		return this;
+	}
+
+	@Override
+	public Select shortcut(final String keys, final Runnable action) {
+		super.shortcut(keys, action);
 		return this;
 	}
 

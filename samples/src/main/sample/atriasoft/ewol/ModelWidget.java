@@ -5,17 +5,13 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.List;
 
 import com.fasterxml.jackson.databind.BeanDescription;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.esignal.Connection;
-import org.atriasoft.esignal.Signal;
-import org.atriasoft.esignal.SignalEmpty;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Dimension1f;
 import org.atriasoft.etk.Dimension2f;
@@ -57,8 +53,6 @@ public class ModelWidget extends SingleContainer {
 	private java.util.function.Consumer<String> logCallback;
 	
 	Alignment basicGravity = Alignment.BOTTOM_LEFT;
-	
-	private final List<Connection> connections = new ArrayList<>();
 	
 	private boolean isMetaWidget = false;
 
@@ -147,7 +141,7 @@ public class ModelWidget extends SingleContainer {
 			checkBox.setStretch(true);
 			checkBox.setChecked(value);
 			this.sizerMenu.subWidgetAdd(checkBox);
-			final var con = checkBox.signalValue.connect(valueButton -> {
+			checkBox.onChange(valueButton -> {
 				try {
 					setter.invoke(widget,valueButton);
 				} catch (final Exception e) {
@@ -156,7 +150,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -177,7 +170,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					LOGGER.warn("Receved event for button ...");
 					try {
 						final var oldValue = getter.invoke(widget);
@@ -191,7 +185,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -218,7 +211,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Dimension2f castedValue) {
@@ -231,7 +225,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -246,7 +239,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Dimension2f castedValue) {
@@ -259,7 +253,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -286,7 +279,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size().x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Dimension3f castedValue) {
@@ -299,7 +293,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -314,7 +307,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size().y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Dimension3f castedValue) {
@@ -327,7 +321,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -342,7 +335,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.size().z());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Dimension3f castedValue) {
@@ -355,7 +349,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -373,7 +366,8 @@ public class ModelWidget extends SingleContainer {
 			spin.setStretch(true);
 			spin.setValue((int) (double) value);
 			this.sizerMenu.subWidgetAdd(spin);
-			final var con = spin.signalValue.connect(valueButton -> {
+			spin.onChange((final Double valueButtonRaw) -> {
+				final long valueButton = Math.round(valueButtonRaw);
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,(double) valueButton);
@@ -382,7 +376,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -399,7 +392,8 @@ public class ModelWidget extends SingleContainer {
 			spin.setStretch(true);
 			spin.setValue((int) (float) value);
 			this.sizerMenu.subWidgetAdd(spin);
-			final var con = spin.signalValue.connect(valueButton -> {
+			spin.onChange((final Double valueButtonRaw) -> {
+				final long valueButton = Math.round(valueButtonRaw);
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,(float) valueButton);
@@ -408,7 +402,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -442,7 +435,7 @@ public class ModelWidget extends SingleContainer {
 			}
 			select.setSelectedIndex(currentIndex);
 			this.sizerMenu.subWidgetAdd(select);
-			final Connection con = select.signalSelectionChanged.connect(index -> {
+			select.onIndexChange(index -> {
 				try {
 					if (index >= 0 && index < GRAVITY_VALUES.length) {
 						final Alignment newGravity = GRAVITY_VALUES[index];
@@ -453,7 +446,6 @@ public class ModelWidget extends SingleContainer {
 					e.printStackTrace();
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -470,7 +462,8 @@ public class ModelWidget extends SingleContainer {
 			spin.setStretch(true);
 			spin.setValue(value);
 			this.sizerMenu.subWidgetAdd(spin);
-			final var con = spin.signalValue.connect(valueButton -> {
+			spin.onChange((final Double valueButtonRaw) -> {
+				final long valueButton = Math.round(valueButtonRaw);
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,(int) (long) valueButton);
@@ -480,7 +473,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -497,7 +489,8 @@ public class ModelWidget extends SingleContainer {
 			spin.setStretch(true);
 			spin.setValue(value);
 			this.sizerMenu.subWidgetAdd(spin);
-			final var con = spin.signalValue.connect(valueButton -> {
+			spin.onChange((final Double valueButtonRaw) -> {
+				final long valueButton = Math.round(valueButtonRaw);
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,valueButton);
@@ -506,7 +499,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -523,7 +515,7 @@ public class ModelWidget extends SingleContainer {
 			element.setStretch(true);
 			element.setText(value);
 			this.sizerMenu.subWidgetAdd(element);
-			final var con = element.signalModify.connect(valueButton -> {
+			element.onChange(valueButton -> {
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,valueButton);
@@ -532,7 +524,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -549,7 +540,7 @@ public class ModelWidget extends SingleContainer {
 			element.setStretch(true);
 			element.setText(value.toString());
 			this.sizerMenu.subWidgetAdd(element);
-			final var con = element.signalModify.connect(valueButton -> {
+			element.onChange(valueButton -> {
 				try {
 					LOGGER.warn("Set new value: {}", valueButton);
 					setter.invoke(widget,Uri.valueOf(valueButton));
@@ -558,7 +549,6 @@ public class ModelWidget extends SingleContainer {
 					return;
 				}
 			});
-			this.connections.add(con);
 		}
 	}
 	
@@ -578,7 +568,7 @@ public class ModelWidget extends SingleContainer {
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
 				lineSizer.subWidgetAdd(checkBox);
-				final var con = checkBox.signalValue.connect(valueButton -> {
+				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2b castedValue) {
@@ -590,14 +580,13 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Y");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
 				lineSizer.subWidgetAdd(checkBox);
-				final var con = checkBox.signalValue.connect(valueButton -> {
+				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2b castedValue) {
@@ -608,7 +597,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 		
@@ -636,7 +624,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2f castedValue) {
@@ -648,7 +637,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -663,7 +651,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2f castedValue) {
@@ -675,7 +664,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -702,7 +690,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue(value.x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2i castedValue) {
@@ -714,7 +703,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -729,7 +717,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue(value.y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector2i castedValue) {
@@ -741,7 +730,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -762,7 +750,7 @@ public class ModelWidget extends SingleContainer {
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.x());
 				lineSizer.subWidgetAdd(checkBox);
-				final var con = checkBox.signalValue.connect(valueButton -> {
+				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3b castedValue) {
@@ -774,14 +762,13 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Y");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.y());
 				lineSizer.subWidgetAdd(checkBox);
-				final var con = checkBox.signalValue.connect(valueButton -> {
+				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3b castedValue) {
@@ -792,14 +779,13 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var checkBox = new CheckBox("Z");
 				checkBox.setGrow(1);
 				checkBox.setChecked(value.z());
 				lineSizer.subWidgetAdd(checkBox);
-				final var con = checkBox.signalValue.connect(valueButton -> {
+				checkBox.onChange(valueButton -> {
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3b castedValue) {
@@ -810,7 +796,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 		
@@ -838,7 +823,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3f castedValue) {
@@ -850,7 +836,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -865,7 +850,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3f castedValue) {
@@ -877,7 +863,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -892,7 +877,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue((int) value.z());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3f castedValue) {
@@ -904,7 +890,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -931,7 +916,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue(value.x());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3i castedValue) {
@@ -943,7 +929,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -958,7 +943,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue(value.y());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3i castedValue) {
@@ -970,7 +956,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -985,7 +970,8 @@ public class ModelWidget extends SingleContainer {
 				spin.setGrow(1);
 				spin.setValue(value.z());
 				lineSizer.subWidgetAdd(spin);
-				final var con = spin.signalValue.connect(valueButton -> {
+				spin.onChange((final Double valueButtonRaw) -> {
+					final long valueButton = Math.round(valueButtonRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof final Vector3i castedValue) {
@@ -997,58 +983,48 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
 	
 	public void connectAllSignals(final Widget widget) throws Exception {
-		LOGGER.trace("Connect all signal(s) on '{}'", widget.getName());
+		LOGGER.trace("Connect all event(s) on '{}'", widget.getName());
 		for (final Field field : widget.getClass().getFields()) {
-			if (Modifier.isStatic(field.getModifiers())) {
+			if (!Modifier.isStatic(field.getModifiers()) || field.getType() != WidgetEvent.class
+					|| field.getDeclaringClass() == Widget.class) {
 				continue;
 			}
-			final Class<?> fieldType = field.getType();
-			final String signalName = field.getName();
-
-			if (fieldType == Signal.class) {
-				// Extract generic type T from Signal<T>
-				Class<?> dataType = null;
-				final Type genericType = field.getGenericType();
-				if (genericType instanceof final ParameterizedType pt) {
-					final Type[] args = pt.getActualTypeArguments();
-					if (args.length > 0 && args[0] instanceof final Class<?> cls) {
-						dataType = cls;
-					}
+			final WidgetEvent<?> event = (WidgetEvent<?>) field.get(null);
+			if (event == null || !event.isEventOf(widget)) {
+				continue;
+			}
+			final String eventName = field.getName();
+			Class<?> dataType = null;
+			final Type genericType = field.getGenericType();
+			if (genericType instanceof final ParameterizedType pt) {
+				final Type[] args = pt.getActualTypeArguments();
+				if (args.length > 0 && args[0] instanceof final Class<?> cls) {
+					dataType = cls;
 				}
-				LOGGER.trace("    - '{}' Signal<{}>", signalName, dataType);
-				final var signalObject = field.get(widget);
-				if (signalObject == null) {
-					LOGGER.error("Signal '{}' is not accessible", signalName);
-				} else {
-					@SuppressWarnings("unchecked")
-					final var tmp = (Signal<Object>) signalObject;
-					final var eventName = signalName;
-					tmp.connectAuto(this, (final ModelWidget self, final Object object) -> {
-						final String logMessage = "<b>" + eventName + "</b>: " + object;
-						LOGGER.info("Get event from '{}' value='{}'", eventName, object);
-						self.addLogEntry(logMessage);
-					});
-				}
-			} else if (fieldType == SignalEmpty.class) {
-				LOGGER.trace("    - '{}' SignalEmpty", signalName);
-				final var signalObject = field.get(widget);
-				if (signalObject == null) {
-					LOGGER.error("Signal '{}' is not accessible", signalName);
-				} else {
-					final var tmp = (SignalEmpty) signalObject;
-					final var eventName = signalName;
-					tmp.connectAuto(this, (final ModelWidget self) -> {
-						final String logMessage = "<b>" + eventName + "</b>";
-						LOGGER.info("Get event from '{}'", eventName);
-						self.addLogEntry(logMessage);
-					});
-				}
+			}
+			if (dataType == Void.class) {
+				LOGGER.trace("    - '{}' WidgetEvent<Void>", eventName);
+				@SuppressWarnings("unchecked")
+				final WidgetEvent<Void> voidEvent = (WidgetEvent<Void>) event;
+				widget.subscribe(voidEvent, () -> {
+					final String logMessage = "<b>" + eventName + "</b>";
+					LOGGER.info("Get event from '{}'", eventName);
+					addLogEntry(logMessage);
+				});
+			} else {
+				LOGGER.trace("    - '{}' WidgetEvent<{}>", eventName, dataType);
+				@SuppressWarnings("unchecked")
+				final WidgetEvent<Object> valueEvent = (WidgetEvent<Object>) event;
+				widget.subscribe(valueEvent, (final Object object) -> {
+					final String logMessage = "<b>" + eventName + "</b>: " + object;
+					LOGGER.info("Get event from '{}' value='{}'", eventName, object);
+					addLogEntry(logMessage);
+				});
 			}
 		}
 	}
@@ -1078,7 +1054,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionBorderRadius castedValue) {
@@ -1091,7 +1068,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1109,7 +1085,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionBorderRadius castedValue) {
@@ -1122,7 +1099,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1140,7 +1116,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionBorderRadius castedValue) {
@@ -1153,7 +1130,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1171,7 +1147,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionBorderRadius castedValue) {
@@ -1184,7 +1161,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -1214,7 +1190,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionInsets castedValue) {
@@ -1227,7 +1204,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1245,7 +1221,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionInsets castedValue) {
@@ -1258,7 +1235,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1276,7 +1252,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionInsets castedValue) {
@@ -1289,7 +1266,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 			{
 				final var lineSizer = new LinearLayout(DisplayMode.HORIZONTAL);
@@ -1307,7 +1283,8 @@ public class ModelWidget extends SingleContainer {
 				final var spacer = new Spacer();
 				spacer.minSize(5, 0);
 				lineSizer.subWidgetAdd(spacer);
-				final var con = spin.signalValue.connect(newValue -> {
+				spin.onChange((final Double newValueRaw) -> {
+					final long newValue = Math.round(newValueRaw);
 					try {
 						final var oldValue = getter.invoke(widget);
 						if (oldValue instanceof DimensionInsets castedValue) {
@@ -1320,7 +1297,6 @@ public class ModelWidget extends SingleContainer {
 						return;
 					}
 				});
-				this.connections.add(con);
 			}
 		}
 	}
@@ -1344,7 +1320,7 @@ public class ModelWidget extends SingleContainer {
 			LOGGER.trace("    - '{}' type='{}'", propertyName, type);
 
 			{
-				final Label simpleLabel = new Label("<b>" + propertyName + ":</b>");
+				final Label simpleLabel = new Label("").markup("<b>" + propertyName + ":</b>");
 				simpleLabel.minSize(16, 16);
 				simpleLabel.setAlign(Alignment.LEFT);
 				this.sizerMenu.subWidgetAdd(simpleLabel);
@@ -1399,7 +1375,7 @@ public class ModelWidget extends SingleContainer {
 		this.sizerMenu.subWidgetRemoveAll();
 		if (this.isMetaWidget) {
 			// Display message for meta widgets (composites without editable properties)
-			final var metaLabel = new Label("<b>Meta Widget</b><br/><br/>"
+			final Label metaLabel = new Label("").markup("<b>Meta Widget</b><br/><br/>"
 					+ "<i>This is a composite test containing multiple widgets.<br/>"
 					+ "Individual widget properties are not available for editing.</i>");
 			metaLabel.setStretch(true);

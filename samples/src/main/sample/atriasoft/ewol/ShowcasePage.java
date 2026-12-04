@@ -51,7 +51,7 @@ abstract class ShowcasePage {
 		final List<Widget> helpLines = new ArrayList<>();
 		helpLines.add(Label.heading(tr("showcase.help.title")));
 		for (final String key : helpKeys()) {
-			helpLines.add(new Label(tr(key)));
+			helpLines.add(new Label("").markup(tr(key)));
 		}
 		final List<Widget> content = new ArrayList<>();
 		content.add(Label.title(tr(titleKey())));
