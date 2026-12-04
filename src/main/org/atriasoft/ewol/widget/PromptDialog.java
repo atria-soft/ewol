@@ -140,6 +140,10 @@ public class PromptDialog extends Dialog {
 	/**
 	 * Add a listener of {@link #CONFIRM}: called with the text the user confirmed (accepted by the
 	 * {@link #validator(Function)}), before the {@link #CLOSE} listeners. It lives as long as the dialog.
+	 * {@link #onConfirm(Runnable)} runs at the same moment but gets no text.
+	 * A lambda picks the overload by its parameter list ({@code () -> ...} or {@code value -> ...}); a method reference
+	 * to an overloaded method ({@code onConfirm(System.out::println)}) does not compile as it fits both: write the
+	 * lambda.
 	 * @param listener the listener (not null)
 	 * @return this dialog for chaining
 	 */
@@ -204,6 +208,12 @@ public class PromptDialog extends Dialog {
 		return this;
 	}
 
+	/**
+	 * Add a listener of a confirmed closing that does not need the text: see {@link #onConfirm(Consumer)} for the
+	 * lambda to write rather than a method reference.
+	 * @param listener the listener (not null)
+	 * @return this dialog for chaining
+	 */
 	@Override
 	public PromptDialog onConfirm(final Runnable listener) {
 		super.onConfirm(listener);

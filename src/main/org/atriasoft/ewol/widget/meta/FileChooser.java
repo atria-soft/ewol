@@ -445,7 +445,11 @@ public class FileChooser extends Dialog {
 	/**
 	 * Add a listener of {@link #CONFIRM} that takes the paths one by one: called with each path the user chose (once
 	 * for a single choice), before the {@link #CLOSE} listeners. It lives as long as the widget, with nothing to keep.
-	 * {@code onCancel(Runnable)} hears a closing without a choice.
+	 * {@code onCancel(Runnable)} hears a closing without a choice. Unlike {@link #onConfirm(Runnable)}, which runs
+	 * once per closing, this one runs once per path: three files chosen, three calls.
+	 * A lambda picks the overload by its parameter list ({@code () -> ...} or {@code value -> ...}); a method reference
+	 * to an overloaded method ({@code onConfirm(System.out::println)}) does not compile as it fits both: write the
+	 * lambda.
 	 * @param listener called with the path chosen, once per path (not null)
 	 * @return this
 	 */
@@ -1262,6 +1266,16 @@ public class FileChooser extends Dialog {
 		return this;
 	}
 
+	/**
+	 * Add a listener of a closing {@link org.atriasoft.ewol.widget.CloseResult#CONFIRMED}: it runs once per closing,
+	 * whatever the number of paths chosen, and does not get them ({@link #onConfirm(Consumer)} runs once per path,
+	 * {@link #onConfirmAll(Consumer)} once with all of them).
+	 * A lambda picks the overload by its parameter list ({@code () -> ...} or {@code value -> ...}); a method reference
+	 * to an overloaded method ({@code onConfirm(System.out::println)}) does not compile as it fits both: write the
+	 * lambda.
+	 * @param listener the listener (not null)
+	 * @return this
+	 */
 	@Override
 	public FileChooser onConfirm(final Runnable listener) {
 		super.onConfirm(listener);
