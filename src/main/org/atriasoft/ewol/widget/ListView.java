@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -77,13 +79,14 @@ public class ListView<T> extends ScrollableWidget {
 	private String placeholder = "";
 
 	private final CompositingGC base = new CompositingGC();
-	private final CompositingGC frame = new CompositingGC();
 	private final CompositingText text = new CompositingText();
 	private final TypeAhead typeAhead = new TypeAhead();
 	/** From the theme, in pixels of the screen. */
 	private float rowHeight = 30.0f;
 	/** The frame and the padding, from the theme, in pixels of the screen: the rows lie inside. */
 	private float inset = 5.0f;
+	/** The frame alone, in pixels of the screen: the scrollbar lies inside. */
+	private float borderWidth = 1.0f;
 	private int hoverRow = -1;
 	/** Scroll to the selection once the list is drawn (the code selected an item). */
 	private boolean revealPending = false;
@@ -353,8 +356,8 @@ public class ListView<T> extends ScrollableWidget {
 		this.rowHeight = Math.max(1.0f, px(rowLogical));
 		// a turn of the wheel scrolls two rows (in logical pixels: the scrolling scales them)
 		setScrollingSize(rowLogical * 2);
-		this.inset = px(Math.max(0.0f, style.number("border-width", state, 1.0f))
-				+ Math.max(0.0f, style.number("padding", state, 4.0f)));
+		this.borderWidth = px(Math.max(0.0f, style.number("border-width", state, 1.0f)));
+		this.inset = this.borderWidth + px(Math.max(0.0f, style.number("padding", state, 4.0f)));
 		this.text.setFontSize(Math.max(0, Math.round(style.number("font-size", state, 0.0f))));
 	}
 
@@ -377,7 +380,12 @@ public class ListView<T> extends ScrollableWidget {
 	/** The right of the rows: inside the frame, left of the scrollbar when there is one. */
 	private float rowsRight() {
 		final float right = this.size.x() - this.inset;
-		return scrollable() ? Math.min(right, this.size.x() - px(SCROLLBAR_WIDTH) - px(2.0f)) : right;
+		return scrollable() ? Math.min(right, this.size.x() - this.borderWidth - px(SCROLLBAR_WIDTH) - px(2.0f)) : right;
+	}
+
+	@Override
+	protected float scrollbarInset() {
+		return this.borderWidth;
 	}
 
 	private void clampScroll() {
@@ -561,7 +569,6 @@ public class ListView<T> extends ScrollableWidget {
 		final int state = getStyleState();
 		readStyle();
 		this.base.clear();
-		this.frame.clear();
 		this.text.clear();
 		if (this.revealPending && this.size.y() > 0) {
 			this.revealPending = false;
@@ -570,26 +577,19 @@ public class ListView<T> extends ScrollableWidget {
 		clampScroll();
 		// the scrollbar sees the frame and the padding as content: its range is the one of the rows
 		this.maxSize = new Vector2f(this.size.x(), contentHeight() + 2 * this.inset);
-		final float borderWidth = px(Math.max(0.0f, style.number("border-width", state, 1.0f)));
 		final float radius = px(Math.max(0.0f, style.number("border-radius", state, 6.0f)));
-		this.base.setColor(style.color("background", state, Color.WHITE));
-		this.base.setPos(Vector2f.ZERO);
-		this.base.rectangleRadius(this.size, radius);
+		// the frame and its background (as a Box draws them), the rows inside
+		this.base.setPaintFillColor(style.color("background", state, Color.WHITE));
+		this.base.setPaintStrokeColor(style.color("border-color", state, Color.GRAY));
+		this.base.addRectangle(Vector2f.ZERO, this.size.clipInteger(), new Insets(this.borderWidth), new BorderRadius(radius));
 		if (this.items.isEmpty()) {
 			drawPlaceholder(style, state);
 		} else {
 			drawRows(style, state);
 		}
-		if (borderWidth > 0.0f) {
-			this.frame.setPaintFillColor(Color.NONE);
-			this.frame.setPaintStrokeColor(style.color("border-color", state, Color.GRAY));
-			this.frame.setPaintStrokeWidth(borderWidth);
-			this.frame.addRectangle(Vector2f.ZERO, this.size, new Vector2f(radius, radius));
-		}
 		// scrollbar
 		super.onRegenerateDisplay();
 		this.base.flush();
-		this.frame.flush();
 		this.text.flush();
 	}
 
@@ -671,7 +671,6 @@ public class ListView<T> extends ScrollableWidget {
 	protected void onDraw() {
 		this.base.draw();
 		this.text.draw();
-		this.frame.draw();
 		super.onDraw();
 	}
 

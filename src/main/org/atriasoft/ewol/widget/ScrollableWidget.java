@@ -434,55 +434,70 @@ public class ScrollableWidget extends Widget {
 		if (this.maxSize.equals(Vector2f.ZERO)) {
 			return;
 		}
+		// the bars lie inside the room kept along the edges (a frame drawn by the widget)
+		final float inset = scrollbarInset();
 		// Draw vertical scrollbar if needed
 		if (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0) {
-			float lenScrollBar = this.size.y() * this.size.y() / this.maxSize.y();
-			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, this.size.y());
+			final float track = this.size.y() - 2.0f * inset;
+			float lenScrollBar = track * this.size.y() / this.maxSize.y();
+			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, track);
 			final float maxScroll = this.maxSize.y() - this.size.y() * this.limitScrolling.y();
 			float originScrollBar = 0;
 			if (maxScroll > 0) {
 				originScrollBar = this.scrollOrigin.y() / maxScroll;
 			}
 			originScrollBar = FMath.avg(0.0f, originScrollBar, 1.0f);
-			originScrollBar *= (this.size.y() - lenScrollBar);
-			
+			originScrollBar *= (track - lenScrollBar);
+			final float right = this.size.x() - inset;
+			final float top = this.size.y() - inset;
+
 			// Draw scrollbar background
 			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
-			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH), 0));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(px(SCROLLBAR_WIDTH), this.size.y()));
-			
+			this.compositingScrollbar.setPos(new Vector2f(right - px(SCROLLBAR_WIDTH), inset));
+			this.compositingScrollbar.rectangleWidth(new Vector2f(px(SCROLLBAR_WIDTH), track));
+
 			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH) + px(THUMB_INSET),
-					this.size.y() - originScrollBar - lenScrollBar + px(THUMB_INSET)));
-			this.compositingScrollbar.rectangleRadius(new Vector2f(this.size.x() - px(THUMB_INSET),
-					this.size.y() - originScrollBar - px(THUMB_INSET)), thumbRadius(lenScrollBar - 2.0f * px(THUMB_INSET)));
+			this.compositingScrollbar.setPos(new Vector2f(right - px(SCROLLBAR_WIDTH) + px(THUMB_INSET),
+					top - originScrollBar - lenScrollBar + px(THUMB_INSET)));
+			this.compositingScrollbar.rectangleRadius(new Vector2f(right - px(THUMB_INSET),
+					top - originScrollBar - px(THUMB_INSET)), thumbRadius(lenScrollBar - 2.0f * px(THUMB_INSET)));
 		}
 		// Draw horizontal scrollbar if needed (at bottom, Y=0 in OpenGL)
 		if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0) {
-			float lenScrollBar = this.size.x() * this.size.x() / this.maxSize.x();
-			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, this.size.x() - px(SCROLLBAR_WIDTH));
+			final float track = this.size.x() - 2.0f * inset - px(SCROLLBAR_WIDTH);
+			float lenScrollBar = (this.size.x() - 2.0f * inset) * this.size.x() / this.maxSize.x();
+			lenScrollBar = FMath.avg(px(20.0f), lenScrollBar, track);
 			final float maxScroll = this.maxSize.x() - this.size.x() * this.limitScrolling.x();
 			float originScrollBar = 0;
 			if (maxScroll > 0) {
 				originScrollBar = this.scrollOrigin.x() / maxScroll;
 			}
 			originScrollBar = FMath.avg(0.0f, originScrollBar, 1.0f);
-			originScrollBar *= (this.size.x() - px(SCROLLBAR_WIDTH) - lenScrollBar);
+			originScrollBar *= (track - lenScrollBar);
 
 			// Draw scrollbar background
 			this.compositingScrollbar.setColor(getStyle().color("track", getStyleState(), Color.NONE));
-			this.compositingScrollbar.setPos(new Vector2f(0, 0));
-			this.compositingScrollbar.rectangleWidth(new Vector2f(this.size.x() - px(SCROLLBAR_WIDTH), px(SCROLLBAR_WIDTH)));
+			this.compositingScrollbar.setPos(new Vector2f(inset, inset));
+			this.compositingScrollbar.rectangleWidth(new Vector2f(track, px(SCROLLBAR_WIDTH)));
 
 			// Draw scrollbar thumb: a pill inside the track
 			this.compositingScrollbar.setColor(getStyle().color("thumb", getStyleState(), Color.GRAY));
-			this.compositingScrollbar.setPos(new Vector2f(originScrollBar + px(THUMB_INSET), px(THUMB_INSET)));
+			this.compositingScrollbar.setPos(new Vector2f(inset + originScrollBar + px(THUMB_INSET), inset + px(THUMB_INSET)));
 			this.compositingScrollbar.rectangleRadius(
-					new Vector2f(originScrollBar + lenScrollBar - px(THUMB_INSET), px(SCROLLBAR_WIDTH) - px(THUMB_INSET)),
+					new Vector2f(inset + originScrollBar + lenScrollBar - px(THUMB_INSET), inset + px(SCROLLBAR_WIDTH) - px(THUMB_INSET)),
 					thumbRadius(lenScrollBar - 2.0f * px(THUMB_INSET)));
 		}
 		this.compositingScrollbar.flush();
+	}
+
+	/**
+	 * The room kept between the edges of the widget and its scrollbars: a widget that draws its own frame gives the
+	 * width of the frame, and the bars lie inside it. None by default: the bars touch the edges.
+	 * @return the room, in pixels of the screen
+	 */
+	protected float scrollbarInset() {
+		return 0.0f;
 	}
 
 	/**
