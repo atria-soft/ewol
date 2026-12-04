@@ -1,5 +1,8 @@
 package test.atriasoft.ewol;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import org.atriasoft.etk.Configs;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolApplication;
@@ -16,7 +19,7 @@ public class EwolTestContext {
 
 	private static boolean initialized = false;
 	/** The windows of the tests: a widget holds its parent weakly, so a window nobody holds may be collected. */
-	private static final java.util.List<Window> WINDOWS = new java.util.concurrent.CopyOnWriteArrayList<>();
+	private static final List<Window> WINDOWS = new CopyOnWriteArrayList<>();
 
 	/**
 	 * A window a test can show an overlay over: it is kept alive for the whole run (a window held only by an

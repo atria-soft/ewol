@@ -18,6 +18,7 @@ import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Popup;
 import org.atriasoft.ewol.widget.PromptDialog;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
@@ -369,7 +370,7 @@ class DialogButtonsTest {
 		assertTrue(frame(sized).x() >= 500, "a size asked for does not cut the content");
 		final Label inPopup = new Label("In a popup");
 		inPopup.setMinWidth(500);
-		final org.atriasoft.ewol.widget.Popup popup = org.atriasoft.ewol.widget.Popup.create().content(inPopup).maxWidth(300);
+		final Popup popup = Popup.create().content(inPopup).maxWidth(300);
 		popup.show(this.windows);
 		this.windows.onChangeSize();
 		assertTrue(popup.getSize().x() >= 500, "a popup too: " + popup.getSize());
