@@ -303,7 +303,7 @@ public final class Toast implements Overlay {
 	/**
 	 * @return the room kept around the frame of the toast for its shadow (the margin of its box)
 	 */
-	public Insets getShadowMargin() {
+	Insets getShadowMargin() {
 		return frame().getMarginPx();
 	}
 
@@ -312,7 +312,7 @@ public final class Toast implements Overlay {
 	 * @param deltaSeconds seconds since last call
 	 * @return true if the toast has timed out
 	 */
-	public boolean advanceTime(final float deltaSeconds) {
+	boolean advanceTime(final float deltaSeconds) {
 		if (this.timeoutSeconds <= 0) {
 			return false;
 		}
@@ -332,14 +332,14 @@ public final class Toast implements Overlay {
 		return this.description;
 	}
 
-	public Box getRootBox() {
+	Box getRootBox() {
 		return frame();
 	}
 
 	/**
 	 * Position and size the toast at the given location.
 	 */
-	public void layoutAt(final Vector2f origin, final Vector2f size) {
+	void layoutAt(final Vector2f origin, final Vector2f size) {
 		final Box box = frame();
 		WidgetInternals.measure(box);
 		WidgetInternals.setOrigin(box, origin);
@@ -350,7 +350,7 @@ public final class Toast implements Overlay {
 	/**
 	 * Get the calculated minimum size of the toast.
 	 */
-	public Vector2f getCalculatedMinSize() {
+	Vector2f getCalculatedMinSize() {
 		final Box box = frame();
 		WidgetInternals.measure(box);
 		return box.getMeasuredMinSize();
@@ -361,14 +361,14 @@ public final class Toast implements Overlay {
 	 * (a new place or size, a hovered close icon, a new theme mark their widget to redraw). Marking
 	 * the whole toast here rebuilt its frame and its shadow on each frame, and asked for one more.
 	 */
-	public void regenerate() {
+	void regenerate() {
 		WidgetInternals.systemRegenerateDisplay(frame());
 	}
 
 	/**
 	 * Draw the toast.
 	 */
-	public void draw(final DrawProperty displayProp) {
+	void draw(final DrawProperty displayProp) {
 		WidgetInternals.systemDraw(frame(), displayProp);
 	}
 

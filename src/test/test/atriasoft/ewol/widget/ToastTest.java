@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+import java.util.Set;
+
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
@@ -15,6 +18,7 @@ import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.ewol.widget.notification.ToastConfig;
+import org.atriasoft.ewol.widget.notification.ToastTestAccess;
 import org.atriasoft.ewol.widget.notification.ToastType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,13 +39,13 @@ class ToastTest {
 	}
 
 	private static Vector2f frameOrigin(final Toast toast) {
-		final Box box = toast.getRootBox();
-		final Insets margin = toast.getShadowMargin();
+		final Box box = ToastTestAccess.rootBox(toast);
+		final Insets margin = ToastTestAccess.shadowMargin(toast);
 		return box.getOrigin().add(margin.left(), margin.bottom());
 	}
 
 	private static Vector2f frameSize(final Toast toast) {
-		return toast.getRootBox().getSize().less(toast.getShadowMargin().toVector2f());
+		return ToastTestAccess.rootBox(toast).getSize().less(ToastTestAccess.shadowMargin(toast).toVector2f());
 	}
 
 	@Test
@@ -65,7 +69,7 @@ class ToastTest {
 		final Toast toast = manager.show(ToastType.WARNING, "Low memory", "Close a map");
 		final Vector2f frame = frameOrigin(toast);
 		final Vector2f size = frameSize(toast);
-		assertTrue(toast.getShadowMargin().bottom() > 4, "the toast keeps room for its shadow");
+		assertTrue(ToastTestAccess.shadowMargin(toast).bottom() > 4, "the toast keeps room for its shadow");
 		assertNotNull(manager.getWidgetAtPos(frame.add(size.multiply(0.5f))));
 		// in the shadow, under the card and beside it
 		assertNull(manager.getWidgetAtPos(new Vector2f(frame.x() + 20, frame.y() - 4)));
@@ -110,5 +114,14 @@ class ToastTest {
 		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig());
 		final IllegalArgumentException none = assertThrows(IllegalArgumentException.class, () -> manager.show((Toast) null));
 		assertTrue(none.getMessage().contains("Toast.info(title, text)"), none.getMessage());
+	}
+
+	@Test
+	void whatTheManagerReadsOfAToastIsNotPublic() {
+		final Set<String> internals = Set.of("getShadowMargin", "advanceTime", "getRootBox", "layoutAt",
+				"getCalculatedMinSize", "regenerate", "draw");
+		for (final Method method : Toast.class.getMethods()) {
+			assertFalse(internals.contains(method.getName()), "Toast." + method.getName() + " is public");
+		}
 	}
 }

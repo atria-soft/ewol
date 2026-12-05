@@ -367,8 +367,8 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new SvgLabel()`, `new SvgLabel(String)`, `SvgLabel.create()`, `SvgLabel.create(String)` |
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`SvgLabel.CLICK`) |
-| Properties | `fontSize(int)`, `setAutoTranslate(boolean)`, `text(String)` |
-| Reads | `getFontSize()`: `int`, `getText()`: `String`, `isAutoTranslate()`: `boolean` |
+| Properties | `fontSize(float)`, `setAutoTranslate(boolean)`, `text(String)` |
+| Reads | `getFontSize()`: `float`, `getText()`: `String`, `isAutoTranslate()`: `boolean` |
 
 ### Popup
 
@@ -503,8 +503,8 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new Toast(ToastType, String, String, ToastConfig)`, `Toast.create(ToastType, String, String)`, `Toast.error(String, String)`, `Toast.info(String, String)`, `Toast.warning(String, String)` |
 | Events | `onClose(Consumer<CloseResult>)` |
 | Properties | `overridePosition(Alignment)`, `overrideTimeout(float)`, `overrideWidth(float)` |
-| Reads | `getCalculatedMinSize()`: `Vector2f`, `getDescription()`: `String`, `getOverridePosition()`: `Alignment`, `getOverrideTimeout()`: `Float`, `getOverrideWidth()`: `Float`, `getRootBox()`: `Box`, `getShadowMargin()`: `Insets`, `getTitle()`: `String`, `getType()`: `ToastType`, `isShowing()`: `boolean` |
-| Actions | `advanceTime(float)`: `boolean`, `close()`, `close(CloseResult)`, `draw(DrawProperty)`, `layoutAt(Vector2f, Vector2f)`, `regenerate()`, `show()`: `Toast`, `show(Window)`: `Toast` |
+| Reads | `getDescription()`: `String`, `getOverridePosition()`: `Alignment`, `getOverrideTimeout()`: `Float`, `getOverrideWidth()`: `Float`, `getTitle()`: `String`, `getType()`: `ToastType`, `isShowing()`: `boolean` |
+| Actions | `close()`, `close(CloseResult)`, `show()`: `Toast`, `show(Window)`: `Toast` |
 
 ## Icons of the theme
 

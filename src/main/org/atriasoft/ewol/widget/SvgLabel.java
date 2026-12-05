@@ -26,7 +26,7 @@ public class SvgLabel extends Widget {
 	private ResourceColorFile colorProperty;
 	private boolean propertyAutoTranslate = true;
 
-	private int propertyFontSize = 0;
+	private float propertyFontSize = 0.0f;
 	private String propertyValue = "";
 	/** The user clicked the label. */
 	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(SvgLabel.class, "CLICK");
@@ -76,7 +76,10 @@ public class SvgLabel extends Widget {
 				this.minSize, tmpMax);
 	}
 
-	public int getFontSize() {
+	/**
+	 * @return the font size set on the label, 0 for the default one
+	 */
+	public float getFontSize() {
 		return this.propertyFontSize;
 	}
 
@@ -142,8 +145,8 @@ public class SvgLabel extends Widget {
 
 		// clean the element
 		this.text.reset();
-		if (this.propertyFontSize != 0) {
-			this.text.setFontSize(this.propertyFontSize);
+		if (this.propertyFontSize > 0.0f) {
+			this.text.setFontSize(Math.round(this.propertyFontSize));
 		}
 		if (this.colorProperty != null) {
 			this.text.setDefaultColorFg(this.colorProperty.get(this.colorDefaultFgText));
@@ -172,7 +175,16 @@ public class SvgLabel extends Widget {
 		requestLayout();
 	}
 
-	public void setFontSize(final int propertyFontSize) {
+	/**
+	 * Set the size of the font, rounded to a whole size when the text is drawn (as {@link Label#setFontSize(float)}).
+	 * @param propertyFontSize the size, 0 for the default one
+	 * @throws IllegalArgumentException for a negative size or one that is not a number
+	 */
+	public void setFontSize(final float propertyFontSize) {
+		if (!(propertyFontSize >= 0.0f) || Float.isInfinite(propertyFontSize)) {
+			throw new IllegalArgumentException("SvgLabel.setFontSize(" + propertyFontSize
+					+ "): give a size above 0, or 0 for the default one");
+		}
 		if (this.propertyFontSize == propertyFontSize) {
 			return;
 		}
@@ -228,10 +240,10 @@ public class SvgLabel extends Widget {
 
 	/**
 	 * Fluent method to set font size.
-	 * @param size the font size
+	 * @param size the font size, 0 for the default one
 	 * @return this label for chaining
 	 */
-	public SvgLabel fontSize(final int size) {
+	public SvgLabel fontSize(final float size) {
 		setFontSize(size);
 		return this;
 	}
