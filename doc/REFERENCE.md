@@ -306,7 +306,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | | |
 |---|---|
 | Build | `new Form()`, `Form.create()` |
-| Properties | `columnWidth(int, float)`, `gap(float)`, `gap(float, float)`, `padding(float)`, `row(String, Widget)`, `row(Widget)` |
+| Properties | `columnWidth(int, float)`, `error(Widget, String)`, `gap(float)`, `gap(float, float)`, `padding(float)`, `row(String, Widget)`, `row(Widget)` |
 | Reads | `getRowCount()`: `int` |
 | Actions | `getField(int)`: `Widget`, `getLabelText(int)`: `String` |
 

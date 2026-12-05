@@ -57,6 +57,8 @@ public class Grid extends Widget {
 	// computed by the measure (pixels of the screen)
 	private float[] naturalWidths = new float[0];
 	private float[] naturalHeights = new float[0];
+	/** The rows that hold hidden widgets only, from the last measure. */
+	private boolean[] collapsed = new boolean[0];
 
 	/**
 	 * Constructor.
@@ -88,6 +90,37 @@ public class Grid extends Widget {
 		return count;
 	}
 
+	/**
+	 * The gap before a row, from the row above it: the row gap, unless the grid decides otherwise (the error line of
+	 * a {@link Form} sits closer to its field).
+	 * @param row the row, from 1
+	 * @param rowGap the row gap in pixels of the screen
+	 * @return the gap in pixels of the screen
+	 */
+	float rowGapBefore(final int row, final float rowGap) {
+		return rowGap;
+	}
+
+	/** Whether a row holds widgets and all of them are hidden: it takes no height, and no gap. */
+	private boolean[] collapsedRows(final int rows) {
+		final boolean[] holds = new boolean[rows];
+		final boolean[] shown = new boolean[rows];
+		for (final Cell it : this.cells) {
+			if (it.widget == null || it.row >= rows) {
+				continue;
+			}
+			holds[it.row] = true;
+			if (it.widget.isVisible()) {
+				shown[it.row] = true;
+			}
+		}
+		final boolean[] collapsed = new boolean[rows];
+		for (int iii = 0; iii < rows; iii++) {
+			collapsed[iii] = holds[iii] && !shown[iii];
+		}
+		return collapsed;
+	}
+
 	private static float at(final float[] values, final int index) {
 		return index < values.length ? values[index] : 0.0f;
 	}
@@ -98,6 +131,7 @@ public class Grid extends Widget {
 		final int rows = getRowCount();
 		this.naturalWidths = new float[columns];
 		this.naturalHeights = new float[rows];
+		this.collapsed = collapsedRows(rows);
 		for (int iii = 0; iii < columns; iii++) {
 			final float fixed = at(this.columnWidths, iii);
 			this.naturalWidths[iii] = fixed > 0.0f ? Math.round(px(fixed)) : 0.0f;
@@ -127,9 +161,16 @@ public class Grid extends Widget {
 		for (final float it : this.naturalWidths) {
 			width += it;
 		}
-		float height = padding + Math.round(px(this.propertyRowGap)) * Math.max(0, rows - 1);
-		for (final float it : this.naturalHeights) {
-			height += it;
+		final float rowGap = Math.round(px(this.propertyRowGap));
+		float height = padding;
+		boolean first = true;
+		for (int iii = 0; iii < rows; iii++) {
+			if (this.collapsed[iii]) {
+				this.naturalHeights[iii] = 0.0f;
+				continue;
+			}
+			height += (first ? 0.0f : rowGapBefore(iii, rowGap)) + this.naturalHeights[iii];
+			first = false;
 		}
 		this.minSize = new Vector2f(width, height);
 		this.maxSize = Vector2f.MAX_VALUE;
@@ -180,9 +221,15 @@ public class Grid extends Widget {
 		// the rows from the top (the y axis of the window goes up)
 		final float[] bottoms = new float[rows];
 		float top = this.origin.y() + this.size.y() - padding;
+		boolean firstShown = true;
 		for (int iii = 0; iii < rows; iii++) {
+			if (!this.collapsed[iii]) {
+				// a row under another one: the gap first
+				top -= firstShown ? 0.0f : rowGapBefore(iii, rowGap);
+				firstShown = false;
+			}
 			bottoms[iii] = top - this.naturalHeights[iii];
-			top = bottoms[iii] - rowGap;
+			top = bottoms[iii];
 		}
 		final Alignment cellAlign = getChildAlign();
 		for (final Cell it : this.cells) {

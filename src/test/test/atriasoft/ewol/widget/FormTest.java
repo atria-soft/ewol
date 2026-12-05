@@ -8,12 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.TestAccess;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,10 +38,10 @@ class FormTest {
 
 	/** The label widget of a row, for its place: the form gives its text only, the label stays inside it. */
 	private static Widget label(final Form form, final int row) {
-		return ((Grid) TestAccess.treeChildren(form).get(0)).getAt(row, 0);
+		return ((Grid) TestAccess.treeChildren(form).get(0)).getAt(2 * row, 0);
 	}
 
-	private static void layout(final Form form, final float width, final float height) {
+	private static void layout(final Widget form, final float width, final float height) {
 		WidgetInternals.measure(form);
 		WidgetInternals.setOrigin(form, Vector2f.ZERO);
 		WidgetInternals.setSize(form, new Vector2f(width, height));
@@ -143,5 +146,72 @@ class FormTest {
 		assertEquals(10.0f, label(form, 0).getOrigin().x(), 0.5f);
 		// stretches across its slot as a layout does, grows when told to
 		assertTrue(TestAccess.fillsSlot(form));
+	}
+
+	/** The vertical distance between the bottom of a widget and the top of the one under it. */
+	private static float gapBetween(final Widget above, final Widget below) {
+		return above.getOrigin().y() - (below.getOrigin().y() + below.getSize().y());
+	}
+
+	@Test
+	void rowsWithoutErrorAreEvenlySpaced() {
+		final Spacer name = box(100, 30);
+		final Spacer mail = box(100, 30);
+		final Spacer phone = box(100, 30);
+		final Form form = Form.create().row("Name", name).row("E-mail", mail).row("Phone", phone);
+		layout(form, 600, 300);
+		assertEquals(Form.ROW_GAP, gapBetween(name, mail), 0.5f);
+		assertEquals(Form.ROW_GAP, gapBetween(mail, phone), 0.5f);
+		assertEquals(3 * 30 + 2 * Form.ROW_GAP, form.getMeasuredMinSize().y(), 0.5f);
+	}
+
+	@Test
+	void aRowGrowsWithItsErrorAndShrinksBackWhenTheErrorGoes() {
+		final Spacer name = box(100, 30);
+		final Spacer mail = box(100, 30);
+		final Form form = Form.create().row("Name", name).row("E-mail", mail);
+		layout(form, 600, 300);
+		final float before = form.getMeasuredMinSize().y();
+		form.error(name, "The name is required");
+		layout(form, 600, 300);
+		final Label error = (Label) ((Grid) TestAccess.treeChildren(form).get(0)).getAt(1, 1);
+		assertTrue(error.isVisible());
+		assertEquals("The name is required", error.getText());
+		assertTrue(form.getMeasuredMinSize().y() > before + 10.0f, "the row is higher by the message");
+		// the message is under its field, close to it, and the next row follows it by the usual gap
+		assertEquals(Form.ERROR_GAP, gapBetween(name, error), 0.5f);
+		assertEquals(Form.ROW_GAP, gapBetween(error, mail), 0.5f);
+		form.error(name, null);
+		layout(form, 600, 300);
+		assertEquals(before, form.getMeasuredMinSize().y(), 0.5f);
+		assertEquals(Form.ROW_GAP, gapBetween(name, mail), 0.5f);
+		form.error(name, "");
+		assertFalse(error.isVisible());
+	}
+
+	@Test
+	void aTextFieldIsMarkedInvalidWithItsError() {
+		final TextField name = TextField.create();
+		final Spacer other = box(10, 10);
+		final Form form = Form.create().row("Name", name).row("Other", other);
+		form.error(name, "Give a name");
+		assertTrue(name.isInvalid());
+		form.error(name, null);
+		assertFalse(name.isInvalid());
+		assertThrows(IllegalArgumentException.class, () -> form.error(box(1, 1), "x"));
+		assertThrows(IllegalArgumentException.class, () -> form.error(null, "x"));
+	}
+
+	@Test
+	void anEmptyErrorLabelTakesNoRoomInAColumn() {
+		final Spacer top = box(100, 30);
+		final Spacer bottom = box(100, 30);
+		final Label error = Label.error("");
+		final Column column = Column.of(top, error, bottom).gap(8);
+		layout(column, 300, 200);
+		assertEquals(8.0f, gapBetween(top, bottom), 0.5f);
+		error.setText("Wrong");
+		layout(column, 300, 200);
+		assertTrue(gapBetween(top, bottom) > 16.0f);
 	}
 }

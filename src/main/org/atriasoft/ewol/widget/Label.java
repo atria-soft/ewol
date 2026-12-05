@@ -52,6 +52,8 @@ public class Label extends Widget {
 	private float propertyFontSize = 0.0f;
 	private final CompositingText textCompose = new CompositingText();
 	private String value = "";
+	/** An error label ({@link #error}): hidden while its text is empty. */
+	private boolean hiddenWhenEmpty = false;
 	// Last measure of the decorated text: it only depends on the text, the width limit and the font (with its glyphs).
 	private String measuredValue = null;
 	private float measuredAlignmentStop = 0.0f;
@@ -345,6 +347,9 @@ public class Label extends Widget {
 		this.propertyValue = text;
 		this.propertyMarkup = markup;
 		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
+		if (this.hiddenWhenEmpty) {
+			setVisible(!text.isEmpty());
+		}
 		requestRedraw();
 		requestLayout();
 	}
@@ -392,11 +397,15 @@ public class Label extends Widget {
 	/**
 	 * Create an error message, in the danger color of the theme (the {@code Label.error} style): what a form says
 	 * under a field the user must correct ({@code TextField.invalid(true)} marks the field).
-	 * @param text the text to display (empty while there is no error)
+	 * @param text the text to display (empty while there is no error: the label is then hidden, and takes no room
+	 *        nor gap in a column, a row or a form; it shows again with its text)
 	 * @return a new Label
 	 */
 	public static Label error(final String text) {
-		return styled(text, ERROR_STYLE);
+		final Label label = styled(text, ERROR_STYLE);
+		label.hiddenWhenEmpty = true;
+		label.setVisible(!text.isEmpty());
+		return label;
 	}
 
 	private static Label styled(final String text, final String styleName) {

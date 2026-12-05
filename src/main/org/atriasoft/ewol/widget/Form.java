@@ -17,7 +17,12 @@ import org.atriasoft.etk.math.Vector2f;
  *         .row("Name", TextField.create().placeholder("Name"))
  *         .row("Quality", Select.create(Quality.values()))
  *         .row(CheckBox.create("Administrator"));
+ * form.error(name, "The name is required");     // the field turns red, the message shows under it
+ * form.error(name, null);                       // valid again: the message and its room are gone
  * }</pre>
+ *
+ * <p>A field the user must correct is marked, and told, with {@link #error(Widget, String)}: the message shows under
+ * the field, and takes no room while there is none.</p>
  *
  * <p>12 pixels between the labels and the fields, 8 between the rows ({@code gap(column, row)} changes them);
  * {@code columnWidth(0, width)} gives the labels a width (two forms one above the other, aligned). A form stretches
@@ -34,11 +39,19 @@ public final class Form extends CompoundWidget {
 	public static final float COLUMN_GAP = 12.0f;
 	/** Between two rows, in logical pixels. */
 	public static final float ROW_GAP = 8.0f;
+	/** Between a field and its error message, in logical pixels (at most the gap between the rows). */
+	public static final float ERROR_GAP = 2.0f;
 
 	/** The grid of two columns, labels then fields: what the form is made of. */
 	private static final class FormGrid extends Grid {
 		FormGrid() {
 			setColumnWeights(0, 1);
+		}
+
+		/** The error line of a row is the odd grid row under it: it sits closer to its field than a row would. */
+		@Override
+		float rowGapBefore(final int row, final float rowGap) {
+			return row % 2 == 1 ? Math.min(rowGap, Math.round(px(ERROR_GAP))) : rowGap;
 		}
 
 		/**
@@ -114,9 +127,10 @@ public final class Form extends CompoundWidget {
 		if (field == null) {
 			throw new IllegalArgumentException("Form.row(\"" + label + "\", null): give the field of the row");
 		}
-		final int row = this.grid.getRowCount();
+		final int row = 2 * getRowCount();
 		this.grid.put(Label.create(label), row, 0);
 		this.grid.put(field, row, 1);
+		this.grid.put(Label.error(""), row + 1, 1);
 		applyGap();
 		return this;
 	}
@@ -132,7 +146,9 @@ public final class Form extends CompoundWidget {
 		if (widget == null) {
 			throw new IllegalArgumentException("Form.row(null): give the widget of the row");
 		}
-		this.grid.put(widget, this.grid.getRowCount(), 1);
+		final int row = 2 * getRowCount();
+		this.grid.put(widget, row, 1);
+		this.grid.put(Label.error(""), row + 1, 1);
 		applyGap();
 		return this;
 	}
@@ -141,7 +157,8 @@ public final class Form extends CompoundWidget {
 	 * @return the number of rows
 	 */
 	public int getRowCount() {
-		return this.grid.getRowCount();
+		// each row is two rows of the grid: the field, and under it the room of its error message
+		return this.grid.getRowCount() / 2;
 	}
 
 	/**
@@ -151,7 +168,7 @@ public final class Form extends CompoundWidget {
 	 * @return the text of the label of the row, null for a row of a widget alone (or past the rows)
 	 */
 	public String getLabelText(final int row) {
-		return this.grid.getAt(row, 0) instanceof final Label label ? label.getText() : null;
+		return this.grid.getAt(2 * row, 0) instanceof final Label label ? label.getText() : null;
 	}
 
 	/**
@@ -159,7 +176,38 @@ public final class Form extends CompoundWidget {
 	 * @return the field of the row (the widget alone of a row without label), null past the rows
 	 */
 	public Widget getField(final int row) {
-		return this.grid.getAt(row, 1);
+		return this.grid.getAt(2 * row, 1);
+	}
+
+	/**
+	 * Mark a field the user must correct, and say why: a {@link TextField} (a {@link
+	 * org.atriasoft.ewol.widget.meta.colorpicker.ColorField} too) takes the danger frame of the theme, and the message
+	 * shows under the field in the danger color. {@code null} or an empty message makes the field valid again: the
+	 * frame is back, and the message takes no room, so the rows keep their even spacing. The application decides when,
+	 * usually when the user submits.
+	 * <pre>{@code
+	 * form.error(name, name.getText().isBlank() ? "The name is required" : null);
+	 * }</pre>
+	 * @param field a field of this form (the widget given to {@code row})
+	 * @param message the message, null or "" for none
+	 * @return this form for chaining
+	 * @throws IllegalArgumentException when the widget is no field of this form
+	 */
+	public Form error(final Widget field, final String message) {
+		for (int row = 0; row < getRowCount(); row++) {
+			if (this.grid.getAt(2 * row, 1) == field && field != null) {
+				final String text = message == null ? "" : message;
+				if (this.grid.getAt(2 * row + 1, 1) instanceof final Label error) {
+					error.setText(text);
+				}
+				if (field instanceof final TextField entry) {
+					entry.setInvalid(!text.isEmpty());
+				}
+				return this;
+			}
+		}
+		throw new IllegalArgumentException("Form.error(" + field + ", ...): this widget is not a field of the form; give "
+				+ "the widget passed to row(label, field)");
 	}
 
 	/**

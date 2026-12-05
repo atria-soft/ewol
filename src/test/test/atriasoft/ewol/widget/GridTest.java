@@ -148,4 +148,20 @@ class GridTest {
 		assertEquals(5, a.getOrigin().x(), DELTA);
 		assertEquals(5 + 50, b.getOrigin().x(), DELTA, "the width set on column 0");
 	}
+
+	@Test
+	void aRowOfHiddenWidgetsTakesNeitherHeightNorGap() {
+		final Spacer top = box(50, 20);
+		final Spacer hidden = box(50, 20);
+		final Spacer bottom = box(50, 20);
+		final Grid grid = Grid.create().add(top, 0, 0).add(hidden, 1, 0).add(bottom, 2, 0);
+		grid.setGap(0, 10);
+		hidden.setVisible(false);
+		layout(grid, new Vector2f(100, 200));
+		assertEquals(20 + 10 + 20, grid.getMeasuredMinSize().y(), DELTA);
+		assertEquals(10.0f, top.getOrigin().y() - (bottom.getOrigin().y() + bottom.getSize().y()), DELTA);
+		hidden.setVisible(true);
+		layout(grid, new Vector2f(100, 200));
+		assertEquals(20 + 10 + 20 + 10 + 20, grid.getMeasuredMinSize().y(), DELTA);
+	}
 }

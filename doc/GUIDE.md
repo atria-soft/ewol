@@ -292,9 +292,10 @@ Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (tak
 
 ## 6. Forms
 
-`Form` lines up labels and fields in two columns. A field the user must correct is marked with `invalid(true)` (the
-danger frame of the theme) and explained with a `Label.error(...)`: the application decides when, usually when the
-user submits.
+`Form` lines up labels and fields in two columns. A field the user must correct is marked with
+`form.error(field, "message")`: the field takes the danger frame of the theme and the message shows under it;
+`form.error(field, null)` clears both, and the message takes no room, so the rows stay evenly spaced. The application
+decides when, usually when the user submits.
 
 <!-- example: Forms.java -->
 ```java
@@ -320,30 +321,28 @@ public final class Forms {
 
 	static Window window() {
 		final TextField name = TextField.create().placeholder("Required");
-		final Label nameError = Label.error("");
 		final TextField email = TextField.create().placeholder("name@example.com");
 		final Select<String> country = Select.create("France", "Germany", "Italy").value("France");
 		final RadioGroup<Contact> contact = RadioGroup.<Contact>horizontal()
 				.add(Contact.EMAIL, "E-mail").add(Contact.PHONE, "Phone").value(Contact.EMAIL);
 		final CheckBox newsletter = CheckBox.create("Send me the newsletter");
 		final Label result = Label.muted("");
+		final Form form = Form.create()
+				.row("Name", name)
+				.row("E-mail", email)
+				.row("Country", country)
+				.row("Contact by", contact)
+				.row(newsletter);                              // a widget alone: in the column of the fields
 		final Runnable save = () -> {
 			final boolean missing = name.getText().isBlank();
-			name.setInvalid(missing);                         // the frame of the field turns red
-			nameError.setText(missing ? "The name is required" : "");
+			// the field turns red and the message shows under it; null clears both and the room of the message
+			form.error(name, missing ? "The name is required" : null);
 			if (!missing) {
 				result.setText(name.getText() + ", " + country.getValue() + ", by " + contact.getValue()
 						+ (newsletter.isChecked() ? ", newsletter" : ""));
 			}
 		};
 		name.onSubmit(text -> save.run());                    // Enter in the field saves too
-		final Form form = Form.create()
-				.row("Name", name)
-				.row(nameError)                                // a widget alone: in the column of the fields
-				.row("E-mail", email)
-				.row("Country", country)
-				.row("Contact by", contact)
-				.row(newsletter);
 		return Window.create("Form").size(480, 360).content(Column.of(
 				form,
 				Row.of(Spacer.flex(), Button.primary("Save", save)).gap(8),
@@ -356,6 +355,8 @@ public final class Forms {
 - `Select.create(values...)` and `RadioGroup.<T>vertical()` / `horizontal()` hold values of any type; a value's text
   is its `toString()`, or `itemText(function)` for a `Select`, or the text given to `add(value, text)`.
 - In a `Form`, `row(label, field)` adds a line, `row(widget)` a widget in the column of the fields.
+- Outside a form, `field.invalid(true)` gives a `TextField` the danger frame and `Label.error(text)` is the message
+  alone: it is hidden, and takes no room, while its text is empty.
 
 ## 7. Lists and trees
 
