@@ -328,7 +328,7 @@ public class EwolContext extends GaleApplication {
 
 	/**
 	 * Whether the widget that has the focus uses a key to edit a text (a character, Delete, the arrows of a field): the
-	 * shortcuts of the window then leave it alone. A key held with Control, Alt or Meta and the function keys are
+	 * shortcuts of the window then leave the press of it alone. A key held with Control, Alt or Meta and the function keys are
 	 * shortcuts whatever has the focus. The only place of this rule.
 	 */
 	private static boolean isTextKey(final Widget focused, final KeySpecial special, final Character value,
@@ -410,8 +410,9 @@ public class EwolContext extends GaleApplication {
 		}
 		// get the current focused Widget :
 		final Widget tmpWidget = this.widgetManager.focusGet();
-		// the shortcuts of the window come first, except on a key the focused widget uses to edit a text
-		if (!isTextKey(tmpWidget, special, value, type)
+		// the shortcuts of the window come first, except on the press of a key the focused widget uses to edit a text
+		// (the release always goes to the window: a key it holds, a camera key of a lab, is let go whatever has the focus)
+		if (!(isDown && isTextKey(tmpWidget, special, value, type))
 				&& WidgetInternals.onEventShortCut(this.windowsCurrent, special, value, type, isDown)) {
 			// Keep a shortcut ...
 			return;

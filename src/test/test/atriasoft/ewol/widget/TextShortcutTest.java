@@ -7,6 +7,8 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.atriasoft.ewol.testing.HeadlessUi;
@@ -15,6 +17,8 @@ import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -111,5 +115,29 @@ class TextShortcutTest {
 		ui.click(this.field).press("delete");
 		assertEquals(1, this.own.get());
 		assertEquals(0, this.delete.get());
+	}
+
+	/** A window that sees every key offered to it. */
+	private static final class SpyWindow extends Window {
+		final List<String> seen = new ArrayList<>();
+
+		@Override
+		protected boolean onEventShortCut(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove,
+				final boolean isDown) {
+			this.seen.add((isDown ? "down:" : "up:") + unicodeValue);
+			return super.onEventShortCut(special, unicodeValue, kbMove, isDown);
+		}
+	}
+
+	@Test
+	void theReleaseOfATextKeyStillReachesTheWindow() {
+		final SpyWindow window = new SpyWindow();
+		window.setTitle("Spy");
+		window.size(400, 300);
+		window.setContent(Column.of(this.field));
+		final HeadlessUi ui = HeadlessUi.show(window);
+		ui.click(this.field).type("a");
+		assertEquals(List.of("up:a"), window.seen, "the press is the field's, the release is offered to the window");
+		assertEquals("a", this.field.getText());
 	}
 }
