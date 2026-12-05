@@ -632,6 +632,11 @@ public class ScrollView extends SingleContainer {
 		if (this.propertyHide) {
 			return null;
 		}
+		// the content scrolls under the view: what is out of the view is not under the pointer
+		if (pos.x() < this.origin.x() || pos.y() < this.origin.y() || pos.x() > this.origin.x() + this.size.x()
+				|| pos.y() > this.origin.y() + this.size.y()) {
+			return null;
+		}
 
 		// Check if position is over scrollbars
 		// Use widget-local coordinates in OpenGL system (Y=0 at bottom)

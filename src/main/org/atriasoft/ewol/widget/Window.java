@@ -136,6 +136,11 @@ public class Window extends Widget {
 		if (this.widgetInspector.isEnabled()) {
 			return this.inspectorProxy;
 		}
+		// out of the window: nothing (a position the pointer, or a test, takes from a widget scrolled out of the view)
+		if (pos.x() < this.origin.x() || pos.y() < this.origin.y() || pos.x() > this.origin.x() + this.size.x()
+				|| pos.y() > this.origin.y() + this.size.y()) {
+			return null;
+		}
 		return getWidgetAtPosForInspection(pos);
 	}
 

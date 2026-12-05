@@ -83,6 +83,16 @@ public class ScrollableWidget extends Widget {
 		this.compositingScrollbar.draw();
 	}
 
+	/** The widget when the position is over it (the rows of a list are drawn, not widgets), else nothing. */
+	@Override
+	protected Widget getWidgetAtPos(final Vector2f pos) {
+		if (isVisible() && pos.x() >= this.origin.x() && pos.y() >= this.origin.y()
+				&& pos.x() <= this.origin.x() + this.size.x() && pos.y() <= this.origin.y() + this.size.y()) {
+			return this;
+		}
+		return null;
+	}
+
 	@Override
 	protected boolean onEventInput(final EventInput event) {
 		LOGGER.trace("event: {}", event);

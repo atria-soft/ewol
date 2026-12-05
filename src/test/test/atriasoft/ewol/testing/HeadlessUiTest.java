@@ -15,13 +15,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -124,6 +127,55 @@ class HeadlessUiTest {
 				() -> assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Redo")));
 		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
 		assertTrue(error.getMessage().contains("Redo"), error.getMessage());
+	}
+
+	private static Column fortyButtons(final AtomicInteger clicks, final Button[] all) {
+		final Column column = Column.create();
+		for (int iii = 0; iii < all.length; iii++) {
+			final int number = iii;
+			all[iii] = Button.create("Item " + iii, () -> clicks.set(number));
+			column.add(all[iii]);
+		}
+		return column;
+	}
+
+	@Test
+	void aWidgetScrolledOutOfTheViewCanNotBeClickedUntilItIsScrolledTo() {
+		final AtomicInteger clicks = new AtomicInteger(-1);
+		final Button[] all = new Button[40];
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Scroll").size(300, 200)
+				.content(ScrollView.create().content(fortyButtons(clicks, all))));
+		ui.click(all[0]);
+		assertEquals(0, clicks.get());
+		final AssertionError error = assertThrows(AssertionError.class, () -> ui.click(all[39]));
+		assertTrue(error.getMessage().contains("scroll"), error.getMessage());
+		assertTrue(error.getMessage().contains("Item 39"), error.getMessage());
+		assertEquals(0, clicks.get(), "nothing was clicked");
+		ui.scrollTo(all[39]);
+		ui.click(all[39]);
+		assertEquals(39, clicks.get());
+	}
+
+	@Test
+	void aPositionOutsideAScrollViewOrTheWindowHitsNothing() {
+		final AtomicInteger clicks = new AtomicInteger(-1);
+		final Button[] all = new Button[40];
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Hit").size(300, 200)
+				.content(ScrollView.create().content(fortyButtons(clicks, all)).maxHeight(100)));
+		final Vector2f below = new Vector2f(all[39].getOrigin().x() + 5, all[39].getOrigin().y() + 5);
+		assertEquals(null, WidgetInternals.getWidgetAtPos(ui.getWindow(), below), "below the view: nothing");
+		assertEquals(null, WidgetInternals.getWidgetAtPos(ui.getWindow(), new Vector2f(-20, 5)), "left of the window");
+		assertEquals(null, WidgetInternals.getWidgetAtPos(ui.getWindow(), new Vector2f(5, 5000)), "under the window");
+	}
+
+	@Test
+	void aDisabledButtonCanNotBeClicked() {
+		final AtomicInteger clicks = new AtomicInteger();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Disabled").size(300, 200)
+				.content(Column.of(Button.create("Off", clicks::incrementAndGet).disabled(true))));
+		final AssertionError error = assertThrows(AssertionError.class, () -> ui.click(ui.button("Off")));
+		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
+		assertEquals(0, clicks.get());
 	}
 
 	@Test

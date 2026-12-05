@@ -53,7 +53,8 @@ import org.atriasoft.gale.key.KeyType;
  * <p>{@link #show(Window)} fails (an {@link AssertionError}) when a widget is laid out smaller than its least size
  * (a widget with content at 0x0) or sticks out of its container or of the window: it would be invisible or cut on a
  * screen.
- * {@link #click(Widget)} fails when the widget can not be clicked (hidden, 0x0, or another widget over it: a dialog).
+ * {@link #click(Widget)} fails when the widget can not be clicked (hidden, disabled, 0x0, scrolled out of view, or
+ * another widget over it: a dialog).
  * Each action runs a frame after it: the tasks of {@code Ewol.runLater}, the timers that are due, the layout.</p>
  * <p>All calls happen on the thread of the test, which stands for the UI thread. A thread of the application that
  * hands its result over with {@code Ewol.runLater} is waited for with {@link #waitUntil(BooleanSupplier, Duration)}.</p>
@@ -213,7 +214,8 @@ public final class HeadlessUi {
 	 * widget under the pointer.
 	 * @param widget the widget to click (it, or a widget inside it, must be under its center)
 	 * @return this driver
-	 * @throws AssertionError when the widget is hidden, not laid out, or under another widget (a dialog)
+	 * @throws AssertionError when the widget is hidden, disabled, not laid out, scrolled out of the view of a scroll
+	 *         view ({@link #scrollTo(Widget)} shows it), or under another widget (a dialog)
 	 */
 	public HeadlessUi click(final Widget widget) {
 		return clicks(widget, 1);
@@ -227,6 +229,25 @@ public final class HeadlessUi {
 	 */
 	public HeadlessUi doubleClick(final Widget widget) {
 		return clicks(widget, 2);
+	}
+
+	/**
+	 * Scroll the scroll views a widget is in, as the user does with the wheel, until the widget is visible (the least
+	 * that shows it). A list or a tree scrolls to a row by itself ({@link #select(ListView, Object)}).
+	 * @param widget a widget in a {@code ScrollView}
+	 * @return this driver
+	 * @throws AssertionError when the widget is hidden or not in the window shown
+	 */
+	public HeadlessUi scrollTo(final Widget widget) {
+		frame();
+		checkShown(widget);
+		for (Widget it = parentOf(widget); it != null; it = parentOf(it)) {
+			if (it instanceof final ScrollView view) {
+				view.scrollToShow(widget);
+				frame();
+			}
+		}
+		return this;
 	}
 
 	private HeadlessUi clicks(final Widget widget, final int count) {
@@ -251,8 +272,30 @@ public final class HeadlessUi {
 		final Vector2f size = widget.getSize();
 		final Vector2f origin = widget.getOrigin();
 		final Vector2f center = new Vector2f(origin.x() + size.x() * 0.5f, origin.y() + size.y() * 0.5f);
+		checkVisible(widget, center);
 		checkHit(widget, center);
 		return center;
+	}
+
+	/** Fail when a point of a widget is out of the window, or out of the view of a scroll view around it. */
+	private void checkVisible(final Widget widget, final Vector2f point) {
+		final Vector2f windowSize = this.window.getSize();
+		if (point.x() < 0 || point.y() < 0 || point.x() > windowSize.x() || point.y() > windowSize.y()) {
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: it is out of the window ("
+					+ point + " in a window of " + windowSize.x() + "x" + windowSize.y() + "): a bigger window, or a "
+					+ "scroll view, would show it");
+		}
+		for (Widget it = parentOf(widget); it != null; it = parentOf(it)) {
+			if (it instanceof final ScrollView view) {
+				final Vector2f origin = view.getOrigin();
+				final Vector2f size = view.getSize();
+				if (point.x() < origin.x() || point.y() < origin.y() || point.x() > origin.x() + size.x()
+						|| point.y() > origin.y() + size.y()) {
+					throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: it is scrolled "
+							+ "out of the view of " + describe(view) + "; scroll to it first, ui.scrollTo(widget)");
+				}
+			}
+		}
 	}
 
 	/** Fail when a widget can not be clicked at all: null, hidden, out of the window shown, or laid out empty. */
@@ -268,6 +311,10 @@ public final class HeadlessUi {
 		}
 		if (widget.getWindow() != this.window && !isShownOverlayContent(widget)) {
 			throw new AssertionError("HeadlessUi: " + describe(widget) + " is not in the window shown");
+		}
+		if (widget.isDisabled()) {
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: it is disabled"
+					+ (widget.isSelfDisabled() ? "" : " (by a widget around it)") + ", the user's click does nothing");
 		}
 		final Vector2f size = widget.getSize();
 		if (size.x() <= 0 || size.y() <= 0) {
@@ -398,6 +445,7 @@ public final class HeadlessUi {
 			throw new AssertionError("HeadlessUi: " + describe(list) + " shows no row for " + what
 					+ (list instanceof TreeView ? " (a node is shown when every node above it is expanded)" : ""));
 		}
+		checkVisible(list, point);
 		checkHit(list, point);
 		return clickAt(point, count);
 	}
