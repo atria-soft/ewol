@@ -15,6 +15,7 @@
 	"showcase.page.color": "Color picker",
 	"showcase.page.lists": "Lists and trees",
 	"showcase.page.popovers": "Popovers and toasts",
+	"showcase.page.shapes": "Shapes and borders",
 
 	"showcase.buttons.help.1": "Switch the <b>theme</b> (top right): every widget restyles at once.",
 	"showcase.buttons.help.2": "<b>Tab</b> / <b>Shift+Tab</b> move the focus, <b>Space</b> or <b>Enter</b> press the focused button.",
@@ -231,5 +232,20 @@
 	"showcase.popovers.load": "Load",
 	"showcase.popovers.load.none": "Nothing loaded",
 	"showcase.popovers.load.running": "Loading on another thread...",
-	"showcase.popovers.load.done": "{0} items loaded"
+	"showcase.popovers.load.done": "{0} items loaded",
+
+	"showcase.shapes.help.1": "Every corner and circle fades over one pixel: smooth at any radius, the straight sides stay sharp.",
+	"showcase.shapes.help.2": "<b>cornerRadius</b> takes one radius, or four (top left, top right, bottom right, bottom left); too large, they shrink together, as in CSS.",
+	"showcase.shapes.help.3": "A style with <b>\"legend\": true</b> opens the frame of a <b>Section</b> where its title sits; the box of a checkable one hides the content.",
+	"showcase.shapes.radius": "Corner radius",
+	"showcase.shapes.pill": "(pill)",
+	"showcase.shapes.width": "Border width",
+	"showcase.shapes.translucent": "Translucent",
+	"showcase.shapes.corners": "One radius per corner",
+	"showcase.shapes.round": "Circles, pills and a progress bar",
+	"showcase.shapes.legends": "Sections with a legend",
+	"showcase.shapes.legend": "Legend",
+	"showcase.shapes.legend.text": "The frame opens under the title.",
+	"showcase.shapes.legend.checkable": "Checkable",
+	"showcase.shapes.legend.checkable.text": "Uncheck the box: this text hides."
 }

@@ -26,7 +26,7 @@ import org.atriasoft.ewol.widget.Window;
 
 /**
  * The lab of ewol: one window to try the widgets, the dialogs, the file chooser, the color picker, the lists,
- * the popovers, tooltips and toasts, with a switch of theme (light, dark) and of language (English, French).
+ * the popovers, tooltips and toasts, the shapes and borders, with a switch of theme (light, dark) and of language (English, French).
  * A sidebar lists the pages, each page tells what to try and which keys.
  *
  * <p>Launch it with {@code ewol/tools/showcase.sh} (options {@code --theme=dark}, {@code --lang=fr},
@@ -37,7 +37,7 @@ public class Showcase extends Window {
 			ewol Showcase options:
 			  --theme=light|dark   start in this theme
 			  --lang=en|fr         start in this language
-			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers (or 1 to 7)
+			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes (or 1 to 8)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -86,11 +86,11 @@ public class Showcase extends Window {
 		});
 	}
 
-	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers" };
+	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
-			new ShowcasePopoversPage());
+			new ShowcasePopoversPage(), new ShowcaseShapesPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

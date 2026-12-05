@@ -15,6 +15,7 @@
 	"showcase.page.color": "Sélecteur de couleur",
 	"showcase.page.lists": "Listes et arbres",
 	"showcase.page.popovers": "Bulles et notifications",
+	"showcase.page.shapes": "Formes et bordures",
 
 	"showcase.buttons.help.1": "Changez le <b>thème</b> (en haut à droite) : tout se restyle aussitôt.",
 	"showcase.buttons.help.2": "<b>Tab</b> / <b>Maj+Tab</b> déplacent le focus, <b>Espace</b> ou <b>Entrée</b> pressent le bouton.",
@@ -231,5 +232,20 @@
 	"showcase.popovers.load": "Charger",
 	"showcase.popovers.load.none": "Rien de chargé",
 	"showcase.popovers.load.running": "Chargement sur un autre thread...",
-	"showcase.popovers.load.done": "{0} éléments chargés"
+	"showcase.popovers.load.done": "{0} éléments chargés",
+
+	"showcase.shapes.help.1": "Chaque coin et chaque cercle s'estompe sur un pixel : lisse à tout rayon, les côtés droits restent nets.",
+	"showcase.shapes.help.2": "<b>cornerRadius</b> prend un rayon, ou quatre (haut gauche, haut droit, bas droit, bas gauche) ; trop grands, ils réduisent ensemble, comme en CSS.",
+	"showcase.shapes.help.3": "Un style avec <b>\"legend\": true</b> ouvre le cadre d'une <b>Section</b> sous son titre ; la case d'une section à cocher cache son contenu.",
+	"showcase.shapes.radius": "Rayon des coins",
+	"showcase.shapes.pill": "(pilule)",
+	"showcase.shapes.width": "Épaisseur de bordure",
+	"showcase.shapes.translucent": "Translucide",
+	"showcase.shapes.corners": "Un rayon par coin",
+	"showcase.shapes.round": "Cercles, pilules et barre de progression",
+	"showcase.shapes.legends": "Sections à légende",
+	"showcase.shapes.legend": "Légende",
+	"showcase.shapes.legend.text": "Le cadre s'ouvre sous le titre.",
+	"showcase.shapes.legend.checkable": "À cocher",
+	"showcase.shapes.legend.checkable.text": "Décochez la case : ce texte se cache."
 }
