@@ -466,23 +466,24 @@ public final class HeadlessUi {
 	 */
 	public HeadlessUi chooseMenuItem(final String text) {
 		final Menu menu = find(Menu.class);
-		final List<String> seen = new ArrayList<>();
-		while (true) {
+		final List<MenuItem> items = menu.getItems();
+		// one Down per item reaches every item that can be used: no more
+		for (int tried = 0; tried <= items.size(); tried++) {
 			final MenuItem item = menu.getHighlightedItem();
-			if (item != null) {
-				if (text.equals(item.getText())) {
-					return press("enter");
-				}
-				if (seen.contains(item.getText())) {
-					throw new AssertionError("HeadlessUi: the open menu has no enabled item \"" + text + "\"; its items: "
-							+ seen);
-				}
-				seen.add(item.getText());
-			} else if (seen.size() > 0 || !menu.isShowing()) {
-				throw new AssertionError("HeadlessUi: the menu has no item \"" + text + "\" (items: " + seen + ")");
+			if (item != null && text.equals(item.getText())) {
+				return press("enter");
 			}
 			press("down");
 		}
+		final List<String> names = new ArrayList<>();
+		boolean disabled = false;
+		for (final MenuItem item : items) {
+			disabled |= item.getText().equals(text) && item.isDisabled();
+			names.add("\"" + item.getText() + (item.isDisabled() ? "\" (disabled)" : "\""));
+		}
+		throw new AssertionError("HeadlessUi: the open menu has no enabled item \"" + text + "\" ("
+				+ (disabled ? "it is disabled, and the keys pass over a disabled item" : "no item reads so")
+				+ "); its items: " + names);
 	}
 
 	/**

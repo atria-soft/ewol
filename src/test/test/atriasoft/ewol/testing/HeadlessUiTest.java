@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -112,6 +113,17 @@ class HeadlessUiTest {
 		ui.click(ui.button("File"));
 		final AssertionError error = assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Print"));
 		assertTrue(error.getMessage().contains("Open") && error.getMessage().contains("Close"), error.getMessage());
+	}
+
+	@Test
+	void chooseMenuItemOfADisabledItemFailsInsteadOfLooping() {
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Menu").size(400, 300)
+				.content(Column.of(MenuBar.create().menu("Edit", () -> Menu.create().disabledItem("Redo")))));
+		ui.click(ui.button("Edit"));
+		final AssertionError error = assertTimeoutPreemptively(Duration.ofSeconds(10),
+				() -> assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Redo")));
+		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
+		assertTrue(error.getMessage().contains("Redo"), error.getMessage());
 	}
 
 	@Test

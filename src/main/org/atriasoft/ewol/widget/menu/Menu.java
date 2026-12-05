@@ -616,6 +616,19 @@ public final class Menu extends Widget implements Overlay {
 	}
 
 	/**
+	 * @return the items of the menu in their order, the disabled ones too (not the separators)
+	 */
+	public List<MenuItem> getItems() {
+		final List<MenuItem> out = new ArrayList<>();
+		for (final Widget widget : this.menuWidgets) {
+			if (widget instanceof final MenuItem item) {
+				out.add(item);
+			}
+		}
+		return out;
+	}
+
+	/**
 	 * @return the highlighted item, null when none
 	 */
 	public MenuItem getHighlightedItem() {
