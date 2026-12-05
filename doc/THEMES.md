@@ -145,7 +145,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
 | `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
-| `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
+| `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius`, `bar-height` (8) |

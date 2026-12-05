@@ -151,6 +151,16 @@ public final class RadioButton extends SingleContainer {
 		return this.indicator.isChecked();
 	}
 
+	/** @return whether the mark takes the danger state of the theme (a group that must be corrected says so) */
+	boolean isInvalid() {
+		return this.indicator.isInvalid();
+	}
+
+	/** @param invalid whether the mark takes the danger state of the theme */
+	void setInvalid(final boolean invalid) {
+		this.indicator.setInvalid(invalid);
+	}
+
 	/**
 	 * Check or uncheck the radio, from the code: {@link #CHANGE} is not emitted (in a {@link RadioGroup}, the group
 	 * follows: the other radios are unchecked).

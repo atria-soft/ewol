@@ -22,6 +22,7 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
@@ -82,6 +83,8 @@ public class Select<T> extends AbstractBox {
 
 	// Popup open state
 	private boolean popupOpen = false;
+	/** The value is no valid one: the frame takes the danger color of the theme ({@code invalid} state). */
+	private boolean invalid = false;
 	// The open list, to close it with the select
 	private SelectPopup openPopup = null;
 	/** The listeners of a choice of the user run: an item change they make does not close the list (it closes next). */
@@ -677,6 +680,45 @@ public class Select<T> extends AbstractBox {
 	// ========================================================================
 	// Factory methods and Fluent API
 	// ========================================================================
+
+	/**
+	 * @return true while the select shows that its value is not valid ({@link #setInvalid(boolean)})
+	 */
+	public boolean isInvalid() {
+		return this.invalid;
+	}
+
+	/**
+	 * Show that the value is not valid (or that it is again): the frame takes the danger color of the theme (the
+	 * {@code invalid} state of the {@code Select} style). The application decides when ({@code Form.error}).
+	 * @param invalid true for the invalid state
+	 */
+	public void setInvalid(final boolean invalid) {
+		if (this.invalid == invalid) {
+			return;
+		}
+		this.invalid = invalid;
+		requestRedraw();
+	}
+
+	/**
+	 * Fluent {@link #setInvalid(boolean)}.
+	 * @param invalid true for the invalid state
+	 * @return this select
+	 */
+	public Select<T> invalid(final boolean invalid) {
+		setInvalid(invalid);
+		return this;
+	}
+
+	@Override
+	protected int getStyleState(final boolean disabled) {
+		int state = super.getStyleState(disabled);
+		if (this.invalid) {
+			state |= StyleState.INVALID;
+		}
+		return state;
+	}
 
 	/**
 	 * A select without items yet: {@code Select.<Quality>create()}.

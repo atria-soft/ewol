@@ -55,6 +55,8 @@ public final class RadioGroup<T> extends CompoundWidget {
 	public static final WidgetEvent<Integer> INDEX_CHANGE = WidgetEvent.of(RadioGroup.class, "INDEX_CHANGE");
 
 	private final List<RadioButton> radioButtons = new ArrayList<>();
+	/** The choice is no valid one: every radio takes the danger state of the theme. */
+	private boolean invalid = false;
 	/** The value of each radio, in the order of the radios. */
 	private final List<T> values = new ArrayList<>();
 	private int selectedIndex = -1;
@@ -206,6 +208,7 @@ public final class RadioGroup<T> extends CompoundWidget {
 	private RadioGroup<T> addRadio(final T value, final RadioButton radioButton) {
 		final int index = this.radioButtons.size();
 		this.radioButtons.add(radioButton);
+		radioButton.setInvalid(this.invalid);
 		this.values.add(value);
 		this.radios.add(radioButton);
 		// the user checked it (a radio cannot be unchecked by the user): the others go (its place may change when
@@ -411,6 +414,36 @@ public final class RadioGroup<T> extends CompoundWidget {
 		this.pendingIndex = -1;
 		this.pendingValue = value;
 		selectIndex(-1, false);
+	}
+
+	/**
+	 * @return true while the group shows that its choice is not valid ({@link #setInvalid(boolean)})
+	 */
+	public boolean isInvalid() {
+		return this.invalid;
+	}
+
+	/**
+	 * Show that the choice is not valid (nothing chosen where a choice is needed): the ring of each radio takes the
+	 * danger color of the theme (the {@code invalid} state of the {@code RadioMark} style), also for a radio added
+	 * later. The application decides when ({@code Form.error}).
+	 * @param invalid true for the invalid state
+	 */
+	public void setInvalid(final boolean invalid) {
+		this.invalid = invalid;
+		for (final RadioButton radio : this.radioButtons) {
+			radio.setInvalid(invalid);
+		}
+	}
+
+	/**
+	 * Fluent {@link #setInvalid(boolean)}.
+	 * @param invalid true for the invalid state
+	 * @return this group
+	 */
+	public RadioGroup<T> invalid(final boolean invalid) {
+		setInvalid(invalid);
+		return this;
 	}
 
 	/**

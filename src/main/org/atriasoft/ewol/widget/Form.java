@@ -220,8 +220,9 @@ public final class Form extends CompoundWidget {
 
 	/**
 	 * Mark a field the user must correct, and say why: a {@link TextField} (a {@link
-	 * org.atriasoft.ewol.widget.meta.colorpicker.ColorField} too) takes the danger frame of the theme, and the message
-	 * shows under the field in the danger color. {@code null} or an empty message makes the field valid again: the
+	 * org.atriasoft.ewol.widget.meta.colorpicker.ColorField} too), a {@link NumberField}, a {@link Select}, a {@link
+	 * CheckBox} or a {@link RadioGroup} takes the danger color of the theme (the frame, the box, the rings), and the
+	 * message shows under the field in the danger color. Any other widget shows the message only. {@code null} or an empty message makes the field valid again: the
 	 * frame is back, and the message takes no room, so the rows keep their even spacing. The application decides when,
 	 * usually when the user submits.
 	 * <pre>{@code
@@ -239,14 +240,27 @@ public final class Form extends CompoundWidget {
 				if (this.grid.getAt(2 * row + 1, 1) instanceof final Label error) {
 					error.setText(text);
 				}
-				if (field instanceof final TextField entry) {
-					entry.setInvalid(!text.isEmpty());
-				}
+				markInvalid(field, !text.isEmpty());
 				return this;
 			}
 		}
 		throw new IllegalArgumentException("Form.error(" + field + ", ...): this widget is not a field of the form; give "
 				+ "the widget passed to row(label, field)");
+	}
+
+	/** The danger state of the theme on the fields that have one (the others show the message only). */
+	private static void markInvalid(final Widget field, final boolean invalid) {
+		if (field instanceof final TextField entry) {
+			entry.setInvalid(invalid);
+		} else if (field instanceof final NumberField number) {
+			number.setInvalid(invalid);
+		} else if (field instanceof final Select<?> select) {
+			select.setInvalid(invalid);
+		} else if (field instanceof final CheckBox check) {
+			check.setInvalid(invalid);
+		} else if (field instanceof final RadioGroup<?> group) {
+			group.setInvalid(invalid);
+		}
 	}
 
 	/**

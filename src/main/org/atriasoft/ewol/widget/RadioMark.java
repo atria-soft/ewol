@@ -49,9 +49,28 @@ public final class RadioMark extends AbstractBox {
 		// ring-color, ring-fill, dot-color; "checked" state when selected).
 	}
 
+	/** The mark is in a field the user must correct (a form says so): the danger state of the theme. */
+	private boolean invalid = false;
+
+	/** @return whether the mark takes the danger state */
+	boolean isInvalid() {
+		return this.invalid;
+	}
+
+	/** @param invalid whether the mark takes the danger state of its style */
+	void setInvalid(final boolean invalid) {
+		if (this.invalid != invalid) {
+			this.invalid = invalid;
+			requestRedraw();
+		}
+	}
+
 	@Override
 	protected int getStyleState(final boolean disabled) {
 		int state = super.getStyleState(disabled);
+		if (this.invalid) {
+			state |= StyleState.INVALID;
+		}
 		if (this.mouseHover) {
 			state |= StyleState.HOVER;
 		}

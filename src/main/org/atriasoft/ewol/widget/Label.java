@@ -54,6 +54,8 @@ public class Label extends Widget {
 	private String value = "";
 	/** An error label ({@link #error}): hidden while its text is empty. */
 	private boolean hiddenWhenEmpty = false;
+	/** The application hid the label ({@link #setVisible}): a text does not show it again, even an error label. */
+	private boolean hiddenByApplication = false;
 	/** The width, in pixels of the screen, the text wraps on, 0 for none: set by a form for its messages. */
 	private float wrapWidth = 0.0f;
 	/** The width the lines of the last measure stopped at (see {@link #wrapWidth}), for the drawing. */
@@ -161,6 +163,17 @@ public class Label extends Widget {
 			lineWidth += wordWidth;
 		}
 		return out.toString();
+	}
+
+	/**
+	 * Show or hide the label. An error label ({@link #error(String)}) with no text stays hidden whatever is asked, and
+	 * one the application hid stays hidden whatever text it gets.
+	 * @param visible false to take the label out of the layout
+	 */
+	@Override
+	public void setVisible(final boolean visible) {
+		this.hiddenByApplication = !visible;
+		super.setVisible(visible && !(this.hiddenWhenEmpty && this.propertyValue.isEmpty()));
 	}
 
 	/**
@@ -399,7 +412,7 @@ public class Label extends Widget {
 		this.propertyMarkup = markup;
 		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
 		if (this.hiddenWhenEmpty) {
-			setVisible(!text.isEmpty());
+			super.setVisible(!this.hiddenByApplication && !text.isEmpty());
 		}
 		requestRedraw();
 		requestLayout();
@@ -455,7 +468,7 @@ public class Label extends Widget {
 	public static Label error(final String text) {
 		final Label label = styled(text, ERROR_STYLE);
 		label.hiddenWhenEmpty = true;
-		label.setVisible(!text.isEmpty());
+		label.setVisible(true);
 		return label;
 	}
 

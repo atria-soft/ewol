@@ -78,6 +78,33 @@ public final class CheckBox extends CompoundWidget {
 	}
 
 	/**
+	 * @return true while the check box shows that it must be corrected ({@link #setInvalid(boolean)})
+	 */
+	public boolean isInvalid() {
+		return this.tick.isInvalid();
+	}
+
+	/**
+	 * Show that the state is not valid (a form that needs the box ticked): the box of the tick takes the danger color
+	 * of the theme (the {@code invalid} state of the {@code CheckMark} style). The application decides when
+	 * ({@code Form.error}).
+	 * @param invalid true for the invalid state
+	 */
+	public void setInvalid(final boolean invalid) {
+		this.tick.setInvalid(invalid);
+	}
+
+	/**
+	 * Fluent {@link #setInvalid(boolean)}.
+	 * @param invalid true for the invalid state
+	 * @return this check box
+	 */
+	public CheckBox invalid(final boolean invalid) {
+		setInvalid(invalid);
+		return this;
+	}
+
+	/**
 	 * Set the label text.
 	 * @param value The new label text
 	 */

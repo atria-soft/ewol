@@ -320,7 +320,14 @@ public final class NumberField extends CompoundWidget {
 		requestRedraw();
 	}
 
-	private void setInvalid(final boolean invalid) {
+	/**
+	 * Show that the number is no valid value (or that it is again): the frame and the ring of the whole input take the
+	 * danger color of the theme (the {@code invalid} state). The input does it itself for a typed text that is not a
+	 * number or out of the range, and clears it when the text is right or the value set; the application marks a number
+	 * its own rules refuse ({@code Form.error}).
+	 * @param invalid true for the invalid state
+	 */
+	public void setInvalid(final boolean invalid) {
 		if (this.numberEntry != null && this.numberEntry.isInvalid() != invalid) {
 			this.numberEntry.setInvalid(invalid);
 			// the ring of the whole input follows
@@ -333,6 +340,16 @@ public final class NumberField extends CompoundWidget {
 	 */
 	public boolean isInvalid() {
 		return this.numberEntry != null && this.numberEntry.isInvalid();
+	}
+
+	/**
+	 * Fluent {@link #setInvalid(boolean)}.
+	 * @param invalid true for the invalid state
+	 * @return this input
+	 */
+	public NumberField invalid(final boolean invalid) {
+		setInvalid(invalid);
+		return this;
 	}
 
 	/**

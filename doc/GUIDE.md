@@ -293,9 +293,11 @@ Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (tak
 ## 6. Forms
 
 `Form` lines up labels and fields in two columns. A field the user must correct is marked with
-`form.error(field, "message")`: the field takes the danger frame of the theme and the message shows under it;
-`form.error(field, null)` clears both, and the message takes no room, so the rows stay evenly spaced. The application
-decides when, usually when the user submits.
+`form.error(field, "message")`: the field takes the danger color of the theme and the message shows under it,
+wrapped on the width of its field; `form.error(field, null)` clears both, and the message takes no room, so the rows
+stay evenly spaced. The application decides when, usually when the user submits. The fields that take the danger
+color are `TextField` (and `ColorField`), `NumberField`, `Select` (its frame), `CheckBox` (its box) and `RadioGroup`
+(the ring of each radio); another widget shows the message only.
 
 <!-- example: Forms.java -->
 ```java
@@ -355,8 +357,9 @@ public final class Forms {
 - `Select.create(values...)` and `RadioGroup.<T>vertical()` / `horizontal()` hold values of any type; a value's text
   is its `toString()`, or `itemText(function)` for a `Select`, or the text given to `add(value, text)`.
 - In a `Form`, `row(label, field)` adds a line, `row(widget)` a widget in the column of the fields.
-- Outside a form, `field.invalid(true)` gives a `TextField` the danger frame and `Label.error(text)` is the message
-  alone: it is hidden, and takes no room, while its text is empty.
+- Outside a form, `field.invalid(true)` gives those fields the danger color and `Label.error(text)` is the message
+  alone: it is hidden, and takes no room, while its text is empty (and stays hidden if you hid it with
+  `visible(false)`).
 
 ## 7. Lists and trees
 

@@ -8,11 +8,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.MultiContainer;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.RadioButton;
+import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.RadioMark;
+import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.TestAccess;
@@ -226,6 +236,72 @@ class FormTest {
 		assertFalse(name.isInvalid());
 		assertThrows(IllegalArgumentException.class, () -> form.error(box(1, 1), "x"));
 		assertThrows(IllegalArgumentException.class, () -> form.error(null, "x"));
+	}
+
+	/** The first widget of a type in the tree of a widget. */
+	private static <W extends Widget> W inside(final Widget root, final Class<W> type) {
+		if (type.isInstance(root)) {
+			return type.cast(root);
+		}
+		for (final Widget child : TestAccess.treeChildren(root)) {
+			final W found = inside(child, type);
+			if (found != null) {
+				return found;
+			}
+		}
+		return null;
+	}
+
+	@Test
+	void everyKindOfFieldTakesTheDangerFrameWithItsError() {
+		final TextField text = TextField.create();
+		final NumberField number = NumberField.create();
+		final Select<String> select = Select.create("Family", "Work");
+		final CheckBox check = CheckBox.create("Administrator");
+		final RadioGroup<String> radios = RadioGroup.<String>vertical().add("a", "A").add("b", "B");
+		final Form form = Form.create().row("Text", text).row("Number", number).row("Select", select)
+				.row("Radios", radios).row(check);
+		form.error(text, "x").error(number, "x").error(select, "x").error(radios, "x").error(check, "x");
+		assertTrue(text.isInvalid());
+		assertTrue(number.isInvalid());
+		assertTrue(select.isInvalid());
+		assertTrue(check.isInvalid());
+		assertTrue(radios.isInvalid());
+		assertTrue((select.getStyleState() & StyleState.INVALID) != 0, "the frame of the select");
+		assertTrue((inside(check, CheckMark.class).getStyleState() & StyleState.INVALID) != 0, "the box of the tick");
+		for (final RadioButton radio : radios.getRadioButtons()) {
+			assertTrue((inside(radio, RadioMark.class).getStyleState() & StyleState.INVALID) != 0, "the ring of a radio");
+		}
+		final Color danger = ThemeManager.color("danger", null);
+		assertEquals(danger, ThemeManager.style("Select").color("border-color", StyleState.INVALID));
+		assertEquals(danger, ThemeManager.style("CheckMark").color("border-color", StyleState.INVALID));
+		assertEquals(danger, ThemeManager.style("RadioMark").color("ring-color", StyleState.INVALID));
+		// a radio added later is marked too, and a field is valid again without its error
+		radios.add("c", "C");
+		assertTrue((inside(radios.getRadioButtons().get(2), RadioMark.class).getStyleState() & StyleState.INVALID) != 0);
+		form.error(text, null).error(number, null).error(select, null).error(radios, null).error(check, null);
+		assertFalse(text.isInvalid() || number.isInvalid() || select.isInvalid() || check.isInvalid() || radios.isInvalid());
+		assertEquals(0, select.getStyleState() & StyleState.INVALID);
+		for (final RadioButton radio : radios.getRadioButtons()) {
+			assertEquals(0, inside(radio, RadioMark.class).getStyleState() & StyleState.INVALID);
+		}
+	}
+
+	@Test
+	void anErrorLabelHiddenByTheApplicationStaysHiddenWhateverItsText() {
+		final Label error = Label.error("");
+		assertFalse(error.isVisible(), "no text, no room");
+		error.setText("Wrong");
+		assertTrue(error.isVisible());
+		error.setVisible(false);
+		error.setText("Still wrong");
+		assertFalse(error.isVisible(), "hidden by the application: a new text does not show it");
+		error.visible(true);
+		assertTrue(error.isVisible());
+		error.setText("");
+		assertFalse(error.isVisible());
+		error.setText("Wrong again");
+		assertTrue(error.isVisible());
 	}
 
 	@Test

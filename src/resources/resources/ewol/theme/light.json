@@ -273,6 +273,8 @@
 			"states": {
 				"hover": { "background": "mix(@base, @text, 0.03)", "border-color": "mix(@base, @text, 0.35)" },
 				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				// a value the user must correct (Form.error): as a text field
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
@@ -321,6 +323,8 @@
 				"hover": { "border-color": "mix(@base, @text, 0.35)" },
 				"checked": { "background": "@primary", "border-color": "@primary" },
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				// a box the user must tick or correct (Form.error)
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width" },
 				"disabled": { "background": "@disabled", "border-color": "@border", "check-color": "@textDisabled" },
 			},
 		},
@@ -335,6 +339,8 @@
 				"hover": { "ring-color": "mix(@base, @text, 0.35)" },
 				"checked": { "ring-color": "@primary" },
 				"focused": { "ring-color": "@focus" },
+				// a group the user must answer (Form.error)
+				"invalid": { "ring-color": "@danger" },
 				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
 			},
 		},
