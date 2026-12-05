@@ -225,7 +225,7 @@ public class AbstractCellList extends ScrollableWidget {
 	protected boolean onEventInput(final EventInput event) {
 		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		if (super.onEventInput(event)) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			// nothing to do ... done on upper widget ...
 			return true;
 		}
@@ -272,7 +272,7 @@ public class AbstractCellList extends ScrollableWidget {
 			this.cursorRowCount = getMatrixSize().y();
 			// a click on a row gives the list the focus: the keys go to it, and its selection is drawn
 			// with the stronger color of the focused state
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 		}
 		return isUsed;
 	}

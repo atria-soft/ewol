@@ -503,7 +503,7 @@ public final class ListView<T> extends ScrollableWidget {
 		}
 		if (event.status() == KeyStatus.down) {
 			// a click gives the list the focus: the keys go to it, and the selection is drawn stronger
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			selectByUser(row);
 			return true;
 		}

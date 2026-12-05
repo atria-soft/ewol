@@ -837,7 +837,7 @@ public final class TreeView<T> extends ScrollableWidget {
 
 		// Let parent handle scrollbar events first
 		if (super.onEventInput(event)) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			return true;
 		}
 
@@ -854,7 +854,7 @@ public final class TreeView<T> extends ScrollableWidget {
 					this.resizeDragStartX = relativePos.x();
 					this.resizeDragStartWidth =
 							columnWidthPx(this.columns.get(resizeCol));
-					requestFocus();
+					requestFocus(FocusCause.POINTER);
 					return true;
 				}
 			}
@@ -901,7 +901,7 @@ public final class TreeView<T> extends ScrollableWidget {
 
 			final TreeNode<?> clickedNode = this.visibleRows.get(rowIndex);
 			// a click gives the tree the focus: the keys go to it, and the selection is drawn stronger
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			final int depth = clickedNode.getDepth()
 					- (this.showRoot ? 0 : 1);
 

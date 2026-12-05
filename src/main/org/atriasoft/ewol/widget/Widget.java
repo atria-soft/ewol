@@ -1154,8 +1154,9 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Give the focus to this widget (the widget that had it loses it), for a call of the application:
-	 * {@code requestFocus(FocusCause.OTHER)}. Made while a click is handled (in an {@code onClick} listener), it counts
-	 * as the click's ({@link FocusCause#POINTER}).
+	 * {@code requestFocus(FocusCause.OTHER)}: the focus ring shows, also when the call is made while a click is
+	 * handled (in an {@code onClick} listener). Only the widget that was clicked takes the focus for the pointer, by
+	 * itself ({@link FocusCause#POINTER}).
 	 */
 	public final void requestFocus() {
 		requestFocus(FocusCause.OTHER);
@@ -1177,7 +1178,7 @@ public class Widget extends EwolObject {
 		} else if (cause == FocusCause.POINTER) {
 			getWidgetManager().focusKeepFromPointer(this);
 		} else {
-			getWidgetManager().focusKeep(this);
+			getWidgetManager().focusKeepFromCode(this);
 		}
 	}
 

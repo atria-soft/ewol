@@ -19,6 +19,7 @@ import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
@@ -168,7 +169,7 @@ public abstract class ColorControl extends Widget {
 		final Vector2f rel = relativePosition(event.pos());
 		switch (event.status()) {
 			case down:
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				this.dragging = true;
 				grabEvents();
 				requestRedraw();

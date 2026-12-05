@@ -509,7 +509,7 @@ public class Select<T> extends AbstractBox {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			LOGGER.debug("Select clicked - opening popup");
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			openSelectPopup();
 			return true;
 		}

@@ -191,14 +191,14 @@ public final class Button extends Box {
 		}
 
 		if (KeyStatus.pressSingle == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			emit(CLICK);
 			LOGGER.debug("Button click event generated");
 			return true;
 		}
 
 		if (KeyStatus.down == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.buttonPressed = true;
 			requestRedrawTree();
 			emit(PRESS);
@@ -213,7 +213,7 @@ public final class Button extends Box {
 		}
 
 		if (KeyStatus.up == event.status() && this.buttonPressed) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.buttonPressed = false;
 			emit(RELEASE);
 			requestRedrawTree();

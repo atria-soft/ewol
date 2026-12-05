@@ -13,10 +13,10 @@ public enum FocusCause {
 	KEYBOARD,
 	/**
 	 * A click or a tap: the widget has the focus, and a button, a box, a radio, a select or a slider shows no focus ring
-	 * (a text field keeps its focus frame, a list its stronger selection). A click does it by itself: any
-	 * {@link Widget#requestFocus()} made while the pointer's event is handled counts as the pointer's.
+	 * (a text field keeps its focus frame, a list its stronger selection). The clicked widget does it by itself; a
+	 * {@link Widget#requestFocus()} of the application is never the pointer's, even made in an {@code onClick} listener.
 	 */
 	POINTER,
-	/** A call of the application ({@link Widget#requestFocus()}): the focus ring shows, as for the keyboard. */
+	/** A call of the application ({@link Widget#requestFocus()}), also in a click listener: the focus ring shows, as for the keyboard. */
 	OTHER
 }

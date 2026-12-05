@@ -543,7 +543,7 @@ public class Slider extends Widget {
 		switch (event.status()) {
 			case down:
 				if (over) {
-					requestFocus();
+					requestFocus(FocusCause.POINTER);
 					this.isDragging = true;
 					requestRedraw();
 					grabEvents();
@@ -554,7 +554,7 @@ public class Slider extends Widget {
 
 			case move:
 				if (this.isDragging) {
-					requestFocus();
+					requestFocus(FocusCause.POINTER);
 					setUserValue(calculateValueFromPosition(relPos));
 					return true;
 				}
@@ -562,7 +562,7 @@ public class Slider extends Widget {
 
 			case up:
 				if (this.isDragging) {
-					requestFocus();
+					requestFocus(FocusCause.POINTER);
 					this.isDragging = false;
 					requestRedraw();
 					unGrabEvents();

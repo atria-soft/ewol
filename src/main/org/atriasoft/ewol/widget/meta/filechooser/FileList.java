@@ -29,6 +29,7 @@ import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
@@ -587,7 +588,7 @@ public class FileList extends ScrollableWidget {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			if (inHeader) {
 				toggleSort(columnAt(rel.x()));
 				return true;

@@ -149,14 +149,14 @@ public final class RadioMark extends AbstractBox {
 		}
 
 		if (KeyStatus.pressSingle == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			// Radio: always set to true (deselection is managed by RadioGroup)
 			setCheckedByUser(true);
 			return true;
 		}
 
 		if (KeyStatus.down == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.isDown = true;
 			requestRedraw();
 			return true;
@@ -170,7 +170,7 @@ public final class RadioMark extends AbstractBox {
 		}
 
 		if (KeyStatus.up == event.status() && this.isDown) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.isDown = false;
 			requestRedraw();
 			return true;

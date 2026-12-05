@@ -115,7 +115,7 @@ public final class ColorPicker extends AbstractBox {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			LOGGER.debug("ColorPicker clicked - opening popup");
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			openColorPickerPopup();
 			return true;
 		}

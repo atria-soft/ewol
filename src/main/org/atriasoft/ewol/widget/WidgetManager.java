@@ -164,6 +164,24 @@ public class WidgetManager {
 	private int pointerEventDepth = 0;
 	private boolean pointerFocusChange = false;
 	private boolean restoringFocus = false;
+	/** A focus the application asks for ({@link Widget#requestFocus()}) is being given: never the pointer's, whatever event is handled. */
+	private boolean codeFocusChange = false;
+
+	/**
+	 * Request the focus for a widget on behalf of the application ({@link Widget#requestFocus()}): the focus ring
+	 * shows, even when the call is made while a click is handled (in an {@code onClick} listener). The widget that
+	 * was clicked asks for the pointer's focus itself ({@link #focusKeepFromPointer}).
+	 * @param newWidget Widget that might get the focus.
+	 */
+	public void focusKeepFromCode(final Widget newWidget) {
+		final boolean before = this.codeFocusChange;
+		this.codeFocusChange = true;
+		try {
+			focusKeep(newWidget);
+		} finally {
+			this.codeFocusChange = before;
+		}
+	}
 
 	/**
 	 * Request the focus for a widget on behalf of the pointer (a click), as opposed to the keyboard or code: the
@@ -206,11 +224,15 @@ public class WidgetManager {
 	}
 
 	/**
-	 * @return true while the focus is given on behalf of the pointer: a click being handled, or
-	 *         {@link #focusKeepFromPointer}, and not the keyboard
+	 * @return true while the focus is given on behalf of the pointer: {@link #focusKeepFromPointer}, or a click being
+	 *         handled that nobody asked a focus for in the name of the application ({@link #focusKeepFromCode}) or the
+	 *         keyboard
 	 */
 	public boolean isPointerFocusChange() {
-		return (this.pointerFocusChange || this.pointerEventDepth > 0) && !this.keyboardFocusChange;
+		if (this.keyboardFocusChange) {
+			return false;
+		}
+		return this.pointerFocusChange || this.pointerEventDepth > 0 && !this.codeFocusChange;
 	}
 
 	/**

@@ -82,6 +82,28 @@ class FocusRingTest {
 	}
 
 	@Test
+	void aFocusAskedByTheApplicationInAClickListenerShowsTheRing() {
+		final Button target = Button.create("Target", () -> {});
+		final Button other = Button.create("Other", () -> {});
+		final Button open = Button.create("Focus the target");
+		open.onClick(target::requestFocus);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Ring").size(400, 300)
+				.content(Column.of(open, target, other)));
+		ui.click(open);
+		assertTrue(target.isFocused(), "the listener gave the focus to the target");
+		assertTrue(ring(target), "a focus asked for by the code shows the ring, though the call is made while a click is handled");
+		assertTrue(!open.isFocused());
+		// the clicked widget itself keeps the pointer's focus: no ring
+		ui.click(other);
+		assertTrue(other.isFocused());
+		assertTrue(!ring(other), "the widget clicked takes the focus for the pointer");
+		// the application asks for the pointer's focus: no ring either
+		other.onClick(() -> target.requestFocus(FocusCause.POINTER));
+		ui.click(other);
+		assertTrue(target.isFocused() && !ring(target), "FocusCause.POINTER asked for in a click listener");
+	}
+
+	@Test
 	void aTextFieldAndAListKeepTheirFocusFrameWhateverGaveTheFocus() {
 		final TextField field = TextField.create();
 		final ListView<String> list = ListView.create("Alice", "Bob");

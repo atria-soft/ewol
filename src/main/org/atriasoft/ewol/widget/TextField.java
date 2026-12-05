@@ -491,12 +491,12 @@ public class TextField extends AbstractBox {
 		}
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				//nothing to do ...
 				return true;
 			}
 			if (KeyStatus.pressDouble == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				// select word
 				this.displayCursorPosSelection = this.displayCursorPos - 1;
 				// search forward
@@ -531,19 +531,19 @@ public class TextField extends AbstractBox {
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
 				requestRedraw();
 			} else if (KeyStatus.pressTriple == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				this.displayCursorPosSelection = 0;
 				this.displayCursorPos = this.propertyValue.length();
 			} else if (KeyStatus.down == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				updateCursorPosition(absolutePosition);
 				requestRedraw();
 			} else if (KeyStatus.move == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				updateCursorPosition(absolutePosition, true);
 				requestRedraw();
 			} else if (KeyStatus.up == event.status()) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				updateCursorPosition(absolutePosition, true);
 				// Copy to clipboard Middle ...
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
@@ -552,13 +552,13 @@ public class TextField extends AbstractBox {
 		} else if (KeyType.mouse == event.type() && event.inputId() == 2) {
 			if (event.status() == KeyStatus.down || event.status() == KeyStatus.move
 					|| event.status() == KeyStatus.up) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				// updatethe cursor position :
 				updateCursorPosition(absolutePosition);
 			}
 			// Paste current selection only when up button
 			if (event.status() == KeyStatus.up) {
-				requestFocus();
+				requestFocus(FocusCause.POINTER);
 				// middle button => past data...
 				ClipBoard.request(ClipboardList.CLIPBOARD_SELECTION);
 			}

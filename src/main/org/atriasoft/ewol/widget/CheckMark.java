@@ -136,13 +136,13 @@ public final class CheckMark extends AbstractBox {
 		}
 		
 		if (KeyStatus.pressSingle == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			toggleByUser();
 			return true;
 		}
 		
 		if (KeyStatus.down == event.status() && over) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.isDown = true;
 			requestRedraw();
 			return true;
@@ -156,7 +156,7 @@ public final class CheckMark extends AbstractBox {
 		}
 		
 		if (KeyStatus.up == event.status() && this.isDown) {
-			requestFocus();
+			requestFocus(FocusCause.POINTER);
 			this.isDown = false;
 			requestRedraw();
 			return true;
