@@ -1,0 +1,91 @@
+# AI efficiency pass, then game themes (plan, 2026-12-05)
+
+Goal: an AI that reads ewol's docs writes a correct interface on the first try, with less code and fewer tokens
+than with any other GUI toolkit; then themes that a game switches at once (dementia's medieval look), with an
+advanced rendering, in a format an AI understands without help.
+
+The lots of the 2026-12 cleanup (doc/API_CONVENTIONS.md, lots 0 to 8) were judged by eye. This pass is measured:
+a bench of fresh agents, before and after.
+
+## Decisions (2026-12-05)
+
+| Topic | Decision |
+|---|---|
+| Order | The AI pass first. The game theme is one of the scenarios of its bench, so the theme API is reviewed in the same pass; the advanced rendering comes after. |
+| Measure | A bench of fresh agents (Sonnet, medium effort) that only have the docs, run before and after the pass. No comparison with other toolkits for now. |
+| Breaking changes | Allowed, delivered as the lots before: one lot per topic, downstream migrated (ege, dementia, the editors), full suite green, reviewed, pushed. |
+| Rendering scope | Gradients, soft shadows and glows; 9-slice frames and textures; theme fonts and text effects; animated state transitions and interface sounds; esoteric shapes. |
+| Theme format | Easy for an AI to read and write: self-describing, validated with errors that name the key and the fix, its reference generated from the code (as REFERENCE.md). |
+
+## Phase 1: the bench
+
+In `ewol/bench/` (versioned, reusable for every later lot).
+
+- `bench/tasks/NN-name.md`: one task per file, what the screen must do in words, never in ewol's API.
+- `bench/acceptance/NN`: a `HeadlessUi` test per task, hidden from the agent, run on its result: the behaviour
+  asked for, plus `checkLayout()`. The agent is told which widget names or texts the test looks for.
+- `bench/run.sh TASK DIR`: compiles the agent's sources against ewol's classpath and runs the acceptance test;
+  short output (the errors, the failed assertions), a JVM capped at `-Xmx1g`.
+- Agent protocol: a fresh agent per task, given the task, `doc/GUIDE.md`, `doc/REFERENCE.md`, `doc/THEMES.md`,
+  `doc/I18N.md`, and `run.sh`; it must not read `src/main` (said in the prompt, checked in its transcript).
+- Metrics per task, read from the transcript (`subagent-usage.py`) and the run log:
+  - runs of `run.sh` until green, the distinct compile errors;
+  - **invented API**: each symbol the compiler did not find, with what the agent expected it to do;
+  - runtime failures (exceptions, failed assertions, layout cut);
+  - tokens of docs read, tokens of the final code, total tokens and tool calls.
+- Report: `bench/results/AAAA-MM-JJ-<run>.md`, one table per task and the invented names gathered.
+
+The tasks (ten, each a common need of an application or a game):
+
+1. A settings form: fields, a checkbox, a select, validation with an error under the field, Save enabled when valid.
+2. A filtered list with a detail pane: a search field, a `ListView` of records, the selection shown on the right.
+3. Dialogs: confirm before deleting, a prompt for a name, a toast after the action.
+4. A game options menu: UI scale, theme switch (light, dark, a custom one), volume slider, a key binding list.
+5. A game HUD over a 3D view: health bar, ammo counter, a corner minimap placeholder, sizes in percent.
+6. An editor shell: menu bar, toolbar, keyboard shortcuts, a split pane with a tree and a content area.
+7. A custom widget: drawn with `CompositingGC`, reacting to the mouse, with a style key of its own.
+8. A custom look: a medieval panel style for a game (colors, border, radius, font size) applied to a screen.
+9. Translation: a screen in English and French, switched at run time.
+10. A test: a `HeadlessUi` test of a given screen (click, type, check a label).
+
+Cost: ten agents per run, three at a time; about twenty agents for the two runs.
+
+## Phase 2: the lots
+
+From the report, sorted:
+
+- **Invented names**: the name the agents expect becomes the name, when several agents expect it (the rule "no
+  deprecated aliases" stays: the old name goes, the migration tool rewrites it).
+- **Traps**: a mistake the agents repeat is a defect of the API: fix the API (fail loud, one way to build); the
+  guide's "Pitfalls" keeps only what cannot be fixed.
+- **Docs**: what the agents looked for and did not find, and the tokens spent finding it (order, examples, the
+  reference's layout).
+
+Each lot as before: decisions written in this plan, a migration tool if call sites change, downstream migrated.
+
+## Phase 3: the second run
+
+The same tasks, fresh agents, the same metrics; the report compares the two runs. A task the pass did not improve
+goes back to phase 2.
+
+## Phase 4: game themes and advanced rendering
+
+Designed after phase 2, from what tasks 4 and 8 showed. The scope decided:
+
+- **Theme pack**: one folder (or zip) holding the theme JSON, its images, fonts and sounds; switched at run time in
+  one call; dementia's medieval theme as the reference pack.
+- **Fills**: linear and radial gradients, soft drop shadows, glows on hover and focus (the shape engine of
+  `CompositingDrawing`, its contours and fringes).
+- **Images**: 9-slice frames (wood, stone, parchment), textured backgrounds, the icons of the theme.
+- **Text**: a font per theme and per style, outline, shadow and emboss for game titles.
+- **Motion and sound**: animated transitions between states (hover, press, open), interface sounds named by the
+  theme; ewol plays nothing itself (no dependency on the audio stack), the application plugs a player.
+- **Esoteric shapes**: chamfered and cut corners, polygons (hexagons, banners, arrows), shapes from an SVG path
+  (esvg), each with the same anti-aliased fill, border, gradient and shadow.
+- **For an AI**: the theme reference generated from the code, every key with its type, default and example; a theme
+  that names an unknown key or a wrong value fails with the key and the fix.
+
+## Open questions (later)
+
+- Phase 4: the format of the theme pack (folder vs zip, how it names its files), and whether an animated transition
+  is a theme key or a widget property.
