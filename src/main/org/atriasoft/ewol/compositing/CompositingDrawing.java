@@ -1268,16 +1268,18 @@ public abstract class CompositingDrawing extends CompositingDraw {
 				oby[iii] = inner.y[iii] - iny * AA_HALF;
 				tint[iii] = color;
 			} else {
+				// a line of one pixel: a ramp of one pixel on each side of its middle, as the band of exactly one pixel
+				// above (its core empty), so that the two meet where the width of an arc rounds just under one
 				final float mx = (outer.x[iii] + inner.x[iii]) * 0.5f;
 				final float my = (outer.y[iii] + inner.y[iii]) * 0.5f;
 				ax[iii] = mx;
 				ay[iii] = my;
 				bx[iii] = mx;
 				by[iii] = my;
-				oax[iii] = mx + onx * AA_HALF;
-				oay[iii] = my + ony * AA_HALF;
-				obx[iii] = mx - inx * AA_HALF;
-				oby[iii] = my - iny * AA_HALF;
+				oax[iii] = mx + onx * 2.0f * AA_HALF;
+				oay[iii] = my + ony * 2.0f * AA_HALF;
+				obx[iii] = mx - inx * 2.0f * AA_HALF;
+				oby[iii] = my - iny * 2.0f * AA_HALF;
 				tint[iii] = withAlpha(color, width / (2.0f * AA_HALF));
 			}
 		}

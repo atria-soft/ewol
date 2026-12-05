@@ -34,6 +34,28 @@ class CompositingGCStrokeTest {
 			setPaintStrokeWidth(STROKE);
 		}
 
+		/**
+		 * @return the ink across the band along a ray: the alpha of the triangles summed, from the start over the
+		 *     length (the core and the fringes of a band do not overlap)
+		 */
+		float ink(final float startX, final float startY, final float dirX, final float dirY, final float length) {
+			final float step = 0.005f;
+			float sum = 0.0f;
+			for (float ttt = 0.0f; ttt < length; ttt += step) {
+				final float x = startX + dirX * ttt;
+				final float y = startY + dirY * ttt;
+				for (int iii = 0; iii + 2 < this.outTriangles.size(); iii += 3) {
+					final Vector3f a = this.outTriangles.get(iii);
+					final Vector3f b = this.outTriangles.get(iii + 1);
+					final Vector3f c = this.outTriangles.get(iii + 2);
+					if (inside(a, b, c, x, y)) {
+						sum += alphaAt(iii, a, b, c, x, y) * step;
+					}
+				}
+			}
+			return sum;
+		}
+
 		/** @return min x, min y, max x, max y of the points drawn */
 		float[] bounds() {
 			final float[] out = { Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
@@ -140,6 +162,28 @@ class CompositingGCStrokeTest {
 		assertTrue(bounds[2] <= POSITION.x() + SIZE.x() + FRINGE + 1e-4, "right " + bounds[2]);
 		assertTrue(bounds[3] <= POSITION.y() + SIZE.y() + FRINGE + 1e-4, "top " + bounds[3]);
 		assertBandInside(gc);
+	}
+
+	/**
+	 * A thin border carries as much ink across an arc as across a side: the width of an arc of a band of one pixel
+	 * rounds just under one, and its line once faded over half the ramp, half as dark as the sides.
+	 */
+	@Test
+	void aThinBorderIsAsDarkAlongTheArcsAsAlongTheSides() {
+		final float radius = 24.0f;
+		final Vector2f size = new Vector2f(96, 64);
+		for (final float width : new float[] { 0.5f, 1.0f, 2.0f }) {
+			final ProbeGC gc = new ProbeGC();
+			gc.addRectangle(POSITION, size, new Insets(width), new BorderRadius(radius));
+			final float side = gc.ink(POSITION.x() - 2.0f, POSITION.y() + size.y() * 0.5f, 1.0f, 0.0f, width + 4.0f);
+			// across the bottom left arc, at 45 degrees, from outside to inside
+			final float diagonal = (float) Math.sqrt(0.5);
+			final float distance = radius + 2.0f;
+			final float arc = gc.ink(POSITION.x() + radius - diagonal * distance, POSITION.y() + radius - diagonal * distance,
+					diagonal, diagonal, width + 4.0f);
+			assertEquals(width, side, 0.03f, "the ink across the side, border " + width);
+			assertEquals(width, arc, 0.03f, "the ink across the arc, border " + width);
+		}
 	}
 
 	@Test
