@@ -438,7 +438,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 |---|---|
 | Build | `new Menu()`, `Menu.create()` |
 | Events | `onClose(Consumer<CloseResult>)` (`Menu.CLOSE`) |
-| Properties | `anchorAt(Vector2f)`, `anchorBelow(Widget)`, `disabledItem(String)`, `disabledItem(String, String)`, `item(MenuItem)`, `item(String, Runnable)`, `item(String, String, Runnable)`, `item(String, String, String, Runnable)`, `separator()` |
+| Properties | `anchorAt(Vector2f)`, `anchorBelow(Widget)`, `disabledItem(String)`, `disabledItem(String, String)`, `item(MenuItem)`, `item(String, Runnable)`, `item(String, String, Runnable)`, `item(String, String, String, Runnable)`, `separator()`, `shortcutItem(String, String, Runnable)` |
 | Reads | `getFrameOrigin()`: `Vector2f`, `getFrameSize()`: `Vector2f`, `getHighlightedItem()`: `MenuItem`, `isShowing()`: `boolean` |
 | Actions | `close()`, `close(CloseResult)`, `isInsideFrame(Vector2f)`: `boolean`, `show()`: `Menu`, `show(Window)`: `Menu` |
 

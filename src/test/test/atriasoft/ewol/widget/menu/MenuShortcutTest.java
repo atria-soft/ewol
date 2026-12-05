@@ -77,12 +77,12 @@ class MenuShortcutTest {
 								this.ran.add("open");
 								this.windows.showPopup(this.dialog);
 							})
-							.item("Reload", null, "F5", () -> this.ran.add("reload"));
+							.shortcutItem("Reload", "F5", () -> this.ran.add("reload"));
 				})
 				.menu("Edit", () -> {
 					this.builds++;
 					return Menu.create()
-							.item("Undo", null, "ctrl+z", () -> this.ran.add("undo"))
+							.shortcutItem("Undo", "ctrl+z", () -> this.ran.add("undo"))
 							.item("Copy", null, "ctrl+c", () -> this.ran.add("copy"))
 							.item(MenuItem.create("Grayed").shortcut("ctrl+g").disabled(true)
 									.onClick(() -> this.ran.add("grayed")));

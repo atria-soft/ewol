@@ -19,11 +19,11 @@ public final class Menus {
 		final MenuBar bar = MenuBar.create()
 				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> status.setText("New"))     // text, icon, shortcut, action
-						.item("Save", null, "ctrl+s", () -> status.setText("Saved"))   // no icon: null
+						.shortcutItem("Save", "ctrl+s", () -> status.setText("Saved"))   // no icon
 						.separator()
 						.item("Quit", () -> Ewol.getContext().exit(0)))
 				.menu("Edit", () -> Menu.create()
-						.item("Undo", null, "ctrl+z", () -> status.setText("Undone"))
+						.shortcutItem("Undo", "ctrl+z", () -> status.setText("Undone"))
 						.disabledItem("Redo"));
 		// a menu under a button
 		final Button more = Button.create("More");

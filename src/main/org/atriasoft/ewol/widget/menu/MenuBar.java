@@ -39,11 +39,11 @@ import org.slf4j.LoggerFactory;
  *         .item("New", "add", "ctrl+n", () -> newFile())
  *         .item("Open", "folder-open", "ctrl+o", () -> openFile())
  *         .separator()
- *         .item("Quit", null, "alt+F4", () -> quit())
+ *         .shortcutItem("Quit", "alt+F4", () -> quit())
  *     )
  *     .menu("Edit", () -> Menu.create()
- *         .item("Cut", null, "ctrl+x", () -> cut())
- *         .item("Copy", null, "ctrl+c", () -> copy())
+ *         .shortcutItem("Cut", "ctrl+x", () -> cut())
+ *         .shortcutItem("Copy", "ctrl+c", () -> copy())
  *         .item("Paste", "paste", "ctrl+v", () -> paste())
  *     );
  * </pre>

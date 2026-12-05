@@ -38,10 +38,10 @@ import org.atriasoft.ewol.internal.WidgetInternals;
  * <p>Usage:</p>
  * <pre>
  * Menu.create()
- *     .item("Cut", null, "ctrl+x", () -> cut())   // no icon: null
- *     .item("Copy", null, "ctrl+c", () -> copy())
+ *     .shortcutItem("Cut", "ctrl+x", () -> cut())
+ *     .shortcutItem("Copy", "ctrl+c", () -> copy())
  *     .separator()
- *     .item("Select All", null, "ctrl+a", () -> selectAll())
+ *     .shortcutItem("Select All", "ctrl+a", () -> selectAll())
  *     .anchorAt(mousePosition)
  *     .show();
  * </pre>
@@ -131,6 +131,19 @@ public final class Menu extends Widget implements Overlay {
 	 */
 	public Menu item(final String text, final String iconName, final Runnable action) {
 		return item(text, iconName, null, action);
+	}
+
+	/**
+	 * Add a menu item with text, shortcut, and action, and no icon: {@code shortcutItem("Save", "ctrl+s", save)}.
+	 * (A different name from {@code item}: {@code item(text, "ctrl+s", action)} would read as an icon.)
+	 * @param text the label
+	 * @param shortcut shortcut string (e.g., "ctrl+s"), shown at the right of the item and working from anywhere in
+	 *        the window
+	 * @param action callback on click
+	 * @return this popup for chaining
+	 */
+	public Menu shortcutItem(final String text, final String shortcut, final Runnable action) {
+		return item(text, null, shortcut, action);
 	}
 
 	/**

@@ -514,11 +514,11 @@ public final class Menus {
 		final MenuBar bar = MenuBar.create()
 				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> status.setText("New"))     // text, icon, shortcut, action
-						.item("Save", null, "ctrl+s", () -> status.setText("Saved"))   // no icon: null
+						.shortcutItem("Save", "ctrl+s", () -> status.setText("Saved"))   // no icon
 						.separator()
 						.item("Quit", () -> Ewol.getContext().exit(0)))
 				.menu("Edit", () -> Menu.create()
-						.item("Undo", null, "ctrl+z", () -> status.setText("Undone"))
+						.shortcutItem("Undo", "ctrl+z", () -> status.setText("Undone"))
 						.disabledItem("Redo"));
 		// a menu under a button
 		final Button more = Button.create("More");
@@ -534,6 +534,8 @@ public final class Menus {
 }
 ```
 
+- An item is `item(text, action)`, `item(text, icon, action)`, `shortcutItem(text, shortcut, action)` (no icon) or
+  `item(text, icon, shortcut, action)`.
 - A shortcut is its keys joined by `+`, in any case: `ctrl+s`, `Ctrl+Shift+Z`, `alt+F4`, `F2`, `escape`, `delete`.
   The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S); a text that is no shortcut throws.
 - `widget.shortcut(keys, action)` works while that widget has the focus;
@@ -1008,7 +1010,6 @@ class ListsTest {
   needs `grow()` or `stretch()` too. `-ea` names it; `HeadlessUi.show` fails on it.
 - `onChange(...)` adds a listener at each call; keep the `Subscription` of `subscribe(...)` to remove one.
 - A setter emits nothing: after `field.setText(...)`, call what your `onChange` would have called if you need it.
-- `Menu.item(text, icon, shortcut, action)`: an item with a shortcut and no icon passes `null` as the icon.
 - In a chain on your own widget, an inherited fluent method returns `Widget`: call it last.
 - `Ewol.every` keeps its action (and what it captures) alive until `unsubscribe()`: a widget uses `widget.every`.
 - Custom drawing: the y axis goes up, and sizes in `measure()` are pixels of the screen (`px(...)`).
