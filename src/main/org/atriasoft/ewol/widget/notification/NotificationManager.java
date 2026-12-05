@@ -1,13 +1,17 @@
 package org.atriasoft.ewol.widget.notification;
 
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Widget;
 
 /**
  * Abstract base class for notification management.
- * Subclass this to provide a custom notification rendering system.
+ * Subclass this to provide a custom notification rendering system: {@link #attach(Toast)} gives a toast its
+ * configuration, {@link #advance}, {@link #measure}, {@link #place}, {@link #regenerate}, {@link #draw} and
+ * {@link #hit} do what a manager does to the toasts it shows, from a class of any package.
  */
 public abstract class NotificationManager {
 
@@ -87,6 +91,74 @@ public abstract class NotificationManager {
 	 */
 	protected final void attach(final Toast toast) {
 		toast.attach(this, this.config);
+	}
+
+	/**
+	 * Count a toast's delay down (what a manager does each frame for the toast it shows): the time is added to the
+	 * toast's elapsed time.
+	 * @param toast the toast
+	 * @param deltaSeconds the seconds since the last call
+	 * @return true when its delay is over: the manager closes it ({@code toast.close()})
+	 */
+	protected final boolean advance(final Toast toast, final float deltaSeconds) {
+		return toast.advanceTime(deltaSeconds);
+	}
+
+	/**
+	 * The room a toast keeps around its frame for its shadow: the frame is the toast's box less this margin.
+	 * @param toast the toast
+	 * @return the margin, in pixels of the screen
+	 */
+	protected final Insets getShadowMargin(final Toast toast) {
+		return toast.getShadowMargin();
+	}
+
+	/**
+	 * The size a toast needs, shadow room included (measure it before {@link #place}).
+	 * @param toast the toast
+	 * @return the least size, in pixels of the screen
+	 */
+	protected final Vector2f measure(final Toast toast) {
+		return toast.getCalculatedMinSize();
+	}
+
+	/**
+	 * Place a toast: its box (the frame and the room of its shadow) at a position and a size, in the coordinates of
+	 * the window.
+	 * @param toast the toast
+	 * @param origin the bottom left of the box
+	 * @param size the size of the box
+	 */
+	protected final void place(final Toast toast, final Vector2f origin, final Vector2f size) {
+		toast.layoutAt(origin, size);
+	}
+
+	/**
+	 * Build again what changed in a toast (called from {@link #onRegenerateDisplay()}).
+	 * @param toast the toast
+	 */
+	protected final void regenerate(final Toast toast) {
+		toast.regenerate();
+	}
+
+	/**
+	 * Draw a toast (called from {@link #onDraw(DrawProperty)}).
+	 * @param toast the toast
+	 * @param displayProp the drawing properties given to {@code onDraw}
+	 */
+	protected final void draw(final Toast toast, final DrawProperty displayProp) {
+		toast.draw(displayProp);
+	}
+
+	/**
+	 * The widget of a toast under a position, the close icon for instance (called from
+	 * {@link #getWidgetAtPos(Vector2f)}).
+	 * @param toast the toast
+	 * @param pos the position in the window
+	 * @return the widget, null when none is there
+	 */
+	protected final Widget hit(final Toast toast, final Vector2f pos) {
+		return WidgetInternals.getWidgetAtPos(toast.getRootBox(), pos);
 	}
 
 	/**
