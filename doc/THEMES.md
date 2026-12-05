@@ -185,7 +185,8 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
 - **Palette.** A neutral ramp (`background` < `surface` <= `surfaceRaised`, which is `@surface` in light and a
   step toward the text in dark), `border` for frames of surfaces, `borderControl` (a step from `border` toward
   `text`) for controls, `borderStrong` (3:1 on `surface`) for the frame of an entry or a select; one accent
-  (`primary`), and `primaryText` when it is written on a surface. A theme that extends a built-in one and
+  (`primary`), and `primaryText` when it is written on a surface; `dangerText` is the danger color written as text
+  (an error message). A theme that extends a built-in one and
   changes `surface` or `border` gets its popups and control frames in tune.
   Every text color reaches WCAG AA on the surface it is written on (`ThemeTest` checks it).
 - **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;

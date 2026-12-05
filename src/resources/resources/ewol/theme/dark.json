@@ -24,6 +24,8 @@
 		"primaryText": "#7AB0FF",
 		"danger": "#DC2626",
 		"onDanger": "#FFFFFF",
+		// The danger color as text on the dark surfaces (#DC2626 is 3.5:1 there, this is 6:1 and more)
+		"dangerText": "#F87171",
 		"success": "#15803D",
 		"onSuccess": "#FFFFFF",
 		"warning": "#B45309",

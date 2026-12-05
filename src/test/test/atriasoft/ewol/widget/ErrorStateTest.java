@@ -57,6 +57,6 @@ class ErrorStateTest {
 		final Label error = Label.error("Give a name");
 		assertEquals(Label.ERROR_STYLE, error.getStyleName());
 		assertEquals("Give a name", error.getText());
-		assertEquals(ThemeManager.color("danger", null), ThemeManager.style(Label.ERROR_STYLE).color("text-color", 0));
+		assertEquals(ThemeManager.color("dangerText", null), ThemeManager.style(Label.ERROR_STYLE).color("text-color", 0));
 	}
 }

@@ -68,7 +68,8 @@ class ThemeTest {
 	void builtinThemesKeepTheirTextReadable() {
 		final String[][] textOn = { { "text", "background" }, { "text", "surface" }, { "text", "surfaceRaised" },
 				{ "text", "surfaceVariant" }, { "textMuted", "surface" }, { "textMuted", "surfaceRaised" },
-				{ "primaryText", "surface" }, { "onPrimary", "primary" }, { "onDanger", "danger" },
+				{ "primaryText", "surface" }, { "dangerText", "background" }, { "dangerText", "surface" },
+				{ "onPrimary", "primary" }, { "onDanger", "danger" },
 				{ "onSuccess", "success" }, { "onWarning", "warning" }, { "onInfo", "info" },
 				{ "onTooltip", "tooltip" } };
 		for (final String themeName : new String[] { Theme.LIGHT, Theme.DARK }) {
