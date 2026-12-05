@@ -358,6 +358,26 @@ public class TextField extends AbstractBox {
 		return special == null || !special.getCtrl() || special.getAltGr();
 	}
 
+	/**
+	 * The keys of the text: a character that is text, Delete, Backspace, Left, Right, Home, End, and Enter when a
+	 * listener of {@link #SUBMIT} waits for it (see {@link Widget#editsTextWith}).
+	 */
+	@Override
+	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+		if (kbMove != KeyKeyboard.CHARACTER) {
+			return kbMove == KeyKeyboard.LEFT || kbMove == KeyKeyboard.RIGHT || kbMove == KeyKeyboard.START
+					|| kbMove == KeyKeyboard.END;
+		}
+		if (unicodeValue == null) {
+			return false;
+		}
+		final char typed = unicodeValue;
+		if (typed == '\n' || typed == '\r') {
+			return hasListener(SUBMIT);
+		}
+		return typed == 0x7F || typed == 0x08 || isText(typed, special);
+	}
+
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
 		LOGGER.trace("Event on TextField: {}", event);

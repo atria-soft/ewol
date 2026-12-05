@@ -710,6 +710,12 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public boolean editsTextWith(final Widget widget, final KeySpecial special, final Character unicodeValue,
+				final KeyKeyboard kbMove) {
+			return widget.editsTextWith(special, unicodeValue, kbMove);
+		}
+
+		@Override
 		public void sysDraw(final Window window) {
 			window.sysDraw();
 		}
@@ -1809,6 +1815,24 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * Whether this widget, while it has the focus, uses a key to edit a text: a character typed, Delete, Backspace,
+	 * the arrows, Home and End, Enter when it submits. The shortcuts of the window ({@link Window#shortcut}) do not
+	 * run on such a key, or typing in a field would delete a contact; the keys held with Control, Alt or Meta and
+	 * the function keys are never asked: they stay shortcuts. A widget that edits a text overrides it (the entries
+	 * of ewol do); it answers for the keys its {@code onEventEntry} would use. Nothing is edited by default.
+	 * @param special The modifiers held.
+	 * @param unicodeValue The character typed (0 or null for a key that types none).
+	 * @param kbMove The key.
+	 * @return true when the key is text for this widget
+	 */
+	protected boolean editsTextWith(
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove) {
+		return false;
+	}
+
+	/**
 	 * A key offered to the shortcuts of the whole window: the widget that has the focus did not use it (neither as a
 	 * shortcut of its own nor as a key), or nothing has the focus. A {@code MenuBar} runs here the item of its menus
 	 * that shows the key. Only the presses of keys held with Control, Alt or Meta, and of F1 to F12, come here (the
@@ -2286,7 +2310,8 @@ public class Widget extends EwolObject {
 
 	/**
 	 * Run an action when a key is pressed while this widget has the focus (a window: while it is shown, before the
-	 * widget that has the focus). The key is used: it types nothing and goes no further. The keys are joined by
+	 * widget that has the focus; not on a key the focused text field edits with, see {@link #editsTextWith}). The key
+	 * is used: it types nothing and goes no further. The keys are joined by
 	 * {@code +}, in any case: {@code ctrl+s}, {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code F2} (see
 	 * {@link EventShortCut#parse(String, String)}). The last shortcut added for a key wins.
 	 * @param keys the keys of the shortcut

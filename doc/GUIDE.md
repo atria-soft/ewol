@@ -535,8 +535,11 @@ public final class Menus {
 
 - A shortcut is its keys joined by `+`, in any case: `ctrl+s`, `Ctrl+Shift+Z`, `alt+F4`, `F2`, `escape`, `delete`.
   The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S); a text that is no shortcut throws.
-- `widget.shortcut(keys, action)` works while that widget (or one inside it) has the focus;
+- `widget.shortcut(keys, action)` works while that widget has the focus;
   `window.shortcut(keys, action)` and the shortcuts shown by the items of a `MenuBar` work anywhere in the window.
+- A key a text field uses to edit (a letter, Delete, Backspace, the arrows, Home, End, and Enter when the field has
+  `onSubmit`) runs no shortcut of the window while that field has the focus, so a `window.shortcut("delete", ...)`
+  does not fire as the user types; a shortcut with Ctrl, Alt or Meta, and the function keys, always do.
 - A menu opens with `show()` under a widget (`anchorBelow(widget)`) or at a point (`anchorAt(position)`); the arrows
   move in it, Enter chooses, Escape closes.
 

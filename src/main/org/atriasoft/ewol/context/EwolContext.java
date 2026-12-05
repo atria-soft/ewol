@@ -326,6 +326,17 @@ public class EwolContext extends GaleApplication {
 		return special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta());
 	}
 
+	/**
+	 * Whether the widget that has the focus uses a key to edit a text (a character, Delete, the arrows of a field): the
+	 * shortcuts of the window then leave it alone. A key held with Control, Alt or Meta and the function keys are
+	 * shortcuts whatever has the focus. The only place of this rule.
+	 */
+	private static boolean isTextKey(final Widget focused, final KeySpecial special, final Character value,
+			final KeyKeyboard type) {
+		return focused != null && !isWindowShortCutKey(special, type)
+				&& WidgetInternals.editsTextWith(focused, special, value, type);
+	}
+
 	/** Whether a key is the one whose press ran a shortcut of the window (the same key, whatever the case). */
 	private boolean isWindowShortCutHeld(final KeyKeyboard type, final Character value) {
 		if (type != this.windowShortCutType) {
@@ -397,12 +408,14 @@ public class EwolContext extends GaleApplication {
 			// a key closes the tooltip (and the key goes on)
 			this.windowsCurrent.getTooltipManager().dismiss();
 		}
-		if (WidgetInternals.onEventShortCut(this.windowsCurrent, special, value, type, isDown)) {
+		// get the current focused Widget :
+		final Widget tmpWidget = this.widgetManager.focusGet();
+		// the shortcuts of the window come first, except on a key the focused widget uses to edit a text
+		if (!isTextKey(tmpWidget, special, value, type)
+				&& WidgetInternals.onEventShortCut(this.windowsCurrent, special, value, type, isDown)) {
 			// Keep a shortcut ...
 			return;
 		}
-		// get the current focused Widget :
-		final Widget tmpWidget = this.widgetManager.focusGet();
 		if (tmpWidget == null) {
 			if (offerWindowShortCut(special, value, type, isDown, repeat)) {
 				return;

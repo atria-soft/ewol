@@ -54,6 +54,8 @@ public final class WidgetInternals {
 
 		boolean onEventShortCut(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
 
+		boolean editsTextWith(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove);
+
 		void sysDraw(Window window);
 
 		boolean systemEventWindowShortCut(Window window, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
@@ -163,6 +165,11 @@ public final class WidgetInternals {
 	public static boolean onEventShortCut(final Widget widget, final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove,
 			final boolean isDown) {
 		return get().onEventShortCut(widget, special, unicodeValue, kbMove, isDown);
+	}
+
+	public static boolean editsTextWith(final Widget widget, final KeySpecial special, final Character unicodeValue,
+			final KeyKeyboard kbMove) {
+		return get().editsTextWith(widget, special, unicodeValue, kbMove);
 	}
 
 	public static void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
