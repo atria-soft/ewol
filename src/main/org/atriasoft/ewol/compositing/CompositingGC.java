@@ -67,8 +67,10 @@ public class CompositingGC extends CompositingDrawing {
 		} else {
 			setPos(position);
 			final boolean hasBorder = this.strokeSize > 0;
+			final Insets band = new Insets(this.strokeSize);
 			if (this.color.a() != 0) {
-				rectangleRadius(position.add(size), roundedCorner.x(), !hasBorder);
+				rectangleRadius(position.add(size), band, new BorderRadius(roundedCorner.x()),
+						!hidesFillEdge(hasBorder, band));
 			}
 			if (hasBorder) {
 				setPos(position);
@@ -87,11 +89,20 @@ public class CompositingGC extends CompositingDrawing {
 		setPos(position);
 		final boolean hasBorder = !thickness.isZero();
 		if (this.color.a() != 0) {
-			rectangleRadius(positionStop, thickness, radius, !hasBorder);
+			rectangleRadius(positionStop, thickness, radius, !hidesFillEdge(hasBorder, thickness));
 		}
 		if (hasBorder) {
 			rectangleBorderRadius(positionStop, thickness, radius);
 		}
+	}
+
+	/**
+	 * An opaque border of one pixel at least on every side hides the edge of the fill: the fill then stops, hard, in
+	 * the middle of the border, and the border fades over it on its inner side. Under a translucent, thinner or partial
+	 * border the whole fill shows, its edge fading too ({@link CompositingDrawing#borderHidesFillEdge}).
+	 */
+	private boolean hidesFillEdge(final boolean hasBorder, final Insets band) {
+		return hasBorder && borderHidesFillEdge(band, this.colorBg.a());
 	}
 
 	@Override

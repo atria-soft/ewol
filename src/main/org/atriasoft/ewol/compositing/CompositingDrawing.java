@@ -293,8 +293,26 @@ public abstract class CompositingDrawing extends CompositingDraw {
 			radius *= -1;
 		}
 		angleStop = angleStop - angleStart;
-		
+
 		final boolean hasBorder = this.thickness != 0 && this.color.a() != 0;
+		if (angleStop >= 2.0f * FMath.PI - 0.001f) {
+			// A whole circle is a rounded rectangle whose corners meet: one contour, one ramp all around.
+			final float x0 = this.position.x() - radius;
+			final float y0 = this.position.y() - radius;
+			final float x1 = this.position.x() + radius;
+			final float y1 = this.position.y() + radius;
+			final BorderRadius round = new BorderRadius(radius);
+			final Insets band = new Insets(Math.min(this.thickness, radius));
+			if (this.colorBg.a() != 0) {
+				final boolean hidden = hasBorder && borderHidesFillEdge(band, this.color.a());
+				roundedFill(x0, y0, x1, y1, round, hidden ? band.multiply(0.5f) : Insets.ZERO, this.colorBg, !hidden);
+			}
+			if (hasBorder) {
+				roundedBand(x0, y0, x1, y1, round, band, this.color, Float.NaN, Float.NaN);
+			}
+			internalSetColor(this.color);
+			return;
+		}
 		// display background :
 		if (this.colorBg.a() != 0) {
 			internalSetColor(this.colorBg);
@@ -868,8 +886,9 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 	
 	/**
-	 * draw a 2D rectangle to the position requested.
-	 * @param dest Position the the end of the rectangle
+	 * A rectangle with rounded corners, filled with the color, from the position to dest.
+	 * @param dest the other corner of the rectangle
+	 * @param radius the radius of the four corners
 	 */
 	public void rectangleRadius(final Vector2f dest, final float radius) {
 		rectangleRadius(dest.toVector3f(), radius, true);
@@ -883,194 +902,64 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		rectangleRadius(dest, radius, true);
 	}
 
+	/**
+	 * A rectangle with rounded corners, filled with the color, from the position to dest.
+	 * @param dest the other corner of the rectangle
+	 * @param radius the radius of the four corners
+	 * @param antiAlias true for an edge that fades over one pixel, false for a hard edge (a fill drawn under a border)
+	 */
 	public void rectangleRadius(final Vector3f dest, final float radius, final boolean antiAlias) {
+		roundedFill(this.position.x(), this.position.y(), dest.x(), dest.y(), new BorderRadius(radius), Insets.ZERO,
+				this.color, antiAlias);
 		internalSetColor(this.color);
-		final boolean showConstruct = false;
-
-		rectangleRaw(this.position.add(new Vector3f(radius, 0, 0)), dest.less(new Vector3f(radius, 0, 0)));
-		if (showConstruct) {
-			internalSetColor(Color.ORANGE);
-		}
-		rectangleRaw(this.position.add(new Vector3f(0, radius, 0)),
-				new Vector3f(this.position.x() + radius, dest.y() - radius, 0));
-		if (showConstruct) {
-			internalSetColor(Color.GRAY);
-		}
-		rectangleRaw(new Vector3f(dest.x() - radius, this.position.y() + radius, 0),
-				new Vector3f(dest.x(), dest.y() - radius, 0));
-
-		if (showConstruct) {
-			internalSetColor(Color.AQUA_MARINE);
-		}
-		circleRaw(this.position.add(radius, radius, 0), radius, radius, FMath.PI, FMath.PI * 0.5f, antiAlias);
-		circleRaw(dest.less(radius, radius, 0), radius, radius, 0, FMath.PI * 0.5f, antiAlias);
-		circleRaw(new Vector3f(dest.x() - radius, this.position.y() + radius, 0), radius, radius, FMath.PI * 1.5f,
-				FMath.PI * 0.5f, antiAlias);
-		circleRaw(new Vector3f(this.position.x() + radius, dest.y() - radius, 0), radius, radius, FMath.PI * 0.5f,
-				FMath.PI * 0.5f, antiAlias);
-
-		if (showConstruct) {
-			internalSetColor(Color.BLACK);
-			rectangleRaw(this.position, this.position.add(10));
-			internalSetColor(Color.RED);
-			rectangleRaw(dest.less(10), dest);
-		}
 	}
 
 	public void rectangleRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius) {
 		rectangleRadius(dest, thickness, radius, true);
 	}
 
+	/**
+	 * A rectangle with a radius per corner, filled with the color, from the position to dest.
+	 * @param dest the other corner of the rectangle
+	 * @param thickness the border drawn over this fill by {@link #rectangleBorderRadius(Vector2f, Insets, BorderRadius)}
+	 * @param radius the radius of each corner
+	 * @param antiAlias true: the whole rectangle, its edge fading over one pixel; false: a hard edge in the middle of
+	 *     the border, so that an opaque border hides it and fades over the fill on its inner side
+	 */
 	public void rectangleRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius, final boolean antiAlias) {
+		roundedFill(this.position.x(), this.position.y(), dest.x(), dest.y(), radius,
+				antiAlias ? Insets.ZERO : thickness.multiply(0.5f), this.color, antiAlias);
 		internalSetColor(this.color);
-		final boolean showConstruct = false;
-
-		if (showConstruct) {
-			internalSetColor(Color.DARK_KHAKI);
-		}
-		// bottom-left
-		final Vector3f centerBottomLeft = this.position.add(radius.bottomLeft(), radius.bottomLeft(), 0);
-		circleRaw(centerBottomLeft, radius.bottomLeft(), radius.bottomLeft(), FMath.PI, FMath.PI * 0.5f, antiAlias);
-		if (showConstruct) {
-			internalSetColor(Color.DARK_CYAN);
-		}
-		// Top right
-		final Vector3f centerTopRight = dest.toVector3f().less(radius.topRight(), radius.topRight(), 0);
-		circleRaw(centerTopRight, radius.topRight(), radius.topRight(), 0, FMath.PI * 0.5f, antiAlias);
-		if (showConstruct) {
-			internalSetColor(Color.DARK_OLIVEGREEN);
-		}
-		// bottom right
-		final Vector3f centerBottomRight = new Vector3f(dest.x() - radius.bottomRight(),
-				this.position.y() + radius.bottomRight(), 0);
-		circleRaw(centerBottomRight, radius.bottomRight(), radius.bottomRight(), FMath.PI * 1.5f, FMath.PI * 0.5f, antiAlias);
-		if (showConstruct) {
-			internalSetColor(Color.DARK_ORANGE);
-		}
-		// top-left
-		final Vector3f centerTopLeft = new Vector3f(this.position.x() + radius.topLeft(), dest.y() - radius.topLeft(),
-				0);
-		circleRaw(centerTopLeft, radius.topLeft(), radius.topLeft(), FMath.PI * 0.5f, FMath.PI * 0.5f, antiAlias);
-		
-		// center area:
-		if (showConstruct) {
-			internalSetColor(Color.DARK_GOLDENROD);
-		}
-		drawQuad(centerBottomLeft, centerTopLeft, centerTopRight, centerBottomRight);
-		
-		// bottom area:
-		if (showConstruct) {
-			internalSetColor(Color.DARK_BLUE);
-		}
-		drawQuad(centerBottomLeft.less(0, radius.bottomLeft(), 0), centerBottomLeft, centerBottomRight,
-				centerBottomRight.less(0, radius.bottomRight(), 0));
-		// top area:
-		if (showConstruct) {
-			internalSetColor(Color.DARK_GRAY);
-		}
-		drawQuad(centerTopLeft.add(0, radius.topLeft(), 0), centerTopLeft, centerTopRight,
-				centerTopRight.add(0, radius.topRight(), 0));
-		
-		// right area:
-		if (showConstruct) {
-			internalSetColor(Color.DARK_SLATE_GRAY);
-		}
-		drawQuad(centerBottomRight.add(radius.bottomRight(), 0, 0), centerBottomRight, centerTopRight,
-				centerTopRight.add(radius.topRight(), 0, 0));
-		// left area:
-		if (showConstruct) {
-			internalSetColor(Color.DARK_SLATE_BLUE);
-		}
-		drawQuad(centerBottomLeft.less(radius.bottomLeft(), 0, 0), centerBottomLeft, centerTopLeft,
-				centerTopLeft.less(radius.topLeft(), 0, 0));
-		
-		if (showConstruct) {
-			internalSetColor(Color.BLACK);
-			rectangleRaw(this.position, this.position.add(10));
-			internalSetColor(Color.RED);
-			rectangleRaw(dest.toVector3f().less(10), dest.toVector3f());
-		}
 	}
-	
-	public void rectangleBorderRadius(
-			//final Vector2f pos,
-			final Vector2f dest,
-			final Insets thickness,
-			final BorderRadius radius) {
-		internalSetColor(this.colorBg);
-		final boolean showConstruct = false;
-		
-		if (showConstruct) {
-			internalSetColor(Color.KHAKI);
-		}
-		// bottom-left
-		final Vector3f centerBottomLeft = this.position.add(radius.bottomLeft(), radius.bottomLeft(), 0);
-		circleBorderRaw(centerBottomLeft, radius.bottomLeft(), thickness.left(), thickness.bottom(), FMath.PI,
-				FMath.PI * 0.5f);
-		
-		if (showConstruct) {
-			internalSetColor(Color.CYAN);
-		}
-		// Top right
-		final Vector3f centerTopRight = dest.toVector3f().less(radius.topRight(), radius.topRight(), 0);
-		circleBorderRaw(centerTopRight, radius.topRight(), thickness.right(), thickness.top(), 0, FMath.PI * 0.5f);
-		if (showConstruct) {
-			internalSetColor(Color.OLIVE);
-		}
-		// bottom right
-		final Vector3f centerBottomRight = new Vector3f(dest.x() - radius.bottomRight(),
-				this.position.y() + radius.bottomRight(), 0);
-		circleBorderRaw(centerBottomRight, radius.bottomRight(), thickness.bottom(), thickness.right(), FMath.PI * 1.5f,
-				FMath.PI * 0.5f);
-		if (showConstruct) {
-			internalSetColor(Color.ORANGE);
-		}
-		// top-left
-		final Vector3f centerTopLeft = new Vector3f(this.position.x() + radius.topLeft(), dest.y() - radius.topLeft(),
-				0);
-		circleBorderRaw(centerTopLeft, radius.topLeft(), thickness.top(), thickness.left(), FMath.PI * 0.5f,
-				FMath.PI * 0.5f);
-		
-		// bottom area:
-		if (showConstruct) {
-			internalSetColor(Color.BLUE);
-		}
-		drawQuad(centerBottomLeft.less(0, radius.bottomLeft(), 0), //
-				centerBottomLeft.less(0, radius.bottomLeft() - thickness.bottom(), 0), //
-				centerBottomRight.less(0, radius.bottomRight() - thickness.bottom(), 0), //
-				centerBottomRight.less(0, radius.bottomRight(), 0));
-		// top area:
-		if (showConstruct) {
-			internalSetColor(Color.GRAY);
-		}
-		drawQuad(centerTopLeft.add(0, radius.topLeft(), 0), //
-				centerTopLeft.add(0, radius.topLeft() - thickness.top(), 0), //
-				centerTopRight.add(0, radius.topRight() - thickness.top(), 0), //
-				centerTopRight.add(0, radius.topRight(), 0));
-		
-		// right area:
-		if (showConstruct) {
-			internalSetColor(Color.SLATE_GRAY);
-		}
-		drawQuad(centerBottomRight.add(radius.bottomRight(), 0, 0), //
-				centerBottomRight.add(radius.bottomRight() - thickness.right(), 0, 0), //
-				centerTopRight.add(radius.topRight() - thickness.right(), 0, 0), //
-				centerTopRight.add(radius.topRight(), 0, 0));
-		// left area:
-		if (showConstruct) {
-			internalSetColor(Color.SLATE_BLUE);
-		}
-		drawQuad(centerBottomLeft.less(radius.bottomLeft(), 0, 0), //
-				centerBottomLeft.less(radius.bottomLeft() - thickness.left(), 0, 0), //
-				centerTopLeft.less(radius.topLeft() - thickness.left(), 0, 0), //
-				centerTopLeft.less(radius.topLeft(), 0, 0));
 
-		if (showConstruct) {
-			internalSetColor(Color.BLACK);
-			rectangleRaw(this.position, this.position.add(10));
-			internalSetColor(Color.RED);
-			rectangleRaw(dest.toVector3f().less(10), dest.toVector3f());
-		}
+	/**
+	 * The border of a rectangle with a radius per corner, from the position to dest, inside it, in the background
+	 * color: a band of the thickness of each side, around the corners as CSS draws it (the inner corner is an
+	 * ellipse when the two sides differ).
+	 * @param dest the other corner of the rectangle
+	 * @param thickness the width of the band on each side
+	 * @param radius the radius of each corner (outside the band)
+	 */
+	public void rectangleBorderRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius) {
+		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), radius, thickness, this.colorBg,
+				Float.NaN, Float.NaN);
+		internalSetColor(this.colorBg);
+	}
+
+	/**
+	 * The border of {@link #rectangleBorderRadius(Vector2f, Insets, BorderRadius)}, open on its top side between two
+	 * abscissas (the title of a frame sits there).
+	 * @param dest the other corner of the rectangle
+	 * @param thickness the width of the band on each side
+	 * @param radius the radius of each corner (outside the band)
+	 * @param gapStart the abscissa where the opening of the top side starts
+	 * @param gapStop the abscissa where it stops
+	 */
+	public void rectangleBorderRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius,
+			final float gapStart, final float gapStop) {
+		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), radius, thickness, this.colorBg, gapStart,
+				gapStop);
+		internalSetColor(this.colorBg);
 	}
 
 	/**
@@ -1085,42 +974,340 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 
 	public void rectangleBorderRadius(final Vector3f dest, final float thickness, final float radius) {
+		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), new BorderRadius(radius),
+				new Insets(thickness), this.colorBg, Float.NaN, Float.NaN);
 		internalSetColor(this.colorBg);
-		final boolean showConstruct = false;
-		if (showConstruct) {
-			internalSetColor(Color.ANTIQUE_WHITE);
+	}
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Rounded shapes: one contour per shape and a ramp of one pixel all along it, sides and corners alike, so that an
+	// edge is opaque half a pixel inside and clear half a pixel outside (the coverage of a pixel, near enough). A side
+	// on the pixel grid stays sharp; a curve gets the shades of grey that hide its steps.
+	// ------------------------------------------------------------------------------------------------------------
+
+	/** Half the width of the ramp of an edge, in pixels. */
+	private static final float AA_HALF = 0.5f;
+	/**
+	 * Whether a border hides the edge of the fill under it, which may then stop hard in its middle: only an opaque
+	 * border at least one pixel wide on every side (a thinner one is drawn as a translucent line of one pixel, a side
+	 * without border shows the fill's edge). Otherwise the fill is drawn whole, its edge fading.
+	 * @param band the width of the border on each side, in pixels
+	 * @param alpha the alpha of the border's color
+	 * @return true when the fill may stop hard under the border
+	 */
+	protected static boolean borderHidesFillEdge(final Insets band, final float alpha) {
+		final float thinnest = Math.min(Math.min(band.top(), band.bottom()), Math.min(band.left(), band.right()));
+		return alpha >= 1.0f && thinnest >= 2.0f * AA_HALF;
+	}
+
+	/** The largest distance, in pixels, between the arc of a corner and the chords that draw it. */
+	private static final float ARC_TOLERANCE = 0.05f;
+	/** The corners, counter-clockwise from the bottom right one: the angle where each arc starts. */
+	private static final float[] CORNER_ANGLE = { FMath.PI * 1.5f, 0.0f, FMath.PI * 0.5f, FMath.PI };
+	/** The side of each corner along x: +1 right, -1 left. */
+	private static final float[] CORNER_SX = { 1.0f, 1.0f, -1.0f, -1.0f };
+	/** The side of each corner along y: +1 top, -1 bottom. */
+	private static final float[] CORNER_SY = { -1.0f, 1.0f, 1.0f, -1.0f };
+
+	/**
+	 * The contour of a rounded rectangle, counter-clockwise: for each point its place and the vector that moves it one
+	 * pixel outward (the normal of the arc, a miter at a sharp corner).
+	 */
+	private static final class Contour {
+		final float[] x;
+		final float[] y;
+		final float[] nx;
+		final float[] ny;
+		int count = 0;
+		/** Index of the point that ends the opening of the top side, -1 when the contour is closed. */
+		int gapStop = -1;
+
+		Contour(final int capacity) {
+			this.x = new float[capacity];
+			this.y = new float[capacity];
+			this.nx = new float[capacity];
+			this.ny = new float[capacity];
 		}
-		// the band is inside the rectangle, on the sides as around the corners (the arcs go from radius to
-		// radius - thickness)
-		// Bottom
-		rectangleRaw(new Vector3f(this.position.x() + radius, this.position.y(), 0),
-				new Vector3f(dest.x() - radius, this.position.y() + thickness, 0));
-		// top
-		rectangleRaw(new Vector3f(this.position.x() + radius, dest.y() - thickness, 0),
-				new Vector3f(dest.x() - radius, dest.y(), 0));
-		// left
-		rectangleRaw(new Vector3f(this.position.x(), this.position.y() + radius, 0),
-				new Vector3f(this.position.x() + thickness, dest.y() - radius, 0));
-		// right
-		rectangleRaw(new Vector3f(dest.x() - thickness, this.position.y() + radius, 0),
-				new Vector3f(dest.x(), dest.y() - radius, 0));
-		
-		if (showConstruct) {
-			internalSetColor(Color.DARK_RED);
+
+		void add(final float px, final float py, final float vx, final float vy) {
+			this.x[this.count] = px;
+			this.y[this.count] = py;
+			this.nx[this.count] = vx;
+			this.ny[this.count] = vy;
+			this.count++;
 		}
-		circleBorderRaw(this.position.add(radius, radius, 0), radius, thickness, FMath.PI, FMath.PI * 0.5f);
-		circleBorderRaw(dest.less(radius, radius, 0), radius, thickness, 0, FMath.PI * 0.5f);
-		circleBorderRaw(new Vector3f(dest.x() - radius, this.position.y() + radius, 0), radius, thickness,
-				FMath.PI * 1.5f, FMath.PI * 0.5f);
-		circleBorderRaw(new Vector3f(this.position.x() + radius, dest.y() - radius, 0), radius, thickness,
-				FMath.PI * 0.5f, FMath.PI * 0.5f);
-		
-		if (showConstruct) {
-			internalSetColor(Color.BLACK);
-			rectangleRaw(this.position, this.position.add(10));
-			internalSetColor(Color.RED);
-			rectangleRaw(dest.less(10), dest);
+	}
+
+	/** The chords of a quarter of a circle of this radius, for the arc to stay within {@link #ARC_TOLERANCE}. */
+	private static int arcSegments(final float radius) {
+		if (radius < 0.5f) {
+			return 1;
 		}
+		final double step = 2.0 * Math.acos(1.0 - Math.min(1.0, ARC_TOLERANCE / radius));
+		return Math.max(2, Math.min(64, (int) Math.ceil(Math.PI * 0.5 / step)));
+	}
+
+	/**
+	 * The radii of the corners (bottom right, top right, top left, bottom left), shrunk all together as CSS does when
+	 * two of them do not fit along a side.
+	 */
+	private static float[] cornerRadii(final BorderRadius radius, final float width, final float height) {
+		final float[] out = { Math.max(0.0f, radius.bottomRight()), Math.max(0.0f, radius.topRight()),
+				Math.max(0.0f, radius.topLeft()), Math.max(0.0f, radius.bottomLeft()) };
+		float scale = 1.0f;
+		scale = fitScale(scale, out[2] + out[1], width);
+		scale = fitScale(scale, out[3] + out[0], width);
+		scale = fitScale(scale, out[2] + out[3], height);
+		scale = fitScale(scale, out[1] + out[0], height);
+		for (int iii = 0; iii < 4; iii++) {
+			out[iii] *= scale;
+		}
+		return out;
+	}
+
+	private static float fitScale(final float scale, final float sum, final float length) {
+		if (sum > length && sum > 0.0f) {
+			return Math.min(scale, Math.max(0.0f, length) / sum);
+		}
+		return scale;
+	}
+
+	/** The inset of a corner along x (its left or right side) and along y (its top or bottom side). */
+	private static float insetX(final Insets inset, final int corner) {
+		return CORNER_SX[corner] > 0 ? inset.right() : inset.left();
+	}
+
+	private static float insetY(final Insets inset, final int corner) {
+		return CORNER_SY[corner] > 0 ? inset.top() : inset.bottom();
+	}
+
+	/**
+	 * The contour of the rectangle x0,y0 .. x1,y1 shrunk by the inset, its corners the ellipses CSS gives inside a
+	 * border (the radius less the inset of each side); with an opening of the top side from gapStart to gapStop (NaN:
+	 * none), its two ends given as two more points.
+	 */
+	private static Contour buildContour(final float x0, final float y0, final float x1, final float y1,
+			final float[] radii, final int[] segments, final Insets inset, final float gapStart, final float gapStop) {
+		int capacity = 2;
+		for (int corner = 0; corner < 4; corner++) {
+			capacity += segments[corner] + 1;
+		}
+		final Contour out = new Contour(capacity);
+		final float ix0 = Math.min(x0 + inset.left(), (x0 + x1) * 0.5f);
+		final float ix1 = Math.max(x1 - inset.right(), (x0 + x1) * 0.5f);
+		final float iy0 = Math.min(y0 + inset.bottom(), (y0 + y1) * 0.5f);
+		final float iy1 = Math.max(y1 - inset.top(), (y0 + y1) * 0.5f);
+		for (int corner = 0; corner < 4; corner++) {
+			final float sx = CORNER_SX[corner];
+			final float sy = CORNER_SY[corner];
+			final float rx = Math.min(Math.max(0.0f, radii[corner] - insetX(inset, corner)), (ix1 - ix0) * 0.5f);
+			final float ry = Math.min(Math.max(0.0f, radii[corner] - insetY(inset, corner)), (iy1 - iy0) * 0.5f);
+			final float cx = sx > 0 ? ix1 - rx : ix0 + rx;
+			final float cy = sy > 0 ? iy1 - ry : iy0 + ry;
+			final boolean sharp = rx < 0.01f || ry < 0.01f;
+			final int count = segments[corner];
+			for (int jjj = 0; jjj <= count; jjj++) {
+				final float angle = CORNER_ANGLE[corner] + FMath.PI * 0.5f * jjj / count;
+				final float cos = FMath.cos(angle);
+				final float sin = FMath.sin(angle);
+				if (sharp) {
+					// both sides meet at a point: moving it by (±1, ±1) moves each side by one pixel
+					out.add(cx + rx * cos, cy + ry * sin, sx, sy);
+				} else {
+					final float vx = ry * cos;
+					final float vy = rx * sin;
+					final float norm = (float) Math.sqrt(vx * vx + vy * vy);
+					out.add(cx + rx * cos, cy + ry * sin, vx / norm, vy / norm);
+				}
+			}
+			if (corner == 1 && !Float.isNaN(gapStart) && !Float.isNaN(gapStop)) {
+				// the top side runs from the end of the top right corner (here) to the start of the top left one
+				final float right = out.x[out.count - 1];
+				final float left = ix0 + Math.min(Math.max(0.0f, radii[2] - insetX(inset, 2)), (ix1 - ix0) * 0.5f);
+				final float stop = Math.min(gapStop + AA_HALF, right);
+				final float start = Math.max(gapStart - AA_HALF, left);
+				if (start < stop) {
+					out.add(stop, iy1, 0.0f, 1.0f);
+					out.gapStop = out.count - 1;
+					out.add(start, iy1, 0.0f, 1.0f);
+				}
+			}
+		}
+		return out;
+	}
+
+	private static Color withAlpha(final Color color, final float alpha) {
+		return new Color(color.r(), color.g(), color.b(), color.a() * alpha);
+	}
+
+	private void vertex(final float xxx, final float yyy, final Color color) {
+		internalSetColor(color);
+		setPoint(new Vector3f(xxx, yyy, 0));
+	}
+
+	/**
+	 * A triangle, left out when it has no area (a side of length zero, as the straight side between the two round ends
+	 * of a pill, or a band whose core is empty): it would draw nothing, and a point lies on all three of its sides.
+	 */
+	private void triangle(final float ax, final float ay, final Color ca, final float bx, final float by, final Color cb,
+			final float cx, final float cy, final Color cc) {
+		final float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+		if (Math.abs(area) < 1.0e-6f) {
+			return;
+		}
+		vertex(ax, ay, ca);
+		vertex(bx, by, cb);
+		vertex(cx, cy, cc);
+	}
+
+	private void quad(final float ax, final float ay, final Color ca, final float bx, final float by, final Color cb,
+			final float cx, final float cy, final Color cc, final float dx, final float dy, final Color cd) {
+		triangle(ax, ay, ca, bx, by, cb, cx, cy, cc);
+		triangle(cx, cy, cc, dx, dy, cd, ax, ay, ca);
+	}
+
+	/**
+	 * Fills the rectangle x0,y0 .. x1,y1 shrunk by the inset, with a radius per corner.
+	 * @param antiAlias true for an edge that fades over one pixel (opaque half a pixel inside, clear half a pixel
+	 *     outside), false for a hard edge
+	 */
+	protected void roundedFill(final float startX, final float startY, final float stopX, final float stopY,
+			final BorderRadius radius, final Insets inset, final Color color, final boolean antiAlias) {
+		if (color.a() <= 0.0f) {
+			return;
+		}
+		final float x0 = Math.min(startX, stopX);
+		final float x1 = Math.max(startX, stopX);
+		final float y0 = Math.min(startY, stopY);
+		final float y1 = Math.max(startY, stopY);
+		final float[] radii = cornerRadii(radius, x1 - x0, y1 - y0);
+		final int[] segments = new int[4];
+		for (int corner = 0; corner < 4; corner++) {
+			segments[corner] = arcSegments(radii[corner]);
+		}
+		final Contour contour = buildContour(x0, y0, x1, y1, radii, segments, inset, Float.NaN, Float.NaN);
+		final float centerX = (x0 + inset.left() + x1 - inset.right()) * 0.5f;
+		final float centerY = (y0 + inset.bottom() + y1 - inset.top()) * 0.5f;
+		final float half = antiAlias
+				? Math.min(AA_HALF, 0.5f * Math.min(x1 - x0 - inset.left() - inset.right(), y1 - y0 - inset.bottom() - inset.top()))
+				: 0.0f;
+		final Color clear = withZeroAlpha(color);
+		resetCount();
+		for (int iii = 0; iii < contour.count; iii++) {
+			final int next = (iii + 1) % contour.count;
+			final float ax = contour.x[iii] - contour.nx[iii] * half;
+			final float ay = contour.y[iii] - contour.ny[iii] * half;
+			final float bx = contour.x[next] - contour.nx[next] * half;
+			final float by = contour.y[next] - contour.ny[next] * half;
+			triangle(centerX, centerY, color, ax, ay, color, bx, by, color);
+			if (half > 0.0f) {
+				quad(ax, ay, color, bx, by, color, //
+						contour.x[next] + contour.nx[next] * half, contour.y[next] + contour.ny[next] * half, clear, //
+						contour.x[iii] + contour.nx[iii] * half, contour.y[iii] + contour.ny[iii] * half, clear);
+			}
+		}
+	}
+
+	/**
+	 * The band inside the rectangle x0,y0 .. x1,y1, of the thickness of each side, around corners of the radius: its
+	 * outer and inner edges fade over one pixel; where the band is thinner than a pixel it is a line of one pixel whose
+	 * alpha is the thickness. With an opening of the top side from gapStart to gapStop (NaN: none), whose two ends
+	 * fade too.
+	 */
+	protected void roundedBand(final float startX, final float startY, final float stopX, final float stopY,
+			final BorderRadius radius, final Insets thickness, final Color color, final float gapStart,
+			final float gapStop) {
+		if (color.a() <= 0.0f || thickness.getMax() <= 0.0f) {
+			return;
+		}
+		final float x0 = Math.min(startX, stopX);
+		final float x1 = Math.max(startX, stopX);
+		final float y0 = Math.min(startY, stopY);
+		final float y1 = Math.max(startY, stopY);
+		final float[] radii = cornerRadii(radius, x1 - x0, y1 - y0);
+		final int[] segments = new int[4];
+		for (int corner = 0; corner < 4; corner++) {
+			segments[corner] = arcSegments(radii[corner]);
+		}
+		final Contour outer = buildContour(x0, y0, x1, y1, radii, segments, Insets.ZERO, gapStart, gapStop);
+		final Contour inner = buildContour(x0, y0, x1, y1, radii, segments, thickness, gapStart, gapStop);
+		if (inner.count != outer.count) {
+			// the opening fits outside the band but not inside it (a corner too round): drawn closed
+			roundedBand(x0, y0, x1, y1, radius, thickness, color, Float.NaN, Float.NaN);
+			return;
+		}
+		final int count = outer.count;
+		// per point: the opaque edges of the band (a: outer side, b: inner side), the clear ones, and the color
+		final float[] ax = new float[count];
+		final float[] ay = new float[count];
+		final float[] bx = new float[count];
+		final float[] by = new float[count];
+		final float[] oax = new float[count];
+		final float[] oay = new float[count];
+		final float[] obx = new float[count];
+		final float[] oby = new float[count];
+		final Color[] tint = new Color[count];
+		for (int iii = 0; iii < count; iii++) {
+			final float onx = outer.nx[iii];
+			final float ony = outer.ny[iii];
+			final float inx = inner.nx[iii];
+			final float iny = inner.ny[iii];
+			final float dx = outer.x[iii] - inner.x[iii];
+			final float dy = outer.y[iii] - inner.y[iii];
+			// the width of the band across this point (a miter vector is longer than one: back to one)
+			final float onorm = (float) Math.sqrt(onx * onx + ony * ony);
+			final float width = Math.max(0.0f, (dx * onx + dy * ony) / (onorm * onorm));
+			if (width >= 2.0f * AA_HALF) {
+				ax[iii] = outer.x[iii] - onx * AA_HALF;
+				ay[iii] = outer.y[iii] - ony * AA_HALF;
+				bx[iii] = inner.x[iii] + inx * AA_HALF;
+				by[iii] = inner.y[iii] + iny * AA_HALF;
+				oax[iii] = outer.x[iii] + onx * AA_HALF;
+				oay[iii] = outer.y[iii] + ony * AA_HALF;
+				obx[iii] = inner.x[iii] - inx * AA_HALF;
+				oby[iii] = inner.y[iii] - iny * AA_HALF;
+				tint[iii] = color;
+			} else {
+				final float mx = (outer.x[iii] + inner.x[iii]) * 0.5f;
+				final float my = (outer.y[iii] + inner.y[iii]) * 0.5f;
+				ax[iii] = mx;
+				ay[iii] = my;
+				bx[iii] = mx;
+				by[iii] = my;
+				oax[iii] = mx + onx * AA_HALF;
+				oay[iii] = my + ony * AA_HALF;
+				obx[iii] = mx - inx * AA_HALF;
+				oby[iii] = my - iny * AA_HALF;
+				tint[iii] = withAlpha(color, width / (2.0f * AA_HALF));
+			}
+		}
+		final Color clear = withZeroAlpha(color);
+		resetCount();
+		final boolean open = outer.gapStop >= 0;
+		// an open band runs from the start of the opening (the point after gapStop) round to its stop
+		final int first = open ? (outer.gapStop + 1) % count : 0;
+		final int segmentCount = open ? count - 1 : count;
+		for (int kkk = 0; kkk < segmentCount; kkk++) {
+			final int iii = (first + kkk) % count;
+			final int next = (iii + 1) % count;
+			quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
+					bx[next], by[next], tint[next], bx[iii], by[iii], tint[iii]);
+			quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
+					oax[next], oay[next], clear, oax[iii], oay[iii], clear);
+			quad(bx[iii], by[iii], tint[iii], bx[next], by[next], tint[next], //
+					obx[next], oby[next], clear, obx[iii], oby[iii], clear);
+		}
+		if (open) {
+			// the two ends of the band fade over one pixel into the opening, along the top side
+			final int last = outer.gapStop;
+			capBand(ax[first], ay[first], bx[first], by[first], AA_HALF, tint[first], clear);
+			capBand(ax[last], ay[last], bx[last], by[last], -AA_HALF, tint[last], clear);
+		}
+	}
+
+	private void capBand(final float ax, final float ay, final float bx, final float by, final float shift,
+			final Color color, final Color clear) {
+		quad(ax, ay, color, bx, by, color, bx + shift, by, clear, ax + shift, ay, clear);
 	}
 	
 	public void rectangleWidth(final float xxx, final float yyy) {

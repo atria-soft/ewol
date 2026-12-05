@@ -23,8 +23,8 @@ class CompositingGCStrokeTest {
 	private static final Vector2f POSITION = new Vector2f(10, 10);
 	private static final Vector2f SIZE = new Vector2f(40, 20);
 	private static final float STROKE = 6.0f;
-	/** The anti-aliased fringe of the arcs goes this far outside their band (CompositingDrawing.AA_FRINGE). */
-	private static final float FRINGE = 1.0f;
+	/** The anti-aliased fringe of a rounded shape goes this far outside it, fading to clear (CompositingDrawing.AA_HALF). */
+	private static final float FRINGE = 0.5f;
 
 	/** A painter that gives the triangles it made. */
 	private static final class ProbeGC extends CompositingGC {
@@ -46,14 +46,34 @@ class CompositingGCStrokeTest {
 			return out;
 		}
 
-		/** @return whether a triangle covers the point (x, y) */
+		/**
+		 * @return whether a triangle paints the point (x, y): it lies in the triangle and the alpha of the vertices,
+		 *     interpolated there, is not zero (the clear edge of an anti-aliased fringe paints nothing)
+		 */
 		boolean covers(final float x, final float y) {
 			for (int iii = 0; iii + 2 < this.outTriangles.size(); iii += 3) {
-				if (inside(this.outTriangles.get(iii), this.outTriangles.get(iii + 1), this.outTriangles.get(iii + 2), x, y)) {
+				final Vector3f a = this.outTriangles.get(iii);
+				final Vector3f b = this.outTriangles.get(iii + 1);
+				final Vector3f c = this.outTriangles.get(iii + 2);
+				if (inside(a, b, c, x, y) && alphaAt(iii, a, b, c, x, y) > 0.01f) {
 					return true;
 				}
 			}
 			return false;
+		}
+
+		/** The alpha of the triangle starting at index, interpolated at (x, y). */
+		private float alphaAt(final int index, final Vector3f a, final Vector3f b, final Vector3f c, final float x,
+				final float y) {
+			final float area = side(a, b, c.x(), c.y());
+			if (area == 0.0f) {
+				return 0.0f;
+			}
+			final float wa = side(b, c, x, y) / area;
+			final float wb = side(c, a, x, y) / area;
+			final float wc = 1.0f - wa - wb;
+			return wa * this.outColors.get(index).a() + wb * this.outColors.get(index + 1).a()
+					+ wc * this.outColors.get(index + 2).a();
 		}
 
 		private static float side(final Vector3f a, final Vector3f b, final float x, final float y) {
@@ -114,7 +134,7 @@ class CompositingGCStrokeTest {
 		final ProbeGC gc = new ProbeGC();
 		gc.addRectangle(POSITION, SIZE, new Vector2f(8, 8));
 		final float[] bounds = gc.bounds();
-		// the sides at the edge, only the soft fringe of the arcs past it
+		// only the soft fringe past the edge, sides and arcs alike
 		assertTrue(bounds[0] >= POSITION.x() - FRINGE - 1e-4, "left " + bounds[0]);
 		assertTrue(bounds[1] >= POSITION.y() - FRINGE - 1e-4, "bottom " + bounds[1]);
 		assertTrue(bounds[2] <= POSITION.x() + SIZE.x() + FRINGE + 1e-4, "right " + bounds[2]);

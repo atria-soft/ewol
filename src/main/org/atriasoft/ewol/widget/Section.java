@@ -2,12 +2,9 @@ package org.atriasoft.ewol.widget;
 
 import java.util.function.Consumer;
 
-import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 
@@ -181,99 +178,19 @@ public final class Section extends AbstractBox {
 	}
 
 	/**
-	 * Draw the border with the top edge shifted to the header center Y,
-	 * and a gap in the top border where the header sits.
-	 *
-	 * This replicates CompositingDrawing.rectangleBorderRadius() but:
-	 * - Top Y is at header center, not at overPositionStop.y()
-	 * - Top border is split into two segments with a gap for the header
+	 * Draw the border with the top edge at the vertical center of the header, open where the header sits: from its
+	 * box or icon to the end of the text of the title (the label grows to the whole width, its text does not).
 	 */
 	private void drawBorderWithGap(final Insets thickness) {
-		final BorderRadius radius = getCornerRadiusPx();
-		final float borderTopY = computeBorderTopY();
-
-		// The border rectangle: bottom at overPositionStart, top at borderTopY
-		final Vector3f posStart = this.overPositionStart.toVector3f();
-		final float destX = this.overPositionStop.x();
-		final float destY = borderTopY;
-
-		this.vectorialDraw.setPos(this.overPositionStart);
-		this.vectorialDraw.setDrawingColor(getBorderColor());
-
-		// Corner centers
-		final Vector3f centerBottomLeft = posStart.add(radius.bottomLeft(), radius.bottomLeft(), 0);
-		final Vector3f centerBottomRight = new Vector3f(destX - radius.bottomRight(),
-				posStart.y() + radius.bottomRight(), 0);
-		final Vector3f centerTopRight = new Vector3f(destX - radius.topRight(),
-				destY - radius.topRight(), 0);
-		final Vector3f centerTopLeft = new Vector3f(posStart.x() + radius.topLeft(),
-				destY - radius.topLeft(), 0);
-
-		// --- Bottom-left corner arc ---
-		this.vectorialDraw.circleBorderRaw(centerBottomLeft, radius.bottomLeft(),
-				thickness.left(), thickness.bottom(), FMath.PI, FMath.PI * 0.5f);
-
-		// --- Bottom-right corner arc ---
-		this.vectorialDraw.circleBorderRaw(centerBottomRight, radius.bottomRight(),
-				thickness.bottom(), thickness.right(), FMath.PI * 1.5f, FMath.PI * 0.5f);
-
-		// --- Top-right corner arc ---
-		this.vectorialDraw.circleBorderRaw(centerTopRight, radius.topRight(),
-				thickness.right(), thickness.top(), 0, FMath.PI * 0.5f);
-
-		// --- Top-left corner arc ---
-		this.vectorialDraw.circleBorderRaw(centerTopLeft, radius.topLeft(),
-				thickness.top(), thickness.left(), FMath.PI * 0.5f, FMath.PI * 0.5f);
-
-		// --- Bottom border ---
-		this.vectorialDraw.drawQuad(
-				centerBottomLeft.less(0, radius.bottomLeft(), 0),
-				centerBottomLeft.less(0, radius.bottomLeft() - thickness.bottom(), 0),
-				centerBottomRight.less(0, radius.bottomRight() - thickness.bottom(), 0),
-				centerBottomRight.less(0, radius.bottomRight(), 0));
-
-		// --- Right border ---
-		this.vectorialDraw.drawQuad(
-				centerBottomRight.add(radius.bottomRight(), 0, 0),
-				centerBottomRight.add(radius.bottomRight() - thickness.right(), 0, 0),
-				centerTopRight.add(radius.topRight() - thickness.right(), 0, 0),
-				centerTopRight.add(radius.topRight(), 0, 0));
-
-		// --- Left border ---
-		this.vectorialDraw.drawQuad(
-				centerBottomLeft.less(radius.bottomLeft(), 0, 0),
-				centerBottomLeft.less(radius.bottomLeft() - thickness.left(), 0, 0),
-				centerTopLeft.less(radius.topLeft() - thickness.left(), 0, 0),
-				centerTopLeft.less(radius.topLeft(), 0, 0));
-
-		// --- Top border with gap for header ---
 		final Vector2f headerOrigin = this.headerSizer.getOrigin().less(this.origin);
-		final Vector2f headerSize = this.headerSizer.getSize();
+		final float titleX = this.titleLabel.getOrigin().x() - this.origin.x();
+		final float titleWidth = Math.min(this.titleLabel.getSize().x(), this.titleLabel.getMeasuredMinSize().x());
 		final float gapStartX = headerOrigin.x() - px(GAP_PADDING);
-		final float gapEndX = headerOrigin.x() + headerSize.x() + px(GAP_PADDING);
-
-		final float topOuterY = destY;
-		final float topInnerY = destY - thickness.top();
-
-		// Left segment of top border: from top-left corner center to gap start
-		final float topLeftEndX = centerTopLeft.x();
-		if (gapStartX > topLeftEndX) {
-			this.vectorialDraw.drawQuad(
-					new Vector3f(topLeftEndX, topOuterY, 0),
-					new Vector3f(topLeftEndX, topInnerY, 0),
-					new Vector3f(gapStartX, topInnerY, 0),
-					new Vector3f(gapStartX, topOuterY, 0));
-		}
-
-		// Right segment of top border: from gap end to top-right corner center
-		final float topRightStartX = centerTopRight.x();
-		if (gapEndX < topRightStartX) {
-			this.vectorialDraw.drawQuad(
-					new Vector3f(gapEndX, topOuterY, 0),
-					new Vector3f(gapEndX, topInnerY, 0),
-					new Vector3f(topRightStartX, topInnerY, 0),
-					new Vector3f(topRightStartX, topOuterY, 0));
-		}
+		final float gapEndX = titleX + titleWidth + px(GAP_PADDING);
+		this.vectorialDraw.setPos(this.overPositionStart);
+		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
+		this.vectorialDraw.rectangleBorderRadius(this.overPositionStop.withY(computeBorderTopY()), thickness,
+				getCornerRadiusPx(), gapStartX, gapEndX);
 	}
 
 	// ========================================================================

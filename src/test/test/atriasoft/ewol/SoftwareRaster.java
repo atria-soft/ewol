@@ -14,8 +14,9 @@ import org.atriasoft.ewol.compositing.CompositingDrawing;
 
 /**
  * Draw what a painter ({@link CompositingDrawing}, so {@code CompositingGC}) holds, without OpenGL: its triangles in
- * the order they were made, each with the color of its vertices, the last one over a point wins (the opaque colors of
- * a frame, a fill or a band; the anti-aliased fringes are not blended). The tests of ewol run without a graphic API,
+ * the order they were made, the last one over a point wins (the opaque colors of a frame, a fill or a band; the
+ * anti-aliased fringes are not blended: a fringe counts where it is at least half opaque, with the color of its opaque
+ * edge). The tests of ewol run without a graphic API,
  * so this is how a test sees what a widget would draw.
  */
 public final class SoftwareRaster {
@@ -61,16 +62,46 @@ public final class SoftwareRaster {
 	 * The color drawn at a point, in the coordinates of the painter.
 	 * @param x the x of the point
 	 * @param y the y of the point
-	 * @return the color of the last triangle over it, null when none is
+	 * @return the color of the last triangle over it (its most opaque vertex), null when none is
 	 */
 	public Color colorAt(final float x, final float y) {
 		Color found = null;
 		for (int iii = 0; iii + 2 < this.triangles.size(); iii += 3) {
-			if (inside(this.triangles.get(iii), this.triangles.get(iii + 1), this.triangles.get(iii + 2), x, y)) {
-				found = this.colors.get(iii);
+			final Vector3f a = this.triangles.get(iii);
+			final Vector3f b = this.triangles.get(iii + 1);
+			final Vector3f c = this.triangles.get(iii + 2);
+			if (inside(a, b, c, x, y) && alphaAt(iii, a, b, c, x, y) >= 0.5f * maxAlpha(iii)) {
+				found = mostOpaque(iii);
 			}
 		}
 		return found;
+	}
+
+	/** The alpha of the triangle starting at index, interpolated at (x, y). */
+	private float alphaAt(final int index, final Vector3f a, final Vector3f b, final Vector3f c, final float x,
+			final float y) {
+		final float area = side(a, b, c.x(), c.y());
+		if (area == 0.0f) {
+			return 0.0f;
+		}
+		final float wa = side(b, c, x, y) / area;
+		final float wb = side(c, a, x, y) / area;
+		final float wc = 1.0f - wa - wb;
+		return wa * this.colors.get(index).a() + wb * this.colors.get(index + 1).a() + wc * this.colors.get(index + 2).a();
+	}
+
+	private float maxAlpha(final int index) {
+		return mostOpaque(index).a();
+	}
+
+	private Color mostOpaque(final int index) {
+		Color out = this.colors.get(index);
+		for (int jjj = 1; jjj < 3; jjj++) {
+			if (this.colors.get(index + jjj).a() > out.a()) {
+				out = this.colors.get(index + jjj);
+			}
+		}
+		return out;
 	}
 
 	/** @return the number of triangles */
