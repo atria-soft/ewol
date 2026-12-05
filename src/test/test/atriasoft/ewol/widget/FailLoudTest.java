@@ -17,6 +17,8 @@ import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.menu.Menu;
+import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -152,5 +154,21 @@ class FailLoudTest {
 		fails(IllegalArgumentException.class, () -> widget.shortcut("ctrl+s", null), "Button.shortcut(\"ctrl+s\")",
 				"the action is null");
 		fails(IllegalArgumentException.class, () -> widget.shortcut(null, () -> {}), "not a shortcut");
+	}
+
+	@Test
+	void aMenuShortcutThatNamesNoKeyIsRefusedAndSaysTheKeysThereAre() {
+		fails(IllegalArgumentException.class, () -> MenuItem.create("Save").shortcut("ctrl+ss"),
+				"MenuItem.shortcut(\"ctrl+ss\")", "not a shortcut", "ctrl, shift, alt, meta", "F1 to F12", "pagedown",
+				"escape");
+		fails(IllegalArgumentException.class, () -> Menu.create().shortcutItem("Save", "ctrl+ss", () -> {}),
+				"\"ctrl+ss\"", "not a shortcut");
+		fails(IllegalArgumentException.class, () -> Menu.create().item("Save", "save", "ctrl+", () -> {}),
+				"\"ctrl+\"", "not a shortcut");
+		fails(IllegalArgumentException.class, () -> Menu.create().item(MenuItem.create("Save").shortcut("")),
+				"not a shortcut");
+		// none is fine: no shortcut
+		Menu.create().item("Save", "save", null, () -> {});
+		MenuItem.create("Save").shortcut(null);
 	}
 }

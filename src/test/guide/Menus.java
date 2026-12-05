@@ -7,6 +7,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
+import org.atriasoft.ewol.widget.menu.MenuItem;
 
 public final class Menus {
 	public static void main(final String[] args) {
@@ -20,6 +21,8 @@ public final class Menus {
 				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> status.setText("New"))     // text, icon, shortcut, action
 						.shortcutItem("Save", "ctrl+s", () -> status.setText("Saved"))   // no icon
+						.item(MenuItem.create("Export").shortcut("ctrl+e")                // the general form: any item
+								.onClick(() -> status.setText("Exported")))
 						.separator()
 						.item("Quit", () -> Ewol.getContext().exit(0)))
 				.menu("Edit", () -> Menu.create()

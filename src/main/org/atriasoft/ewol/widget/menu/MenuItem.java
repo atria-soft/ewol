@@ -12,6 +12,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
@@ -129,11 +130,16 @@ public final class MenuItem extends Widget {
 	}
 
 	/**
-	 * Set the shortcut display string.
-	 * @param shortcut e.g., "ctrl+s"
+	 * Set the shortcut: the keys shown at the right of the item, that run it from anywhere in the window.
+	 * @param shortcut the keys joined by {@code +}, e.g. "ctrl+s" (see {@link EventShortCut#parse(String, String)}),
+	 *        null for none
 	 * @return this item for chaining
+	 * @throws IllegalArgumentException when the text is no shortcut (the message lists the keys there are)
 	 */
 	public MenuItem shortcut(final String shortcut) {
+		if (shortcut != null) {
+			EventShortCut.parseOrThrow("MenuItem.shortcut(\"" + shortcut + "\")", shortcut);
+		}
 		this.shortcut = shortcut;
 		this.shortcutTokens = ShortcutFormatter.parse(shortcut);
 		requestRedraw();

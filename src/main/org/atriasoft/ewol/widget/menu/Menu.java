@@ -141,6 +141,7 @@ public final class Menu extends Widget implements Overlay {
 	 *        the window
 	 * @param action callback on click
 	 * @return this popup for chaining
+	 * @throws IllegalArgumentException when the shortcut names no key (the message lists the keys there are)
 	 */
 	public Menu shortcutItem(final String text, final String shortcut, final Runnable action) {
 		return item(text, null, shortcut, action);
@@ -153,6 +154,7 @@ public final class Menu extends Widget implements Overlay {
 	 * @param shortcut shortcut string (nullable, e.g., "ctrl+s")
 	 * @param action callback on click
 	 * @return this popup for chaining
+	 * @throws IllegalArgumentException when the shortcut names no key (the message lists the keys there are)
 	 */
 	public Menu item(final String text, final String iconName, final String shortcut, final Runnable action) {
 		final MenuItem menuItem = MenuItem.create(text);

@@ -2354,11 +2354,7 @@ public class Widget extends EwolObject {
 		if (action == null) {
 			throw new IllegalArgumentException(name + ": the action is null");
 		}
-		final EventShortCut parsed = keys == null ? null : EventShortCut.parse(keys, keys);
-		if (parsed == null) {
-			throw new IllegalArgumentException(name + ": not a shortcut; join its keys with +: ctrl+s, ctrl+shift+z,"
-					+ " alt+F4, F2");
-		}
+		final EventShortCut parsed = EventShortCut.parseOrThrow(name, keys);
 		this.localShortcut.add(new Shortcut(parsed, action));
 		return this;
 	}

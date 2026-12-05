@@ -493,11 +493,7 @@ public final class HeadlessUi {
 	 * @throws IllegalArgumentException when the text names no key
 	 */
 	public HeadlessUi press(final String keys) {
-		final EventShortCut key = EventShortCut.parse(null, keys);
-		if (key == null) {
-			throw new IllegalArgumentException("HeadlessUi.press(\"" + keys + "\"): no key; write it as a shortcut, "
-					+ "\"enter\", \"escape\", \"tab\", \"down\", \"ctrl+s\", \"F5\"");
-		}
+		final EventShortCut key = EventShortCut.parseOrThrow("HeadlessUi.press(\"" + keys + "\")", keys);
 		final KeyKeyboard type = key.keyboardMoveValue() == KeyKeyboard.UNKNOWN ? KeyKeyboard.CHARACTER
 				: key.keyboardMoveValue();
 		this.context.onKeyboard(new KeySpecial(key.specialKey()), type, key.unicodeValue(), KeyStatus.down);

@@ -502,6 +502,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
+import org.atriasoft.ewol.widget.menu.MenuItem;
 
 public final class Menus {
 	public static void main(final String[] args) {
@@ -515,6 +516,8 @@ public final class Menus {
 				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> status.setText("New"))     // text, icon, shortcut, action
 						.shortcutItem("Save", "ctrl+s", () -> status.setText("Saved"))   // no icon
+						.item(MenuItem.create("Export").shortcut("ctrl+e")                // the general form: any item
+								.onClick(() -> status.setText("Exported")))
 						.separator()
 						.item("Quit", () -> Ewol.getContext().exit(0)))
 				.menu("Edit", () -> Menu.create()
@@ -535,9 +538,15 @@ public final class Menus {
 ```
 
 - An item is `item(text, action)`, `item(text, icon, action)`, `shortcutItem(text, shortcut, action)` (no icon) or
-  `item(text, icon, shortcut, action)`.
+  `item(text, icon, shortcut, action)`; the general form is any item built by hand,
+  `item(MenuItem.create(text).shortcut(keys).onClick(action))`.
 - A shortcut is its keys joined by `+`, in any case: `ctrl+s`, `Ctrl+Shift+Z`, `alt+F4`, `F2`, `escape`, `delete`.
-  The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S); a text that is no shortcut throws.
+  The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S). The names are the modifiers `ctrl` (`control`),
+  `shift`, `alt` and `meta`, then one key: a character (`s`, `1`), `F1` to `F12`, `left`, `right`, `up`, `down`,
+  `pageup`, `pagedown`, `home` (`start`), `end`, `insert`, `print`, `contextmenu`, `numlock`, `caplock`, `wait`,
+  `arretdefil`, `delete` (`del`), `backspace`, `escape` (`esc`), `enter` (`return`), `tab` or `space`. A text that
+  is no shortcut (`ctrl+ss`) throws an `IllegalArgumentException` that lists these names, from `widget.shortcut`, a
+  `window.shortcut`, a menu item and `HeadlessUi.press` alike.
 - `widget.shortcut(keys, action)` works while that widget (or one inside it) has the focus: the widget that has the
   focus is asked first, then its containers from the nearest to the farthest, so `column.shortcut("ctrl+s", save)`
   works while any field of the column has the focus, and not while a widget outside it has. The shortcuts of

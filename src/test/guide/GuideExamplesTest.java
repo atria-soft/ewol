@@ -214,6 +214,8 @@ class GuideExamplesTest {
 		final HeadlessUi ui = HeadlessUi.show(Menus::window);
 		ui.press("ctrl+s");
 		ui.find(Label.class, label -> label.getText().equals("Saved"));
+		ui.press("ctrl+e");
+		ui.find(Label.class, label -> label.getText().equals("Exported"));
 		ui.click(ui.button("File"));
 		ui.chooseMenuItem("New");
 		ui.find(Label.class, label -> label.getText().equals("New"));

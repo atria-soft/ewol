@@ -87,6 +87,31 @@ public class EventShortCut {
 		return new EventShortCut(message == null ? text : message, specialKey, unicodeValue, keyboardMoveValue, false);
 	}
 
+	/**
+	 * The names of the keys a shortcut is written with: what {@link #parse(String, String)} reads, for the message of
+	 * a text that is no shortcut.
+	 */
+	public static final String KEY_NAMES = "modifiers: ctrl, shift, alt, meta; then one key: a character (s, 1), "
+			+ "F1 to F12, left, right, up, down, pageup, pagedown, home (start), end, insert, print, contextmenu, "
+			+ "numlock, caplock, wait, arretdefil, delete (del), backspace, escape (esc), enter (return), tab, space";
+
+	/**
+	 * Read a shortcut like {@link #parse(String, String)}, and refuse a text that is none, with the keys there are.
+	 * @param what who asks, for the message ({@code "MenuItem.shortcut(\"ctrl+ss\")"})
+	 * @param text the shortcut (not null)
+	 * @return the shortcut, never null
+	 * @throws IllegalArgumentException when the text names no shortcut
+	 */
+	public static EventShortCut parseOrThrow(final String what, final String text) {
+		final EventShortCut parsed = text == null ? null : parse(text, text);
+		if (parsed == null) {
+			throw new IllegalArgumentException(what + ": " + (text == null ? "null" : "\"" + text + "\"")
+					+ " is not a shortcut; join its keys with +: ctrl+s, ctrl+shift+z, alt+F4, F2. The keys are "
+					+ KEY_NAMES);
+		}
+		return parsed;
+	}
+
 	/** The key of the keyboard that types no character, null for another name. */
 	private static KeyKeyboard moveKey(final String name) {
 		if (name.length() >= 2 && name.charAt(0) == 'f' && name.substring(1).chars().allMatch(Character::isDigit)) {
