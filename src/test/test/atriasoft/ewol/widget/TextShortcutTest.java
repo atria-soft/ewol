@@ -109,6 +109,27 @@ class TextShortcutTest {
 	}
 
 	@Test
+	void theArrowsOfANumberFieldStepItAndRunNoShortcutOfTheWindow() {
+		final AtomicInteger up = new AtomicInteger();
+		final AtomicInteger down = new AtomicInteger();
+		final AtomicInteger pageUp = new AtomicInteger();
+		final NumberField steps = NumberField.create().range(0, 100).value(10);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Steps").size(400, 300)
+				.content(Column.of(steps))
+				.shortcut("up", up::incrementAndGet)
+				.shortcut("down", down::incrementAndGet)
+				.shortcut("pageup", pageUp::incrementAndGet));
+		steps.requestFocus();
+		ui.press("up");
+		assertEquals(11.0, steps.getValue(), "Up is a step of the field");
+		ui.press("down").press("down").press("pageup");
+		assertEquals(19.0, steps.getValue(), "Down and Page Up too");
+		assertEquals(0, up.get());
+		assertEquals(0, down.get());
+		assertEquals(0, pageUp.get());
+	}
+
+	@Test
 	void theFocusedWidgetKeepsItsOwnShortcutOnAnEditKey() {
 		final HeadlessUi ui = show();
 		this.field.shortcut("delete", this.own::incrementAndGet);

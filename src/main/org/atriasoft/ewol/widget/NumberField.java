@@ -21,6 +21,8 @@ import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.model.SpinPosition;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
@@ -91,6 +93,14 @@ public final class NumberField extends CompoundWidget {
 		protected void onLostFocus() {
 			super.onLostFocus();
 			this.owner.onEntryLostFocus();
+		}
+
+		/** The keys of a text field, and Up, Down, Page Up and Page Down: the steps of the number (see {@code onKey}). */
+		@Override
+		protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue,
+				final KeyKeyboard kbMove) {
+			return kbMove == KeyKeyboard.UP || kbMove == KeyKeyboard.DOWN || kbMove == KeyKeyboard.PAGE_UP
+					|| kbMove == KeyKeyboard.PAGE_DOWN || super.editsTextWith(special, unicodeValue, kbMove);
 		}
 
 		/** A number field is as wide as the widest number of its range (a few digits), not twenty characters. */
