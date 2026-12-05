@@ -96,8 +96,9 @@ public final class HeadlessUi {
 			Ewol.init();
 			new HeadlessContext(new EwolContext(application -> {}));
 		}
-		// a test is no loop: nothing checks the thread, and Ewol.runLater accepts tasks (a previous loop may have ended)
-		UiLoop.bindUiThread(null);
+		// the thread of the test stands for the UI thread, as the guide says: in debug (-ea) a widget changed from
+		// another thread without Ewol.runLater throws; Ewol.runLater accepts tasks (a previous loop may have ended)
+		UiLoop.bindUiThread(Thread.currentThread());
 	}
 
 	/**

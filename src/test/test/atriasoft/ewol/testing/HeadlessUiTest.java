@@ -9,11 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
@@ -123,8 +123,7 @@ class HeadlessUiTest {
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Menu").size(400, 300)
 				.content(Column.of(MenuBar.create().menu("Edit", () -> Menu.create().disabledItem("Redo")))));
 		ui.click(ui.button("Edit"));
-		final AssertionError error = assertTimeoutPreemptively(Duration.ofSeconds(10),
-				() -> assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Redo")));
+		final AssertionError error = assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Redo"));
 		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
 		assertTrue(error.getMessage().contains("Redo"), error.getMessage());
 	}
@@ -176,6 +175,24 @@ class HeadlessUiTest {
 		final AssertionError error = assertThrows(AssertionError.class, () -> ui.click(ui.button("Off")));
 		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
 		assertEquals(0, clicks.get());
+	}
+
+	@Test
+	void aWidgetChangedFromAnotherThreadWithoutRunLaterThrows() throws InterruptedException {
+		final Label status = Label.create("Loading");
+		HeadlessUi.show(() -> Window.create("Threads").size(300, 200).content(Column.of(status)));
+		final AtomicReference<Throwable> failure = new AtomicReference<>();
+		final Thread worker = new Thread(() -> {
+			try {
+				status.setText("Loaded");
+			} catch (final RuntimeException ex) {
+				failure.set(ex);
+			}
+		}, "worker");
+		worker.start();
+		worker.join();
+		assertTrue(failure.get() instanceof IllegalStateException, "the check of -ea: " + failure.get());
+		assertTrue(failure.get().getMessage().contains("runLater"), failure.get().getMessage());
 	}
 
 	@Test

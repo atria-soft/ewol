@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Button;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,9 +34,19 @@ class EventThreadTest {
 	void anotherThreadThatDeliversTheInputRunsTheListener() throws InterruptedException {
 		final AtomicReference<Thread> ranOn = new AtomicReference<>();
 		final Button button = Button.create("b", () -> ranOn.set(Thread.currentThread()));
-		final Thread deliverer = new Thread(() -> UserInput.click(button), "deliverer");
-		deliverer.start();
-		deliverer.join();
+		// the thread that delivers the input is the thread of the loop (gale's): it is the UI thread while it does
+		final Thread tester = Thread.currentThread();
+		final Thread deliverer = new Thread(() -> {
+			UiLoop.bindUiThread(Thread.currentThread());
+			UserInput.click(button);
+		}, "deliverer");
+		try {
+			deliverer.start();
+			deliverer.join();
+		} finally {
+			// HeadlessUi.start() made the thread of the test the UI thread: back to it
+			UiLoop.bindUiThread(tester);
+		}
 		assertEquals(deliverer, ranOn.get());
 	}
 }
