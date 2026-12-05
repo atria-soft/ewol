@@ -94,6 +94,13 @@ public class PopoverManager {
 		return !top.isManaged();
 	}
 
+	/**
+	 * @return the popovers shown, the one on top last (a copy: it does not change with the layer)
+	 */
+	public List<Popover> getActivePopovers() {
+		return List.copyOf(this.activePopovers);
+	}
+
 	public boolean hasActivePopovers() {
 		return !this.activePopovers.isEmpty();
 	}

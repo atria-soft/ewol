@@ -2,6 +2,8 @@ package guide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -18,10 +20,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.atriasoft.etk.Uri;
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
@@ -30,6 +35,8 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.ewol.widget.meta.PopoverTrigger;
+import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +60,7 @@ class GuideExamplesTest {
 
 	@AfterAll
 	static void restore() {
+		ETranslate.setLanguage(null);
 		ThemeManager.set(Theme.LIGHT);
 		ETranslate.removePath("guide");
 	}
@@ -183,6 +191,28 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void theSelectionOfAFilteredListFollowsItsItem() {
+		final HeadlessUi ui = HeadlessUi.show(Lists::window);
+		@SuppressWarnings("unchecked")
+		final ListView<Lists.City> cities = ui.find(ListView.class);
+		final TextField filter = ui.find(TextField.class);
+		final Lists.City hamburg = Lists.CITIES.get(3);
+		ui.select(cities, hamburg);
+		assertEquals(3, cities.getSelectedIndex());
+		// the filter takes Lyon out, above Hamburg: the row of Hamburg is the third now, and it is still the selected one
+		ui.click(filter).type("r");
+		assertEquals(List.of("Paris", "Berlin", "Hamburg", "Rome"), cities.getItems().stream().map(Lists.City::name).toList());
+		assertEquals(2, cities.getSelectedIndex(), "the selection moved with its item");
+		assertEquals(hamburg, cities.getSelectedItem());
+		// a setter emits nothing: the status still reads what the click said
+		ui.find(Label.class, label -> label.getText().equals("Hamburg is in Germany"));
+		// an item the filter takes out is no longer selected
+		ui.type("o");
+		assertEquals(List.of("Rome"), cities.getItems().stream().map(Lists.City::name).toList());
+		assertEquals(-1, cities.getSelectedIndex(), "Hamburg is not in the list: nothing is selected");
+	}
+
+	@Test
 	void dialogs() {
 		final HeadlessUi ui = HeadlessUi.show(Dialogs::window);
 		ui.click(ui.button("Delete"));
@@ -210,6 +240,24 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void enterPressesThePrimaryButtonOfADialogAndEscapeCancelsIt() {
+		final HeadlessUi ui = HeadlessUi.show(Dialogs::window);
+		ui.click(ui.button("Settings"));
+		assertEquals(1, ui.getWindow().getPopupCount());
+		assertFalse(ui.getWindow().notifications().hasActiveToasts(), "nothing was saved yet");
+		// the focus is in the field of the form, as for a user who opens the dialog and presses Enter
+		ui.press("enter");
+		assertEquals(0, ui.getWindow().getPopupCount(), "Enter pressed Save, which closed the dialog");
+		assertTrue(ui.getWindow().notifications().hasActiveToasts(), "Save ran: the toast of the guide's example");
+		// Escape cancels: the action of Save does not run
+		final HeadlessUi cancelled = HeadlessUi.show(Dialogs::window);
+		cancelled.click(cancelled.button("Settings"));
+		cancelled.press("escape");
+		assertEquals(0, cancelled.getWindow().getPopupCount());
+		assertFalse(cancelled.getWindow().notifications().hasActiveToasts(), "Escape saved nothing");
+	}
+
+	@Test
 	void menus() {
 		final HeadlessUi ui = HeadlessUi.show(Menus::window);
 		ui.press("ctrl+s");
@@ -229,7 +277,23 @@ class GuideExamplesTest {
 
 	@Test
 	void popovers() {
-		HeadlessUi.show(Popovers::window);
+		final HeadlessUi ui = HeadlessUi.show(Popovers::window);
+		final Button save = ui.find(Button.class);
+		final TooltipManager tooltips = ui.getWindow().getTooltipManager();
+		assertFalse(tooltips.isShown(), "no tooltip before the pointer rests on the button");
+		ui.hover(save);
+		assertTrue(tooltips.isPending(), "the delay of the tooltip runs");
+		ui.waitFor(Duration.ofMillis((long) (TooltipManager.SHOW_DELAY_SECONDS * 1000) + 300));
+		assertTrue(tooltips.isShown(), "the tooltip shows after its delay");
+		assertSame(save, tooltips.getOwner());
+		assertEquals("Save the map (Ctrl+S)", ((Label) tooltips.getFrame().getContent()).getText());
+		// the popover of the trigger: its content shows while the pointer is over the trigger
+		final PopoverTrigger help = ui.find(PopoverTrigger.class);
+		assertTrue(ui.findAll(Label.class).stream().noneMatch(label -> label.getText().equals("The number the map is generated from.")));
+		ui.hover(help);
+		ui.waitFor(Duration.ofMillis((long) (help.getHoverDelaySeconds() * 1000) + 300));
+		ui.find(Label.class, label -> label.getText().equals("The number the map is generated from."));
+		ui.find(Label.class, label -> label.getText().equals("Seed"));
 	}
 
 	@Test
@@ -267,18 +331,39 @@ class GuideExamplesTest {
 		final Image photo = ui.find(Image.class);
 		assertEquals(160, photo.getSize().x(), 0.5f);
 		assertEquals(2, ui.findAll(Image.class).size(), "the photo and the SVG");
+		// really loaded: an image of the same files, at no size of its own, is as large as the files (the photo is 300 x 225)
+		final Image whole = Image.create(photo.getSource());
+		WidgetInternals.measure(whole);
+		assertEquals(new Vector2f(300, 225), whole.getMeasuredMinSize(), "the pixels of photo.png");
+		final Image logo = ui.findAll(Image.class).get(1);
+		final Image logoWhole = Image.create(logo.getSource());
+		WidgetInternals.measure(logoWhole);
+		assertTrue(logoWhole.getMeasuredMinSize().x() > 0 && logoWhole.getMeasuredMinSize().y() > 0,
+				"logo.svg has a size: " + logoWhole.getMeasuredMinSize());
+		// and the test sees a missing file: it throws
+		assertThrows(IllegalArgumentException.class, () -> Image.create(new Uri("DATA", "missing.png")), "a file that is not there");
 	}
 
 	@Test
 	void translations() {
 		Uri.setApplication(Translations.class, "guide/");
 		ETranslate.addPath("guide", new Uri("TRANSLATE", "guide"));
+		ETranslate.setLanguage("EN");
 		HeadlessUi.start();
 		final Window window = Translations.window();
 		assertEquals("Translations", window.getTitle());
 		final HeadlessUi ui = HeadlessUi.show(window);
-		ui.button("Quit");
-		ui.find(Label.class, label -> label.getText().equals("Hello") || label.getText().equals("_T{guide.hello}"));
+		ui.button("Quit");                                  // throws when the button does not read the translation of guide.quit
+		// getText() is what the code gave (the marker), getDisplayedText() what the user reads
+		assertEquals(List.of("Hello", "Quit"), ui.findAll(Label.class).stream().map(Label::getDisplayedText).toList());
+		assertEquals("_T{guide.hello}", ui.findAll(Label.class).get(0).getText());
+		// another language: the label translates its marker again
+		ETranslate.setLanguage("FR");
+		final Window french = Translations.window();
+		assertEquals("Traductions", french.getTitle());
+		final HeadlessUi uiFr = HeadlessUi.show(french);
+		uiFr.button("Quitter");
+		assertEquals(List.of("Bonjour", "Quitter"), uiFr.findAll(Label.class).stream().map(Label::getDisplayedText).toList());
 	}
 
 	@Test

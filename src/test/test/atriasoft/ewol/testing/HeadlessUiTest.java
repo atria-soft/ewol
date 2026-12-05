@@ -246,6 +246,32 @@ class HeadlessUiTest {
 	}
 
 	@Test
+	void hoverRestsOnAWidgetAndShowsItsTooltipAfterTheDelay() {
+		final Button save = Button.create("Save", () -> {}).tooltip("Save the file");
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Hover").size(300, 200).content(Column.of(save)));
+		assertFalse(ui.getWindow().getTooltipManager().isShown());
+		ui.hover(save);
+		assertTrue(ui.getWindow().getTooltipManager().isPending());
+		ui.waitFor(Duration.ofMillis(900));
+		assertTrue(ui.getWindow().getTooltipManager().isShown());
+		// the card is found as any widget shown
+		ui.find(Label.class, label -> label.getText().equals("Save the file"));
+		save.disabled(true);
+		assertThrows(AssertionError.class, () -> ui.hover(save));
+	}
+
+	@Test
+	void aTextWithAMarkerIsFoundByWhatTheUserReads() {
+		final Button button = Button.create("_T{ewol.common.ok}", () -> {});
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Marker").size(300, 200).content(Column.of(button)));
+		final Label label = ui.find(Label.class);
+		assertEquals("_T{ewol.common.ok}", label.getText());
+		assertTrue(!label.getDisplayedText().contains("_T{"), label.getDisplayedText());
+		assertSame(button, ui.button(label.getDisplayedText()));
+		assertSame(button, ui.button("_T{ewol.common.ok}"));
+	}
+
+	@Test
 	void findNamesWhatIsMissing() {
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Find").size(300, 200)
 				.content(Column.of(Button.create("One", () -> {}))));

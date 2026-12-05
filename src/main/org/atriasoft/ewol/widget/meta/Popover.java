@@ -124,6 +124,13 @@ public final class Popover extends Widget implements Overlay {
 	}
 
 	/**
+	 * @return the content widget of the popover, null when it has none
+	 */
+	public Widget getContent() {
+		return this.popupBox.getContent();
+	}
+
+	/**
 	 * Take the content out of the popover (it is not destroyed).
 	 */
 	public void clearContent() {

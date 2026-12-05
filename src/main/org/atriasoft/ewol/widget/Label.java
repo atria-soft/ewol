@@ -227,6 +227,14 @@ public class Label extends Widget {
 	}
 
 	/**
+	 * @return the text as the label reads it to the user: {@link #getText()} with its {@code _T{key}} markers translated
+	 *         in the language of the moment (the same text when there is none, or after {@code autoTranslate(false)})
+	 */
+	public String getDisplayedText() {
+		return this.value;
+	}
+
+	/**
 	 * @return whether the text is markup ({@link #setMarkup(String)}), not a plain text
 	 */
 	public boolean isMarkup() {

@@ -1009,6 +1009,7 @@ class ListsTest {
 - `HeadlessUi.show(MyApp::window)` builds, shows and lays out the window, and fails when the layout cuts a widget
   (smaller than its content, out of its container or of the window), naming the line that built it. A test that
   builds widgets itself calls `HeadlessUi.start()` first.
+- `hover(widget)` rests the pointer on a widget (`waitFor` lets the delay of its tooltip or popover pass).
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `selectMenuItem(text)` picks an item of the open menu.
@@ -1017,7 +1018,8 @@ class ListsTest {
   `activate(treeView, node)` double click. An item that is not there throws, and names the items there are. Expand
   a node before choosing one under it.
 - `find(Type.class)`, `find(Type.class, predicate)`, `findAll(Type.class)`, `button(text)` look in the pop-up on top
-  first, then the window; `getFocusedWidget()` is the focused widget.
+  first, then the window (a shown tooltip or popover first of all); `getFocusedWidget()` is the focused widget.
+  A text with a marker (`_T{key}`) is found by what the user reads, `label.getDisplayedText()`, as well as by `getText()`.
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
   waits for the result of another thread (`waitUntil(condition, timeout, "the contacts are loaded")` names it when it
   fails), `waitFor(duration)` lets time pass.

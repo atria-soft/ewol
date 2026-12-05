@@ -35,6 +35,7 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -261,6 +262,22 @@ public final class HeadlessUi {
 	 */
 	public HeadlessUi doubleClick(final Widget widget) {
 		return clicks(widget, 2);
+	}
+
+	/**
+	 * Move the pointer onto the center of a widget and leave it there, as the user rests the mouse: a tooltip or a
+	 * popover of the widget shows after its delay, which {@link #waitFor(Duration)} lets pass
+	 * ({@code TooltipManager.SHOW_DELAY_SECONDS}), and the widget is hovered meanwhile.
+	 * @param widget the widget to rest on (it, or a widget inside it, must be under its center)
+	 * @return this driver
+	 * @throws AssertionError when the widget is hidden, disabled, not laid out, scrolled out of view, or under another
+	 *         widget, as for {@link #click(Widget)}
+	 */
+	public HeadlessUi hover(final Widget widget) {
+		frame();
+		final Vector2f center = clickable(widget);
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 0, center, KeyStatus.move);
+		return frame();
 	}
 
 	/**
@@ -570,8 +587,8 @@ public final class HeadlessUi {
 	}
 
 	/**
-	 * The first widget of a type that is shown: in the pop-up on top first (a dialog, a menu), then below, then in the
-	 * window; inside a widget, in the order of its children.
+	 * The first widget of a type that is shown: in the tooltip and the popovers first, then in the pop-up on top (a
+	 * dialog, a menu), then below, then in the window; inside a widget, in the order of its children.
 	 * @param type the class of the widget
 	 * @param <W> the class of the widget
 	 * @return the widget
@@ -617,6 +634,18 @@ public final class HeadlessUi {
 		final List<Widget> layers = new ArrayList<>(WidgetInternals.treeChildren(this.window));
 		// the pop-up on top first
 		Collections.reverse(layers);
+		// the tooltip and the popovers are over all of them
+		final List<Widget> over = new ArrayList<>();
+		for (final Popover popover : this.window.getPopoverManager().getActivePopovers()) {
+			if (popover.getContent() != null) {
+				over.add(popover.getContent());
+			}
+		}
+		Collections.reverse(over);
+		if (this.window.getTooltipManager().getFrame() != null && this.window.getTooltipManager().isShown()) {
+			over.add(0, this.window.getTooltipManager().getFrame());
+		}
+		layers.addAll(0, over);
 		for (final Widget layer : layers) {
 			collect(layer, type, test, out);
 		}
@@ -658,7 +687,7 @@ public final class HeadlessUi {
 
 	private static boolean hasText(final Widget widget, final String text) {
 		for (final Label label : labelsOf(widget)) {
-			if (text.equals(label.getText())) {
+			if (text.equals(label.getText()) || text.equals(label.getDisplayedText())) {
 				return true;
 			}
 		}
