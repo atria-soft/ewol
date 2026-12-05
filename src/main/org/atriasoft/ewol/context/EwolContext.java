@@ -431,8 +431,14 @@ public class EwolContext extends GaleApplication {
 		// LOGGER.info("repeating test :" + repeat + " widget=" +
 		// tmpWidget.getKeyboardRepeat() + " state=" + isDown);
 		if (!repeat || (repeat && tmpWidget.getKeyboardRepeat())) {
-			// check Widget shortcut
-			if (!WidgetInternals.onEventShortCut(tmpWidget, special, value, type, isDown)) {
+			// the shortcut of the widget, then of its containers (a text key of a field is no shortcut of them); a pop-up
+			// holds the keys: what is under it gets none
+			final boolean shortcutUsed = !(isDown && WidgetInternals.isUnderPopup(this.windowsCurrent, tmpWidget))
+					&& (WidgetInternals.onEventShortCut(tmpWidget, special, value, type, isDown)
+							|| !(isDown && isTextKey(tmpWidget, special, value, type))
+									&& WidgetInternals.systemEventAncestorShortCut(this.windowsCurrent, tmpWidget, special,
+											value, type, isDown));
+			if (!shortcutUsed) {
 				// generate the direct event ...
 				if (type == KeyKeyboard.CHARACTER) {
 					final EntrySystem tmpEntryEvent;

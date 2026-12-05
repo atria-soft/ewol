@@ -62,6 +62,10 @@ public final class WidgetInternals {
 
 		boolean systemEventWindowShortCut(Window window, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
 
+		boolean isUnderPopup(Window window, Widget widget);
+
+		boolean systemEventAncestorShortCut(Window window, Widget focused, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
+
 		void onEventClipboard(Widget widget, ClipboardList clipboard);
 
 		void addPopup(Window window, Widget popup);
@@ -259,6 +263,31 @@ public final class WidgetInternals {
 	public static boolean systemEventWindowShortCut(final Window window, final KeySpecial special, final Character unicodeValue,
 			final KeyKeyboard kbMove, final boolean isDown) {
 		return get().systemEventWindowShortCut(window, special, unicodeValue, kbMove, isDown);
+	}
+
+	/**
+	 * Whether a widget is under a pop-up that holds the keyboard (a dialog is open and the widget is not inside it).
+	 * @param window the window shown
+	 * @param widget the widget
+	 * @return true when its shortcuts must stay silent
+	 */
+	public static boolean isUnderPopup(final Window window, final Widget widget) {
+		return get().isUnderPopup(window, widget);
+	}
+
+	/**
+	 * Offer a key to the shortcuts of the containers of the focused widget, from the nearest, once it refused it.
+	 * @param window the window shown
+	 * @param focused the widget that has the focus
+	 * @param special the modifiers held
+	 * @param unicodeValue the character typed (0 or null for a key that types none)
+	 * @param kbMove the key
+	 * @param isDown true for a press
+	 * @return true when a container used the key
+	 */
+	public static boolean systemEventAncestorShortCut(final Window window, final Widget focused, final KeySpecial special,
+			final Character unicodeValue, final KeyKeyboard kbMove, final boolean isDown) {
+		return get().systemEventAncestorShortCut(window, focused, special, unicodeValue, kbMove, isDown);
 	}
 
 	/**

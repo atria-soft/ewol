@@ -538,11 +538,18 @@ public final class Menus {
   `item(text, icon, shortcut, action)`.
 - A shortcut is its keys joined by `+`, in any case: `ctrl+s`, `Ctrl+Shift+Z`, `alt+F4`, `F2`, `escape`, `delete`.
   The modifiers must match exactly (`ctrl+s` is not Ctrl+Shift+S); a text that is no shortcut throws.
-- `widget.shortcut(keys, action)` works while that widget has the focus;
-  `window.shortcut(keys, action)` and the shortcuts shown by the items of a `MenuBar` work anywhere in the window.
+- `widget.shortcut(keys, action)` works while that widget (or one inside it) has the focus: the widget that has the
+  focus is asked first, then its containers from the nearest to the farthest, so `column.shortcut("ctrl+s", save)`
+  works while any field of the column has the focus, and not while a widget outside it has. The shortcuts of
+  `window.shortcut(keys, action)` and those shown by the items of a `MenuBar` work anywhere in the window, and are
+  asked before the widget that has the focus.
 - A key a text field uses to edit (a letter, Delete, Backspace, the arrows, Home, End, and Enter when the field has
-  `onSubmit`) runs no shortcut of the window while that field has the focus, so a `window.shortcut("delete", ...)`
-  does not fire as the user types; a shortcut with Ctrl, Alt or Meta, and the function keys, always do.
+  `onSubmit`; a `NumberField` also Up, Down, Page Up, Page Down) runs no shortcut of the window or of a container
+  while that field has the focus, so a `window.shortcut("delete", ...)` does not fire as the user types; a shortcut
+  with Ctrl, Alt or Meta, and the function keys, always do. The shortcut of the field itself runs.
+- A dialog (or any pop-up: a menu, the list of a `Select`) holds the keyboard while it is open: the shortcuts of the
+  window and of what is under it do not run (Delete does not delete the selection behind a "Delete?" question); those
+  of the dialog and of its content do. A popover and a toast block nothing.
 - A menu opens with `show()` under a widget (`anchorBelow(widget)`) or at a point (`anchorAt(position)`); the arrows
   move in it, Enter chooses, Escape closes.
 

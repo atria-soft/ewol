@@ -732,6 +732,17 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public boolean isUnderPopup(final Window window, final Widget widget) {
+			return window.isUnderPopup(widget);
+		}
+
+		@Override
+		public boolean systemEventAncestorShortCut(final Window window, final Widget focused, final KeySpecial special,
+				final Character unicodeValue, final KeyKeyboard kbMove, final boolean isDown) {
+			return window.systemEventAncestorShortCut(focused, special, unicodeValue, kbMove, isDown);
+		}
+
+		@Override
 		public void onEventClipboard(final Widget widget, final ClipboardList clipboard) {
 			widget.onEventClipboard(clipboard);
 		}
@@ -2325,9 +2336,12 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Run an action when a key is pressed while this widget has the focus (a window: while it is shown, before the
-	 * widget that has the focus; not on a key the focused text field edits with, see {@link #editsTextWith}). The key
-	 * is used: it types nothing and goes no further. The keys are joined by
+	 * Run an action when a key is pressed while this widget has the focus, or a widget inside it has it (the nearest
+	 * container of the focused widget first; a pop-up is the last one asked). A window: while it is shown, before the
+	 * widget that has the focus. A container or a window does not get a key the focused text field edits with (see
+	 * {@link #editsTextWith}), and nothing under a pop-up gets a key while it is open (a dialog, a menu: the pop-up
+	 * and what it holds do; a popover and a toast hold nothing). The key is used: it types nothing and goes no
+	 * further. The keys are joined by
 	 * {@code +}, in any case: {@code ctrl+s}, {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code F2} (see
 	 * {@link EventShortCut#parse(String, String)}). The last shortcut added for a key wins.
 	 * @param keys the keys of the shortcut

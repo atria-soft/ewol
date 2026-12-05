@@ -327,6 +327,77 @@ public class Window extends Widget {
 		return offerWindowShortCut(this.subWidget, special, unicodeValue, kbMove, isDown);
 	}
 
+	/**
+	 * The shortcuts of the window: not while a pop-up is open (a dialog, a menu, a list of choices), which holds the
+	 * keyboard. A popover and a toast are no pop-up: they hold nothing. The release of a key is always offered, to
+	 * clear the press that ran a shortcut before the pop-up opened.
+	 */
+	@Override
+	protected boolean onEventShortCut(
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (isDown && !this.popUpWidgetList.isEmpty()) {
+			return false;
+		}
+		return super.onEventShortCut(special, unicodeValue, kbMove, isDown);
+	}
+
+	/**
+	 * Whether a widget is under a pop-up that holds the keyboard: a pop-up is open, and the widget is not inside the
+	 * one on top (it is in the main widget, or in a pop-up below). A widget of a popover or of a toast is not under.
+	 * @param widget the widget, null for none
+	 * @return true when its shortcuts must stay silent
+	 */
+	boolean isUnderPopup(final Widget widget) {
+		if (this.popUpWidgetList.isEmpty()) {
+			return false;
+		}
+		final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+		for (Widget it = widget; it != null; it = it.getParentWidget()) {
+			if (it == top) {
+				return false;
+			}
+			if (it == this || this.popUpWidgetList.contains(it)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Offer a key to the shortcuts of the containers of the widget that has the focus, once it did not use it: from
+	 * the nearest container to the farthest, up to the root of the pop-up it is in, or to the main widget (not the
+	 * window, which is served first). A container hidden or disabled is passed over.
+	 * @param focused the widget that has the focus
+	 * @param special The modifiers held.
+	 * @param unicodeValue The character typed (0 or null for a key that types none).
+	 * @param kbMove The key.
+	 * @param isDown true for a press, false for a release.
+	 * @return true if a container used the key
+	 */
+	boolean systemEventAncestorShortCut(
+			final Widget focused,
+			final KeySpecial special,
+			final Character unicodeValue,
+			final KeyKeyboard kbMove,
+			final boolean isDown) {
+		if (focused == null || this.popUpWidgetList.contains(focused) || isDown && isUnderPopup(focused)) {
+			return false;
+		}
+		for (Widget up = focused.getParentWidget(); up != null && up != this; up = up.getParentWidget()) {
+			if (up.isVisible() && !up.isSelfDisabled() && up.onEventShortCut(special, unicodeValue, kbMove, isDown)) {
+				return true;
+			}
+			if (this.popUpWidgetList.contains(up)) {
+				// the root of a pop-up: the containers of the main widget are not its containers
+				break;
+			}
+		}
+		return false;
+	}
+
 	/** Offer the key to a widget shown and enabled, then to what it holds (its first user ends the walk). */
 	private static boolean offerWindowShortCut(
 			final Widget widget,
