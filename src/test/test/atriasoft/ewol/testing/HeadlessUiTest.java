@@ -6,6 +6,7 @@
 package test.atriasoft.ewol.testing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,6 +25,7 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuBar;
+import org.atriasoft.ewol.widget.notification.Toast;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -129,5 +131,18 @@ class HeadlessUiTest {
 		assertTrue(noField.getMessage().contains("no TextField is shown"), noField.getMessage());
 		final AssertionError noButton = assertThrows(AssertionError.class, () -> ui.button("Two"));
 		assertTrue(noButton.getMessage().contains("\"One\""), noButton.getMessage());
+	}
+
+	@Test
+	void anOpenDialogAndAToastCanBeFoundWithoutAScreen() {
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("States").size(400, 300)
+				.content(Column.of(Button.create("Base", () -> {}))));
+		assertFalse(ui.getWindow().notifications().hasActiveToasts());
+		Toast.info("Saved", "It is saved").show();
+		ui.frame();
+		assertTrue(ui.getWindow().notifications().hasActiveToasts());
+		Dialog.alert("Note", "A dialog").show();
+		ui.frame();
+		ui.find(Dialog.class);
 	}
 }

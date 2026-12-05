@@ -1001,6 +1001,12 @@ class ListsTest {
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
   waits for the result of another thread, `waitFor(duration)` lets time pass.
 
+To look at an interactive state (a dialog, an open menu, a toast), a test checks what it holds: `ui.find(Dialog.class)`,
+`ui.find(Menu.class)`, `ui.getWindow().notifications().hasActiveToasts()`. `HeadlessUi` draws nothing, so it has no
+`screenshot`: a picture needs a real window. Run the application under a virtual screen (`xvfb-run`), drive it with
+`xdotool` (a click, a key), and capture the screen with `import -window root state.png` (ImageMagick); or, from the
+code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tools/author-render.sh` does.
+
 ## 18. Pitfalls
 
 - A widget built before `Ewol.run` (in `main`, in a static field) throws: build the interface in the lambda of
