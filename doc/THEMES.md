@@ -148,7 +148,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color` |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
-| `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius` |
+| `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius`, `bar-height` (8) |
 | `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
 | `AbstractCellList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
 | `ListView` | `background`, `border-color` (`@focus` in the `focused` state), `border-width`, `border-radius`, `padding` (between the frame and the rows), `text`, `placeholder-color`, `hover`, `selected` (stronger in the `focused` state), `selected-text`, `row-height` (30), `row-radius`, `font-size` (0: the system's), and the scrollbar keys of `ScrollableWidget` |

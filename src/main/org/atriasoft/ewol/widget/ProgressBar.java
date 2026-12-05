@@ -17,6 +17,8 @@ import org.atriasoft.ewol.theme.Unset;
 public class ProgressBar extends Widget {
 	private static final int DOT_RADIUS = 6;
 	private static final int PADDING = 5;
+	/** The thickness of the bar when the theme gives none: the one of the track of a Slider. */
+	private static final float DEFAULT_BAR_HEIGHT = 8.0f;
 
 	private final CompositingGC vectorialDraw = new CompositingGC();
 
@@ -80,7 +82,10 @@ public class ProgressBar extends Widget {
 
 		final float padding = px(PADDING);
 		final int barWidth = (int) (this.size.x() - padding * 2);
-		final int barHeight = (int) (this.size.y() - padding * 2);
+		// the bar is as thick as the theme says (8, as the track of a Slider), or fills the height the layout gave it
+		// less the padding when that is more; centered in the height
+		final float wanted = px(getStyle().number("bar-height", StyleState.NORMAL, DEFAULT_BAR_HEIGHT));
+		final int barHeight = (int) Math.min(this.size.y(), Math.max(this.size.y() - padding * 2, wanted));
 		final int filledWidth = (int) (barWidth * this.propertyValue);
 		final float radius = Math.min(px(getStyle().number("border-radius", StyleState.NORMAL, 0.0f)), barHeight * 0.5f);
 		final Vector2f corner = new Vector2f(radius, radius);
@@ -88,7 +93,7 @@ public class ProgressBar extends Widget {
 
 		// The track and its frame, then the filled portion over it, then the frame again over the fill: the frame is a
 		// band inside the bar, which the fill would cover
-		final Vector2f barOrigin = new Vector2f(padding, padding);
+		final Vector2f barOrigin = new Vector2f(padding, Math.round((this.size.y() - barHeight) * 0.5f));
 		final Vector2f barSize = new Vector2f(barWidth, barHeight);
 		final float stroke = border.a() > 0.0f ? px(1.0f) : 0.0f;
 		this.vectorialDraw.setPaintFillColor(getTrackColor());

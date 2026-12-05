@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,5 +92,21 @@ class ProgressBarTest {
 		final SoftwareRaster empty = drawn(bar);
 		assertEquals(Color.RED, empty.colorAt(100, 15), "the track");
 		assertEquals(Color.GREEN, empty.colorAt(100, 5.5f), "the frame over the track");
+	}
+
+	@Test
+	void anEmptyBarOfTheDefaultHeightShowsTheTrackOfASlider() {
+		// the least height (12) gives a bar of 8 px, centered: from 2 to 10, not a hairline
+		final ProgressBar bar = new ProgressBar();
+		final Color sliderTrack = ThemeManager.style("Slider").color("track-color", 0);
+		assertEquals(sliderTrack, bar.getTrackColor(), "the track is the one of a Slider");
+		WidgetInternals.setSize(bar, new Vector2f(200, 12));
+		bar.requestRedraw();
+		WidgetInternals.systemRegenerateDisplay(bar);
+		final SoftwareRaster empty = SoftwareRaster.of(bar, ProgressBar.class, "vectorialDraw");
+		assertEquals(sliderTrack, empty.colorAt(100, 2.5f), "the bottom of the bar");
+		assertEquals(sliderTrack, empty.colorAt(100, 6.0f), "the middle of the bar");
+		assertEquals(sliderTrack, empty.colorAt(100, 9.5f), "the top of the bar");
+		assertNotEquals(sliderTrack, empty.colorAt(100, 1.0f), "under the bar");
 	}
 }

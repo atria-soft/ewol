@@ -352,8 +352,9 @@
 			},
 		},
 		"ProgressBar": {
-			// A pill: the radius is cut to half the height of the bar
-			"track-color": "@surfaceVariant",
+			// A pill: the radius is cut to half the height of the bar. The empty track is the one of a Slider
+			"bar-height": 8,
+			"track-color": "@border",
 			"fill-color": "@primary",
 			"border-color": "transparent",
 			"border-radius": 999,
