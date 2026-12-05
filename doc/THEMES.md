@@ -192,6 +192,9 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
 - **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;
   checked is a tint of the accent; the focus ring of a button is inside its frame, the one of an entry or a
   select outside (`outline-offset` 2, in its `margin`), so that the frame keeps its color.
+- **Focus ring and the pointer.** The `focused` state of a `Button`, a `CheckMark`, a `RadioMark`, a `Select` and a
+  `Slider` is set when the focus came from the keyboard or the code, not from a click (the ring tells the keyboard
+  user where the keys go). A text field keeps its frame and a list its selection whatever gave the focus.
 - **Elevation.** A raised surface (`SelectPopup.frame`, `Menu.frame`, `Popover.frame`, `Toast`, the
   dialog) casts a soft shadow (`shadow-color` `@shadow`, `shadow-blur`, `shadow-offset` down): it is drawn
   inside the `margin` of the box (a widget draws only in its own rectangle), so these styles have a margin

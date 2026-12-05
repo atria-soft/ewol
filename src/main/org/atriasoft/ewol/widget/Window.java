@@ -520,7 +520,7 @@ public class Window extends Widget {
 				manager.focusClear();
 				final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
 				if (canGoBack && isShownIn(before, top)) {
-					before.requestFocus();
+					manager.focusKeepRestoring(before);
 				} else {
 					top.requestFocus();
 				}
@@ -531,7 +531,7 @@ public class Window extends Widget {
 			manager.focusClear();
 		}
 		if (canGoBack && isInMainTree(before)) {
-			before.requestFocus();
+			manager.focusKeepRestoring(before);
 		}
 	}
 
@@ -558,12 +558,12 @@ public class Window extends Widget {
 		}
 		if (!this.popUpWidgetList.isEmpty()) {
 			if (isShownIn(before, this.popUpWidgetList.get(this.popUpWidgetList.size() - 1))) {
-				before.requestFocus();
+				manager.focusKeepRestoring(before);
 			}
 			return;
 		}
 		if (isInMainTree(before)) {
-			before.requestFocus();
+			manager.focusKeepRestoring(before);
 		}
 	}
 

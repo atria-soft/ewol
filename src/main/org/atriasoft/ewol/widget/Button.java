@@ -122,6 +122,11 @@ public final class Button extends Box {
 	}
 
 	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
+	@Override
 	protected int getStyleState(final boolean disabled) {
 		int state = super.getStyleState(disabled);
 		if (this.mouseHover) {

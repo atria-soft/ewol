@@ -66,6 +66,11 @@ public final class RadioMark extends AbstractBox {
 	}
 
 	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
+	@Override
 	protected int getStyleState(final boolean disabled) {
 		int state = super.getStyleState(disabled);
 		if (this.invalid) {

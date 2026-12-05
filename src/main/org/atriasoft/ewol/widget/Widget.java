@@ -72,6 +72,8 @@ public class Widget extends EwolObject {
 	private final CompositingDrawing drawDebugBorder = null;
 	private boolean grabCursor = false;
 	private boolean hasFocus = false;
+	/** The focus came from a click (kept when a menu or a dialog gives it back): see {@link #hidesFocusRingOnPointer()}. */
+	private boolean focusFromPointer = false;
 	/** Stack trace captured at widget creation for source inspection */
 	private final StackTraceElement[] creationTrace;
 	/** Maximum number of mouse events supported [0..3] */
@@ -1151,8 +1153,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Give the focus to this widget (the widget that had it loses it), for a click or a call of the application:
-	 * {@code requestFocus(FocusCause.OTHER)}.
+	 * Give the focus to this widget (the widget that had it loses it), for a call of the application:
+	 * {@code requestFocus(FocusCause.OTHER)}. Made while a click is handled (in an {@code onClick} listener), it counts
+	 * as the click's ({@link FocusCause#POINTER}).
 	 */
 	public final void requestFocus() {
 		requestFocus(FocusCause.OTHER);
@@ -1162,7 +1165,8 @@ public class Widget extends EwolObject {
 	 * Give the focus to this widget (the widget that had it loses it). A widget that hands its focus to a part of
 	 * it (the entry of a {@code NumberField}) overrides this one.
 	 * @param cause {@link FocusCause#KEYBOARD} for a Tab traversal or the arrows: the focus ring shows, a trigger of a
-	 *        popover opens; {@link FocusCause#OTHER} for a click or a call of the application
+	 *        popover opens; {@link FocusCause#POINTER} for a click (no focus ring on a button, a box, a radio, a select
+	 *        or a slider); {@link FocusCause#OTHER} for a call of the application (the focus ring shows)
 	 */
 	public void requestFocus(final FocusCause cause) {
 		if (cause == null) {
@@ -1170,6 +1174,8 @@ public class Widget extends EwolObject {
 		}
 		if (cause == FocusCause.KEYBOARD) {
 			getWidgetManager().focusKeepFromKeyboard(this);
+		} else if (cause == FocusCause.POINTER) {
+			getWidgetManager().focusKeepFromPointer(this);
 		} else {
 			getWidgetManager().focusKeep(this);
 		}
@@ -1330,10 +1336,30 @@ public class Widget extends EwolObject {
 		if (disabled) {
 			state |= StyleState.DISABLED;
 		}
-		if (this.hasFocus) {
+		if (isFocusRingShown()) {
 			state |= StyleState.FOCUSED;
 		}
 		return state;
+	}
+
+	/**
+	 * Whether the widget shows that it has the focus: it has it, and it was not given by a click, unless the widget
+	 * shows its focus whatever gave it ({@link #hidesFocusRingOnPointer()}). The {@code focused} state of the style
+	 * is set from it.
+	 * @return true when the focus ring (or the focus frame) shows
+	 */
+	protected final boolean isFocusRingShown() {
+		return this.hasFocus && !(this.focusFromPointer && hidesFocusRingOnPointer());
+	}
+
+	/**
+	 * Whether a click that gives the focus to this widget shows no focus ring on it: a button, a box, a radio, a select
+	 * and a slider say so, as the ring tells the keyboard user where the keys go. Not by default: a text field (the frame
+	 * and the cursor tell where the typing goes) and a list (its selection) show the focus whatever gave it.
+	 * @return true to show no ring after a click
+	 */
+	protected boolean hidesFocusRingOnPointer() {
+		return false;
 	}
 
 	/**
@@ -2006,6 +2032,20 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * The focus is asked for again by the keyboard or the code, for the widget that has it: once a click gave it,
+	 * the ring shows from now on (a click on it again does not hide the ring of the keyboard).
+	 */
+	void focusAskedAgain() {
+		if (this.hasFocus && this.focusFromPointer) {
+			final WidgetManager manager = getWidgetManager();
+			if (!manager.isRestoringFocus() && !manager.isPointerFocusChange()) {
+				this.focusFromPointer = false;
+				requestRedraw();
+			}
+		}
+	}
+
+	/**
 	 * set focus on this widget
 	 * @return return true if the widget keep the focus
 	 */
@@ -2014,6 +2054,10 @@ public class Widget extends EwolObject {
 		if (this.propertyCanFocus) {
 			if (!this.hasFocus) {
 				this.hasFocus = true;
+				final WidgetManager manager = getWidgetManager();
+				if (!manager.isRestoringFocus()) {
+					this.focusFromPointer = manager.isPointerFocusChange();
+				}
 				onGetFocus();
 				notifyFocusChange(true);
 				// a focus given on behalf of the keyboard shows the tooltip of the widget

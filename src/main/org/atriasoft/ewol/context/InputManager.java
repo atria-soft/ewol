@@ -11,6 +11,7 @@ import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -152,8 +153,14 @@ class InputManager {
 				// TODO : set the real ID ...
 				final InputSystem tmpEventSystem = new InputSystem(type, status, idInput, pos, destWidget, 0,
 						this.specialKey);
-				// generate the event :
-				return WidgetInternals.systemEventInput(destWidget, tmpEventSystem);
+				// generate the event: a focus the widgets ask for meanwhile is the pointer's (no ring on a button)
+				final WidgetManager manager = this.context.getWidgetManager();
+				manager.beginPointerEvent();
+				try {
+					return WidgetInternals.systemEventInput(destWidget, tmpEventSystem);
+				} finally {
+					manager.endPointerEvent();
+				}
 			}
 			return false;
 		}

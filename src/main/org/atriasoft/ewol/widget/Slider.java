@@ -103,6 +103,11 @@ public class Slider extends Widget {
 	}
 
 	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
+	@Override
 	protected int getStyleState(final boolean disabled) {
 		int state = super.getStyleState(disabled);
 		if (this.isDragging) {
@@ -673,7 +678,7 @@ public class Slider extends Widget {
 		final float cursorRadius = px(this.propertyCursorHeight) * 0.5f;
 
 		// The focus ring behind the cursor: the "focus-ring-color" of the focused state of the style
-		if (isFocused()) {
+		if (isFocusRingShown()) {
 			final Color ring = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
 			if (ring.a() > 0.0f) {
 				this.cursorOverlay.setPaintFillColor(ring);

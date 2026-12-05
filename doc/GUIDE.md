@@ -94,7 +94,8 @@ public final class Hello {
 pixels; the content fills it. Dialogs, menus, popovers and toasts are drawn over the content. `app.show(other)` (or
 `Ewol.getContext().show(other)`) puts another window in its place. A window can hold shortcuts
 (`window.shortcut("F5", action)`, [9](#9-menus-and-shortcuts)). Tab moves the focus between the fields, buttons and
-lists; a form application adds `tabFromNothing(true)` so that Tab also works before anything has the focus.
+lists; a form application adds `tabFromNothing(true)` so that Tab also works before anything has the focus. The focus ring of a button, a box, a radio, a select and a
+slider shows for the keyboard and for `requestFocus()`, not after a click (a text field keeps its frame).
 
 ## 3. Layout
 

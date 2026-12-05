@@ -132,7 +132,8 @@ public class WidgetManager {
 		//elog::displayBacktrace();
 		Widget focusWidgetCurrent = this.focusWidgetCurrent.get();
 		if (newWidget == focusWidgetCurrent) {
-			// nothing to do ...
+			// nothing to move: the ring shows if the keyboard or the code asks, after a click
+			newWidget.focusAskedAgain();
 			return;
 		}
 		if (focusWidgetCurrent != null) {
@@ -159,6 +160,65 @@ public class WidgetManager {
 	}
 
 	private boolean keyboardFocusChange = false;
+	/** The depth of the pointer events being handled: a focus asked for meanwhile is the pointer's. */
+	private int pointerEventDepth = 0;
+	private boolean pointerFocusChange = false;
+	private boolean restoringFocus = false;
+
+	/**
+	 * Request the focus for a widget on behalf of the pointer (a click), as opposed to the keyboard or code: the
+	 * widget shows no focus ring ({@link FocusCause#POINTER}).
+	 * @param newWidget Widget that might get the focus.
+	 */
+	public void focusKeepFromPointer(final Widget newWidget) {
+		final boolean before = this.pointerFocusChange;
+		this.pointerFocusChange = true;
+		try {
+			focusKeep(newWidget);
+		} finally {
+			this.pointerFocusChange = before;
+		}
+	}
+
+	/**
+	 * Give the focus back to a widget that had it before an overlay took it (a menu, a dialog closed): it keeps how
+	 * it got it, so a button clicked then given back after a menu shows no ring, one reached by Tab does.
+	 * @param newWidget the widget that had the focus
+	 */
+	public void focusKeepRestoring(final Widget newWidget) {
+		final boolean before = this.restoringFocus;
+		this.restoringFocus = true;
+		try {
+			focusKeep(newWidget);
+		} finally {
+			this.restoringFocus = before;
+		}
+	}
+
+	/** A pointer event (a press, a release, a move) is given to a widget: what it asks for is the pointer's. */
+	public void beginPointerEvent() {
+		this.pointerEventDepth++;
+	}
+
+	/** The pointer event is handled. */
+	public void endPointerEvent() {
+		this.pointerEventDepth = Math.max(0, this.pointerEventDepth - 1);
+	}
+
+	/**
+	 * @return true while the focus is given on behalf of the pointer: a click being handled, or
+	 *         {@link #focusKeepFromPointer}, and not the keyboard
+	 */
+	public boolean isPointerFocusChange() {
+		return (this.pointerFocusChange || this.pointerEventDepth > 0) && !this.keyboardFocusChange;
+	}
+
+	/**
+	 * @return true while the focus goes back to a widget that had it ({@link #focusKeepRestoring})
+	 */
+	public boolean isRestoringFocus() {
+		return this.restoringFocus;
+	}
 
 	/**
 	 * Request the focus for a widget on behalf of the keyboard (a Tab traversal, the arrows of a
