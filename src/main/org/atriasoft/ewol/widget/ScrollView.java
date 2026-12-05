@@ -663,11 +663,13 @@ public class ScrollView extends SingleContainer {
 			}
 		}
 
-		// Check child widget
+		// the child, or the view itself over a blank of the content (a gap, a margin): the wheel scrolls there too
 		if (this.subWidget != null) {
-			return this.subWidget.getWidgetAtPos(pos);
+			final Widget hit = this.subWidget.getWidgetAtPos(pos);
+			if (hit != null) {
+				return hit;
+			}
 		}
-
 		return this;
 	}
 

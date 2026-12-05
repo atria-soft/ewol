@@ -13,3 +13,8 @@
 
 2026-12-05 scroll stutter reported by the user: not reproduced (Xvfb, 40 fast notches, the page scrolls to the end, ~50 ms of CPU, no GC pause); a lab screen of 760 px cut the 800 px Showcase window (looked like a stop). Suspect left open: gale AwtWindow.mouseWheelMoved reads only getWheelRotation() (fractions of smooth wheels lost, merged notches count as one). Waiting for the user's details.
 2026-12-05 next: plans/2026-12-05-ai-efficiency-and-game-themes.md. Decided: the AI pass first, measured by a bench of fresh Sonnet agents (docs only, before/after), the game theme one of its scenarios; then game themes (gradients, shadows, 9-slice, fonts and text effects, transitions and sounds, esoteric shapes).
+2026-12-05 wheel stuck at the bottom of a page, found: a lone notch (more than 300 ms after the last one) looks for
+the widget under the pointer, and over a blank of the content (the gap between two sections) ScrollView gave the
+null of its child: the notch went nowhere. Fast notches reused the widget of the first one, so scrolling down went
+on and the stop showed when coming back up. ScrollView now takes the point itself when its child has none there
+(ScrollViewWheelTest). gale's AwtWindow was not at fault (AWT delivers every notch, rotation +-1).
