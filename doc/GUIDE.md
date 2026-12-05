@@ -1011,15 +1011,34 @@ class ListsTest {
   builds widgets itself calls `HeadlessUi.start()` first.
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
-  focused widget. `chooseMenuItem(text)` picks an item of the open menu.
+  focused widget. `selectMenuItem(text)` picks an item of the open menu.
 - `select(listView, item)`, `select(treeView, node)`, `select(select, value)` and `select(radioGroup, value)` choose
   as a click does (the `onSelect` or `onChange` listeners run); `activate(listView, item)` and
   `activate(treeView, node)` double click. An item that is not there throws, and names the items there are. Expand
   a node before choosing one under it.
 - `find(Type.class)`, `find(Type.class, predicate)`, `findAll(Type.class)`, `button(text)` look in the pop-up on top
-  first, then the window; `focused()` is the focused widget.
+  first, then the window; `getFocusedWidget()` is the focused widget.
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
-  waits for the result of another thread, `waitFor(duration)` lets time pass.
+  waits for the result of another thread (`waitUntil(condition, timeout, "the contacts are loaded")` names it when it
+  fails), `waitFor(duration)` lets time pass.
+- A window, the theme, the UI scale and the language are shared by the whole process: tests run one after the other
+  (JUnit's default; do not turn on parallel execution for UI tests), and the second `HeadlessUi.show` replaces the
+  window of the first, whose driver is then stale. `HeadlessUi.reset()` in an `@AfterEach` gives back the default
+  theme, scale 1 and the detected language to a test that changed them; `Uri.setApplication` is set again where it
+  is needed.
+
+It needs JUnit Jupiter and a surefire 3 in the `pom.xml` of the application (the `junit-jupiter-api` of ewol's own
+tests; surefire finds the engine itself):
+
+```xml
+<dependency>
+	<groupId>org.junit.jupiter</groupId>
+	<artifactId>junit-jupiter-api</artifactId>
+	<version>6.1.0-M1</version>
+	<scope>test</scope>
+</dependency>
+<!-- and in the build: org.apache.maven.plugins:maven-surefire-plugin 3.2.5 or later -->
+```
 
 To look at an interactive state (a dialog, an open menu, a toast), a test checks what it holds: `ui.find(Dialog.class)`,
 `ui.find(Menu.class)`, `ui.getWindow().notifications().hasActiveToasts()`. `HeadlessUi` draws nothing, so it has no

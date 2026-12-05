@@ -217,12 +217,12 @@ class GuideExamplesTest {
 		ui.press("ctrl+e");
 		ui.find(Label.class, label -> label.getText().equals("Exported"));
 		ui.click(ui.button("File"));
-		ui.chooseMenuItem("New");
+		ui.selectMenuItem("New");
 		ui.find(Label.class, label -> label.getText().equals("New"));
 		ui.press("F5");
 		ui.find(Label.class, label -> label.getText().equals("Refreshed"));
 		ui.click(ui.button("More"));
-		ui.chooseMenuItem("Rename");
+		ui.selectMenuItem("Rename");
 		ui.find(Label.class, label -> label.getText().equals("Rename"));
 		assertTrue(ui.findAll(Menu.class).isEmpty(), "an item closes its menu");
 	}

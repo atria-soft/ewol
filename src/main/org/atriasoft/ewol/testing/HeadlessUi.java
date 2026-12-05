@@ -15,11 +15,13 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
@@ -158,7 +160,8 @@ public final class HeadlessUi {
 	public HeadlessUi frame() {
 		if (this.context.getWindow() != this.window) {
 			throw new IllegalStateException("HeadlessUi: another window is shown now (" + this.context.getWindow()
-					+ "): use the HeadlessUi that HeadlessUi.show returned for it");
+					+ "), so this driver is stale: tests of a class run one after the other, never in parallel (surefire's "
+					+ "default); use the HeadlessUi that HeadlessUi.show returned for the window shown");
 		}
 		UiLoop.frame(Clock.systemUTC(), System.nanoTime());
 		this.context.forceRedrawAll();
@@ -189,16 +192,44 @@ public final class HeadlessUi {
 	 * @throws AssertionError when the condition does not hold within the timeout
 	 */
 	public HeadlessUi waitUntil(final BooleanSupplier condition, final Duration timeout) {
-		final long end = System.nanoTime() + timeout.toNanos();
+		return waitUntil(condition, timeout, "the condition");
+	}
+
+	/**
+	 * Run frames until a condition holds, as {@link #waitUntil(BooleanSupplier, Duration)}, the failure naming what was
+	 * waited for.
+	 * @param condition what is waited for (read on the thread of the test, between two frames)
+	 * @param timeout how long to wait at most
+	 * @param what what the condition says, for the failure: {@code "the contacts are loaded"}
+	 * @return this driver
+	 * @throws AssertionError when the condition does not hold within the timeout, naming {@code what} and the timeout
+	 */
+	public HeadlessUi waitUntil(final BooleanSupplier condition, final Duration timeout, final String what) {
+		final long start = System.nanoTime();
+		final long end = start + timeout.toNanos();
 		frame();
 		while (!condition.getAsBoolean()) {
 			if (System.nanoTime() - end > 0) {
-				throw new AssertionError("HeadlessUi.waitUntil: the condition does not hold after " + timeout);
+				throw new AssertionError("HeadlessUi.waitUntil: " + what + " did not hold after "
+						+ Duration.ofNanos(System.nanoTime() - start).toMillis() + " ms (the timeout is " + timeout
+						+ "); the result of a thread of the application must be handed over with Ewol.runLater");
 			}
 			sleepOneFrame();
 			frame();
 		}
 		return this;
+	}
+
+	/**
+	 * Give back what a test may have changed in the state shared by the whole process: the theme (back to the default,
+	 * without the styles of the application), the UI scale (1) and the language (detected again). Call it in
+	 * {@code @AfterEach} of a test that changes one of them. A path set with {@code Uri.setApplication} stays: set it
+	 * again in the next test that needs another one.
+	 */
+	public static void reset() {
+		Ewol.setUiScale(1.0f);
+		ThemeManager.reset();
+		ETranslate.setLanguage(null);
 	}
 
 	private static void sleepOneFrame() {
@@ -509,7 +540,7 @@ public final class HeadlessUi {
 	 * @return this driver
 	 * @throws AssertionError when no menu is open, or when it has no enabled item of that text
 	 */
-	public HeadlessUi chooseMenuItem(final String text) {
+	public HeadlessUi selectMenuItem(final String text) {
 		final Menu menu = find(Menu.class);
 		final List<MenuItem> items = menu.getItems();
 		// one Down per item reaches every item that can be used: no more
@@ -534,7 +565,7 @@ public final class HeadlessUi {
 	/**
 	 * @return the widget that has the keyboard focus, null when none has it
 	 */
-	public Widget focused() {
+	public Widget getFocusedWidget() {
 		return this.context.getFocusedWidget();
 	}
 

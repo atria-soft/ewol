@@ -132,7 +132,7 @@ class FocusRingTest {
 		assertTrue(file.isFocused());
 		assertEquals(0, file.getStyleState() & StyleState.FOCUSED, "after a click, a menu and Escape: no ring");
 		ui.click(file);
-		ui.chooseMenuItem("Open");
+		ui.selectMenuItem("Open");
 		assertTrue(!ring(file), "after a click and an item chosen: no ring");
 		// opened from the keyboard: the ring of the keyboard
 		file.requestFocus(FocusCause.KEYBOARD);

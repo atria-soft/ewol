@@ -16,9 +16,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -90,7 +92,7 @@ class HeadlessUiTest {
 				.content(Column.of(TextField.create().onSubmit(submitted::append))));
 		final TextField field = ui.find(TextField.class);
 		ui.click(field).type("Alice").press("enter");
-		assertSame(field, ui.focused());
+		assertSame(field, ui.getFocusedWidget());
 		assertEquals("Alice", submitted.toString());
 	}
 
@@ -105,26 +107,26 @@ class HeadlessUiTest {
 	}
 
 	@Test
-	void chooseMenuItemRunsTheItemOrNamesTheItemsThereAre() {
+	void selectMenuItemRunsTheItemOrNamesTheItemsThereAre() {
 		final StringBuilder chosen = new StringBuilder();
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Menu").size(400, 300)
 				.content(Column.of(MenuBar.create().menu("File", () -> Menu.create()
 						.item("Open", () -> chosen.append("Open"))
 						.item("Close", () -> chosen.append("Close"))))));
 		ui.click(ui.button("File"));
-		ui.chooseMenuItem("Close");
+		ui.selectMenuItem("Close");
 		assertEquals("Close", chosen.toString());
 		ui.click(ui.button("File"));
-		final AssertionError error = assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Print"));
+		final AssertionError error = assertThrows(AssertionError.class, () -> ui.selectMenuItem("Print"));
 		assertTrue(error.getMessage().contains("Open") && error.getMessage().contains("Close"), error.getMessage());
 	}
 
 	@Test
-	void chooseMenuItemOfADisabledItemFailsInsteadOfLooping() {
+	void selectMenuItemOfADisabledItemFailsInsteadOfLooping() {
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Menu").size(400, 300)
 				.content(Column.of(MenuBar.create().menu("Edit", () -> Menu.create().disabledItem("Redo")))));
 		ui.click(ui.button("Edit"));
-		final AssertionError error = assertThrows(AssertionError.class, () -> ui.chooseMenuItem("Redo"));
+		final AssertionError error = assertThrows(AssertionError.class, () -> ui.selectMenuItem("Redo"));
 		assertTrue(error.getMessage().contains("disabled"), error.getMessage());
 		assertTrue(error.getMessage().contains("Redo"), error.getMessage());
 	}
@@ -215,7 +217,32 @@ class HeadlessUiTest {
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Thread").size(300, 200).content(Column.of(status)));
 		new Thread(() -> Ewol.runLater(() -> status.setText("Loaded"))).start();
 		ui.waitUntil(() -> status.getText().equals("Loaded"), Duration.ofSeconds(5));
-		assertThrows(AssertionError.class, () -> ui.waitUntil(() -> false, Duration.ofMillis(50)));
+		final AssertionError plain = assertThrows(AssertionError.class, () -> ui.waitUntil(() -> false, Duration.ofMillis(50)));
+		assertTrue(plain.getMessage().contains("PT0.05S") && plain.getMessage().contains("ms"), plain.getMessage());
+		final AssertionError named = assertThrows(AssertionError.class,
+				() -> ui.waitUntil(() -> false, Duration.ofMillis(50), "the contacts are loaded"));
+		assertTrue(named.getMessage().contains("the contacts are loaded did not hold after"), named.getMessage());
+		assertTrue(named.getMessage().contains("PT0.05S"), "the timeout is named: " + named.getMessage());
+	}
+
+	@Test
+	void resetGivesBackTheThemeTheScaleAndTheLanguage() {
+		HeadlessUi.start();
+		Ewol.setUiScale(2.0f);
+		ETranslate.setLanguage("ZZ");
+		ThemeManager.set("dark");
+		HeadlessUi.reset();
+		assertEquals(1.0f, Ewol.getUiScale());
+		assertTrue(!"dark".equals(ThemeManager.get().getName()), "the default theme: " + ThemeManager.get().getName());
+		assertTrue(!"ZZ".equals(ETranslate.getLanguage()), "the language is detected again: " + ETranslate.getLanguage());
+	}
+
+	@Test
+	void aStaleDriverSaysWhyAndWhatToDo() {
+		final HeadlessUi first = HeadlessUi.show(() -> Window.create("First").size(300, 200).content(Column.of(Label.create("a"))));
+		HeadlessUi.show(() -> Window.create("Second").size(300, 200).content(Column.of(Label.create("b"))));
+		final IllegalStateException error = assertThrows(IllegalStateException.class, first::frame);
+		assertTrue(error.getMessage().contains("stale") && error.getMessage().contains("parallel"), error.getMessage());
 	}
 
 	@Test
