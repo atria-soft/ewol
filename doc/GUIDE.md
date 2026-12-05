@@ -22,6 +22,7 @@ you read here works as written. The API of each widget, generated from the code,
 16. [Your own widget](#16-your-own-widget)
 17. [Testing without a screen](#17-testing-without-a-screen)
 18. [Pitfalls](#18-pitfalls)
+19. [Not there yet](#19-not-there-yet)
 
 ## 1. Start
 
@@ -96,6 +97,102 @@ pixels; the content fills it. Dialogs, menus, popovers and toasts are drawn over
 (`window.shortcut("F5", action)`, [9](#9-menus-and-shortcuts)). Tab moves the focus between the fields, buttons and
 lists; a form application adds `tabFromNothing(true)` so that Tab also works before anything has the focus. The focus ring of a button, a box, a radio, a select and a
 slider shows for the keyboard and for `requestFocus()`, not after a click (a text field keeps its frame).
+
+**Title and size.** `Window.create(title)` names the window of the system and `size(width, height)` gives it its size
+in logical pixels (the UI scale makes them pixels of the screen); `window.title(...)` changes the title later. The user
+resizes the window, and so can the code, with `Ewol.getContext().setSize(new Vector2f(w, h))` (pixels of the screen,
+`getSize()` reads it): the content is laid out again, so a widget that must follow the window says `grow()` or
+`stretch()` ([3](#3-layout)).
+
+<!-- example: WindowSettings.java -->
+```java
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class WindowSettings {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// the title of the window of the system, and its size in logical pixels (the platform's when there is none)
+		final Window window = Window.create("Report").size(640, 400);
+		final Label saved = Label.muted("Not saved");
+		final Button save = Button.create("Save", () -> {
+			saved.setText("Saved");
+			window.title("Report (saved)");                           // the title changes at once
+		});
+		// the size of the system window, in pixels of the screen, at any time: the content follows (stretch, grow)
+		final Button wider = Button.create("Wider", () -> Ewol.getContext().setSize(new Vector2f(900, 500)));
+		return window.content(Column.of(
+				TextField.create().placeholder("Notes").stretch(),     // as wide as the window, whatever its size
+				Row.of(save, wider, saved).gap(8)
+		).gap(8).padding(12));
+	}
+}
+```
+
+**Closing.** The cross of the window, or Alt+F4, asks the application to end: `EwolApplication.onKillDemand(context)`,
+which ends it at once (`context.exit(0)`) unless it is overridden. An application that has something to lose asks
+first, with a dialog ([8](#8-dialogs-file-chooser-toasts)); `exit` ends it for good.
+
+<!-- example: Closing.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.context.EwolApplication;
+import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Closing implements EwolApplication {
+	private boolean saved = false;
+
+	public static void main(final String[] args) {
+		Ewol.run(args, new Closing());
+	}
+
+	@Override
+	public void onCreate(final EwolContext context) {
+		context.show(window());
+	}
+
+	Window window() {
+		final Label status = Label.create("Nothing saved yet");
+		return Window.create("Closing").size(400, 200).content(Column.of(
+				status,
+				Button.primary("Save", () -> {
+					this.saved = true;
+					status.setText("Saved");
+				})
+		).gap(8).padding(12));
+	}
+
+	/** The user closes the window (the cross, Alt+F4): without this method, ewol ends the application at once. */
+	@Override
+	public void onKillDemand(final EwolContext context) {
+		if (this.saved) {
+			context.exit(0);
+			return;
+		}
+		Dialog.confirm("Quit?", "The changes are not saved.")
+				.confirmButton("Quit", ButtonVariant.DANGER)           // Escape keeps the application open
+				.onConfirm(() -> context.exit(0))
+				.show();
+	}
+}
+```
+
+There is no call for the full screen yet ([19](#19-not-there-yet)).
 
 ## 3. Layout
 
@@ -1062,6 +1159,25 @@ code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tool
 - Custom drawing: the y axis goes up, and sizes in `measure()` are pixels of the screen (`px(...)`).
 - The transparent parts of an `Image` may be drawn black, depending on what was drawn just before it (a known defect);
   an `Icon` of the theme is always transparent.
+
+## 19. Not there yet
+
+What ewol does not have, so that nobody looks for it:
+
+- **Tabs.** No tab bar: a `Stack` and buttons that show one child, or a `RadioGroup`, do it by hand.
+- **Drag and drop.** Between widgets or from the desktop: none (a `SplitPane` divider, the columns of a `TreeView` and
+  the sliders drag, nothing else).
+- **Submenus.** A menu holds items, separators and shortcuts, not another menu.
+- **Context menu.** No `contextMenu(...)` on a widget: build a `Menu` and open it where the pointer is,
+  `Menu.create()....anchorAt(position).show()`, from the input of your own widget ([16](#16-your-own-widget)).
+- **Clipboard of the application.** The text fields copy and paste with Ctrl+C and Ctrl+V; no call copies or pastes a
+  text from the code.
+- **Preferences.** Nothing stores the size of the window, the theme or the language between two runs: the application
+  keeps them itself (a file, `java.util.prefs`) and sets them at the start ([12](#12-themes-and-styles),
+  [15](#15-translations)).
+- **Choice of the font.** The size of a text is set (`fontSize`), its weight and slant by markup
+  ([13](#13-text)); the family comes from the theme.
+- **Full screen.** gale has `setFullScreen`, ewol does not wrap it: no call of `EwolContext`, so no example here.
 
 More: the widget-by-widget API in [REFERENCE.md](REFERENCE.md), the theme in [THEMES.md](THEMES.md), the
 translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a page per family of widgets.

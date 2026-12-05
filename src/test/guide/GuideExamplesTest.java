@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Theme;
@@ -37,6 +38,8 @@ import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
+import org.atriasoft.gale.Gale;
+import org.atriasoft.gale.context.GaleContext;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
@@ -273,6 +276,52 @@ class GuideExamplesTest {
 		ui.selectMenuItem("Rename");
 		ui.find(Label.class, label -> label.getText().equals("Rename"));
 		assertTrue(ui.findAll(Menu.class).isEmpty(), "an item closes its menu");
+	}
+
+	@Test
+	void theTitleAndTheSizeOfTheWindowFollowTheCode() {
+		final HeadlessUi ui = HeadlessUi.show(WindowSettings::window);
+		assertEquals("Report", ui.getWindow().getTitle());
+		assertEquals("Report", Ewol.getContext().getTitle(), "the title of the system window");
+		assertEquals(640, ui.getWindow().getSize().x(), 0.5f);
+		assertEquals(400, ui.getWindow().getSize().y(), 0.5f);
+		final TextField notes = ui.find(TextField.class);
+		assertEquals(640 - 24, notes.getSize().x(), 2.0f, "the field takes the width of the window, less its padding");
+		ui.click(ui.button("Save"));
+		assertEquals("Report (saved)", ui.getWindow().getTitle());
+		assertEquals("Report (saved)", Ewol.getContext().getTitle());
+		ui.find(Label.class, label -> label.getText().equals("Saved"));
+		// resized by the code: the window is laid out again, the field follows
+		ui.click(ui.button("Wider"));
+		assertEquals(new Vector2f(900, 500), Ewol.getContext().getSize());
+		assertEquals(900, ui.getWindow().getSize().x(), 0.5f);
+		assertEquals(500, ui.getWindow().getSize().y(), 0.5f);
+		assertEquals(900 - 24, notes.getSize().x(), 2.0f, "the field follows the window");
+		ui.checkLayout();
+	}
+
+	@Test
+	void closingTheWindowAsksFirstWhenSomethingIsNotSaved() {
+		final Closing application = new Closing();
+		final HeadlessUi ui = HeadlessUi.show(application.window());
+		final GaleContext gale = Gale.getContext();
+		// the exit code tells whether exit was called: a sentinel first, exit(0) overwrites it
+		gale.stop(99);
+		application.onKillDemand(Ewol.getContext());
+		assertEquals(1, ui.getWindow().getPopupCount(), "unsaved: the application asks");
+		assertEquals(99, gale.getExitCode(), "and does not exit");
+		ui.press("escape");
+		assertEquals(0, ui.getWindow().getPopupCount());
+		assertEquals(99, gale.getExitCode(), "Escape keeps the application open");
+		application.onKillDemand(Ewol.getContext());
+		ui.click(ui.find(Dialog.class).getPrimaryButton());
+		assertEquals(0, gale.getExitCode(), "Quit exits");
+		// saved: no question
+		gale.stop(99);
+		ui.click(ui.button("Save"));
+		application.onKillDemand(Ewol.getContext());
+		assertEquals(0, ui.getWindow().getPopupCount(), "saved: no dialog");
+		assertEquals(0, gale.getExitCode(), "saved: it exits at once");
 	}
 
 	@Test
