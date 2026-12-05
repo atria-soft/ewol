@@ -207,6 +207,17 @@ public final class SelectList extends ScrollableWidget {
 	// Events
 	// ========================================================================
 
+	/** The row {@code row} (an {@code Integer} index) is scrolled into view, and the point where a click chooses it. */
+	@Override
+	protected Vector2f rowClickPoint(final Object row) {
+		if (!(row instanceof final Integer index) || index < 0 || index >= this.model.size()) {
+			return null;
+		}
+		ensureVisible(index);
+		final float relativeY = this.size.y() + this.scrollOrigin.y() - (index + 0.5f) * this.rowHeight;
+		return new Vector2f(this.origin.x() + this.size.x() * 0.5f, this.origin.y() + relativeY);
+	}
+
 	private void highlight(final int row) {
 		if (this.model.setHighlighted(row)) {
 			requestRedraw();

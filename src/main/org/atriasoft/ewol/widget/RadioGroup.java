@@ -1,6 +1,7 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -504,6 +505,13 @@ public final class RadioGroup<T> extends CompoundWidget {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * @return the values of the radios, in the order of the radios ({@link #getRadioButtons()})
+	 */
+	public List<T> getValues() {
+		return Collections.unmodifiableList(new ArrayList<>(this.values));
 	}
 
 	/**

@@ -426,6 +426,18 @@ public final class ListView<T> extends ScrollableWidget {
 		return SelectListModel.rowAt(viewTop() - relativeY + this.scrollOrigin.y(), this.rowHeight, this.items.size());
 	}
 
+	/** The item {@code row} is scrolled into view, and the point of the window where a click selects it. */
+	@Override
+	protected Vector2f rowClickPoint(final Object row) {
+		final int index = this.items.indexOf(row);
+		if (index < 0) {
+			return null;
+		}
+		ensureVisible(index);
+		final float relativeY = viewTop() + this.scrollOrigin.y() - (index + 0.5f) * this.rowHeight;
+		return new Vector2f(this.origin.x() + this.size.x() * 0.5f, this.origin.y() + relativeY);
+	}
+
 	private int rowsPerPage() {
 		return Math.max(1, (int) (viewHeight() / this.rowHeight) - 1);
 	}

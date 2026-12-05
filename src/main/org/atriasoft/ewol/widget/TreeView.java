@@ -1355,6 +1355,26 @@ public final class TreeView<T> extends ScrollableWidget {
 		return -1;
 	}
 
+	/**
+	 * The node {@code row} is scrolled into view, and the point of the window where a click selects it: on its text,
+	 * past its chevron. Null when the node is not shown (not in the tree, or under a collapsed node).
+	 */
+	@Override
+	protected Vector2f rowClickPoint(final Object row) {
+		final int index = this.visibleRows.indexOf(row);
+		if (index < 0) {
+			return null;
+		}
+		ensureRowVisible(index);
+		final float rowHeightNow = effectiveRowHeight();
+		final float viewportTop = this.size.y() - this.headerHeight;
+		final float relativeY = viewportTop + this.scrollOrigin.y() - (index + 0.5f) * rowHeightNow;
+		final TreeNode<?> node = this.visibleRows.get(index);
+		final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
+		final float textX = depth * px(INDENT_WIDTH) + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
+		return new Vector2f(this.origin.x() + textX - this.scrollOrigin.x(), this.origin.y() + relativeY);
+	}
+
 	private int hitTestRow(final Vector2f contentPos) {
 		// contentPos.y is in content-space (Y inverted, scroll adjusted)
 		// Header occupies the top of the widget (high Y in content space)

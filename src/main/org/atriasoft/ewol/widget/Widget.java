@@ -716,6 +716,11 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public Vector2f rowClickPoint(final Widget widget, final Object row) {
+			return widget.rowClickPoint(row);
+		}
+
+		@Override
 		public void sysDraw(final Window window) {
 			window.sysDraw();
 		}
@@ -1830,6 +1835,17 @@ public class Widget extends EwolObject {
 			final Character unicodeValue,
 			final KeyKeyboard kbMove) {
 		return false;
+	}
+
+	/**
+	 * For a list of rows: scroll to show a row and give the point of the window a click on it lands on, where the
+	 * window of a test ({@code HeadlessUi.select}) clicks.
+	 * @param row what names the row (the item of a {@code ListView}, the node of a {@code TreeView}, the index of the
+	 *        list of a {@code Select})
+	 * @return the point in the window, null when this widget has no such row to show (the default)
+	 */
+	protected Vector2f rowClickPoint(final Object row) {
+		return null;
 	}
 
 	/**

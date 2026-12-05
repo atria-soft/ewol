@@ -111,6 +111,12 @@ public final class SelectPopup extends Widget implements Overlay {
 		setItems(items);
 	}
 
+	/** The row {@code row} (an {@code Integer} index) of the list is scrolled into view; the point where a click chooses it. */
+	@Override
+	protected Vector2f rowClickPoint(final Object row) {
+		return this.list.rowClickPoint(row);
+	}
+
 	/**
 	 * Set the anchor position (where the Select widget is).
 	 * @param origin bottom-left corner of the anchor

@@ -247,7 +247,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Value | `getValue()`: `T` |
 | Events | `onChange(Consumer<? super T>)` (`RadioGroup.CHANGE`), `onIndexChange(IntConsumer)` (`RadioGroup.INDEX_CHANGE`) |
 | Properties | `add(T)`, `add(T, String)`, `add(T, Widget)`, `gap(float)`, `padding(float)`, `selectedIndex(int)`, `value(T)` |
-| Reads | `getGap()`: `float`, `getPadding()`: `float`, `getRadioButtons()`: `List<RadioButton>`, `getSelectedIndex()`: `int`, `getSelectedRadio()`: `RadioButton`, `getValue()`: `T` |
+| Reads | `getGap()`: `float`, `getPadding()`: `float`, `getRadioButtons()`: `List<RadioButton>`, `getSelectedIndex()`: `int`, `getSelectedRadio()`: `RadioButton`, `getValue()`: `T`, `getValues()`: `List<T>` |
 | Actions | `clear()`, `remove(T)`: `boolean` |
 
 ### Slider

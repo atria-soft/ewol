@@ -960,12 +960,39 @@ class FormsTest {
 }
 ```
 
+A list is driven like a user drives it: `select(item)` clicks the row (scrolled to first), `activate(item)` double
+clicks it. A setter calls no listener (`list.setSelectedIndex(1)` does not run `onSelect`): in a test, act as the user.
+
+<!-- example: ListsTest.java -->
+```java
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.junit.jupiter.api.Test;
+
+class ListsTest {
+	@Test
+	void aClickOnACityShowsItsCountry() {
+		final HeadlessUi ui = HeadlessUi.show(Lists::window);
+		final ListView<Lists.City> cities = ui.find(ListView.class);
+		ui.select(cities, Lists.CITIES.get(2));                       // clicks the row of Berlin: onSelect runs
+		ui.find(Label.class, label -> label.getText().equals("Berlin is in Germany"));
+		ui.activate(cities, Lists.CITIES.get(0));                     // a double click on Paris: onActivate runs
+		ui.find(Label.class, label -> label.getText().equals("Opened Paris"));
+	}
+}
+```
+
 - `HeadlessUi.show(MyApp::window)` builds, shows and lays out the window, and fails when the layout cuts a widget
   (smaller than its content, out of its container or of the window), naming the line that built it. A test that
   builds widgets itself calls `HeadlessUi.start()` first.
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `chooseMenuItem(text)` picks an item of the open menu.
+- `select(listView, item)`, `select(treeView, node)`, `select(select, value)` and `select(radioGroup, value)` choose
+  as a click does (the `onSelect` or `onChange` listeners run); `activate(listView, item)` and
+  `activate(treeView, node)` double click. An item that is not there throws, and names the items there are. Expand
+  a node before choosing one under it.
 - `find(Type.class)`, `find(Type.class, predicate)`, `findAll(Type.class)`, `button(text)` look in the pop-up on top
   first, then the window; `focused()` is the focused widget.
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`

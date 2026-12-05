@@ -56,6 +56,8 @@ public final class WidgetInternals {
 
 		boolean editsTextWith(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove);
 
+		Vector2f rowClickPoint(Widget widget, Object row);
+
 		void sysDraw(Window window);
 
 		boolean systemEventWindowShortCut(Window window, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
@@ -170,6 +172,16 @@ public final class WidgetInternals {
 	public static boolean editsTextWith(final Widget widget, final KeySpecial special, final Character unicodeValue,
 			final KeyKeyboard kbMove) {
 		return get().editsTextWith(widget, special, unicodeValue, kbMove);
+	}
+
+	/**
+	 * Scroll a list to show a row and give the point a click on it lands on (a test drives a list with it).
+	 * @param widget a list: {@code ListView}, {@code TreeView} or the list of a {@code Select}
+	 * @param row the item of the row ({@code Integer} index for the list of a {@code Select})
+	 * @return the point in the window, null when the widget shows no such row
+	 */
+	public static Vector2f rowClickPoint(final Widget widget, final Object row) {
+		return get().rowClickPoint(widget, row);
 	}
 
 	public static void onEventClipboard(final Widget widget, final ClipboardList clipboard) {

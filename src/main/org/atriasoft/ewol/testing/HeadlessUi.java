@@ -22,12 +22,18 @@ import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.ScrollableWidget;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.TreeNode;
+import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -226,9 +232,13 @@ public final class HeadlessUi {
 	private HeadlessUi clicks(final Widget widget, final int count) {
 		frame();
 		final Vector2f center = clickable(widget);
+		return clickAt(center, count);
+	}
+
+	private HeadlessUi clickAt(final Vector2f point, final int count) {
 		for (int iii = 0; iii < count; iii++) {
-			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, center, KeyStatus.down);
-			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, center, KeyStatus.up);
+			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, point, KeyStatus.down);
+			this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, point, KeyStatus.up);
 		}
 		// the next click is a new one, whatever the time between them (the mouse would make it a double click)
 		this.context.resetIOEvent();
@@ -237,6 +247,16 @@ public final class HeadlessUi {
 
 	/** @return the center of a widget the user can click, in the coordinates of the window */
 	private Vector2f clickable(final Widget widget) {
+		checkShown(widget);
+		final Vector2f size = widget.getSize();
+		final Vector2f origin = widget.getOrigin();
+		final Vector2f center = new Vector2f(origin.x() + size.x() * 0.5f, origin.y() + size.y() * 0.5f);
+		checkHit(widget, center);
+		return center;
+	}
+
+	/** Fail when a widget can not be clicked at all: null, hidden, out of the window shown, or laid out empty. */
+	private void checkShown(final Widget widget) {
 		if (widget == null) {
 			throw new IllegalArgumentException("HeadlessUi.click(null): give the widget to click (find(...), button(...))");
 		}
@@ -254,9 +274,11 @@ public final class HeadlessUi {
 			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: it is laid out at "
 					+ size.x() + "x" + size.y() + " (its parent gives it no room: grow(), stretch() or a size would)");
 		}
-		final Vector2f origin = widget.getOrigin();
-		final Vector2f center = new Vector2f(origin.x() + size.x() * 0.5f, origin.y() + size.y() * 0.5f);
-		final Widget hit = WidgetInternals.getWidgetAtPos(this.window, center);
+	}
+
+	/** Fail when the click at a point of the window would not reach a widget (or something inside it). */
+	private void checkHit(final Widget widget, final Vector2f point) {
+		final Widget hit = WidgetInternals.getWidgetAtPos(this.window, point);
 		if (!isInside(hit, widget)) {
 			final String why;
 			if (hit != null) {
@@ -266,10 +288,118 @@ public final class HeadlessUi {
 			} else {
 				why = "nothing takes the click at its center";
 			}
-			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: " + why + " ("
-					+ center + " in the window)");
+			throw new AssertionError("HeadlessUi: " + describe(widget) + " can not be clicked: " + why + " (" + point
+					+ " in the window)");
 		}
-		return center;
+	}
+
+	/**
+	 * Choose an item of a list as the user does: the list scrolls to its row, the row is clicked, and the list tells
+	 * its {@code onSelect} listeners. A setter ({@code setSelectedItem}) tells nobody: in a test, act as the user.
+	 * @param list the list shown
+	 * @param item an item of the list (equal to one of {@code list.getItems()})
+	 * @param <T> the type of the items
+	 * @return this driver
+	 * @throws AssertionError when the item is not in the list, or the list can not be clicked
+	 */
+	public <T> HeadlessUi select(final ListView<T> list, final T item) {
+		rowOf(list, list.getItems(), item);
+		return clickRow(list, item, item, 1);
+	}
+
+	/**
+	 * Activate an item of a list as the user does, with a double click on its row: the item is selected and the
+	 * {@code onActivate} listeners run.
+	 * @param list the list shown
+	 * @param item an item of the list
+	 * @param <T> the type of the items
+	 * @return this driver
+	 * @throws AssertionError when the item is not in the list, or the list can not be clicked
+	 */
+	public <T> HeadlessUi activate(final ListView<T> list, final T item) {
+		rowOf(list, list.getItems(), item);
+		return clickRow(list, item, item, 2);
+	}
+
+	/**
+	 * Choose a node of a tree as the user does: the tree scrolls to its row and the row is clicked ({@code onSelect}).
+	 * Expand the nodes above it first: a node under a collapsed one is not shown.
+	 * @param tree the tree shown
+	 * @param node a node of the tree
+	 * @param <T> the type of the data of the nodes
+	 * @return this driver
+	 * @throws AssertionError when the node is not shown, or the tree can not be clicked
+	 */
+	public <T> HeadlessUi select(final TreeView<T> tree, final TreeNode<T> node) {
+		return clickRow(tree, node, node, 1);
+	}
+
+	/**
+	 * Activate a node of a tree as the user does, with a double click on its row: it is selected, expanded or
+	 * collapsed, and the {@code onActivate} listeners run.
+	 * @param tree the tree shown
+	 * @param node a node of the tree
+	 * @param <T> the type of the data of the nodes
+	 * @return this driver
+	 * @throws AssertionError when the node is not shown, or the tree can not be clicked
+	 */
+	public <T> HeadlessUi activate(final TreeView<T> tree, final TreeNode<T> node) {
+		return clickRow(tree, node, node, 2);
+	}
+
+	/**
+	 * Choose a value of a {@code Select} as the user does: a click opens its list (if it is not open), then a click
+	 * on the row of the value ({@code onChange}).
+	 * @param select the select shown
+	 * @param value one of {@code select.getItems()}
+	 * @param <T> the type of the values
+	 * @return this driver
+	 * @throws AssertionError when the value is not one of the items, or the select can not be clicked
+	 */
+	public <T> HeadlessUi select(final Select<T> select, final T value) {
+		final int index = rowOf(select, select.getItems(), value);
+		if (!select.isPopupOpen()) {
+			click(select);
+		}
+		if (!select.isPopupOpen()) {
+			throw new AssertionError("HeadlessUi: a click on " + describe(select) + " did not open its list");
+		}
+		return clickRow(find(SelectPopup.class), value, Integer.valueOf(index), 1);
+	}
+
+	/**
+	 * Check a radio of a group as the user does, with a click on it ({@code onChange}).
+	 * @param group the group shown
+	 * @param value one of the values of the radios
+	 * @param <T> the type of the values
+	 * @return this driver
+	 * @throws AssertionError when no radio has that value, or the radio can not be clicked
+	 */
+	public <T> HeadlessUi select(final RadioGroup<T> group, final T value) {
+		final int index = rowOf(group, group.getValues(), value);
+		return click(group.getRadioButtons().get(index));
+	}
+
+	private static int rowOf(final Widget list, final List<?> items, final Object item) {
+		final int index = items.indexOf(item);
+		if (index < 0) {
+			throw new AssertionError("HeadlessUi: " + describe(list) + " has no item " + item + "; its items: "
+					+ items);
+		}
+		return index;
+	}
+
+	/** Scroll a list to a row and click it {@code count} times. */
+	private HeadlessUi clickRow(final Widget list, final Object what, final Object row, final int count) {
+		frame();
+		checkShown(list);
+		final Vector2f point = WidgetInternals.rowClickPoint(list, row);
+		if (point == null) {
+			throw new AssertionError("HeadlessUi: " + describe(list) + " shows no row for " + what
+					+ (list instanceof TreeView ? " (a node is shown when every node above it is expanded)" : ""));
+		}
+		checkHit(list, point);
+		return clickAt(point, count);
 	}
 
 	private boolean isShownOverlayContent(final Widget widget) {
