@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.AbstractBox;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
@@ -98,6 +99,15 @@ class ReferenceTest {
 	private static final List<String> NOT_LISTED = List.of("Widget", "AbstractBox", "SingleContainer",
 			"MultiContainer", "LinearLayout", "CompoundWidget", "ScrollableWidget", "AbstractCellList", "CheckMark",
 			"RadioMark", "SelectList", "SelectPopup", "ShortcutBadge");
+	/**
+	 * Public methods that are no part of the API of an application: the framework (the inspector, the input, the style
+	 * lookup, the layout) calls them, they are still public (doc/API_CONVENTIONS.md): {@code Class.method}, any overload.
+	 */
+	private static final Set<String> INTERNAL = Set.of("Widget.getWidgetManager", "Widget.grabCursor", "Widget.unGrabCursor",
+			"Widget.getStyleState", "Widget.setZoom", "Widget.getZoom", "AbstractBox.getBorderAggregation",
+			"AbstractBox.getBorderInsideAggregation");
+	/** A method that a widget has from a class that is no widget of the reference, and an application calls on it. */
+	private static final List<String> FROM_OBJECT = List.of("dispose");
 	/** The value of a widget: the first of these getters it has. */
 	private static final List<String> VALUE_GETTERS = List.of("getValue", "getSelectedItem", "getSelectedNode",
 			"isChecked", "getProgress", "getText", "getSplitPosition");
@@ -148,7 +158,8 @@ class ReferenceTest {
 		out.append("# ewol widget reference\n\n");
 		out.append("Generated from the code by `ReferenceTest` (`src/test/guide`): do not edit, run the test with\n");
 		out.append("`-Dewol.guide.update=true`. How to use them: doc/GUIDE.md. Every size is a `float` in logical pixels.\n");
-		out.append("A widget has the properties of its bases too (below, then its `extends`).\n\n");
+		out.append("A widget has the properties of its bases too (below, then its `extends`). What the framework calls\n");
+		out.append("(the managers, the style lookup, the cursor grab) is public but no API of an application: not listed.\n\n");
 		out.append("## Bases\n\n");
 		for (final Class<?> base : BASES) {
 			section(out, base);
@@ -191,10 +202,20 @@ class ReferenceTest {
 		final List<String> reads = new ArrayList<>();
 		final List<String> actions = new ArrayList<>();
 		final List<Method> methods = new ArrayList<>(Arrays.asList(type.getDeclaredMethods()));
+		if (type == Widget.class) {
+			for (final String name : FROM_OBJECT) {
+				try {
+					methods.add(EwolObject.class.getDeclaredMethod(name));
+				} catch (final NoSuchMethodException ex) {
+					throw new IllegalStateException(ex);
+				}
+			}
+		}
 		methods.sort(Comparator.comparing(Method::getName).thenComparing(method -> parameters(method.getGenericParameterTypes(),
 				method.isVarArgs())));
 		for (final Method method : methods) {
-			if (!Modifier.isPublic(method.getModifiers()) || method.isSynthetic() || method.isBridge()) {
+			if (!Modifier.isPublic(method.getModifiers()) || method.isSynthetic() || method.isBridge()
+					|| INTERNAL.contains(type.getSimpleName() + "." + method.getName())) {
 				continue;
 			}
 			final String signature = method.getName() + "(" + parameters(method.getGenericParameterTypes(),
@@ -205,7 +226,7 @@ class ReferenceTest {
 				}
 				continue;
 			}
-			if (inheritedFromAbove(type, method)) {
+			if (method.getDeclaringClass() == type && inheritedFromAbove(type, method)) {
 				continue;
 			}
 			final String name = method.getName();

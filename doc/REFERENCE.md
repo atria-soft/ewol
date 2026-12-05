@@ -2,7 +2,8 @@
 
 Generated from the code by `ReferenceTest` (`src/test/guide`): do not edit, run the test with
 `-Dewol.guide.update=true`. How to use them: doc/GUIDE.md. Every size is a `float` in logical pixels.
-A widget has the properties of its bases too (below, then its `extends`).
+A widget has the properties of its bases too (below, then its `extends`). What the framework calls
+(the managers, the style lookup, the cursor grab) is public but no API of an application: not listed.
 
 ## Bases
 
@@ -14,9 +15,9 @@ A widget has the properties of its bases too (below, then its `extends`).
 |---|---|
 | Build | `new Widget()` |
 | Events | `onBlur(Runnable)` (`Widget.BLUR`), `onFocus(Runnable)` (`Widget.FOCUS`) |
-| Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setCursor(Cursor)`, `setMaxClickCount(int)`, `setStyleName(String)`, `setZoom(float)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
-| Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getStyleState()`: `int`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidgetManager()`: `WidgetManager`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `getZoom()`: `float`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
-| Actions | `canShowTooltip()`: `boolean`, `every(Duration, Runnable)`: `Subscription`, `grabCursor()`, `hasTooltip()`: `boolean`, `relativePosition(Vector2f)`: `Vector2f`, `releaseFocus()`: `boolean`, `requestFocus()`, `requestFocus(FocusCause)`, `requestLayout()`, `requestRedraw()`, `requestRedrawTree()`, `subscribe(WidgetEvent<V>, Consumer<? super V>)`: `Subscription`, `subscribe(WidgetEvent<Void>, Runnable)`: `Subscription`, `unGrabCursor()` |
+| Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setCursor(Cursor)`, `setMaxClickCount(int)`, `setStyleName(String)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
+| Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
+| Actions | `canShowTooltip()`: `boolean`, `dispose()`, `every(Duration, Runnable)`: `Subscription`, `hasTooltip()`: `boolean`, `relativePosition(Vector2f)`: `Vector2f`, `releaseFocus()`: `boolean`, `requestFocus()`, `requestFocus(FocusCause)`, `requestLayout()`, `requestRedraw()`, `requestRedrawTree()`, `subscribe(WidgetEvent<V>, Consumer<? super V>)`: `Subscription`, `subscribe(WidgetEvent<Void>, Runnable)`: `Subscription` |
 
 ### AbstractBox
 
@@ -25,7 +26,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | | |
 |---|---|
 | Properties | `background(Color)`, `border(float, Color)`, `borderColor(Color)`, `borderWidth(float)`, `cornerRadius(float...)`, `margin(float)`, `margin(float, float)`, `margin(float, float, float, float)`, `padding(float)`, `padding(float, float)`, `padding(float, float, float, float)`, `setBorderWidth(Insets)`, `setCornerRadius(BorderRadius)`, `setMargin(Insets)`, `setPadding(Insets)` |
-| Reads | `getBackground()`: `Color`, `getBorderAggregation()`: `Insets`, `getBorderColor()`: `Color`, `getBorderInsideAggregation()`: `Insets`, `getBorderWidth()`: `Insets`, `getBorderWidthPx()`: `Insets`, `getCornerRadius()`: `BorderRadius`, `getCornerRadiusPx()`: `BorderRadius`, `getMargin()`: `Insets`, `getMarginPx()`: `Insets`, `getPadding()`: `Insets`, `getPaddingPx()`: `Insets` |
+| Reads | `getBackground()`: `Color`, `getBorderColor()`: `Color`, `getBorderWidth()`: `Insets`, `getBorderWidthPx()`: `Insets`, `getCornerRadius()`: `BorderRadius`, `getCornerRadiusPx()`: `BorderRadius`, `getMargin()`: `Insets`, `getMarginPx()`: `Insets`, `getPadding()`: `Insets`, `getPaddingPx()`: `Insets` |
 
 ### SingleContainer
 
@@ -171,7 +172,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`Label.CLICK`) |
 | Properties | `autoTranslate(boolean)`, `fontSize(float)`, `markup(String)`, `text(String)`, `textColor(Color)` |
-| Reads | `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
+| Reads | `getDisplayedText()`: `String`, `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
 
 ### Button
 
@@ -208,7 +209,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new NumberField()`, `NumberField.create()` |
 | Value | `getValue()`: `double` |
 | Events | `onChange(Consumer<Double>)` (`NumberField.CHANGE`) |
-| Properties | `decimals(int)`, `increment(double)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `value(double)` |
+| Properties | `decimals(int)`, `increment(double)`, `invalid(boolean)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `value(double)` |
 | Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getValue()`: `double`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
 | Actions | `commit()`, `step(int)`: `boolean` |
 
@@ -221,8 +222,8 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new CheckBox()`, `new CheckBox(String)`, `CheckBox.create(String)` |
 | Value | `isChecked()`: `boolean` |
 | Events | `onChange(Consumer<Boolean>)` (`CheckBox.CHANGE`) |
-| Properties | `checked(boolean)`, `text(String)` |
-| Reads | `getText()`: `String`, `isChecked()`: `boolean` |
+| Properties | `checked(boolean)`, `invalid(boolean)`, `text(String)` |
+| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isInvalid()`: `boolean` |
 | Actions | `toggle()` |
 
 ### RadioButton
@@ -246,8 +247,8 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new RadioGroup()`, `new RadioGroup(LinearLayout.DisplayMode)`, `RadioGroup.horizontal()`, `RadioGroup.vertical()` |
 | Value | `getValue()`: `T` |
 | Events | `onChange(Consumer<? super T>)` (`RadioGroup.CHANGE`), `onIndexChange(IntConsumer)` (`RadioGroup.INDEX_CHANGE`) |
-| Properties | `add(T)`, `add(T, String)`, `add(T, Widget)`, `gap(float)`, `padding(float)`, `selectedIndex(int)`, `value(T)` |
-| Reads | `getGap()`: `float`, `getPadding()`: `float`, `getRadioButtons()`: `List<RadioButton>`, `getSelectedIndex()`: `int`, `getSelectedRadio()`: `RadioButton`, `getValue()`: `T`, `getValues()`: `List<T>` |
+| Properties | `add(T)`, `add(T, String)`, `add(T, Widget)`, `gap(float)`, `invalid(boolean)`, `padding(float)`, `selectedIndex(int)`, `value(T)` |
+| Reads | `getGap()`: `float`, `getPadding()`: `float`, `getRadioButtons()`: `List<RadioButton>`, `getSelectedIndex()`: `int`, `getSelectedRadio()`: `RadioButton`, `getValue()`: `T`, `getValues()`: `List<T>`, `isInvalid()`: `boolean` |
 | Actions | `clear()`, `remove(T)`: `boolean` |
 
 ### Slider
@@ -295,8 +296,8 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new Select()`, `Select.create()`, `Select.create(List<? extends T>)`, `Select.create(T...)` |
 | Value | `getValue()`: `T` |
 | Events | `onChange(BiConsumer<Integer, ? super T>)` (`Select.CHANGE`), `onChange(Consumer<? super T>)` (`Select.CHANGE`), `onIndexChange(IntConsumer)` (`Select.INDEX_CHANGE`) |
-| Properties | `add(T)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `value(T)` |
-| Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getValue()`: `T`, `isPopupOpen()`: `boolean` |
+| Properties | `add(T)`, `invalid(boolean)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `value(T)` |
+| Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getValue()`: `T`, `isInvalid()`: `boolean`, `isPopupOpen()`: `boolean` |
 | Actions | `clear()`, `getItem(int)`: `T`, `remove(T)`: `boolean`, `removeAt(int)` |
 
 ### Form
@@ -439,7 +440,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new Menu()`, `Menu.create()` |
 | Events | `onClose(Consumer<CloseResult>)` (`Menu.CLOSE`) |
 | Properties | `anchorAt(Vector2f)`, `anchorBelow(Widget)`, `disabledItem(String)`, `disabledItem(String, String)`, `item(MenuItem)`, `item(String, Runnable)`, `item(String, String, Runnable)`, `item(String, String, String, Runnable)`, `separator()`, `shortcutItem(String, String, Runnable)` |
-| Reads | `getFrameOrigin()`: `Vector2f`, `getFrameSize()`: `Vector2f`, `getHighlightedItem()`: `MenuItem`, `isShowing()`: `boolean` |
+| Reads | `getFrameOrigin()`: `Vector2f`, `getFrameSize()`: `Vector2f`, `getHighlightedItem()`: `MenuItem`, `getItems()`: `List<MenuItem>`, `isShowing()`: `boolean` |
 | Actions | `close()`, `close(CloseResult)`, `isInsideFrame(Vector2f)`: `boolean`, `show()`: `Menu`, `show(Window)`: `Menu` |
 
 ### MenuBar
@@ -481,7 +482,7 @@ A widget has the properties of its bases too (below, then its `extends`).
 | Build | `new Popover()`, `Popover.create()`, `Popover.showAt(Vector2f, Vector2f, Widget, PopoverPosition)`, `Popover.showAt(Vector2f, Widget)` |
 | Events | `onClose(Consumer<CloseResult>)` (`Popover.CLOSE`) |
 | Properties | `anchor(Vector2f)`, `anchor(Vector2f, Vector2f)`, `arrowSize(float)`, `borderColor(Color)`, `borderRadius(BorderRadius)`, `borderWidth(Insets)`, `closeOnHoverLeave(boolean)`, `closeOnOutsideClick(boolean)`, `color(Color)`, `content(Widget)`, `managed(boolean)`, `padding(Insets)`, `position(PopoverPosition)` |
-| Reads | `isClosedByKey()`: `boolean`, `isManaged()`: `boolean`, `isShowing()`: `boolean` |
+| Reads | `getContent()`: `Widget`, `isClosedByKey()`: `boolean`, `isManaged()`: `boolean`, `isShowing()`: `boolean` |
 | Actions | `clearContent()`, `close()`, `close(CloseResult)`, `show()`: `Popover`, `show(Window)`: `Popover` |
 
 ### PopoverTrigger
