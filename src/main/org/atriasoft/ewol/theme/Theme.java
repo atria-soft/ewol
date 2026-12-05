@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -22,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
+import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -457,6 +459,10 @@ public final class Theme {
 				final List<String> args = splitArguments(text.substring(open + 1, text.length() - 1));
 				return function(function, args, baseValue, visiting, styleName, key);
 			}
+			if ("linear-gradient".equals(function) || "radial-gradient".equals(function)) {
+				final List<String> args = splitArguments(text.substring(open + 1, text.length() - 1));
+				return gradient("linear-gradient".equals(function), args, baseValue, visiting, styleName, key);
+			}
 		}
 		if ("transparent".equalsIgnoreCase(text) || "none".equalsIgnoreCase(text)) {
 			return Color.NONE;
@@ -479,16 +485,167 @@ public final class Theme {
 			final Float number = parseNumber(arg);
 			values.add(number != null ? number : resolveText(arg, baseValue, new HashSet<>(visiting), styleName, key));
 		}
-		if ("mix".equals(function) && values.size() == 3 && values.get(0) instanceof final Color first
-				&& values.get(1) instanceof final Color second && values.get(2) instanceof final Float ratio) {
-			return mix(first, second, ratio);
+		if ("mix".equals(function) && values.size() == 3 && values.get(2) instanceof final Float ratio) {
+			if (values.get(0) instanceof final Color first && values.get(1) instanceof final Color second) {
+				return mix(first, second, ratio);
+			}
+			// a gradient mixed with a color: each stop is mixed (the states of a theme work on a gradient)
+			if (values.get(0) instanceof final Gradient first && values.get(1) instanceof final Color second) {
+				return first.map(color -> mix(color, second, ratio));
+			}
+			if (values.get(0) instanceof final Color first && values.get(1) instanceof final Gradient second) {
+				return second.map(color -> mix(first, color, ratio));
+			}
 		}
-		if ("alpha".equals(function) && values.size() == 2 && values.get(0) instanceof final Color color
-				&& values.get(1) instanceof final Float alpha) {
-			return color.withA(color.a() * FMath.avg(0.0f, alpha, 1.0f));
+		if ("alpha".equals(function) && values.size() == 2 && values.get(1) instanceof final Float alpha) {
+			final float factor = FMath.avg(0.0f, alpha, 1.0f);
+			if (values.get(0) instanceof final Color color) {
+				return color.withA(color.a() * factor);
+			}
+			if (values.get(0) instanceof final Gradient gradient) {
+				return gradient.map(color -> color.withA(color.a() * factor));
+			}
 		}
 		LOGGER.error("Theme '{}', {} '{}': bad {}({})", this.name, styleName, key, function, args);
 		return null;
+	}
+
+	/** The sides of {@code linear-gradient(to ...)}, as CSS angles; two of them make a corner. */
+	private static final Map<String, Float> GRADIENT_SIDES = Map.of("top", 0.0f, "right", 90.0f, "bottom", 180.0f,
+			"left", 270.0f);
+	/** An angle: a number, then its unit. */
+	private static final String GRADIENT_ANGLE = "-?([0-9]+\\.?[0-9]*|\\.[0-9]+)(deg|turn|rad)";
+
+	/**
+	 * A gradient of the CSS syntax: {@code linear-gradient([angle | to side,] stop, stop, ...)} or
+	 * {@code radial-gradient([circle | ellipse,] stop, stop, ...)}, a stop being a color (any value of the theme) and
+	 * an optional position in percent; stops without position are spread evenly between their neighbours, as in CSS.
+	 */
+	private Object gradient(final boolean linear, final List<String> args, final Object baseValue,
+			final Set<String> visiting, final String styleName, final String key) {
+		final String name = linear ? "linear-gradient" : "radial-gradient";
+		float angle = 180.0f;
+		boolean circle = false;
+		// toward a corner: its sides (0: an angle)
+		int cornerX = 0;
+		int cornerY = 0;
+		int first = 0;
+		if (!args.isEmpty()) {
+			final String head = args.get(0).trim().toLowerCase(Locale.ROOT);
+			if (linear && head.startsWith("to ")) {
+				final String[] sides = head.substring(3).trim().split("\\s+");
+				for (final String side : sides) {
+					switch (side) {
+						case "left" -> cornerX = cornerX == 0 ? -1 : 2;
+						case "right" -> cornerX = cornerX == 0 ? 1 : 2;
+						case "bottom" -> cornerY = cornerY == 0 ? -1 : 2;
+						case "top" -> cornerY = cornerY == 0 ? 1 : 2;
+						default -> cornerX = 2;
+					}
+				}
+				if (sides.length > 2 || Math.abs(cornerX) > 1 || Math.abs(cornerY) > 1) {
+					LOGGER.error("Theme '{}', {} '{}': bad {} direction '{}' (to top, to right, to bottom right...)",
+							this.name, styleName, key, name, args.get(0));
+					return null;
+				}
+				if (sides.length == 1) {
+					angle = GRADIENT_SIDES.get(sides[0]);
+					cornerX = 0;
+					cornerY = 0;
+				}
+				first = 1;
+			} else if (linear && head.matches(GRADIENT_ANGLE)) {
+				angle = parseAngle(head);
+				first = 1;
+			} else if (!linear && (head.equals("circle") || head.equals("ellipse"))) {
+				circle = head.equals("circle");
+				first = 1;
+			}
+		}
+		final int count = args.size() - first;
+		if (count < 2) {
+			LOGGER.error("Theme '{}', {} '{}': {} needs two colors at least: {}", this.name, styleName, key, name, args);
+			return null;
+		}
+		final Color[] colors = new Color[count];
+		final float[] positions = new float[count];
+		for (int iii = 0; iii < count; iii++) {
+			String stop = args.get(first + iii).trim();
+			positions[iii] = Float.NaN;
+			final int space = lastSpaceOutsideParentheses(stop);
+			if (stop.endsWith("%") && space > 0) {
+				final Float percent = parseNumber(stop.substring(space + 1, stop.length() - 1));
+				if (percent == null) {
+					LOGGER.error("Theme '{}', {} '{}': bad stop position in '{}'", this.name, styleName, key, stop);
+					return null;
+				}
+				positions[iii] = percent / 100.0f;
+				stop = stop.substring(0, space).trim();
+			}
+			final Object color = resolveText(stop, baseValue, new HashSet<>(visiting), styleName, key);
+			if (!(color instanceof final Color resolved)) {
+				LOGGER.error("Theme '{}', {} '{}': the stop '{}' of {} is not a color", this.name, styleName, key, stop,
+						name);
+				return null;
+			}
+			colors[iii] = resolved;
+		}
+		// CSS: the first and last default to 0% and 100%, the others are spread between their neighbours; a position
+		// lower than one before it is raised to it
+		if (Float.isNaN(positions[0])) {
+			positions[0] = 0.0f;
+		}
+		if (Float.isNaN(positions[count - 1])) {
+			positions[count - 1] = 1.0f;
+		}
+		for (int iii = 1; iii < count; iii++) {
+			if (!Float.isNaN(positions[iii])) {
+				positions[iii] = Math.max(positions[iii], positions[iii - 1]);
+				continue;
+			}
+			int next = iii + 1;
+			while (Float.isNaN(positions[next])) {
+				next++;
+			}
+			final float from = positions[iii - 1];
+			final float to = Math.max(from, positions[next]);
+			for (int jjj = iii; jjj < next; jjj++) {
+				positions[jjj] = from + (to - from) * (jjj - iii + 1) / (next - iii + 1);
+			}
+		}
+		final List<Gradient.Stop> stops = new ArrayList<>(count);
+		for (int iii = 0; iii < count; iii++) {
+			stops.add(new Gradient.Stop(colors[iii], positions[iii]));
+		}
+		if (cornerX != 0) {
+			return Gradient.linearToCorner(cornerX > 0, cornerY > 0, stops);
+		}
+		return linear ? Gradient.linear(angle, stops) : Gradient.radial(circle, stops);
+	}
+
+	private static float parseAngle(final String text) {
+		if (text.endsWith("deg")) {
+			return Float.parseFloat(text.substring(0, text.length() - 3));
+		}
+		if (text.endsWith("turn")) {
+			return Float.parseFloat(text.substring(0, text.length() - 4)) * 360.0f;
+		}
+		return (float) Math.toDegrees(Float.parseFloat(text.substring(0, text.length() - 3)));
+	}
+
+	private static int lastSpaceOutsideParentheses(final String text) {
+		int depth = 0;
+		for (int iii = text.length() - 1; iii >= 0; iii--) {
+			final char cc = text.charAt(iii);
+			if (cc == ')') {
+				depth++;
+			} else if (cc == '(') {
+				depth--;
+			} else if (cc == ' ' && depth == 0) {
+				return iii;
+			}
+		}
+		return -1;
 	}
 
 	private static Float parseNumber(final String text) {

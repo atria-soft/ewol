@@ -910,7 +910,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	public void rectangleRadius(final Vector3f dest, final float radius, final boolean antiAlias) {
 		roundedFill(this.position.x(), this.position.y(), dest.x(), dest.y(), new BorderRadius(radius), Insets.ZERO,
-				this.color, antiAlias);
+				this.color, this.fillGradient, antiAlias);
 		internalSetColor(this.color);
 	}
 
@@ -928,7 +928,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	public void rectangleRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius, final boolean antiAlias) {
 		roundedFill(this.position.x(), this.position.y(), dest.x(), dest.y(), radius,
-				antiAlias ? Insets.ZERO : thickness.multiply(0.5f), this.color, antiAlias);
+				antiAlias ? Insets.ZERO : thickness.multiply(0.5f), this.color, this.fillGradient, antiAlias);
 		internalSetColor(this.color);
 	}
 
@@ -942,7 +942,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	public void rectangleBorderRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius) {
 		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), radius, thickness, this.colorBg,
-				Float.NaN, Float.NaN);
+				this.strokeGradient, Float.NaN, Float.NaN);
 		internalSetColor(this.colorBg);
 	}
 
@@ -957,8 +957,8 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	public void rectangleBorderRadius(final Vector2f dest, final Insets thickness, final BorderRadius radius,
 			final float gapStart, final float gapStop) {
-		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), radius, thickness, this.colorBg, gapStart,
-				gapStop);
+		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), radius, thickness, this.colorBg,
+				this.strokeGradient, gapStart, gapStop);
 		internalSetColor(this.colorBg);
 	}
 
@@ -975,7 +975,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 
 	public void rectangleBorderRadius(final Vector3f dest, final float thickness, final float radius) {
 		roundedBand(this.position.x(), this.position.y(), dest.x(), dest.y(), new BorderRadius(radius),
-				new Insets(thickness), this.colorBg, Float.NaN, Float.NaN);
+				new Insets(thickness), this.colorBg, this.strokeGradient, Float.NaN, Float.NaN);
 		internalSetColor(this.colorBg);
 	}
 
@@ -1141,8 +1141,113 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 
 	private void vertex(final float xxx, final float yyy, final Color color) {
-		internalSetColor(color);
+		if (this.paint != null) {
+			// the color of the gradient here, the alpha given being the coverage (an edge fades)
+			internalSetColor(withAlpha(this.paint.colorAt(xxx, yyy, this.paintX0, this.paintY0, this.paintX1,
+					this.paintY1), color.a()));
+		} else {
+			internalSetColor(color);
+		}
 		setPoint(new Vector3f(xxx, yyy, 0));
+	}
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Gradients: a rounded fill or band drawn with a gradient takes, at each vertex, the color of the gradient there.
+	// A gradient linear on the whole box (two stops, at its ends) is exact on any triangle; another one is drawn by
+	// smaller triangles: each edge of the contour is split to GRADIENT_STEP pixels at most, and the fan of a fill cut
+	// in rings. The points of an edge or a ray are the same for the two triangles beside it: no crack.
+	// ------------------------------------------------------------------------------------------------------------
+
+	/** The longest edge, in pixels, of a piece of a gradient that is not linear. */
+	private static final float GRADIENT_STEP = 8.0f;
+	/** The most parts an edge, or the fan of a fill, is cut into. */
+	private static final int GRADIENT_MAX_SPLITS = 32;
+	/** The coverage of a gradient's vertices: the alpha of the color given to a vertex scales the gradient's. */
+	private static final Color FULL = Color.WHITE;
+
+	/** The gradient of the shape being built, null for plain colors. */
+	private Gradient paint = null;
+	private float paintX0;
+	private float paintY0;
+	private float paintX1;
+	private float paintY1;
+	/** The gradient of the next rounded fills, null to fill with the color. */
+	protected Gradient fillGradient = null;
+	/** The gradient of the next rounded borders, null to draw them with the background color. */
+	protected Gradient strokeGradient = null;
+
+	/**
+	 * Fill the next rounded rectangles ({@link #rectangleRadius}) with a gradient over their box rather than with the
+	 * color; a plain color again with null.
+	 * @param gradient the gradient, null for none
+	 */
+	public void setFillGradient(final Gradient gradient) {
+		this.fillGradient = gradient;
+	}
+
+	/**
+	 * Draw the next rounded borders ({@link #rectangleBorderRadius}) with a gradient over their box rather than with
+	 * the background color; the color again with null.
+	 * @param gradient the gradient, null for none
+	 */
+	public void setStrokeGradient(final Gradient gradient) {
+		this.strokeGradient = gradient;
+	}
+
+	/** The number of parts of each edge of the contour (the opening of a band stays whole). */
+	private static int[] edgeSplits(final Contour contour) {
+		final int[] out = new int[contour.count];
+		for (int iii = 0; iii < contour.count; iii++) {
+			final int next = (iii + 1) % contour.count;
+			if (iii == contour.gapStop) {
+				out[iii] = 1;
+				continue;
+			}
+			final float length = (float) Math.hypot(contour.x[next] - contour.x[iii], contour.y[next] - contour.y[iii]);
+			out[iii] = Math.max(1, Math.min(GRADIENT_MAX_SPLITS, (int) Math.ceil(length / GRADIENT_STEP)));
+		}
+		return out;
+	}
+
+	/**
+	 * The contour with its edges split in the parts given: a point added on an edge moves outward along the normal of
+	 * the edge (a counter-clockwise contour: its right side).
+	 */
+	private static Contour refine(final Contour contour, final int[] splits) {
+		int capacity = 0;
+		for (final int split : splits) {
+			capacity += split;
+		}
+		final Contour out = new Contour(capacity);
+		for (int iii = 0; iii < contour.count; iii++) {
+			out.add(contour.x[iii], contour.y[iii], contour.nx[iii], contour.ny[iii]);
+			if (iii == contour.gapStop) {
+				out.gapStop = out.count - 1;
+			}
+			final int parts = splits[iii];
+			if (parts <= 1) {
+				continue;
+			}
+			final int next = (iii + 1) % contour.count;
+			final float dx = contour.x[next] - contour.x[iii];
+			final float dy = contour.y[next] - contour.y[iii];
+			final float length = (float) Math.sqrt(dx * dx + dy * dy);
+			final float vx = length > 0.0f ? dy / length : contour.nx[iii];
+			final float vy = length > 0.0f ? -dx / length : contour.ny[iii];
+			for (int jjj = 1; jjj < parts; jjj++) {
+				final float ratio = (float) jjj / parts;
+				out.add(contour.x[iii] + dx * ratio, contour.y[iii] + dy * ratio, vx, vy);
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * Whether a gradient needs smaller triangles than the shape's own: a radial one (a linear one is cut along its
+	 * stops, triangle by triangle, exactly).
+	 */
+	private static boolean needsSplit(final Gradient gradient) {
+		return gradient != null && gradient.getKind() == Gradient.Kind.RADIAL;
 	}
 
 	/**
@@ -1155,9 +1260,114 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		if (Math.abs(area) < 1.0e-6f) {
 			return;
 		}
+		if (this.paint != null && !this.paint.isLinearOnly()) {
+			sliceLinear(ax, ay, ca.a(), bx, by, cb.a(), cx, cy, cc.a());
+			return;
+		}
 		vertex(ax, ay, ca);
 		vertex(bx, by, cb);
 		vertex(cx, cy, cc);
+	}
+
+	/**
+	 * A triangle of a gradient of several stops, cut along the line of each stop: the color is linear on each piece,
+	 * so drawn exactly by its corners (a hard stop stays hard). An edge is cut at the same point for the two triangles
+	 * beside it: no crack. The position along a radial gradient is not linear on a triangle, but nearly so on the small
+	 * ones it is drawn with: its stops are cut where the position, linear between the corners, reaches them.
+	 * @param ka the coverage of the first corner (the alpha that scales the gradient's)
+	 */
+	private void sliceLinear(final float ax, final float ay, final float ka, final float bx, final float by,
+			final float kb, final float cx, final float cy, final float kc) {
+		// the polygon left to draw: x, y, coverage, position along the gradient; a triangle cut by lines has 5 at most
+		float[] xs = { ax, bx, cx };
+		float[] ys = { ay, by, cy };
+		float[] ks = { ka, kb, kc };
+		float[] ps = { positionOf(ax, ay), positionOf(bx, by), positionOf(cx, cy) };
+		int count = 3;
+		for (final Gradient.Stop stop : this.paint.getPaintStops()) {
+			final float line = stop.position();
+			// the part under the line is drawn, the part over it is cut by the next lines
+			final float[][] under = new float[4][count + 2];
+			final float[][] over = new float[4][count + 2];
+			int underCount = 0;
+			int overCount = 0;
+			for (int iii = 0; iii < count; iii++) {
+				final int next = (iii + 1) % count;
+				final boolean here = ps[iii] <= line;
+				if (here) {
+					underCount = put(under, underCount, xs[iii], ys[iii], ks[iii], ps[iii]);
+				}
+				if (ps[iii] >= line) {
+					overCount = put(over, overCount, xs[iii], ys[iii], ks[iii], ps[iii]);
+				}
+				if ((ps[iii] < line && ps[next] > line) || (ps[iii] > line && ps[next] < line)) {
+					final float ratio = (line - ps[iii]) / (ps[next] - ps[iii]);
+					final float mx = xs[iii] + (xs[next] - xs[iii]) * ratio;
+					final float my = ys[iii] + (ys[next] - ys[iii]) * ratio;
+					final float mk = ks[iii] + (ks[next] - ks[iii]) * ratio;
+					underCount = put(under, underCount, mx, my, mk, line);
+					overCount = put(over, overCount, mx, my, mk, line);
+				}
+			}
+			emitFan(under, underCount);
+			xs = over[0];
+			ys = over[1];
+			ks = over[2];
+			ps = over[3];
+			count = overCount;
+			if (count < 3) {
+				return;
+			}
+		}
+		emitFan(new float[][] { xs, ys, ks, ps }, count);
+	}
+
+	private float positionOf(final float xxx, final float yyy) {
+		return this.paint.positionAt(xxx, yyy, this.paintX0, this.paintY0, this.paintX1, this.paintY1);
+	}
+
+	private static int put(final float[][] polygon, final int count, final float xxx, final float yyy,
+			final float coverage, final float position) {
+		polygon[0][count] = xxx;
+		polygon[1][count] = yyy;
+		polygon[2][count] = coverage;
+		polygon[3][count] = position;
+		return count + 1;
+	}
+
+	/**
+	 * A convex polygon between two stops as a fan from its first point, its triangles without area left out: each
+	 * point takes the color of the gradient in the span of the polygon.
+	 */
+	private void emitFan(final float[][] polygon, final int count) {
+		if (count < 3) {
+			return;
+		}
+		float near = 0.0f;
+		for (int iii = 0; iii < count; iii++) {
+			near += polygon[3][iii];
+		}
+		near /= count;
+		for (int iii = 1; iii + 1 < count; iii++) {
+			final float ax = polygon[0][0];
+			final float ay = polygon[1][0];
+			final float bx = polygon[0][iii];
+			final float by = polygon[1][iii];
+			final float cx = polygon[0][iii + 1];
+			final float cy = polygon[1][iii + 1];
+			if (Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) < 1.0e-6f) {
+				continue;
+			}
+			spanVertex(ax, ay, polygon[2][0], polygon[3][0], near);
+			spanVertex(bx, by, polygon[2][iii], polygon[3][iii], near);
+			spanVertex(cx, cy, polygon[2][iii + 1], polygon[3][iii + 1], near);
+		}
+	}
+
+	private void spanVertex(final float xxx, final float yyy, final float coverage, final float position,
+			final float near) {
+		internalSetColor(withAlpha(this.paint.colorAt(position, near), coverage));
+		setPoint(new Vector3f(xxx, yyy, 0));
 	}
 
 	private void quad(final float ax, final float ay, final Color ca, final float bx, final float by, final Color cb,
@@ -1173,6 +1383,19 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	protected void roundedFill(final float startX, final float startY, final float stopX, final float stopY,
 			final BorderRadius radius, final Insets inset, final Color color, final boolean antiAlias) {
+		roundedFill(startX, startY, stopX, stopY, radius, inset, color, null, antiAlias);
+	}
+
+	/**
+	 * Fills the rectangle x0,y0 .. x1,y1 shrunk by the inset, with a radius per corner, with a color or a gradient.
+	 * @param gradient the gradient over the whole rectangle (the inset left aside), null to fill with the color
+	 * @param antiAlias true for an edge that fades over one pixel (opaque half a pixel inside, clear half a pixel
+	 *     outside), false for a hard edge
+	 */
+	protected void roundedFill(final float startX, final float startY, final float stopX, final float stopY,
+			final BorderRadius radius, final Insets inset, final Color plain, final Gradient gradient,
+			final boolean antiAlias) {
+		final Color color = gradient != null ? FULL : plain;
 		if (color.a() <= 0.0f) {
 			return;
 		}
@@ -1185,26 +1408,82 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		for (int corner = 0; corner < 4; corner++) {
 			segments[corner] = arcSegments(radii[corner]);
 		}
-		final Contour contour = buildContour(x0, y0, x1, y1, radii, segments, inset, Float.NaN, Float.NaN);
+		final Contour built = buildContour(x0, y0, x1, y1, radii, segments, inset, Float.NaN, Float.NaN);
+		final boolean split = needsSplit(gradient);
+		final Contour contour = split ? refine(built, edgeSplits(built)) : built;
 		final float centerX = (x0 + inset.left() + x1 - inset.right()) * 0.5f;
 		final float centerY = (y0 + inset.bottom() + y1 - inset.top()) * 0.5f;
 		final float half = antiAlias
 				? Math.min(AA_HALF, 0.5f * Math.min(x1 - x0 - inset.left() - inset.right(), y1 - y0 - inset.bottom() - inset.top()))
 				: 0.0f;
-		final Color clear = withZeroAlpha(color);
-		resetCount();
-		for (int iii = 0; iii < contour.count; iii++) {
-			final int next = (iii + 1) % contour.count;
-			final float ax = contour.x[iii] - contour.nx[iii] * half;
-			final float ay = contour.y[iii] - contour.ny[iii] * half;
-			final float bx = contour.x[next] - contour.nx[next] * half;
-			final float by = contour.y[next] - contour.ny[next] * half;
-			triangle(centerX, centerY, color, ax, ay, color, bx, by, color);
-			if (half > 0.0f) {
-				quad(ax, ay, color, bx, by, color, //
-						contour.x[next] + contour.nx[next] * half, contour.y[next] + contour.ny[next] * half, clear, //
-						contour.x[iii] + contour.nx[iii] * half, contour.y[iii] + contour.ny[iii] * half, clear);
+		int rings = 1;
+		if (split) {
+			float reach = 0.0f;
+			for (int iii = 0; iii < contour.count; iii++) {
+				reach = Math.max(reach, (float) Math.hypot(contour.x[iii] - centerX, contour.y[iii] - centerY));
 			}
+			rings = Math.max(1, Math.min(GRADIENT_MAX_SPLITS, (int) Math.ceil(reach / GRADIENT_STEP)));
+		}
+		final Color clear = withZeroAlpha(color);
+		beginPaint(gradient, x0, y0, x1, y1);
+		try {
+			resetCount();
+			for (int iii = 0; iii < contour.count; iii++) {
+				final int next = (iii + 1) % contour.count;
+				final float ax = contour.x[iii] - contour.nx[iii] * half;
+				final float ay = contour.y[iii] - contour.ny[iii] * half;
+				final float bx = contour.x[next] - contour.nx[next] * half;
+				final float by = contour.y[next] - contour.ny[next] * half;
+				fanSlice(centerX, centerY, ax, ay, bx, by, rings, color);
+				if (half > 0.0f) {
+					quad(ax, ay, color, bx, by, color, //
+							contour.x[next] + contour.nx[next] * half, contour.y[next] + contour.ny[next] * half, clear, //
+							contour.x[iii] + contour.nx[iii] * half, contour.y[iii] + contour.ny[iii] * half, clear);
+				}
+			}
+		} finally {
+			this.paint = null;
+		}
+	}
+
+	/** The shapes built next take their colors from the gradient over the box (none with null). */
+	private void beginPaint(final Gradient gradient, final float x0, final float y0, final float x1, final float y1) {
+		this.paint = gradient;
+		this.paintX0 = x0;
+		this.paintY0 = y0;
+		this.paintX1 = x1;
+		this.paintY1 = y1;
+	}
+
+	/**
+	 * The triangle center, a, b of a fan, cut in rings around the center: the first a triangle, the next ones quads
+	 * between two rays (a ray is cut at the same places for the two slices beside it).
+	 */
+	private void fanSlice(final float cx, final float cy, final float ax, final float ay, final float bx, final float by,
+			final int rings, final Color color) {
+		if (rings <= 1) {
+			triangle(cx, cy, color, ax, ay, color, bx, by, color);
+			return;
+		}
+		float a0x = cx;
+		float a0y = cy;
+		float b0x = cx;
+		float b0y = cy;
+		for (int ring = 1; ring <= rings; ring++) {
+			final float ratio = (float) ring / rings;
+			final float a1x = cx + (ax - cx) * ratio;
+			final float a1y = cy + (ay - cy) * ratio;
+			final float b1x = cx + (bx - cx) * ratio;
+			final float b1y = cy + (by - cy) * ratio;
+			if (ring == 1) {
+				triangle(cx, cy, color, a1x, a1y, color, b1x, b1y, color);
+			} else {
+				quad(a0x, a0y, color, a1x, a1y, color, b1x, b1y, color, b0x, b0y, color);
+			}
+			a0x = a1x;
+			a0y = a1y;
+			b0x = b1x;
+			b0y = b1y;
 		}
 	}
 
@@ -1217,6 +1496,17 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	protected void roundedBand(final float startX, final float startY, final float stopX, final float stopY,
 			final BorderRadius radius, final Insets thickness, final Color color, final float gapStart,
 			final float gapStop) {
+		roundedBand(startX, startY, stopX, stopY, radius, thickness, color, null, gapStart, gapStop);
+	}
+
+	/**
+	 * The band of {@link #roundedBand(float, float, float, float, BorderRadius, Insets, Color, float, float)}, of a
+	 * color or of a gradient over the whole rectangle (null: the color).
+	 */
+	protected void roundedBand(final float startX, final float startY, final float stopX, final float stopY,
+			final BorderRadius radius, final Insets thickness, final Color plain, final Gradient gradient,
+			final float gapStart, final float gapStop) {
+		final Color color = gradient != null ? FULL : plain;
 		if (color.a() <= 0.0f || thickness.getMax() <= 0.0f) {
 			return;
 		}
@@ -1229,13 +1519,17 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		for (int corner = 0; corner < 4; corner++) {
 			segments[corner] = arcSegments(radii[corner]);
 		}
-		final Contour outer = buildContour(x0, y0, x1, y1, radii, segments, Insets.ZERO, gapStart, gapStop);
-		final Contour inner = buildContour(x0, y0, x1, y1, radii, segments, thickness, gapStart, gapStop);
-		if (inner.count != outer.count) {
+		final Contour builtOuter = buildContour(x0, y0, x1, y1, radii, segments, Insets.ZERO, gapStart, gapStop);
+		final Contour builtInner = buildContour(x0, y0, x1, y1, radii, segments, thickness, gapStart, gapStop);
+		if (builtInner.count != builtOuter.count) {
 			// the opening fits outside the band but not inside it (a corner too round): drawn closed
-			roundedBand(x0, y0, x1, y1, radius, thickness, color, Float.NaN, Float.NaN);
+			roundedBand(x0, y0, x1, y1, radius, thickness, plain, gradient, Float.NaN, Float.NaN);
 			return;
 		}
+		// a gradient that is not linear: both edges of the band split alike, from the outer one
+		final int[] splits = needsSplit(gradient) ? edgeSplits(builtOuter) : null;
+		final Contour outer = splits != null ? refine(builtOuter, splits) : builtOuter;
+		final Contour inner = splits != null ? refine(builtInner, splits) : builtInner;
 		final int count = outer.count;
 		// per point: the opaque edges of the band (a: outer side, b: inner side), the clear ones, and the color
 		final float[] ax = new float[count];
@@ -1284,26 +1578,31 @@ public abstract class CompositingDrawing extends CompositingDraw {
 			}
 		}
 		final Color clear = withZeroAlpha(color);
-		resetCount();
-		final boolean open = outer.gapStop >= 0;
-		// an open band runs from the start of the opening (the point after gapStop) round to its stop
-		final int first = open ? (outer.gapStop + 1) % count : 0;
-		final int segmentCount = open ? count - 1 : count;
-		for (int kkk = 0; kkk < segmentCount; kkk++) {
-			final int iii = (first + kkk) % count;
-			final int next = (iii + 1) % count;
-			quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
-					bx[next], by[next], tint[next], bx[iii], by[iii], tint[iii]);
-			quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
-					oax[next], oay[next], clear, oax[iii], oay[iii], clear);
-			quad(bx[iii], by[iii], tint[iii], bx[next], by[next], tint[next], //
-					obx[next], oby[next], clear, obx[iii], oby[iii], clear);
-		}
-		if (open) {
-			// the two ends of the band fade over one pixel into the opening, along the top side
-			final int last = outer.gapStop;
-			capBand(ax[first], ay[first], bx[first], by[first], AA_HALF, tint[first], clear);
-			capBand(ax[last], ay[last], bx[last], by[last], -AA_HALF, tint[last], clear);
+		beginPaint(gradient, x0, y0, x1, y1);
+		try {
+			resetCount();
+			final boolean open = outer.gapStop >= 0;
+			// an open band runs from the start of the opening (the point after gapStop) round to its stop
+			final int first = open ? (outer.gapStop + 1) % count : 0;
+			final int segmentCount = open ? count - 1 : count;
+			for (int kkk = 0; kkk < segmentCount; kkk++) {
+				final int iii = (first + kkk) % count;
+				final int next = (iii + 1) % count;
+				quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
+						bx[next], by[next], tint[next], bx[iii], by[iii], tint[iii]);
+				quad(ax[iii], ay[iii], tint[iii], ax[next], ay[next], tint[next], //
+						oax[next], oay[next], clear, oax[iii], oay[iii], clear);
+				quad(bx[iii], by[iii], tint[iii], bx[next], by[next], tint[next], //
+						obx[next], oby[next], clear, obx[iii], oby[iii], clear);
+			}
+			if (open) {
+				// the two ends of the band fade over one pixel into the opening, along the top side
+				final int last = outer.gapStop;
+				capBand(ax[first], ay[first], bx[first], by[first], AA_HALF, tint[first], clear);
+				capBand(ax[last], ay[last], bx[last], by[last], -AA_HALF, tint[last], clear);
+			}
+		} finally {
+			this.paint = null;
 		}
 	}
 

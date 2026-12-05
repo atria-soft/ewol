@@ -136,6 +136,24 @@ Values: `#RGB[A]`/`#RRGGBB[AA]`, a color name, `transparent`; `@name` (palette, 
 `n` or `[topLeft, topRight, bottomRight, bottomLeft]`. Comments and trailing commas are allowed. A theme
 that `extends` another keeps its styles, so a palette alone makes a new theme (`dark.json`).
 
+### Gradients, glows, offset shadows
+
+The `background` and the `border-color` of a box take a gradient, written as in CSS:
+
+- `linear-gradient([direction,] color [n%], color [n%], ...)`: the direction is `to bottom` (the default), `to right`,
+  a corner (`to top left`: as in CSS, the middle line joins the two other corners whatever the proportions of the
+  box), or an angle (`45deg`, `0.25turn`, `1.57rad`; 0 goes up, clockwise);
+- `radial-gradient([circle | ellipse,] color [n%], ...)`: from the center to the farthest corner, an ellipse of the
+  proportions of the box by default;
+- a stop without a position is spread between its neighbours; two stops at the same position make a hard edge
+  (`linear-gradient(to right, @a 50%, @b 50%)`); colors mix premultiplied (a transparent stop does not darken);
+- `mix(...)` and `alpha(...)` apply to each stop: `"hover": { "background": "mix(@base, #FFFFFF, 0.15)" }` lightens a
+  gradient; a widget that draws no gradient (and the contrast check of a text) takes its middle color.
+
+`glow-color`, `glow-blur`, `glow-spread` light a box all around (a shadow that is not offset, grown by `spread`);
+`shadow-offset` is `y` (down) or `[x, y]` (right, down). Both are drawn in the `margin` of the box, like the shadow.
+The Showcase shows them all on its "Shapes and borders" page.
+
 ## Style keys of the widgets
 
 | Style | Keys |
@@ -143,7 +161,7 @@ that `extends` another keeps its styles, so a palette alone makes a new theme (`
 | `Window` | `background`, `text-color` |
 | `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
-| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset` |
+| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread` (`background` and `border-color` take a gradient) |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |

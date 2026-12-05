@@ -247,5 +247,10 @@
 	"showcase.shapes.legend": "Légende",
 	"showcase.shapes.legend.text": "Le cadre s'ouvre sous le titre.",
 	"showcase.shapes.legend.checkable": "À cocher",
-	"showcase.shapes.legend.checkable.text": "Décochez la case : ce texte se cache."
+	"showcase.shapes.legend.checkable.text": "Décochez la case : ce texte se cache.",
+	"showcase.shapes.fills": "Dégradés, lueurs et ombres",
+	"showcase.shapes.frame": "Cadre en dégradé",
+	"showcase.shapes.glow": "Lueur",
+	"showcase.shapes.hover": "Survolez-moi",
+	"showcase.shapes.help.4": "Un thème écrit un <b>background</b> ou un <b>border-color</b> comme en CSS : <b>linear-gradient(to right, @a, @b 70%)</b>, <b>radial-gradient(@a, @b)</b> ; <b>glow-color</b> et <b>glow-blur</b> éclairent une boîte, <b>shadow-offset</b> prend <b>[x, y]</b>."
 }

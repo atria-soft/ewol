@@ -5,11 +5,14 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.List;
+
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
@@ -132,6 +135,24 @@ public abstract class AbstractBox extends CompoundWidget {
 	 */
 	public Color getBackground() {
 		return resolveColor(this.propertyColor, "background");
+	}
+
+	/**
+	 * The background gradient: the style's {@code background} in the current state when it is a gradient and no
+	 * color is set on the box ({@link #getBackground()} then gives its middle color).
+	 * @return the gradient, null for a plain background
+	 */
+	public Gradient getBackgroundGradient() {
+		return Unset.isSet(this.propertyColor) ? null : getStyle().gradient("background", getStyleState());
+	}
+
+	/**
+	 * The border gradient: the style's {@code border-color} in the current state when it is a gradient and no
+	 * color is set on the box.
+	 * @return the gradient, null for a plain border
+	 */
+	public Gradient getBorderGradient() {
+		return Unset.isSet(this.propertyBorderColor) ? null : getStyle().gradient("border-color", getStyleState());
 	}
 
 	/**
@@ -369,7 +390,9 @@ public abstract class AbstractBox extends CompoundWidget {
 		final BorderRadius radius = getCornerRadiusPx();
 		drawShadow(radius);
 		this.vectorialDraw.setPaintFillColor(getBackground());
+		this.vectorialDraw.setPaintFillGradient(getBackgroundGradient());
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
+		this.vectorialDraw.setPaintStrokeGradient(getBorderGradient());
 		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart),
 				getBorderWidthPx(), radius);
 		drawOutline(radius);
@@ -377,24 +400,63 @@ public abstract class AbstractBox extends CompoundWidget {
 	}
 
 	/**
-	 * Draw the shadow of the style in the current state under the box frame
-	 * ({@code shadow-color}, {@code shadow-blur}, {@code shadow-offset}: the
-	 * elevation of a popup, a dialog, a toast). It spreads around the frame by
-	 * half the blur, and is moved down by the offset: a widget draws only inside
-	 * itself, so the style keeps room for it in the margin.
+	 * Draw the shadow and the glow of the style in the current state under the box frame. The shadow
+	 * ({@code shadow-color}, {@code shadow-blur}, {@code shadow-offset}: the elevation of a popup, a dialog, a toast)
+	 * spreads around the frame by half the blur, and is moved by the offset (a number moves it down, {@code [x, y]}
+	 * right and down). The glow ({@code glow-color}, {@code glow-blur}, {@code glow-spread}: a hovered or focused
+	 * button of a game) is a shadow that is not moved, the frame grown by the spread. A widget draws only inside
+	 * itself, so the style keeps room for them in the margin.
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawShadow(final BorderRadius radius) {
+		drawShadowAndGlow(this.overPositionStart, this.overPositionStop, radius.getMax());
+	}
+
+	/**
+	 * Draw the shadow and the glow of the style in the current state around a frame (see
+	 * {@link #drawShadow(BorderRadius)}); a widget whose frame is not its own box (a dialog) gives it here.
+	 * @param start the bottom left of the frame, in the widget
+	 * @param stop the top right of the frame, in the widget
+	 * @param radius the largest corner radius of the frame, pixels
+	 * @return whether something was drawn
+	 */
+	protected boolean drawShadowAndGlow(final Vector2f start, final Vector2f stop, final float radius) {
 		final Style style = getStyle();
 		final int state = getStyleState();
+		boolean drawn = false;
 		final Color color = style.color("shadow-color", state);
-		if (color == null || color.a() <= 0.0f) {
-			return;
+		if (color != null && color.a() > 0.0f) {
+			final float blur = px(style.number("shadow-blur", state, 0.0f));
+			final Vector2f offset = shadowOffset(style.get("shadow-offset", state));
+			// y goes up: an offset down is a smaller y
+			final Vector2f move = new Vector2f(px(offset.x()), -px(offset.y()));
+			this.vectorialDraw.shadow(start.add(move), stop.add(move), radius, blur, color);
+			drawn = true;
 		}
-		final float blur = px(style.number("shadow-blur", state, 0.0f));
-		final float offset = px(style.number("shadow-offset", state, 0.0f));
-		this.vectorialDraw.shadow(this.overPositionStart.less(0, offset), this.overPositionStop.less(0, offset),
-				radius.getMax(), blur, color);
+		final Color glow = style.color("glow-color", state);
+		if (glow != null && glow.a() > 0.0f) {
+			final float blur = px(style.number("glow-blur", state, 0.0f));
+			final float spread = px(style.number("glow-spread", state, 0.0f));
+			this.vectorialDraw.shadow(start.less(spread, spread), stop.add(spread, spread), radius + spread, blur,
+					glow);
+			drawn = true;
+		}
+		return drawn;
+	}
+
+	/** The offset of a shadow: a number moves it down, a list {@code [x, y]} right and down. */
+	protected static Vector2f shadowOffset(final Object value) {
+		if (value instanceof final Float down) {
+			return new Vector2f(0.0f, down);
+		}
+		if (value instanceof final List<?> list && list.size() == 1 && list.get(0) instanceof final Float down) {
+			return new Vector2f(0.0f, down);
+		}
+		if (value instanceof final List<?> list && list.size() == 2 && list.get(0) instanceof final Float right
+				&& list.get(1) instanceof final Float down) {
+			return new Vector2f(right, down);
+		}
+		return Vector2f.ZERO;
 	}
 
 	/**

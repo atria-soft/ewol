@@ -26,7 +26,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Properties | `background(Color)`, `border(float, Color)`, `borderColor(Color)`, `borderWidth(float)`, `cornerRadius(float...)`, `margin(float)`, `margin(float, float)`, `margin(float, float, float, float)`, `padding(float)`, `padding(float, float)`, `padding(float, float, float, float)`, `setBorderWidth(Insets)`, `setCornerRadius(BorderRadius)`, `setMargin(Insets)`, `setPadding(Insets)` |
-| Reads | `getBackground()`: `Color`, `getBorderColor()`: `Color`, `getBorderWidth()`: `Insets`, `getBorderWidthPx()`: `Insets`, `getCornerRadius()`: `BorderRadius`, `getCornerRadiusPx()`: `BorderRadius`, `getMargin()`: `Insets`, `getMarginPx()`: `Insets`, `getPadding()`: `Insets`, `getPaddingPx()`: `Insets` |
+| Reads | `getBackground()`: `Color`, `getBackgroundGradient()`: `Gradient`, `getBorderColor()`: `Color`, `getBorderGradient()`: `Gradient`, `getBorderWidth()`: `Insets`, `getBorderWidthPx()`: `Insets`, `getCornerRadius()`: `BorderRadius`, `getCornerRadiusPx()`: `BorderRadius`, `getMargin()`: `Insets`, `getMarginPx()`: `Insets`, `getPadding()`: `Insets`, `getPaddingPx()`: `Insets` |
 
 ### SingleContainer
 

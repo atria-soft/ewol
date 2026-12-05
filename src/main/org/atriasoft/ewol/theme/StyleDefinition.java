@@ -17,6 +17,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
+import org.atriasoft.ewol.compositing.Gradient;
 
 /**
  * A named style as written: its properties, the properties of its states and
@@ -113,9 +114,10 @@ public final class StyleDefinition {
 		return value.asText();
 	}
 
-	/** Bring a value given by code to the raw forms kept (text, Float, Boolean, Color, list). */
+	/** Bring a value given by code to the raw forms kept (text, Float, Boolean, Color, Gradient, list). */
 	static Object normalize(final Object value) {
-		if (value == null || value instanceof String || value instanceof Boolean || value instanceof Color) {
+		if (value == null || value instanceof String || value instanceof Boolean || value instanceof Color
+				|| value instanceof Gradient) {
 			return value;
 		}
 		if (value instanceof final Number number) {

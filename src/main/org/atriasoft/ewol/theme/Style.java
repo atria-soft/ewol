@@ -11,6 +11,7 @@ import java.util.Map;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
+import org.atriasoft.ewol.compositing.Gradient;
 
 /**
  * A style compiled against a theme: its values resolved (colors, numbers,
@@ -84,7 +85,23 @@ public final class Style {
 	 * @return the color, null if the style does not set it (or sets something else)
 	 */
 	public Color color(final String key, final int state) {
-		return get(key, state) instanceof final Color color ? color : null;
+		final Object value = get(key, state);
+		if (value instanceof final Gradient gradient) {
+			// what a widget that draws no gradient shows, and what the contrast of a text is judged on
+			return gradient.colorAt(0.5f);
+		}
+		return value instanceof final Color color ? color : null;
+	}
+
+	/**
+	 * A gradient property ({@code linear-gradient(...)}, {@code radial-gradient(...)}); {@link #color(String, int)}
+	 * gives its middle color.
+	 * @param key the property
+	 * @param state a mask of {@link StyleState} bits
+	 * @return the gradient, null if the style sets a plain color or nothing
+	 */
+	public Gradient gradient(final String key, final int state) {
+		return get(key, state) instanceof final Gradient gradient ? gradient : null;
 	}
 
 	/**

@@ -13,7 +13,6 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
-import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 
@@ -361,7 +360,7 @@ public class Dialog extends Popup {
 	// ========================================================================
 
 	/**
-	 * The shadow of the "Dialog" style is the one of the dialog frame: it is drawn over the veil
+	 * The shadow and the glow of the "Dialog" style are those of the dialog frame: they are drawn over the veil
 	 * ({@link #regenerateDisplay()}), not under the whole dialog.
 	 */
 	@Override
@@ -374,19 +373,11 @@ public class Dialog extends Popup {
 			// a skin keeps its plain frame
 			return;
 		}
-		final Style style = getStyle();
-		final int state = getStyleState();
-		final Color color = style.color("shadow-color", state);
-		if (color == null || color.a() <= 0.0f) {
-			return;
-		}
-		final float blur = px(style.number("shadow-blur", state, 0.0f));
-		final float offset = px(style.number("shadow-offset", state, 0.0f));
-		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin).less(0, offset);
+		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin);
 		final Vector2f frameStop = frameStart.add(this.dialogBox.getSize());
-		this.vectorialDraw.shadow(frameStart, frameStop, this.dialogBox.getCornerRadiusPx().getMax(),
-				blur, color);
-		this.vectorialDraw.flush();
+		if (drawShadowAndGlow(frameStart, frameStop, this.dialogBox.getCornerRadiusPx().getMax())) {
+			this.vectorialDraw.flush();
+		}
 	}
 
 	// ========================================================================

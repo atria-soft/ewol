@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 
@@ -148,8 +149,10 @@ public final class Section extends AbstractBox {
 		this.vectorialDraw.clear();
 
 		// Draw fill (if any)
-		if (getBackground().a() != 0) {
+		final Gradient fillGradient = getBackgroundGradient();
+		if (getBackground().a() != 0 || fillGradient != null) {
 			this.vectorialDraw.setPaintFillColor(getBackground());
+			this.vectorialDraw.setPaintFillGradient(fillGradient);
 			// Fill uses the shifted top Y (at header center)
 			final float borderTopY = computeBorderTopY();
 			final Vector2f fillStop = this.overPositionStop.withY(borderTopY);
@@ -189,6 +192,7 @@ public final class Section extends AbstractBox {
 		final float gapEndX = titleX + titleWidth + px(GAP_PADDING);
 		this.vectorialDraw.setPos(this.overPositionStart);
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
+		this.vectorialDraw.setPaintStrokeGradient(getBorderGradient());
 		this.vectorialDraw.rectangleBorderRadius(this.overPositionStop.withY(computeBorderTopY()), thickness,
 				getCornerRadiusPx(), gapStartX, gapEndX);
 	}

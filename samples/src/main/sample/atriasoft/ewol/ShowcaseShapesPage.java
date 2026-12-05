@@ -3,9 +3,11 @@ package sample.atriasoft.ewol;
 import java.util.List;
 
 import org.atriasoft.ewol.theme.StyleDefinition;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.Section;
@@ -23,6 +25,15 @@ final class ShowcaseShapesPage extends ShowcasePage {
 	private static final String TILE_ACCENT = "showcase.tile.accent";
 	/** A tile of the accent, half transparent, its frame too: the fill shows under the frame. */
 	private static final String TILE_GLASS = "showcase.tile.glass";
+	/** Tiles filled with a gradient, framed by one, lit by a glow, lifted by a shadow (the fills of a game theme). */
+	private static final String FILL_LINEAR = "showcase.fill.linear";
+	private static final String FILL_SIDE = "showcase.fill.side";
+	private static final String FILL_RADIAL = "showcase.fill.radial";
+	private static final String FILL_HARD = "showcase.fill.hard";
+	private static final String FILL_FRAME = "showcase.fill.frame";
+	private static final String FILL_GLOW = "showcase.fill.glow";
+	private static final String FILL_SHADOW = "showcase.fill.shadow";
+	private static final String FILL_BUTTON = "showcase.fill.button";
 	/** A Section drawn as an HTML fieldset: the title in the top line of the frame. */
 	private static final String LEGEND = "showcase.legend";
 	private static final float TILE_WIDTH = 96;
@@ -35,7 +46,7 @@ final class ShowcaseShapesPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("shapes", 3);
+		return helpKeys("shapes", 4);
 	}
 
 	@Override
@@ -60,6 +71,20 @@ final class ShowcaseShapesPage extends ShowcasePage {
 				row(circle(24), circle(32), circle(48), pill(160, 32), pill(200, 48)),
 				progress));
 		sections.add(legend());
+		sections.add(section(tr("showcase.shapes.fills"),
+				row(tile(FILL_LINEAR, "linear", 1, 12), tile(FILL_SIDE, "to right", 1, 12),
+						tile(FILL_RADIAL, "radial", 1, 12), tile(FILL_HARD, "50% | 50%", 1, 12),
+						tile(FILL_FRAME, tr("showcase.shapes.frame"), 4, 16)),
+				row(tile(FILL_GLOW, tr("showcase.shapes.glow"), 1, 12), tile(FILL_SHADOW, "[6, 6]", 1, 12),
+						fillButton())));
+	}
+
+	/** A button whose gradient lightens on hover, and glows. */
+	private static Button fillButton() {
+		final Button button = Button.create(tr("showcase.shapes.hover"));
+		button.setStyleName(FILL_BUTTON);
+		button.align(Alignment.CENTER);
+		return button;
 	}
 
 	/** The styles of the tiles and of the legend: defined again on each build, the last definition wins. */
@@ -77,6 +102,43 @@ final class ShowcaseShapesPage extends ShowcasePage {
 				.extend(TILE)
 				.set("background", "alpha(@primary, 0.2)")
 				.set("border-color", "alpha(@primary, 0.5)"));
+		ThemeManager.defineStyle(FILL_LINEAR, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "linear-gradient(@surfaceVariant, mix(@surfaceVariant, @primary, 0.35))"));
+		ThemeManager.defineStyle(FILL_SIDE, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "linear-gradient(to right, @surfaceVariant, alpha(@primary, 0.5) 70%, @primary)"));
+		ThemeManager.defineStyle(FILL_RADIAL, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "radial-gradient(@surface, @surfaceVariant 40%, mix(@surfaceVariant, @primary, 0.5))"));
+		ThemeManager.defineStyle(FILL_HARD, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "linear-gradient(to right, alpha(@primary, 0.35) 50%, @surfaceVariant 50%)"));
+		ThemeManager.defineStyle(FILL_FRAME, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "@surface")
+				.set("border-color", "linear-gradient(135deg, @primary, alpha(@primary, 0.15), @primary)"));
+		ThemeManager.defineStyle(FILL_GLOW, StyleDefinition.create()
+				.extend(TILE)
+				.set("border-color", "@primary")
+				.set("glow-color", "alpha(@primary, 0.6)")
+				.set("glow-blur", 16)
+				.set("glow-spread", 2)
+				.set("margin", 12));
+		ThemeManager.defineStyle(FILL_SHADOW, StyleDefinition.create()
+				.extend(TILE)
+				.set("shadow-color", "@shadow")
+				.set("shadow-blur", 10)
+				.set("shadow-offset", List.of(6, 6))
+				.set("margin", 12));
+		ThemeManager.defineStyle(FILL_BUTTON, StyleDefinition.create()
+				.extend("Button.primary")
+				.set("background", "linear-gradient(mix(@primary, #FFFFFF, 0.25), mix(@primary, #000000, 0.2))")
+				.set("margin", 12)
+				.set(StyleState.HOVER, "background", "mix(@base, #FFFFFF, 0.15)")
+				.set(StyleState.HOVER, "glow-color", "alpha(@primary, 0.9)")
+				.set(StyleState.HOVER, "glow-blur", 16)
+				.set(StyleState.HOVER, "glow-spread", 2));
 		ThemeManager.defineStyle(LEGEND, StyleDefinition.create()
 				.extend("Section")
 				.set("legend", true));

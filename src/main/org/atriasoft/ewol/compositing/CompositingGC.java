@@ -15,14 +15,39 @@ import org.slf4j.LoggerFactory;
 public class CompositingGC extends CompositingDrawing {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompositingGC.class);
 
+	/** A plain fill color; it takes the place of a fill gradient. */
 	@Override
 	public void setPaintFillColor(final Color color) {
 		setColor(color);
+		this.fillGradient = null;
 	}
 
+	/** A plain stroke color; it takes the place of a stroke gradient. */
 	@Override
 	public void setPaintStrokeColor(final Color color) {
 		setColorBg(color);
+		this.strokeGradient = null;
+	}
+
+	/**
+	 * Fill the next rectangles with a gradient over each of them (null: the fill color again).
+	 * @param gradient the gradient
+	 */
+	public void setPaintFillGradient(final Gradient gradient) {
+		setFillGradient(gradient);
+	}
+
+	/**
+	 * Draw the stroke of the next rectangles with a gradient over each of them (null: the stroke color again).
+	 * @param gradient the gradient
+	 */
+	public void setPaintStrokeGradient(final Gradient gradient) {
+		setStrokeGradient(gradient);
+	}
+
+	/** Whether a fill shows: a gradient, or a color not transparent. */
+	private boolean hasFill() {
+		return this.fillGradient != null || this.color.a() != 0;
 	}
 	
 	float strokeSize = 0;
@@ -44,6 +69,11 @@ public class CompositingGC extends CompositingDrawing {
 	 */
 	@Override
 	public void addRectangle(final Vector2f position, final Vector2f size) {
+		if (this.fillGradient != null || this.strokeGradient != null) {
+			// the gradients are drawn by the rounded shapes, here with square corners
+			addRectangle(position, size, new Insets(this.strokeSize), BorderRadius.ZERO);
+			return;
+		}
 		setPos(position);
 		if (this.color.a() != 0) {
 			rectangle(position.add(size));
@@ -68,7 +98,7 @@ public class CompositingGC extends CompositingDrawing {
 			setPos(position);
 			final boolean hasBorder = this.strokeSize > 0;
 			final Insets band = new Insets(this.strokeSize);
-			if (this.color.a() != 0) {
+			if (hasFill()) {
 				rectangleRadius(position.add(size), band, new BorderRadius(roundedCorner.x()),
 						!hidesFillEdge(hasBorder, band));
 			}
@@ -88,7 +118,7 @@ public class CompositingGC extends CompositingDrawing {
 		final Vector2f positionStop = position.add(size);
 		setPos(position);
 		final boolean hasBorder = !thickness.isZero();
-		if (this.color.a() != 0) {
+		if (hasFill()) {
 			rectangleRadius(positionStop, thickness, radius, !hidesFillEdge(hasBorder, thickness));
 		}
 		if (hasBorder) {
@@ -102,7 +132,8 @@ public class CompositingGC extends CompositingDrawing {
 	 * border the whole fill shows, its edge fading too ({@link CompositingDrawing#borderHidesFillEdge}).
 	 */
 	private boolean hidesFillEdge(final boolean hasBorder, final Insets band) {
-		return hasBorder && borderHidesFillEdge(band, this.colorBg.a());
+		final float alpha = this.strokeGradient != null ? this.strokeGradient.minAlpha() : this.colorBg.a();
+		return hasBorder && borderHidesFillEdge(band, alpha);
 	}
 
 	@Override

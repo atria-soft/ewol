@@ -16,6 +16,8 @@ a bench of fresh agents, before and after.
 | Breaking changes | Allowed, delivered as the lots before: one lot per topic, downstream migrated (ege, dementia, the editors), full suite green, reviewed, pushed. |
 | Rendering scope | Gradients, soft shadows and glows; 9-slice frames and textures; theme fonts and text effects; animated state transitions and interface sounds; esoteric shapes. |
 | Theme format | Easy for an AI to read and write: self-describing, validated with errors that name the key and the fix, its reference generated from the code (as REFERENCE.md). |
+| Order, changed later that day | The user asked for the advanced rendering first: phase 4 starts before the bench, lot by lot (fills, shapes, images, text, motion and sound). |
+| Fills (lot 4a) | CSS syntax, the one an AI knows: `background` and `border-color` take `linear-gradient(180deg \| to bottom, color [n%], ...)` and `radial-gradient([circle,] color [n%], ...)` (CSS geometry: the gradient line of an angle, the farthest-corner ellipse); `mix(@base, ...)`/`alpha(@base, ...)` apply to each stop, so the states of a theme work on a gradient. A glow is a shadow without offset: `glow-color`, `glow-blur`, `glow-spread`; `shadow-offset` takes `[x, y]` too. Drawn as colored vertices (no shader, no texture): a triangle is split where the gradient is not linear on it, each edge split by itself (no cracks between neighbours). |
 
 ## Phase 1: the bench
 

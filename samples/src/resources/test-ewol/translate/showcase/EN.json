@@ -247,5 +247,10 @@
 	"showcase.shapes.legend": "Legend",
 	"showcase.shapes.legend.text": "The frame opens under the title.",
 	"showcase.shapes.legend.checkable": "Checkable",
-	"showcase.shapes.legend.checkable.text": "Uncheck the box: this text hides."
+	"showcase.shapes.legend.checkable.text": "Uncheck the box: this text hides.",
+	"showcase.shapes.fills": "Gradients, glows and shadows",
+	"showcase.shapes.frame": "Gradient frame",
+	"showcase.shapes.glow": "Glow",
+	"showcase.shapes.hover": "Hover me",
+	"showcase.shapes.help.4": "A theme writes a <b>background</b> or a <b>border-color</b> as CSS: <b>linear-gradient(to right, @a, @b 70%)</b>, <b>radial-gradient(@a, @b)</b>; <b>glow-color</b> and <b>glow-blur</b> light a box, <b>shadow-offset</b> takes <b>[x, y]</b>."
 }

@@ -18,3 +18,11 @@ the widget under the pointer, and over a blank of the content (the gap between t
 null of its child: the notch went nowhere. Fast notches reused the widget of the first one, so scrolling down went
 on and the stop showed when coming back up. ScrollView now takes the point itself when its child has none there
 (ScrollViewWheelTest). gale's AwtWindow was not at fault (AWT delivers every notch, rotation +-1).
+2026-12-05 phase 4 lot A (fills) done, order changed by the user: the advanced rendering before the AI pass. Gradients
+are CSS (`linear-gradient`, `radial-gradient`) in `background`/`border-color`, drawn as colored vertices (no shader):
+a two-stop linear is exact on the plain triangles; more stops are cut along each stop's line (exact, a hard stop stays
+hard, each piece colors its points from its own span); a radial refines the outline (8 px) and cuts the fan in rings,
+its stops cut where the position, linear between the corners, reaches them. Glow (`glow-*`), `shadow-offset [x, y]`.
+The GPU mixes vertex colors straight: Gradient.getPaintStops() gives a transparent stop its neighbours' color and puts
+10 premultiplied stops between two stops of different colors and alphas. `to top right` follows the box as in CSS.
+Next: lot B (esoteric shapes).
