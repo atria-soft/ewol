@@ -48,6 +48,45 @@ public final class Form extends CompoundWidget {
 			setColumnWeights(0, 1);
 		}
 
+		/** The width, in pixels of the screen, the messages wrapped on at the last measure. */
+		private float wrappedAt = 0.0f;
+
+		/** The error message of a row is the odd grid row under it, in the column of the fields. */
+		private static boolean isMessage(final Cell cell) {
+			return cell.row % 2 == 1 && cell.column == 1 && cell.widget instanceof Label;
+		}
+
+		/** A message wraps: it is no part of the natural width of the column of the fields (or a long one would
+		 * push the form out of its window). */
+		@Override
+		boolean countsInColumnWidth(final Cell cell) {
+			return !isMessage(cell);
+		}
+
+		/** A message wraps on the width of its field: the column of the fields, as wide as it will be laid out. */
+		@Override
+		void fitToColumn(final Cell cell, final float columnWidth) {
+			if (isMessage(cell)) {
+				this.wrappedAt = columnWidth;
+				((Label) cell.widget).setWrapWidth(columnWidth);
+			}
+		}
+
+		/** A column wider or narrower than the messages were measured for (the window was resized): measure again. */
+		@Override
+		void onColumnWidths(final float[] widths) {
+			if (widths.length < 2 || Math.abs(widths[1] - this.wrappedAt) <= 0.5f) {
+				return;
+			}
+			for (final Widget child : getChildren()) {
+				if (child instanceof final Label label && label.isVisible() && !label.getText().isEmpty()
+						&& label.hasWrapWidth()) {
+					requestLayout();
+					return;
+				}
+			}
+		}
+
 		/** The error line of a row is the odd grid row under it: it sits closer to its field than a row would. */
 		@Override
 		float rowGapBefore(final int row, final float rowGap) {

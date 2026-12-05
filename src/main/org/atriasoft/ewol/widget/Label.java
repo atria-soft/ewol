@@ -54,6 +54,10 @@ public class Label extends Widget {
 	private String value = "";
 	/** An error label ({@link #error}): hidden while its text is empty. */
 	private boolean hiddenWhenEmpty = false;
+	/** The width, in pixels of the screen, the text wraps on, 0 for none: set by a form for its messages. */
+	private float wrapWidth = 0.0f;
+	/** The width the lines of the last measure stopped at (see {@link #wrapWidth}), for the drawing. */
+	private float wrapStop = 0.0f;
 	// Last measure of the decorated text: it only depends on the text, the width limit and the font (with its glyphs).
 	private String measuredValue = null;
 	private float measuredAlignmentStop = 0.0f;
@@ -84,8 +88,12 @@ public class Label extends Widget {
 		final Vector2f tmpMin = getAskedMinSize();
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} tmpMax : " + tmpMax);
 		final float alignmentStop;
-		if (tmpMax.x() <= 999999) {
-			alignmentStop = tmpMax.x() - px(4);
+		final float wrapLimit = this.wrapWidth > 0.0f ? Math.min(tmpMax.x(), this.wrapWidth) : tmpMax.x();
+		if (this.wrapWidth > 0.0f) {
+			// the lines are measured to fit, with the room the label adds on both sides (below): it is no wider than asked
+			alignmentStop = wrapLimit - px(6) - 1.0f;
+		} else if (wrapLimit <= 999999) {
+			alignmentStop = wrapLimit - px(4);
 			//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "}     force Alignment ");
 		} else {
 			alignmentStop = 0;
@@ -95,6 +103,7 @@ public class Label extends Widget {
 		applyFont();
 		// before the revision is read: the measure of the rise may add a glyph to the font
 		this.accentRoom = Math.max(px(3), (float) Math.ceil(this.textCompose.calculateAccentRise()));
+		this.wrapStop = alignmentStop;
 		final String markup = getMarkup();
 		Vector2f minSize;
 		final long fontRevision = this.textCompose.getMetricsRevision();
@@ -120,6 +129,40 @@ public class Label extends Widget {
 		LOGGER.trace("[{}] Result min size : {}", getUid(), this.minSize);
 	}
 	
+	/**
+	 * Wrap the text on a width, as a maximum width does, from a measure of the container that holds the label (a form
+	 * for its messages): nothing is laid out again, the container is measuring.
+	 * @param width the width in pixels of the screen, 0 for none
+	 */
+	void setWrapWidth(final float width) {
+		this.wrapWidth = Math.max(0.0f, width);
+	}
+
+	/** @return whether the label wraps on a width of its container */
+	boolean hasWrapWidth() {
+		return this.wrapWidth > 0.0f;
+	}
+
+	/** The words of a text in lines no wider than a width (a word wider than it has a line of its own). */
+	private String wrapLines(final String text, final float stop) {
+		final StringBuilder out = new StringBuilder();
+		final float space = this.textCompose.calculateSize(' ').x();
+		float lineWidth = 0.0f;
+		for (final String word : text.split(" ", -1)) {
+			final float wordWidth = this.textCompose.calculateSize(word).x();
+			if (lineWidth > 0.0f && lineWidth + space + wordWidth > stop) {
+				out.append('\n');
+				lineWidth = 0.0f;
+			} else if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') {
+				out.append(' ');
+				lineWidth += space;
+			}
+			out.append(word);
+			lineWidth += wordWidth;
+		}
+		return out.toString();
+	}
+
 	/**
 	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies).
 	 * @return the size, 0 for the one of the theme or the system
@@ -148,7 +191,15 @@ public class Label extends Widget {
 
 	/** The text as drawn: the value (escaped when it is plain), in bold if the style's {@code font-bold} says so. */
 	private String getMarkup() {
-		final String markup = this.propertyMarkup ? this.value : TextBase.escapeMarkup(this.value);
+		final String markup;
+		if (this.propertyMarkup) {
+			markup = this.value;
+		} else if (this.wrapWidth > 0.0f) {
+			// wrapped by a container (setWrapWidth): the lines of the last measure, joined by <br/>
+			markup = TextBase.escapeMarkup(wrapLines(this.value, this.wrapStop)).replace("\n", "<br/>");
+		} else {
+			markup = TextBase.escapeMarkup(this.value);
+		}
 		if (getStyle().bool("font-bold", StyleState.NORMAL, false)) {
 			return "<b>" + markup + "</b>";
 		}

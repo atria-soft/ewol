@@ -140,20 +140,17 @@ public class Grid extends Widget {
 		for (int iii = 0; iii < rows; iii++) {
 			this.naturalHeights[iii] = rowHeight;
 		}
+		// the widgets that count in the width of their column first, then the others (a form wraps its messages on
+		// the width their column will have)
 		for (final Cell it : this.cells) {
-			if (it.widget == null) {
-				continue;
+			if (it.widget != null && countsInColumnWidth(it)) {
+				measureCell(it, rowHeight, true);
 			}
-			it.widget.measure();
-			if (!it.widget.isVisible()) {
-				continue;
-			}
-			final Vector2f least = it.widget.getMeasuredMinSize();
-			if (at(this.columnWidths, it.column) <= 0.0f) {
-				this.naturalWidths[it.column] = Math.max(this.naturalWidths[it.column], least.x());
-			}
-			if (rowHeight <= 0.0f) {
-				this.naturalHeights[it.row] = Math.max(this.naturalHeights[it.row], least.y());
+		}
+		for (final Cell it : this.cells) {
+			if (it.widget != null && !countsInColumnWidth(it)) {
+				fitToColumn(it, estimateColumnWidth(it.column));
+				measureCell(it, rowHeight, false);
 			}
 		}
 		final float padding = 2.0f * Math.round(px(this.propertyPadding));
@@ -178,14 +175,50 @@ public class Grid extends Widget {
 		requestRedraw();
 	}
 
-	@Override
-	protected void onLayout() {
+	private void measureCell(final Cell cell, final float rowHeight, final boolean countsInWidth) {
+		cell.widget.measure();
+		if (!cell.widget.isVisible()) {
+			return;
+		}
+		final Vector2f least = cell.widget.getMeasuredMinSize();
+		if (countsInWidth && at(this.columnWidths, cell.column) <= 0.0f) {
+			this.naturalWidths[cell.column] = Math.max(this.naturalWidths[cell.column], least.x());
+		}
+		if (rowHeight <= 0.0f) {
+			this.naturalHeights[cell.row] = Math.max(this.naturalHeights[cell.row], least.y());
+		}
+	}
+
+	/**
+	 * Whether the widget of a cell counts in the natural width of its column (true; a form keeps its error messages
+	 * out of it: they wrap).
+	 * @param cell the cell
+	 * @return true when the width of the widget makes the column wider
+	 */
+	boolean countsInColumnWidth(final Cell cell) {
+		return true;
+	}
+
+	/**
+	 * Called before the measure of a widget that does not count in the width of its column, with the width the column
+	 * will have (its natural width, or the share it got of the width of the grid at its last layout).
+	 * @param cell the cell
+	 * @param columnWidth the width, in pixels of the screen, 0 when unknown
+	 */
+	void fitToColumn(final Cell cell, final float columnWidth) {
+		// nothing by default
+	}
+
+	/** The width a column has: its natural one, plus its share of the width the grid had at its last layout. */
+	private float estimateColumnWidth(final int column) {
+		return this.size.x() > 0.0f ? distributeWidth(this.size.x())[column] : this.naturalWidths[column];
+	}
+
+	/** The width of each column in a grid of a width: the natural one, plus the share of the free width by weight. */
+	private float[] distributeWidth(final float totalWidth) {
 		final int columns = this.naturalWidths.length;
-		final int rows = this.naturalHeights.length;
 		final float padding = Math.round(px(this.propertyPadding));
 		final float columnGap = Math.round(px(this.propertyColumnGap));
-		final float rowGap = Math.round(px(this.propertyRowGap));
-		// the width of each column: its natural one, plus its share of the free width by weight
 		final float[] widths = this.naturalWidths.clone();
 		float used = 2.0f * padding + columnGap * Math.max(0, columns - 1);
 		float weights = 0.0f;
@@ -193,8 +226,7 @@ public class Grid extends Widget {
 			used += widths[iii];
 			weights += at(this.columnWeights, iii);
 		}
-		final float free = this.size.x() - used;
-		float shift = 0.0f;
+		final float free = totalWidth - used;
 		if (free > 0.0f && weights > 0.0f) {
 			float given = 0.0f;
 			for (int iii = 0; iii < columns; iii++) {
@@ -209,9 +241,40 @@ public class Grid extends Widget {
 					break;
 				}
 			}
-		} else if (free > 0.0f) {
+		}
+		return widths;
+	}
+
+	/**
+	 * Called by the layout with the width of each column. A form compares it with the one its messages wrapped on at
+	 * the measure.
+	 * @param widths the width of each column, in pixels of the screen
+	 */
+	void onColumnWidths(final float[] widths) {
+		// nothing by default
+	}
+
+	@Override
+	protected void onLayout() {
+		final int columns = this.naturalWidths.length;
+		final int rows = this.naturalHeights.length;
+		final float padding = Math.round(px(this.propertyPadding));
+		final float columnGap = Math.round(px(this.propertyColumnGap));
+		final float rowGap = Math.round(px(this.propertyRowGap));
+		// the width of each column: its natural one, plus its share of the free width by weight
+		final float[] widths = distributeWidth(this.size.x());
+		float used = 2.0f * padding + columnGap * Math.max(0, columns - 1);
+		float weights = 0.0f;
+		for (int iii = 0; iii < columns; iii++) {
+			used += this.naturalWidths[iii];
+			weights += at(this.columnWeights, iii);
+		}
+		final float free = this.size.x() - used;
+		float shift = 0.0f;
+		if (free > 0.0f && weights <= 0.0f) {
 			shift = (float) Math.floor(free * getChildAlign().horizontal());
 		}
+		onColumnWidths(widths);
 		final float[] lefts = new float[columns];
 		float cursor = this.origin.x() + padding + shift;
 		for (int iii = 0; iii < columns; iii++) {

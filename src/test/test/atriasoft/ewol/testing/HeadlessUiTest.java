@@ -22,6 +22,7 @@ import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
@@ -193,6 +194,19 @@ class HeadlessUiTest {
 		worker.join();
 		assertTrue(failure.get() instanceof IllegalStateException, "the check of -ea: " + failure.get());
 		assertTrue(failure.get().getMessage().contains("runLater"), failure.get().getMessage());
+	}
+
+	@Test
+	void aLongErrorMessageOfAFormStaysInsideAWindowOf480Pixels() {
+		final TextField name = TextField.create().placeholder("Name");
+		final Form form = Form.create().row("Name", name).row("E-mail", TextField.create());
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Form").size(480, 320)
+				.content(Column.of(form).padding(12)));
+		form.error(name, "The name is required, give the first and the last name of the person, no more than that");
+		ui.frame().frame();
+		// the layout check fails for a widget that sticks out of its container or of the window
+		ui.checkLayout();
+		assertTrue(form.getSize().x() <= ui.getWindow().getSize().x(), "the form fits: " + form.getSize());
 	}
 
 	@Test

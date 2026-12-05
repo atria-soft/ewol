@@ -189,6 +189,32 @@ class FormTest {
 		assertFalse(error.isVisible());
 	}
 
+	private static final String LONG_MESSAGE = "The name is required, give the first and the last name of the person "
+			+ "and no more than that";
+
+	@Test
+	void aLongErrorMessageWrapsOnTheWidthOfItsFieldAndAddsNoWidthToTheForm() {
+		final TextField name = TextField.create();
+		final Form form = Form.create().row("Name", name);
+		layout(form, 400, 300);
+		final float natural = form.getMeasuredMinSize().x();
+		form.error(name, "Short");
+		layout(form, 400, 300);
+		final Label message = (Label) ((Grid) TestAccess.treeChildren(form).get(0)).getAt(1, 1);
+		final float oneLine = message.getSize().y();
+		form.error(name, LONG_MESSAGE);
+		layout(form, 400, 300);
+		assertTrue(LONG_MESSAGE.length() >= 70);
+		assertEquals(natural, form.getMeasuredMinSize().x(), 0.5f, "the message is no part of the natural width");
+		assertTrue(form.getMeasuredMinSize().x() <= 400, "the form fits its window: " + form.getMeasuredMinSize());
+		assertTrue(message.getSize().x() <= name.getSize().x() + 1.0f, "the message is no wider than its field: "
+				+ message.getSize() + " / " + name.getSize());
+		assertEquals(name.getOrigin().x(), message.getOrigin().x(), 0.5f, "under its field");
+		assertTrue(message.getSize().y() > 1.5f * oneLine, "it wraps on several lines: " + message.getSize().y() + " / "
+				+ oneLine);
+		assertTrue(message.getOrigin().y() >= form.getOrigin().y() - 0.5f, "inside the form: the form is as high as it needs");
+	}
+
 	@Test
 	void aTextFieldIsMarkedInvalidWithItsError() {
 		final TextField name = TextField.create();
