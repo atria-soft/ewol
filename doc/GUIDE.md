@@ -1157,8 +1157,6 @@ code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tool
 - In a chain on your own widget, an inherited fluent method returns `Widget`: call it last.
 - `Ewol.every` keeps its action (and what it captures) alive until `unsubscribe()`: a widget uses `widget.every`.
 - Custom drawing: the y axis goes up, and sizes in `measure()` are pixels of the screen (`px(...)`).
-- The transparent parts of an `Image` may be drawn black, depending on what was drawn just before it (a known defect);
-  an `Icon` of the theme is always transparent.
 
 ## 19. Not there yet
 

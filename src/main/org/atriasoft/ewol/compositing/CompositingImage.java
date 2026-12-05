@@ -114,6 +114,11 @@ public class CompositingImage extends Compositing {
 		} else {
 			OpenGL.enable(OpenGL.Flag.flag_depthTest);
 		}
+		// The transparent parts of an image must show what is behind them: the blending is the one of the widgets drawn
+		// before (a button, a text or an icon switch it off when they end), so this draw asks for it and puts it back.
+		final boolean wasBlending = OpenGL.isEnabled(OpenGL.Flag.flag_blend);
+		OpenGL.enable(OpenGL.Flag.flag_blend);
+		OpenGL.blendFuncAuto();
 		// set Matrix : translation/positionMatrix
 		final Matrix4f projMatrix = OpenGL.getMatrix();
 		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
@@ -135,6 +140,9 @@ public class CompositingImage extends Compositing {
 		}
 		this.vbo.unBindForRendering();
 		this.oGLprogram.unUse();
+		if (!wasBlending) {
+			OpenGL.disable(OpenGL.Flag.flag_blend);
+		}
 	}
 
 	@Override
