@@ -6,20 +6,25 @@ Small procedural PNGs, the same at each run (fixed seeds), written next to this 
   stone-button.png     48x48, a stone button cut at 14 (lit from the top left)
   stone-button-hover.png  the same, warmer, with a golden rim
   stone-button-down.png   the same, pressed (the light from the bottom right)
+  stone-button-checked.png, stone-button-disabled.png  dark stones (gold rim, none) for a checked and a disabled
+                       button of the medieval pack, its text kept readable
   parchment.png        64x64, a parchment cut at 20, its edge torn (transparent) and burnt
   pixel-frame.png      12x12, a pixel art frame cut at 4 (to draw with image-rendering: pixelated)
   stone-tile.png       32x32, cobbles that tile without seam
   wood-tile.png        32x32, planks that tile without seam
 
-Needs Pillow. Run: ./gen-theme-images.py
+Needs Pillow. Run: ./gen-theme-images.py [FOLDER] (next to this script by default; the medieval theme pack takes
+the same images: ./gen-theme-images.py ../theme/medieval/images)
 """
 import math
 import os
 import random
+import sys
 
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else HERE
 
 
 def clamp(value):
@@ -57,8 +62,9 @@ class PeriodicNoise:
 
 
 def save(name, image):
-    image.save(os.path.join(HERE, name), optimize=True)
-    print("wrote", name, image.size)
+    path = os.path.join(OUT, name)
+    image.save(path, optimize=True)
+    print("wrote", path, image.size)
 
 
 def wood_color(along, across, noise, light=1.0):
@@ -112,12 +118,12 @@ def wood_frame():
     save("wood-frame.png", image)
 
 
-def stone_button(name, warm=0.0, rim=None, pressed=False):
+def stone_button(name, warm=0.0, rim=None, pressed=False, shade=0.0):
     size, cut = 48, 14
     noise = PeriodicNoise(23, 8, size)
     fine = PeriodicNoise(5, 16, size)
     image = Image.new("RGBA", (size, size))
-    base = mix((118, 118, 114), (150, 128, 96), warm)
+    base = mix(mix((118, 118, 114), (150, 128, 96), warm), (30, 28, 26), shade)
     for y in range(size):
         for x in range(size):
             d_left, d_top, d_right, d_bottom = x, y, size - 1 - x, size - 1 - y
@@ -243,6 +249,9 @@ if __name__ == "__main__":
     stone_button("stone-button.png")
     stone_button("stone-button-hover.png", warm=0.35, rim=(232, 190, 84))
     stone_button("stone-button-down.png", warm=0.2, rim=(200, 160, 70), pressed=True)
+    # dark stones, so that a gold or a muted text reads on them (contrast 4.5:1 on their mean color)
+    stone_button("stone-button-checked.png", warm=0.35, rim=(232, 190, 84), shade=0.6)
+    stone_button("stone-button-disabled.png", shade=0.55)
     parchment()
     pixel_frame()
     stone_tile()

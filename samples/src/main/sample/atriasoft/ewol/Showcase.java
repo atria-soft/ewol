@@ -23,6 +23,8 @@ import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Window;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The lab of ewol: one window to try the widgets, the dialogs, the file chooser, the color picker, the lists,
@@ -33,9 +35,13 @@ import org.atriasoft.ewol.widget.Window;
  * {@code --page=form}, {@code --start-dir=PATH}, {@code --help}).</p>
  */
 public class Showcase extends Window {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Showcase.class);
+	/** The name of the medieval theme pack, and its folder (theme.json, images/, fonts/, sounds/). */
+	private static final String MEDIEVAL = "medieval";
+	private static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
 	private static final String USAGE = """
 			ewol Showcase options:
-			  --theme=light|dark   start in this theme
+			  --theme=light|dark|medieval   start in this theme (medieval: the theme pack DATA:theme/medieval)
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion
 			                       (or 1 to 11)
@@ -84,6 +90,8 @@ public class Showcase extends Window {
 				ThemeManager.set(Theme.DARK);
 			} else if ("light".equalsIgnoreCase(Showcase.optionTheme)) {
 				ThemeManager.set(Theme.LIGHT);
+			} else if (MEDIEVAL.equalsIgnoreCase(Showcase.optionTheme)) {
+				ThemeManager.load(MEDIEVAL_PACK);
 			}
 			context.show(new Showcase());
 		});
@@ -145,10 +153,23 @@ public class Showcase extends Window {
 	}
 
 	private LinearLayout topBar() {
-		final boolean dark = Theme.DARK.equals(ThemeManager.get().getName());
+		final String themeName = ThemeManager.getBase().getName();
+		final int themeIndex = Theme.DARK.equals(themeName) ? 1 : MEDIEVAL.equals(themeName) ? 2 : 0;
 		final RadioGroup<String> theme = RadioGroup.<String>horizontal().add(ShowcasePage.tr("showcase.theme.light"))
-				.add(ShowcasePage.tr("showcase.theme.dark")).selectedIndex(dark ? 1 : 0);
-		theme.onIndexChange(index -> ThemeManager.set(index == 1 ? Theme.DARK : Theme.LIGHT));
+				.add(ShowcasePage.tr("showcase.theme.dark")).add(ShowcasePage.tr("showcase.theme.medieval"))
+				.selectedIndex(themeIndex);
+		theme.onIndexChange(index -> {
+			try {
+				switch (index) {
+					case 1 -> ThemeManager.set(Theme.DARK);
+					// a theme pack: theme.json and its images, font and sounds, in one folder
+					case 2 -> ThemeManager.load(MEDIEVAL_PACK);
+					default -> ThemeManager.set(Theme.LIGHT);
+				}
+			} catch (final Throwable ex) {
+				LOGGER.error("Can not switch the theme", ex);
+			}
+		});
 		theme.gap(12);
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
 		final RadioGroup<String> lang = RadioGroup.<String>horizontal().add("English").add("Français")

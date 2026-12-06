@@ -49,7 +49,7 @@ public final class FontFamily {
 	 * {@code url(path)} (an SVG font, its bold and italic faces found next to it as {@code NameBold.svg},
 	 * {@code NameOblique.svg}, {@code NameBoldOblique.svg}, else drawn by ewol). A file found is registered as a font.
 	 * @param text the value
-	 * @param urls gives the URI of the path of a {@code url(...)} (the theme's {@code imageUri})
+	 * @param urls gives the URI of the path of a {@code url(...)} (the theme's {@code fileUri})
 	 * @return the family
 	 * @throws IllegalArgumentException with the reason
 	 */

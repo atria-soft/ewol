@@ -1,0 +1,134 @@
+// A theme pack for a medieval game: this file and its files, named relative to it (images/, fonts/, sounds/).
+// Wood and parchment frames, stone buttons, gold titles in MedievalSharp (SIL OFL 1.1, fonts/MedievalSharp-OFL.txt),
+// short transitions. The images come from ../../gen-theme-images.py, the sounds from ../../gen-ui-sounds.py.
+// Load it: ThemeManager.load(Uri.valueOf("DATA:theme/medieval")); check it: ThemeManager.validate(...).
+{
+	"name": "medieval",
+	"extends": "dark",
+	"palette": {
+		"background": "#17120E",
+		"surface": "#241B14",
+		"surfaceVariant": "#33271C",
+		"border": "#4A3826",
+		"borderStrong": "#8A6A45",
+		"text": "#F1E4C8",
+		"textMuted": "#C4B08C",
+		"textDisabled": "#75664F",
+		"primary": "#8E2A1C",
+		"onPrimary": "#FFF4DC",
+		"primaryText": "#E6B54A",
+		"focus": "#E6B54A",
+		"gold": "#E6B54A",
+		// the texts of the dark stones (checked, disabled): 5.3:1 and 4.9:1 on their mean color
+		"goldLight": "#F2C960",
+		"stoneMuted": "#C2BCB0",
+		"ink": "#3B2A1A",
+		"inkTitle": "#6B3A0C",
+		"selection": "alpha(#E6B54A, 0.22)",
+		"selectionStrong": "alpha(#E6B54A, 0.40)",
+		"tooltip": "#F1E4C8",
+		"onTooltip": "#241B14",
+	},
+	"metrics": {
+		"radius-small": 2,
+		"radius": 3,
+		"radius-medium": 3,
+		"radius-large": 4,
+	},
+	"styles": {
+		// ---- Titles: gold, in the medieval font ----
+		"Label.title": {
+			"text-color": "@gold",
+			"font-family": "url(fonts/MedievalSharp.svg), serif",
+			"font-size": 26,
+		},
+		"Label.heading": {
+			"text-color": "@gold",
+			"font-family": "url(fonts/MedievalSharp.svg), serif",
+			"font-size": 18,
+		},
+		"Section.title": {
+			"text-color": "@gold",
+		},
+
+		// ---- Frames ----
+		// A card is a wooden frame, its rivets in the corners
+		"Panel": {
+			"border-image": "url(images/wood-frame.png) 16 fill / 24px round",
+			"border-width": 0,
+			"padding": 28,
+			"text-color": "@text",
+		},
+		// A button is a stone, warmer with a golden rim under the pointer, pressed in on a click
+		"Button": {
+			"border-image": "url(images/stone-button.png) 14 fill / 10px",
+			"text-color": "#F6F2EA",
+			"padding": [8, 20],
+			"transition": "all 80ms ease-out",
+			"sound-click": "url(sounds/click.wav)",
+			"states": {
+				"hover": { "border-image-source": "url(images/stone-button-hover.png)" },
+				"pressed": { "border-image-source": "url(images/stone-button-down.png)" },
+				"checked": { "border-image-source": "url(images/stone-button-checked.png)", "text-color": "@goldLight" },
+				"disabled": { "border-image-source": "url(images/stone-button-disabled.png)", "text-color": "@stoneMuted" },
+			},
+		},
+		// the variants of dark have their own disabled text: the stone's wins
+		"Button.primary": {
+			"states": {
+				"disabled": { "border-image-source": "url(images/stone-button-disabled.png)", "text-color": "@stoneMuted" },
+			},
+		},
+		"Button.danger": {
+			"states": {
+				"disabled": { "border-image-source": "url(images/stone-button-disabled.png)", "text-color": "@stoneMuted" },
+			},
+		},
+		// The small buttons that extend Button stay flat (a stone needs room)
+		"Button.flat": { "border-image": "none" },
+		"NumberField.down": { "border-image": "none" },
+		"NumberField.up": { "border-image": "none" },
+		"MenuBar.button": { "border-image": "none" },
+		"FileChooser.tool": { "border-image": "none" },
+		// A dialog is a parchment, its edge torn
+		"Dialog": {
+			"open-animation": "fade scale(0.97) 100ms ease-out",
+			"close-animation": "fade 70ms ease-in",
+			"sound-open": "url(sounds/open.wav)",
+			"sound-close": "url(sounds/close.wav)",
+		},
+		"Dialog.frame": {
+			"background": "transparent",
+			"border-image": "url(images/parchment.png) 20 fill / 20px stretch",
+			"padding": 12,
+		},
+		"Dialog.header": {
+			"background": "transparent",
+			"text-color": "@ink",
+		},
+		"Dialog.title": {
+			"text-color": "@inkTitle",
+			"font-family": "url(fonts/MedievalSharp.svg), serif",
+			"font-size": 20,
+		},
+		"Dialog.content": {
+			"background": "transparent",
+			"text-color": "@ink",
+		},
+		"Dialog.footer": {
+			"background": "transparent",
+			"text-color": "@ink",
+		},
+		"Dialog.close": {
+			"text-color": "@inkTitle",
+			"border-image": "none",
+		},
+		"Popup": {
+			"open-animation": "fade scale(0.97) 90ms ease-out",
+			"close-animation": "fade 60ms ease-in",
+		},
+		"TextField": {
+			"sound-error": "url(sounds/error.wav)",
+		},
+	},
+}

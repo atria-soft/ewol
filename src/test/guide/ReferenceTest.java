@@ -28,6 +28,8 @@ import java.util.stream.Stream;
 
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.widget.AbstractBox;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
@@ -83,6 +85,8 @@ class ReferenceTest {
 	/** Methods that return their widget for chaining but are no property: they act. */
 	private static final Set<String> SELF_RETURNING_ACTIONS = Set.of("show", "close");
 	private static final Path REFERENCE = Path.of("doc/REFERENCE.md");
+	/** The keys of the styles, generated from {@link ThemeKeys}. */
+	private static final Path THEME_KEYS = Path.of("doc/THEME_KEYS.md");
 	private static final Path ICONS = Path.of("src/resources/resources/ewol/theme/icon");
 	/** What every widget, every box, every layout and every single-child container has: described once. */
 	private static final List<Class<?>> BASES = List.of(Widget.class, AbstractBox.class, SingleContainer.class,
@@ -121,6 +125,17 @@ class ReferenceTest {
 		}
 		final String current = Files.exists(REFERENCE) ? Files.readString(REFERENCE, StandardCharsets.UTF_8) : "";
 		assertEquals(generated, current, "doc/REFERENCE.md is not the code any more: -Dewol.guide.update=true writes it");
+	}
+
+	@Test
+	void theThemeKeysAreTheCode() throws IOException {
+		final String generated = ThemeKeys.markdown(Theme.builtin(Theme.LIGHT));
+		if (Boolean.getBoolean("ewol.guide.update")) {
+			Files.writeString(THEME_KEYS, generated, StandardCharsets.UTF_8);
+			return;
+		}
+		final String current = Files.exists(THEME_KEYS) ? Files.readString(THEME_KEYS, StandardCharsets.UTF_8) : "";
+		assertEquals(generated, current, "doc/THEME_KEYS.md is not the code any more: -Dewol.guide.update=true writes it");
 	}
 
 	@Test

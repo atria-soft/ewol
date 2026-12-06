@@ -863,6 +863,51 @@ returns. `ThemeManager.setAnimations(false)` makes every change instant (an opti
 bothered by motion); `HeadlessUi` starts with the animations off, so that a test reads the final look at once. The
 keys and how each value moves are in [THEMES.md](THEMES.md#motion-and-sound).
 
+**Theme packs.** A look of its own (a game, a brand) is a folder: `theme.json` and its files (images, SVG fonts,
+sounds), each named relative to it (`url(images/frame.png)`), or a `.zip` of the same tree. `ThemeManager.load(path)`
+reads it and switches in one call; `"extends"` takes a stock theme (`"dark"`) or another pack (`"../wood"`), whose
+files stay its own. A theme never stops the program: a wrong key or value is logged with its fix and dropped, and
+`theme.validate()` (or `ThemeManager.validate(path)`, without switching) lists them, missing files included.
+
+<!-- example: ThemePack.java -->
+```java
+import java.nio.file.Path;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class ThemePack {
+	// themes/medieval/theme.json and its files (images/, fonts/, sounds/), or themes/medieval.zip of the same tree
+	static Path packs = Path.of("themes");
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label problems = Label.create("");
+		return Window.create("Theme packs").size(480, 240).content(Column.of(
+				Label.title("A game"),
+				Button.create("Medieval", () -> {
+					final Theme theme = ThemeManager.load(packs.resolve("medieval"));   // every widget restyles itself
+					// what was wrong, each with its fix: "Button 'border-radus': unknown key, did you mean ...?"
+					problems.setText(String.join("\n", theme.validate()));
+				}),
+				Button.create("Light", () -> ThemeManager.set(Theme.LIGHT)),
+				problems
+		).gap(12).padding(16));
+	}
+}
+```
+
+Every key, its type, the value of the light theme and the widgets that read it: [THEME_KEYS.md](THEME_KEYS.md)
+(generated). The pack format and the messages: [THEMES.md](THEMES.md#theme-packs).
+
 ## 13. Text
 
 `Label.create(text)` and `setText` show the text as it is. `markup(text)` / `setMarkup` read `<b>`, `<i>`,

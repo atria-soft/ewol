@@ -5,7 +5,9 @@
  */
 package org.atriasoft.ewol.theme;
 
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
@@ -134,14 +136,57 @@ public final class ThemeManager {
 	}
 
 	/**
-	 * Read the theme file of an application and switch to it.
-	 * @param uri the JSON file (it may extend a built-in theme)
+	 * Read a theme pack (or the theme file) of an application and switch to it: every widget restyles itself. Its
+	 * problems are logged, and kept in {@link Theme#validate()}.
+	 * @param uri a folder holding {@code theme.json} and its files ({@code DATA:/theme/medieval}), a {@code .json} file,
+	 *     or a {@code .zip} on the disk; it may extend a built-in theme or another pack
 	 * @return the theme read
+	 * @throws IllegalArgumentException if the theme can not be read (the current theme stays)
 	 */
 	public static Theme load(final Uri uri) {
 		final Theme theme = Theme.load(uri);
 		set(theme);
 		return theme;
+	}
+
+	/**
+	 * Read a theme pack from the disk and switch to it, as {@link #load(Uri)}.
+	 * @param pack a folder holding {@code theme.json} and its files, a {@code .zip} of the same tree, or a
+	 *     {@code .json} file
+	 * @return the theme read
+	 * @throws IllegalArgumentException if the theme can not be read (the current theme stays)
+	 */
+	public static Theme load(final Path pack) {
+		final Theme theme = Theme.load(pack);
+		set(theme);
+		return theme;
+	}
+
+	/**
+	 * Check a theme pack without switching to it: every problem a {@link #load(Uri)} would log (an unknown key with the
+	 * nearest known one, a value that does not fit its key, a missing file).
+	 * @param uri the pack, as {@link #load(Uri)} reads it
+	 * @return the problems, empty when the pack is clean; a pack that can not be read gives one problem
+	 */
+	public static List<String> validate(final Uri uri) {
+		try {
+			return Theme.load(uri).validate();
+		} catch (final RuntimeException ex) {
+			return List.of(ex.getMessage());
+		}
+	}
+
+	/**
+	 * Check a theme pack on the disk without switching to it, as {@link #validate(Uri)}.
+	 * @param pack a folder, a {@code .zip} or a {@code .json} file
+	 * @return the problems, empty when the pack is clean
+	 */
+	public static List<String> validate(final Path pack) {
+		try {
+			return Theme.load(pack).validate();
+		} catch (final RuntimeException ex) {
+			return List.of(ex.getMessage());
+		}
 	}
 
 	/**

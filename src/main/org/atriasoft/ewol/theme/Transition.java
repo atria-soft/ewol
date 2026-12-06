@@ -215,12 +215,33 @@ public final class Transition {
 		try {
 			value = Float.parseFloat(number.trim()) * scale;
 		} catch (final NumberFormatException ex) {
+			// a number with another unit ("120sec", "120 ms"): name the fix
+			final String digits = text.replaceAll("^([0-9]*\\.?[0-9]+).*$", "$1");
+			if (!digits.equals(text) && !digits.isEmpty() && Character.isDigit(text.charAt(0))) {
+				throw new IllegalArgumentException("'" + word.trim() + "' is not a duration, write "
+						+ durationFix(digits, text.substring(digits.length()).trim()), ex);
+			}
 			throw new IllegalArgumentException("a time is '150ms' or '0.15s', got '" + word + "'", ex);
 		}
 		if (!(value >= 0.0f) || !Float.isFinite(value)) {
 			throw new IllegalArgumentException("a time is 0 or more, got '" + word + "'");
 		}
 		return value;
+	}
+
+	/** The duration as CSS writes it, the same length: "120sec" is '120s', "2min" '120s', an unknown unit both forms. */
+	private static String durationFix(final String digits, final String unit) {
+		if (unit.startsWith("ms") || unit.startsWith("milli")) {
+			return "'" + digits + "ms'";
+		}
+		if (unit.startsWith("s")) {
+			return "'" + digits + "s'";
+		}
+		if (unit.startsWith("min")) {
+			final float seconds = Float.parseFloat(digits) * 60.0f;
+			return "'" + (seconds == Math.rint(seconds) ? String.valueOf((long) seconds) : String.valueOf(seconds)) + "s'";
+		}
+		return "'" + digits + "ms' or '" + digits + "s'";
 	}
 
 	private static String parseProperty(final String word) {

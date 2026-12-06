@@ -182,8 +182,9 @@ keeps its fast path. The Showcase shows them on its "Shapes and borders" page, s
 ### Images
 
 A box takes images as in CSS. An image is `url(path)`: a path with a group (`DATA:/ui/frame.png`,
-`THEME:x.png?lib=ewol`) is read as is, a bare path (`frame.png`) is in `DATA`. Every path of a theme goes through
-`Theme.imageUri`, the single resolver. Images are PNG (or anything `javax.imageio` reads).
+`THEME:x.png?lib=ewol`) is read as is, a bare path (`frame.png`) is in `DATA`, or in the folder of a theme pack
+(next section). Every path of a theme (images, fonts, sounds, icons) goes through `Theme.fileUri`, the single
+resolver. Images are PNG (or anything `javax.imageio` reads).
 
 - `border-image: url(frame.png) 24 fill / 24px round` draws a frame cut in nine (9-slice). The four corners keep
   their size, the sides and the middle stretch or tile.
@@ -247,7 +248,7 @@ its shadow to the label inside.
 
 | Key | Values |
 |-----|--------|
-| `font-family` | A list tried in order: a registered font name (`FreeSans`, quoted or not), `url(path)` (an SVG font, resolved by `Theme.imageUri`), or a generic name: `sans-serif` (FreeSans), `serif`, `cursive`, `fantasy` (FreeSherif), `monospace` (FreeMono), `system-ui` (the configured font). A missing file is logged and skipped; nothing usable gives the configured font. |
+| `font-family` | A list tried in order: a registered font name (`FreeSans`, quoted or not), `url(path)` (an SVG font, resolved by `Theme.fileUri`), or a generic name: `sans-serif` (FreeSans), `serif`, `cursive`, `fantasy` (FreeSherif), `monospace` (FreeMono), `system-ui` (the configured font). A missing file is logged and skipped; nothing usable gives the configured font. |
 | `font-weight` | `normal`, `bold`, `bolder`, `lighter`, or `100` to `1000` (600 and more is bold). Same as `font-bold`, which it overrides. |
 | `font-style` | `normal`, `italic`, `oblique` |
 | `letter-spacing` | `3px` (or `3`), `normal`: room after each letter, the last one too. It is in logical pixels and counts in the size. |
@@ -354,6 +355,49 @@ player (the default) nothing plays; an exception of the player is logged, never 
 
 The Showcase shows them on its "Motion and sound" page (`--page=motion`): slow buttons, a glow coming in, a moving
 gradient, a dialog and a popover opening, and a small player of the samples that logs what it plays.
+
+## Theme packs
+
+A theme with files of its own (frames, a font, sounds) is a pack: a folder holding `theme.json` and its files, or a
+`.zip` of the same tree (`theme.json` at its root or in its single folder).
+
+```
+medieval/
+  theme.json            "extends": "dark", "Panel": { "border-image": "url(images/wood-frame.png) 24 fill / 24px" }
+  images/  fonts/  sounds/
+```
+
+- `ThemeManager.load(Path)` (a folder, a `.zip`, or the `.json` itself) or `ThemeManager.load(Uri)`
+  (`DATA:theme/medieval`, a folder in the jar) reads it and switches in one call; every widget restyles itself.
+- In a pack, a bare `url(path)` and a bare icon path are relative to the folder of `theme.json`; a leading `/` is
+  the root of the pack, `..` goes up; a path with a group (`DATA:`, `THEME:`) is read as is. The styles an
+  application adds keep their own paths in `DATA`.
+- `"extends"` takes a stock theme (`"dark"`) or another pack (`"../wood"`, `"FILE:/x/wood"`): each keeps the files
+  of its own folder.
+- A zip is unpacked into a temporary folder (removed at exit); an entry going out of it is refused.
+- A pack that can not be read leaves the theme as it was (the error is logged); the Showcase ships the reference pack
+  `samples/src/resources/test-ewol/data/theme/medieval` (wood, stone and parchment frames, the MedievalSharp font
+  under the OFL with its license, gold titles, short transitions, sounds), its switch "Medieval" or
+  `--theme=medieval`. Its images come from `data/gen-theme-images.py` (deterministic).
+
+## Validation
+
+A theme never stops the program: each problem is logged when its value is first read, with its fix, and the value
+is dropped (the widget keeps its fallback). A problem inherited by several styles is told once.
+
+- An unknown key or section: `Button 'border-radus': unknown key, did you mean 'border-radius'?` (edit distance),
+  or a pointer to [THEME_KEYS.md](THEME_KEYS.md) when nothing is near.
+- A wrong value names what to write: `'12' is not a color, write '#RRGGBB' ...`, `'120sec' is not a duration,
+  write '120s'`, `'2px'`: write `2`; a word out of its list gives the nearest (`uppercas` ->
+  `uppercase`).
+- `theme.validate()` reads every style and checks that each file (image, font, sound, icon) exists, then returns the
+  whole list (empty: clean); `ThemeManager.validate(Path|Uri)` does it for a pack without switching (a pack that can
+  not be read gives one problem). The stock themes and the medieval pack validate clean (`ThemeValidationTest`).
+- A key read only by a widget of the application is declared once, `ThemeKeys.declare("MyGauge", "my-key", ThemeKeys.Type.COLOR)`,
+  so that it is not reported.
+
+Every key, its type, the value of the light theme and the widgets that read it: [THEME_KEYS.md](THEME_KEYS.md),
+generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind the code).
 
 ## Style keys of the widgets
 

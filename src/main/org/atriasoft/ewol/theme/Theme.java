@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +35,7 @@ import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.helpers.MessageFormatter;
 
 /**
  * A theme: a semantic palette ({@code background}, {@code surface},
@@ -81,6 +84,12 @@ public final class Theme {
 	private final Map<String, Style> compiled = new HashMap<>();
 	private final Map<String, String> rawIcons;
 	private final Map<String, Uri> icons = new HashMap<>();
+	/** The folder of the pack the theme was read from, null for a theme made in code or a built-in one. */
+	private final Uri folder;
+	/** What was wrong in the theme, as logged: filled as it is read and as its styles are compiled. */
+	private final List<String> problems = Collections.synchronizedList(new ArrayList<>());
+	/** Whether {@link #validate()} has compiled every style and looked for the files already. */
+	private boolean validated;
 
 	/**
 	 * A built-in theme ({@link #LIGHT}, {@link #DARK}), read once.
@@ -106,18 +115,68 @@ public final class Theme {
 		}
 	}
 
+	/** The file of a theme pack, in its folder. */
+	public static final String PACK_FILE = "theme.json";
+
 	/**
-	 * Read a theme file of an application.
-	 * @param uri the JSON file
+	 * Read a theme pack, or a theme file, of an application: its files ({@code url(...)} of images, fonts, sounds,
+	 * icons) are named relative to it.
+	 * @param uri a {@code .json} file, a folder holding {@value #PACK_FILE} (any group: {@code DATA:/theme/medieval},
+	 *     {@code FILE:/home/me/themes/medieval}), or a {@code .zip} of such a folder on the disk ({@code FILE:})
 	 * @return the theme
-	 * @throws IllegalArgumentException if the file can not be read or is broken
+	 * @throws IllegalArgumentException if the theme can not be read or is broken
 	 */
 	public static Theme load(final Uri uri) {
-		try {
-			return fromJson(JsonHelper.parse(uri));
-		} catch (final IOException ex) {
-			throw new IllegalArgumentException("Can not read the theme " + uri, ex);
+		final String path = uri.getPath();
+		final String lower = path.toLowerCase(Locale.ROOT);
+		if (lower.endsWith(".zip")) {
+			if (!"FILE".equals(uri.getGroup())) {
+				throw new IllegalArgumentException("A zipped theme pack must be a file on the disk (FILE:): " + uri);
+			}
+			return load(Path.of(path));
 		}
+		final Uri file = lower.endsWith(".json") ? uri : uri.pathAdd(PACK_FILE);
+		final Uri folder = file.getPath().contains("/") ? file.getParent() : file.withPath("");
+		final String key = file.toString();
+		final Set<String> loading = LOADING.get();
+		if (loading.contains(key)) {
+			throw new ExtendsCycle(String.join(" -> ", loading) + " -> " + key);
+		}
+		loading.add(key);
+		try {
+			return fromJson(JsonHelper.parse(file), folder);
+		} catch (final IOException ex) {
+			throw new IllegalArgumentException("Can not read the theme " + file + ": " + ex.getMessage(), ex);
+		} finally {
+			loading.remove(key);
+		}
+	}
+
+	/** The theme files being read on this thread, the first first: an {@code extends} back to one is a cycle. */
+	private static final ThreadLocal<Set<String>> LOADING = ThreadLocal.withInitial(LinkedHashSet::new);
+
+	/** An {@code extends} going back to a theme being read: the chain of files. */
+	private static final class ExtendsCycle extends IllegalArgumentException {
+		private static final long serialVersionUID = 1L;
+
+		ExtendsCycle(final String chain) {
+			super(chain);
+		}
+	}
+
+	/**
+	 * Read a theme pack from the disk: a folder holding {@value #PACK_FILE} and its files, a {@code .zip} of the same
+	 * tree (unpacked in a temporary folder, removed when the program ends), or a {@code .json} file.
+	 * @param pack the folder, the zip or the file
+	 * @return the theme
+	 * @throws IllegalArgumentException if the theme can not be read or is broken
+	 */
+	public static Theme load(final Path pack) {
+		final Path absolute = pack.toAbsolutePath().normalize();
+		if (absolute.getFileName() != null && absolute.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+			return load(new Uri("FILE", ThemePacks.unzip(absolute).toString()));
+		}
+		return load(new Uri("FILE", absolute.toString()));
 	}
 
 	/**
@@ -140,10 +199,34 @@ public final class Theme {
 	 * @return the theme
 	 */
 	public static Theme fromJson(final JsonNode root) {
+		return fromJson(root, null);
+	}
+
+	/** The sections of a theme file. */
+	private static final List<String> SECTIONS = List.of("name", "extends", "palette", "metrics", "styles", "icons");
+
+	/**
+	 * Read a theme from its JSON tree, its files relative to a folder: each bare path of a {@code url(...)}, of an icon
+	 * and of a sound becomes the URI of the file in that folder, so that a theme extending this one keeps its files.
+	 * @param root the JSON object
+	 * @param folder the folder of the pack, null for none (a bare path is then in {@code DATA})
+	 * @return the theme
+	 */
+	private static Theme fromJson(final JsonNode root, final Uri folder) {
 		if (root == null || !root.isObject()) {
 			throw new IllegalArgumentException("A theme must be a JSON object");
 		}
 		final String themeName = root.has("name") ? root.get("name").asText() : "unnamed";
+		final List<String> unknownSections = new ArrayList<>();
+		final Iterator<String> names = root.fieldNames();
+		while (names.hasNext()) {
+			final String section = names.next();
+			if (!SECTIONS.contains(section)) {
+				final String near = ThemeKeys.nearest(section, SECTIONS);
+				unknownSections.add("Theme '" + themeName + "': unknown section '" + section + "'"
+						+ (near != null ? ", did you mean '" + near + "'?" : " (" + String.join(", ", SECTIONS) + ")"));
+			}
+		}
 		final Map<String, Object> palette = readMap(root.get("palette"), "palette");
 		final Map<String, Object> metrics = readMap(root.get("metrics"), "metrics");
 		final Map<String, StyleDefinition> styles = new LinkedHashMap<>();
@@ -177,14 +260,38 @@ public final class Theme {
 				icons.put(entry.getKey(), entry.getValue().asText());
 			}
 		}
-		final JsonNode parentNode = root.get("extends");
-		if (parentNode == null || parentNode.isNull()) {
-			return new Theme(themeName, palette, metrics, styles, icons);
+		if (folder != null) {
+			ThemePacks.rebase(palette, metrics, styles, icons, folder);
 		}
-		final String parentName = parentNode.asText();
-		final Theme parent = parentName.contains(":") || parentName.contains("/") ? load(Uri.valueOf(parentName))
-				: builtin(parentName);
-		return parent.derive(themeName, palette, metrics, styles, icons);
+		final JsonNode parentNode = root.get("extends");
+		final List<String> inherited = new ArrayList<>();
+		final Theme out;
+		if (parentNode == null || parentNode.isNull()) {
+			out = new Theme(themeName, palette, metrics, styles, icons, folder);
+		} else {
+			final String parentName = parentNode.asText().trim();
+			Theme parent;
+			if (parentName.contains(":") || parentName.contains("/") || parentName.contains(".")) {
+				// a pack or a file: relative to this pack, as its other files
+				try {
+					parent = load(resolveFile(folder, parentName));
+					// what was wrong in it is wrong in this one (its unknown sections, a cycle further on)
+					inherited.addAll(parent.problems);
+				} catch (final ExtendsCycle ex) {
+					unknownSections.add("Theme '" + themeName + "': 'extends' '" + parentName
+							+ "' extends itself (" + ex.getMessage() + "), the light theme is used instead");
+					parent = builtin(LIGHT);
+				}
+			} else {
+				parent = builtin(parentName);
+			}
+			out = parent.derive(themeName, palette, metrics, styles, icons, folder);
+		}
+		out.problems.addAll(inherited);
+		for (final String problem : unknownSections) {
+			out.problem(problem);
+		}
+		return out;
 	}
 
 	private static Map<String, Object> readMap(final JsonNode node, final String what) {
@@ -227,7 +334,13 @@ public final class Theme {
 	 */
 	public Theme(final String name, final Map<String, Object> rawPalette, final Map<String, Object> rawMetrics,
 			final Map<String, StyleDefinition> styles, final Map<String, String> rawIcons) {
+		this(name, rawPalette, rawMetrics, styles, rawIcons, null);
+	}
+
+	private Theme(final String name, final Map<String, Object> rawPalette, final Map<String, Object> rawMetrics,
+			final Map<String, StyleDefinition> styles, final Map<String, String> rawIcons, final Uri folder) {
 		this.name = name;
+		this.folder = folder;
 		this.rawIcons = Collections.unmodifiableMap(new LinkedHashMap<>(rawIcons));
 		for (final Map.Entry<String, String> entry : this.rawIcons.entrySet()) {
 			final Uri uri = resolveImage(entry.getValue(), "icons", entry.getKey());
@@ -277,6 +390,21 @@ public final class Theme {
 	public Theme derive(final String newName, final Map<String, Object> overPalette,
 			final Map<String, Object> overMetrics, final Map<String, StyleDefinition> overStyles,
 			final Map<String, String> overIcons) {
+		if (this.folder == null) {
+			return derive(newName, overPalette, overMetrics, overStyles, overIcons, null);
+		}
+		// the files the caller names are its own, in DATA: not in the folder of this pack
+		final Map<String, Object> palette = new LinkedHashMap<>(overPalette);
+		final Map<String, Object> metrics = new LinkedHashMap<>(overMetrics);
+		final Map<String, StyleDefinition> styles = new LinkedHashMap<>(overStyles);
+		final Map<String, String> icons = new LinkedHashMap<>(overIcons);
+		ThemePacks.rebase(palette, metrics, styles, icons, new Uri("DATA", ""));
+		return derive(newName, palette, metrics, styles, icons, this.folder);
+	}
+
+	private Theme derive(final String newName, final Map<String, Object> overPalette,
+			final Map<String, Object> overMetrics, final Map<String, StyleDefinition> overStyles,
+			final Map<String, String> overIcons, final Uri newFolder) {
 		final Map<String, String> outIcons = new LinkedHashMap<>(this.rawIcons);
 		outIcons.putAll(overIcons);
 		final Map<String, Object> outPalette = new LinkedHashMap<>(this.rawPalette);
@@ -289,7 +417,7 @@ public final class Theme {
 			outStyles.put(entry.getKey(),
 					previous == null ? entry.getValue().copy() : previous.mergedWith(entry.getValue()));
 		}
-		return new Theme(newName, outPalette, outMetrics, outStyles, outIcons);
+		return new Theme(newName, outPalette, outMetrics, outStyles, outIcons, newFolder);
 	}
 
 	/**
@@ -302,6 +430,7 @@ public final class Theme {
 		if (overStyles.isEmpty()) {
 			return this;
 		}
+		// the files of the application's styles stay in DATA (derive), not in the pack
 		return derive(this.name, Map.of(), Map.of(), overStyles, Map.of());
 	}
 
@@ -405,7 +534,7 @@ public final class Theme {
 	/** The raw definition of a style with all its parents merged under it, null if none of them is defined. */
 	private StyleDefinition mergedDefinition(final String styleName, final Set<String> visiting) {
 		if (!visiting.add(styleName)) {
-			LOGGER.error("Theme '{}': the style '{}' extends itself", this.name, styleName);
+			problem("Theme '{}': the style '{}' extends itself", this.name, styleName);
 			return null;
 		}
 		final StyleDefinition own = this.styles.get(styleName);
@@ -418,9 +547,29 @@ public final class Theme {
 	}
 
 	private Style compile(final String styleName, final StyleDefinition merged) {
+		// the keys the style itself writes: those of its parents are checked with them
+		final StyleDefinition own = this.styles.get(styleName);
+		final Set<String> ownKeys = new HashSet<>();
+		final Set<String> ownBefore = OWN_KEYS.get();
+		OWN_KEYS.set(ownKeys);
+		if (own != null) {
+			ownKeys.addAll(own.getProperties().keySet());
+			for (final int state : StyleState.PRIORITY) {
+				ownKeys.addAll(own.getStateProperties(state).keySet());
+			}
+			for (final String key : ownKeys) {
+				final String unknown = ThemeKeys.unknownKey(key);
+				if (unknown != null) {
+					problem("Theme '{}', {} '{}': {}", this.name, styleName, key, unknown);
+				}
+			}
+		}
 		final Map<String, Object> base = new HashMap<>();
 		for (final Map.Entry<String, Object> entry : merged.getProperties().entrySet()) {
 			final Object value = resolve(entry.getValue(), null, styleName, entry.getKey());
+			if (value != null && ownKeys.contains(entry.getKey())) {
+				checkValue(styleName, entry.getKey(), entry.getValue(), value);
+			}
 			if (value != null) {
 				base.put(entry.getKey(), value);
 			}
@@ -434,14 +583,21 @@ public final class Theme {
 			final Map<String, Object> resolved = new HashMap<>();
 			for (final Map.Entry<String, Object> entry : raw.entrySet()) {
 				final Object value = resolve(entry.getValue(), base.get(entry.getKey()), styleName, entry.getKey());
+				if (value != null && ownKeys.contains(entry.getKey())) {
+					checkValue(styleName, entry.getKey(), entry.getValue(), value);
+				}
 				if (value != null) {
 					resolved.put(entry.getKey(), value);
 				}
 			}
 			states[iii] = resolved;
 		}
+		OWN_KEYS.set(ownBefore);
 		return new Style(styleName, base, states);
 	}
+
+	/** The keys the style being compiled writes itself: a problem of another key is one of a style it extends. */
+	private static final ThreadLocal<Set<String>> OWN_KEYS = ThreadLocal.withInitial(Set::of);
 
 	// ------------------------------------------------------------------
 	// Values
@@ -460,7 +616,7 @@ public final class Theme {
 			out = resolveMetric(text.substring(1).trim(), visiting);
 		}
 		if (out == null) {
-			LOGGER.error("Theme '{}': the metric '{}' is not a number: {}", this.name, key, raw);
+			problem("Theme '{}': the metric '{}' is not a number: {}", this.name, key, raw);
 			return null;
 		}
 		this.metrics.put(key, out);
@@ -473,13 +629,13 @@ public final class Theme {
 			return cached;
 		}
 		if (!visiting.add(key)) {
-			LOGGER.error("Theme '{}': the palette entry '{}' refers to itself", this.name, key);
+			problem("Theme '{}': the palette entry '{}' refers to itself", this.name, key);
 			return null;
 		}
 		final Object raw = this.rawPalette.get(key);
 		final Object value = raw instanceof final String text ? resolveText(text, null, visiting, "palette", key) : raw;
 		if (!(value instanceof final Color color)) {
-			LOGGER.error("Theme '{}': the palette entry '{}' is not a color: {}", this.name, key, raw);
+			problem("Theme '{}': the palette entry '{}' is not a color: {}", this.name, key, raw);
 			return null;
 		}
 		this.palette.put(key, color);
@@ -544,13 +700,13 @@ public final class Theme {
 			text = words.toString();
 		}
 		if (text == null || text.isBlank()) {
-			LOGGER.error("Theme '{}', {} '{}': a shape is a text, got '{}'", this.name, styleName, key, raw);
+			problem("Theme '{}', {} '{}': a shape is a text, got '{}'", this.name, styleName, key, raw);
 			return null;
 		}
 		try {
 			return CORNER_SHAPE_KEY.equals(key) ? BoxShape.parseCorners(text) : BoxShape.parse(text);
 		} catch (final IllegalArgumentException ex) {
-			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			problem("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
 		}
 	}
@@ -594,7 +750,7 @@ public final class Theme {
 		} else if (raw instanceof Float || raw instanceof Integer || raw instanceof Double) {
 			text = raw.toString();
 		} else {
-			LOGGER.error("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
+			problem("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
 			return null;
 		}
 		try {
@@ -616,9 +772,9 @@ public final class Theme {
 			};
 			return switch (key) {
 				case FONT_FAMILY_KEY -> {
-					final FontFamily family = FontFamily.parse(text, this::imageUri);
+					final FontFamily family = FontFamily.parse(text, this::fileUri);
 					for (final Uri missing : family.getMissingFiles()) {
-						LOGGER.error("Theme '{}', {} '{}': the font file '{}' is not found, the next font is used",
+						problem("Theme '{}', {} '{}': the font file '{}' is not found, the next font is used",
 								this.name, styleName, key, missing);
 					}
 					yield family;
@@ -666,7 +822,8 @@ public final class Theme {
 				}
 			};
 		} catch (final IllegalArgumentException ex) {
-			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			problem("Theme '{}', {} '{}': {}{}", this.name, styleName, key, ex.getMessage(),
+					ThemeKeys.wordHint(key, text));
 			return null;
 		}
 	}
@@ -674,7 +831,8 @@ public final class Theme {
 	/** Log an effect that reads farther than the room of the atlas: it is drawn cut down to that room. */
 	private void warnPastReach(final TextEffects effects, final String styleName, final String key) {
 		if (effects.getReach() > TextEffects.getMaxReach()) {
-			LOGGER.warn("Theme '{}', {} '{}': the outline and 1.5 x the blur reach {}px, more than the {}px drawn (cut down)",
+			// still drawn (cut down): a warning, listed with the problems
+			report(false, "Theme '{}', {} '{}': the outline and 1.5 x the blur reach {}px, more than the {}px drawn (cut down)",
 					this.name, styleName, key, effects.getReach(), TextEffects.getMaxReach());
 		}
 	}
@@ -702,14 +860,14 @@ public final class Theme {
 			}
 			text = words.toString();
 		} else {
-			LOGGER.error("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
+			problem("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
 			return null;
 		}
 		try {
-			return BorderImage.isKey(key) ? BorderImage.parse(key, text, this::imageUri)
-					: BackgroundImage.parse(key, text, this::imageUri);
+			return BorderImage.isKey(key) ? BorderImage.parse(key, text, this::fileUri)
+					: BackgroundImage.parse(key, text, this::fileUri);
 		} catch (final IllegalArgumentException ex) {
-			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			problem("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
 		}
 	}
@@ -724,33 +882,173 @@ public final class Theme {
 			case "pixelated", "crisp-edges" -> Boolean.TRUE;
 			case "auto", "smooth" -> Boolean.FALSE;
 			default -> {
-				LOGGER.error("Theme '{}', {} '{}': auto, smooth, pixelated or crisp-edges, got '{}'", this.name, styleName,
-						key, raw);
+				problem("Theme '{}', {} '{}': auto, smooth, pixelated or crisp-edges, got '{}'{}", this.name, styleName,
+						key, raw, ThemeKeys.wordHint(key, text));
 				yield null;
 			}
 		};
 	}
 
 	/**
-	 * The image a path of this theme names: the one place where a {@code url(...)} of a theme (an image, an icon)
-	 * becomes a URI. A path with a group ({@code DATA:/frame.png}, {@code THEME:icon/x.svg?lib=ewol}) is read as is,
-	 * a bare path ({@code frame.png}) is in {@code DATA}.
-	 * @param path the text between the parentheses of {@code url(...)}, quotes removed
-	 * @return the URI
-	 */
-	public Uri imageUri(final String path) {
-		return fileUri(path);
-	}
-
-	/**
-	 * The file a path of this theme names (an image, a font, a sound): the one place where a path of a theme becomes a
-	 * URI. A path with a group ({@code DATA:/click.wav}) is read as is, a bare path ({@code click.wav}) is in
-	 * {@code DATA}.
+	 * The file a path of this theme names (an image, a font, a sound, an icon): the one place where a path of a theme
+	 * becomes a URI. A path with a group ({@code DATA:/click.wav}, {@code THEME:icon/x.svg?lib=ewol}) is read as is; a
+	 * bare path ({@code images/frame.png}, {@code ../common/click.wav}) is relative to the folder of the theme pack
+	 * ({@code /frame.png}: from the root of the pack), and in {@code DATA} for a theme without a pack.
 	 * @param path the path, or the text between the parentheses of {@code url(...)}, quotes removed
 	 * @return the URI
 	 */
 	public Uri fileUri(final String path) {
-		return Uri.valueOf(path.trim());
+		return resolveFile(this.folder, path);
+	}
+
+	/**
+	 * The resolver of {@link #fileUri(String)}, for a folder.
+	 * @param folder the folder of the pack, null for none
+	 * @param path the path
+	 * @return the URI
+	 */
+	static Uri resolveFile(final Uri folder, final String path) {
+		final String text = path.trim();
+		final int query = text.indexOf('?');
+		final String location = query < 0 ? text : text.substring(0, query);
+		if (folder == null || location.contains(":")) {
+			return Uri.valueOf(text);
+		}
+		final String relative = location.startsWith("/") ? location.substring(1) : location;
+		final String base = folder.getPath();
+		final String joined = base.isEmpty() ? relative : base.endsWith("/") ? base + relative : base + "/" + relative;
+		final Uri file = folder.withPath(normalize(joined));
+		if (query < 0 || query == text.length() - 1) {
+			return file;
+		}
+		// the properties of the path ("?lib=ewol") are kept, after the ones of the folder
+		final String written = file.toString();
+		return Uri.valueOf(written + (written.contains("?") ? "&" : "?") + text.substring(query + 1));
+	}
+
+	/** A path without its {@code .} and {@code a/..} parts (a {@code ..} past the start is kept). */
+	private static String normalize(final String path) {
+		final boolean absolute = path.startsWith("/");
+		final List<String> parts = new ArrayList<>();
+		for (final String part : path.split("/")) {
+			if (part.isEmpty() || ".".equals(part)) {
+				continue;
+			}
+			if ("..".equals(part) && !parts.isEmpty() && !"..".equals(parts.get(parts.size() - 1))) {
+				parts.remove(parts.size() - 1);
+			} else {
+				parts.add(part);
+			}
+		}
+		return (absolute ? "/" : "") + String.join("/", parts);
+	}
+
+	/**
+	 * The folder of the pack the theme was read from ({@link #load(Uri)}, {@link #load(Path)}): the place of its files.
+	 * @return the folder, null for a theme without a pack (a built-in one, one made in code)
+	 */
+	public Uri getFolder() {
+		return this.folder;
+	}
+
+	/** Log a problem of the theme and keep it for {@link #validate()}. */
+	private void problem(final String format, final Object... args) {
+		report(true, format, args);
+	}
+
+	private void report(final boolean error, final String format, final Object... args) {
+		if (format.startsWith(STYLE_PROBLEM) && args.length >= 3) {
+			// a value inherited by the styles that extend its style: told once, under the first style compiled
+			final Object[] anyStyle = args.clone();
+			anyStyle[1] = "*";
+			final boolean seen = !this.problemsSeen.add(MessageFormatter.arrayFormat(format, anyStyle).getMessage());
+			// a key the style writes itself is its own mistake, even the same as another style's
+			final boolean own = OWN_KEYS.get().contains(String.valueOf(args[2]));
+			if (seen && !own || own && !this.problemsSeen.add(MessageFormatter.arrayFormat(format, args).getMessage())) {
+				return;
+			}
+		}
+		final String message = MessageFormatter.arrayFormat(format, args).getMessage();
+		if (error) {
+			LOGGER.error(message);
+		} else {
+			LOGGER.warn(message);
+		}
+		if (this.problems.size() < MAX_PROBLEMS) {
+			this.problems.add(message);
+		}
+	}
+
+	/** The start of the problem of a key of a style. */
+	private static final String STYLE_PROBLEM = "Theme '{}', {} '{}'";
+
+	/** The problems of a key told already, their style left out. */
+	private final Set<String> problemsSeen = Collections.synchronizedSet(new HashSet<>());
+
+	/** The problems kept per theme: a broken theme logs every one, and keeps the first ones. */
+	private static final int MAX_PROBLEMS = 500;
+
+	/** Report a value that does not fit its key ({@link ThemeKeys#wrongValue}). */
+	private void checkValue(final String styleName, final String key, final Object raw, final Object value) {
+		final String wrong = ThemeKeys.wrongValue(key, raw, value);
+		if (wrong != null) {
+			problem("Theme '{}', {} '{}': {}", this.name, styleName, key, wrong);
+		}
+	}
+
+	/**
+	 * Every problem of the theme: what was logged when it was read, then what its styles give once all are compiled
+	 * (an unknown key with the nearest known one, a value that does not fit its key and how to write it, a broken
+	 * value), and each file it names that does not exist (an image, a font, a sound, an icon). A theme with problems
+	 * still works: a broken value is dropped, a missing file draws or plays nothing.
+	 * @return the problems, each as logged ({@code Theme 'name', Style 'key': what to do}); empty when the theme is clean
+	 */
+	public List<String> validate() {
+		synchronized (this) {
+			if (!this.validated) {
+				this.validated = true;
+				for (final String styleName : this.styles.keySet()) {
+					checkFiles(styleName, style(styleName));
+				}
+				for (final Map.Entry<String, Uri> icon : this.icons.entrySet()) {
+					if (!icon.getValue().exist()) {
+						problem("Theme '{}', icons '{}': the file '{}' does not exist", this.name, icon.getKey(),
+								icon.getValue());
+					}
+				}
+			}
+		}
+		synchronized (this.problems) {
+			return List.copyOf(this.problems);
+		}
+	}
+
+	/** Report the files of a compiled style that do not exist (a missing font is reported as it is read). */
+	private void checkFiles(final String styleName, final Style compiled) {
+		final Set<Uri> files = new LinkedHashSet<>();
+		final Map<String, String> keyOf = new HashMap<>();
+		for (int iii = -1; iii < StyleState.PRIORITY.length; iii++) {
+			final Map<String, Object> layer = iii < 0 ? compiled.getBase() : compiled.getStateLayer(iii);
+			for (final Map.Entry<String, Object> entry : layer.entrySet()) {
+				Uri file = null;
+				if (entry.getValue() instanceof final BorderImage image) {
+					file = image.source();
+				} else if (entry.getValue() instanceof final BackgroundImage image) {
+					file = image.source();
+				} else if (entry.getValue() instanceof final Uri sound) {
+					file = sound;
+				}
+				if (file != null && files.add(file)) {
+					keyOf.put(file.toString(), entry.getKey());
+				}
+			}
+		}
+		for (final Uri file : files) {
+			if (!file.exist()) {
+				problem("Theme '{}', {} '{}': the file '{}' does not exist", this.name, styleName,
+						keyOf.get(file.toString()), file);
+			}
+		}
 	}
 
 	/**
@@ -775,7 +1073,7 @@ public final class Theme {
 			}
 			return Transition.parseValue(key, raw);
 		} catch (final IllegalArgumentException ex) {
-			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			problem("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
 		}
 	}
@@ -791,7 +1089,7 @@ public final class Theme {
 		while (value instanceof final String text && text.trim().startsWith("@")) {
 			final String ref = text.trim().substring(1).trim();
 			if (!this.rawMetrics.containsKey(ref) || !visiting.add(ref)) {
-				LOGGER.error("Theme '{}', {} '{}': unknown reference '{}' (a text of the metrics)", this.name, styleName,
+				problem("Theme '{}', {} '{}': unknown reference '{}' (a text of the metrics)", this.name, styleName,
 						key, text);
 				return null;
 			}
@@ -813,7 +1111,7 @@ public final class Theme {
 			return raw;
 		}
 		if (!(raw instanceof final String text)) {
-			LOGGER.error("Theme '{}', {} '{}': a sound is url(file.wav) or none, got '{}'", this.name, styleName, key, raw);
+			problem("Theme '{}', {} '{}': a sound is url(file.wav) or none, got '{}'", this.name, styleName, key, raw);
 			return null;
 		}
 		if (text.trim().equalsIgnoreCase("none")) {
@@ -833,7 +1131,7 @@ public final class Theme {
 		} else if (!value.isEmpty() && value.chars().noneMatch(Character::isWhitespace) && !value.contains("(")) {
 			return fileUri(value);
 		}
-		LOGGER.error("Theme '{}', {} '{}': a sound is url(file.wav), a path or none, got '{}'", this.name, styleName,
+		problem("Theme '{}', {} '{}': a sound is url(file.wav), a path or none, got '{}'", this.name, styleName,
 				key, raw);
 		return null;
 	}
@@ -843,14 +1141,14 @@ public final class Theme {
 		final String value = text.trim();
 		try {
 			if (value.toLowerCase(Locale.ROOT).startsWith("url(")) {
-				return BackgroundImage.parse(BackgroundImage.KEY, value, this::imageUri).source();
+				return BackgroundImage.parse(BackgroundImage.KEY, value, this::fileUri).source();
 			}
 			if (value.isEmpty() || value.chars().anyMatch(Character::isWhitespace)) {
 				throw new IllegalArgumentException("a url(path) or a path, got '" + text + "'");
 			}
-			return imageUri(value);
+			return fileUri(value);
 		} catch (final IllegalArgumentException ex) {
-			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			problem("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
 		}
 	}
@@ -895,7 +1193,7 @@ public final class Theme {
 			if (this.rawMetrics.containsKey(ref)) {
 				return resolveMetric(ref, new HashSet<>());
 			}
-			LOGGER.error("Theme '{}', {} '{}': unknown reference '{}'", this.name, styleName, key, text);
+			problem("Theme '{}', {} '{}': unknown reference '{}'", this.name, styleName, key, text);
 			return null;
 		}
 		final int open = text.indexOf('(');
@@ -917,7 +1215,7 @@ public final class Theme {
 			try {
 				return Color.valueOf(text);
 			} catch (final Exception ex) {
-				LOGGER.error("Theme '{}', {} '{}': bad color '{}'", this.name, styleName, key, text);
+				problem("Theme '{}', {} '{}': bad color '{}'", this.name, styleName, key, text);
 				return null;
 			}
 		}
@@ -952,7 +1250,7 @@ public final class Theme {
 				return gradient.map(color -> color.withA(color.a() * factor));
 			}
 		}
-		LOGGER.error("Theme '{}', {} '{}': bad {}({})", this.name, styleName, key, function, args);
+		problem("Theme '{}', {} '{}': bad {}({})", this.name, styleName, key, function, args);
 		return null;
 	}
 
@@ -990,7 +1288,7 @@ public final class Theme {
 					}
 				}
 				if (sides.length > 2 || Math.abs(cornerX) > 1 || Math.abs(cornerY) > 1) {
-					LOGGER.error("Theme '{}', {} '{}': bad {} direction '{}' (to top, to right, to bottom right...)",
+					problem("Theme '{}', {} '{}': bad {} direction '{}' (to top, to right, to bottom right...)",
 							this.name, styleName, key, name, args.get(0));
 					return null;
 				}
@@ -1010,7 +1308,7 @@ public final class Theme {
 		}
 		final int count = args.size() - first;
 		if (count < 2) {
-			LOGGER.error("Theme '{}', {} '{}': {} needs two colors at least: {}", this.name, styleName, key, name, args);
+			problem("Theme '{}', {} '{}': {} needs two colors at least: {}", this.name, styleName, key, name, args);
 			return null;
 		}
 		final Color[] colors = new Color[count];
@@ -1022,7 +1320,7 @@ public final class Theme {
 			if (stop.endsWith("%") && space > 0) {
 				final Float percent = parseNumber(stop.substring(space + 1, stop.length() - 1));
 				if (percent == null) {
-					LOGGER.error("Theme '{}', {} '{}': bad stop position in '{}'", this.name, styleName, key, stop);
+					problem("Theme '{}', {} '{}': bad stop position in '{}'", this.name, styleName, key, stop);
 					return null;
 				}
 				positions[iii] = percent / 100.0f;
@@ -1030,7 +1328,7 @@ public final class Theme {
 			}
 			final Object color = resolveText(stop, baseValue, new HashSet<>(visiting), styleName, key);
 			if (!(color instanceof final Color resolved)) {
-				LOGGER.error("Theme '{}', {} '{}': the stop '{}' of {} is not a color", this.name, styleName, key, stop,
+				problem("Theme '{}', {} '{}': the stop '{}' of {} is not a color", this.name, styleName, key, stop,
 						name);
 				return null;
 			}

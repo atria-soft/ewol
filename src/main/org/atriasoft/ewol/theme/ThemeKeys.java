@@ -1,0 +1,533 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.theme;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.compositing.BackgroundImage;
+import org.atriasoft.ewol.compositing.BorderImage;
+import org.atriasoft.ewol.compositing.Gradient;
+
+/**
+ * The keys a style of a theme may set: each with its type, an example and the widgets that read it. A theme is checked
+ * against them (an unknown key is reported with the nearest known one, a value of the wrong type with the way to write
+ * it), and {@code doc/THEME_KEYS.md} is generated from them ({@link #markdown(Theme)}).
+ * <p>
+ * A widget of an application that reads keys of its own declares them once, before its theme is read:
+ * {@code ThemeKeys.declare("Gauge", "needle-color", ThemeKeys.Type.COLOR)}; else they are reported as unknown.
+ */
+public final class ThemeKeys {
+	/** What a key holds: how it is written, and how its value is checked. */
+	public enum Type {
+		/** A color: {@code #RRGGBB}, a name, {@code @palette}, {@code mix(...)}, {@code alpha(...)}. */
+		COLOR("color", "\"#3B82F6\""),
+		/** A color or a gradient. */
+		PAINT("color or gradient", "\"linear-gradient(to bottom, #FFFFFF, #E5E7EB)\""),
+		/** A number of logical pixels (or a count, a scale), or {@code @metric}. */
+		NUMBER("number", "8"),
+		/** One number for the four sides, {@code [vertical, horizontal]} or {@code [top, right, bottom, left]}. */
+		INSETS("insets", "[4, 8]"),
+		/** One number for the four corners, or {@code [topLeft, topRight, bottomRight, bottomLeft]}. */
+		RADIUS("radius", "[6, 6, 0, 0]"),
+		/** {@code y} (down) or {@code [x, y]}. */
+		OFFSET("offset", "[0, 2]"),
+		/** {@code true} or {@code false}. */
+		BOOLEAN("boolean", "true"),
+		/** One word of a list. */
+		WORD("word", null),
+		/** A text read by its own parser (an image, a font, a shape, a transition, a sound...): checked as it is read. */
+		PARSED("text", null);
+
+		private final String label;
+		private final String example;
+
+		Type(final String label, final String example) {
+			this.label = label;
+			this.example = example;
+		}
+
+		/** The name of the type, in the reference. */
+		public String getLabel() {
+			return this.label;
+		}
+	}
+
+	/**
+	 * A key of the styles.
+	 * @param name its name, as written in the theme
+	 * @param type what it holds
+	 * @param example a value, as written in a theme file
+	 * @param words the words a {@link Type#WORD} key takes (empty for another type)
+	 * @param readers the widgets and styles that read it
+	 * @param group the part of the reference where it is described
+	 */
+	public record Key(
+			String name,
+			Type type,
+			String example,
+			List<String> words,
+			Set<String> readers,
+			String group) {}
+
+	/** The keys, by name, in the order of the reference. */
+	private static final Map<String, Key> KEYS = new LinkedHashMap<>();
+	/** The groups of the reference, in order: their title and what they say. */
+	private static final Map<String, String> GROUPS = new LinkedHashMap<>();
+
+	private static final String BOX = "Every box";
+	private static final String SHAPES = "Shapes";
+	private static final String IMAGES = "Images";
+	private static final String TEXT = "Text";
+	private static final String MOTION = "Motion";
+	private static final String SOUND = "Sound";
+	private static final String WIDGETS = "Keys of a widget";
+
+	static {
+		group(BOX, "Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Section`, `Dialog.*`, "
+				+ "`*.frame`, `Toast`, `Tooltip`...).");
+		final String box = "every box";
+		paint(BOX, box, "background", "border-color", "text-color");
+		key(BOX, box, "border-width", Type.INSETS, null);
+		key(BOX, box, "border-radius", Type.RADIUS, null);
+		key(BOX, box, "padding", Type.INSETS, "[6, 12]");
+		key(BOX, box, "margin", Type.INSETS, "[4, 8, 12, 8]");
+		key(BOX, box, "outline-color", Type.COLOR, "\"alpha(@primary, 0.5)\"");
+		key(BOX, box, "outline-width", Type.NUMBER, "2");
+		key(BOX, box, "outline-offset", Type.NUMBER, "2");
+		key(BOX, box, "shadow-color", Type.COLOR, "\"@shadow\"");
+		key(BOX, box, "shadow-blur", Type.NUMBER, "12");
+		key(BOX, box, "shadow-offset", Type.OFFSET, null);
+		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
+		key(BOX, box, "glow-blur", Type.NUMBER, "10");
+		key(BOX, box, "glow-spread", Type.NUMBER, "2");
+		key(BOX, "CheckBox, RadioButton, Section, Dialog.footer, ColorPicker.swatches", "gap", Type.NUMBER, "8");
+
+		group(SHAPES, "The contour of a box (THEMES.md, \"Shapes\"); read in the normal state only.");
+		key(SHAPES, box, Theme.SHAPE_KEY, Type.PARSED, "\"hexagon\", \"polygon(0 0, 100% 0, 50% 100%)\"");
+		key(SHAPES, box, Theme.CORNER_SHAPE_KEY, Type.PARSED, "\"bevel round bevel round\"");
+
+		group(IMAGES, "Images of a box (THEMES.md, \"Images\"); a path is resolved by `Theme.fileUri`, relative to the "
+				+ "theme pack.");
+		key(IMAGES, box, BorderImage.KEY, Type.PARSED, "\"url(frame.png) 24 fill / 24px round\"");
+		key(IMAGES, box, BorderImage.SOURCE_KEY, Type.PARSED, "\"url(frame-hover.png)\"");
+		key(IMAGES, box, BorderImage.SLICE_KEY, Type.PARSED, "\"24 fill\"");
+		key(IMAGES, box, BorderImage.WIDTH_KEY, Type.PARSED, "\"24px\"");
+		key(IMAGES, box, BorderImage.REPEAT_KEY, Type.PARSED, "\"round stretch\"");
+		key(IMAGES, box, BackgroundImage.KEY, Type.PARSED, "\"url(tile.png)\"");
+		key(IMAGES, box, BackgroundImage.SIZE_KEY, Type.PARSED, "\"cover\", \"32px\"");
+		key(IMAGES, box, BackgroundImage.REPEAT_KEY, Type.PARSED, "\"no-repeat\"");
+		key(IMAGES, box, BackgroundImage.POSITION_KEY, Type.PARSED, "\"center\", \"25% 75%\"");
+		words(IMAGES, box, Theme.IMAGE_RENDERING_KEY, "auto", "smooth", "pixelated", "crisp-edges");
+
+		group(TEXT, "The font and the effects of a text (THEMES.md, \"Text\"), inherited: a label takes the value of the "
+				+ "nearest style, from its own up, that sets the key.");
+		final String text = "Label, inherited from any style";
+		key(TEXT, text, "font-size", Type.NUMBER, "15");
+		key(TEXT, text, "font-bold", Type.BOOLEAN, null);
+		key(TEXT, text, Theme.FONT_FAMILY_KEY, Type.PARSED, "\"url(fonts/medieval.svg), \\\"FreeSherif\\\", serif\"");
+		key(TEXT, text, Theme.FONT_WEIGHT_KEY, Type.PARSED, "\"bold\", \"600\"");
+		words(TEXT, text, Theme.FONT_STYLE_KEY, "normal", "italic", "oblique");
+		key(TEXT, text, Theme.LETTER_SPACING_KEY, Type.PARSED, "\"2px\"");
+		words(TEXT, text, Theme.TEXT_TRANSFORM_KEY, "none", "uppercase", "lowercase");
+		key(TEXT, text, Theme.TEXT_SHADOW_KEY, Type.PARSED, "\"2px 2px 3px alpha(#000000, 0.6)\"");
+		key(TEXT, text, Theme.TEXT_STROKE_KEY, Type.PARSED, "\"2px #3E2804\"");
+		key(TEXT, text, Theme.TEXT_STROKE_SHORT_KEY, Type.PARSED, "\"1px @text\"");
+
+		group(MOTION, "Transitions between states and the opening of overlays (THEMES.md, \"Motion and sound\").");
+		key(MOTION, box, Transition.KEY, Type.PARSED, "\"background 150ms ease-out, glow-color 300ms\"");
+		key(MOTION, box, Transition.PROPERTY_KEY, Type.PARSED, "\"background, border-color\"");
+		key(MOTION, box, Transition.DURATION_KEY, Type.PARSED, "\"150ms, 0.3s\"");
+		key(MOTION, box, Transition.TIMING_KEY, Type.PARSED, "\"ease-out\"");
+		key(MOTION, box, Transition.DELAY_KEY, Type.PARSED, "\"50ms\"");
+		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast";
+		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
+		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
+
+		group(SOUND, "The sounds of the interface, played by the application's `SoundPlayer` (a path is resolved by "
+				+ "`Theme.fileUri`).");
+		key(SOUND, "Button, every box under the pointer", SoundPlayer.HOVER_KEY, Type.PARSED, "\"url(sounds/hover.wav)\"");
+		key(SOUND, "Button, MenuItem", SoundPlayer.CLICK_KEY, Type.PARSED, "\"sounds/click.wav\"");
+		key(SOUND, overlays, SoundPlayer.OPEN_KEY, Type.PARSED, "\"url(sounds/open.wav)\"");
+		key(SOUND, overlays, SoundPlayer.CLOSE_KEY, Type.PARSED, "\"url(sounds/close.wav)\"");
+		key(SOUND, "TextField, NumberField", SoundPlayer.ERROR_KEY, Type.PARSED, "\"none\"");
+
+		group(WIDGETS, "The keys a widget reads besides the box keys (THEMES.md, \"Style keys of the widgets\").");
+		colors("SvgLabel, ege's LabLabel (the color file color/Label.json)", "foreground");
+		colors("TextField, ListView", "placeholder-color");
+		colors("TextField", "selection-color", "selection-text-color");
+		colors("TextField, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
+		colors("CheckMark", "check-color");
+		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
+		key(WIDGETS, "Section", "legend", Type.BOOLEAN, "true");
+		colors("Slider, ProgressBar", "track-color", "fill-color");
+		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");
+		key(WIDGETS, "ProgressBar, ColorPicker.strip", "bar-height", Type.NUMBER, "8");
+		colors("ScrollView, ScrollableWidget, ListView, SelectList", "track", "thumb", "thumb-hover", "thumb-drag");
+		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList, PathBar", "text");
+		colors("AbstractCellList, TreeView", "background1", "background2");
+		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList", "selected");
+		colors("ListView, FileList, SelectList, PlacesList, PathBar", "hover");
+		colors("ListView, SelectList, PlacesList", "selected-text");
+		key(WIDGETS, "ListView, FileList, SelectList, PlacesList", "row-height", Type.NUMBER, "30");
+		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
+		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover");
+		colors("FileList, PathBar", "text-muted");
+		colors("FileList", "header-text", "header-text-hover", "header-line", "empty-icon", "icon-folder", "icon-file",
+				"icon-text", "icon-image", "icon-code", "icon-document", "icon-archive", "icon-audio", "icon-video");
+		key(WIDGETS, "FileList", "header-height", Type.NUMBER, "28");
+		colors("SelectList", "check");
+		key(WIDGETS, "SelectList", "max-rows", Type.NUMBER, "8");
+		colors("PlacesList", "title", "icon");
+		colors("PathBar", "separator");
+		key(WIDGETS, "PathBar, MenuItem", "height", Type.NUMBER, "28");
+		colors("SplitPane", "separator", "separator-hover", "separator-drag");
+		key(WIDGETS, "SplitPane", "separator-line", Type.NUMBER, "1");
+		key(WIDGETS, "SplitPane", "separator-line-active", Type.NUMBER, "3");
+		colors("ShortcutBadge", "badge-background", "badge-border-color", "badge-text-color");
+		colors("MenuSeparator", "line-color");
+		words(WIDGETS, "MenuItem", "shortcut-style", "keys", "text");
+		key(WIDGETS, "Tooltip", "max-width", Type.NUMBER, "320");
+		colors("Toast", "accent-color");
+		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well", "min-width", Type.NUMBER, "160");
+		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well", "min-height", Type.NUMBER, "160");
+		key(WIDGETS, "ColorPicker.plane, ColorPicker.strip", "cursor-radius", Type.NUMBER, "7");
+		colors("ColorPicker.plane, ColorPicker.strip", "cursor-halo");
+		colors("ColorPicker.preview, ColorPicker.well", "divider-color");
+		colors("ColorPicker.preview, ColorPicker.well, ColorPicker.swatches", "hover-color");
+		colors("ColorPicker.checker", "checker-light", "checker-dark");
+		key(WIDGETS, "ColorPicker.checker", "checker-size", Type.NUMBER, "6");
+		for (int iii = 1; iii <= 10; iii++) {
+			colors("ColorPicker.swatches", "swatch-" + iii);
+		}
+		key(WIDGETS, "ColorPicker.swatches", "size", Type.NUMBER, "22");
+		colors("ColorPicker.swatches", "empty-color", "selected-color");
+	}
+
+	private ThemeKeys() {}
+
+	private static void group(final String title, final String description) {
+		GROUPS.put(title, description);
+	}
+
+	private static void key(final String group, final String reader, final String name, final Type type,
+			final String example) {
+		add(group, reader, name, type, example, List.of());
+	}
+
+	private static void paint(final String group, final String reader, final String... names) {
+		for (final String name : names) {
+			add(group, reader, name, Type.PAINT, null, List.of());
+		}
+	}
+
+	private static void colors(final String reader, final String... names) {
+		for (final String name : names) {
+			add(WIDGETS, reader, name, Type.COLOR, null, List.of());
+		}
+	}
+
+	private static void words(final String group, final String reader, final String name, final String... words) {
+		add(group, reader, name, Type.WORD, "\"" + words[words.length - 1] + "\"", List.of(words));
+	}
+
+	private static synchronized void add(final String group, final String reader, final String name, final Type type,
+			final String example, final List<String> words) {
+		final Key previous = KEYS.get(name);
+		final Set<String> readers = new LinkedHashSet<>();
+		if (previous != null) {
+			readers.addAll(previous.readers());
+		}
+		for (final String one : reader.split(",")) {
+			readers.add(one.trim());
+		}
+		if (previous != null) {
+			KEYS.put(name, new Key(name, previous.type(), previous.example(), previous.words(),
+					Collections.unmodifiableSet(readers), previous.group()));
+			return;
+		}
+		KEYS.put(name, new Key(name, type, example != null ? example : type.example, words,
+				Collections.unmodifiableSet(readers), group));
+	}
+
+	/**
+	 * Declare a key that a widget of the application reads, so that a theme setting it is not reported (and the key
+	 * has a type to be checked against). A key ewol has already gets one more reader.
+	 * @param reader the widget or the style that reads it
+	 * @param name the key
+	 * @param type what it holds
+	 */
+	public static synchronized void declare(final String reader, final String name, final Type type) {
+		// a key known already keeps its group and its type, and gets one more reader
+		add(APPLICATION, reader, name, type, null, List.of());
+	}
+
+	/** The group of the keys an application declares: out of the generated reference. */
+	private static final String APPLICATION = "Keys of the application";
+
+	/**
+	 * A key of the styles.
+	 * @param name its name
+	 * @return the key, null when no widget reads it
+	 */
+	public static synchronized Key get(final String name) {
+		return KEYS.get(name);
+	}
+
+	/** Every key, in the order of the reference. */
+	public static synchronized Collection<Key> all() {
+		return List.copyOf(KEYS.values());
+	}
+
+	/**
+	 * The nearest of some names to a misspelt one: at most 2 edits away (1 for a short name), the closest first.
+	 * @param name the name as written
+	 * @param known the names it may be
+	 * @return the nearest, null when none is near
+	 */
+	public static String nearest(final String name, final Collection<String> known) {
+		final String lower = name.toLowerCase(Locale.ROOT);
+		final int limit = name.length() <= 4 ? 1 : 2;
+		String best = null;
+		int bestDistance = Integer.MAX_VALUE;
+		for (final String candidate : known) {
+			final int distance = distance(lower, candidate.toLowerCase(Locale.ROOT));
+			if (distance <= limit && distance < bestDistance) {
+				best = candidate;
+				bestDistance = distance;
+			}
+		}
+		return best;
+	}
+
+	/** The edits (insert, delete, replace, swap of two neighbours) from one text to another. */
+	static int distance(final String first, final String second) {
+		final int[][] cost = new int[first.length() + 1][second.length() + 1];
+		for (int iii = 0; iii <= first.length(); iii++) {
+			cost[iii][0] = iii;
+		}
+		for (int jjj = 0; jjj <= second.length(); jjj++) {
+			cost[0][jjj] = jjj;
+		}
+		for (int iii = 1; iii <= first.length(); iii++) {
+			for (int jjj = 1; jjj <= second.length(); jjj++) {
+				final int same = first.charAt(iii - 1) == second.charAt(jjj - 1) ? 0 : 1;
+				int best = Math.min(Math.min(cost[iii - 1][jjj] + 1, cost[iii][jjj - 1] + 1), cost[iii - 1][jjj - 1] + same);
+				if (iii > 1 && jjj > 1 && first.charAt(iii - 1) == second.charAt(jjj - 2)
+						&& first.charAt(iii - 2) == second.charAt(jjj - 1)) {
+					best = Math.min(best, cost[iii - 2][jjj - 2] + 1);
+				}
+				cost[iii][jjj] = best;
+			}
+		}
+		return cost[first.length()][second.length()];
+	}
+
+	/**
+	 * What is wrong with a key of a style: unknown (with the nearest known key), else nothing.
+	 * @param name the key
+	 * @return the problem, null when the key is known
+	 */
+	static String unknownKey(final String name) {
+		if (get(name) != null) {
+			return null;
+		}
+		final List<String> names;
+		synchronized (ThemeKeys.class) {
+			names = new ArrayList<>(KEYS.keySet());
+		}
+		final String near = nearest(name, names);
+		return near != null ? "unknown key, did you mean '" + near + "'?"
+				: "unknown key (the keys are in doc/THEME_KEYS.md; a widget of the application declares its own with "
+						+ "ThemeKeys.declare)";
+	}
+
+	/**
+	 * What is wrong with the value of a key, once resolved: the way to write it, null when it is right (or the key is
+	 * unknown, or read by its own parser).
+	 * @param name the key
+	 * @param raw the value as written
+	 * @param value the value resolved (a Color, a Float, a Boolean, a String, a list...)
+	 * @return the problem, null when the value fits the key
+	 */
+	static String wrongValue(final String name, final Object raw, final Object value) {
+		final Key key = get(name);
+		if (key == null || value == null) {
+			return null;
+		}
+		final String written = written(raw);
+		return switch (key.type()) {
+			case COLOR -> value instanceof Color ? null
+					: "'" + written + "' is not a color, write '#RRGGBB', a color name, '@name' of the palette, "
+							+ "'mix(a, b, 0.5)' or 'alpha(c, 0.5)'";
+			case PAINT -> value instanceof Color || value instanceof Gradient ? null
+					: "'" + written + "' is not a color nor a gradient, write '#RRGGBB', '@name' or "
+							+ "'linear-gradient(#A, #B)'";
+			case NUMBER -> value instanceof Float ? null : notANumber(written, "8");
+			case INSETS -> numbers(value, 1, 2, 4) ? null
+					: notANumber(written, "8, [4, 8] or [4, 8, 4, 8] (top, right, bottom, left)");
+			case RADIUS -> numbers(value, 1, 4) ? null
+					: notANumber(written, "6 or [6, 6, 0, 0] (top left, top right, bottom right, bottom left)");
+			case OFFSET -> numbers(value, 1, 2) ? null : notANumber(written, "2 (down) or [1, 2] (right, down)");
+			case BOOLEAN -> value instanceof Boolean ? null
+					: "'" + written + "' is not a boolean, write true or false (no quotes)";
+			// a word its own parser has read already (font-style, image-rendering become a Boolean): accepted by it
+			case WORD -> !(value instanceof final String word) || key.words().contains(word.trim().toLowerCase(Locale.ROOT))
+					? null
+					: wrongWord(written, key.words());
+			case PARSED -> null;
+		};
+	}
+
+	/**
+	 * The end of the problem of a word a key does not take: {@code ", did you mean 'uppercase'?"}.
+	 * @param name the key
+	 * @param text the word written
+	 * @return the hint, "" when the key takes no list of words or none is near
+	 */
+	static String wordHint(final String name, final String text) {
+		final Key key = get(name);
+		if (key == null || key.words().isEmpty() || text == null) {
+			return "";
+		}
+		final String written = text.trim().toLowerCase(Locale.ROOT);
+		final String near = nearest(written, key.words());
+		return near != null && !near.equals(written) ? ", did you mean '" + near + "'?" : "";
+	}
+
+	/** A raw value as a theme file writes it: {@code 12} not {@code 12.0}, a list in brackets. */
+	private static String written(final Object raw) {
+		if (raw instanceof final String text) {
+			return text.trim();
+		}
+		if (raw instanceof final Float number && number == Math.rint(number) && Math.abs(number) < 1e9f) {
+			return String.valueOf(number.longValue());
+		}
+		if (raw instanceof final List<?> list) {
+			final List<String> out = new ArrayList<>(list.size());
+			for (final Object element : list) {
+				out.add(written(element));
+			}
+			return "[" + String.join(", ", out) + "]";
+		}
+		return String.valueOf(raw);
+	}
+
+	private static String wrongWord(final String written, final List<String> words) {
+		final String near = nearest(written, words);
+		return "'" + written + "' is not one of " + String.join(", ", words)
+				+ (near != null ? ", write '" + near + "'" : "");
+	}
+
+	private static String notANumber(final String written, final String how) {
+		final String lower = written.toLowerCase(Locale.ROOT);
+		if (lower.endsWith("px")) {
+			final String bare = written.substring(0, written.length() - 2).trim();
+			if (isNumber(bare)) {
+				return "'" + written + "' is not a number, write " + bare + " (logical pixels, no unit, no quotes)";
+			}
+		}
+		if (isNumber(written)) {
+			return "'" + written + "' is a text, write " + written + " (no quotes)";
+		}
+		return "'" + written + "' is not a number, write " + how + ", or '@metric'";
+	}
+
+	private static boolean isNumber(final String text) {
+		try {
+			Float.parseFloat(text);
+			return true;
+		} catch (final NumberFormatException ex) {
+			return false;
+		}
+	}
+
+	private static boolean numbers(final Object value, final int... counts) {
+		if (value instanceof Float) {
+			return true;
+		}
+		if (!(value instanceof final List<?> list) || !list.stream().allMatch(Float.class::isInstance)) {
+			return false;
+		}
+		for (final int count : counts) {
+			if (list.size() == count) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The reference of the keys (doc/THEME_KEYS.md): per group, each key with its type, its value in a theme (the
+	 * styles that set it there), an example and the widgets that read it.
+	 * @param theme the theme whose values are given as the defaults (the light theme)
+	 * @return the Markdown text
+	 */
+	public static String markdown(final Theme theme) {
+		final StringBuilder out = new StringBuilder();
+		out.append("# Theme keys: the reference\n\n");
+		out.append("Generated from `ThemeKeys` by `ReferenceTest`: never edit it by hand, run the tests with ");
+		out.append("`-Dewol.guide.update=true`.\nHow the values are written: [THEMES.md](THEMES.md). ");
+		out.append("A key not listed here is reported when a theme is read, with the nearest key (`ThemeManager.validate`).\n\n");
+		out.append("The default is the value of the `").append(theme.getName());
+		out.append("` theme, as written, in the first style that sets it (the number of other styles that set it in ");
+		out.append("brackets); `-` when only a widget's own fallback gives it.\n");
+		final List<Key> keys = new ArrayList<>(all());
+		for (final Map.Entry<String, String> group : GROUPS.entrySet()) {
+			out.append("\n## ").append(group.getKey()).append("\n\n").append(group.getValue()).append("\n\n");
+			out.append("| Key | Type | Default | Example | Read by |\n|-----|------|---------|---------|---------|\n");
+			for (final Key key : keys) {
+				if (!key.group().equals(group.getKey())) {
+					continue;
+				}
+				final String type = key.type() == Type.WORD ? "`" + String.join("` \\| `", key.words()) + "`"
+						: key.type().getLabel();
+				out.append("| `").append(key.name()).append("` | ").append(type).append(" | ")
+						.append(defaultOf(theme, key.name())).append(" | `").append(key.example().replace("|", "\\|"))
+						.append("` | ").append(String.join(", ", key.readers())).append(" |\n");
+			}
+		}
+		return out.toString();
+	}
+
+	/** The value of a key in a theme: the first style that sets it in its base, else in a state; "-" for none. */
+	private static String defaultOf(final Theme theme, final String key) {
+		String first = null;
+		int others = 0;
+		for (final String style : theme.styleNames()) {
+			final StyleDefinition definition = theme.definition(style);
+			Object raw = definition.getProperties().get(key);
+			if (raw == null) {
+				for (final int state : StyleState.PRIORITY) {
+					raw = definition.getStateProperties(state).get(key);
+					if (raw != null) {
+						break;
+					}
+				}
+			}
+			if (raw == null) {
+				continue;
+			}
+			if (first == null) {
+				first = "`" + written(raw).replace("|", "\\|") + "` (" + style + ")";
+			} else {
+				others++;
+			}
+		}
+		if (first == null) {
+			return "-";
+		}
+		return others == 0 ? first : first + " [+" + others + "]";
+	}
+}

@@ -45,6 +45,16 @@ public final class Style {
 		this.states = states;
 	}
 
+	/** The values of the base, resolved (for the checks of the theme). */
+	Map<String, Object> getBase() {
+		return this.base;
+	}
+
+	/** The values of a state, by its index in {@link StyleState#PRIORITY} (for the checks of the theme). */
+	Map<String, Object> getStateLayer(final int index) {
+		return this.states[index];
+	}
+
 	/** The name of the style. */
 	public String getName() {
 		return this.name;

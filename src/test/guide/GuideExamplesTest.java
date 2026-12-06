@@ -368,6 +368,23 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void themePack() {
+		final Path packs = ThemePack.packs;
+		ThemePack.packs = Path.of("samples/src/resources/test-ewol/data/theme");
+		try {
+			final HeadlessUi ui = HeadlessUi.show(ThemePack::window);
+			ui.click(ui.button("Medieval"));
+			assertEquals("medieval", ThemeManager.getBase().getName());
+			assertTrue(ThemeManager.getBase().validate().isEmpty(), "the pack is clean");
+			ui.click(ui.button("Light"));
+			assertEquals(Theme.LIGHT, ThemeManager.getBase().getName());
+		} finally {
+			ThemePack.packs = packs;
+			ThemeManager.set(Theme.LIGHT);
+		}
+	}
+
+	@Test
 	void motionSound() {
 		final List<String> played = new ArrayList<>();
 		ThemeManager.setSoundPlayer(sound -> played.add(sound.toString()));
