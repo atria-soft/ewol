@@ -712,7 +712,7 @@ public class Dialog extends Popup {
 			throw new IllegalStateException("The dialog has no primary button to change: add one with "
 					+ "primaryButton(label, action)");
 		}
-		button.label(label);
+		button.text(label);
 		button.setVariant(variant == null ? ButtonVariant.PRIMARY : variant);
 		return this;
 	}

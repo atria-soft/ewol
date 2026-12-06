@@ -43,7 +43,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 
 - `python3 tools/gen-fluent.py`: generates the covariant fluent overrides at the end of each concrete widget; run it
   after adding a widget class or a fluent method to a base class (`FluentTypingTest` fails otherwise).
-- `migrate-layout`, `migrate-events`, `migrate-overlays`, `migrate-pieces`, `migrate-surface`: the migration tools of
+- `migrate-layout`, `migrate-events`, `migrate-overlays`, `migrate-pieces`, `migrate-surface`, `migrate-text`: the migration tools of
   the API lots, for downstream code (`ege`, `dementia`, `eMapFactory`, `eMapFactoryZeroK`).
 
 ## Dependencies

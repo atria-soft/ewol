@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Set;
 
 import org.atriasoft.etk.Insets;
@@ -107,6 +108,24 @@ class ToastTest {
 		assertTrue(manager.hasActiveToasts());
 		manager.closeAll();
 		assertFalse(manager.hasActiveToasts());
+	}
+
+	@Test
+	void getToastsGivesTheShownOnesNotTheQueue() {
+		final DefaultNotificationManager manager = new DefaultNotificationManager(new ToastConfig().maxVisibleToasts(3));
+		manager.onWindowChangeSize(WINDOW);
+		final Toast first = manager.show(ToastType.INFO, "1", "shown");
+		manager.show(ToastType.INFO, "2", "shown");
+		manager.show(ToastType.INFO, "3", "shown");
+		final Toast fourth = manager.show(ToastType.INFO, "4", "queued behind the three");
+		assertEquals(List.of("1", "2", "3"), manager.getToasts().stream().map(Toast::getTitle).toList());
+		assertTrue(manager.hasActiveToasts());
+		// the first one leaves: the queued one is shown
+		first.close();
+		assertEquals(List.of("2", "3", "4"), manager.getToasts().stream().map(Toast::getTitle).toList());
+		assertTrue(manager.getToasts().contains(fourth));
+		manager.closeAll();
+		assertTrue(manager.getToasts().isEmpty());
 	}
 
 	@Test

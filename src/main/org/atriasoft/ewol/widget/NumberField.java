@@ -99,8 +99,11 @@ public final class NumberField extends CompoundWidget {
 		@Override
 		protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue,
 				final KeyKeyboard kbMove) {
-			return kbMove == KeyKeyboard.UP || kbMove == KeyKeyboard.DOWN || kbMove == KeyKeyboard.PAGE_UP
-					|| kbMove == KeyKeyboard.PAGE_DOWN || super.editsTextWith(special, unicodeValue, kbMove);
+			// held with Control, Alt or Meta, a step key stays a shortcut of the window: the field claims Ctrl+A only
+			final boolean chord = special != null && !special.getAltGr()
+					&& (special.getCtrl() || special.getAlt() || special.getMeta());
+			return !chord && (kbMove == KeyKeyboard.UP || kbMove == KeyKeyboard.DOWN || kbMove == KeyKeyboard.PAGE_UP
+					|| kbMove == KeyKeyboard.PAGE_DOWN) || super.editsTextWith(special, unicodeValue, kbMove);
 		}
 
 		/** A number field is as wide as the widest number of its range (a few digits), not twenty characters. */

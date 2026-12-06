@@ -320,21 +320,26 @@ public class EwolContext extends GaleApplication {
 			default:
 				break;
 		}
-		if (type.ordinal() >= KeyKeyboard.F1.ordinal() && type.ordinal() <= KeyKeyboard.F12.ordinal()) {
+		if (isFunctionKey(type)) {
 			return true;
 		}
 		return special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta());
 	}
 
 	/**
-	 * Whether the widget that has the focus uses a key to edit a text (a character, Delete, the arrows of a field): the
-	 * shortcuts of the window then leave the press of it alone. A key held with Control, Alt or Meta and the function keys are
-	 * shortcuts whatever has the focus. The only place of this rule.
+	 * Whether the widget that has the focus uses a key to edit a text (a character, Delete, the arrows of a field, the
+	 * Ctrl+A of a field): the shortcuts of the window then leave the press of it alone. The function keys are shortcuts
+	 * whatever has the focus; a key held with Control, Alt or Meta is one unless the widget claims it (a field claims
+	 * Ctrl+A alone). The only place of this rule.
 	 */
 	private static boolean isTextKey(final Widget focused, final KeySpecial special, final Character value,
 			final KeyKeyboard type) {
-		return focused != null && !isWindowShortCutKey(special, type)
-				&& WidgetInternals.editsTextWith(focused, special, value, type);
+		return focused != null && !isFunctionKey(type) && WidgetInternals.editsTextWith(focused, special, value, type);
+	}
+
+	/** F1 to F12. */
+	private static boolean isFunctionKey(final KeyKeyboard type) {
+		return type.ordinal() >= KeyKeyboard.F1.ordinal() && type.ordinal() <= KeyKeyboard.F12.ordinal();
 	}
 
 	/** Whether a key is the one whose press ran a shortcut of the window (the same key, whatever the case). */

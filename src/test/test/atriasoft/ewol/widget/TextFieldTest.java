@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
@@ -126,15 +129,57 @@ class TextFieldTest {
 	}
 
 	@Test
-	void theShortcutsOfTheEntryDoNothingUntilTheClipboardWorks() {
+	void theShortcutsOfTheEntryCutNothingUntilTheClipboardWorks() {
 		// To wire once gale's ClipBoard exists (a stub today): a cut must never erase a selection it did not copy.
 		final KeySpecial ctrl = keys(true, false, false, false);
-		WidgetInternals.onEventShortCut(this.entry, ctrl, 'a', KeyKeyboard.CHARACTER, true);
 		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
 		WidgetInternals.onEventShortCut(this.entry, ctrl, 'w', KeyKeyboard.CHARACTER, true);
 		assertEquals("abc", this.entry.getText(), "nothing cut nor cleaned");
-		// Nothing selected by ctrl+a: a letter goes after the text.
+		// Nothing selected: a letter goes after the text.
 		type(keys(false, false, false, false), 'd');
 		assertEquals("abcd", this.entry.getText());
+	}
+
+	@Test
+	void ctrlASelectsTheWholeTextThatALetterReplaces() {
+		final KeySpecial ctrl = keys(true, false, false, false);
+		assertTrue(WidgetInternals.onEventShortCut(this.entry, ctrl, 'a', KeyKeyboard.CHARACTER, true));
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
+		assertEquals("abc", this.entry.getText(), "ctrl+x cuts nothing, even a selection");
+		type(keys(false, false, false, false), 'd');
+		assertEquals("d", this.entry.getText());
+	}
+
+	@Test
+	void backspaceAndDeleteRemoveAPartialSelectionAlone() {
+		this.entry.setText("abcdef");
+		this.entry.select(1, 3);
+		type(keys(false, false, false, false), (char) 0x08);
+		assertEquals("adef", this.entry.getText(), "backspace deletes the selection, not one more letter");
+		this.entry.select(1, 3);
+		type(keys(false, false, false, false), (char) 0x7F);
+		assertEquals("af", this.entry.getText(), "delete deletes the selection, not one more letter");
+	}
+
+	@Test
+	void onlyAnEditThatChangesTheTextIsAChange() {
+		final List<String> changes = new ArrayList<>();
+		this.entry.setText("");
+		this.entry.onChange(changes::add);
+		type(keys(false, false, false, false), (char) 0x08);
+		type(keys(false, false, false, false), (char) 0x7F);
+		assertEquals(List.of(), changes, "backspace and delete in an empty field change nothing");
+		this.entry.maxLength(2);
+		type(keys(false, false, false, false), 'a');
+		type(keys(false, false, false, false), 'b');
+		type(keys(false, false, false, false), 'c');
+		assertEquals("ab", this.entry.getText());
+		assertEquals(List.of("a", "ab"), changes, "a letter past the maximum length is no change");
+		this.entry.maxLength(10).regex("[a-z]*");
+		type(keys(false, false, false, false), '7');
+		assertEquals("ab", this.entry.getText());
+		assertEquals(List.of("a", "ab"), changes, "a letter the regex refuses is no change");
+		type(keys(false, false, false, false), 'z');
+		assertEquals(List.of("a", "ab", "abz"), changes);
 	}
 }

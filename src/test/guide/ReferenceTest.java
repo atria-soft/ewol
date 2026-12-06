@@ -111,7 +111,7 @@ class ReferenceTest {
 			"Widget.getStyleState", "Widget.setZoom", "Widget.getZoom", "AbstractBox.getBorderAggregation",
 			"AbstractBox.getBorderInsideAggregation");
 	/** A method that a widget has from a class that is no widget of the reference, and an application calls on it. */
-	private static final List<String> FROM_OBJECT = List.of("dispose");
+	private static final List<String> FROM_OBJECT = List.of("dispose", "getId");
 	/** The value of a widget: the first of these getters it has. */
 	private static final List<String> VALUE_GETTERS = List.of("getValue", "getSelectedItem", "getSelectedNode",
 			"isChecked", "getProgress", "getText", "getSplitPosition");

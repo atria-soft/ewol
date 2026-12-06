@@ -97,6 +97,44 @@ class HeadlessUiTest {
 	}
 
 	@Test
+	void theFocusedFieldTakesCtrlAFromTheWindow() {
+		final AtomicInteger windowSelects = new AtomicInteger();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Select").size(300, 200)
+				.content(Column.of(TextField.create().text("hello"), Label.create("Nothing")))
+				.shortcut("ctrl+a", windowSelects::incrementAndGet));
+		final TextField field = ui.find(TextField.class);
+		ui.click(field).press("ctrl+a").type("x");
+		assertEquals("x", field.getText(), "ctrl+a selected the whole text of the field");
+		assertEquals(0, windowSelects.get(), "the window's ctrl+a does not run while a field has the focus");
+		ui.clear(field);
+		assertEquals("", field.getText());
+		assertEquals(0, windowSelects.get());
+	}
+
+	@Test
+	void clearLetsAListenerRefillTheField() {
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Refill").size(300, 200)
+				.content(Column.of(TextField.create().text("42"))));
+		final TextField field = ui.find(TextField.class);
+		field.onChange(text -> {
+			if (text.isEmpty()) {
+				field.setText("0");
+			}
+		});
+		ui.clear(field);
+		assertEquals("0", field.getText());
+	}
+
+	@Test
+	void findByIdWithoutAnIdNamesTheCall() {
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Ids").size(300, 200)
+				.content(Column.of(TextField.create().id("name"))));
+		final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+				() -> ui.findById(TextField.class, null));
+		assertTrue(error.getMessage().contains("HeadlessUi.findById(TextField.class, null)"), error.getMessage());
+	}
+
+	@Test
 	void aShortcutOfTheWindowRunsFromAKeyPress() {
 		final AtomicInteger saves = new AtomicInteger();
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Keys").size(300, 200)

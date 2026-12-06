@@ -18,8 +18,8 @@ public final class Layout {
 
 	static Window window() {
 		return Window.create("Layout").size(640, 480).content(Column.of(
-				// a toolbar: the field takes the free width, the button keeps its size
-				Row.of(Label.create("Search"), TextField.create().grow(), Button.create("Go")).gap(8),
+				// a toolbar: the field takes the free width, the button keeps its size; id(...) names a widget
+				Row.of(Label.create("Search"), TextField.create().id("search").grow(), Button.create("Go").id("go")).gap(8),
 				// a list grows and stretches by itself: it takes the free height
 				ListView.create("Alpha", "Beta", "Gamma"),
 				// a fixed width, centered in its slot

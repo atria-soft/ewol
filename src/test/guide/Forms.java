@@ -21,7 +21,7 @@ public final class Forms {
 	}
 
 	static Window window() {
-		final TextField name = TextField.create().placeholder("Required");
+		final TextField name = TextField.create().placeholder("Required").id("name");
 		final TextField email = TextField.create().placeholder("name@example.com");
 		final Select<String> country = Select.create("France", "Germany", "Italy").value("France");
 		final RadioGroup<Contact> contact = RadioGroup.<Contact>horizontal()

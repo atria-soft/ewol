@@ -11,7 +11,7 @@ public class TestWidgetButtonToggle implements TestWidgetInterface {
 		final Button button = Button.create("hello, how are you");
 		button.onClick(() -> {
 			button.setChecked(!button.isChecked());
-			button.label(button.isChecked() ? "You clicked me" : "hello, how are you");
+			button.text(button.isChecked() ? "You clicked me" : "hello, how are you");
 		});
 		return button;
 	}

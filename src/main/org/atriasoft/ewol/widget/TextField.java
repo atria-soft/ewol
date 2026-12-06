@@ -12,6 +12,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
@@ -37,6 +38,9 @@ import org.slf4j.LoggerFactory;
  */
 public class TextField extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextField.class);
+	/** The shortcut that selects the whole text: the field's even when the window has one (see editsTextWith). */
+	private static final String SELECT_ALL_KEYS = "ctrl+a";
+	private static final EventShortCut SELECT_ALL = EventShortCut.parseOrThrow("TextField", SELECT_ALL_KEYS);
 	
 	/// color property of the text foreground
 	private int colorIdTextFg;
@@ -95,10 +99,12 @@ public class TextField extends AbstractBox {
 		requestRedraw();
 		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
 		// the menus of the window (the Undo of an editor would undo its document while the user types in a field).
-		// They are caught (they insert no letter) but do nothing yet: gale's ClipBoard is a stub (set and request do
-		// nothing, get gives null), so a cut would erase a selection it did not copy.
-		for (final String keys : new String[] { "ctrl+w", "ctrl+x", "ctrl+c", "ctrl+v", "ctrl+a", "ctrl+shift+a",
-				"ctrl+z", "ctrl+y", "ctrl+shift+z" }) {
+		// Ctrl+A selects the whole text (it needs no clipboard). The others are caught (they insert no letter) but do
+		// nothing yet: gale's ClipBoard is a stub (set and request do nothing, get gives null), so a cut would erase a
+		// selection it did not copy.
+		shortcut(SELECT_ALL_KEYS, this::selectAll);
+		for (final String keys : new String[] { "ctrl+w", "ctrl+x", "ctrl+c", "ctrl+v", "ctrl+shift+a", "ctrl+z",
+				"ctrl+y", "ctrl+shift+z" }) {
 			shortcut(keys, TextField::editingShortcutNotYet);
 		}
 		// Colors, border and padding come from the theme ("TextField" style).
@@ -360,11 +366,16 @@ public class TextField extends AbstractBox {
 	}
 
 	/**
-	 * The keys of the text: a character that is text, Delete, Backspace, Left, Right, Home, End, and Enter when a
-	 * listener of {@link #SUBMIT} waits for it (see {@link Widget#editsTextWith}).
+	 * The keys of the text: a character that is text, Delete, Backspace, Left, Right, Home, End, Enter when a
+	 * listener of {@link #SUBMIT} waits for it, and Ctrl+A, which selects the text (see {@link Widget#editsTextWith}):
+	 * a shortcut Ctrl+A of the window does not run while a field has the focus. The other keys held with Control, Alt
+	 * or Meta stay shortcuts of the window.
 	 */
 	@Override
 	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+		if (special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta())) {
+			return SELECT_ALL.matches(special, unicodeValue, kbMove);
+		}
 		if (kbMove != KeyKeyboard.CHARACTER) {
 			return kbMove == KeyKeyboard.LEFT || kbMove == KeyKeyboard.RIGHT || kbMove == KeyKeyboard.START
 					|| kbMove == KeyKeyboard.END;
@@ -399,11 +410,16 @@ public class TextField extends AbstractBox {
 					// did the job of the Enter itself (a value corrected, a field that moved the focus...)
 					return this.enterConsumed || !this.enterPassesOn;
 				}
-				// remove current selected data ...
+				final String before = this.propertyValue;
+				// a selection is replaced by the letter typed; Delete and Backspace delete it alone
+				final int cursorBefore = this.displayCursorPos;
+				final int selectionBefore = this.displayCursorPosSelection;
+				final boolean hadSelection = selectionBefore != cursorBefore;
 				removeSelected();
 				if (event.getChar() == 0x7F) {
-					// SUPPR :
-					if (this.propertyValue.length() > 0 && this.displayCursorPos < (long) this.propertyValue.length()) {
+					// SUPPR (a selection was what it deletes):
+					if (!hadSelection && this.propertyValue.length() > 0
+							&& this.displayCursorPos < (long) this.propertyValue.length()) {
 						final StringBuilder newData = new StringBuilder(this.propertyValue);
 						newData.deleteCharAt(this.displayCursorPos);
 						this.propertyValue = newData.toString();
@@ -411,8 +427,8 @@ public class TextField extends AbstractBox {
 						this.displayCursorPosSelection = this.displayCursorPos;
 					}
 				} else if (event.getChar() == 0x08) {
-					// DEL :
-					if (this.propertyValue.length() > 0 && this.displayCursorPos != 0) {
+					// DEL (a selection was what it deletes):
+					if (!hadSelection && this.propertyValue.length() > 0 && this.displayCursorPos != 0) {
 						final StringBuilder newData = new StringBuilder(this.propertyValue);
 						newData.deleteCharAt(this.displayCursorPos - 1);
 						this.propertyValue = newData.toString();
@@ -422,20 +438,26 @@ public class TextField extends AbstractBox {
 					}
 				} else {
 					LOGGER.debug("get data: '{}' = '{}'", event.getChar(), event.getChar());
-					if ((long) this.propertyValue.length() > this.propertyMaxCharacter) {
+					final StringBuilder newData = new StringBuilder(this.propertyValue);
+					newData.insert(this.displayCursorPos, event.getChar());
+					final String newDataGenerated = newData.toString();
+					if (newDataGenerated.length() > this.propertyMaxCharacter
+							|| this.regex != null && !this.regex.matcher(newDataGenerated).matches()) {
+						// over the maximum length, or refused by the regex: the letter is not typed, the selection stays
 						LOGGER.debug("Reject data for entry: '{}'", event.getChar());
+						this.propertyValue = before;
+						this.displayCursorPos = cursorBefore;
+						this.displayCursorPosSelection = selectionBefore;
 					} else {
-						final StringBuilder newData = new StringBuilder(this.propertyValue);
-						newData.insert(this.displayCursorPos, event.getChar());
-						final String newDataGenerated = newData.toString();
 						setInternalValue(newDataGenerated);
-						if (this.propertyValue.equals(newDataGenerated)) {
-							this.displayCursorPos += 1;//inputData.length();
-							this.displayCursorPosSelection = this.displayCursorPos;
-						}
+						this.displayCursorPos += 1;
+						this.displayCursorPosSelection = this.displayCursorPos;
 					}
 				}
-				emit(CHANGE, this.propertyValue);
+				// only an edit that changed the text is a change (Backspace in an empty field is none)
+				if (!this.propertyValue.equals(before)) {
+					emit(CHANGE, this.propertyValue);
+				}
 				requestRedraw();
 				return true;
 			}

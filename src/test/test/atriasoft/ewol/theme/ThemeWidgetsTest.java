@@ -150,7 +150,7 @@ class ThemeWidgetsTest {
 
 	@Test
 	void aTextColorTheApplicationSetIsKept() {
-		final Button button = Button.createLabelButton("ok");
+		final Button button = Button.create("ok");
 		final Label label = (Label) button.getContent();
 		button.setBackground(TOOLBAR_GREY);
 		assertEquals(Color.WHITE, label.getTextColor());
@@ -166,7 +166,7 @@ class ThemeWidgetsTest {
 	void aDisabledParentGivesItsStateToTheWalk() {
 		// The label's button is enabled, the box around it is not: the button's disabled text.
 		final Box outer = new Box();
-		final Button button = Button.createLabelButton("ok");
+		final Button button = Button.create("ok");
 		outer.setContent(button);
 		final Label label = (Label) button.getContent();
 		assertEquals(ThemeManager.get().color("text"), label.getTextColor());
@@ -182,7 +182,7 @@ class ThemeWidgetsTest {
 		// A primary button (a background of the theme) in a box the application painted.
 		final Box painted = new Box();
 		painted.setBackground(LIGHT_GREY);
-		final Button primary = Button.createLabelButton("ok").variant(ButtonVariant.PRIMARY);
+		final Button primary = Button.create("ok").variant(ButtonVariant.PRIMARY);
 		painted.setContent(primary);
 		assertEquals(ThemeManager.get().color("onPrimary"), ((Label) primary.getContent()).getTextColor());
 		// An entry draws its own background: its text stays the theme's.

@@ -7,7 +7,7 @@ public class TestWidgetButton implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		return Button.createLabelButton("A simple Label");
+		return Button.create("A simple Label");
 	}
 
 	@Override

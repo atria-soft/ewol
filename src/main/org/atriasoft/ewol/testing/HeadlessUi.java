@@ -19,6 +19,7 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventShortCut;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -29,6 +30,7 @@ import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -37,6 +39,7 @@ import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
+import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -251,7 +254,9 @@ public final class HeadlessUi {
 
 	/**
 	 * A click of the left button at the center of a widget, given to the window as the mouse gives it: it goes to the
-	 * widget under the pointer.
+	 * widget under the pointer. After the click the pointer state is reset: two clicks are never one double click,
+	 * and the widget under the pointer gets a {@code KeyStatus.abort} (never a {@code leave}, even when the test then
+	 * hovers another widget). A test of a hover calls {@link #hover(Widget)} after its clicks.
 	 * @param widget the widget to click (it, or a widget inside it, must be under its center)
 	 * @return this driver
 	 * @throws AssertionError when the widget is hidden, disabled, not laid out, scrolled out of the view of a scroll
@@ -636,7 +641,15 @@ public final class HeadlessUi {
 		return findAll(type, widget -> true);
 	}
 
-	private <W extends Widget> List<W> findAll(final Class<W> type, final Predicate<? super W> test) {
+	/**
+	 * Every widget of a type that is shown and matches, in the order of {@link #find(Class)}. A hidden widget is not
+	 * there: {@code findAll(...).isEmpty()} tells that a widget is not shown (an empty {@code Label.error} is hidden).
+	 * @param type the class of the widget
+	 * @param test what it must match
+	 * @param <W> the class of the widget
+	 * @return the widgets, maybe none
+	 */
+	public <W extends Widget> List<W> findAll(final Class<W> type, final Predicate<? super W> test) {
 		final List<W> out = new ArrayList<>();
 		final List<Widget> layers = new ArrayList<>(WidgetInternals.treeChildren(this.window));
 		// the pop-up on top first
@@ -670,6 +683,72 @@ public final class HeadlessUi {
 		for (final Widget child : WidgetInternals.treeChildren(root)) {
 			collect(child, type, test, out);
 		}
+	}
+
+	/**
+	 * The widget of a type that is shown and has an id, given with {@code widget.id("save")} (or {@code setId}), in the
+	 * order of {@link #find(Class)}.
+	 * @param type the class of the widget ({@code Widget.class} for any)
+	 * @param id the id of the widget
+	 * @param <W> the class of the widget
+	 * @return the widget
+	 * @throws AssertionError when no shown widget of that type has that id; the message lists the ids shown
+	 * @throws IllegalArgumentException when the id is null
+	 */
+	public <W extends Widget> W findById(final Class<W> type, final String id) {
+		if (id == null) {
+			throw new IllegalArgumentException("HeadlessUi.findById(" + type.getSimpleName()
+					+ ".class, null): give the id set with id(\"...\")");
+		}
+		final List<W> all = findAll(type, widget -> id.equals(widget.getId()));
+		if (all.isEmpty()) {
+			final List<String> ids = new ArrayList<>();
+			for (final Widget widget : findAll(Widget.class)) {
+				if (widget.getId() != null && !widget.getId().isEmpty()) {
+					ids.add(widget.getClass().getSimpleName() + " '" + widget.getId() + "'");
+				}
+			}
+			throw new AssertionError("HeadlessUi: no " + type.getSimpleName() + " with the id \"" + id + "\" is shown "
+					+ "(a hidden widget is not); the ids of the widgets shown: " + ids);
+		}
+		return all.get(0);
+	}
+
+	/**
+	 * The toasts shown now ({@code Toast.info(title, text).show()}...), the oldest first: a test reads
+	 * {@code getTitle()} and {@code getDescription()}. A toast leaves after its duration ({@link #waitFor(Duration)}).
+	 * @return the toasts, maybe none
+	 */
+	public List<Toast> toasts() {
+		return this.window.notifications().getToasts();
+	}
+
+	/**
+	 * Empty a text field as the user does: a click on it, its whole text selected ({@link TextField#selectAll()}, what
+	 * Ctrl+A does), then Backspace. Its {@code onChange} listeners run with the empty text (none runs when the field was
+	 * empty already); {@link #type(String)} then writes the new text. A listener may write in the field again: the field
+	 * is then not empty after it, as for a user.
+	 * @param field the text field shown
+	 * @return this driver
+	 * @throws AssertionError when the field can not be clicked, or when Backspace did not empty it (its onChange got
+	 *         another text)
+	 */
+	public HeadlessUi clear(final TextField field) {
+		click(field);
+		final boolean wasEmpty = field.getText().isEmpty();
+		final List<String> changes = new ArrayList<>();
+		final Subscription following = field.subscribe(TextField.CHANGE, changes::add);
+		try {
+			field.selectAll();
+			press("backspace");
+		} finally {
+			following.unsubscribe();
+		}
+		if (!wasEmpty && (changes.isEmpty() || !changes.get(0).isEmpty())) {
+			throw new AssertionError("HeadlessUi: " + describe(field) + " was not emptied by a select all and Backspace"
+					+ (changes.isEmpty() ? " (no change)" : " (it changed to \"" + changes.get(0) + "\")"));
+		}
+		return this;
 	}
 
 	/**

@@ -80,7 +80,7 @@
  * 7. NOTE sites (nothing rewritten): a class extending Dialog and a Dialog.create() chain without a size (the
  *    dialog is as large as its content now; a content with grow() gets 80% of the window); a use of a CLOSE
  *    constant of Dialog / MenuPopup / SelectPopup / Popover (it carries a CloseResult now, not Void); a class
- *    extending NotificationManager (show(Toast) / remove(Toast) are the abstract methods now).
+ *    extending NotificationManager (show(Toast) / remove(Toast) / getToasts() are abstract methods now).
  *    UNDECIDED: an override of a removed method (closePopup, activateDefaultButton, popUpWidgetPush...).
  *
  * Known limits
@@ -924,7 +924,7 @@ public final class MigrateOverlays {
 				note(pos, "class " + node.getSimpleName() + " extends Dialog", "a dialog is as large as its content now (a content with grow() gets 80% of the window, an explicit size is kept)", "check its size; give one with size(w, h), sizePercent(w, h) or minWidth(w) if the content alone is too small");
 			}
 			if (superFqn.equals(NOTIFICATIONS)) {
-				note(pos, "class " + node.getSimpleName() + " extends NotificationManager", "show(Toast), remove(Toast) and closeAll() are the abstract methods now; show(type, title, text) builds the toast", "port the class by hand (DefaultNotificationManager is the model)");
+				note(pos, "class " + node.getSimpleName() + " extends NotificationManager", "show(Toast), remove(Toast), closeAll() and getToasts() (the toasts shown now) are the abstract methods now; show(type, title, text) builds the toast", "port the class by hand (DefaultNotificationManager is the model)");
 			}
 		}
 

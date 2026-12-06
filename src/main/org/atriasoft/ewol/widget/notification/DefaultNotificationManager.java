@@ -1,6 +1,7 @@
 package org.atriasoft.ewol.widget.notification;
 
 import org.atriasoft.ewol.internal.WidgetInternals;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -280,6 +281,18 @@ public class DefaultNotificationManager extends NotificationManager {
 			}
 		}
 		return null;
+	}
+
+	@Override
+	public List<Toast> getToasts() {
+		// the first maxVisibleToasts, the ones drawn: the others wait in the queue, not shown yet
+		final List<ToastEntry> snapshot = List.copyOf(this.activeToasts);
+		final int count = Math.min(snapshot.size(), this.config.getMaxVisibleToasts());
+		final List<Toast> out = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			out.add(snapshot.get(i).toast);
+		}
+		return out;
 	}
 
 	@Override

@@ -18,7 +18,7 @@ public class TestWidgetImage implements TestWidgetInterface {
 		this.testWidget.setStretch(true);
 		this.testWidget.minSize(16, 16);
 
-		this.buttonAspectRatio = Button.createLabelButton("keep aspect ratio");
+		this.buttonAspectRatio = Button.create("keep aspect ratio");
 		this.buttonAspectRatio.minSize(16, 16);
 		////////////// addButton(this.buttonAspectRatio);
 		this.buttonAspectRatio.onClick(() -> eventButtonChangeKeepRatio(this));

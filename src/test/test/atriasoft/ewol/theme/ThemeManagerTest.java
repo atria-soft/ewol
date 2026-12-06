@@ -152,7 +152,7 @@ class ThemeManagerTest {
 
 	@Test
 	void labelsTakeTheTextColorOfTheirButton() {
-		final Button button = Button.createLabelButton("ok");
+		final Button button = Button.create("ok");
 		final Label label = (Label) button.getContent();
 		assertEquals(ThemeManager.get().color("text"), label.getTextColor());
 		button.setVariant(ButtonVariant.PRIMARY);

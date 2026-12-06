@@ -87,7 +87,7 @@ public class TestWidgetDialog implements TestWidgetInterface {
 
 	@Override
 	public Widget getWidget() {
-		this.openButton = Button.createLabelButton("Open Dialog");
+		this.openButton = Button.create("Open Dialog");
 		this.openButton.onClick(this::onOpenButtonClick);
 		return this.openButton;
 	}

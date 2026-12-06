@@ -43,7 +43,7 @@ public final class Dialogs {
 
 	/** A dialog of its own: a title, a content, buttons; each button closes it after its action. */
 	static void showSettings() {
-		final TextField server = TextField.create().text("localhost");
+		final TextField server = TextField.create().text("localhost").id("server");
 		Dialog.create()
 				.title("Settings")
 				.content(Form.create().row("Server", server))

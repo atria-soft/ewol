@@ -116,7 +116,7 @@ adds two users and deletes one through the dialog.
 
 ### Naming
 - English and whole words, no abbreviations (`Grid`, not `Gird`; `decimals`, not `mantis`). Use the names an AI already knows from Swing, JavaFX, Android and Flutter: `Window`, `Row`, `Column`, `Stack`, `Grid`, `TextField`, `NumberField`, `ListView`, `Image`, `Popup`, `Dialog`.
-- **One concept, one name**, the same everywhere: Java getter and setter, fluent method and theme key (kebab-case of the same words: `placeholder` ↔ `placeholder`, `closeOnOutsideClick` ↔ `close-on-outside-click`).
+- **One concept, one name**, the same everywhere: Java getter and setter, fluent method and theme key (kebab-case of the same words: `placeholder` ↔ `placeholder`, `closeOnOutsideClick` ↔ `close-on-outside-click`). The words a widget shows are its `text` (`getText` / `setText` / `text`) on every widget that has one; a `Window`, a `Dialog` and a `Section` have a `title`.
 - JavaBean accessors: `getX()`, `setX()`, `isX()` for booleans. No `Property` infix. The fluent method is `x(value)` and returns the concrete type.
 - Positive booleans: `visible`, `enabled`, `focusable`, `checked`. Never a negative pair (`hide` / `disabled`) next to a positive one (`enabled`) on the same object.
 - Factories are static and named by what they build (`Button.primary(...)`, `Label.title(...)`). No instance method shares a name with a static factory.
@@ -559,6 +559,9 @@ adds two users and deletes one through the dialog.
 | `Entry.enterPassesOn(boolean)` / `setEnterPassesOn` | `submitPassesToDialog(boolean)` |
 | `CheckBox.setPropertyValue(Boolean)` / `getPropertyValue()` | `setChecked(boolean)` / `isChecked()` |
 | `CheckBox.setPropertyLabel` | `setText` |
+| `Button.label(String)` | `text(String)` (`getText` / `setText` / `text`, as `Label`, `TextField`, `CheckBox`, `RadioButton`, `MenuItem`; phase 2 lot 1, `tools/migrate-text`) |
+| `Button.createLabelButton(String)` | `Button.create(String)`; `primary(text)`, `danger(text)`, `icon(name)` without action too (phase 2 lot 1, `tools/migrate-text`) |
+| (new abstract method) `NotificationManager.getToasts()` | a custom manager (a class extending `NotificationManager`) implements it: the toasts it shows now, the queued ones left out; `hasActiveToasts()` is derived from it (phase 2 lot 1, by hand: `tools/migrate-overlays` notes each such class) |
 | `RadioButton.selected` / `isSelected` / `setPropertyValue` | `checked` / `isChecked` / `setChecked` |
 | `FieldSet.setEnabled/isEnabled` | `Section.setChecked/isChecked` |
 | `FieldSet.setPropertyTitle` | `setTitle` |

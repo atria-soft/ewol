@@ -223,8 +223,8 @@ public final class Layout {
 
 	static Window window() {
 		return Window.create("Layout").size(640, 480).content(Column.of(
-				// a toolbar: the field takes the free width, the button keeps its size
-				Row.of(Label.create("Search"), TextField.create().grow(), Button.create("Go")).gap(8),
+				// a toolbar: the field takes the free width, the button keeps its size; id(...) names a widget
+				Row.of(Label.create("Search"), TextField.create().id("search").grow(), Button.create("Go").id("go")).gap(8),
 				// a list grows and stretches by itself: it takes the free height
 				ListView.create("Alpha", "Beta", "Gamma"),
 				// a fixed width, centered in its slot
@@ -252,6 +252,9 @@ public final class Layout {
 - **A widget without room**: run with `-ea` (or `-Dewol.debug=true`) and a widget laid out at 0x0 logs a warning with
   the line that built it; a test with `HeadlessUi` ([17](#17-testing-without-a-screen)) fails on a widget that the
   layout cuts.
+- **Ids**: every widget takes a name, `id("search")` (or `setId`), read by `getId()`. It changes nothing on the
+  screen: a test finds the widget by it, `ui.findById(TextField.class, "search")` ([17](#17-testing-without-a-screen)),
+  and the messages of `HeadlessUi` name the widget by it.
 
 ## 4. Containers
 
@@ -388,6 +391,12 @@ public final class Inputs {
 Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and
 `tooltip(text)`.
 
+- **The text of a widget** is `getText()` / `setText(text)` / `text(text)` on every widget that shows one: `Label`,
+  `Button`, `TextField`, `CheckBox`, `RadioButton`, `MenuItem`. A `Window`, a `Dialog` and a `Section` have a
+  `title` instead.
+- **A button's action** comes with its factory or later: `Button.create(text)`, `primary(text)`, `danger(text)`,
+  `icon(name)`, then `.onClick(action)`; or `Button.primary(text, action)` at once.
+
 ## 6. Forms
 
 `Form` lines up labels and fields in two columns. A field the user must correct is marked with
@@ -420,7 +429,7 @@ public final class Forms {
 	}
 
 	static Window window() {
-		final TextField name = TextField.create().placeholder("Required");
+		final TextField name = TextField.create().placeholder("Required").id("name");
 		final TextField email = TextField.create().placeholder("name@example.com");
 		final Select<String> country = Select.create("France", "Germany", "Italy").value("France");
 		final RadioGroup<Contact> contact = RadioGroup.<Contact>horizontal()
@@ -572,7 +581,7 @@ public final class Dialogs {
 
 	/** A dialog of its own: a title, a content, buttons; each button closes it after its action. */
 	static void showSettings() {
-		final TextField server = TextField.create().text("localhost");
+		final TextField server = TextField.create().text("localhost").id("server");
 		Dialog.create()
 				.title("Settings")
 				.content(Form.create().row("Server", server))
@@ -1160,13 +1169,17 @@ class FormsTest {
 	void theNameIsRequired() {
 		// built, shown at its size and laid out; it fails here if a widget gets no room or is cut
 		final HeadlessUi ui = HeadlessUi.show(Forms::window);
-		final TextField name = ui.find(TextField.class);              // the first text field of the window
+		final TextField name = ui.findById(TextField.class, "name");  // its id(...) in Forms
 		ui.click(ui.button("Save"));
 		assertTrue(name.isInvalid());
 		ui.find(Label.class, label -> label.getText().equals("The name is required"));   // throws when none is shown
 		ui.click(name).type("Alice").press("enter");                  // Enter in the field saves too
 		assertFalse(name.isInvalid());
+		// the message is hidden once cleared: findAll gives the shown widgets only
+		assertTrue(ui.findAll(Label.class, label -> label.getText().equals("The name is required")).isEmpty());
 		ui.find(Label.class, label -> label.getText().equals("Alice, France, by EMAIL"));
+		ui.clear(name).type("Bob").press("enter");                    // select all, Backspace: onChange runs as for a user
+		ui.find(Label.class, label -> label.getText().equals("Bob, France, by EMAIL"));
 	}
 }
 ```
@@ -1194,19 +1207,64 @@ class ListsTest {
 }
 ```
 
+A dialog is driven the same way: the pop-up on top is searched first. `findById` finds a widget by its `id(...)`,
+`clear(field)` empties a text field as a user does (it selects all, as Ctrl+A, then presses Backspace: its
+`onChange` listeners run, and one may refill the field), and `toasts()` gives the toasts shown (not the ones queued
+behind them).
+
+<!-- example: DialogsTest.java -->
+```java
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.notification.Toast;
+import org.junit.jupiter.api.Test;
+
+class DialogsTest {
+	@Test
+	void theSettingsSaveTheServer() {
+		final HeadlessUi ui = HeadlessUi.show(Dialogs::window);
+		assertTrue(ui.toasts().isEmpty());
+		ui.click(ui.button("Settings"));                              // the dialog opens on top
+		final TextField server = ui.findById(TextField.class, "server");
+		ui.clear(server).type("example.org");
+		ui.click(ui.button("Save"));
+		final List<Toast> toasts = ui.toasts();                       // the toasts shown now, the oldest first
+		assertEquals(1, toasts.size());
+		assertEquals("Saved", toasts.get(0).getTitle());
+		assertEquals("example.org", toasts.get(0).getDescription());
+	}
+}
+```
+
 - `HeadlessUi.show(MyApp::window)` builds, shows and lays out the window, and fails when the layout cuts a widget
   (smaller than its content, out of its container or of the window), naming the line that built it. A test that
   builds widgets itself calls `HeadlessUi.start()` first.
 - `hover(widget)` rests the pointer on a widget (`waitFor` lets the delay of its tooltip or popover pass).
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
-  focused widget. `selectMenuItem(text)` picks an item of the open menu.
+  focused widget. `selectMenuItem(text)` picks an item of the open menu. `clear(field)` empties a `TextField`
+  (select all, Backspace) before a `type(text)`.
+- After each click the pointer is reset, as when a pop-up opens: two clicks are never one double click, and the
+  widget under the pointer gets `KeyStatus.abort`, never `leave`. A test of a hover calls `hover(widget)` after its
+  clicks.
 - `select(listView, item)`, `select(treeView, node)`, `select(select, value)` and `select(radioGroup, value)` choose
   as a click does (the `onSelect` or `onChange` listeners run); `activate(listView, item)` and
   `activate(treeView, node)` double click. An item that is not there throws, and names the items there are. Expand
   a node before choosing one under it.
-- `find(Type.class)`, `find(Type.class, predicate)`, `findAll(Type.class)`, `button(text)` look in the pop-up on top
-  first, then the window (a shown tooltip or popover first of all); `getFocusedWidget()` is the focused widget.
+- `find(Type.class)`, `find(Type.class, predicate)`, `findById(Type.class, id)`, `findAll(Type.class)`,
+  `findAll(Type.class, predicate)`, `button(text)` look in the pop-up on top first, then the window (a shown tooltip
+  or popover first of all); `getFocusedWidget()` is the focused widget. They see the shown widgets only: a hidden one
+  is not found, so `findAll(...).isEmpty()` tells that a widget is not shown. A `Label.error(text)` (the message
+  of `Form.error(field, text)` too) is shown while its text is not empty: `find(Label.class, l ->
+  l.getText().equals(text))` finds it, and once it is cleared `findAll` with the same predicate is empty
+  (`label.isVisible()` says the same on a label the test holds).
+- `toasts()` gives the toasts shown now, the oldest first (`getTitle()`, `getDescription()`); a toast leaves after
+  its duration (`waitFor`).
   A text with a marker (`_T{key}`) is found by what the user reads, `label.getDisplayedText()`, as well as by `getText()`.
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
   waits for the result of another thread (`waitUntil(condition, timeout, "the contacts are loaded")` names it when it
@@ -1231,7 +1289,7 @@ tests; surefire finds the engine itself):
 ```
 
 To look at an interactive state (a dialog, an open menu, a toast), a test checks what it holds: `ui.find(Dialog.class)`,
-`ui.find(Menu.class)`, `ui.getWindow().notifications().hasActiveToasts()`. `HeadlessUi` draws nothing, so it has no
+`ui.find(Menu.class)`, `ui.toasts()`. `HeadlessUi` draws nothing, so it has no
 `screenshot`: a picture needs a real window. Run the application under a virtual screen (`xvfb-run`), drive it with
 `xdotool` (a click, a key), and capture the screen with `import -window root state.png` (ImageMagick); or, from the
 code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tools/author-render.sh` does.
@@ -1259,8 +1317,9 @@ What ewol does not have, so that nobody looks for it:
 - **Submenus.** A menu holds items, separators and shortcuts, not another menu.
 - **Context menu.** No `contextMenu(...)` on a widget: build a `Menu` and open it where the pointer is,
   `Menu.create()....anchorAt(position).show()`, from the input of your own widget ([16](#16-your-own-widget)).
-- **Clipboard of the application.** The text fields copy and paste with Ctrl+C and Ctrl+V; no call copies or pastes a
-  text from the code.
+- **Clipboard.** None yet (gale's clipboard is a stub): a focused text field selects all with Ctrl+A, and catches
+  Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z and Ctrl+Y without doing anything (no letter typed, nothing cut); no call copies or
+  pastes a text from the code.
 - **Preferences.** Nothing stores the size of the window, the theme or the language between two runs: the application
   keeps them itself (a file, `java.util.prefs`) and sets them at the start ([12](#12-themes-and-styles),
   [15](#15-translations)).

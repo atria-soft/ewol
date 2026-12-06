@@ -32,21 +32,6 @@ public final class Button extends Box {
 	/** The style of a button that holds only an icon. */
 	public static final String ICON_STYLE = "Button.icon";
 
-	/**
-	 * Factory method to create a button with a label.
-	 * @param label The text to display on the button
-	 * @return A new Button instance with the label set
-	 */
-	public static Button createLabelButton(final String label) {
-		final Button out = new Button();
-		final Label labelWidget = new Label();
-		labelWidget.setFontSize(12);
-		labelWidget.setAlign(Alignment.CENTER);
-		labelWidget.setText(label);
-		out.setContent(labelWidget);
-		return out;
-	}
-
 	/** The pointer pressed the button (before the release). */
 	public static final WidgetEvent<Void> PRESS = WidgetEvent.of(Button.class, "PRESS");
 
@@ -333,22 +318,36 @@ public final class Button extends Box {
 	}
 
 	/**
-	 * Create a new Button with a label.
-	 * @param label the text to display
-	 * @return a new Button with label
+	 * Create a button that shows a text; its action comes later, {@code onClick(...)}.
+	 * @param text the text to display
+	 * @return a new Button
 	 */
-	public static Button create(final String label) {
-		return createLabelButton(label);
+	public static Button create(final String text) {
+		final Button out = new Button();
+		out.setText(text);
+		return out;
 	}
 
 	/**
-	 * Create a button with a label and its click action.
-	 * @param label the text to display
+	 * Create a button that shows a text, with its click action.
+	 * @param text the text to display
 	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new Button
 	 */
-	public static Button create(final String label, final Runnable onClick) {
-		return withAction(createLabelButton(label), onClick);
+	public static Button create(final String text, final Runnable onClick) {
+		return withAction(create(text), onClick);
+	}
+
+	/**
+	 * Create a button that holds only an icon (it takes the compact style {@code Button.icon}); its action comes later,
+	 * {@code onClick(...)}.
+	 * @param iconName the name of the icon, in theme/icon/ (without the .svg extension)
+	 * @return a new icon Button
+	 */
+	public static Button icon(final String iconName) {
+		final Button out = new Button();
+		out.setContent(Icon.create(iconName));
+		return out;
 	}
 
 	/**
@@ -358,29 +357,47 @@ public final class Button extends Box {
 	 * @return a new icon Button
 	 */
 	public static Button icon(final String iconName, final Runnable onClick) {
-		final Button out = new Button();
-		out.setContent(Icon.create(iconName));
-		return withAction(out, onClick);
+		return withAction(icon(iconName), onClick);
 	}
 
 	/**
-	 * Create the main action of a view: a button with a label, filled with the primary color.
-	 * @param label the text to display
+	 * Create the main action of a view: a button with a text, filled with the primary color; its action comes later,
+	 * {@code onClick(...)}.
+	 * @param text the text to display
+	 * @return a new primary Button
+	 */
+	public static Button primary(final String text) {
+		return create(text).variant(ButtonVariant.PRIMARY);
+	}
+
+	/**
+	 * Create the main action of a view: a button with a text, filled with the primary color.
+	 * @param text the text to display
 	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new primary Button
 	 */
-	public static Button primary(final String label, final Runnable onClick) {
-		return withAction(createLabelButton(label).variant(ButtonVariant.PRIMARY), onClick);
+	public static Button primary(final String text, final Runnable onClick) {
+		return withAction(primary(text), onClick);
 	}
 
 	/**
-	 * Create a destructive action: a button with a label, filled with the danger color.
-	 * @param label the text to display
+	 * Create a destructive action: a button with a text, filled with the danger color; its action comes later,
+	 * {@code onClick(...)}.
+	 * @param text the text to display
+	 * @return a new danger Button
+	 */
+	public static Button danger(final String text) {
+		return create(text).variant(ButtonVariant.DANGER);
+	}
+
+	/**
+	 * Create a destructive action: a button with a text, filled with the danger color.
+	 * @param text the text to display
 	 * @param onClick the action run on each click, null for a button that does nothing (yet)
 	 * @return a new danger Button
 	 */
-	public static Button danger(final String label, final Runnable onClick) {
-		return withAction(createLabelButton(label).variant(ButtonVariant.DANGER), onClick);
+	public static Button danger(final String text, final Runnable onClick) {
+		return withAction(danger(text), onClick);
 	}
 
 	/** The factories take a null action for a button that does nothing yet ({@link #onClick} refuses null). */
@@ -392,15 +409,36 @@ public final class Button extends Box {
 	}
 
 	/**
-	 * Fluent method to set button label (creates a Label child).
-	 * @param label the text to display
-	 * @return this button for chaining
+	 * The text the button shows: the text of its label.
+	 * @return the text, null when the button holds no label (an icon, a widget of its own)
 	 */
-	public Button label(final String label) {
-		final Label labelWidget = new Label(label);
+	public String getText() {
+		return getContent() instanceof final Label label ? label.getText() : null;
+	}
+
+	/**
+	 * Change the text the button shows. Its label keeps its look; a button that holds no label (an icon) gets one in
+	 * place of its content.
+	 * @param text the text to display
+	 */
+	public void setText(final String text) {
+		if (getContent() instanceof final Label label) {
+			label.setText(text);
+			return;
+		}
+		final Label labelWidget = new Label(text);
 		labelWidget.setFontSize(12);
 		labelWidget.setAlign(Alignment.CENTER);
 		setContent(labelWidget);
+	}
+
+	/**
+	 * Fluent form of {@link #setText(String)}.
+	 * @param text the text to display
+	 * @return this button for chaining
+	 */
+	public Button text(final String text) {
+		setText(text);
 		return this;
 	}
 

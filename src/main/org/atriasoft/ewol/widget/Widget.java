@@ -1991,9 +1991,11 @@ public class Widget extends EwolObject {
 	/**
 	 * Whether this widget, while it has the focus, uses a key to edit a text: a character typed, Delete, Backspace,
 	 * the arrows, Home and End, Enter when it submits. The shortcuts of the window ({@link Window#shortcut}) do not
-	 * run on such a key, or typing in a field would delete a contact; the keys held with Control, Alt or Meta and
-	 * the function keys are never asked: they stay shortcuts. A widget that edits a text overrides it (the entries
-	 * of ewol do); it answers for the keys its {@code onEventEntry} would use. Nothing is edited by default.
+	 * run on such a key, or typing in a field would delete a contact. The function keys are never asked: they stay
+	 * shortcuts. A key held with Control, Alt or Meta is asked too: answer true only for the few the widget edits
+	 * with (a {@code TextField} claims Ctrl+A, its select all), the others stay shortcuts of the window. A widget that
+	 * edits a text overrides it (the entries of ewol do); it answers for the keys its {@code onEventEntry} or its own
+	 * shortcuts would use. Nothing is edited by default.
 	 * @param special The modifiers held.
 	 * @param unicodeValue The character typed (0 or null for a key that types none).
 	 * @param kbMove The key.

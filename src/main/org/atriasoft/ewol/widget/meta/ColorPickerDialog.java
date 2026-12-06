@@ -623,7 +623,7 @@ public final class ColorPickerDialog extends Dialog {
 			return;
 		}
 		this.propertyLabelSelect = label;
-		this.selectButton.label(label);
+		this.selectButton.text(label);
 	}
 
 	public String getCancelLabel() {
@@ -635,7 +635,7 @@ public final class ColorPickerDialog extends Dialog {
 			return;
 		}
 		this.propertyLabelCancel = label;
-		this.cancelButton.label(label);
+		this.cancelButton.text(label);
 	}
 
 	/**

@@ -93,3 +93,10 @@ gaps found by writing the references: hover in a custom widget, setStyleName for
 no Button text getter, no recipe to switch language live, HeadlessUi reset after a click, toast text unreadable).
 Entry point: bench.TaskNN.window(); task 10 = the agent writes bench.Task10Test, which must catch 3 broken Signup screens.
 2026-12-06 bench run 1 (sonnet medium, 10 fresh agents): 10/10 PASS, no source read, 17 runs, 10 compile errors (6 in task 07, custom widget hover). Report bench/results/2026-12-06-run1.md; phase 2 = 3 lots: names+HeadlessUi, custom widgets (hover, implicit style name), themes/i18n/layout docs.
+2026-12-06 phase 2 lot 1 (names + HeadlessUi): a widget's text is text everywhere (Button.label/createLabelButton removed,
+tools/migrate-text rewrites them; RadioButton and MenuItem got setText/text); action-less Button.primary/danger/icon(text). HeadlessUi:
+findAll(Class, Predicate) public, findById, toasts() (NotificationManager.getToasts abstract), clear(TextField) (TextField Ctrl+A = select all).
+Pointer reset after a click documented only (Button gets abort, not leave: lot 2). Review fixes: editsTextWith now also answers for chords,
+so a focused TextField claims Ctrl+A before a window shortcut; Backspace/Delete with a selection delete it alone; CHANGE only when the
+text changed (regex now applied to typed letters, maxLength counts the new length); getToasts = shown toasts, not the queue; migrate-text
+renames the static import of createLabelButton. Downstream: ege samples ShadowWindows only. 1040 tests, bench references 10/10 PASS.

@@ -1,5 +1,7 @@
 package org.atriasoft.ewol.widget.notification;
 
+import java.util.List;
+
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
@@ -196,7 +198,17 @@ public abstract class NotificationManager {
 	public abstract Widget getWidgetAtPos(Vector2f pos);
 
 	/**
-	 * Check if there are active toasts.
+	 * The toasts this manager shows now, the oldest first (a test reads them: {@code HeadlessUi.toasts()}); a toast
+	 * queued behind the ones shown (past {@code maxVisibleToasts}) is not there yet.
+	 * @return a copy of the list, maybe empty
 	 */
-	public abstract boolean hasActiveToasts();
+	public abstract List<Toast> getToasts();
+
+	/**
+	 * Check if there are active toasts.
+	 * @return true when at least one toast is shown (or queued, for the default manager)
+	 */
+	public boolean hasActiveToasts() {
+		return !getToasts().isEmpty();
+	}
 }

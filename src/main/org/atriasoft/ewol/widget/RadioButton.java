@@ -183,6 +183,28 @@ public final class RadioButton extends SingleContainer {
 	}
 
 	/**
+	 * Change the text next to the mark: the text of its label, or a new label in place of another content.
+	 * @param text the text to display
+	 */
+	public void setText(final String text) {
+		if (this.content instanceof final Label label) {
+			label.setText(text);
+			return;
+		}
+		setContent(createLabel(text));
+	}
+
+	/**
+	 * Fluent form of {@link #setText(String)}.
+	 * @param text the text to display
+	 * @return this radio for chaining
+	 */
+	public RadioButton text(final String text) {
+		setText(text);
+		return this;
+	}
+
+	/**
 	 * Check or uncheck the radio on behalf of the user (its group unchecking it after the user checked another one):
 	 * {@link #CHANGE} is emitted when the state changes.
 	 * @param value the new state

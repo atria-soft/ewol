@@ -122,6 +122,11 @@ class CustomNotificationManagerTest {
 		public boolean hasActiveToasts() {
 			return !this.toasts.isEmpty();
 		}
+
+		@Override
+		public List<Toast> getToasts() {
+			return new ArrayList<>(this.toasts);
+		}
 	}
 
 	@BeforeAll

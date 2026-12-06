@@ -185,7 +185,7 @@ public class BasicWindow extends Window {
 				row.setAlign(Alignment.LEFT);
 				landingContent.add(row);
 
-				final Button btn = Button.createLabelButton(test.getTitle());
+				final Button btn = Button.create(test.getTitle());
 				btn.minSize(150, 0);
 				btn.onClick(() -> showTest(capturedTest));
 				row.add(btn);
@@ -264,7 +264,7 @@ public class BasicWindow extends Window {
 		titleLabel.setAlign(Alignment.LEFT);
 		header.add(titleLabel);
 
-		final Button clearButton = Button.createLabelButton("Clear");
+		final Button clearButton = Button.create("Clear");
 		header.add(clearButton);
 		clearButton.onClick(this::clearLog);
 

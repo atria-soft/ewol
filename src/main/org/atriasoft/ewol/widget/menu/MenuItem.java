@@ -204,8 +204,29 @@ public final class MenuItem extends Widget {
 		return !isDisabled();
 	}
 
+	/** @return the text of the item */
 	public String getText() {
 		return this.text;
+	}
+
+	/**
+	 * Change the text of the item.
+	 * @param text the text (null: none)
+	 */
+	public void setText(final String text) {
+		this.text = text == null ? "" : text;
+		requestRedraw();
+		requestLayout();
+	}
+
+	/**
+	 * Fluent form of {@link #setText(String)}.
+	 * @param text the text
+	 * @return this item for chaining
+	 */
+	public MenuItem text(final String text) {
+		setText(text);
+		return this;
 	}
 
 	public boolean hasIcon() {

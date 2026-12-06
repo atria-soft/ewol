@@ -34,8 +34,8 @@ public final class Task09 {
 			title.setText(ETranslate.tr("bench.title"));
 			greeting.setText(ETranslate.tr("bench.greeting", name.getText()));
 			name.placeholder(ETranslate.tr("bench.name.placeholder"));
-			add.label(ETranslate.tr("bench.add"));
-			clear.label(ETranslate.tr("bench.clear"));
+			add.text(ETranslate.tr("bench.add"));
+			clear.text(ETranslate.tr("bench.clear"));
 			counter.setText(ETranslate.trn("bench.count", count));
 		};
 		name.onChange(text -> refresh.run());

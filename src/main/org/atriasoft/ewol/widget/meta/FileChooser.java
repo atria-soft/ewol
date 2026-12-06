@@ -492,7 +492,7 @@ public final class FileChooser extends Dialog {
 
 	public void setCancelLabel(final String label) {
 		this.propertyLabelCancel = label == null ? ETranslate.tr("ewol.common.cancel") : label;
-		this.cancelButton.label(this.propertyLabelCancel);
+		this.cancelButton.text(this.propertyLabelCancel);
 	}
 
 	public String getTitle() {
@@ -510,7 +510,7 @@ public final class FileChooser extends Dialog {
 
 	public void setConfirmLabel(final String label) {
 		this.propertyLabelValidate = label;
-		this.validateButton.label(getConfirmLabel());
+		this.validateButton.text(getConfirmLabel());
 	}
 
 	/**
@@ -616,7 +616,7 @@ public final class FileChooser extends Dialog {
 
 	private void applyMode() {
 		super.setTitle(getTitle());
-		this.validateButton.label(getConfirmLabel());
+		this.validateButton.text(getConfirmLabel());
 		final boolean nameField = hasNameField();
 		this.nameLabel.setVisible(nameField);
 		this.nameEntry.setVisible(nameField);

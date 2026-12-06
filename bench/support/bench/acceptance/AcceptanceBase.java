@@ -15,7 +15,6 @@ import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,18 +100,11 @@ public abstract class AcceptanceBase {
 
 	/** The widget of a type that has this id (set with {@code .id("...")}). */
 	protected static <W extends Widget> W byId(final HeadlessUi ui, final Class<W> type, final String id) {
-		final List<W> all = where(ui, type, widget -> id.equals(widget.getId()));
-		if (all.isEmpty()) {
-			final List<String> ids = new ArrayList<>();
-			for (final Widget widget : ui.findAll(Widget.class)) {
-				if (widget.getId() != null && !widget.getId().isEmpty()) {
-					ids.add(widget.getClass().getSimpleName() + " '" + widget.getId() + "'");
-				}
-			}
-			throw new AssertionError("no " + type.getSimpleName() + " with the id \"" + id + "\" is shown (the task names it with "
-					+ "`.id(\"" + id + "\")`); the ids of the widgets shown: " + ids);
+		try {
+			return ui.findById(type, id);
+		} catch (final AssertionError ex) {
+			throw new AssertionError(ex.getMessage() + " (the task names it with `.id(\"" + id + "\")`)", ex);
 		}
-		return all.get(0);
 	}
 
 	/** The displayed text of a label (what the user reads). */
@@ -143,45 +135,22 @@ public abstract class AcceptanceBase {
 		}
 	}
 
-	/** Click a field, replace its text by typing (the field is emptied with Backspace first). */
+	/** Click a field, replace its text by typing (the field is emptied with Ctrl+A and Backspace first). */
 	protected static void enter(final HeadlessUi ui, final TextField field, final String text) {
-		ui.click(field);
-		final int length = field.getText().length();
-		for (int iii = 0; iii < length; iii++) {
-			ui.press("end");
-			ui.press("backspace");
-		}
+		ui.clear(field);
 		ui.type(text);
 	}
 
 	/** Every widget shown of a type that matches. */
 	protected static <W extends Widget> List<W> where(final HeadlessUi ui, final Class<W> type, final Predicate<? super W> test) {
-		final List<W> out = new ArrayList<>();
-		for (final W widget : ui.findAll(type)) {
-			if (test.test(widget)) {
-				out.add(widget);
-			}
-		}
-		return out;
+		return ui.findAll(type, test);
 	}
 
-	/**
-	 * The toasts shown now, as "title | description". ewol has no public read of them (a finding of the bench): the
-	 * list of the default notification manager is read by reflection.
-	 */
+	/** The toasts shown now, as "title | description". */
 	protected static List<String> toasts(final HeadlessUi ui) {
 		final List<String> out = new ArrayList<>();
-		try {
-			final java.lang.reflect.Field field = DefaultNotificationManager.class.getDeclaredField("activeToasts");
-			field.setAccessible(true);
-			for (final Object entry : (List<?>) field.get(ui.getWindow().notifications())) {
-				final java.lang.reflect.Field toastField = entry.getClass().getDeclaredField("toast");
-				toastField.setAccessible(true);
-				final Toast toast = (Toast) toastField.get(entry);
-				out.add(toast.getTitle() + " | " + toast.getDescription());
-			}
-		} catch (final ReflectiveOperationException ex) {
-			throw new AssertionError("the bench cannot read the toasts: " + ex);
+		for (final Toast toast : ui.toasts()) {
+			out.add(toast.getTitle() + " | " + toast.getDescription());
 		}
 		return out;
 	}

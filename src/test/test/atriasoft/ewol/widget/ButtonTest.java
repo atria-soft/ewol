@@ -39,7 +39,7 @@ class ButtonTest {
 
 	@Test
 	void testCreateLabelButton() {
-		final Button labelButton = Button.createLabelButton("Test Label");
+		final Button labelButton = Button.create("Test Label");
 		assertNotNull(labelButton, "Label button should not be null");
 		assertNotNull(labelButton.getContent(), "Label button should have a sub widget");
 		assertTrue(labelButton.getContent() instanceof Label, "Sub widget should be a Label");
@@ -91,11 +91,11 @@ class ButtonTest {
 	@Test
 	void testANullActionIsIgnored() {
 		final Button[] buttons = { Button.create("A", null), Button.icon("home", null), Button.primary("B", null),
-				Button.danger("C", null), Button.createLabelButton("D") };
+				Button.danger("C", null), Button.create("D") };
 		for (final Button one : buttons) {
 			assertDoesNotThrow(() -> UserInput.click(one), "a click on a button without action does nothing");
 		}
-		assertThrows(IllegalArgumentException.class, () -> Button.createLabelButton("E").onClick(null),
+		assertThrows(IllegalArgumentException.class, () -> Button.create("E").onClick(null),
 				"a listener given to onClick is never null");
 	}
 }
