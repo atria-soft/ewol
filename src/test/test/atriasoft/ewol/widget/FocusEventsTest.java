@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,22 @@ class FocusEventsTest {
 		this.events.clear();
 		Ewol.getContext().getWidgetManager().focusClear();
 		assertEquals(List.of("blur B"), this.events);
+	}
+
+	@Test
+	void aWidgetDisabledWithTheFocusTakesItBackOnceEnabled() {
+		final TextField first = TextField.create();
+		final TextField second = TextField.create();
+		this.windows.setContent(Column.of(first, second));
+		first.requestFocus();
+		first.setDisabled(true);
+		assertFalse(first.isFocused(), "disabled: it lets the focus go");
+		first.setDisabled(false);
+		first.requestFocus();
+		assertTrue(first.isFocused(), "asked again, it has it");
+		second.requestFocus();
+		assertFalse(first.isFocused());
+		assertTrue(second.isFocused());
 	}
 
 	@Test

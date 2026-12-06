@@ -286,6 +286,11 @@ public class WidgetManager {
 		//elog::displayBacktrace();
 		Widget focusWidgetCurrent = this.focusWidgetCurrent.get();
 		if (newWidget == focusWidgetCurrent) {
+			if (!newWidget.isFocused()) {
+				// it let the focus go by itself (disabled while it had it, then enabled): it takes it back
+				newWidget.setFocus();
+				return;
+			}
 			// nothing to move: the ring shows if the keyboard or the code asks, after a click
 			newWidget.focusAskedAgain();
 			return;
