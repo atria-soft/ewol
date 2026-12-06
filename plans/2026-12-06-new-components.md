@@ -29,6 +29,23 @@ hand. The guide's "Not there yet" lists tabs; the bench found no multi-line text
 
 A lot is skipped, with a line here, if the code shows the widget is already there under another name.
 
+## The user's requests (2026-12-06), done before C5-C7
+
+After trying C1-C4 in the Showcase. Same rules as the components (theme, tests, guide, Showcase, review).
+
+| Lot | Content |
+|-----|---------|
+| U1 | **A focus you can see** on every widget that takes it (Switch, CheckBox, RadioButton, Slider, Select, tabs, KeyField, Chip, Rating...: audit them all against TextField/NumberField); **NumberField**: the wheel over the focused field steps the value; **TabView**: fix the line that goes up at the right of the chosen tab and the one at the far right of the bar, add slots for widgets right after the tabs (a "+") and at the far right of the bar (a gear), Showcase example with ~30 chapters; **TextArea**: an option to insert a tab (Tab inserts, Shift+Tab leaves) |
+| U2 | **Secret field**: `TextField.secret(true)` (dots, an eye to show); **Form state**: required fields (marked), modified state, the list of errors (a summary, each leading to its field), Validate/Save buttons enabled from that state, Cancel back to the start values; the Showcase form shows it |
+| U3 | **Modal placement**: margin to the window edge (20 px) kept on resize, size in percent of the window (97 % wide, 80 % high), anchor (a corner, bottom right...), from code and theme; **Showcase header**: theme and language as two `Select` on the line of the section title; **Theme of the system**: follow the OS light/dark (freedesktop portal / gsettings on Linux), live, "System" in the Showcase |
+| U4 | **FileChooser**: an optional tree of folders on the left |
+| U5 | **Window icon and WM class** (gale AWT): the window manager must see the window and its icon (taskbar), the Showcase gets one; **Icons**: replace the badly drawn stock icons (save, open...) by Material icons copied from `ewolmaterialdesign` (Apache 2.0, licence kept), no new dependency |
+| U6 | **Cursors**: a cursor API on widgets (`cursor(...)`, by state), examples; **Resizable pane**: show `SplitPane`, add a container resized by a grip on its edge or corner (sidebar, floating panel) |
+| U7 | **Drag and drop**: inside the application and with the outside (files in, data out through AWT), an intuitive API (`draggable(data)`, `onDrop(type, handler)`), themed feedback |
+| U8 | **MultiSelect**: chosen values as `Chip`s (with icon, cross to remove) in the field, a searchable list |
+
+Breadcrumb, also asked, stays in C5.
+
 ## Decisions
 
 | Subject | Decision |

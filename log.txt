@@ -171,3 +171,5 @@ transparent to the pointer (getWidgetAtPos null: clicks reach the widget under i
 a click is compared with the stored value (the displayed one only for clear-on-same-click); Spinner: ThemeManager.
 onAnimationsChange (listener asks a layout, no more "next layout" limit), no timer after dispose, a dead timer is
 restarted, arc-length clamped 1..359 for the still arc too (SpinnerMark.arcLength).
+
+2026-12-06 — Demandes de l’utilisateur après essai de C1-C4 : lots U1-U8 (focus visible, formulaires, modales, thème système, arbre du sélecteur de fichiers, icônes, curseurs, glisser-déposer, multi-sélection) inscrits dans plans/2026-12-06-new-components.md, à faire avant C5-C7.
