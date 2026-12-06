@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Toolbar",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -372,8 +372,20 @@ public final class ThemeKeys {
 		colors("ListView, SelectList, MultiSelectList, PlacesList", "selected-text");
 		key(WIDGETS, "ListView, FileList, SelectList, MultiSelectList, PlacesList", "row-height", Type.NUMBER, "30");
 		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
-		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover");
+		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover",
+				"hover", "empty-text");
+		colors("Toolbar.separator", "line-color");
+		key(WIDGETS, "Toolbar.separator", "line-width", Type.NUMBER, "1");
+		key(WIDGETS, "Toolbar.separator", "space", Type.NUMBER, "7");
+		key(WIDGETS, "Toolbar.separator", "length", Type.NUMBER, "16");
+		key(WIDGETS, "Toolbar.separator", "inset", Type.NUMBER, "2");
+		colors("StatusBar.grip", "grip-color");
+		key(WIDGETS, "StatusBar.grip", "size", Type.NUMBER, "14");
+		key(WIDGETS, "StatusBar.grip", "dot-size", Type.NUMBER, "2");
+		key(WIDGETS, "StatusBar.grip", "dot-gap", Type.NUMBER, "4");
 		key(WIDGETS, "TreeView", "indent", Type.NUMBER, "20");
+		key(WIDGETS, "TreeView", "sort-arrow-size", Type.NUMBER, "10");
+		key(WIDGETS, "TreeView", "sort-arrow-gap", Type.NUMBER, "6");
 		colors("FileList, PathBar", "text-muted");
 		colors("FileList", "header-text", "header-text-hover", "header-line", "empty-icon", "icon-folder", "icon-file",
 				"icon-text", "icon-image", "icon-code", "icon-document", "icon-archive", "icon-audio", "icon-video");

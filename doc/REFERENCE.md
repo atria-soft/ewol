@@ -782,10 +782,44 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new TreeView()`, `TreeView.create()`, `TreeView.create(TreeNode<T>)` |
 | Value | `getSelectedNode()`: `TreeNode<T>` |
-| Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onMove(Consumer<TreeView.Move>)` (`TreeView.MOVE`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
-| Properties | `column(String, float, TreeCellRenderer)`, `reorderable(boolean)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
-| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isReorderable()`: `boolean`, `isSelectionFromKeyboard()`: `boolean`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
-| Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()`, `isNodeShown(TreeNode<T>)`: `boolean`, `scrollToNode(TreeNode<T>)`, `scrollToNode(TreeNode<T>, TreeNode<T>)` |
+| Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onHeaderClick(Consumer<Integer>)` (`TreeView.HEADER_CLICK`), `onMove(Consumer<TreeView.Move>)` (`TreeView.MOVE`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
+| Properties | `column(String, float, TreeCellRenderer)`, `column(TreeColumn)`, `emptyText(String)`, `flat(boolean)`, `hoverRows(boolean)`, `multiSelect(boolean)`, `reorderable(boolean)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `setSelectedNodes(Collection<? extends TreeNode<T>>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
+| Reads | `getColumns()`: `List<TreeColumn>`, `getEmptyText()`: `String`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `getSelectedNodes()`: `List<TreeNode<T>>`, `isFlat()`: `boolean`, `isHoverRows()`: `boolean`, `isMultiSelect()`: `boolean`, `isReorderable()`: `boolean`, `isSelectionFromKeyboard()`: `boolean`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
+| Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()`, `fitColumn(int)`, `getColumnWidth(int)`: `float`, `isNodeShown(TreeNode<T>)`: `boolean`, `scrollToNode(TreeNode<T>)`, `scrollToNode(TreeNode<T>, TreeNode<T>)` |
+
+### Table
+
+`org.atriasoft.ewol.widget.Table`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Table()`, `Table.create()` |
+| Events | `onActivate(Consumer<R>)` (`Table.ACTIVATE`), `onSelectionChange(Consumer<List<R>>)` (`Table.SELECTION_CHANGE`), `onSortChange(Consumer<Table.SortChange>)` (`Table.SORT_CHANGE`) |
+| Properties | `column(TableColumn<R>)`, `emptyText(String)`, `hover(boolean)`, `multiSelect(boolean)`, `rows(List<? extends R>)`, `selectedRows(Collection<? extends R>)`, `sort(int, SortDirection)`, `zebra(boolean)` |
+| Reads | `getColumnCount()`: `int`, `getEmptyText()`: `String`, `getRowCount()`: `int`, `getRows()`: `List<R>`, `getSelectedRow()`: `R`, `getSelectedRows()`: `List<R>`, `getSortColumn()`: `int`, `getSortDirection()`: `SortDirection`, `getSortedRows()`: `List<R>`, `isMultiSelect()`: `boolean` |
+| Actions | `addColumn(TableColumn<R>)`, `addRow(R)`, `clearSelection()`, `fitColumn(int)`, `focusRows()`, `getColumnWidth(int)`: `float`, `removeRow(R)`: `boolean`, `scrollToRow(R)` |
+
+### Toolbar
+
+`org.atriasoft.ewol.widget.Toolbar`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Toolbar()`, `Toolbar.create()`, `Toolbar.horizontal()`, `Toolbar.vertical()` |
+| Properties | `button(String, String, String, Runnable)`, `button(String, String, String, String, Runnable)`, `separator()`, `setItemDisabled(String, boolean)`, `setItemVisible(String, boolean)`, `setToggled(String, boolean)`, `setVertical(boolean)`, `spacer()`, `standing(boolean)`, `toggle(String, String, String, String, boolean, Consumer<Boolean>)`, `widget(String, Widget)`, `widget(Widget)` |
+| Reads | `getItemCount()`: `int`, `getOverflowCount()`: `int`, `isVertical()`: `boolean` |
+| Actions | `getItemWidget(String)`: `Widget`, `isItemVisible(String)`: `boolean`, `isToggled(String)`: `boolean` |
+
+### StatusBar
+
+`org.atriasoft.ewol.widget.StatusBar`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new StatusBar()`, `StatusBar.create()` |
+| Properties | `fixedSection(String, String, float)`, `flexSection(String, String)`, `grip(boolean)`, `rightSection(String, String)`, `section(String, String)`, `setText(String, String)`, `setWidget(String, Widget)`, `spinner(String, String)` |
+| Reads | `getSectionCount()`: `int`, `isGrip()`: `boolean` |
+| Actions | `getText(String)`: `String`, `getWidget(String)`: `Widget` |
 
 ### Icon
 

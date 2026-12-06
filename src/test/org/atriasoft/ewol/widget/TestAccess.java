@@ -36,6 +36,20 @@ public final class TestAccess {
 	}
 
 	/**
+	 * Where the arrow of a sorted column of a tree starts.
+	 * @param view the tree
+	 * @param before true for a column whose arrow goes before the text (a right-aligned one)
+	 * @param xOffset the left of the column
+	 * @param colWidth the width of the column
+	 * @param textX the left of the text of the header
+	 * @return the left of the arrow
+	 */
+	public static float sortArrowX(final TreeView<?> view, final boolean before, final float xOffset, final float colWidth,
+			final float textX) {
+		return view.sortArrowX(before, xOffset, colWidth, textX);
+	}
+
+	/**
 	 * Give a key to the widget itself (not through its parents).
 	 * @param widget the widget
 	 * @param event the key

@@ -59,6 +59,10 @@ import org.atriasoft.ewol.widget.RadialMenu;
 import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.SkeletonLoader;
+import org.atriasoft.ewol.widget.SortDirection;
+import org.atriasoft.ewol.widget.StatusBar;
+import org.atriasoft.ewol.widget.Table;
+import org.atriasoft.ewol.widget.Toolbar;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.ProgressCircle;
@@ -380,6 +384,30 @@ class GuideExamplesTest {
 		ui.click(cities).press("down");                   // the first row
 		ui.find(Label.class, label -> label.getText().endsWith(" is in Germany") || label.getText().endsWith(" is in France")
 				|| label.getText().endsWith(" is in Italy"));
+	}
+
+	@Test
+	void tables() {
+		final HeadlessUi ui = HeadlessUi.show(Tables::window);
+		@SuppressWarnings("unchecked")
+		final Table<Tables.Entry> table = ui.find(Table.class);
+		final StatusBar status = ui.find(StatusBar.class);
+		final Toolbar tools = ui.find(Toolbar.class);
+		assertEquals(2000, table.getRowCount());
+		assertEquals("No selection", status.getText("selection"));
+		final float top = table.getOrigin().y() + table.getSize().y();
+		final Vector2f name = new Vector2f(table.getOrigin().x() + 40, top - 6);
+		ui.click(name);                                       // the header of the first column
+		assertEquals(SortDirection.ASCENDING, table.getSortDirection());
+		assertEquals("Sorted on column 0", status.getText("sort"));
+		ui.click(new Vector2f(table.getOrigin().x() + 40, top - 50));
+		assertEquals("1 selected", status.getText("selection"));
+		ui.click(tools.getItemWidget("clear"));
+		assertEquals("No selection", status.getText("selection"));
+		assertTrue(table.getSelectedRows().isEmpty());
+		assertTrue(tools.isToggled("zebra"));
+		ui.click(tools.getItemWidget("zebra"));
+		assertFalse(tools.isToggled("zebra"));
 	}
 
 	@Test

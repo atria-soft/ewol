@@ -343,7 +343,7 @@ adds two users and deletes one through the dialog.
   `public` by a subclass, a public field or a new open class fails it. The open classes are compared by their qualified
   name, nested classes included; every public method that gives a widget out of another one is in a list of the test
   (the application's own widgets: `getContent`, `getChildren`, `Form.getField`, the slots of a tab view
-  `TabView.getAfterTabs` / `getBarEnd`...; a new one is a decision), and a
+  `TabView.getAfterTabs` / `getBarEnd`, `StatusBar.getWidget`, `Toolbar.getItemWidget`...; a new one is a decision), and a
   compound widget that overrides `getChildren()` to give its parts fails it. `getWidgetAtPos`, `getTooltipOwner`,
   `isInside` (protected, for a box), `ringRadius`, `getFrameBounds`, `getFocusScope` and `getWidgetAtPosForInspection` are
   no public method of a widget (the input manager, the tooltips and the inspector reach them through `WidgetInternals`).

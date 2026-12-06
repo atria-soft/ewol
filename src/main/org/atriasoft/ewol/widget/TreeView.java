@@ -6,9 +6,13 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
@@ -21,6 +25,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
@@ -58,6 +63,10 @@ public final class TreeView<T> extends ScrollableWidget {
 	private static final float ROW_PADDING_X = 2.0f;
 	/** How far the column separators of the header stay from its top and bottom. */
 	private static final float HEADER_SEPARATOR_INSET = 5.0f;
+	/** The width of the arrow of a sorted column: the style number {@code sort-arrow-size}. */
+	private static final float SORT_ARROW_SIZE = 10.0f;
+	/** The room around the arrow of a sorted column, beside the text and at the border: {@code sort-arrow-gap}. */
+	private static final float SORT_ARROW_GAP = 6.0f;
 
 	// ========================
 	// Compositing objects
@@ -68,7 +77,10 @@ public final class TreeView<T> extends ScrollableWidget {
 	// ========================
 	// Events
 	// ========================
-	/** The user selected a node (never a setter): the node. */
+	/**
+	 * The user changed the choice (never a setter): the node he acted on. In a view of many choices a Ctrl+click can
+	 * have taken that node out of the choice: read {@link #getSelectedNodes()} for what is chosen.
+	 */
 	public static final WidgetEvent<TreeNode<?>> SELECT = WidgetEvent.of(TreeView.class, "SELECT");
 	/** The user expanded a node: the node. */
 	public static final WidgetEvent<TreeNode<?>> EXPAND = WidgetEvent.of(TreeView.class, "EXPAND");
@@ -81,6 +93,8 @@ public final class TreeView<T> extends ScrollableWidget {
 			"COLUMN_ACTION");
 	/** The user moved a node by drag and drop ({@link #setReorderable(boolean)}). */
 	public static final WidgetEvent<Move> MOVE = WidgetEvent.of(TreeView.class, "MOVE");
+	/** The user clicked the header of a {@link TreeColumn#isSortable() sortable} column: its index. */
+	public static final WidgetEvent<Integer> HEADER_CLICK = WidgetEvent.of(TreeView.class, "HEADER_CLICK");
 
 	/**
 	 * A node the user moved.
@@ -118,11 +132,26 @@ public final class TreeView<T> extends ScrollableWidget {
 	// ========================
 	// Selection
 	// ========================
+	/** The node the keys move from (the last chosen one); the selection is {@link #selection}. */
 	private TreeNode<T> selectedNode;
+	/** The nodes chosen: the lead alone, or many when {@link #multiSelect}. */
+	private final Set<TreeNode<?>> selection = new LinkedHashSet<>();
+	/** The node a Shift range starts from. */
+	private TreeNode<?> anchor;
+	private boolean multiSelect = false;
+	/** A list without hierarchy: no chevron nor indent in the first column. */
+	private boolean flat = false;
+	private boolean hoverRows = false;
+	private int hoverRow = -1;
+	private String emptyText = null;
+	/** The width in pixels of the screen of each column drawn, from {@link #computeWidths()}. */
+	private float[] columnWidths = new float[0];
 	/** The node {@link #scrollToNode(TreeNode)} asked to show, until the view is drawn with a height. */
 	private TreeNode<T> scrollTarget;
 	private TreeNode<T> scrollAlso;
 	private boolean selectionFromKeyboard = false;
+	/** Shift is held on the key being handled: the move extends the choice from the anchor. */
+	private boolean extendWithKey = false;
 
 	// ========================
 	// Color theming
@@ -145,6 +174,10 @@ public final class TreeView<T> extends ScrollableWidget {
 	private int resizingColumnIndex = -1;
 	private float resizeDragStartX = 0.0f;
 	private float resizeDragStartWidth = 0.0f;
+	/** Whether the pointer went past {@link #COLUMN_DRAG_THRESHOLD} since it went down on the border: before, a click. */
+	private boolean resizeDragMoved = false;
+	/** How far the pointer goes, in logical pixels, before a press on a border is a drag (not a double click). */
+	private static final float COLUMN_DRAG_THRESHOLD = 3.0f;
 	private static final float COLUMN_MIN_WIDTH = 30.0f;
 
 	// ========================
@@ -180,6 +213,16 @@ public final class TreeView<T> extends ScrollableWidget {
 		return px(getStyle().number("indent", getStyleState(), INDENT_WIDTH));
 	}
 
+	/** The width of the arrow of a sorted column in pixels of the screen: the style number "sort-arrow-size". */
+	private float sortArrowSizePx() {
+		return px(getStyle().number("sort-arrow-size", getStyleState(), SORT_ARROW_SIZE));
+	}
+
+	/** The room around the arrow of a sorted column in pixels of the screen: the style number "sort-arrow-gap". */
+	private float sortArrowGapPx() {
+		return px(getStyle().number("sort-arrow-gap", getStyleState(), SORT_ARROW_GAP));
+	}
+
 	/**
 	 * A color of the widget's theme style.
 	 * @param key name of the color in the style
@@ -210,9 +253,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (root != null) {
 			root.attachView(this);
 		}
-		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
-			this.selectedNode = null;
-		}
+		dropSelectionOutOfTree();
 		requestRedraw();
 	}
 
@@ -222,10 +263,20 @@ public final class TreeView<T> extends ScrollableWidget {
 
 	/** A node of the tree changed (a child, a label, a state): drop a selection taken out of it, redraw. */
 	void onModelChanged() {
+		dropSelectionOutOfTree();
+		requestRedraw();
+	}
+
+	private void dropSelectionOutOfTree() {
 		if (this.selectedNode != null && !isInTree(this.selectedNode)) {
 			this.selectedNode = null;
 		}
-		requestRedraw();
+		if (this.anchor != null && !isInTree(this.anchor)) {
+			this.anchor = null;
+		}
+		if (!this.selection.isEmpty()) {
+			this.selection.removeIf(node -> !isInTree(node));
+		}
 	}
 
 	/** Whether a node is the root or below it. */
@@ -275,10 +326,127 @@ public final class TreeView<T> extends ScrollableWidget {
 			throw new IllegalArgumentException("TreeView.setSelectedNode(\"" + node.getLabel()
 					+ "\"): the node is not in the tree shown; add it to the tree (addChild) first");
 		}
-		if (this.selectedNode != node) {
+		if (this.selectedNode != node || this.selection.size() != (node == null ? 0 : 1)) {
 			this.selectedNode = node;
+			this.anchor = node;
+			this.selection.clear();
+			if (node != null) {
+				this.selection.add(node);
+			}
 			requestRedraw();
 		}
+	}
+
+	/** @return the nodes chosen, in the order of the choice (the lead node last for a list chosen by clicks) */
+	public List<TreeNode<T>> getSelectedNodes() {
+		final List<TreeNode<T>> out = new ArrayList<>(this.selection.size());
+		for (final TreeNode<?> node : this.selection) {
+			@SuppressWarnings("unchecked")
+			final TreeNode<T> typed = (TreeNode<T>) node;
+			out.add(typed);
+		}
+		return out;
+	}
+
+	/**
+	 * Choose nodes, from the code ({@link #SELECT} is not emitted). With a view of a single choice only the first is kept.
+	 * @param nodes nodes of the tree, empty to choose none
+	 * @throws IllegalArgumentException for a node that is not in the tree shown
+	 */
+	public void setSelectedNodes(final Collection<? extends TreeNode<T>> nodes) {
+		// every node is checked before the choice changes
+		final List<TreeNode<T>> chosen = new ArrayList<>(nodes.size());
+		for (final TreeNode<T> node : nodes) {
+			if (node == null) {
+				throw new IllegalArgumentException("TreeView.setSelectedNodes: a node is null");
+			}
+			if (this.rootNode != null && !isInTree(node)) {
+				throw new IllegalArgumentException("TreeView.setSelectedNodes(\"" + node.getLabel()
+						+ "\"): the node is not in the tree shown; add it to the tree (addChild) first");
+			}
+			chosen.add(node);
+		}
+		this.selection.clear();
+		TreeNode<T> last = null;
+		for (final TreeNode<T> node : chosen) {
+			if (!this.multiSelect && !this.selection.isEmpty()) {
+				break;
+			}
+			this.selection.add(node);
+			last = node;
+		}
+		this.selectedNode = last;
+		this.anchor = last;
+		requestRedraw();
+	}
+
+	/** @return whether Ctrl and Shift choose many nodes (false: a single choice) */
+	public boolean isMultiSelect() {
+		return this.multiSelect;
+	}
+
+	/**
+	 * Let the user choose many nodes: Ctrl+click toggles one, Shift+click and Shift+arrows choose a range, Ctrl+A all.
+	 * Going back to a single choice keeps the lead node.
+	 * @param multiSelect true for many
+	 */
+	public void setMultiSelect(final boolean multiSelect) {
+		this.multiSelect = multiSelect;
+		if (!multiSelect && this.selection.size() > 1) {
+			this.selection.clear();
+			if (this.selectedNode != null) {
+				this.selection.add(this.selectedNode);
+			}
+			requestRedraw();
+		}
+	}
+
+	/** @return whether the view is a list without hierarchy (no chevron nor indent) */
+	public boolean isFlat() {
+		return this.flat;
+	}
+
+	/**
+	 * A list without hierarchy: the first column is a column like the others (no chevron, no indent). Give it a root
+	 * that is not shown ({@link #setShowRoot(boolean) showRoot(false)}) holding the rows.
+	 * @param flat true for a list
+	 */
+	public void setFlat(final boolean flat) {
+		if (this.flat != flat) {
+			this.flat = flat;
+			requestRedraw();
+		}
+	}
+
+	/** @return whether the row under the pointer is highlighted */
+	public boolean isHoverRows() {
+		return this.hoverRows;
+	}
+
+	/**
+	 * Highlight the row under the pointer (the theme's {@code hover} color).
+	 * @param hoverRows true to highlight
+	 */
+	public void setHoverRows(final boolean hoverRows) {
+		if (this.hoverRows != hoverRows) {
+			this.hoverRows = hoverRows;
+			this.hoverRow = -1;
+			requestRedraw();
+		}
+	}
+
+	/** @return the text shown while the view has no row, null for none */
+	public String getEmptyText() {
+		return this.emptyText;
+	}
+
+	/**
+	 * The text shown in the middle of the view while it has no row.
+	 * @param emptyText a text or a {@code _T{key}}, null for none
+	 */
+	public void setEmptyText(final String emptyText) {
+		this.emptyText = emptyText;
+		requestRedraw();
 	}
 
 	/**
@@ -347,11 +515,67 @@ public final class TreeView<T> extends ScrollableWidget {
 	}
 
 	/** The user selected a node: select it and emit {@link #SELECT} when it changed. */
-	@SuppressWarnings("unchecked")
 	private void selectNode(final TreeNode<?> node) {
-		if (this.selectedNode != node) {
+		selectNode(node, false, false);
+	}
+
+	/**
+	 * The user chose a node. In a view of many choices, {@code toggle} (Ctrl) adds or removes it and {@code range}
+	 * (Shift) chooses the rows from the anchor to it. {@link #SELECT} is emitted when the choice changed.
+	 */
+	@SuppressWarnings("unchecked")
+	private void selectNode(final TreeNode<?> node, final boolean toggle, final boolean range) {
+		final Set<TreeNode<?>> before = new LinkedHashSet<>(this.selection);
+		final TreeNode<?> leadBefore = this.selectedNode;
+		if (this.multiSelect && range) {
+			final int from = this.anchor == null ? -1 : this.visibleRows.indexOf(this.anchor);
+			final int to = this.visibleRows.indexOf(node);
+			if (!toggle) {
+				this.selection.clear();
+			}
+			if (from < 0 || to < 0) {
+				this.selection.add(node);
+				this.anchor = node;
+			} else {
+				for (int row = Math.min(from, to); row <= Math.max(from, to); row++) {
+					this.selection.add(this.visibleRows.get(row));
+				}
+			}
+		} else if (this.multiSelect && toggle) {
+			if (!this.selection.remove(node)) {
+				this.selection.add(node);
+			}
+			this.anchor = node;
+		} else {
+			this.selection.clear();
+			this.selection.add(node);
+			this.anchor = node;
+		}
+		if (this.selection.contains(node)) {
 			this.selectedNode = (TreeNode<T>) node;
+		} else {
+			// the node was taken out of the choice: the lead goes to the last one still chosen, none when none is
+			TreeNode<?> lead = null;
+			for (final TreeNode<?> chosen : this.selection) {
+				lead = chosen;
+			}
+			this.selectedNode = (TreeNode<T>) lead;
+		}
+		if (leadBefore != node || !before.equals(this.selection)) {
 			emit(SELECT, node);
+			requestRedraw();
+		}
+	}
+
+	/** Choose every row, as the user does with Ctrl+A in a view of many choices. */
+	private void selectAll() {
+		if (!this.multiSelect || this.visibleRows.isEmpty()) {
+			return;
+		}
+		final int before = this.selection.size();
+		this.selection.addAll(this.visibleRows);
+		if (this.selection.size() != before) {
+			emit(SELECT, this.selectedNode == null ? this.visibleRows.get(0) : this.selectedNode);
 			requestRedraw();
 		}
 	}
@@ -575,6 +799,41 @@ public final class TreeView<T> extends ScrollableWidget {
 		return px(col.getWidth());
 	}
 
+	/** The least width in pixels of the screen the user can drag a column to. */
+	private static float minWidthPx(final TreeColumn col) {
+		return px(col.getMinWidth() > 0.0f ? col.getMinWidth() : COLUMN_MIN_WIDTH);
+	}
+
+	/**
+	 * Work out the width of each column drawn in pixels of the screen: the width of the column, and for the flex column
+	 * what the others leave (at least its least width). Without any column the view has the implicit one, as wide as
+	 * the view.
+	 */
+	private void computeWidths() {
+		final int count = this.columns.isEmpty() ? 1 : this.columns.size();
+		if (this.columnWidths.length != count) {
+			this.columnWidths = new float[count];
+		}
+		if (this.columns.isEmpty()) {
+			this.columnWidths[0] = this.size.x();
+			return;
+		}
+		float fixed = 0.0f;
+		int flexIndex = -1;
+		for (int index = 0; index < count; index++) {
+			final TreeColumn col = this.columns.get(index);
+			this.columnWidths[index] = columnWidthPx(col);
+			if (col.isFlex()) {
+				flexIndex = index;
+			} else {
+				fixed += this.columnWidths[index];
+			}
+		}
+		if (flexIndex >= 0) {
+			this.columnWidths[flexIndex] = Math.max(minWidthPx(this.columns.get(flexIndex)), this.size.x() - fixed);
+		}
+	}
+
 	private float calculateRowHeight() {
 		final Vector2f charSize = this.compositingText.calculateSize("Ay");
 		return charSize.y() + px(ROW_PADDING_Y) * 3;
@@ -605,9 +864,12 @@ public final class TreeView<T> extends ScrollableWidget {
 		// 4. Calculate total content size for scroll management
 		// maxSize is the scrollable content area (excluding fixed header)
 		final float totalHeight = this.visibleRows.size() * this.rowHeight;
+		computeWidths();
 		float totalWidth = 0.0f;
-		for (final TreeColumn col : this.columns) {
-			totalWidth += columnWidthPx(col);
+		if (!this.columns.isEmpty()) {
+			for (final float width : this.columnWidths) {
+				totalWidth += width;
+			}
 		}
 		if (totalWidth < this.size.x()) {
 			totalWidth = this.size.x();
@@ -620,6 +882,9 @@ public final class TreeView<T> extends ScrollableWidget {
 
 		// 6. Draw visible rows (clipped to viewport, below header)
 		drawRows();
+		if (this.visibleRows.isEmpty()) {
+			drawEmptyText();
+		}
 
 		// 7. Draw column headers on top (fixed, not scrolled)
 		if (this.showHeaders && !this.columns.isEmpty()) {
@@ -663,19 +928,36 @@ public final class TreeView<T> extends ScrollableWidget {
 		this.compositingDrawing.rectangleWidth(new Vector2f(this.size.x(), px(1.0f)));
 		this.compositingText.setColor(headerTextColor);
 		float xOffset = -this.scrollOrigin.x();
-		for (final TreeColumn col : this.columns) {
-			if (xOffset + columnWidthPx(col) > 0 && xOffset < this.size.x()) {
+		for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
+			final TreeColumn col = this.columns.get(colIndex);
+			final float colWidth = this.columnWidths[colIndex];
+			if (xOffset + colWidth > 0 && xOffset < this.size.x()) {
+				// a sortable column keeps room for the arrow of its sort: after the text, except for a right-aligned
+				// one, whose arrow is before the text so that it does not touch the next header
+				final boolean arrowBefore = col.getAlign() == Alignment.RIGHT;
+				final float arrowRoom = col.isSortable() ? sortArrowSizePx() + sortArrowGapPx() : 0.0f;
+				final String title = ETranslate.get(col.getName());
+				final float textWidth = this.compositingText.calculateSize(title).x();
+				final float room = colWidth - px(ROW_PADDING_X) * 2 - arrowRoom;
+				float textX = xOffset + px(ROW_PADDING_X) + (arrowBefore ? arrowRoom : 0.0f);
+				if (col.getAlign() == Alignment.RIGHT) {
+					textX += Math.max(0.0f, room - textWidth);
+				} else if (col.getAlign() == Alignment.CENTER) {
+					textX += Math.max(0.0f, (room - textWidth) / 2.0f);
+				}
+				final float clipLeft = xOffset + (arrowBefore ? arrowRoom : 0.0f);
 				this.compositingText.setClippingWidth(
-						new Vector2f(xOffset, headerY),
-						new Vector2f(columnWidthPx(col), this.headerHeight));
-				this.compositingText.setPos(
-						new Vector2f(xOffset + px(ROW_PADDING_X),
-								headerY + px(ROW_PADDING_Y)));
-				this.compositingText.print(col.getName());
+						new Vector2f(clipLeft, headerY),
+						new Vector2f(Math.max(0.0f, colWidth - arrowRoom), this.headerHeight));
+				this.compositingText.setPos(new Vector2f(textX, headerY + px(ROW_PADDING_Y)));
+				this.compositingText.print(title);
 				this.compositingText.setClippingMode(false);
+				if (col.getSort() != SortDirection.NONE) {
+					drawSortArrow(sortArrowX(arrowBefore, xOffset, colWidth, textX), headerY, col.getSort(), headerTextColor);
+				}
 
 				// Draw column separator line on the right edge
-				final float separatorX = xOffset + columnWidthPx(col) - px(1.0f);
+				final float separatorX = xOffset + colWidth - px(1.0f);
 				if (separatorX > 0 && separatorX < this.size.x()) {
 					this.compositingDrawing.setColor(separatorColor);
 					this.compositingDrawing.setPos(
@@ -684,8 +966,55 @@ public final class TreeView<T> extends ScrollableWidget {
 							new Vector2f(px(1.0f), this.headerHeight - 2.0f * separatorInset));
 				}
 			}
-			xOffset += columnWidthPx(col);
+			xOffset += colWidth;
 		}
+	}
+
+	/**
+	 * Where the arrow of a sorted column starts: at the end of the column, or before its text for a right-aligned
+	 * column (so that it never touches the header of the next column).
+	 * @param before true when the arrow goes before the text
+	 * @param xOffset the left of the column
+	 * @param colWidth the width of the column
+	 * @param textX the left of the text of the header
+	 * @return the left of the arrow, in pixels of the view
+	 */
+	float sortArrowX(final boolean before, final float xOffset, final float colWidth, final float textX) {
+		final float arrowX = before
+				? textX - sortArrowGapPx() - sortArrowSizePx()
+				: xOffset + colWidth - sortArrowGapPx() - sortArrowSizePx();
+		return Math.max(xOffset + px(ROW_PADDING_X), arrowX);
+	}
+
+	/** The triangle of a sorted column: up for ascending, down for descending (the Y axis goes up). */
+	private void drawSortArrow(final float x, final float headerY, final SortDirection direction, final Color color) {
+		final float width = sortArrowSizePx();
+		final float height = width * 0.6f;
+		final float centerY = headerY + this.headerHeight / 2.0f;
+		final boolean up = direction == SortDirection.ASCENDING;
+		this.compositingDrawing.setColor(color);
+		this.compositingDrawing.setPos(new Vector3f(x, centerY + (up ? -height / 2.0f : height / 2.0f), 0));
+		this.compositingDrawing.addVertex();
+		this.compositingDrawing.setPos(new Vector3f(x + width, centerY + (up ? -height / 2.0f : height / 2.0f), 0));
+		this.compositingDrawing.addVertex();
+		this.compositingDrawing.setPos(new Vector3f(x + width / 2.0f, centerY + (up ? height / 2.0f : -height / 2.0f), 0));
+		this.compositingDrawing.addVertex();
+	}
+
+	/** The text of an empty view, in the middle of the rows. */
+	private void drawEmptyText() {
+		if (this.emptyText == null || this.emptyText.isEmpty()) {
+			return;
+		}
+		final String message = ETranslate.get(this.emptyText);
+		final Vector2f textSize = this.compositingText.calculateSize(message);
+		final float bodyHeight = this.size.y() - this.headerHeight;
+		this.compositingText.setColor(themeColor("empty-text", themeColor("headerText", Color.GRAY)));
+		this.compositingText.setClippingWidth(Vector2f.ZERO, new Vector2f(this.size.x(), bodyHeight));
+		this.compositingText.setPos(new Vector2f(Math.max(0.0f, (this.size.x() - textSize.x()) / 2.0f),
+				Math.max(0.0f, (bodyHeight - textSize.y()) / 2.0f)));
+		this.compositingText.print(message);
+		this.compositingText.setClippingMode(false);
 	}
 
 	private void drawRows() {
@@ -705,7 +1034,9 @@ public final class TreeView<T> extends ScrollableWidget {
 			drawnColumns = this.columns;
 		}
 
-		for (int rowIndex = 0; rowIndex < this.visibleRows.size(); rowIndex++) {
+		// only the rows of the view are drawn (and given to the renderers): start at the first one the scroll shows
+		final int firstRow = Math.max(0, (int) (this.scrollOrigin.y() / this.rowHeight) - 1);
+		for (int rowIndex = firstRow; rowIndex < this.visibleRows.size(); rowIndex++) {
 			final TreeNode<?> node = this.visibleRows.get(rowIndex);
 
 			// Calculate Y position (top-down, OpenGL Y=0 at bottom)
@@ -723,8 +1054,7 @@ public final class TreeView<T> extends ScrollableWidget {
 				continue;
 			}
 
-			final boolean isSelected =
-					(this.selectedNode != null && this.selectedNode == node);
+			final boolean isSelected = this.selection.contains(node);
 			final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
 
 			// Row background
@@ -741,7 +1071,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			for (int colIndex = 0; colIndex < drawnColumns.size(); colIndex++) {
 				final TreeColumn col = drawnColumns.get(colIndex);
 				final float cellX = xOffset;
-				final float cellWidth = columnWidthPx(col);
+				final float cellWidth = this.columnWidths[colIndex];
 
 				// Compute text clip height capped at viewport top
 				final float clipBottom = Math.max(startY, 0);
@@ -749,7 +1079,7 @@ public final class TreeView<T> extends ScrollableWidget {
 						startY + this.rowHeight, viewportTop);
 				final float clipHeight = clipTop - clipBottom;
 
-				if (colIndex == 0) {
+				if (colIndex == 0 && !this.flat) {
 					// Tree column: indent + chevron + renderer
 					final float indent = depth * indentPx();
 					drawChevron(node, cellX + indent, startY);
@@ -808,6 +1138,8 @@ public final class TreeView<T> extends ScrollableWidget {
 		final Color bgColor;
 		if (isSelected) {
 			bgColor = themeColor("selected", Color.BLUE);
+		} else if (this.hoverRows && rowIndex == this.hoverRow) {
+			bgColor = themeColor("hover", themeColor("background2", Color.WHITE));
 		} else if (this.showAlternateRowBackground && rowIndex % 2 != 0) {
 			bgColor = themeColor("background2", Color.WHITE);
 		} else {
@@ -921,15 +1253,26 @@ public final class TreeView<T> extends ScrollableWidget {
 		final Vector2f relativePos = relativePosition(
 				new Vector2f(event.pos().x(), event.pos().y()));
 
+		computeWidths();
+
 		// Handle column resize drag (must be checked before super
 		// to intercept move/up events during drag)
 		if (this.resizingColumnIndex >= 0) {
 			if (event.inputId() == 1 && event.status() == KeyStatus.move) {
+				final TreeColumn dragged = this.columns.get(this.resizingColumnIndex);
 				final float deltaX = relativePos.x() - this.resizeDragStartX;
-				final float newWidth = Math.max(px(COLUMN_MIN_WIDTH),
-						this.resizeDragStartWidth + deltaX);
-				// the drag is in pixels of the screen, a column's width in logical pixels
-				this.columns.get(this.resizingColumnIndex).setWidth(newWidth / Ewol.getUiScale());
+				if (!this.resizeDragMoved) {
+					// a jitter of the pointer during a double click is not a drag: the column keeps its flex
+					if (Math.abs(deltaX) < px(COLUMN_DRAG_THRESHOLD)) {
+						return true;
+					}
+					this.resizeDragMoved = true;
+				}
+				final float newWidth = Math.max(minWidthPx(dragged), this.resizeDragStartWidth + deltaX);
+				// the drag is in pixels of the screen, a column's width in logical pixels; a flex column
+				// dragged keeps the width the user gave it
+				dragged.setFlex(false);
+				dragged.setWidth(newWidth / Ewol.getUiScale());
 				requestRedraw();
 				return true;
 			}
@@ -955,12 +1298,51 @@ public final class TreeView<T> extends ScrollableWidget {
 						relativePos.x() + this.scrollOrigin.x());
 				if (resizeCol >= 0) {
 					this.resizingColumnIndex = resizeCol;
+					this.resizeDragMoved = false;
 					this.resizeDragStartX = relativePos.x();
-					this.resizeDragStartWidth =
-							columnWidthPx(this.columns.get(resizeCol));
+					this.resizeDragStartWidth = this.columnWidths[resizeCol];
 					requestFocus(FocusCause.POINTER);
 					return true;
 				}
+			}
+		}
+
+		// the header: a click on a sortable column, a double click on a border fits the column to its content
+		if (this.showHeaders && !this.columns.isEmpty()
+				&& relativePos.y() >= this.size.y() - this.headerHeight) {
+			if (event.inputId() == 1 && (event.status() == KeyStatus.pressSingle
+					|| event.status() == KeyStatus.pressDouble)) {
+				final int border = hitTestColumnBorder(relativePos.x() + this.scrollOrigin.x());
+				if (border >= 0) {
+					if (event.status() == KeyStatus.pressDouble) {
+						fitColumn(border);
+					}
+					return true;
+				}
+				final int header = hitTestColumn(relativePos.x() + this.scrollOrigin.x());
+				if (header >= 0 && this.columns.get(header).isSortable()) {
+					requestFocus(FocusCause.POINTER);
+					emit(HEADER_CLICK, header);
+					return true;
+				}
+			}
+			if (this.hoverRow >= 0) {
+				this.hoverRow = -1;
+				requestRedraw();
+			}
+			return false;
+		}
+
+		if (this.hoverRows && (event.inputId() == 0 || event.status() == KeyStatus.leave)) {
+			int over = event.status() == KeyStatus.leave || this.rowHeight <= 0.0f ? -1
+					: hitTestRow(new Vector2f(relativePos.x() + this.scrollOrigin.x(),
+							this.size.y() - this.headerHeight - relativePos.y() + this.scrollOrigin.y()));
+			if (over >= this.visibleRows.size()) {
+				over = -1;
+			}
+			if (over != this.hoverRow) {
+				this.hoverRow = over;
+				requestRedraw();
 			}
 		}
 
@@ -1009,8 +1391,12 @@ public final class TreeView<T> extends ScrollableWidget {
 			final int depth = clickedNode.getDepth()
 					- (this.showRoot ? 0 : 1);
 
+			// a click with the modifiers of many choices only chooses
+			final boolean toggle = event.specialKey() != null && event.specialKey().getCtrl();
+			final boolean range = event.specialKey() != null && event.specialKey().getShift();
+
 			// Check if click is on an indent guide line
-			if (handleIndentGuideClick(clickedNode, depth, contentPos,
+			if (!this.flat && handleIndentGuideClick(clickedNode, depth, contentPos,
 					relativePos.y())) {
 				return true;
 			}
@@ -1020,7 +1406,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			final float chevronEndX = chevronStartX + px(CHEVRON_SIZE)
 					+ px(CHEVRON_MARGIN) * 2;
 
-			if (contentPos.x() >= chevronStartX
+			if (!this.flat && contentPos.x() >= chevronStartX
 					&& contentPos.x() < chevronEndX
 					&& !clickedNode.isLeaf()
 					&& clickedNode.hasChildren()) {
@@ -1039,11 +1425,10 @@ public final class TreeView<T> extends ScrollableWidget {
 			float colX = 0;
 			for (int colIndex = 0; colIndex < this.columns.size();
 					colIndex++) {
-				final float colWidth =
-						columnWidthPx(this.columns.get(colIndex));
+				final float colWidth = this.columnWidths[colIndex];
 				if (contentPos.x() >= colX
 						&& contentPos.x() < colX + colWidth) {
-					selectNode(clickedNode);
+					selectNode(clickedNode, toggle, range);
 					if (colIndex > 0) {
 						emit(COLUMN_ACTION, new TreeColumnAction<>(clickedNode, colIndex));
 					}
@@ -1053,7 +1438,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			}
 
 			// Default: select the node
-			selectNode(clickedNode);
+			selectNode(clickedNode, toggle, range);
 			return true;
 		}
 
@@ -1072,7 +1457,7 @@ public final class TreeView<T> extends ScrollableWidget {
 
 			// Double-click on indent guide: toggle the folder at
 			// that guide's depth level
-			final TreeNode<?> guideFolder = findGuideFolderAtClick(
+			final TreeNode<?> guideFolder = this.flat ? null : findGuideFolderAtClick(
 					clickedNode, clickDepth, contentPos);
 			if (guideFolder != null) {
 				guideFolder.toggleExpanded();
@@ -1085,7 +1470,7 @@ public final class TreeView<T> extends ScrollableWidget {
 				return true;
 			}
 
-			if (!clickedNode.isLeaf() || clickedNode.hasChildren()) {
+			if (!this.flat && (!clickedNode.isLeaf() || clickedNode.hasChildren())) {
 				clickedNode.toggleExpanded();
 				if (clickedNode.isExpanded()) {
 					emit(EXPAND, clickedNode);
@@ -1138,7 +1523,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			case RIGHT:
 				break;
 			case CHARACTER:
-				if (!enter) {
+				if (!enter && !isSelectAllKey(event)) {
 					return false;
 				}
 				break;
@@ -1149,6 +1534,17 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (this.visibleRows.isEmpty()) {
 			return false;
 		}
+		if (event.type() == KeyKeyboard.CHARACTER && !enter) {
+			if (!this.multiSelect) {
+				return false;
+			}
+			selectAll();
+			return true;
+		}
+		if (this.flat && (event.type() == KeyKeyboard.LEFT || event.type() == KeyKeyboard.RIGHT)) {
+			return false;
+		}
+		this.extendWithKey = this.multiSelect && event.specialKey() != null && event.specialKey().getShift();
 		final int count = this.visibleRows.size();
 		final int current = this.selectedNode == null ? -1 : this.visibleRows.indexOf(this.selectedNode);
 		switch (event.type()) {
@@ -1194,6 +1590,13 @@ public final class TreeView<T> extends ScrollableWidget {
 		return true;
 	}
 
+	/** Ctrl+A. */
+	private static boolean isSelectAllKey(final EventEntry event) {
+		final Character typed = event.getChar();
+		return typed != null && event.specialKey() != null && event.specialKey().getCtrl()
+				&& (typed == 'a' || typed == 'A' || typed == '\u0001');
+	}
+
 	private static boolean isEnterKey(final EventEntry event) {
 		final Character typed = event.getChar();
 		return typed != null && (typed == '\n' || typed == '\r');
@@ -1220,9 +1623,10 @@ public final class TreeView<T> extends ScrollableWidget {
 		final int row = Math.max(0, Math.min(this.visibleRows.size() - 1, index));
 		this.selectionFromKeyboard = true;
 		try {
-			selectNode(this.visibleRows.get(row));
+			selectNode(this.visibleRows.get(row), false, this.extendWithKey);
 		} finally {
 			this.selectionFromKeyboard = false;
+			this.extendWithKey = false;
 		}
 		ensureRowVisible(row);
 		requestRedraw();
@@ -1454,14 +1858,96 @@ public final class TreeView<T> extends ScrollableWidget {
 	 *         or -1 if not near a border.
 	 */
 	private int hitTestColumnBorder(final float contentX) {
+		computeWidths();
 		float borderX = 0;
 		for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
-			borderX += columnWidthPx(this.columns.get(colIndex));
-			if (Math.abs(contentX - borderX) <= px(COLUMN_RESIZE_ZONE)) {
+			borderX += this.columnWidths[colIndex];
+			if (this.columns.get(colIndex).isResizable() && Math.abs(contentX - borderX) <= px(COLUMN_RESIZE_ZONE)) {
 				return colIndex;
 			}
 		}
 		return -1;
+	}
+
+	/** @return the column under an X position in content-space, -1 for none */
+	private int hitTestColumn(final float contentX) {
+		float left = 0;
+		for (int colIndex = 0; colIndex < this.columns.size(); colIndex++) {
+			if (contentX >= left && contentX < left + this.columnWidths[colIndex]) {
+				return colIndex;
+			}
+			left += this.columnWidths[colIndex];
+		}
+		return -1;
+	}
+
+	/**
+	 * Fit a column to its content: as wide as its header and its widest cell (the text its
+	 * {@link TreeColumn#getTextOf() textOf} gives for each row), as the user does with a double click on its border.
+	 * A flex column fitted keeps that width. Does not emit.
+	 * @param index the column, 0 to the count of columns less one
+	 * @throws IndexOutOfBoundsException for another index
+	 */
+	public void fitColumn(final int index) {
+		if (index < 0 || index >= this.columns.size()) {
+			throw new IndexOutOfBoundsException("TreeView.fitColumn(" + index + "): the view has " + this.columns.size()
+					+ " columns (indexes 0 to " + (this.columns.size() - 1) + ")");
+		}
+		final TreeColumn col = this.columns.get(index);
+		flattenTree();
+		float widest = this.compositingText.calculateSize(ETranslate.get(col.getName())).x()
+				+ (col.isSortable() ? sortArrowSizePx() + sortArrowGapPx() : 0.0f);
+		final Function<TreeNode<?>, String> textOf = col.getTextOf();
+		if (textOf != null) {
+			// the first column of a tree also holds the indent of the row and its chevron
+			final boolean treeColumn = index == 0 && !this.flat;
+			for (final TreeNode<?> node : this.visibleRows) {
+				final String text = textOf.apply(node);
+				if (text != null && !text.isEmpty()) {
+					float cell = this.compositingText.calculateSize(text).x();
+					if (treeColumn) {
+						final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
+						cell += depth * indentPx() + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2;
+					}
+					widest = Math.max(widest, cell);
+				}
+			}
+		}
+		final float fitted = Math.max(minWidthPx(col), widest + px(ROW_PADDING_X) * 2.0f);
+		col.setFlex(false);
+		col.setWidth(fitted / Ewol.getUiScale());
+		requestRedraw();
+	}
+
+	/**
+	 * @param index the column, 0 to the count of columns less one
+	 * @return the width of the column on the screen, in logical pixels (the width of a flex column is what the others
+	 *         leave it)
+	 * @throws IndexOutOfBoundsException for another index
+	 */
+	public float getColumnWidth(final int index) {
+		if (index < 0 || index >= this.columns.size()) {
+			throw new IndexOutOfBoundsException("TreeView.getColumnWidth(" + index + "): the view has " + this.columns.size()
+					+ " columns (indexes 0 to " + (this.columns.size() - 1) + ")");
+		}
+		computeWidths();
+		return this.columnWidths[index] / Ewol.getUiScale();
+	}
+
+	/** The resize arrow over the border of a column, and while one is dragged. */
+	@Override
+	protected Cursor getCursorAt(final Vector2f pos) {
+		if (this.resizingColumnIndex >= 0) {
+			return Cursor.resizeColumn;
+		}
+		if (this.showHeaders && !this.columns.isEmpty() && !isDisabled()) {
+			final Vector2f rel = relativePosition(pos);
+			if (rel.y() >= this.size.y() - this.headerHeight
+					&& hitTestColumnBorder(rel.x() + this.scrollOrigin.x()) >= 0) {
+				return Cursor.resizeColumn;
+			}
+		}
+		return super.getCursorAt(pos);
 	}
 
 	/**
@@ -1480,7 +1966,8 @@ public final class TreeView<T> extends ScrollableWidget {
 		final float relativeY = viewportTop + this.scrollOrigin.y() - (index + 0.5f) * rowHeightNow;
 		final TreeNode<?> node = this.visibleRows.get(index);
 		final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
-		final float textX = depth * indentPx() + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
+		final float textX = this.flat ? px(ROW_PADDING_X)
+				: depth * indentPx() + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
 		return new Vector2f(this.origin.x() + textX - this.scrollOrigin.x(), this.origin.y() + relativeY);
 	}
 
@@ -1748,6 +2235,67 @@ public final class TreeView<T> extends ScrollableWidget {
 	public TreeView<T> column(final String name, final float width,
 			final TreeCellRenderer renderer) {
 		addColumn(new TreeColumn(name, width, renderer));
+		return this;
+	}
+
+	/**
+	 * Add a column described by the caller (alignment, least width, flex, sort...).
+	 * @param column the column
+	 * @return this view for chaining
+	 */
+	public TreeView<T> column(final TreeColumn column) {
+		addColumn(column);
+		return this;
+	}
+
+	/**
+	 * @param flat true for a list without hierarchy
+	 * @return this view for chaining
+	 * @see #setFlat(boolean)
+	 */
+	public TreeView<T> flat(final boolean flat) {
+		setFlat(flat);
+		return this;
+	}
+
+	/**
+	 * @param multiSelect true to let Ctrl and Shift choose many nodes
+	 * @return this view for chaining
+	 * @see #setMultiSelect(boolean)
+	 */
+	public TreeView<T> multiSelect(final boolean multiSelect) {
+		setMultiSelect(multiSelect);
+		return this;
+	}
+
+	/**
+	 * @param hoverRows true to highlight the row under the pointer
+	 * @return this view for chaining
+	 * @see #setHoverRows(boolean)
+	 */
+	public TreeView<T> hoverRows(final boolean hoverRows) {
+		setHoverRows(hoverRows);
+		return this;
+	}
+
+	/**
+	 * @param emptyText the text shown while there is no row, null for none
+	 * @return this view for chaining
+	 * @see #setEmptyText(String)
+	 */
+	public TreeView<T> emptyText(final String emptyText) {
+		setEmptyText(emptyText);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #HEADER_CLICK}, called with the index of the column for each click of the user on the
+	 * header of a sortable column.
+	 * @param listener called with the column (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onHeaderClick(final Consumer<Integer> listener) {
+		subscribe(HEADER_CLICK, listener);
 		return this;
 	}
 

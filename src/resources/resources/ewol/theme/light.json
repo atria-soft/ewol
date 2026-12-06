@@ -1491,9 +1491,80 @@
 			"indentGuideHover": "@primary",
 			// the width of one level of the tree, in logical pixels
 			"indent": 20,
+			// the arrow of a sorted column: its width, and the room around it
+			"sort-arrow-size": 10,
+			"sort-arrow-gap": 6,
+			// the row under the pointer (a flat list: a Table), and the text of an empty list
+			"hover": "@hover",
+			"empty-text": "@textMuted",
 			"states": {
 				"focused": { "selected": "@selectionStrong", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 			},
+		},
+		// A table: the rows of a flat list under a header that sorts and resizes the columns
+		"Table": {
+			"extends": "TreeView",
+		},
+
+		// ---- Toolbar and status bar ----
+		// The strip of tools: its button is a flat one, with a background when pressed (a toggle) or under the pointer
+		"Toolbar": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": [0, 0, 1, 0],
+			"padding": [2, 4],
+			"margin": 0,
+			"gap": 2,
+			"text-color": "@text",
+		},
+		"Toolbar.vertical": {
+			"extends": "Toolbar",
+			"border-width": [0, 1, 0, 0],
+			"padding": [4, 2],
+		},
+		"Toolbar.button": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-width": 0,
+			"border-radius": "@radius-small",
+			"padding": 6,
+			"states": {
+				"checked": { "background": "@selection", "text-color": "@primaryText" },
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		"Toolbar.separator": {
+			"line-color": "@border",
+			"line-width": 1,
+			"space": 7,
+			"length": 16,
+			"inset": 2,
+		},
+		// The bar at the bottom of a window: sections of text, a line on the left of each one but the first of a side
+		"StatusBar": {
+			"extends": "Box",
+			"background": "@surfaceVariant",
+			"border-color": "@border",
+			"border-width": [1, 0, 0, 0],
+			"padding": [0, 4],
+			"margin": 0,
+			"text-color": "@textMuted",
+		},
+		"StatusBar.section": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-color": "@border",
+			"border-width": [0, 0, 0, 1],
+			"padding": [3, 10],
+			"margin": 0,
+			"text-color": "@textMuted",
+		},
+		"StatusBar.grip": {
+			"grip-color": "@borderStrong",
+			"size": 14,
+			"dot-size": 2,
+			"dot-gap": 4,
 		},
 
 		// ---- File chooser ----

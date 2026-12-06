@@ -34,6 +34,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Pagination;
 import org.atriasoft.ewol.widget.Stepper;
 import org.atriasoft.ewol.widget.Carousel;
+import org.atriasoft.ewol.widget.Table;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Chip;
@@ -223,6 +224,7 @@ class FluentListenerTest {
 		widgets.add(ColorPickerDialog.create());
 		widgets.add(TreeView.<String>create());
 		widgets.add(ListView.<String>create());
+		widgets.add(Table.<String>create());
 		widgets.add(MenuItem.create("m"));
 		widgets.add(Menu.create());
 		widgets.add(Dialog.create());

@@ -10,7 +10,7 @@
 #   --lang=en|fr         start in this language (the top bar switches it live)
 #   --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text,
 #                        motion, pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop,
-#                        charts, progress, windows, media, formats, steps, radial (or 1 to 29)
+#                        charts, progress, windows, media, formats, steps, radial, editor (or 1 to 30)
 #   --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 #   --help               this help
 #

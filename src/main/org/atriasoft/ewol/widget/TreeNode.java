@@ -8,7 +8,10 @@ package org.atriasoft.ewol.widget;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A node of the tree a {@link TreeView} shows: its data, its label, its children, expanded or not.
@@ -193,6 +196,42 @@ public class TreeNode<T> {
 			child.parent = null;
 		}
 		this.children.clear();
+		changed();
+	}
+
+	/**
+	 * Put the children in another order (one change for the views, the selection is kept).
+	 * @param order the order of two children
+	 */
+	public void sortChildren(final Comparator<? super TreeNode<T>> order) {
+		this.children.sort(order);
+		changed();
+	}
+
+	/**
+	 * Add many children at once: one change for the views, not one per child.
+	 * @param nodes the nodes to add at the end (each leaves its previous parent)
+	 * @throws IllegalArgumentException for a null node, a node that holds this one (or is it) or a node given twice;
+	 *         nothing is changed then
+	 */
+	public void addChildren(final List<? extends TreeNode<T>> nodes) {
+		// every node is checked before the tree changes
+		final Set<TreeNode<T>> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+		for (final TreeNode<T> child : nodes) {
+			if (child == null || !canHold(child)) {
+				throw new IllegalArgumentException("TreeNode.addChildren: a node is null or holds '" + this.label + "'");
+			}
+			if (!seen.add(child)) {
+				throw new IllegalArgumentException("TreeNode.addChildren: '" + child.label + "' is given twice");
+			}
+		}
+		for (final TreeNode<T> child : nodes) {
+			if (child.parent != null) {
+				child.parent.removeChild(child);
+			}
+			child.parent = this;
+			this.children.add(child);
+		}
 		changed();
 	}
 

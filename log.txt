@@ -417,3 +417,13 @@ C7 review fixes: wheel notch (inputId 4/5, status up) is not a release; aim/poin
 key only a release key while held; Escape runs cancelAction when set; null items validated; RadialItem.sub validates before it changes and an item
 of a sub-ring cannot own one; open over another window throws; content(...) rejected.
 Decisions: plan, C7 rows. Not done: gamepad polling, highlight animation.
+2026-12-06 C6 (branch c6, worktree .worktrees/ewol-c6, not committed): Table (flat TreeView, painted cells, sort state in Table with the selection kept, a
+flex column stops being flex once dragged or fitted), Toolbar (Strip + ">>" Menu overflow, items hidden from the end, trailing separators dropped, widget items
+hidden without a menu entry, one Tab stop, shortcuts live only while the focus is inside: the app registers them on the window), StatusBar (sections, getText
+keeps the text while a widget hides it, setText brings the label back). Guide section + doc/THEMES.md, I18N.md, REFERENCE regenerated, Showcase page 30 "editor"
+(after radial, 29, in the rebase on C5 and C7). Captures light/dark/medieval/FR looked at (medieval needs no pack line). Decisions: plan, C6 rows. Not done: cell editing,
+column reorder, multi-level headers; a sort arrow in a narrow header sits close to the next title.
+2026-12-06 C6 review fixes: Toolbar keeps an item the app hid hidden (setItemVisible/isItemVisible, no menu entry) and reserves the ">>" width; Table copies
+its columns and refuses a row given twice; TreeView lead after a toggle, atomic setSelectedNodes/addChildren, 3 px threshold on a column border press,
+fitColumn with indent and chevron, sort arrow before the text of a right-aligned column (keys sort-arrow-size/gap); StatusBar grip resizes the window
+(EwolContext.setSize); geometry of Toolbar gap/separator and of the grip moved to theme keys (light.json, THEMES.md). Tests: TreeViewSelectionTest + new cases in Toolbar/Table/StatusBar tests.

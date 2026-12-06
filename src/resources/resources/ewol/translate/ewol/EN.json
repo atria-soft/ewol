@@ -256,5 +256,6 @@
 	"ewol.pagination.size-item": "{0} per page",
 	"ewol.radial.cancel": "Cancel",
 	"ewol.radial.back": "Back",
-	"ewol.radial.release": "Release to cancel"
-}
+	"ewol.radial.release": "Release to cancel",
+	"ewol.table.empty": "No items",
+	"ewol.toolbar.more": "More"}

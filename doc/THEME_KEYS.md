@@ -62,13 +62,13 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+62] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+100] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+75] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+87] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+95] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+59] | `[4, 8, 12, 8]` | every box |
+| `background` | color or gradient | `@background` (Window) [+112] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+65] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+104] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+80] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+88] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+100] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+62] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+29] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+31] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+29] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -78,7 +78,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+21] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
+| `gap` | number | `@label-gap` (CheckBox) [+22] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Toolbar, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
 
 ## Shapes
 
@@ -196,7 +196,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
-| `size` | number | `24` (Spinner) [+9] | `24` | Spinner, Drawer, Avatar, ProgressCircle, AngleSlider, ColorPicker.swatches |
+| `size` | number | `24` (Spinner) [+10] | `24` | Spinner, Drawer, Avatar, ProgressCircle, AngleSlider, StatusBar.grip, ColorPicker.swatches |
 | `stroke-width` | number | `3` (Spinner) [+3] | `3` | Spinner, ProgressCircle |
 | `arc-length` | number | `100` (Spinner) [+1] | `100` | Spinner, ProgressCircle |
 | `period` | number | `900` (Spinner) [+2] | `900` | Spinner, Skeleton, ProgressCircle |
@@ -205,7 +205,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `close-size` | number | `14` (Chip) | `14` | Chip |
 | `separator-text` | text | `chevron` (Breadcrumb) | `"chevron", "/"` | Breadcrumb |
 | `circle-size` | number | `28` (Stepper) | `28` | Stepper |
-| `line-width` | number | `2` (Chart) [+2] | `2` | Stepper, Chart, DragGhost |
+| `line-width` | number | `2` (Chart) [+3] | `2` | Stepper, Chart, Toolbar.separator, DragGhost |
 | `line-length` | number | `24` (Stepper) | `24` | Stepper |
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
@@ -313,7 +313,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `selected` | color | `@selection` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList |
-| `hover` | color | `@hover` (SelectList) [+4] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar |
+| `hover` | color | `@hover` (SelectList) [+5] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar, TreeView |
 | `selected-text` | color | `@primaryText` (SelectList) [+2] | `"#3B82F6"` | ListView, SelectList, MultiSelectList, PlacesList |
 | `row-height` | number | `32` (SelectList) [+3] | `30` | ListView, FileList, SelectList, MultiSelectList, PlacesList |
 | `row-radius` | number | `@radius-small` (ListView) [+1] | `4` | ListView, PlacesList |
@@ -323,7 +323,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `headerSeparator` | color | - | `"#3B82F6"` | TreeView |
 | `indentGuide` | color | `@border` (TreeView) | `"#3B82F6"` | TreeView |
 | `indentGuideHover` | color | `@primary` (TreeView) | `"#3B82F6"` | TreeView |
+| `empty-text` | color | `@textMuted` (TreeView) | `"#3B82F6"` | TreeView |
+| `line-color` | color | `@border` (Toolbar.separator) [+2] | `"#3B82F6"` | Toolbar.separator, MenuSeparator, DragGhost |
+| `space` | number | `7` (Toolbar.separator) | `7` | Toolbar.separator |
+| `length` | number | `16` (Toolbar.separator) | `16` | Toolbar.separator |
+| `inset` | number | `2` (Toolbar.separator) | `2` | Toolbar.separator |
+| `grip-color` | color | `@borderStrong` (StatusBar.grip) | `"#3B82F6"` | StatusBar.grip |
+| `dot-size` | number | `2` (StatusBar.grip) | `2` | StatusBar.grip |
+| `dot-gap` | number | `4` (StatusBar.grip) | `4` | StatusBar.grip |
 | `indent` | number | `14` (MultiSelectList) [+2] | `20` | TreeView, MultiSelectList |
+| `sort-arrow-size` | number | `10` (TreeView) | `10` | TreeView |
+| `sort-arrow-gap` | number | `6` (TreeView) | `6` | TreeView |
 | `text-muted` | color | `@textMuted` (FileList) [+1] | `"#3B82F6"` | FileList, PathBar |
 | `header-text` | color | `@textMuted` (FileList) | `"#3B82F6"` | FileList |
 | `header-text-hover` | color | `@text` (FileList) | `"#3B82F6"` | FileList |
@@ -366,7 +376,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge-background` | color | `@surfaceVariant` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-border-color` | color | `@border` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-text-color` | color | `@textMuted` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
-| `line-color` | color | `@focus` (DragGhost) [+1] | `"#3B82F6"` | MenuSeparator, DragGhost |
 | `shortcut-style` | `keys` \| `text` | `text` (MenuItem) | `"text"` | MenuItem |
 | `ghost-gap` | number | `12` (DragGhost) | `12` | DragGhost |
 | `threshold` | number | `4` (DragGhost) | `4` | DragGhost |

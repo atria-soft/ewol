@@ -494,6 +494,55 @@ public final class HeadlessUi {
 		return this;
 	}
 
+	/**
+	 * A click of the left button at a position of the window, where no widget center is right (the border of a
+	 * column header, a row of a table). The next click is a new one, not a double click.
+	 * @param point the position, in pixels of the window (the origin at the bottom left)
+	 * @return this driver
+	 */
+	public HeadlessUi click(final Vector2f point) {
+		frame();
+		return clickAt(point, 1);
+	}
+
+	/**
+	 * A click of the left button at a position of the window with keys held: Ctrl+click and Shift+click (the choice of
+	 * a list, a tree or a table).
+	 * @param point the position, in pixels of the window
+	 * @param modifiers the keys held, joined by {@code +}: {@code ctrl}, {@code shift}, {@code alt}, {@code meta}
+	 * @return this driver
+	 * @throws IllegalArgumentException for another word
+	 * @see #click(Vector2f)
+	 */
+	public HeadlessUi click(final Vector2f point, final String modifiers) {
+		final KeySpecial special = new KeySpecial();
+		for (final String word : modifiers.split("\\+")) {
+			switch (word.trim().toLowerCase(Locale.ROOT)) {
+			case "ctrl" -> special.setCtrlLeft(true);
+			case "shift" -> special.setShiftLeft(true);
+			case "alt" -> special.setAltLeft(true);
+			case "meta" -> special.setMetaLeft(true);
+			default -> throw new IllegalArgumentException("HeadlessUi.click: \"" + word + "\" is no key held, use ctrl, shift, alt or meta");
+			}
+		}
+		frame();
+		this.context.onPointer(special, KeyType.mouse, 1, point, KeyStatus.down);
+		this.context.onPointer(special, KeyType.mouse, 1, point, KeyStatus.up);
+		this.context.resetIOEvent();
+		return frame();
+	}
+
+	/**
+	 * A double click of the left button at a position of the window.
+	 * @param point the position, in pixels of the window
+	 * @return this driver
+	 * @see #click(Vector2f)
+	 */
+	public HeadlessUi doubleClick(final Vector2f point) {
+		frame();
+		return clickAt(point, 2);
+	}
+
 	private HeadlessUi clicks(final Widget widget, final int count) {
 		frame();
 		final Vector2f center = clickable(widget);

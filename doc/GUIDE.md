@@ -11,6 +11,7 @@ you read here works as written. The API of each widget, generated from the code,
 5. [Input widgets: values and events](#5-input-widgets-values-and-events)
 6. [Forms](#6-forms)
 7. [Lists and trees](#7-lists-and-trees)
+   - [Table, toolbar and status bar](#table-toolbar-and-status-bar)
    - [Drag and drop](#drag-and-drop)
 8. [Dialogs, file chooser, toasts](#8-dialogs-file-chooser-toasts)
 9. [Menus and shortcuts](#9-menus-and-shortcuts)
@@ -1966,6 +1967,94 @@ public final class Lists {
   and `RadioGroup.setSelectedIndex` fire nothing. `setItems` keeps the selected item if the new list holds it (its
   row may move), else selects nothing, silently: no `onSelect(null)`. The code that changes the items reads
   `getSelectedItem()` after, as the filter above does, and updates what showed the old selection.
+
+### Table, toolbar and status bar
+
+<!-- example: Tables.java -->
+```java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import org.atriasoft.etranslate.Formats;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.SortDirection;
+import org.atriasoft.ewol.widget.StatusBar;
+import org.atriasoft.ewol.widget.Table;
+import org.atriasoft.ewol.widget.TableColumn;
+import org.atriasoft.ewol.widget.Toolbar;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Tables {
+	record Entry(String name, long size) {}
+
+	static final List<Entry> ENTRIES = entries(2000);
+
+	static List<Entry> entries(final int count) {
+		final List<Entry> list = new ArrayList<>();
+		for (int i = 0; i < count; i++) {
+			list.add(new Entry(String.format("file-%04d.txt", (i * 7919) % count), (i * 4099L) % 100_000));
+		}
+		return list;
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// a table: a column is a header, a text from a row, and the way to compare two rows (what a click on its header sorts)
+		final Table<Entry> table = Table.<Entry>create().multiSelect(true).rows(ENTRIES).grow()
+				.column(TableColumn.<Entry>of("Name", Entry::name).width(200).comparator(Comparator.comparing(Entry::name)))
+				.column(TableColumn.<Entry>of("Size", entry -> Formats.bytes(entry.size())).width(100)
+						.comparator(Comparator.comparingLong(Entry::size)))
+				.emptyText("Nothing to show");
+		// a status bar: sections named by an id, a text each; the last one is pushed to the right
+		final StatusBar status = StatusBar.create().flexSection("selection", "No selection").rightSection("sort", "Not sorted");
+		table.onSelectionChange(rows -> status.setText("selection", rows.size() + " selected"));    // the user's choice only
+		table.onSortChange(change -> status.setText("sort", change.direction() == SortDirection.NONE ? "Not sorted"
+				: "Sorted on column " + change.column()));
+		// a toolbar: an icon, the text of its tooltip, the keys; a toggle tells its new state when the user presses it
+		final Toolbar tools = Toolbar.horizontal().stretch()
+				.button("clear", "delete", "Clear the selection", () -> {
+					table.clearSelection();                          // a setter fires nothing: say it to the status bar
+					status.setText("selection", "No selection");
+				})
+				.separator()
+				.toggle("zebra", "view-sidebar", "Striped rows", null, true, table::setZebra);
+		return Window.create("Tables").size(520, 420).content(Column.of(tools, table, status.stretch()));
+	}
+}
+```
+
+- `Table<R>`: a list of records shown in columns, over a flat `TreeView` whose cells are painted, so 10,000 rows
+  cost what the window shows. `TableColumn.of(header, row -> text)` for a text, `TableColumn.painted(header, painter)`
+  to draw the cell yourself; `width`, `minWidth`, `fixedWidth` (the user cannot drag it), `flex()` (takes the free
+  width), `align`, `comparator` (without one, or with `unsortable()`, a click on the header sorts nothing).
+- **Sort.** A click on a header cycles ascending, descending, none; the table keeps the sort and the selection (the
+  selected rows stay selected as they move). `getRows()` is the rows as you gave them, `getSortedRows()` as shown.
+  `setSort(column, direction)` is silent, `onSortChange` reports the user's click.
+- **Columns.** The border of a header is dragged to resize the column, a double click on it fits the column to its
+  content. A flex column stops being flex once the user drags or fits it.
+- **Selection.** `multiSelect(true)` for Ctrl+click (toggle), Shift+click (range) and Ctrl+A; the arrows, Page Up and
+  Page Down, Home and End move it; Enter or a double click fires `onActivate`. `onSelectionChange` and `onActivate`
+  report the user; `setSelectedRows`, `clearSelection` and `setRows` fire nothing. `emptyText(...)` is shown while
+  there is no row (by default "No items", translated).
+- `Toolbar`: `button(id, icon, label, action)` (the label is the tooltip, the keys follow it: `Save [Ctrl+S]`),
+  `toggle(id, icon, label, keys, on, onChange)`, `separator()`, `spacer()` (pushes what follows to the end) and
+  `widget(...)`. The id finds an item again: `getItemWidget`, `setToggled`, `setItemDisabled`, `setItemVisible`; the
+  setters fire nothing. An item hidden by the application (`setItemVisible(id, false)`, or `setVisible(false)` on its
+  widget) stays hidden, takes no room and has no entry in the menu. What does not fit is left out from the end and a
+  `>>` button opens a menu of it (a widget that does not fit is hidden, with no entry: put the ones that must stay
+  first).
+- **The keys of a toolbar** work while the focus is in it. For them to work everywhere, register the same keys on the
+  window: `window.shortcut("ctrl+s", action)`. The toolbar is one tab stop: the arrows, Home and End move along the
+  buttons, Space presses one.
+- `StatusBar`: sections named by an id, `section`, `flexSection` (takes the free width), `fixedSection`,
+  `rightSection`, `spinner`; `setText(id, text)` changes one (a `_T{key}` follows the language), `setWidget(id, widget)`
+  puts a widget in its place (a progress bar): the text is kept and `setText` brings it back. `grip(true)` draws the
+  resize grip of the window: dragging it resizes the window.
 
 ## Drag and drop
 

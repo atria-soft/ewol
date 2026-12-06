@@ -103,6 +103,9 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.StatusBar;
+import org.atriasoft.ewol.widget.Table;
+import org.atriasoft.ewol.widget.Toolbar;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
@@ -139,7 +142,7 @@ class ReferenceTest {
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
 			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ProgressCircle.class, Spinner.class, AngleSlider.class, RadialMenu.class, Timer.class, RelativeTimeLabel.class, Badge.class, Chip.class, CodeBlock.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, Chart.class, ImageCropper.class, SignaturePad.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,
-			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
+			TreeView.class, Table.class, Toolbar.class, StatusBar.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class, FileUpload.class, FloatingPanel.class);
 	/** The public widget classes that are no widget of an application: the bases above, and parts of others. */
