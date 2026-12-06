@@ -11,6 +11,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 
 /**
@@ -295,6 +296,12 @@ public final class ColorPlane extends ColorControl {
 	@Override
 	public ColorPlane disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ColorPlane cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

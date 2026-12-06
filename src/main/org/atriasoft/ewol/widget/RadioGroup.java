@@ -12,6 +12,7 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -789,6 +790,12 @@ public final class RadioGroup<T> extends CompoundWidget {
 	@Override
 	public RadioGroup<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public RadioGroup<T> cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

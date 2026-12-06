@@ -29,6 +29,7 @@ import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.gale.backend3d.OpenGL;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -1121,6 +1122,12 @@ public class Window extends Widget {
 	@Override
 	public Window disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Window cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

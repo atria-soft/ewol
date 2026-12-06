@@ -582,8 +582,20 @@ public class EwolContext extends GaleApplication {
 				LOGGER.debug("Unknown state: {}", state);
 				break;
 		}
+		if (type == KeyType.mouse && state != KeyStatus.leave) {
+			// the cursor follows what the pointer is on (or what it holds)
+			this.input.refreshCursor();
+		}
 	}
-	
+
+	/**
+	 * Show again the cursor of the widget under the pointer (or the one the pointer holds): a widget calls it when its own
+	 * cursor changes while the pointer is still.
+	 */
+	public void refreshCursor() {
+		this.input.refreshCursor();
+	}
+
 	@Override
 	public void onRegenerateDisplay(final GaleContext context) {
 		// the tasks of Ewol.runLater, the frame listeners and the timers, before the layout and the drawing

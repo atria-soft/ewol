@@ -20,6 +20,7 @@ import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -907,6 +908,12 @@ public final class Menu extends Widget implements Overlay {
 	@Override
 	public Menu disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Menu cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

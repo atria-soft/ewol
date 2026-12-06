@@ -17,6 +17,7 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.compositing.SvgTint;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -530,6 +531,12 @@ public class Icon extends Widget {
 	@Override
 	public Icon disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Icon cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -16,6 +16,7 @@ import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -611,6 +612,12 @@ public final class PopoverTrigger extends SingleContainer {
 	@Override
 	public PopoverTrigger disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public PopoverTrigger cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

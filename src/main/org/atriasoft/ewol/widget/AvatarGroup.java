@@ -6,6 +6,7 @@ import java.util.List;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * Avatars side by side, each one lying under the end of the previous one (the first is on top). With {@link #setMax(int)} the first ones are
@@ -344,6 +345,12 @@ public final class AvatarGroup extends CompoundWidget {
 	@Override
 	public AvatarGroup disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public AvatarGroup cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

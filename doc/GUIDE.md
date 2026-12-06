@@ -335,6 +335,62 @@ public final class Containers {
   `background`, `border`, `padding`, `margin` and `cornerRadius` the application sets.
 - A widget is in one place: adding it to a container takes it out of the previous one.
 
+### Resizable and the split bar
+
+<!-- example: ResizablePanes.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Resizable;
+import org.atriasoft.ewol.widget.Resizable.Edge;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextArea;
+import org.atriasoft.ewol.widget.Window;
+
+public final class ResizablePanes {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label size = Label.create("400 x 160").id("size");
+		// a box the user resizes: the right and bottom edges by default, here every edge, between 360x100 and 600x320
+		final Resizable notes = Resizable.of(Box.panel(TextArea.create().placeholder("Notes")))
+				.edges(Edge.LEFT, Edge.RIGHT, Edge.TOP, Edge.BOTTOM)
+				.width(400).height(160).minSize(360, 100).maxSize(600, 320)
+				// the user's drag or keys only, never a setter: the new size and the edges dragged
+				.onResize(resize -> size.setText(Math.round(resize.width()) + " x " + Math.round(resize.height())));
+		// an invisible grip: the edge band is still there (and the cursor shows it), nothing is drawn until the focus
+		final Resizable quiet = Resizable.of(Box.panel(Label.create("No grip"))).gripVisible(false)
+				.edges(Edge.RIGHT).width(160).minWidth(100).maxWidth(320);
+		return Window.create("Resizable").size(760, 440).content(Column.of(
+				Row.of(Label.create("Size:"), size, Button.create("Reset", () -> notes.width(400).height(160))).gap(8),
+				Row.of(notes, quiet).gap(24)
+		).gap(12).padding(16));
+	}
+}
+```
+
+- `Resizable.of(content)` is a container the user resizes with a grip: by default the right and bottom edges, and the
+  corner they share; `edges(Edge...)` chooses among `LEFT`, `RIGHT`, `TOP` and `BOTTOM` (the top is at the top of the
+  window). A corner is active when both of its edges are. The pointer shows the right arrow over a band (column, row,
+  or a diagonal at a corner), and the content gets no pointer event there.
+- The size kept is the fixed `width` and `height` of the widget, read with `getWidth()` and `getHeight()` (the
+  setters work as for any widget). The least and the most are its `minSize` and `maxSize`, and never below what the
+  content needs.
+- `onResize` runs for each step of the user (a drag, or a key) with the new size and the edges dragged: a
+  `FloatingPanel` that grows to the left moves its origin by the difference. A setter never calls it.
+- `gripVisible(false)` draws no grip: the band stays active, and shows itself when the box has the focus or is dragged.
+  The grip's colors are `grip`, `grip-hover` and `grip-drag` of the `Resizable` style ([THEMES](THEMES.md)).
+- Keys, when the box has the focus (Tab or a click on its edge): Right and Left change the width by 16 pixels, Down and
+  Up the height, Page Down and Page Up by ten steps, End goes to the largest size and Home to the least. The keys of
+  a widget inside are not taken.
+- The bar of a `SplitPane` is a Tab stop as well: Left and Right (side by side panes) or Up and Down (stacked ones)
+  move it by 16 pixels, Page Up and Page Down by ten steps, Home and End to the ends. `onChange` runs as for the mouse.
+
 ### Pages: tabs and carousels
 
 <!-- example: Pages.java -->
@@ -983,6 +1039,74 @@ public final class GroupedWidgets {
 	}
 }
 ```
+
+### The mouse cursor
+
+<!-- example: Cursors.java -->
+```java
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.context.Cursor;
+
+public final class Cursors {
+	/** A widget of the application whose cursor depends on where the pointer is: a crosshair left, a hand right. */
+	static final class Picker extends Widget {
+		Picker() {
+			setMinWidth(160);
+			setMinHeight(40);
+		}
+
+		@Override
+		protected Cursor getCursorAt(final Vector2f pos) {
+			return pos.x() < getOrigin().x() + getSize().x() * 0.5f ? Cursor.crossHair : Cursor.pointer;
+		}
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// the theme gives each widget its cursor: a hand on a button, an I-beam on a text field, the arrow on a label
+		final Button open = Button.create("Open");
+		final TextField name = TextField.create().placeholder("Name");
+		// the code gives another one: a fluent setter, shown over the widget and its children
+		final Box handle = Box.panel(Label.create("Drag me")).cursor(Cursor.move).minSize(120, 40);
+		final Box help = Box.panel(Label.create("What is this?")).cursor(Cursor.help).minSize(120, 40);
+		// a disabled widget shows the arrow, as it does nothing
+		final Button off = Button.create("Not now").disabled(true);
+		return Window.create("Cursors").size(520, 320).content(Column.of(
+				Row.of(open, name, off).gap(8),
+				Row.of(handle, help, new Picker()).gap(8)
+		).gap(12).padding(12));
+	}
+}
+```
+
+- The theme gives each widget its cursor with the `mouse-cursor` key of its style, a word of the CSS `cursor`
+  property: a hand (`pointer`) over buttons, check boxes, radio buttons, switches, selects, menu items, ratings and
+  sliders (a closed hand, `grabbing`, while the knob is held), an I-beam (`text`) over text fields and areas, a column or
+  a row resize over the bar of a `SplitPane`. A widget without one shows the arrow. A style of the application sets
+  it for its own widgets ([THEMES](THEMES.md)).
+- The code gives one with `cursor(Cursor)` (`setCursor`, `null` gives it back to the theme): it wins over the theme's,
+  and shows over the widget and its children that have none. A widget whose cursor depends on the place of the pointer
+  overrides `getCursorAt(Vector2f)` (a `Resizable` does).
+- The window shows the cursor of the deepest widget under the pointer that has one, else of its nearest parent that
+  has one, else the arrow. During a drag (a button held, `grabEvents`) the widget that holds the pointer keeps its
+  cursor wherever the pointer goes. A disabled widget shows the arrow, unless the `disabled` state of its style gives
+  a cursor.
+- The cursor follows the pointer, and a change of `setCursor` or `setDisabled` under it. A layout that moves a widget
+  under a still pointer shows the new cursor at the next move.
+- A test reads it with `HeadlessUi.cursor()` after `pointerMove`, `pointerDown`, `pointerDrag` and `pointerUp` (or
+  `drag(from, to)`), as in [17](#17-testing-without-a-screen).
 
 ## 6. Forms
 
@@ -2085,6 +2209,9 @@ class DialogsTest {
   with the UI scale (`The window is 180x120 px (120x80 logical) at UI scale 1.5; its content needs ...`), and the
   logical `Window.size` that would hold it. A test that builds widgets itself calls `HeadlessUi.start()` first.
 - `hover(widget)` rests the pointer on a widget (`waitFor` lets the delay of its tooltip or popover pass).
+- `pointerMove(point)`, `pointerDown(point)`, `pointerDrag(point)`, `pointerUp(point)` and `drag(from, to)` drive the pointer by
+  pixels (`widget.getOrigin()` and `getSize()` give them), as the user does with a drag; `cursor()` reads the mouse
+  cursor the window shows.
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `selectMenuItem(text)` picks an item of the open menu. `clear(field)` empties a `TextField`

@@ -18,6 +18,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.gale.context.Cursor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1327,6 +1328,12 @@ public final class Form extends CompoundWidget {
 	@Override
 	public Form disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Form cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

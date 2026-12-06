@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A small count or word on a pill: the number of unread messages, "new", "beta".
@@ -505,6 +506,12 @@ public final class Badge extends AbstractBox {
 	@Override
 	public Badge disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Badge cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

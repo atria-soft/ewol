@@ -22,6 +22,7 @@ import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
@@ -437,6 +438,12 @@ public final class PathBar extends Widget {
 	@Override
 	public PathBar disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public PathBar cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

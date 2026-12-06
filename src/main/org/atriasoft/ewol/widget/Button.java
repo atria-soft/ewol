@@ -11,6 +11,7 @@ import org.atriasoft.ewol.theme.SoundPlayer;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.theme.Unset;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -736,6 +737,12 @@ public final class Button extends Box {
 	@Override
 	public Button disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Button cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

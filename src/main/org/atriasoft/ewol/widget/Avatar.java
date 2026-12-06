@@ -14,6 +14,7 @@ import org.atriasoft.ewol.compositing.BackgroundImage.Size;
 import org.atriasoft.ewol.compositing.BackgroundImage.SizeKind;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A person or a thing as a disc: a picture cropped to the circle, or the initials of a name on a color. The color
@@ -646,6 +647,12 @@ public final class Avatar extends AbstractBox {
 	@Override
 	public Avatar disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Avatar cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

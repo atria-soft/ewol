@@ -11,6 +11,7 @@ import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.gale.backend3d.OpenGL;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
@@ -821,6 +822,12 @@ public class ScrollableWidget extends Widget {
 	@Override
 	public ScrollableWidget disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ScrollableWidget cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -17,6 +17,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * Dialog is a structured popup with a title bar (including a close button),
@@ -1280,6 +1281,12 @@ public class Dialog extends Popup {
 	@Override
 	public Dialog disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Dialog cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

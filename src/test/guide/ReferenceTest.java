@@ -57,6 +57,7 @@ import org.atriasoft.ewol.widget.PromptDialog;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Section;
@@ -110,7 +111,7 @@ class ReferenceTest {
 			MultiContainer.class, LinearLayout.class);
 	/** The widgets of the guide, in its order. */
 	private static final List<Class<?>> WIDGETS = List.of(Window.class, Row.class, Column.class, Grid.class,
-			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
+			Stack.class, Box.class, ScrollView.class, SplitPane.class, Resizable.class, Section.class, TabView.class, Carousel.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
 			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,

@@ -17,6 +17,7 @@ import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
@@ -1054,6 +1055,12 @@ public class Slider extends Widget {
 	@Override
 	public Slider disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Slider cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

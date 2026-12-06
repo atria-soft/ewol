@@ -21,6 +21,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.slf4j.Logger;
@@ -560,6 +561,12 @@ public final class MenuBar extends LinearLayout {
 	@Override
 	public MenuBar disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public MenuBar cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

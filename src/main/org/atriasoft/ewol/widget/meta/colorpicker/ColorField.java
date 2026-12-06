@@ -13,6 +13,7 @@ import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
@@ -419,6 +420,12 @@ public final class ColorField extends TextField {
 	@Override
 	public ColorField disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ColorField cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -5,6 +5,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.context.Cursor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -231,6 +232,12 @@ public final class MenuSeparator extends Widget {
 	@Override
 	public MenuSeparator disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public MenuSeparator cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

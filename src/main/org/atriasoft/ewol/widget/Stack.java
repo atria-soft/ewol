@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * Widgets on top of each other, each placed in the whole stack by its own {@link #align} (centered by default).
@@ -241,6 +242,12 @@ public class Stack extends MultiContainer {
 	@Override
 	public Stack disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Stack cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

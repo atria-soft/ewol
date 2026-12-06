@@ -11,6 +11,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * Empty room in a layout: {@link #flex()} takes the free room (it grows), {@link #of(float)} is a fixed gap.
@@ -285,6 +286,12 @@ public class Spacer extends Widget {
 	@Override
 	public Spacer disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Spacer cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -6,6 +6,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Unset;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A progress from 0 to 1, set by the application (it has no event).
@@ -368,6 +369,12 @@ public class ProgressBar extends Widget {
 	@Override
 	public ProgressBar disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ProgressBar cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

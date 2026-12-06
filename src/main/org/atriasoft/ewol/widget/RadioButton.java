@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * RadioButton widget combining a {@link RadioMark} (circle indicator) and an arbitrary content widget.
@@ -435,6 +436,12 @@ public final class RadioButton extends SingleContainer {
 	@Override
 	public RadioButton disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public RadioButton cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

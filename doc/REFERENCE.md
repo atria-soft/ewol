@@ -15,7 +15,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Widget()` |
 | Events | `onBlur(Runnable)` (`Widget.BLUR`), `onFocus(Runnable)` (`Widget.FOCUS`) |
-| Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setCursor(Cursor)`, `setMaxClickCount(int)`, `setStyleName(String)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
+| Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `cursor(Cursor)`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setMaxClickCount(int)`, `setStyleName(String)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
 | Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getId()`: `String`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isHovered()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
 | Actions | `canShowTooltip()`: `boolean`, `dispose()`, `every(Duration, Runnable)`: `Subscription`, `hasTooltip()`: `boolean`, `relativePosition(Vector2f)`: `Vector2f`, `releaseFocus()`: `boolean`, `requestFocus()`, `requestFocus(FocusCause)`, `requestLayout()`, `requestRedraw()`, `requestRedrawTree()`, `subscribe(WidgetEvent<V>, Consumer<? super V>)`: `Subscription`, `subscribe(WidgetEvent<Void>, Runnable)`: `Subscription` |
 
@@ -139,6 +139,17 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Events | `onChange(Consumer<Float>)` (`SplitPane.CHANGE`) |
 | Properties | `first(Widget)`, `minSizes(float, float)`, `orientation(SplitPane.Orientation)`, `second(Widget)`, `separatorSize(float)`, `setMinFirstSize(float)`, `setMinSecondSize(float)`, `splitPosition(float)` |
 | Reads | `getFirst()`: `Widget`, `getMinFirstSize()`: `float`, `getMinSecondSize()`: `float`, `getOrientation()`: `SplitPane.Orientation`, `getSecond()`: `Widget`, `getSeparatorSize()`: `float`, `getSplitPosition()`: `float` |
+
+### Resizable
+
+`org.atriasoft.ewol.widget.Resizable`, final, extends `SingleContainer`
+
+| | |
+|---|---|
+| Build | `new Resizable()`, `new Resizable(Widget)`, `Resizable.create()`, `Resizable.of(Widget)` |
+| Events | `onResize(Consumer<Resizable.Resize>)` (`Resizable.RESIZE`) |
+| Properties | `edges(Resizable.Edge...)`, `gripVisible(boolean)`, `setEdges(Collection<Resizable.Edge>)` |
+| Reads | `getEdges()`: `Set<Resizable.Edge>`, `isGripVisible()`: `boolean`, `isResizing()`: `boolean` |
 
 ### Section
 

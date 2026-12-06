@@ -30,6 +30,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.Gradient;
+import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -40,6 +41,7 @@ import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.ewol.theme.Contrast;
+import org.atriasoft.ewol.theme.CursorNames;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -74,7 +76,8 @@ public class Widget extends EwolObject {
 	private static boolean displayDepthLogged = false;
 	/** Keyboard repeat events enabled */
 	private boolean allowRepeatKeyboardEvent = true;
-	private Cursor cursorDisplay = Cursor.arrow;
+	/** The cursor the application gave the widget (null: the theme's, see {@link #getCursorAt(Vector2f)}). */
+	private Cursor propertyCursor = null;
 	private final CompositingDrawing drawDebugBorder = null;
 	private boolean grabCursor = false;
 	private boolean hasFocus = false;
@@ -790,6 +793,11 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public Cursor cursorAt(final Widget widget, final Vector2f pos) {
+			return widget.resolveCursor(pos);
+		}
+
+		@Override
 		public Widget getTooltipOwner(final Widget widget) {
 			return widget.getTooltipOwner();
 		}
@@ -998,11 +1006,67 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the current cursor.
-	 * @return the type of the cursor.
+	 * The cursor the application gave the widget with {@link #setCursor(Cursor)}.
+	 * @return the cursor, null when the widget has none of its own (the {@code mouse-cursor} key of its style, if it
+	 *         sets one, applies: {@link #getCursorAt(Vector2f)})
 	 */
 	public Cursor getCursor() {
-		return this.cursorDisplay;
+		return this.propertyCursor;
+	}
+
+	/**
+	 * The cursor to show while the pointer is at a position of the widget, from its own state alone: a disabled widget
+	 * shows the arrow (or the {@code mouse-cursor} its style gives to the disabled state); else the cursor of the
+	 * application ({@link #setCursor(Cursor)}); else the {@code mouse-cursor} of its style, read in its states (a button
+	 * is a pointer, a text field a text cursor in the themes of ewol). A widget whose cursor depends on the position
+	 * (the edge of a box, the bar of a split) overrides this, and calls {@code super} for the other positions.
+	 * @param pos the position of the pointer, in the coordinates of the window
+	 * @return the cursor, null when the widget has no say: the nearest parent that gives one decides, else the arrow
+	 */
+	protected Cursor getCursorAt(final Vector2f pos) {
+		final Style style = getStyle();
+		if (isDisabled()) {
+			final List<Map<String, Object>> layers = style.layers(StyleState.DISABLED);
+			for (int iii = layers.size() - 1; iii > 0; iii--) {
+				final Object word = layers.get(iii).get(CursorNames.KEY);
+				if (word instanceof final String text) {
+					final Cursor named = CursorNames.parse(text);
+					if (named != null) {
+						return named;
+					}
+				}
+			}
+			return Cursor.arrow;
+		}
+		if (this.propertyCursor != null) {
+			return this.propertyCursor;
+		}
+		return CursorNames.parse(style.text(CursorNames.KEY, getStyleState(), ""));
+	}
+
+	/**
+	 * The cursor for a position, from this widget up to the parents (INTERNAL: the input manager reads it).
+	 * @param pos the position of the pointer
+	 * @return the cursor of the first widget that gives one, the arrow when none does
+	 */
+	final Cursor resolveCursor(final Vector2f pos) {
+		Widget widget = this;
+		while (widget != null) {
+			final Cursor cursor = widget.getCursorAt(pos);
+			if (cursor != null) {
+				return cursor;
+			}
+			widget = widget.getParentWidget();
+		}
+		return Cursor.arrow;
+	}
+
+	/** The pointer is still and the cursor of a widget changed: show the cursor of what is under it again. */
+	private void refreshCursor() {
+		final EwolContext context = EwolObject.getContext();
+		if (context != null) {
+			context.refreshCursor();
+		}
 	}
 
 	/**
@@ -2196,6 +2260,7 @@ public class Widget extends EwolObject {
 		}
 		requestRedrawTree();
 		tooltipTreeChanged();
+		refreshCursor();
 	}
 
 	/**
@@ -2493,13 +2558,18 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * set the cursor display type.
-	 * @param newCursor selected new cursor.
+	 * Set the cursor shown while the pointer is over the widget (and over the children that give none of their own): it
+	 * wins over the {@code mouse-cursor} of the style, and a disabled widget still shows the arrow. It is shown at once when
+	 * the pointer is over the widget; it is not the cursor of the window: leaving the widget gives back the cursor of the
+	 * one the pointer enters.
+	 * @param newCursor the cursor, null to give it back to the style
 	 */
 	public void setCursor(final Cursor newCursor) {
-		LOGGER.debug("Change Cursor in {}", newCursor);
-		this.cursorDisplay = newCursor;
-		EwolObject.getContext().setCursor(this.cursorDisplay);
+		if (this.propertyCursor == newCursor) {
+			return;
+		}
+		this.propertyCursor = newCursor;
+		refreshCursor();
 	}
 
 	/**
@@ -3321,6 +3391,16 @@ public class Widget extends EwolObject {
 	 */
 	public Widget disabled(final boolean disabled) {
 		setDisabled(disabled);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the cursor shown over the widget ({@link #setCursor(Cursor)}).
+	 * @param cursor the cursor, null to give it back to the {@code mouse-cursor} of the style
+	 * @return this widget for chaining
+	 */
+	public Widget cursor(final Cursor cursor) {
+		setCursor(cursor);
 		return this;
 	}
 }

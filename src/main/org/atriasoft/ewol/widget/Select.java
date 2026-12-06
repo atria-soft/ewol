@@ -26,6 +26,7 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -1114,6 +1115,12 @@ public class Select<T> extends AbstractBox {
 	@Override
 	public Select<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Select<T> cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

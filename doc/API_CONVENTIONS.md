@@ -423,6 +423,14 @@ adds two users and deletes one through the dialog.
 - Java fluent is the only way: widget XML is removed.
 - The internals are not public: `system*`, `measure`, `setSize`, `setOrigin`, `onLayout` are protected (the widget author), the rest package-private or in `org.atriasoft.ewol.internal`; the managers are still reachable (lot 7 above).
 
+### Mouse cursors (lot U6, 2026-12-06)
+- `Widget.getCursor()` returns what the application gave (`cursor(Cursor)` / `setCursor(Cursor)`), `null` when it gave none: it is no longer the
+  shape the window shows. The shape of a widget comes from `getCursorAt(Vector2f)` (the style key `mouse-cursor`, read in the states).
+- `Widget.setCursor` no longer pushes the shape to the window: it asks the `InputManager` to refresh from what the pointer is on, so a cursor set
+  on a widget the pointer is not over shows nothing. Downstream code that read `getCursor()` as the window's shape, or called `setCursor` to
+  change the window's cursor, now sets it on the widget (or `GaleApplication.setCursor` for the window as a whole). ege, dementia,
+  eMapFactory and eMapFactoryZeroK use neither (checked 2026-12-06).
+
 ---
 
 ## Rename map (old → new)

@@ -258,10 +258,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `separator` | color | `mix(@textMuted, @surface, 0.3)` (PathBar) [+1] | `"#3B82F6"` | PathBar, SplitPane |
 | `height` | number | `32` (PathBar) [+1] | `28` | PathBar, MenuItem |
+| `mouse-cursor` | `default` \| `pointer` \| `text` \| `wait` \| `crosshair` \| `help` \| `move` \| `grab` \| `grabbing` \| `not-allowed` \| `col-resize` \| `row-resize` \| `nwse-resize` \| `nesw-resize` \| `n-resize` \| `s-resize` \| `e-resize` \| `w-resize` \| `ne-resize` \| `nw-resize` \| `se-resize` \| `sw-resize` \| `none` | `pointer` (Button) [+8] | `"pointer"` | Every widget (states read) |
 | `separator-hover` | color | `@borderStrong` (SplitPane) | `"#3B82F6"` | SplitPane |
 | `separator-drag` | color | `@primary` (SplitPane) | `"#3B82F6"` | SplitPane |
 | `separator-line` | number | `1` (SplitPane) | `1` | SplitPane |
 | `separator-line-active` | number | `3` (SplitPane) | `3` | SplitPane |
+| `grip` | color | `@borderStrong` (Resizable) | `"#3B82F6"` | Resizable |
+| `grip-hover` | color | `@primaryText` (Resizable) | `"#3B82F6"` | Resizable |
+| `grip-drag` | color | `@primary` (Resizable) | `"#3B82F6"` | Resizable |
+| `grip-size` | number | `8` (Resizable) | `8` | Resizable |
+| `grip-length` | number | `28` (Resizable) | `28` | Resizable |
+| `grip-thickness` | number | `3` (Resizable) | `3` | Resizable |
 | `badge-background` | color | `@surfaceVariant` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-border-color` | color | `@border` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-text-color` | color | `@textMuted` (MenuItem) | `"#3B82F6"` | ShortcutBadge |

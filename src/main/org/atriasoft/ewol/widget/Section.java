@@ -8,6 +8,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * Section widget, equivalent to HTML {@code <fieldset>} with optional icon and checkbox.
@@ -610,6 +611,12 @@ public final class Section extends AbstractBox {
 	@Override
 	public Section disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Section cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

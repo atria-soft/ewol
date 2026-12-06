@@ -11,6 +11,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A field with parts attached to it: a text before or after ({@code "https://"}, {@code "€"}), an {@link Icon}, a
@@ -460,6 +461,12 @@ public final class InputGroup extends CompoundWidget {
 	@Override
 	public InputGroup disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public InputGroup cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -43,6 +43,7 @@ import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -153,6 +154,8 @@ public final class HeadlessUi {
 			context.setSize(new Vector2f(DEFAULT_WIDTH * scale, DEFAULT_HEIGHT * scale));
 		}
 		context.show(window);
+		// a new window starts without the presses of the previous one (its last click would make this one a double click)
+		context.resetIOEvent();
 		final HeadlessUi ui = new HeadlessUi(context, window);
 		ui.frame();
 		ui.checkLayout();
@@ -307,6 +310,74 @@ public final class HeadlessUi {
 		final Vector2f center = clickable(widget);
 		this.context.onPointer(new KeySpecial(), KeyType.mouse, 0, center, KeyStatus.move);
 		return frame();
+	}
+
+	/**
+	 * The mouse cursor the window shows now: the one of the widget under the pointer, or of the widget the button
+	 * holds during a drag, else the arrow (see {@code Widget.cursor(Cursor)}).
+	 * @return the cursor
+	 */
+	public Cursor cursor() {
+		return this.context.getCursor();
+	}
+
+	/**
+	 * Move the pointer, with no button down, to a position of the window ({@code widget.getOrigin()} and
+	 * {@code getSize()} give the pixels of a widget), then run a frame. The cursor follows ({@link #cursor()}).
+	 * @param point the position, in pixels of the window (the origin at the bottom left)
+	 * @return this driver
+	 */
+	public HeadlessUi pointerMove(final Vector2f point) {
+		frame();
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 0, point, KeyStatus.move);
+		return frame();
+	}
+
+	/**
+	 * Press the left button at a position of the window, then run a frame. The widget under the pointer holds the
+	 * button until {@link #pointerUp(Vector2f)}.
+	 * @param point the position, in pixels of the window
+	 * @return this driver
+	 */
+	public HeadlessUi pointerDown(final Vector2f point) {
+		frame();
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, point, KeyStatus.down);
+		return frame();
+	}
+
+	/**
+	 * Move the pointer with the left button down (a drag in progress), then run a frame.
+	 * @param point the position, in pixels of the window
+	 * @return this driver
+	 */
+	public HeadlessUi pointerDrag(final Vector2f point) {
+		frame();
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, point, KeyStatus.move);
+		return frame();
+	}
+
+	/**
+	 * Release the left button at a position of the window, then run a frame.
+	 * @param point the position, in pixels of the window
+	 * @return this driver
+	 */
+	public HeadlessUi pointerUp(final Vector2f point) {
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 1, point, KeyStatus.up);
+		return frame();
+	}
+
+	/**
+	 * A whole drag: the pointer goes to a position, the left button goes down, the pointer moves to another position
+	 * and the button goes up.
+	 * @param from where the button goes down, in pixels of the window
+	 * @param to where it goes up
+	 * @return this driver
+	 */
+	public HeadlessUi drag(final Vector2f from, final Vector2f to) {
+		pointerMove(from);
+		pointerDown(from);
+		pointerDrag(to);
+		return pointerUp(to);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * One widget of the application with the look of a box around it: a background, a frame (a border and its radius), a
@@ -354,6 +355,12 @@ public class Box extends AbstractBox {
 	@Override
 	public Box disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Box cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

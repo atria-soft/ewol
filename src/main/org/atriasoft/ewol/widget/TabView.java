@@ -7,6 +7,7 @@ import java.util.function.IntConsumer;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -732,6 +733,12 @@ public final class TabView extends CompoundWidget {
 	@Override
 	public TabView disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public TabView cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

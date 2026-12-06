@@ -23,6 +23,7 @@ import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -1009,6 +1010,12 @@ public final class ListView<T> extends ScrollableWidget {
 	@Override
 	public ListView<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ListView<T> cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

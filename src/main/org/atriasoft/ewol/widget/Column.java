@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import org.atriasoft.gale.context.Cursor;
+
 
 /**
  * Widgets one under the other, from top to bottom.
@@ -232,6 +234,12 @@ public class Column extends LinearLayout {
 	@Override
 	public Column disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Column cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

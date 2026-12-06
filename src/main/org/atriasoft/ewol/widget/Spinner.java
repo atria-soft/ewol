@@ -6,6 +6,7 @@ import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A busy indicator: an arc that turns on a faint ring, for a wait whose end nobody knows (a connection, a load).
@@ -357,6 +358,12 @@ public final class Spinner extends CompoundWidget {
 	@Override
 	public Spinner disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Spinner cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

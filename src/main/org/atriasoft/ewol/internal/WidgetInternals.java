@@ -16,6 +16,7 @@ import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.context.ClipboardList;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 
@@ -76,6 +77,8 @@ public final class WidgetInternals {
 		void focusAfterLayerClosed(Window window, Widget layer, Widget before);
 
 		Widget getWidgetAtPos(Widget widget, Vector2f pos);
+
+		Cursor cursorAt(Widget widget, Vector2f pos);
 
 		Widget getTooltipOwner(Widget widget);
 
@@ -246,6 +249,17 @@ public final class WidgetInternals {
 	 */
 	public static Widget getWidgetAtPos(final Widget widget, final Vector2f pos) {
 		return get().getWidgetAtPos(widget, pos);
+	}
+
+	/**
+	 * The cursor to show when the pointer is at a position and acts on a widget: the one of the widget, else of the nearest
+	 * parent that gives one, else the arrow.
+	 * @param widget the widget under the pointer (or the one it holds)
+	 * @param pos the position of the pointer
+	 * @return the cursor, never null
+	 */
+	public static Cursor cursorAt(final Widget widget, final Vector2f pos) {
+		return get().cursorAt(widget, pos);
 	}
 
 	/**

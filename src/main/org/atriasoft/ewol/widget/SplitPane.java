@@ -14,10 +14,12 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +34,9 @@ import org.slf4j.LoggerFactory;
  */
 public final class SplitPane extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SplitPane.class);
+
+	/** What an arrow key moves the separator by, in logical pixels. */
+	static final int KEY_STEP = 16;
 
 	public enum Orientation {
 		HORIZONTAL,
@@ -61,6 +66,10 @@ public final class SplitPane extends Widget {
 
 	public SplitPane() {
 		setMaxClickCount(1);
+		// the keys move the separator (Tab reaches it, a click on it too)
+		this.propertyCanFocus = true;
+		this.propertyTabStop = true;
+		setKeyboardRepeat(true);
 		// it shares out the room it has: like a list or a scroll view, it grows and stretches by default
 		this.propertyGrow = 1.0f;
 		this.propertyStretch = true;
@@ -258,7 +267,7 @@ public final class SplitPane extends Widget {
 		Color separatorColor = style.color("separator", state, Color.GRAY);
 		if (this.isDragging) {
 			separatorColor = style.color("separator-drag", state, separatorColor);
-		} else if (this.isHovering) {
+		} else if (this.isHovering || isFocusRingShown()) {
 			separatorColor = style.color("separator-hover", state, separatorColor);
 		}
 
@@ -267,7 +276,7 @@ public final class SplitPane extends Widget {
 		// The whole separator takes the mouse; the theme may draw only a line in its middle
 		// ("separator-line"), wider when the mouse is on it ("separator-line-active").
 		final float lineWidth = style.number("separator-line", state, this.propertySeparatorSize);
-		final float line = Math.min(separatorPx(), px(this.isDragging || this.isHovering
+		final float line = Math.min(separatorPx(), px(this.isDragging || this.isHovering || isFocusRingShown()
 				? style.number("separator-line-active", state, lineWidth)
 				: lineWidth));
 		final float separatorPos = getSeparatorPosition() + (float) Math.floor((separatorPx() - line) * 0.5f);
@@ -281,6 +290,95 @@ public final class SplitPane extends Widget {
 		}
 
 		this.drawing.flush();
+	}
+
+	/**
+	 * The user moves the separator (the mouse or a key): within the least size of each pane, and {@link #CHANGE} is emitted
+	 * when it did move.
+	 * @param wanted the share of the first pane wanted, 0 to 1
+	 * @param totalSize the room the two panes share, in pixels of the screen
+	 */
+	private void moveByUser(final float wanted, final float totalSize) {
+		final float minFirstRatio = px(this.propertyMinFirstSize) / totalSize;
+		final float minSecondRatio = px(this.propertyMinSecondSize) / totalSize;
+		final float newSplit = FMath.avg(minFirstRatio, wanted, 1.0f - minSecondRatio);
+		if (Math.abs(newSplit - this.propertySplitPosition) > 0.001f) {
+			this.propertySplitPosition = newSplit;
+			emit(CHANGE, this.propertySplitPosition);
+			onLayout();
+		}
+	}
+
+	/** The separator is a double arrow over the bar, and stays one while it is dragged wherever the pointer goes. */
+	@Override
+	protected Cursor getCursorAt(final Vector2f pos) {
+		if (!isDisabled() && (this.isDragging || isOnSeparator(pos))) {
+			return this.propertyOrientation == Orientation.HORIZONTAL ? Cursor.resizeColumn : Cursor.resizeRow;
+		}
+		return super.getCursorAt(pos);
+	}
+
+	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
+	@Override
+	protected void onGetFocus() {
+		requestRedraw();
+	}
+
+	@Override
+	protected void onLostFocus() {
+		requestRedraw();
+	}
+
+	/**
+	 * With the focus (Tab, or a click on the bar): the arrow keys along the axis of the bar (Left and Right for side by side
+	 * panes, Up and Down for stacked ones) move it by {@value #KEY_STEP} logical pixels, Page Up and Page Down by ten times
+	 * that, Home and End go to the least share of the first pane and to the most. {@link #CHANGE} is emitted as for the
+	 * mouse. The keys follow what the eye sees: Left and Right move a bar of side by side panes to the left and to the right,
+	 * Up and Down move a bar of stacked panes up and down on the screen (Page Up is Left or Up, Page Down is Right or Down).
+	 * The first pane of stacked panes is the lower one, so Home is the bar at the bottom and End the bar at the top.
+	 */
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		// the keys of a widget inside a pane pass through here first: only the bar's own focus moves it
+		if (event.status() != KeyStatus.down || isDisabled() || !isFocused()) {
+			return false;
+		}
+		final boolean horizontal = this.propertyOrientation == Orientation.HORIZONTAL;
+		final float totalSize = (horizontal ? this.size.x() : this.size.y()) - separatorPx();
+		if (totalSize <= 0.0f) {
+			return false;
+		}
+		final float step = px(KEY_STEP) / totalSize;
+		switch (event.type()) {
+			case LEFT:
+				return horizontal && keyMove(-step, totalSize);
+			case RIGHT:
+				return horizontal && keyMove(step, totalSize);
+			// stacked panes: the first one is at the bottom (y goes up), so the bar goes up as its share grows
+			case UP:
+				return !horizontal && keyMove(step, totalSize);
+			case DOWN:
+				return !horizontal && keyMove(-step, totalSize);
+			case PAGE_UP:
+				return keyMove(horizontal ? -step * 10.0f : step * 10.0f, totalSize);
+			case PAGE_DOWN:
+				return keyMove(horizontal ? step * 10.0f : -step * 10.0f, totalSize);
+			case START:
+				return keyMove(-1.0f, totalSize);
+			case END:
+				return keyMove(1.0f, totalSize);
+			default:
+				return false;
+		}
+	}
+
+	private boolean keyMove(final float change, final float totalSize) {
+		moveByUser(this.propertySplitPosition + change, totalSize);
+		return true;
 	}
 
 	@Override
@@ -317,19 +415,7 @@ public final class SplitPane extends Widget {
 
 				if (totalSize > 0) {
 					final float delta = currentPos - this.dragStartPos;
-					float newSplit = this.dragStartSplit + delta / totalSize;
-
-					// Apply minimum size constraints
-					final float minFirstRatio = px(this.propertyMinFirstSize) / totalSize;
-					final float minSecondRatio = px(this.propertyMinSecondSize) / totalSize;
-
-					newSplit = FMath.avg(minFirstRatio, newSplit, 1.0f - minSecondRatio);
-
-					if (Math.abs(newSplit - this.propertySplitPosition) > 0.001f) {
-						this.propertySplitPosition = newSplit;
-						emit(CHANGE, this.propertySplitPosition);
-						onLayout();
-					}
+					moveByUser(this.dragStartSplit + delta / totalSize, totalSize);
 				}
 				return true;
 			} else if (event.status() == KeyStatus.move && !this.isDragging) {
@@ -790,6 +876,12 @@ public final class SplitPane extends Widget {
 	@Override
 	public SplitPane disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public SplitPane cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

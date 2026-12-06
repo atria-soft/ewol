@@ -25,6 +25,7 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.MultiSelectRow;
 import org.atriasoft.ewol.widget.meta.SearchMatch;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -1344,6 +1345,12 @@ public final class MultiSelect<T> extends AbstractBox {
 	@Override
 	public MultiSelect<T> disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public MultiSelect<T> cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -11,6 +11,7 @@ import java.util.function.Function;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A dialog that asks for a text, made by {@link Dialog#prompt(String, String)}: a label, a field that has the focus
@@ -584,6 +585,12 @@ public final class PromptDialog extends Dialog {
 	@Override
 	public PromptDialog disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public PromptDialog cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

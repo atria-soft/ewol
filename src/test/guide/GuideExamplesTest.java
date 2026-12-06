@@ -44,6 +44,7 @@ import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.PinInput;
 import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.SkeletonLoader;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
@@ -56,6 +57,7 @@ import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.Gale;
+import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -201,6 +203,30 @@ class GuideExamplesTest {
 	@Test
 	void containers() {
 		HeadlessUi.show(Containers::window);
+	}
+
+	@Test
+	void cursors() {
+		final HeadlessUi ui = HeadlessUi.show(Cursors::window);
+		final Button open = ui.button("Open");
+		ui.pointerMove(new Vector2f(open.getOrigin().x() + 2, open.getOrigin().y() + 2));
+		assertEquals(Cursor.pointer, ui.cursor());
+		final TextField name = ui.find(TextField.class);
+		ui.pointerMove(new Vector2f(name.getOrigin().x() + 2, name.getOrigin().y() + 2));
+		assertEquals(Cursor.text, ui.cursor());
+		ui.pointerMove(new Vector2f(2, 2));
+		assertEquals(Cursor.arrow, ui.cursor());
+	}
+
+	@Test
+	void resizablePanes() {
+		final HeadlessUi ui = HeadlessUi.show(ResizablePanes::window);
+		final Resizable notes = ui.find(Resizable.class, box -> box.getEdges().size() == 4);
+		final float right = notes.getOrigin().x() + notes.getSize().x();
+		final float middle = notes.getOrigin().y() + notes.getSize().y() / 2;
+		ui.drag(new Vector2f(right - 2, middle), new Vector2f(right + 48, middle));
+		assertEquals(450.0f, notes.getWidth(), 1.0f);
+		ui.find(Label.class, label -> label.getText().equals("450 x 160"));
 	}
 
 	@Test

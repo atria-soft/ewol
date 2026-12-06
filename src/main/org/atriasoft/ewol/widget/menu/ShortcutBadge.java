@@ -7,6 +7,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.context.Cursor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -281,6 +282,12 @@ public final class ShortcutBadge extends Widget {
 	@Override
 	public ShortcutBadge disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ShortcutBadge cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

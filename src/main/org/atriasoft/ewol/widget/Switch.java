@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * An on/off toggle: a track with a knob that slides to the right when on, and its text beside it (a click on either
@@ -356,6 +357,12 @@ public final class Switch extends CompoundWidget {
 	@Override
 	public Switch disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Switch cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

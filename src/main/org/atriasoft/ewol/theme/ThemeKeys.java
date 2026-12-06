@@ -300,9 +300,14 @@ public final class ThemeKeys {
 		colors("PlacesList", "title", "icon");
 		colors("PathBar", "separator");
 		key(WIDGETS, "PathBar, MenuItem", "height", Type.NUMBER, "28");
+		add(WIDGETS, "Every widget (states read)", CursorNames.KEY, Type.WORD, "\"pointer\"", CursorNames.names());
 		colors("SplitPane", "separator", "separator-hover", "separator-drag");
 		key(WIDGETS, "SplitPane", "separator-line", Type.NUMBER, "1");
 		key(WIDGETS, "SplitPane", "separator-line-active", Type.NUMBER, "3");
+		colors("Resizable", "grip", "grip-hover", "grip-drag");
+		key(WIDGETS, "Resizable", "grip-size", Type.NUMBER, "8");
+		key(WIDGETS, "Resizable", "grip-length", Type.NUMBER, "28");
+		key(WIDGETS, "Resizable", "grip-thickness", Type.NUMBER, "3");
 		colors("ShortcutBadge", "badge-background", "badge-border-color", "badge-text-color");
 		colors("MenuSeparator", "line-color");
 		words(WIDGETS, "MenuItem", "shortcut-style", "keys", "text");

@@ -36,6 +36,7 @@ import org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorSwatches;
 import org.atriasoft.ewol.widget.meta.colorpicker.HsvColor;
 import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * ColorPickerDialog is a dialog to choose a color, the way the picker of a design tool does.
@@ -1132,6 +1133,12 @@ public final class ColorPickerDialog extends Dialog {
 	@Override
 	public ColorPickerDialog disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public ColorPickerDialog cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

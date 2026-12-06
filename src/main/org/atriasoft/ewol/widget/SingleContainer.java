@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.List;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A container of one widget of the application, its content: {@code content(widget)}, {@link #getContent()},
@@ -247,6 +248,12 @@ public class SingleContainer extends CompoundWidget {
 	@Override
 	public SingleContainer disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public SingleContainer cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

@@ -1,6 +1,7 @@
 package org.atriasoft.ewol.widget;
 
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A placeholder and the content that replaces it: the {@link Skeleton} shows while the data loads, then
@@ -283,6 +284,12 @@ public final class SkeletonLoader extends CompoundWidget {
 	@Override
 	public SkeletonLoader disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public SkeletonLoader cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

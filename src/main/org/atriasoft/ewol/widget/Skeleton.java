@@ -8,6 +8,7 @@ import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * A grey placeholder shown where content is still loading: lines of text, a disc (a picture, an {@link Avatar}) or a
@@ -388,6 +389,12 @@ public final class Skeleton extends CompoundWidget {
 	@Override
 	public Skeleton disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public Skeleton cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

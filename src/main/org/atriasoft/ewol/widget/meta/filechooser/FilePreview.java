@@ -25,6 +25,7 @@ import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.gale.context.Cursor;
 
 /**
  * The preview pane of the file chooser: a thumbnail of the image selected (or the icon of its
@@ -489,6 +490,12 @@ public final class FilePreview extends AbstractBox {
 	@Override
 	public FilePreview disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public FilePreview cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

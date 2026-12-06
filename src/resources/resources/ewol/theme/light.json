@@ -157,6 +157,8 @@
 			"padding": ["@padding-y", "@padding-x"],
 			"margin": 0,
 			"text-color": "@text",
+			// a hand over what is pressed (a disabled widget shows the arrow, the code decides that)
+			"mouse-cursor": "pointer",
 			// the colors of a new state come in smoothly (the CSS "transition"; the layout never moves)
 			"transition": "all 120ms ease-out",
 			"states": {
@@ -225,6 +227,8 @@
 			"padding": ["@input-padding-y", "@input-padding-x"],
 			"margin": 2,
 			"text-color": "@text",
+			// the I-beam over a text to edit
+			"mouse-cursor": "text",
 			"placeholder-color": "@textMuted",
 			"cursor-color": "@text",
 			"selection-color": "@selectionStrong",
@@ -296,6 +300,7 @@
 			"padding": ["@padding-y", "@input-padding-x"],
 			"margin": 2,
 			"text-color": "@text",
+			"mouse-cursor": "pointer",
 			"states": {
 				"hover": { "background": "mix(@base, @text, 0.03)", "border-color": "mix(@base, @text, 0.35)" },
 				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
@@ -400,8 +405,8 @@
 			},
 		},
 		// The space between the tick (or the dot) and the text of a CheckBox (or a RadioButton)
-		"CheckBox": { "gap": "@label-gap" },
-		"RadioButton": { "gap": "@label-gap" },
+		"CheckBox": { "gap": "@label-gap", "mouse-cursor": "pointer" },
+		"RadioButton": { "gap": "@label-gap", "mouse-cursor": "pointer" },
 		"SwitchMark": {
 			// The track of a Switch (the box, a pill) and its knob ("knob-color"); "track-width" and "track-height"
 			// are the frame, the padding the room around the knob; the "knob" item of the transition slides it
@@ -427,7 +432,7 @@
 			},
 		},
 		// The space between the track and the text of a Switch
-		"Switch": { "gap": "@label-gap" },
+		"Switch": { "gap": "@label-gap", "mouse-cursor": "pointer" },
 		// A busy indicator: a faint ring ("track-color") and an arc of "arc-length" degrees ("arc-color") that turns in
 		// "period" milliseconds; "size" is the square, "stroke-width" the thickness, "gap" the space before the text
 		"Spinner": {
@@ -485,6 +490,7 @@
 		// Stars: "star-color" for what is given, "empty-color" for the rest, "hover-color" while the pointer previews
 		"Rating": {
 			"background": "transparent",
+			"mouse-cursor": "pointer",
 			"border-width": 0,
 			"border-radius": 4,
 			"padding": 2,
@@ -616,8 +622,10 @@
 			"cursor-color": "@surface",
 			"cursor-border-color": "@primary",
 			"marker-color": "alpha(@textMuted, 0.55)",
+			// a hand over the slider, a closed one while the knob is held
+			"mouse-cursor": "pointer",
 			"states": {
-				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)" },
+				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)", "mouse-cursor": "grabbing" },
 				// the focus ring around the cursor
 				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@surfaceVariant" },
@@ -982,6 +990,16 @@
 		"Dialog.error": {
 			"text-color": "@danger",
 		},
+		// The edge of a Resizable: a bar, lighter at rest, in the accent while dragged. The band is invisible when the
+		// widget asks for it (the grip stays on: grip-size is its thickness).
+		"Resizable": {
+			"grip": "@borderStrong",
+			"grip-hover": "@primaryText",
+			"grip-drag": "@primary",
+			"grip-size": 8,
+			"grip-length": 28,
+			"grip-thickness": 3,
+		},
 		"SplitPane": {
 			"separator": "@border",
 			"separator-hover": "@borderStrong",
@@ -1135,6 +1153,7 @@
 			"background": "transparent",
 			"text-color": "@text",
 			"height": 30,
+			"mouse-cursor": "pointer",
 			"border-radius": "@radius-small",
 			"shortcut-style": "text",
 			"badge-background": "@surfaceVariant",

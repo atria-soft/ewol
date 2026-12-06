@@ -3,6 +3,7 @@ package org.atriasoft.ewol.widget;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.LinearLayout.DisplayMode;
+import org.atriasoft.gale.context.Cursor;
 import java.util.function.Consumer;
 
 /**
@@ -338,6 +339,12 @@ public final class CheckBox extends CompoundWidget {
 	@Override
 	public CheckBox disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public CheckBox cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides

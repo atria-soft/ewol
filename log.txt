@@ -261,3 +261,16 @@ its chips); a disabled widget around the field closes the list (checked in onReg
 disabled state of a parent); a click outside the list closes it then goes on to the widget under the pointer (popup
 passFilter: not on the body of the field, or the click would reopen the list); spacing from the style (MultiSelectList
 padding-x, icon-gap, indent; MultiSelect chip-gap-x, chip-gap-y); HeadlessUi.toggle opens with the Down key.
+2026-12-06 U6 cursors + Resizable (needs gale U6): Widget.cursor(Cursor) / setCursor / getCursor, the theme key mouse-cursor (CSS words,
+CursorNames) read in the states of the style; the window shows the cursor of the deepest widget under the pointer that has one (parents next,
+else the arrow), the widget that holds a button or grabbed the events keeps its cursor during a drag, a disabled widget shows the arrow.
+Refreshed after each mouse event, setCursor and setDisabled; a relayout under a still pointer waits for the next move (limit). InputManager
+tracks the position of drag moves (inputId 1) and the held state (isDown, was never set). Built-ins: Button family, CheckBox, RadioButton,
+Switch, Select, MenuItem, Rating, Slider (grabbing when pressed) = pointer; TextField, TextArea, NumberField entry = text; SplitPane =
+col/row-resize; there is no Link widget. SplitPane is now a tab stop with arrow/Page/Home/End keys. New Resizable container (edges, grip
+styles in the theme, min/max, onResize on user steps only, keys when focused) and HeadlessUi.cursor/pointerMove/pointerDown/pointerDrag/
+pointerUp/drag. gen-fluent added cursor(Cursor) to every widget. Showcase pages Cursors (17th) and Resizable (18th: tools/showcase.sh --page=cursors|resizable), texts in EN/FR of showcase.cursors.* and showcase.resizable.*. Resizable lays its content out filling the box.
+2026-12-06 U6 review fixes: SplitPane Up/Down follow the eye (stacked panes: Up moves the bar up the screen, the first pane being the lower one); Resizable
+returns false for the keys of an axis without an active edge; InputManager no longer throws on an up event after resetIOEvent (widgetOf), and skips
+refreshCursor while the pointer is grabbed; HeadlessUi.pointerDrag calls frame(), pointerUp no longer resets the inputs. API_CONVENTIONS records
+getCursor()/setCursor() (ege, dementia, eMapFactory, eMapFactoryZeroK use neither).

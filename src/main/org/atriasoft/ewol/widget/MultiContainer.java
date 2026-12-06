@@ -14,6 +14,7 @@ import java.util.ListIterator;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.gale.context.Cursor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -524,6 +525,12 @@ public class MultiContainer extends Widget {
 	@Override
 	public MultiContainer disabled(final boolean disabled) {
 		super.disabled(disabled);
+		return this;
+	}
+
+	@Override
+	public MultiContainer cursor(final Cursor cursor) {
+		super.cursor(cursor);
 		return this;
 	}
 	// END fluent overrides
