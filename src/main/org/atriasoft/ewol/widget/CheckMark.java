@@ -78,6 +78,7 @@ public final class CheckMark extends AbstractBox {
 	void setInvalid(final boolean invalid) {
 		if (this.invalid != invalid) {
 			this.invalid = invalid;
+			followSound();
 			requestRedraw();
 		}
 	}
@@ -131,6 +132,7 @@ public final class CheckMark extends AbstractBox {
 		if (event.status() == KeyStatus.leave) {
 			this.isDown = false;
 			this.mouseHover = false;
+			followSound();
 			requestRedraw();
 			return true;
 		}
@@ -139,6 +141,7 @@ public final class CheckMark extends AbstractBox {
 		if (event.inputId() == 0) {
 			if (over != this.mouseHover) {
 				this.mouseHover = over;
+				followSound();
 				requestRedraw();
 			}
 			return over;
@@ -301,6 +304,12 @@ public final class CheckMark extends AbstractBox {
 	@Override
 	public CheckMark background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public CheckMark transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

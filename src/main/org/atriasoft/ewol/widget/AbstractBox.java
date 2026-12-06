@@ -20,9 +20,13 @@ import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.compositing.NineSlice;
 import org.atriasoft.ewol.resource.ResourceThemeImage;
 import org.atriasoft.gale.render.Wrap;
+import org.atriasoft.ewol.theme.SoundPlayer;
+import org.atriasoft.ewol.theme.StateTransition;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.theme.Transition;
 import org.atriasoft.ewol.theme.Unset;
 
 /**
@@ -178,7 +182,8 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @return the gradient, null for a plain background
 	 */
 	public Gradient getBackgroundGradient() {
-		return Unset.isSet(this.propertyColor) ? null : getStyle().gradient("background", getStyleState());
+		return !Unset.isSet(this.propertyColor) && themeValue("background") instanceof final Gradient gradient ? gradient
+				: null;
 	}
 
 	/**
@@ -187,7 +192,108 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @return the gradient, null for a plain border
 	 */
 	public Gradient getBorderGradient() {
-		return Unset.isSet(this.propertyBorderColor) ? null : getStyle().gradient("border-color", getStyleState());
+		return !Unset.isSet(this.propertyBorderColor) && themeValue("border-color") instanceof final Gradient gradient
+				? gradient
+				: null;
+	}
+
+	/** The animated look between two states (see {@link StateTransition}). */
+	private final StateTransition motion = new StateTransition();
+	/** The state its sounds were played for ({@link #followSound()}), -1 before the first. */
+	private int soundState = -1;
+	/** The transition set on the box, null for the style's. */
+	private Transition propertyTransition = null;
+
+	/**
+	 * The transition of the box: the one set on it, else the style's in the current state ({@code transition}).
+	 * @return the transition, {@link Transition#NONE} when nothing is animated
+	 */
+	public Transition getTransition() {
+		return this.propertyTransition != null ? this.propertyTransition
+				: Transition.of(getStyle(), getStyleState());
+	}
+
+	/**
+	 * Set the transition of the box, in the syntax of CSS ({@code "background 500ms ease-out, glow-color 300ms"},
+	 * {@code "all 200ms"}, {@code "none"}); it wins over the style's in every state.
+	 * @param css the transition, null to take the style's again
+	 * @throws IllegalArgumentException for a bad value (the message says why)
+	 */
+	public void setTransition(final String css) {
+		this.propertyTransition = css == null ? null : Transition.parse(css);
+	}
+
+	/**
+	 * A key of the style as drawn now: during a transition between two states, the value between them; else the
+	 * style's in the current state.
+	 * @param key the key
+	 * @return the value, null when the style sets none
+	 */
+	protected Object themeValue(final String key) {
+		if (this.motion.animates(key)) {
+			return this.motion.value(key);
+		}
+		return getStyle().get(key, getStyleState());
+	}
+
+	private float themeNumber(final String key, final float fallback) {
+		final Object value = themeValue(key);
+		if (value instanceof final Float number) {
+			return number;
+		}
+		if (value instanceof final List<?> list && list.size() == 1 && list.get(0) instanceof final Float number) {
+			return number;
+		}
+		return fallback;
+	}
+
+	@Override
+	protected Color getThemeTextColor(final int state) {
+		if (this.motion.animates("text-color")) {
+			return Style.toColor(this.motion.value("text-color"));
+		}
+		return super.getThemeTextColor(state);
+	}
+
+	/**
+	 * Follow the state at each drawing: start a transition when it changed, play its sounds ({@link #followSound()}),
+	 * and ask for one more frame while a transition runs (none when idle). A widget that draws without
+	 * {@link #onRegenerateDisplay()} of this class calls it before it draws.
+	 */
+	protected final void followState() {
+		followSound();
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final int previous = this.motion.getState();
+		final boolean changed = previous != -1 && previous != state;
+		final Transition transition = changed ? getTransition() : null;
+		if (this.motion.update(style, state, transition, ThemeManager.animationTime())) {
+			if (this.motion.animates("text-color")) {
+				requestRedrawTree();
+			} else {
+				requestRedraw();
+			}
+		}
+	}
+
+	/**
+	 * Play the sounds of a change of state: the pointer entering ({@code sound-hover}), a field becoming invalid
+	 * ({@code sound-error}). Called where the state changes (the pointer enters or leaves, the field is marked), so a
+	 * state that flips and back between two frames is heard; and at each drawing, for a change nobody told.
+	 */
+	protected final void followSound() {
+		final int state = getStyleState();
+		final int previous = this.soundState;
+		this.soundState = state;
+		if (previous == -1 || previous == state) {
+			return;
+		}
+		if ((state & StyleState.HOVER) != 0 && (previous & StyleState.HOVER) == 0) {
+			ThemeManager.playSound(getStyle(), SoundPlayer.HOVER_KEY, state);
+		}
+		if ((state & StyleState.INVALID) != 0 && (previous & StyleState.INVALID) == 0) {
+			ThemeManager.playSound(getStyle(), SoundPlayer.ERROR_KEY, state);
+		}
 	}
 
 	/**
@@ -284,7 +390,8 @@ public abstract class AbstractBox extends CompoundWidget {
 		if (Unset.isSet(explicit)) {
 			return explicit;
 		}
-		return getStyle().color(key, getStyleState(), Color.NONE);
+		final Color out = Style.toColor(themeValue(key));
+		return out != null ? out : Color.NONE;
 	}
 
 	/**
@@ -420,6 +527,7 @@ public abstract class AbstractBox extends CompoundWidget {
 		this.insidePositionStart = this.overPositionStart.add(offsetSubWidget.getOrigin());
 		this.insidePositionStop = this.overPositionStop.less(offsetSubWidget.getEnd());
 
+		followState();
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
 		final BorderRadius radius = getCornerRadiusPx();
@@ -479,13 +587,11 @@ public abstract class AbstractBox extends CompoundWidget {
 	/** The shadow and the glow of a frame, along its contour when it has a shape (null: the rounded rectangle). */
 	private boolean drawShadowAndGlow(final CompositingGC target, final Vector2f start, final Vector2f stop,
 			final float radius, final float[] outline) {
-		final Style style = getStyle();
-		final int state = getStyleState();
 		boolean drawn = false;
-		final Color color = style.color("shadow-color", state);
+		final Color color = Style.toColor(themeValue("shadow-color"));
 		if (color != null && color.a() > 0.0f) {
-			final float blur = px(style.number("shadow-blur", state, 0.0f));
-			final Vector2f offset = shadowOffset(style.get("shadow-offset", state));
+			final float blur = px(themeNumber("shadow-blur", 0.0f));
+			final Vector2f offset = shadowOffset(themeValue("shadow-offset"));
 			// y goes up: an offset down is a smaller y
 			final Vector2f move = new Vector2f(px(offset.x()), -px(offset.y()));
 			if (outline != null) {
@@ -495,10 +601,10 @@ public abstract class AbstractBox extends CompoundWidget {
 			}
 			drawn = true;
 		}
-		final Color glow = style.color("glow-color", state);
+		final Color glow = Style.toColor(themeValue("glow-color"));
 		if (glow != null && glow.a() > 0.0f) {
-			final float blur = px(style.number("glow-blur", state, 0.0f));
-			final float spread = px(style.number("glow-spread", state, 0.0f));
+			final float blur = px(themeNumber("glow-blur", 0.0f));
+			final float spread = px(themeNumber("glow-spread", 0.0f));
 			if (outline != null) {
 				target.shapeShadow(outline, spread, blur, glow);
 			} else {
@@ -568,14 +674,12 @@ public abstract class AbstractBox extends CompoundWidget {
 		if (Unset.isSet(this.propertyBorderColor)) {
 			return;
 		}
-		final Style style = getStyle();
-		final int state = getStyleState();
-		final float width = px(style.number("outline-width", state, 0.0f));
-		final Color color = style.color("outline-color", state);
+		final float width = px(themeNumber("outline-width", 0.0f));
+		final Color color = Style.toColor(themeValue("outline-color"));
 		if (width <= 0.0f || color == null || color.a() <= 0.0f) {
 			return;
 		}
-		final float offset = px(style.number("outline-offset", state, 0.0f));
+		final float offset = px(themeNumber("outline-offset", 0.0f));
 		if (this.shapeOutline != null) {
 			target.setPaintStrokeColor(color);
 			target.shapeRing(this.shapeOutline, offset, width);
@@ -781,6 +885,17 @@ public abstract class AbstractBox extends CompoundWidget {
 	 */
 	public AbstractBox background(final Color color) {
 		setBackground(color);
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the transition between the states, in the syntax of CSS ({@link #setTransition(String)}):
+	 * {@code button.transition("background 500ms ease-out")}.
+	 * @param css the transition, null to take the style's again
+	 * @return this widget for chaining
+	 */
+	public AbstractBox transition(final String css) {
+		setTransition(css);
 		return this;
 	}
 

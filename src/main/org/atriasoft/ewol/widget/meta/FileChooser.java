@@ -1394,6 +1394,12 @@ public final class FileChooser extends Dialog {
 	}
 
 	@Override
+	public FileChooser transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public FileChooser border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

@@ -123,6 +123,7 @@ public class CompositingSVG extends Compositing {
 		final Matrix4f projMatrix = OpenGL.getMatrix();
 		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		this.oGLprogram.use();
+		applyOpacity(this.oGLprogram);
 		OpenGL.enable(OpenGL.Flag.flag_blend);
 		this.vbo.bindForRendering();
 		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);

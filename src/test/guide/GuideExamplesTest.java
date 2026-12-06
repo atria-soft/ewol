@@ -368,6 +368,23 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void motionSound() {
+		final List<String> played = new ArrayList<>();
+		ThemeManager.setSoundPlayer(sound -> played.add(sound.toString()));
+		try {
+			final HeadlessUi ui = HeadlessUi.show(MotionSound::window);
+			ui.hover(ui.button("Chime"));
+			assertEquals(1, played.size(), "the hover sound: " + played);
+			ui.click(ui.button("Chime"));
+			assertTrue(played.get(played.size() - 1).endsWith("click.wav"), "the click sound: " + played);
+			ui.click(ui.button("OK"));
+		} finally {
+			ThemeManager.setSoundPlayer(null);
+			ThemeManager.removeStyle("Button.chime");
+		}
+	}
+
+	@Test
 	void texts() {
 		final HeadlessUi ui = HeadlessUi.show(Texts::window);
 		ui.find(Label.class, label -> label.getText().equals("Bob <admin>") && !label.isMarkup());

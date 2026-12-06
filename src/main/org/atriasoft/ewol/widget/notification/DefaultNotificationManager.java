@@ -10,6 +10,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EventTime;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
@@ -35,6 +36,8 @@ public class DefaultNotificationManager extends NotificationManager {
 		// the visible card, without the margin of its shadow: it alone takes the clicks
 		Vector2f frameOrigin = Vector2f.ZERO;
 		Vector2f frameSize = Vector2f.ZERO;
+		// in the visible range once: it opened (its sound, its animation); a toast queued behind is not shown yet
+		boolean shown = false;
 
 		ToastEntry(final Toast toast) {
 			this.toast = toast;
@@ -68,6 +71,7 @@ public class DefaultNotificationManager extends NotificationManager {
 		ensurePeriodicCallActive();
 		relayout();
 		markGlobalRedraw();
+		openVisible();
 
 		LOGGER.debug("Toast shown: [{}] {} (activeToasts={})", toast.getType(), toast.getTitle(),
 				this.activeToasts.size());
@@ -78,13 +82,31 @@ public class DefaultNotificationManager extends NotificationManager {
 		for (final ToastEntry entry : this.activeToasts) {
 			if (entry.toast == toast) {
 				this.activeToasts.remove(entry);
+				if (entry.shown) {
+					OverlayMotion.closed(toast, toast.getRootBox(), null, OverlayMotion.Layer.TOAST, toast::draw);
+				}
 				break;
 			}
 		}
 		relayout();
 		markGlobalRedraw();
+		openVisible();
 		if (this.activeToasts.isEmpty()) {
 			stopPeriodicCall();
+		}
+	}
+
+	/** The toasts that entered the visible range (the first {@code maxVisibleToasts}) open: their sound, their motion. */
+	private void openVisible() {
+		final List<ToastEntry> snapshot = List.copyOf(this.activeToasts);
+		final int count = Math.min(snapshot.size(), this.config.getMaxVisibleToasts());
+		for (int i = 0; i < count; i++) {
+			final ToastEntry entry = snapshot.get(i);
+			if (!entry.shown) {
+				entry.shown = true;
+				OverlayMotion.opened(entry.toast, entry.toast.getRootBox(), null, OverlayMotion.Layer.TOAST,
+						entry.toast::draw);
+			}
 		}
 	}
 
@@ -236,7 +258,8 @@ public class DefaultNotificationManager extends NotificationManager {
 		final List<ToastEntry> snapshot = List.copyOf(this.activeToasts);
 		final int count = Math.min(snapshot.size(), this.config.getMaxVisibleToasts());
 		for (int i = count - 1; i >= 0; i--) {
-			snapshot.get(i).toast.draw(displayProp);
+			final Toast toast = snapshot.get(i).toast;
+			OverlayMotion.draw(toast, displayProp, toast::draw);
 		}
 	}
 

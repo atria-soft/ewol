@@ -817,6 +817,52 @@ A style of the application names colors of the palette (`@primary`, `@success`, 
 so that it follows the theme. The palette, the style keys of each widget and the theme file format are in
 [THEMES.md](THEMES.md).
 
+**Motion and sound.** A theme animates the change of state of a box with the `transition` of CSS
+(`"background 150ms ease-out"`), the opening of a dialog, a menu, a popover or a toast with `open-animation`
+(`"fade scale(0.96) 150ms ease-out"`), and names sounds: `sound-click`, `sound-hover`, `sound-open`, `sound-close`,
+`sound-error`. ewol plays no sound and depends on no audio library: the application plugs its player in with
+`ThemeManager.setSoundPlayer` (`null`, the default, is silent). The light and dark themes animate, and play nothing.
+
+<!-- example: MotionSound.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.theme.StyleDefinition;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Window;
+
+public final class MotionSound {
+	public static void main(final String[] args) {
+		// ewol plays nothing itself: give it what plays a file of the theme (the audio stack of the application,
+		// a mixer of a game...). Called on the UI thread: hand the file over, do not block.
+		ThemeManager.setSoundPlayer(sound -> System.out.println("play " + sound));
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		ThemeManager.defineStyle("Button.chime", StyleDefinition.create()
+				.extend("Button.primary")
+				.set("transition", "background 400ms ease-in-out, glow-color 400ms")
+				.set("sound-hover", "url(DATA:/sounds/hover.wav)")       // once per entry of the pointer
+				.set("sound-click", "url(DATA:/sounds/click.wav)")       // on the release that clicks
+				.set(StyleState.HOVER, "glow-color", "alpha(@primary, 0.6)")
+				.set(StyleState.HOVER, "glow-blur", 12));
+		return Window.create("Motion").size(480, 240).content(Column.of(
+				Button.create("Chime", () -> Dialog.alert("Done", "It opened with a fade").show()).style("Button.chime"),
+				Button.create("Slow", () -> {}).transition("background 800ms ease")   // its own, over the theme's
+		).gap(12).padding(16));
+	}
+}
+```
+
+The player is called on the UI thread with the file the theme names (`Theme.fileUri`): it starts the sound and
+returns. `ThemeManager.setAnimations(false)` makes every change instant (an option of the application for who is
+bothered by motion); `HeadlessUi` starts with the animations off, so that a test reads the final look at once. The
+keys and how each value moves are in [THEMES.md](THEMES.md#motion-and-sound).
+
 ## 13. Text
 
 `Label.create(text)` and `setText` show the text as it is. `markup(text)` / `setMarkup` read `<b>`, `<i>`,

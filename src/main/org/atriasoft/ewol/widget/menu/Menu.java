@@ -25,6 +25,7 @@ import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
@@ -98,6 +99,8 @@ public final class Menu extends Widget implements Overlay {
 		};
 		// frame look: the theme's "Menu.frame" style
 		this.popupBox.setStyleName("Menu.frame");
+		// it opens and closes from the center of its frame
+		OverlayMotion.setFrame(this, this.popupBox);
 
 		this.itemsContainer = Column.create();
 

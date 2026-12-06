@@ -20,6 +20,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.widget.debug.WidgetInspector;
 import org.atriasoft.ewol.widget.meta.Popover;
@@ -232,6 +233,10 @@ public class Window extends Widget {
 			this.notificationManager.onRegenerateDisplay();
 		}
 		this.widgetInspector.onRegenerateDisplay();
+		// an overlay that opens or closes moves: one more frame (nothing when none moves)
+		if (OverlayMotion.tick(this)) {
+			getWidgetManager().markDrawingIsNeeded();
+		}
 	}
 	
 	/** The main widget, then the pop-ups, the one on top last. */
@@ -476,6 +481,8 @@ public class Window extends Widget {
 		widget.removeParent();
 		requestRedraw();
 		focusAfterRemoval(widget);
+		// its sound, and its last frames while it goes
+		OverlayMotion.closed(widget, widget, this, OverlayMotion.Layer.POPUP, widget::systemDraw);
 		return true;
 	}
 
@@ -643,6 +650,7 @@ public class Window extends Widget {
 		onLayout();
 		// TODO : it is dangerous to access directly to the system ...
 		EwolObject.getContext().resetIOEvent();
+		OverlayMotion.opened(widget, widget, this, OverlayMotion.Layer.POPUP, widget::systemDraw);
 	}
 
 	@Override
@@ -653,12 +661,8 @@ public class Window extends Widget {
 			if (popup instanceof final Overlay overlay) {
 				overlay.close(CloseResult.CANCELLED);
 			}
-			// a widget shown with showPopup, or an overlay that was closing already
-			if (this.popUpWidgetList.remove(popup)) {
-				popup.removeParent();
-				requestRedraw();
-				focusAfterRemoval(popup);
-			}
+			// a widget shown with showPopup, or an overlay that was closing already: the same way out (its sound)
+			removePopup(popup);
 		}
 		if (this.subWidget == child) {
 			LOGGER.trace("    Find it ... 2");
@@ -770,15 +774,18 @@ public class Window extends Widget {
 		// second display the pop-up
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
-				it.systemDraw(displayProp);
+				OverlayMotion.draw(it, displayProp, it::systemDraw);
 			}
 		}
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPUP, displayProp);
 		// third: display popovers (above popups)
 		this.popoverManager.onDraw(displayProp);
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPOVER, displayProp);
 		// fourth: display toast notifications (on top of everything)
 		if (this.notificationManager != null) {
 			this.notificationManager.onDraw(displayProp);
 		}
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.TOAST, displayProp);
 		// then the tooltip, over the toasts
 		this.tooltipManager.onDraw(displayProp);
 		// fifth: display widget inspector overlay (above everything)

@@ -61,6 +61,7 @@ public final class RadioMark extends AbstractBox {
 	void setInvalid(final boolean invalid) {
 		if (this.invalid != invalid) {
 			this.invalid = invalid;
+			followSound();
 			requestRedraw();
 		}
 	}
@@ -132,6 +133,7 @@ public final class RadioMark extends AbstractBox {
 		if (event.status() == KeyStatus.leave) {
 			this.isDown = false;
 			this.mouseHover = false;
+			followSound();
 			requestRedraw();
 			return true;
 		}
@@ -139,6 +141,7 @@ public final class RadioMark extends AbstractBox {
 		if (event.inputId() == 0) {
 			if (over != this.mouseHover) {
 				this.mouseHover = over;
+				followSound();
 				requestRedraw();
 			}
 			return over;
@@ -276,6 +279,12 @@ public final class RadioMark extends AbstractBox {
 	@Override
 	public RadioMark background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public RadioMark transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

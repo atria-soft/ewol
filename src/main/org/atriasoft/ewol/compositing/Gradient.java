@@ -251,6 +251,38 @@ public final class Gradient {
 	}
 
 	/**
+	 * A gradient between two others, stop by stop (the color mixed with its alpha, the position and the angle moved),
+	 * for an animated transition. Only two gradients of the same kind and the same number of stops mix; others do not
+	 * (a transition then jumps from one to the other at half way, as CSS does for values it cannot mix).
+	 * @param from the gradient at 0
+	 * @param to the gradient at 1
+	 * @param ratio how far from {@code from} toward {@code to}, 0 to 1 (clamped)
+	 * @return the gradient between, {@code from} at 0, {@code to} at 1; null when the two do not mix
+	 */
+	public static Gradient interpolate(final Gradient from, final Gradient to, final float ratio) {
+		if (from.kind != to.kind || from.circle != to.circle || from.cornerX != to.cornerX || from.cornerY != to.cornerY
+				|| from.stops.size() != to.stops.size()) {
+			return null;
+		}
+		final float tt = Math.max(0.0f, Math.min(1.0f, ratio));
+		if (tt <= 0.0f) {
+			return from;
+		}
+		if (tt >= 1.0f) {
+			return to;
+		}
+		final List<Stop> out = new ArrayList<>(from.stops.size());
+		for (int iii = 0; iii < from.stops.size(); iii++) {
+			final Stop first = from.stops.get(iii);
+			final Stop second = to.stops.get(iii);
+			out.add(new Stop(premultipliedMix(first.color(), second.color(), tt),
+					first.position() + (second.position() - first.position()) * tt));
+		}
+		return new Gradient(from.kind, from.angle + (to.angle - from.angle) * tt, from.cornerX, from.cornerY,
+				from.circle, out);
+	}
+
+	/**
 	 * The color at a place along the gradient, the stops mixed with their alpha taken into account (as CSS does:
 	 * a transparent stop does not darken its neighbour).
 	 * @param position from 0 (start) to 1 (end), clamped

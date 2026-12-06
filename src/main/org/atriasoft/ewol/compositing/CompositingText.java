@@ -190,6 +190,7 @@ public class CompositingText extends TextBase {
 		final Matrix4f projMatrix = OpenGL.getMatrix();
 		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		this.oGLprogram.use();
+		applyOpacity(this.oGLprogram);
 		this.vbo.bindForRendering();
 		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
 		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);
@@ -244,6 +245,7 @@ public class CompositingText extends TextBase {
 		final Matrix4f projMatrix = OpenGL.getMatrix();
 		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		this.oGLprogram.use();
+		applyOpacity(this.oGLprogram);
 		this.vbo.bindForRendering();
 		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
 		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, transformationMatrix);
@@ -669,6 +671,7 @@ public class CompositingText extends TextBase {
 		final ResourceProgram program = this.effectProgram;
 		final float scale = this.loadedScale;
 		program.use();
+		applyOpacity(program);
 		this.vbo.bindForRendering();
 		program.uniformMatrix(this.effectMatrixProjection, OpenGL.getMatrix());
 		program.uniformMatrix(this.effectMatrixTransformation, transformation);

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.etk.Color;
@@ -2613,7 +2614,8 @@ public class Widget extends EwolObject {
 		if (tmpSize.size().x() <= 0 || tmpSize.size().y() <= 0) {
 			return;
 		}
-		OpenGL.setViewPort(tmpSize.origin(), tmpSize.size());
+		// (scaled around the center of an overlay that opens or closes)
+		OverlayMotion.setViewPort(this, tmpSize.origin(), tmpSize.size());
 		// special case, when origin < display origin, we need to cut the display
 		final int downOffsetX = Math.min((int) (this.origin.x() - tmpSize.origin().x()), 0);
 		final int downOffsetY = Math.min((int) (this.origin.y() - tmpSize.origin().y()), 0);

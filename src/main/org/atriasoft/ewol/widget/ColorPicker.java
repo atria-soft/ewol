@@ -242,6 +242,12 @@ public final class ColorPicker extends AbstractBox {
 	}
 
 	@Override
+	public ColorPicker transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public ColorPicker border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

@@ -37,7 +37,8 @@ public class Showcase extends Window {
 			ewol Showcase options:
 			  --theme=light|dark   start in this theme
 			  --lang=en|fr         start in this language
-			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images (or 1 to 9)
+			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion
+			                       (or 1 to 11)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -73,6 +74,8 @@ public class Showcase extends Window {
 		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
 		Ewol.run(new String[0], context -> {
 			context.setSize(new Vector2f(1280, 800));
+			// ewol plays no sound itself: the Showcase plugs a small javax.sound player (the "Motion and sound" page)
+			ThemeManager.setSoundPlayer(new ShowcaseSoundPlayer());
 			Configs.getConfigFonts().set("FreeSans", 12);
 			if (Showcase.optionLang != null) {
 				ETranslate.setLanguage(Showcase.optionLang);
@@ -87,11 +90,12 @@ public class Showcase extends Window {
 	}
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
-			"images", "text" };
+			"images", "text", "motion" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
-			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage());
+			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage(),
+			new ShowcaseMotionPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

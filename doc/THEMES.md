@@ -296,6 +296,65 @@ gradient, buttons in a theme font, spaced capitals and a fallback. Its font is M
 1.1), converted and renamed `Showcase Medieval` (`samples/src/resources/test-ewol/data/showcase-medieval.svg`, with
 its license beside it).
 
+### Motion and sound
+
+A theme animates the change of state of a box (hover, press, focus, check) with the `transition` of CSS, the opening
+and the closing of the overlays with two keys of ewol, and names the sounds of the interface. ewol plays no sound
+itself: the application gives a player (`ThemeManager.setSoundPlayer`, see the guide, "Themes and styles").
+
+```json
+"Button": {
+	"transition": "background 150ms ease-out, glow-color 300ms, text-color 150ms",
+	"sound-hover": "url(sounds/hover.wav)",
+	"sound-click": "sounds/click.wav",
+	"states": {
+		"hover": { "background": "linear-gradient(90deg, #4A7, #3A9)", "glow-color": "alpha(@primary, 0.6)" },
+		"disabled": { "sound-hover": "none", "transition": "none" }
+	}
+},
+"Dialog": {
+	"open-animation": "fade scale(0.96) 150ms ease-out",
+	"close-animation": "fade 100ms ease-in",
+	"sound-open": "url(sounds/open.wav)",
+	"sound-close": "url(sounds/close.wav)"
+}
+```
+
+| Key | Values |
+|-----|--------|
+| `transition` | `property duration [easing] [delay]`, several separated by commas, or `none`. The property is a key (`background`, `border-color`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread`, `outline-color`, `outline-width`, `outline-offset`), `all`, or a group of CSS: `background-color`, `color`, `border`, `shadow` (or `box-shadow`), `glow`, `outline`. A duration is `150ms`, `0.2s`, or a number of milliseconds. |
+| `transition-property`, `transition-duration`, `transition-timing-function`, `transition-delay` | The longhands of CSS, comma-separated lists repeated to the number of properties. In a layer a longhand wins over the shorthand; the shorthand of a stronger layer (a state) resets the longhands of the weaker ones. |
+| easing | `linear`, `ease` (the default), `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(x1, y1, x2, y2)` (x1 and x2 in 0..1). |
+| `open-animation` | `[fade] [scale(n)] duration [easing]`, or `none`: an overlay comes in faded from 0 and/or scaled from `n` (0.95: a little smaller), around the center of its frame. On the style of the overlay: `Popup`, `Dialog`, `Menu`, `SelectPopup`, `Popover`, `Toast`. |
+| `close-animation` | The same, played backwards when it closes; without one the `open-animation` is played backwards. |
+| `sound-click`, `sound-hover`, `sound-open`, `sound-close`, `sound-error` | `url(path)` or a bare path (resolved by `Theme.fileUri`, as the images and fonts), or `none` (a state silences the sound of the base). |
+
+How it moves:
+
+- **The transition of the new state** runs, as in CSS: a `hover` with `transition: background 300ms` and a base with
+  `150ms` take 300 ms to come in and 150 ms to go. A box can set its own, which wins in every state:
+  `button.transition("background 500ms ease-in-out")` (`AbstractBox.setTransition`).
+- **Colors mix with their alpha** (a color against none fades out in its own hue); **gradients mix stop by stop**
+  when they have the same kind and number of stops, a plain color against a gradient is that color at each stop;
+  other pairs jump at half way, as CSS does for what it cannot mix. Numbers (blur, spread, width, offset) move.
+- **The layout never moves:** padding, margin, border width, radius, font and size change at once. Images (a
+  `border-image`, a `background-image`, an icon) switch at once too.
+- **Turned back half way** (the pointer leaves before the end), the transition starts from the value shown then: no
+  jump.
+- **It ends on the target exactly,** and asks for frames only while it runs: an idle interface draws nothing.
+- `ThemeManager.setAnimations(false)` turns every animation off (each change is instant, an overlay shows at once);
+  a test without a screen (`HeadlessUi`) starts with them off, so that what it reads does not depend on time.
+- An overlay that closes leaves at once (its listeners hear it, it takes no input) and is drawn a little longer while
+  it fades out. Its fade multiplies the alpha of everything it draws; its scale moves the drawing, not the layout.
+
+When the sounds play: `sound-hover` once each time the pointer enters the box (not at each move), `sound-click` on
+the release that triggers the action of a button (or its key: Enter, space), `sound-open` and `sound-close` when an
+overlay opens and closes (even with the animations off), `sound-error` when a field becomes invalid. Without a
+player (the default) nothing plays; an exception of the player is logged, never thrown.
+
+The Showcase shows them on its "Motion and sound" page (`--page=motion`): slow buttons, a glow coming in, a moving
+gradient, a dialog and a popover opening, and a small player of the samples that logs what it plays.
+
 ## Style keys of the widgets
 
 | Style | Keys |

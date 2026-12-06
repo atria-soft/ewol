@@ -135,6 +135,8 @@ public final class Section extends AbstractBox {
 			super.regenerateDisplay();
 			return;
 		}
+		// its transition and its sounds, as the frame of a Box follows them
+		followState();
 		// The legend frame is a rectangle: no contour left from a card look
 		resetShape();
 		// Recompute positions exactly as Box does
@@ -385,6 +387,12 @@ public final class Section extends AbstractBox {
 	@Override
 	public Section background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public Section transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

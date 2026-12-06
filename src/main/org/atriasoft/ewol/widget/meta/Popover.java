@@ -26,6 +26,7 @@ import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
@@ -105,6 +106,8 @@ public final class Popover extends Widget implements Overlay {
 		};
 		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
 		this.popupBox.setStyleName("Popover.frame");
+		// it opens and closes from the center of its frame
+		OverlayMotion.setFrame(this, this.popupBox);
 	}
 
 	// ========================================================================
@@ -465,7 +468,7 @@ public final class Popover extends Widget implements Overlay {
 		// scoped to the hitBox to avoid setting a full-window viewport.
 		final DrawProperty arrowClip = displayProp.withLimit(this.hitBoxOrigin, this.hitBoxSize);
 		if (arrowClip.size().x() > 0 && arrowClip.size().y() > 0) {
-			OpenGL.setViewPort(arrowClip.origin(), arrowClip.size());
+			OverlayMotion.setViewPort(this.popupBox, arrowClip.origin(), arrowClip.size());
 			final Vector2i downOffset = Vector2i.min(
 					new Vector2i((int) (this.hitBoxOrigin.x() - arrowClip.origin().x()),
 							(int) (this.hitBoxOrigin.y() - arrowClip.origin().y())),

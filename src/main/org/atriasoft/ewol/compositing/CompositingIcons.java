@@ -155,6 +155,7 @@ public class CompositingIcons extends Compositing {
 		final Matrix4f projection = OpenGL.getMatrix();
 		final Matrix4f camera = OpenGL.getCameraMatrix();
 		this.program.use();
+		applyOpacity(this.program);
 		OpenGL.enable(OpenGL.Flag.flag_blend);
 		this.vbo.bindForRendering();
 		this.program.uniformMatrix(this.uniformProjection, projection);

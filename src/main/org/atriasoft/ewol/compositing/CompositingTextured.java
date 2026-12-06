@@ -194,6 +194,7 @@ public class CompositingTextured extends CompositingGC {
 		final Matrix4f projMatrix = OpenGL.getMatrix();
 		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		this.oGLprogram.use();
+		applyOpacity(this.oGLprogram);
 		this.vbo.bindForRendering();
 		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
 		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);

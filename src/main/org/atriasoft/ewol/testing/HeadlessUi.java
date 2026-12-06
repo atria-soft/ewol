@@ -91,14 +91,21 @@ public final class HeadlessUi {
 	}
 
 	/**
-	 * Start ewol without a screen, once: widgets can be built from now on (a later call does nothing). A test calls it
-	 * before it builds a widget ({@code @BeforeAll}); {@link #show(Supplier)} calls it itself.
+	 * Start ewol without a screen, once: widgets can be built from now on (a later call builds nothing). A test calls it
+	 * before it builds a widget ({@code @BeforeAll}); {@link #show(Supplier)} calls it itself. Each call turns the
+	 * animations of the theme off and its clock back to the real one: a test of an animation turns them on after
+	 * {@code show} ({@code ThemeManager.setAnimations(true)}, {@code ThemeManager.setAnimationClock(clock)}).
 	 */
 	public static synchronized void start() {
 		if (EwolContext.getContext() == null) {
 			Ewol.init();
 			new HeadlessContext(new EwolContext(application -> {}));
 		}
+		// what a test reads does not depend on time, nor on the test before it: the transitions of the theme are
+		// instant at each start and show (a test of an animation turns them on again after, with its own clock:
+		// ThemeManager.setAnimations(true), ThemeManager.setAnimationClock)
+		ThemeManager.setAnimations(false);
+		ThemeManager.setAnimationClock(null);
 		// the thread of the test stands for the UI thread, as the guide says: in debug (-ea) a widget changed from
 		// another thread without Ewol.runLater throws; Ewol.runLater accepts tasks (a previous loop may have ended)
 		UiLoop.bindUiThread(Thread.currentThread());

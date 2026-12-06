@@ -21,6 +21,8 @@ uniform float u_reach;
 uniform vec4 u_color;
 // the clipping of the text: x0, y0, x1, y1 (the quads are not cut on the CPU: a shadow is moved here)
 uniform vec4 u_clip;
+// the opacity of what is drawn (an overlay that fades in or out), 1 otherwise
+uniform float in_opacity;
 
 varying vec2  io_texcoord;
 varying vec4  io_color;
@@ -84,7 +86,7 @@ void main(void) {
 	}
 	if (u_kind == 0) {
 		gl_FragColor = io_color;
-		gl_FragColor.a = gl_FragColor.a * coverage(io_texcoord);
+		gl_FragColor.a = gl_FragColor.a * coverage(io_texcoord) * in_opacity;
 		return;
 	}
 	vec2 texel = vec2(1.0 / float(in_texWidth), 1.0 / float(in_texHeight));
@@ -95,5 +97,5 @@ void main(void) {
 		alphaCoef = blurred(io_texcoord, texel, u_dilate, u_sigma);
 	}
 	gl_FragColor = u_color;
-	gl_FragColor.a = gl_FragColor.a * alphaCoef;
+	gl_FragColor.a = gl_FragColor.a * alphaCoef * in_opacity;
 }

@@ -260,6 +260,12 @@ public final class FilePreview extends AbstractBox {
 	}
 
 	@Override
+	public FilePreview transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public FilePreview border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

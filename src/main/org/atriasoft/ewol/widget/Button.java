@@ -7,6 +7,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.theme.SoundPlayer;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.theme.Unset;
@@ -143,6 +144,12 @@ public final class Button extends Box {
 
 	/** Press the button as the user does with Enter (a dialog's default button): emit {@link #CLICK}. */
 	void activate() {
+		click();
+	}
+
+	/** The button acts: the sound of the theme ({@code sound-click}), then {@link #CLICK}. */
+	private void click() {
+		ThemeManager.playSound(getStyle(), SoundPlayer.CLICK_KEY, getStyleState());
 		emit(CLICK);
 	}
 
@@ -164,6 +171,7 @@ public final class Button extends Box {
 		if (event.status() == KeyStatus.leave) {
 			if (this.mouseHover) {
 				this.mouseHover = false;
+				followSound();
 				emit(HOVER_LEAVE);
 			}
 			this.buttonPressed = false;
@@ -175,10 +183,12 @@ public final class Button extends Box {
 		if (event.inputId() == 0) {
 			if (over && !this.mouseHover) {
 				this.mouseHover = true;
+				followSound();
 				emit(HOVER_ENTER);
 				requestRedrawTree();
 			} else if (!over && this.mouseHover) {
 				this.mouseHover = false;
+				followSound();
 				emit(HOVER_LEAVE);
 				requestRedrawTree();
 			}
@@ -192,7 +202,7 @@ public final class Button extends Box {
 
 		if (KeyStatus.pressSingle == event.status() && over) {
 			requestFocus(FocusCause.POINTER);
-			emit(CLICK);
+			click();
 			LOGGER.debug("Button click event generated");
 			return true;
 		}
@@ -475,6 +485,12 @@ public final class Button extends Box {
 	@Override
 	public Button background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public Button transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

@@ -889,6 +889,12 @@ public final class ColorPickerDialog extends Dialog {
 	}
 
 	@Override
+	public ColorPickerDialog transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public ColorPickerDialog border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

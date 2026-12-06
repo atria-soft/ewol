@@ -135,6 +135,12 @@ public class Box extends AbstractBox {
 	}
 
 	@Override
+	public Box transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public Box border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

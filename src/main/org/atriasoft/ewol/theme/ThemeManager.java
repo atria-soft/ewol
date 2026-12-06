@@ -8,6 +8,7 @@ package org.atriasoft.ewol.theme;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
@@ -252,6 +253,75 @@ public final class ThemeManager {
 	 */
 	public static Uri iconUri(final String name) {
 		return get().iconUri(name);
+	}
+
+	private static volatile SoundPlayer soundPlayer = null;
+	private static volatile boolean animations = true;
+	private static volatile LongSupplier clock = System::nanoTime;
+
+	/**
+	 * Set what plays the sounds of the interface (the {@code sound-*} keys of the styles, see {@link SoundPlayer}):
+	 * ewol plays nothing itself. {@code ThemeManager.setSoundPlayer(sound -> mixer.play(sound))}.
+	 * @param player the player, null for a silent interface (the default)
+	 */
+	public static void setSoundPlayer(final SoundPlayer player) {
+		soundPlayer = player;
+	}
+
+	/** @return the player of the sounds of the interface, null when it is silent */
+	public static SoundPlayer getSoundPlayer() {
+		return soundPlayer;
+	}
+
+	/**
+	 * Play the sound a style gives to an event, when a player is set and the style names one ({@code none} or no key:
+	 * nothing). An exception of the player is logged, never thrown.
+	 * @param style the style of the widget
+	 * @param key the sound key ({@link SoundPlayer#CLICK_KEY}...)
+	 * @param state the state of the widget (a mask of {@link StyleState} bits)
+	 */
+	public static void playSound(final Style style, final String key, final int state) {
+		final SoundPlayer player = soundPlayer;
+		if (player == null || style == null) {
+			return;
+		}
+		if (!(style.get(key, state) instanceof final Uri sound)) {
+			return;
+		}
+		try {
+			player.play(sound);
+		} catch (final Throwable ex) {
+			LOGGER.error("The sound player failed on {} ({} of the style '{}')", sound, key, style.getName(), ex);
+		}
+	}
+
+	/**
+	 * Turn the animated transitions on or off (the {@code transition} and {@code open-animation} keys of the themes):
+	 * off, every change of state is instant. On by default; a test without a screen ({@code HeadlessUi}) turns them
+	 * off, so that what it reads does not depend on time.
+	 * @param enabled true to animate
+	 */
+	public static void setAnimations(final boolean enabled) {
+		animations = enabled;
+	}
+
+	/** @return whether the transitions are animated */
+	public static boolean isAnimations() {
+		return animations;
+	}
+
+	/**
+	 * The clock of the animations, in nanoseconds ({@link System#nanoTime()} by default): a test sets its own to read
+	 * a transition at a given time.
+	 * @param nanos the clock, null for the system's
+	 */
+	public static void setAnimationClock(final LongSupplier nanos) {
+		clock = nanos == null ? System::nanoTime : nanos;
+	}
+
+	/** @return the time of the animations, in nanoseconds */
+	public static long animationTime() {
+		return clock.getAsLong();
 	}
 
 	private ThemeManager() {}

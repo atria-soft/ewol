@@ -429,6 +429,12 @@ public class Popup extends Box implements Overlay {
 	}
 
 	@Override
+	public Popup transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public Popup border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

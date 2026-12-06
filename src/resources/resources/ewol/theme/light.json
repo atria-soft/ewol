@@ -125,7 +125,12 @@
 			"font-size": 15,
 			"font-bold": true,
 		},
-		"Popup": {},
+		// An overlay opens with a short fade and grows from a little smaller, and fades out when it closes
+		// ("open-animation", "close-animation"; ThemeManager.setAnimations(false) turns them off)
+		"Popup": {
+			"open-animation": "fade scale(0.96) 120ms ease-out",
+			"close-animation": "fade 90ms ease-in",
+		},
 
 		// A card: a surface framed and rounded, with room around its content (Box.panel(child)).
 		"Panel": {
@@ -148,6 +153,8 @@
 			"padding": ["@padding-y", "@padding-x"],
 			"margin": 0,
 			"text-color": "@text",
+			// the colors of a new state come in smoothly (the CSS "transition"; the layout never moves)
+			"transition": "all 120ms ease-out",
 			"states": {
 				"hover": { "background": "mix(@base, @text, 0.04)", "border-color": "mix(@base, @text, 0.12)" },
 				"pressed": { "background": "mix(@base, @text, 0.09)", "border-color": "mix(@base, @text, 0.18)" },
@@ -642,6 +649,9 @@
 			"shadow-color": "alpha(#000000, 0.22)",
 			"shadow-blur": 40,
 			"shadow-offset": 10,
+			// the veil fades in, the frame grows from a little smaller
+			"open-animation": "fade scale(0.96) 150ms ease-out",
+			"close-animation": "fade 100ms ease-in",
 		},
 		// One raised surface: the title, the content and the footer on it, no band between them
 		"Dialog.frame": {
@@ -689,6 +699,19 @@
 			"states": {
 				"hover": { "text-color": "@text" },
 			},
+		},
+		// The popovers, the menus and the lists of a select open fast, from the center of their frame
+		"Popover": {
+			"open-animation": "fade scale(0.97) 100ms ease-out",
+			"close-animation": "fade 80ms ease-in",
+		},
+		"Menu": {
+			"open-animation": "fade scale(0.97) 100ms ease-out",
+			"close-animation": "fade 80ms ease-in",
+		},
+		"SelectPopup": {
+			"open-animation": "fade scale(0.97) 100ms ease-out",
+			"close-animation": "fade 80ms ease-in",
 		},
 		"Popover.frame": {
 			"extends": "Box",
@@ -793,6 +816,8 @@
 			"shadow-color": "@shadow",
 			"shadow-blur": "@shadow-blur",
 			"shadow-offset": "@shadow-offset",
+			"open-animation": "fade scale(0.96) 150ms ease-out",
+			"close-animation": "fade 120ms ease-in",
 		},
 		"Toast.info": {
 			"accent-color": "@info",

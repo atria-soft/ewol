@@ -106,7 +106,15 @@ public final class Style {
 	 * @return the color, null if the style does not set it (or sets something else)
 	 */
 	public Color color(final String key, final int state) {
-		final Object value = get(key, state);
+		return toColor(get(key, state));
+	}
+
+	/**
+	 * A value of a style as a color: a color as is, the middle color of a gradient.
+	 * @param value the value
+	 * @return the color, null for another value
+	 */
+	public static Color toColor(final Object value) {
 		if (value instanceof final Gradient gradient) {
 			// what a widget that draws no gradient shows, and what the contrast of a text is judged on
 			return gradient.colorAt(0.5f);

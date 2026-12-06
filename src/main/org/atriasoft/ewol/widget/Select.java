@@ -698,6 +698,7 @@ public class Select<T> extends AbstractBox {
 			return;
 		}
 		this.invalid = invalid;
+		followSound();
 		requestRedraw();
 	}
 
@@ -890,6 +891,12 @@ public class Select<T> extends AbstractBox {
 	@Override
 	public Select<T> background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public Select<T> transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

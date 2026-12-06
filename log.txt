@@ -60,3 +60,17 @@ clipped in the shader (u_clip, quads not cut on CPU); stroke clamped to pad-1, t
 blur; FontFamily.pick re-picks on ConfigFont revision (etk) or a refused font; a font whose line > 4x size is refused
 and logged, config font used; linear gradients cut along stop lines at any angle (radial = corners); gradient stops
 made readable on app backgrounds; stroke alias checked per layer; font-size now inherited.
+2026-12-06 phase 4 lot E (motion and sound) done, not committed: `transition` (CSS syntax, `all`, easings incl.
+cubic-bezier) toward the destination state, driven by AbstractBox.followState (frames only while running, ends
+exactly on the target, a turn back starts from the shown value); colors mixed premultiplied, gradients stop by
+stop (else a jump at half), glow/shadow mixed; images switch; radius/border-width/layout never animate. Overlays:
+`open-animation`/`close-animation` (fade + scale) via internal OverlayMotion: fade = shader uniform in_opacity
+(Compositing.applyOpacity after each use()), scale = viewport around the frame center, closing ones kept as ghosts.
+Sounds `sound-*` via Theme.fileUri -> ThemeManager.setSoundPlayer (null = silent; ewol has no audio dependency):
+hover once per enter, click on the release that acts, open/close play even with animations off.
+ThemeManager.setAnimations(false) = instant; HeadlessUi turns them off; tests use setAnimationClock.
+Showcase page "motion" + ShowcaseSoundPlayer (javax.sound, samples only, logs "[sound] play"), WAVs from
+samples/.../data/gen-ui-sounds.py. Left: the dialog's shadow is drawn by the veil (not scaled); integer viewports
+may jitter 1px; ScrollableWidget CENTER/GAME not scaled; custom NotificationManagers not animated; TextField and
+other non-AbstractBox widgets do not animate; a hover-opened popover plays sound-open.
+Review fixes: OverlayMotion keeps overlays/frames weakly (no static map holds a widget), toasts open/close only when shown (queue past maxVisibleToasts silent), sound-hover/error played from the state change itself (AbstractBox.followSound) and Section legend follows its state, '@metric' text references for motion/sound keys, HeadlessUi forces animations off on every start, Showcase player mutes only on a missing device. Known, not lot E: ThemeTextTest's registered font makes GuideExamplesTest.texts overflow 7px when run after it (reverse order).

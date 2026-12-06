@@ -33,11 +33,13 @@ void main(void) {
 */
 
 varying vec4  io_patern;
+// the opacity of what is drawn (an overlay that fades in or out), 1 otherwise
+uniform float in_opacity;
 
 void main(void) {
 	gl_FragColor = io_color;
 	vec4 map = texture2D(in_texID, io_texcoord);
 	float alphaCoef = dot(map, io_patern);
-	gl_FragColor.a = gl_FragColor.a*alphaCoef;
+	gl_FragColor.a = gl_FragColor.a*alphaCoef*in_opacity;
 }
 

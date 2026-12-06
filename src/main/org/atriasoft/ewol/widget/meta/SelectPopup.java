@@ -29,6 +29,7 @@ import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
@@ -94,6 +95,8 @@ public final class SelectPopup extends Widget implements Overlay {
 		};
 		// the box is sized by onLayout to the height of the rows; the list (a list grows and stretches) fills it
 		this.popupBox.setStyleName("SelectPopup.frame");
+		// it opens and closes from the center of its frame
+		OverlayMotion.setFrame(this, this.popupBox);
 		// Don't set parent - we manage events ourselves to avoid bubbling issues
 
 		this.list = new SelectList();

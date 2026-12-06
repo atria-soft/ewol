@@ -341,6 +341,12 @@ public final class PromptDialog extends Dialog {
 	}
 
 	@Override
+	public PromptDialog transition(final String css) {
+		super.transition(css);
+		return this;
+	}
+
+	@Override
 	public PromptDialog border(final float width, final Color color) {
 		super.border(width, color);
 		return this;

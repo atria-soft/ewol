@@ -208,6 +208,7 @@ public class TextField extends AbstractBox {
 			return;
 		}
 		this.invalid = invalid;
+		followSound();
 		requestRedraw();
 	}
 
@@ -979,6 +980,12 @@ public class TextField extends AbstractBox {
 	@Override
 	public TextField background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public TextField transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

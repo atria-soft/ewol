@@ -238,8 +238,13 @@ public final class Theme {
 		this.rawPalette = Collections.unmodifiableMap(new LinkedHashMap<>(rawPalette));
 		this.rawMetrics = Collections.unmodifiableMap(new LinkedHashMap<>(rawMetrics));
 		this.styles = Collections.unmodifiableMap(new LinkedHashMap<>(styles));
-		for (final String key : this.rawMetrics.keySet()) {
-			resolveMetric(key, new HashSet<>());
+		for (final Map.Entry<String, Object> entry : this.rawMetrics.entrySet()) {
+			// a text metric ("motion": "all 120ms ease-out") is a value for the keys that read a text (the motion, the
+			// sounds): read where it is used
+			if (entry.getValue() instanceof final String text && !text.trim().startsWith("@")) {
+				continue;
+			}
+			resolveMetric(entry.getKey(), new HashSet<>());
 		}
 		for (final String key : this.rawPalette.keySet()) {
 			resolvePalette(key, new HashSet<>());
@@ -495,6 +500,12 @@ public final class Theme {
 		if (isTextKey(key)) {
 			return resolveTextKey(raw, styleName, key);
 		}
+		if (Transition.isKey(key) || OpenAnimation.isKey(key)) {
+			return resolveMotion(raw, styleName, key);
+		}
+		if (SoundPlayer.isKey(key)) {
+			return resolveSound(raw, styleName, key);
+		}
 		if (raw instanceof final String text) {
 			return resolveText(text, baseValue, new HashSet<>(), styleName, key);
 		}
@@ -728,7 +739,103 @@ public final class Theme {
 	 * @return the URI
 	 */
 	public Uri imageUri(final String path) {
+		return fileUri(path);
+	}
+
+	/**
+	 * The file a path of this theme names (an image, a font, a sound): the one place where a path of a theme becomes a
+	 * URI. A path with a group ({@code DATA:/click.wav}) is read as is, a bare path ({@code click.wav}) is in
+	 * {@code DATA}.
+	 * @param path the path, or the text between the parentheses of {@code url(...)}, quotes removed
+	 * @return the URI
+	 */
+	public Uri fileUri(final String path) {
 		return Uri.valueOf(path.trim());
+	}
+
+	/**
+	 * The value of a key of the animations ({@link Transition}, {@link OpenAnimation}); a bad one is logged with the
+	 * reason and dropped.
+	 */
+	private Object resolveMotion(final Object rawValue, final String styleName, final String key) {
+		final Object raw = followReference(rawValue, styleName, key);
+		if (raw == null) {
+			return null;
+		}
+		try {
+			if (OpenAnimation.isKey(key)) {
+				if (raw instanceof OpenAnimation) {
+					return raw;
+				}
+				if (!(raw instanceof final String text)) {
+					throw new IllegalArgumentException("an animation is a text, as 'fade scale(0.95) 150ms ease-out', got "
+							+ raw);
+				}
+				return OpenAnimation.parse(text);
+			}
+			return Transition.parseValue(key, raw);
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			return null;
+		}
+	}
+
+	/**
+	 * The value a {@code "@name"} gives to a key that reads a text (the motion, the sounds): the metric of that name,
+	 * followed through its own references ({@code "transition": "@motion"} with {@code "metrics": {"motion": "all
+	 * 120ms ease-out"}}). Another value is kept; an unknown name or a loop is logged and gives null.
+	 */
+	private Object followReference(final Object raw, final String styleName, final String key) {
+		Object value = raw;
+		final Set<String> visiting = new HashSet<>();
+		while (value instanceof final String text && text.trim().startsWith("@")) {
+			final String ref = text.trim().substring(1).trim();
+			if (!this.rawMetrics.containsKey(ref) || !visiting.add(ref)) {
+				LOGGER.error("Theme '{}', {} '{}': unknown reference '{}' (a text of the metrics)", this.name, styleName,
+						key, text);
+				return null;
+			}
+			value = this.rawMetrics.get(ref);
+		}
+		return value;
+	}
+
+	/**
+	 * The value of a sound key ({@link SoundPlayer}): the file of {@code url(path)} or a bare path, the text
+	 * {@code none} kept (a state that silences the sound of the base); a bad one is logged and dropped.
+	 */
+	private Object resolveSound(final Object rawValue, final String styleName, final String key) {
+		final Object raw = followReference(rawValue, styleName, key);
+		if (raw == null) {
+			return null;
+		}
+		if (raw instanceof Uri) {
+			return raw;
+		}
+		if (!(raw instanceof final String text)) {
+			LOGGER.error("Theme '{}', {} '{}': a sound is url(file.wav) or none, got '{}'", this.name, styleName, key, raw);
+			return null;
+		}
+		if (text.trim().equalsIgnoreCase("none")) {
+			return "none";
+		}
+		final String value = text.trim();
+		final String lower = value.toLowerCase(Locale.ROOT);
+		if (lower.startsWith("url(") && value.endsWith(")")) {
+			String path = value.substring(4, value.length() - 1).trim();
+			if (path.length() >= 2 && (path.charAt(0) == '"' || path.charAt(0) == '\'')
+					&& path.charAt(path.length() - 1) == path.charAt(0)) {
+				path = path.substring(1, path.length() - 1).trim();
+			}
+			if (!path.isEmpty()) {
+				return fileUri(path);
+			}
+		} else if (!value.isEmpty() && value.chars().noneMatch(Character::isWhitespace) && !value.contains("(")) {
+			return fileUri(value);
+		}
+		LOGGER.error("Theme '{}', {} '{}': a sound is url(file.wav), a path or none, got '{}'", this.name, styleName,
+				key, raw);
+		return null;
 	}
 
 	/** An image of the theme from {@code url(path)} or a bare path, null (logged) when it is not one. */

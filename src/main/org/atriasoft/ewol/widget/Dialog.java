@@ -14,6 +14,7 @@ import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 
@@ -164,6 +165,8 @@ public class Dialog extends Popup {
 
 		// Build the dialog structure
 		this.dialogBox = buildDialogBox();
+		// it opens and closes from the center of its frame; the veil fades, it does not scale
+		OverlayMotion.setFrame(this, this.dialogBox);
 
 		// the frame is the child of the popup; setContent(w) of a dialog sets its content, inside the frame
 		super.setContent(this.dialogBox);
@@ -1011,6 +1014,12 @@ public class Dialog extends Popup {
 	@Override
 	public Dialog background(final Color color) {
 		super.background(color);
+		return this;
+	}
+
+	@Override
+	public Dialog transition(final String css) {
+		super.transition(css);
 		return this;
 	}
 

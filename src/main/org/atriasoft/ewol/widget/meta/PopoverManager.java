@@ -10,6 +10,7 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.WidgetInternals;
 
 /**
@@ -43,6 +44,8 @@ public class PopoverManager {
 		this.activePopovers.add(popover);
 		layoutPopover(popover);
 		markGlobalRedraw();
+		OverlayMotion.opened(popover, popover, null, OverlayMotion.Layer.POPOVER,
+				prop -> WidgetInternals.systemDraw(popover, prop));
 		LOGGER.debug("Popover shown (active={})", this.activePopovers.size());
 	}
 
@@ -61,6 +64,8 @@ public class PopoverManager {
 	public void remove(final Popover popover) {
 		if (this.activePopovers.remove(popover)) {
 			markGlobalRedraw();
+			OverlayMotion.closed(popover, popover, null, OverlayMotion.Layer.POPOVER,
+					prop -> WidgetInternals.systemDraw(popover, prop));
 			LOGGER.debug("Popover removed (active={})", this.activePopovers.size());
 		}
 	}
@@ -137,7 +142,7 @@ public class PopoverManager {
 
 	public void onDraw(final DrawProperty displayProp) {
 		for (final Popover popover : this.activePopovers) {
-			WidgetInternals.systemDraw(popover, displayProp);
+			OverlayMotion.draw(popover, displayProp, prop -> WidgetInternals.systemDraw(popover, prop));
 		}
 	}
 
