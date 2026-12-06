@@ -5,8 +5,6 @@
  */
 package org.atriasoft.ewol.widget;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.event.WidgetEvent;
@@ -17,6 +15,7 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.compositing.CompositingSVG;
+import org.atriasoft.ewol.compositing.SvgTint;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -179,53 +178,14 @@ public class Icon extends Widget {
 	// ========================================================================
 
 	/**
-	 * Regex matching color attribute values that are black or white.
-	 * Captures: attribute name (group 1), color value (group 2).
-	 * Handles: fill="black", stroke="#000000", fill="#FFF", etc.
-	 */
-	private static final Pattern COLOR_ATTR_PATTERN = Pattern.compile(
-			"((?:fill|stroke|stop-color|flood-color|lighting-color)\\s*[=:]\\s*[\"']?)"
-			+ "(#000(?:000)?|#fff(?:fff)?|black|white)",
-			Pattern.CASE_INSENSITIVE);
-
-	/**
-	 * Apply fill and background colors to SVG data using string replacement.
+	 * Apply fill and background colors to SVG data ({@link SvgTint}).
 	 * - Black colors (#000, #000000, black) are replaced with fillColor
 	 * - White colors (#FFF, #FFFFFF, white) are replaced with backgroundColor
 	 * @param svgData Original SVG data
 	 * @return SVG data with colors applied, or null if input is null
 	 */
 	private String applyColors(final String svgData, final Color fill) {
-		if (svgData == null) {
-			return null;
-		}
-		final String fillHex = colorToHex(fill);
-		final String backgroundHex = colorToHex(this.propertyBackgroundColor);
-
-		final Matcher matcher = COLOR_ATTR_PATTERN.matcher(svgData);
-		final StringBuilder result = new StringBuilder();
-		while (matcher.find()) {
-			final String colorValue = matcher.group(2).toLowerCase();
-			final String replacement;
-			if ("#000".equals(colorValue) || "#000000".equals(colorValue) || "black".equals(colorValue)) {
-				replacement = matcher.group(1) + fillHex;
-			} else {
-				replacement = matcher.group(1) + backgroundHex;
-			}
-			matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
-		}
-		matcher.appendTail(result);
-		return result.toString();
-	}
-
-	/**
-	 * Convert a Color to hexadecimal string.
-	 * @param color Color to convert
-	 * @return Hex string like "#RRGGBB"
-	 */
-	private String colorToHex(final Color color) {
-		return String.format("#%02X%02X%02X", (int) (color.r() * 255), (int) (color.g() * 255),
-				(int) (color.b() * 255));
+		return SvgTint.apply(svgData, fill, this.propertyBackgroundColor);
 	}
 	
 	// ========================================================================

@@ -226,3 +226,11 @@ theme/ThemeKeys, ThemeManager, SystemThemeProbe, SystemThemeReader, testing/Head
 Review fixes: the first system probe runs on the watcher thread too (followSystem returns at once, the current theme
 stays until the first answer); a portal tool that fails or times out puts the portal aside for 1 min and the other
 portal tools are not tried; a margin that would squeeze a frame under its least size shrinks first.
+
+2026-12-06 U5 Material icons + window icon: save, add, menu, delete, edit, search, settings, volume replaced by the Material SVGs
+(file-open added, NOTICE.txt extended, licence already there). MenuItem now tints its icon with the item's text-color (it drew the SVG
+as is: black icons vanished in dark/medieval). Ewol.setApplicationName / Ewol.setIcon forward to gale (needs gale U5); the Showcase sets
+both, tools/showcase.sh adds --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED (SHOWCASE_ADD_OPENS=0 to leave it out). New test
+StockIconsTest; GUIDE "Icon and name of the application" (WindowSettings example), THEMES (icon tint), REFERENCE regenerated.
+Review fixes: the SVG tint of Icon moved to a shared helper compositing.SvgTint (used by MenuItem too: #000, black, no fill on
+the root, stroke/stop-color; test SvgTintTest); tools/showcase.sh adds the --add-opens only under Linux.

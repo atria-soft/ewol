@@ -11,6 +11,7 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.compositing.SvgTint;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.WidgetEvent;
@@ -65,6 +66,9 @@ public final class MenuItem extends Widget {
 	private String iconName = null;
 	/** The SVG of the icon, drawn again when the scale changes. */
 	private String iconSvg = null;
+	/** The SVG of the icon with its black taken by the color of the text, and the color it was made for. */
+	private String iconTinted = null;
+	private Color iconTintedWith = null;
 	/** The file the icon's name gave in the theme it was read with. */
 	private Uri iconSource = null;
 	private String shortcut = null;
@@ -125,6 +129,8 @@ public final class MenuItem extends Widget {
 		this.iconSource = source;
 		final String svgData = Uri.getAllDataString(source);
 		this.iconSvg = svgData;
+		this.iconTinted = null;
+		this.iconTintedWith = null;
 		if (svgData != null) {
 			final int iconPx = iconSize();
 			this.iconDraw.setSource(svgData, new Vector2i(iconPx, iconPx));
@@ -409,8 +415,13 @@ public final class MenuItem extends Widget {
 		if (this.iconDraw != null) {
 			final int iconPx = iconSize();
 			if (this.iconSvg != null) {
+				// the black of the icon takes the color of the text (the disabled one for a disabled item), like Icon and CheckMark
+				if (this.iconTinted == null || !fgColor.equals(this.iconTintedWith)) {
+					this.iconTinted = SvgTint.apply(this.iconSvg, fgColor, null);
+					this.iconTintedWith = fgColor;
+				}
 				// drawn again (and sharp) when the scale changed
-				this.iconDraw.setSource(this.iconSvg, new Vector2i(iconPx, iconPx));
+				this.iconDraw.setSource(this.iconTinted, new Vector2i(iconPx, iconPx));
 			}
 			this.iconDraw.clear();
 			final float iconY = (this.size.y() - iconPx) * 0.5f;

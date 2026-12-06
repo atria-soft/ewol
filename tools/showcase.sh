@@ -87,9 +87,16 @@ fi
 [ -n "${LAB_COMPILE_ONLY:-}" ] && exit 0
 
 # The classes of the Showcase first, then the resources of the samples (translations, test images), then ewol.
+# The window class (WM_CLASS, what a taskbar groups the windows by) is set by reflection on the X11 toolkit of the JDK,
+# which needs this --add-opens: only under Linux (X11), where it exists; Windows and macOS have no sun.awt.X11 package.
+# SHOWCASE_ADD_OPENS=0 leaves it out: the class stays the JDK's, one line in the log.
+OPENS=""
+if [ "$(uname -s)" = "Linux" ] && [ "${SHOWCASE_ADD_OPENS:-1}" != "0" ]; then
+	OPENS="--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
+fi
 # exec: the JVM is this process, whoever started the script can stop it.
 # shellcheck disable=SC2086
-exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-512m}" --enable-native-access=ALL-UNNAMED \
+exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-512m}" --enable-native-access=ALL-UNNAMED $OPENS \
 	-Dslf4j.internal.verbosity=WARN -Dlogback.configurationFile=showcase-logback.xml ${LAB_JAVA_OPTS:-} \
 	-cp "$CLASSES:$SAMPLES/src/resources:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.Showcase ${app_args[@]+"${app_args[@]}"}

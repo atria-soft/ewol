@@ -1,5 +1,6 @@
 package guide;
 
+import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Button;
@@ -11,6 +12,9 @@ import org.atriasoft.ewol.widget.Window;
 
 public final class WindowSettings {
 	public static void main(final String[] args) {
+		// what the window manager sees, before run (the window does not exist yet): the class of the window, and its icon
+		Ewol.setApplicationName("Report");
+		Ewol.setIcon(Uri.valueOf("DATA:report-icon.svg"));
 		Ewol.run(args, app -> app.show(window()));
 	}
 

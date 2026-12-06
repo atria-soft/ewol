@@ -285,7 +285,9 @@ does not load draws nothing: the box keeps its `background` color (and, for a `b
 A theme also gives its own icons, in an `"icons"` section beside `"styles"`. Each entry maps a name to an SVG,
 written as a `url(...)` or a path: `"icons": { "check": "url(icons/tick.svg)", "close": "DATA:/icons/x.svg" }`. A
 name the theme does not give is ewol's own (`THEME:icon/NAME.svg?lib=ewol`). An icon is still tinted with the text
-color of the widget. `Icon`, `CheckMark` and `MenuItem` take the icons of the theme; an `Icon` and a `CheckMark`
+color of the widget (the `text-color` of the item for a `MenuItem`, its disabled color when the item is off): an icon
+is a black shape, which the widget recolors, so an icon of ewol or of a theme keeps one color and shows in every theme.
+`Icon`, `CheckMark` and `MenuItem` take the icons of the theme; an `Icon` and a `CheckMark`
 change theirs when the theme changes. The icons are inherited through `extends`.
 
 The Showcase shows all of this on its "Images in themes" page: a wooden frame, a parchment card, stone buttons

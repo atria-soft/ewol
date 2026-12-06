@@ -32,7 +32,7 @@ final class ShowcaseListsPage extends ShowcasePage {
 		final MenuBar bar = MenuBar.create()
 				.menu(tr("showcase.lists.menu.file"), () -> Menu.create()
 						.item(tr("showcase.lists.menu.new"), null, "ctrl+n", () -> picked(menuStatus, "File > New"))
-						.item(tr("showcase.lists.menu.open"), "folder", "ctrl+o", () -> picked(menuStatus, "File > Open"))
+						.item(tr("showcase.lists.menu.open"), "file-open", "ctrl+o", () -> picked(menuStatus, "File > Open"))
 						.item(tr("showcase.lists.menu.save"), "save", "ctrl+s", () -> picked(menuStatus, "File > Save"))
 						.separator()
 						.disabledItem(tr("showcase.lists.menu.recent"))

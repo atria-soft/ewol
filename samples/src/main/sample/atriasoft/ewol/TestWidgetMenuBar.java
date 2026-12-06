@@ -33,7 +33,7 @@ public class TestWidgetMenuBar implements TestWidgetInterface {
 		final MenuBar menuBar = MenuBar.create()
 				.menu("File", () -> Menu.create()
 						.item("New", "add", "ctrl+n", () -> LOGGER.info(">>> File > New"))
-						.item("Open", "folder", "ctrl+o", () -> LOGGER.info(">>> File > Open"))
+						.item("Open", "file-open", "ctrl+o", () -> LOGGER.info(">>> File > Open"))
 						.item("Save", "save", "ctrl+s", () -> LOGGER.info(">>> File > Save"))
 						.item("Save As...", null, "ctrl+shift+s", () -> LOGGER.info(">>> File > Save As"))
 						.separator()

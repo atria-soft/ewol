@@ -78,6 +78,9 @@ public class Showcase extends Window {
 		Ewol.init();
 		Uri.setApplication(Showcase.class, "test-ewol/");
 		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
+		// the window manager's view of the window: its class (taskbar grouping) and its icon
+		Ewol.setApplicationName("Showcase");
+		Ewol.setIcon(Uri.valueOf("DATA:showcase-icon.svg"));
 		Ewol.run(new String[0], context -> {
 			context.setSize(new Vector2f(1280, 800));
 			// ewol plays no sound itself: the Showcase plugs a small javax.sound player (the "Motion and sound" page)

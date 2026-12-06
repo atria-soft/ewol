@@ -133,6 +133,27 @@ public class Ewol {
 	}
 	
 	/**
+	 * Name the application for the window manager: the class of the window ({@code WM_CLASS} under X11, what a taskbar
+	 * and a launcher group the windows by). Call it before {@link #run}: the window does not exist yet. It sets the class
+	 * only, the title of the window is the one of the {@code Window}. Under X11 the JVM must be started with
+	 * {@code --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED}, or the name is ignored (one line in the log); see
+	 * {@code Gale.setApplicationName}.
+	 * @param name the name of the application, a blank one is no name
+	 */
+	public static void setApplicationName(final String name) {
+		Gale.setApplicationName(name);
+	}
+
+	/**
+	 * Give the icon of the window (title bar, taskbar, alt-tab), an SVG or a PNG, drawn at 16, 32, 48, 64, 128 and 256 px.
+	 * Call it before {@link #run}; a file that cannot be read gives no icon and one warning in the log.
+	 * @param icon the icon file, null for none
+	 */
+	public static void setIcon(final Uri icon) {
+		Gale.setIcon(icon);
+	}
+
+	/**
 	 * Register the resources of ewol and start its libraries (gale, esvg). {@link #run} calls it: call it yourself only
 	 * to use ewol's resources before. A second call does nothing.
 	 */
