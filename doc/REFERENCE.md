@@ -663,8 +663,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new ColorPicker()`, `ColorPicker.create()`, `ColorPicker.create(Color)` |
 | Value | `getValue()`: `Color` |
 | Events | `onChange(Consumer<Color>)` (`ColorPicker.CHANGE`) |
-| Properties | `value(Color)` |
-| Reads | `getValue()`: `Color` |
+| Properties | `eyedropper(boolean)`, `value(Color)` |
+| Reads | `getValue()`: `Color`, `isEyedropper()`: `boolean` |
 
 ### Select
 
@@ -807,8 +807,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new ColorPickerDialog(Color)`, `new ColorPickerDialog()`, `ColorPickerDialog.create()`, `ColorPickerDialog.create(Color)` |
 | Value | `getValue()`: `Color` |
 | Events | `onChange(Consumer<Color>)` (`ColorPickerDialog.CHANGE`), `onConfirm(Consumer<Color>)` (`ColorPickerDialog.CONFIRM`) |
-| Properties | `cancelLabel(String)`, `confirmLabel(String)`, `setOriginalColor(Color)`, `value(Color)` |
-| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getCurrentColor()`: `Color`, `getOriginalColor()`: `Color`, `getValue()`: `Color` |
+| Properties | `cancelLabel(String)`, `confirmLabel(String)`, `eyedropper(boolean)`, `setOriginalColor(Color)`, `value(Color)` |
+| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getCurrentColor()`: `Color`, `getOriginalColor()`: `Color`, `getValue()`: `Color`, `isEyedropper()`: `boolean`, `isEyedropperShown()`: `boolean`, `isPicking()`: `boolean` |
 | Actions | `pick(Color)`, `select()` |
 
 ### FileChooser
@@ -927,4 +927,4 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 
 `Icon.create(name)`, `Button.icon(name, action)`, `Menu.item(text, icon, ...)`, `Section.icon(name)`:
 
-`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `calendar`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `upload`, `videos`, `view-sidebar`, `volume`, `window-maximize`, `window-restore`
+`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `calendar`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `colorize`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `upload`, `videos`, `view-sidebar`, `volume`, `window-maximize`, `window-restore`

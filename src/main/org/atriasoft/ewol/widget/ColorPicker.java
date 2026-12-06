@@ -26,6 +26,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The color is drawn over a checkerboard, so that a transparent color shows.</p>
  *
+ * <p>The popup has an eyedropper that picks a color anywhere on the screen ({@link #eyedropper(boolean)}, on by
+ * default, hidden where the platform cannot pick).</p>
+ *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user changes the color, while the popup is open as well
  * (a live preview); if the popup is cancelled, the color the picker had when it was opened is given back (the value
  * is restored and CHANGE is emitted with it), so that a listener that applied the live colors reverts. The setters
@@ -45,6 +48,8 @@ public final class ColorPicker extends AbstractBox {
 	private Color valueBeforePopup = null;
 	/** The last color told to the listeners of {@link #CHANGE} by the popup. */
 	private Color lastEmitted = null;
+	/** The option of the eyedropper of the popup. */
+	private boolean propertyEyedropper = true;
 
 	/**
 	 * Default constructor.
@@ -85,6 +90,34 @@ public final class ColorPicker extends AbstractBox {
 			this.colorPreview.setNewColor(value);
 		}
 		requestRedraw();
+	}
+
+	/**
+	 * @return true when the popup offers the eyedropper (the default): see {@link #setEyedropper(boolean)}
+	 */
+	public boolean isEyedropper() {
+		return this.propertyEyedropper;
+	}
+
+	/**
+	 * Offer the eyedropper in the popup or not (on by default). The eyedropper picks a color anywhere on the screen,
+	 * other programs included; its button shows in the popup, next to the hex code, only where the platform can pick
+	 * (gale: the desktop portal, or a screen capture on X11, Windows and macOS). A color picked is a change of the user:
+	 * it sets the value and emits {@link #CHANGE} like any other color of the popup. Nothing is emitted by the setter.
+	 * @param enabled true to offer it
+	 */
+	public void setEyedropper(final boolean enabled) {
+		this.propertyEyedropper = enabled;
+	}
+
+	/**
+	 * Fluent method to offer the eyedropper in the popup or not.
+	 * @param enabled true to offer it (the default)
+	 * @return this picker for chaining
+	 */
+	public ColorPicker eyedropper(final boolean enabled) {
+		setEyedropper(enabled);
+		return this;
 	}
 
 	/** A click gives the focus without the ring: the ring tells the keyboard user where the keys go. */
@@ -152,6 +185,7 @@ public final class ColorPicker extends AbstractBox {
 		this.valueBeforePopup = this.propertyValue;
 		this.lastEmitted = this.propertyValue;
 		final ColorPickerDialog popup = ColorPickerDialog.create(this.propertyValue);
+		popup.setEyedropper(this.propertyEyedropper);
 		popup.onChange(this::popupColorChanged);
 		popup.onConfirm(this::popupValidated);
 		popup.onCancel(this::popupCancelled);

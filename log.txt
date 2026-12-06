@@ -379,3 +379,15 @@ activation moves the focus only when reachable (Window.getTabBase; not behind a 
 duration/relative; ListKind Javadoc. Decisions: plan, "U17 review" rows.
 Rebased on U16 (FloatingPanel): a scope on the content of a panel works as is (Window.getTabBase returns the window while panels are shown, the panel's
 parent is the window, so findOwnWindow finds it; closing the panel ends the scope and the focus goes back): test FocusScopeTest.aScopeInAFloatingPanel...
+
+2026-12-06 U18 (branch u18, worktree .worktrees/ewol-u18, gale part in .worktrees/gale-u18): eyedropper of the ColorPicker.
+Lives in ColorPickerDialog (icon button `colorize` next to the hex code), option ColorPicker.eyedropper(boolean) default on,
+hidden where ScreenPick.isSupported() is false. A pick = pick(color) = CHANGE live, so ColorPicker sets its value and fires
+onChange; Cancel of the dialog restores. Cancel silent, FAILED = error toast, UNSUPPORTED hides the button; Escape ends the
+pick first (dialog stays), second click and closing give it up; serial drops stale results. gale result arrives on gale's
+queue: ScreenPick hops with Ewol.runLater. ScreenPick has a test override (the HeadlessUi context has no gale window):
+HeadlessUi.supportScreenPick / isScreenPickPending / pickScreenColor / cancelScreenPick / failScreenPick. Decisions: plan, rows
+U18 (gale keeps a D-Bus connection itself, on dbus-java 5.2.2, no gdbus subprocess: the portal answer is a signal on the
+caller's connection). Review: the failure toast always shows the translated ewol.colorpicker.eyedropper.failed, gale's message goes to the log. Text keys
+ewol.colorpicker.tip.eyedropper/.picking and ewol.colorpicker.eyedropper.*; Showcase color page: help line 5.
+Not done: the window itself as a last fallback; a real color from the portal on the Wayland session here (see the plan row).

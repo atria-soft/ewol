@@ -20,7 +20,7 @@ final class ShowcaseColorPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("color", 4);
+		return helpKeys("color", 5);
 	}
 
 	@Override

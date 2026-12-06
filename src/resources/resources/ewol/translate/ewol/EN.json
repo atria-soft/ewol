@@ -108,6 +108,11 @@
 
 	"ewol.colorpicker.title": "Choose a color",
 	"ewol.colorpicker.tip.old": "Click the old color to restore it",
+	"ewol.colorpicker.tip.eyedropper": "Pick a color anywhere on the screen",
+	"ewol.colorpicker.tip.picking": "Picking a color: click here or press Escape to give up",
+	"ewol.colorpicker.eyedropper.title": "Eyedropper",
+	"ewol.colorpicker.eyedropper.failed": "The color could not be picked.",
+	"ewol.colorpicker.eyedropper.unavailable": "Picking a color from the screen is not available here.",
 	"ewol.colorpicker.old": "Old",
 	"ewol.colorpicker.new": "New",
 	"ewol.colorpicker.hex": "Hex",

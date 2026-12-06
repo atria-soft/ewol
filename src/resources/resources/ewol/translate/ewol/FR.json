@@ -108,6 +108,11 @@
 
 	"ewol.colorpicker.title": "Choisir une couleur",
 	"ewol.colorpicker.tip.old": "Cliquez sur l'ancienne couleur pour la rétablir",
+	"ewol.colorpicker.tip.eyedropper": "Prélever une couleur n'importe où sur l'écran",
+	"ewol.colorpicker.tip.picking": "Prélèvement en cours : cliquez ici ou appuyez sur Échap pour abandonner",
+	"ewol.colorpicker.eyedropper.title": "Pipette",
+	"ewol.colorpicker.eyedropper.failed": "La couleur n'a pas pu être prélevée.",
+	"ewol.colorpicker.eyedropper.unavailable": "Le prélèvement d'une couleur à l'écran n'est pas disponible ici.",
 	"ewol.colorpicker.old": "Ancienne",
 	"ewol.colorpicker.new": "Nouvelle",
 	"ewol.colorpicker.hex": "Hex",

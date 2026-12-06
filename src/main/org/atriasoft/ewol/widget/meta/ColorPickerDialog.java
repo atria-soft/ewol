@@ -14,6 +14,7 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.ScreenPick;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
@@ -36,7 +37,12 @@ import org.atriasoft.ewol.widget.meta.colorpicker.ColorStrip;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorSwatches;
 import org.atriasoft.ewol.widget.meta.colorpicker.HsvColor;
 import org.atriasoft.ewol.widget.meta.colorpicker.RecentColors;
+import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.gale.context.ColorPickHandle;
+import org.atriasoft.gale.context.ColorPickResult;
 import org.atriasoft.gale.context.Cursor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * ColorPickerDialog is a dialog to choose a color, the way the picker of a design tool does.
@@ -50,7 +56,11 @@ import org.atriasoft.gale.context.Cursor;
  *   <li>the hex code ({@code #RGB}, {@code #RRGGBB}, {@code #RRGGBBAA}, with or without {@code #}; it is not
  *       rewritten while typing, and shows when it is invalid), and the channels R, G, B, A (0-255, up and down
  *       step);</li>
- *   <li>the palette of the theme, and the colors chosen before (this session).</li>
+ *   <li>the palette of the theme, and the colors chosen before (this session);</li>
+ *   <li>an eyedropper button, next to the hex code, that picks a color anywhere on the screen, other programs
+ *       included (see {@link #setEyedropper(boolean)}): the button shows as checked while the pick waits, a click on it
+ *       or Escape gives the pick up (the dialog stays open), a color picked is a change of the user ({@link #CHANGE}),
+ *       a cancel leaves the color alone and a failure says so in a toast. It is hidden where gale cannot pick.</li>
  * </ul>
  *
  * <p>The popup tells each change while the user works ({@link #CHANGE}, so that a scene can preview
@@ -72,6 +82,8 @@ import org.atriasoft.gale.context.Cursor;
  * {@code ColorPicker.swatches}, {@code ColorPicker.checker}.</p>
  */
 public final class ColorPickerDialog extends Dialog {
+	private static final Logger LOGGER = LoggerFactory.getLogger(ColorPickerDialog.class);
+
 	/**
 	 * The title of a new picker, in English (what it always was); {@link #defaultTitle()} is the one in the language.
 	 */
@@ -92,6 +104,12 @@ public final class ColorPickerDialog extends Dialog {
 	private static final int PALETTE_SIZE = 10;
 	/** The tooltip of the preview: its old half (at the left) gives the color back. */
 	public static final String TIP_OLD = "_T{ewol.colorpicker.tip.old}";
+	/** The tooltip of the eyedropper button. */
+	public static final String TIP_EYEDROPPER = "_T{ewol.colorpicker.tip.eyedropper}";
+	/** The tooltip of the eyedropper button while a pick waits. */
+	public static final String TIP_PICKING = "_T{ewol.colorpicker.tip.picking}";
+	/** The name of the icon of the eyedropper button, in theme/icon. */
+	private static final String EYEDROPPER_ICON = "colorize";
 
 	// ========================================================================
 	// Events
@@ -124,6 +142,14 @@ public final class ColorPickerDialog extends Dialog {
 	private float hexBaseAlpha = 1.0f;
 	/** Selected or cancelled: shown again, the picker starts from its color of now. */
 	private boolean finished = false;
+	/** The option of the eyedropper: shown where the platform can pick a color from the screen. */
+	private boolean propertyEyedropper = true;
+	/** The pick that waits for the user (the eyedropper is active), null when none. */
+	private ColorPickHandle pickHandle = null;
+	/** The number of the last pick: the result of an older one, given up, is ignored. */
+	private int pickSerial = 0;
+	/** The platform answered that it cannot pick (the button is hidden for the rest of this picker). */
+	private boolean pickUnavailable = false;
 
 	// ========================================================================
 	// Internal widgets
@@ -139,6 +165,7 @@ public final class ColorPickerDialog extends Dialog {
 	private final ColorSwatches recentSwatches = ColorSwatches.colors(RecentColors.MAX);
 	private final Button selectButton;
 	private final Button cancelButton;
+	private final Button eyedropperButton = Button.icon(EYEDROPPER_ICON);
 
 	/** A field of R, G, B or A. */
 	private static final class Channel {
@@ -283,8 +310,12 @@ public final class ColorPickerDialog extends Dialog {
 		final Column previewBox = Column.of(this.preview, oldNew).gap(2);
 		previewBox.grow();
 		this.hexField.stretch();
-		final Column hexBox = Column.of(this.hexField, caption(ETranslate.tr("ewol.colorpicker.hex"))).gap(2);
-		hexBox.minSize(128, 0);
+		this.hexField.grow();
+		this.eyedropperButton.onClick(this::toggleEyedropper);
+		final Row hexLine = Row.of(this.hexField, this.eyedropperButton).gap(4);
+		final Column hexBox = Column.of(hexLine, caption(ETranslate.tr("ewol.colorpicker.hex"))).gap(2);
+		hexBox.minSize(168, 0);
+		refreshEyedropper();
 		final Row previewRow = Row.of(previewBox, hexBox).gap(12);
 
 		// R G B A
@@ -486,6 +517,136 @@ public final class ColorPickerDialog extends Dialog {
 	}
 
 	// ========================================================================
+	// Eyedropper
+	// ========================================================================
+
+	/**
+	 * @return true when the eyedropper is on (the default): the button shows where the platform can pick a color from
+	 *     the screen
+	 */
+	public boolean isEyedropper() {
+		return this.propertyEyedropper;
+	}
+
+	/**
+	 * Turn the eyedropper button on or off (on by default). On, it is still hidden where nothing can pick a color from
+	 * the screen ({@link #isEyedropperShown()}). Nothing is emitted.
+	 * @param enabled true to offer the eyedropper
+	 */
+	public void setEyedropper(final boolean enabled) {
+		if (this.propertyEyedropper == enabled) {
+			return;
+		}
+		this.propertyEyedropper = enabled;
+		if (!enabled) {
+			cancelPick();
+		}
+		refreshEyedropper();
+	}
+
+	/**
+	 * @return true when the eyedropper button is shown: the option is on and the platform can pick a color from the
+	 *     screen (and did not answer that it cannot since)
+	 */
+	public boolean isEyedropperShown() {
+		return this.propertyEyedropper && !this.pickUnavailable && ScreenPick.isSupported();
+	}
+
+	/**
+	 * @return true while a pick waits for the user (the eyedropper button shows as checked)
+	 */
+	public boolean isPicking() {
+		return this.pickHandle != null;
+	}
+
+	/** The button follows the option, the platform and the pick under way. */
+	private void refreshEyedropper() {
+		final boolean picking = isPicking();
+		this.eyedropperButton.setVisible(isEyedropperShown());
+		this.eyedropperButton.setChecked(picking);
+		this.eyedropperButton.setTooltip(picking ? TIP_PICKING : TIP_EYEDROPPER);
+	}
+
+	/** A click on the eyedropper: it starts a pick, or gives the one that waits up. */
+	private void toggleEyedropper() {
+		if (isPicking()) {
+			cancelPick();
+		} else {
+			startPick();
+		}
+	}
+
+	private void startPick() {
+		if (this.finished || !isEyedropperShown()) {
+			return;
+		}
+		this.pickSerial++;
+		final int serial = this.pickSerial;
+		this.pickHandle = ScreenPick.pick((final ColorPickResult result) -> onPickResult(serial, result));
+		refreshEyedropper();
+	}
+
+	/** Give the pick that waits up (Escape, a second click, a closing): the color does not change, nothing is said. */
+	private void cancelPick() {
+		final ColorPickHandle handle = this.pickHandle;
+		if (handle == null) {
+			return;
+		}
+		this.pickHandle = null;
+		this.pickSerial++;
+		handle.cancel();
+		refreshEyedropper();
+	}
+
+	/** The end of a pick, on the UI thread: a color is a change of the user, a failure is told, a cancel is silent. */
+	private void onPickResult(final int serial, final ColorPickResult result) {
+		if (serial != this.pickSerial || this.pickHandle == null) {
+			// given up since
+			return;
+		}
+		this.pickHandle = null;
+		try {
+			switch (result.status()) {
+				case PICKED:
+					pick(result.color());
+					break;
+				case UNSUPPORTED:
+					this.pickUnavailable = true;
+					tellPickProblem(ETranslate.tr("ewol.colorpicker.eyedropper.unavailable"));
+					break;
+				case FAILED:
+					// the message of gale is for the log (English, may be null); the user reads the translated text
+					LOGGER.warn("ColorPickerDialog: the pick failed: {}", result.message());
+					tellPickProblem(ETranslate.tr("ewol.colorpicker.eyedropper.failed"));
+					break;
+				case CANCELLED:
+				default:
+					break;
+			}
+		} catch (final Throwable error) {
+			LOGGER.error("ColorPickerDialog: the end of the pick failed", error);
+		}
+		refreshEyedropper();
+	}
+
+	private void tellPickProblem(final String text) {
+		final Window window = getWindow();
+		if (window != null) {
+			Toast.error(ETranslate.tr("ewol.colorpicker.eyedropper.title"), text).show(window);
+		}
+	}
+
+	/** Escape gives a waiting pick up first: the dialog stays open. */
+	@Override
+	protected boolean onEscape() {
+		if (isPicking()) {
+			cancelPick();
+			return true;
+		}
+		return super.onEscape();
+	}
+
+	// ========================================================================
 	// Select, cancel
 	// ========================================================================
 
@@ -514,6 +675,8 @@ public final class ColorPickerDialog extends Dialog {
 	 */
 	@Override
 	protected void onShowing() {
+		// the platform may have changed since the last time
+		refreshEyedropper();
 		if (!this.finished) {
 			return;
 		}
@@ -532,6 +695,7 @@ public final class ColorPickerDialog extends Dialog {
 	 */
 	@Override
 	protected void onClosing(final CloseResult result) {
+		cancelPick();
 		this.finished = true;
 		if (result == CloseResult.CONFIRMED) {
 			if (this.touched) {
@@ -662,6 +826,16 @@ public final class ColorPickerDialog extends Dialog {
 
 	public ColorPickerDialog value(final Color color) {
 		setValue(color);
+		return this;
+	}
+
+	/**
+	 * Turn the eyedropper on or off (on by default; hidden where the platform cannot pick a color from the screen).
+	 * @param enabled true to offer the eyedropper
+	 * @return this dialog for chaining
+	 */
+	public ColorPickerDialog eyedropper(final boolean enabled) {
+		setEyedropper(enabled);
 		return this;
 	}
 

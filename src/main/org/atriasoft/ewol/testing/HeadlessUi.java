@@ -13,15 +13,18 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.ScreenPick;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -44,6 +47,8 @@ import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.gale.context.ColorPickHandle;
+import org.atriasoft.gale.context.ColorPickResult;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.DragStatus;
 import org.atriasoft.gale.context.DropData;
@@ -52,6 +57,7 @@ import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
+import org.atriasoft.gale.window.pick.ScreenPicker;
 
 /**
  * Drive an interface in a test, without a screen: the window is shown, laid out and given the user's clicks and keys
@@ -92,6 +98,9 @@ public final class HeadlessUi {
 		}
 	}
 
+	/** The platform of the eyedropper, for every test (put in place of gale's by {@link #start()}). */
+	private static final FakeScreenPicker PICKER = new FakeScreenPicker();
+
 	private final EwolContext context;
 	private final Window window;
 
@@ -119,6 +128,9 @@ public final class HeadlessUi {
 		// the thread of the test stands for the UI thread, as the guide says: in debug (-ea) a widget changed from
 		// another thread without Ewol.runLater throws; Ewol.runLater accepts tasks (a previous loop may have ended)
 		UiLoop.bindUiThread(Thread.currentThread());
+		// no screen to pick a color from, unless a test says so (supportScreenPick)
+		PICKER.reset();
+		ScreenPick.setOverride(PICKER);
 	}
 
 	/**
@@ -940,6 +952,117 @@ public final class HeadlessUi {
 	 */
 	public List<Toast> toasts() {
 		return this.window.notifications().getToasts();
+	}
+
+	/**
+	 * Say whether the platform can pick a color anywhere on the screen (the eyedropper of the color picker): not by
+	 * default, so that a test that does not look at it is not shown one. {@link #start()} (so {@code show}) puts it back
+	 * to not supported: call this after {@code show}, before the popup of the picker opens.
+	 * @param supported true to play a platform that can pick
+	 * @return this driver
+	 */
+	public HeadlessUi supportScreenPick(final boolean supported) {
+		PICKER.supported = supported;
+		return frame();
+	}
+
+	/**
+	 * @return true while a pick of a color from the screen waits for the user (the eyedropper is active)
+	 */
+	public boolean isScreenPickPending() {
+		return PICKER.isPending();
+	}
+
+	/**
+	 * The user picks a color on the screen: the pick that waits ends with it, then one frame runs.
+	 * @param color the color picked
+	 * @return this driver
+	 * @throws IllegalStateException when no pick waits
+	 */
+	public HeadlessUi pickScreenColor(final Color color) {
+		PICKER.answer(ColorPickResult.picked(color));
+		return frame();
+	}
+
+	/**
+	 * The user gives the pick up on the screen (Escape in the picker of the desktop): the pick that waits ends cancelled,
+	 * then one frame runs.
+	 * @return this driver
+	 * @throws IllegalStateException when no pick waits
+	 */
+	public HeadlessUi cancelScreenPick() {
+		PICKER.answer(ColorPickResult.cancelled());
+		return frame();
+	}
+
+	/**
+	 * The pick fails (the portal answers an error): the pick that waits ends failed, then one frame runs.
+	 * @param message what went wrong
+	 * @return this driver
+	 * @throws IllegalStateException when no pick waits
+	 */
+	public HeadlessUi failScreenPick(final String message) {
+		PICKER.answer(ColorPickResult.failed(message));
+		return frame();
+	}
+
+	/**
+	 * The platform of a test, for the eyedropper: it answers when the test says so. Not supported until
+	 * {@link #supportScreenPick(boolean)}.
+	 */
+	private static final class FakeScreenPicker implements ScreenPicker {
+		volatile boolean supported = false;
+		private Consumer<ColorPickResult> pending = null;
+
+		@Override
+		public boolean isSupported() {
+			return this.supported;
+		}
+
+		@Override
+		public synchronized ColorPickHandle pick(final Consumer<ColorPickResult> onResult) {
+			if (!this.supported) {
+				onResult.accept(ColorPickResult.unsupported());
+				return ColorPickHandle.NONE;
+			}
+			final Consumer<ColorPickResult> before = this.pending;
+			this.pending = onResult;
+			if (before != null) {
+				before.accept(ColorPickResult.cancelled());
+			}
+			return () -> {
+				final Consumer<ColorPickResult> taken = take(onResult);
+				if (taken != null) {
+					taken.accept(ColorPickResult.cancelled());
+				}
+			};
+		}
+
+		synchronized boolean isPending() {
+			return this.pending != null;
+		}
+
+		private synchronized Consumer<ColorPickResult> take(final Consumer<ColorPickResult> expected) {
+			if (this.pending != expected) {
+				return null;
+			}
+			this.pending = null;
+			return expected;
+		}
+
+		synchronized void answer(final ColorPickResult result) {
+			final Consumer<ColorPickResult> taken = this.pending;
+			if (taken == null) {
+				throw new IllegalStateException("HeadlessUi: no pick of a color from the screen waits, press the eyedropper first");
+			}
+			this.pending = null;
+			taken.accept(result);
+		}
+
+		synchronized void reset() {
+			this.supported = false;
+			this.pending = null;
+		}
 	}
 
 	/**

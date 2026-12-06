@@ -191,6 +191,7 @@
 	"showcase.color.help.2": "Glissez dans le carré et les bandes, utilisez les flèches (<b>Maj</b> : x10), ou tapez un code hexa.",
 	"showcase.color.help.3": "<b>Annuler</b> ou <b>Échap</b> : l'échantillon retrouve la couleur d'avant ; <b>Entrée</b> la garde.",
 	"showcase.color.help.4": "Le second bouton ouvre le dialogue seul et dit comment il s'est terminé.",
+	"showcase.color.help.5": "La <b>pipette</b> près du code hexa prélève une couleur à l'écran (là où le bureau le permet) ; <b>Échap</b> abandonne.",
 	"showcase.color.section": "Un sélecteur de couleur et son aperçu",
 	"showcase.color.pick": "Couleur :",
 	"showcase.color.popup": "Le dialogue seul",

@@ -558,6 +558,14 @@ public final class Inputs {
 Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and
 `tooltip(text)`.
 
+The popup of a `ColorPicker` has an eyedropper, a button next to the hex code that picks a color anywhere on the
+screen, the windows of other programs included. While it waits, the button shows as pressed; a click on a pixel sets
+the color and runs `onChange` like any color of the popup (Cancel gives the original back), and Escape or a second
+click on the button gives up without a word (the first Escape ends the pick, the dialog stays open). A failure shows
+an error toast and leaves the color. The button is shown only where the platform can pick (the desktop portal, or a
+screen capture on X11, Windows and macOS): `ColorPicker.eyedropper(false)` never offers it. The pick is asynchronous
+and never blocks the UI.
+
 - **The text of a widget** is `getText()` / `setText(text)` / `text(text)` on every widget that shows one: `Label`,
   `Button`, `TextField`, `TextArea`, `CheckBox`, `RadioButton`, `MenuItem`. A `Window`, a `Dialog` and a `Section` have a
   `title` instead.
@@ -3074,6 +3082,9 @@ class DialogsTest {
 - `toasts()` gives the toasts shown now, the oldest first (`getTitle()`, `getDescription()`); a toast leaves after
   its duration (`waitFor`).
   A text with a marker (`_T{key}`) is found by what the user reads, `label.getDisplayedText()`, as well as by `getText()`.
+- The eyedropper of a `ColorPicker` picks from a screen a test does not have: `supportScreenPick(true)` (after `show`,
+  before the popup opens) plays a platform that can pick, `isScreenPickPending()` tells that the eyedropper waits, and
+  `pickScreenColor(color)`, `cancelScreenPick()` and `failScreenPick(message)` answer it.
 - Each action runs a frame (the tasks of `Ewol.runLater`, the timers, the layout); `waitUntil(condition, timeout)`
   waits for the result of another thread (`waitUntil(condition, timeout, "the contacts are loaded")` names it when it
   fails), `waitFor(duration)` lets time pass.

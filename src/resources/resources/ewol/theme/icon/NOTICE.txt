@@ -1,5 +1,5 @@
 The icons add (add_circle), arrow-back, arrow-forward, arrow-upward, arrow-drop-up, arrow-drop-down,
-bookmark, calendar (calendar_month), computer, delete, desktop, documents, download, drive, edit, eye, eye-off, file-archive,
+bookmark, calendar (calendar_month), colorize, computer, delete, desktop, documents, download, drive, edit, eye, eye-off, file-archive,
 file-audio, file-code, file-document, file-image, file-open, file-text, file-video, folder-new,
 folder-open, history, lock, menu, music, pictures, save, search, search-off, settings, upload (cloud_upload), videos,
 view-sidebar, volume (volume_up), window-maximize (crop_square) and window-restore (filter_none) come from Google's Material Icons
