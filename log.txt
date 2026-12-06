@@ -92,3 +92,4 @@ a correct solution of each written from doc/ only (reference/), run.sh TASK DIR 
 gaps found by writing the references: hover in a custom widget, setStyleName for a custom widget, no effective font-size getter,
 no Button text getter, no recipe to switch language live, HeadlessUi reset after a click, toast text unreadable).
 Entry point: bench.TaskNN.window(); task 10 = the agent writes bench.Task10Test, which must catch 3 broken Signup screens.
+2026-12-06 bench run 1 (sonnet medium, 10 fresh agents): 10/10 PASS, no source read, 17 runs, 10 compile errors (6 in task 07, custom widget hover). Report bench/results/2026-12-06-run1.md; phase 2 = 3 lots: names+HeadlessUi, custom widgets (hover, implicit style name), themes/i18n/layout docs.
