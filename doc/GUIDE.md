@@ -2125,6 +2125,63 @@ public final class DialogPlacements {
 }
 ```
 
+### Keeping the focus in a container: `FocusScope`
+
+A dialog, a popup, a drawer over the content and a popover keep Tab inside themselves. `FocusScope` gives the same to
+any container: a form that must be finished first, a step of a wizard, a panel that is modal for the keyboard only.
+
+<!-- example: FocusScopes.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.FocusScope;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Switch;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class FocusScopes {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final TextField name = TextField.create().placeholder("Name").id("name");
+		final TextField email = TextField.create().placeholder("E-mail").id("email");
+		final Button save = Button.create("Save").id("save");
+		final Box form = Box.panel(Column.of(name, email, save).gap(6).padding(8));
+		// the container keeps its scope: Tab and Shift+Tab go round name, email and save only, once it is on
+		final FocusScope scope = FocusScope.of(form).initialFocus(email);
+		final Switch trap = Switch.create("Trap focus").id("trap").onChange(on -> scope.trap(on));
+		return Window.create("Focus scope").size(400, 360).content(Column.of(
+				Label.create("Outside"), TextField.create().placeholder("Before").id("before"),
+				form,
+				TextField.create().placeholder("After").id("after"), trap
+		).gap(8).padding(12));
+	}
+}
+```
+
+- `FocusScope.of(container)` is the scope of the container (always the same one; nothing is added to the tree, so
+  the layout does not change). It does nothing until `trap(true)` (or `activate()`); `trap(false)` (or `deactivate()`)
+  frees it.
+- **On**: the focus goes to the widget given to `initialFocus(widget)`, else to the first tab stop of the container
+  (a focus already inside stays). Tab and Shift+Tab go round the tab stops of the container only, and a Tab pressed
+  from outside enters it. The mouse is not trapped: a click outside moves the focus there, the next Tab brings it back.
+  The container must be in the content of a window (`IllegalStateException` otherwise), shown or not: the scope
+  belongs to that window. The focus moves only when the container is reachable now (window shown, container shown, no
+  dialog on top); otherwise the scope waits, and the next Tab from outside enters it.
+- **Off, or removed**: when the scope is turned off, or when the container (or a widget around it) leaves its parent
+  or ends while the scope is on, the focus goes back to the widget that had it when the scope started, if that widget
+  is still in the window (one that left with the container is not given the focus). A focus the user moved outside
+  meanwhile is left alone. On a removal the scope stops trapping at once and the focus goes back at the start of the
+  next frame, so a focus or blur listener never runs inside the container's own loop.
+- **Nesting**: of two scopes on, the inner one keeps Tab; when it ends, the outer one takes over. A scope on a hidden
+  or disabled container is as if it were not there until the container is shown again. A scope inside a dialog or a
+  popup works inside it.
+
 ## 9. Menus and shortcuts
 
 <!-- example: Menus.java -->
@@ -2583,6 +2640,83 @@ public final class Translations {
 - The language: `ETranslate.setLanguage("fr")` (live, from a menu; `"fr"`, `"FR"`, `"fr_FR"` all work), else
   `-Dewol.lang=fr`, else the one of the machine, else English. `ETranslate.getLanguageLoaded()` (and `getLanguage()`)
   returns it upper-case: `"FR"`, compare with `"FR".equals(...)`. A key missing in a language comes from English. Details in [I18N.md](I18N.md).
+
+### Sizes, numbers, times and lists
+
+`org.atriasoft.etranslate.Formats` writes a value the way the language of the user writes it. Its words ("kB" or
+"ko", "ago", "yesterday", "and") follow the language that is loaded, its numbers (the decimal mark, the grouping)
+follow the locale of that language (`java.text`); every method has an overload with a `Locale`, which changes the
+numbers and the list, never the words (only the current language is loaded).
+
+<!-- example: Formatting.java -->
+```java
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.etranslate.Formats;
+import org.atriasoft.etranslate.Formats.ByteUnits;
+import org.atriasoft.etranslate.Formats.DurationStyle;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.RelativeTimeLabel;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Formatting {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label size = Label.create("").id("size");
+		final Label count = Label.create("").id("count");
+		final Label elapsed = Label.create("").id("elapsed");
+		final Label items = Label.create("").id("items");
+		// a label that tells "3 minutes ago" and keeps it right as time passes, and when the language changes
+		final RelativeTimeLabel sent = new RelativeTimeLabel(Instant.now().minus(Duration.ofMinutes(3))).id("sent");
+		final Runnable write = () -> {
+			size.setText(Formats.bytes(1_500_000) + " / " + Formats.bytes(1_572_864, ByteUnits.BINARY));
+			count.setText(Formats.number(1234567.891, 2) + " / " + Formats.percent(0.256));
+			elapsed.setText(Formats.duration(Duration.ofMinutes(65)) + " / "
+					+ Formats.duration(Duration.ofSeconds(7509), DurationStyle.CLOCK) + " / "
+					+ Formats.duration(Duration.ofDays(3), DurationStyle.LONG));
+			items.setText(Formats.list(List.of("red", "green", "blue")));
+		};
+		write.run();
+		final Window window = Window.create("Formats").size(520, 260).content(Column.of(
+				size, count, elapsed, items, sent,
+				Row.of(Button.create("English", () -> ETranslate.setLanguage("EN")),
+						Button.create("Français", () -> ETranslate.setLanguage("FR"))).gap(8)
+		).gap(8).padding(12));
+		// a text written by Formats is a string the widget keeps: write it again when the language changes
+		ETranslate.onLanguageChange(window, (self, language) -> write.run());
+		return window;
+	}
+}
+```
+
+- **Sizes**: `Formats.bytes(1_500_000)` is "1.5 MB" (French: "1,5 Mo"); `bytes(n, ByteUnits.BINARY)` counts by 1024
+  ("1.5 MiB", "1,5 Mio"). One decimal under 10, none above; a value that rounds up to the next unit moves to it.
+- **Numbers**: `number(x)` (two decimals at most), `number(x, decimals)`, `integer(n)`, `percent(ratio)` and
+  `percent(ratio, decimals)`: "1,234,567.89", "1 234 567,89", "26%", "26 %". A value that rounds to zero has no sign.
+- **Durations**: `duration(d)` gives the two main units ("1 h 05 min", "3 d"), `duration(d, DurationStyle.CLOCK)`
+  "2:05:09" (the hours are not cut at 24), `DurationStyle.LONG` the words ("1 hour, 5 minutes"). The seconds are cut,
+  not rounded; a negative duration has its sign.
+- **Relative times**: `relative(instant)` is "just now" (under 45 seconds), "3 minutes ago", "2 hours ago", "yesterday",
+  "in 2 days", "3 weeks ago", "5 months ago", "2 years ago". `relative(instant, now)` and `relative(instant, clock)`
+  take the moment it is told from (a test gives a fixed one). The days are calendar days of the time zone (the
+  system's, or the clock's): yesterday is the day before even 36 hours ago, and 22 hours ago on the same day is still
+  hours; `relative(instant, now, locale, zone)` gives the zone.
+- **Lists**: `list(items)` is "a, b, and c" ("a, b et c" in French), `list(items, ListKind.OR)` "a, b, or c".
+- A text from `Formats` is a string the widget keeps: write it again when the language changes
+  (`ETranslate.onLanguageChange`, as above). `RelativeTimeLabel` does it by itself, and tells the time again each
+  second while it is shown.
+- A language of the application brings its own words: the keys `ewol.format.*` of its file (they are listed in
+  [I18N.md](I18N.md)); one missing comes from English.
 
 ## 16. Your own widget
 

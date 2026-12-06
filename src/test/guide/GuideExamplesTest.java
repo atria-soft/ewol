@@ -62,6 +62,8 @@ import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.ProgressCircle;
 import org.atriasoft.ewol.widget.Timer;
+import org.atriasoft.ewol.widget.RelativeTimeLabel;
+import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TestAccess;
@@ -805,6 +807,41 @@ class GuideExamplesTest {
 		final Timer countdown = ui.findById(Timer.class, "countdown");
 		assertEquals("01:30", countdown.getText());
 		assertEquals("00:00.0", ui.findById(Timer.class, "stopwatch").getText());
+		ui.checkLayout();
+	}
+
+	@Test
+	void formatting() {
+		ETranslate.setLanguage("EN");
+		try {
+			final HeadlessUi ui = HeadlessUi.show(Formatting::window);
+			assertEquals("1.5 MB / 1.5 MiB", ui.findById(Label.class, "size").getText());
+			assertEquals("1 h 05 min / 2:05:09 / 3 days", ui.findById(Label.class, "elapsed").getText().replace(' ', ' '));
+			assertEquals("red, green, and blue", ui.findById(Label.class, "items").getText());
+			assertEquals("3 minutes ago", ui.findById(RelativeTimeLabel.class, "sent").getText());
+			ETranslate.setLanguage("FR");
+			ui.frame();
+			assertEquals("1,5 Mo / 1,5 Mio", ui.findById(Label.class, "size").getText());
+			assertEquals("red, green et blue", ui.findById(Label.class, "items").getText());
+			assertEquals("il y a 3 minutes", ui.findById(RelativeTimeLabel.class, "sent").getText());
+			ui.checkLayout();
+		} finally {
+			ETranslate.setLanguage(null);
+		}
+	}
+
+	@Test
+	void focusScopes() {
+		final HeadlessUi ui = HeadlessUi.show(FocusScopes::window);
+		final Switch trap = ui.findById(Switch.class, "trap");
+		final TextField before = ui.findById(TextField.class, "before");
+		final TextField email = ui.findById(TextField.class, "email");
+		before.requestFocus();
+		ui.click(trap);
+		assertSame(email, ui.getFocusedWidget(), "the focus went to the field chosen");
+		ui.press("tab");
+		ui.press("tab");
+		assertSame(ui.findById(TextField.class, "name"), ui.getFocusedWidget(), "Tab goes round in the form");
 		ui.checkLayout();
 	}
 

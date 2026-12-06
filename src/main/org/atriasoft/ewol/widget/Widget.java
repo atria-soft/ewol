@@ -120,7 +120,9 @@ public class Widget extends EwolObject {
 	private String propertyTooltipTitle = null;
 	/** The widget was taken out of its parent (and not put back): no tooltip for it or what it holds. */
 	private boolean detached = false;
-	
+	/** The {@link FocusScope} made on this widget (kept by it), null before {@link FocusScope#of}. */
+	FocusScope focusScope = null;
+
 	protected Vector2f maxSize = Vector2f.MAX_VALUE;
 	protected Vector2f minSize = Vector2f.ZERO;
 	private boolean needRegenerateDisplay = true;
@@ -2214,11 +2216,40 @@ public class Widget extends EwolObject {
 	protected void onDispose() {
 		// after super: the window has taken the widget out first, and gave the focus to the one that had it before
 		super.onDispose();
+		scopesLeave();
 		releaseFocusWithin();
 		tooltipTreeChanged();
 		// what the widget emitted before its end reached its listeners: nothing is emitted afterwards
 		clearListeners();
 		stopTimers();
+	}
+
+	/**
+	 * The {@link FocusScope}s active on this widget or on one it holds end, in the window this widget is in (not the
+	 * one the application shows: the widget may be in another). Only their state changes here (data); the focus goes
+	 * back later ({@code FocusScope.treeLeft}), once the container has finished taking the widget out.
+	 */
+	private void scopesLeave() {
+		final Window window = findOwnWindow();
+		if (window != null) {
+			window.focusScopesTreeLeft(this);
+		}
+	}
+
+	/**
+	 * The window this widget is in, found by going up the parents (the window itself included).
+	 * @return the window, null when the widget is in none (a detached subtree, a widget of a popover content)
+	 */
+	final Window findOwnWindow() {
+		Widget it = this;
+		int depth = 0;
+		while (it != null && depth++ < 256) {
+			if (it instanceof Window) {
+				return (Window) it;
+			}
+			it = it.getParentWidget();
+		}
+		return null;
 	}
 
 	/**
@@ -2241,6 +2272,9 @@ public class Widget extends EwolObject {
 
 	@Override
 	protected void removeParent() {
+		// before the parent goes: the scopes ending with this widget find their way up. Only their state changes now;
+		// the focus goes back after the container is done (a blur listener must not run inside its loop)
+		scopesLeave();
 		super.removeParent();
 		this.detached = true;
 		tooltipTreeChanged();

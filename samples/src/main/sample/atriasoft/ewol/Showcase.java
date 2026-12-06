@@ -45,7 +45,7 @@ public class Showcase extends Window {
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
 			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
-			                       progress, windows, media (or 1 to 26)
+			                       progress, windows, media, formats (or 1 to 27)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -105,7 +105,7 @@ public class Showcase extends Window {
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
 			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation", "code",
-			"dragdrop", "charts", "progress", "windows", "media" };
+			"dragdrop", "charts", "progress", "windows", "media", "formats" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
@@ -113,7 +113,8 @@ public class Showcase extends Window {
 			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
 			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
 			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage(),
-			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage(), new ShowcaseMediaPage());
+			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage(), new ShowcaseMediaPage(),
+			new ShowcaseFormatsPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

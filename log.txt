@@ -367,3 +367,15 @@ R/H/V keys emit onCropChange when the image changed; keys and wheel ignored duri
 systemEventInput), dispose, setImage, early return; Ctrl+Z claimed only when a stroke exists; ink cache key with origin and insets; Alt+letter ignored;
 disabled cropper dims the image (theme key image-tint, light.json); Showcase sidebar width = content + scrollbar (ScrollView measure override, no
 SIDEBAR_WIDTH). Captures light/medieval FR checked.
+2026-12-06 U17 (branch u17, worktree .worktrees/ewol-u17, not committed): Formats (etranslate: bytes SI/binary, number, integer, percent, duration,
+relative, list; java.text for the conventions, ewol.format.* keys for the words), RelativeTimeLabel (ticks, follows the language), FocusScope (handle on a
+container: trap, initial focus, restore on deactivation/removal, innermost wins; Window keeps the active scopes). Dialog/popup/Drawer/popover traps left as
+they were. Guide sections + doc/I18N.md, REFERENCE regenerated, Showcase page 27 "formats". U+202F replaced by U+00A0 (the lab font draws it as a hole).
+Captures light EN/FR looked at (trap on, Tab/Shift+Tab wrap). Decisions: plan, U17 rows. Not done: plural categories beyond one/other; FloatingPanel (U16)
+check when the lots meet.
+2026-12-06 U17 review fixes: FocusScope teardown on removal split in state (at once) and focus restore (Ewol.runLater, no user code inside the containers'
+loops, no restore to a widget that left with the container); scope registered with the window of its container (findOwnWindow), not the one shown;
+activation moves the focus only when reachable (Window.getTabBase; not behind a dialog); relative days are calendar days in a ZoneId; withCommonSpaces in
+duration/relative; ListKind Javadoc. Decisions: plan, "U17 review" rows.
+Rebased on U16 (FloatingPanel): a scope on the content of a panel works as is (Window.getTabBase returns the window while panels are shown, the panel's
+parent is the window, so findOwnWindow finds it; closing the panel ends the scope and the focus goes back): test FocusScopeTest.aScopeInAFloatingPanel...

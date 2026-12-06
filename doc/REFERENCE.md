@@ -441,6 +441,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getDuration()`: `Duration`, `getElapsed()`: `Duration`, `getFormat()`: `TimerFormat`, `getRemaining()`: `Duration`, `getState()`: `TimerState`, `getText()`: `String`, `isButtons()`: `boolean`, `isCountdown()`: `boolean`, `isRunning()`: `boolean` |
 | Actions | `pause()`, `reset()`, `resume()`, `start()`, `tick()` |
 
+### RelativeTimeLabel
+
+`org.atriasoft.ewol.widget.RelativeTimeLabel`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new RelativeTimeLabel(Instant)` |
+| Value | `getText()`: `String` |
+| Properties | `clock(Clock)`, `setInstant(Instant)` |
+| Reads | `getInstant()`: `Instant`, `getText()`: `String` |
+| Actions | `refresh()` |
+
 ### Badge
 
 `org.atriasoft.ewol.widget.Badge`, final, extends `AbstractBox`

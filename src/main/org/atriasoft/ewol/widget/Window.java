@@ -51,6 +51,8 @@ public class Window extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Window.class);
 
 	private final List<Widget> popUpWidgetList = new ArrayList<>();
+	/** The {@link FocusScope}s that trap Tab now, the last activated last. */
+	private final List<FocusScope> focusScopes = new ArrayList<>();
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
 	private final Map<Widget, WeakReference<Widget>> focusBeforePopUp = new IdentityHashMap<>();
 	/** Tab with nothing focused (or the window itself) goes to the first tab stop: off, a game view keeps Tab. */
@@ -448,6 +450,22 @@ public class Window extends Widget {
 	 * @return the root of the scope, null when the window is empty
 	 */
 	Widget getFocusScope(final Widget focused) {
+		final Widget base = getTabBase(focused);
+		if (base == null || this.focusScopes.isEmpty()) {
+			return base;
+		}
+		// a FocusScope active in that part of the window narrows it (the innermost one wins)
+		final Widget inner = FocusScope.innermost(this.focusScopes, base, focused);
+		return inner != null ? inner : base;
+	}
+
+	/**
+	 * The part of the window that owns Tab for the widget that has the focus, before any {@link FocusScope} narrows it:
+	 * the pop-up on top, a popover content, else the main widget.
+	 * @param focused the widget that has the focus, null for none
+	 * @return the root of that part, null when the window is empty
+	 */
+	Widget getTabBase(final Widget focused) {
 		Widget root = focused;
 		while (root != null && root != this) {
 			final Widget up = root.getParentWidget();
@@ -467,6 +485,43 @@ public class Window extends Widget {
 			return this;
 		}
 		return this.subWidget;
+	}
+
+	/**
+	 * A {@link FocusScope} became active: Tab stays in its container from now on.
+	 * @param scope the scope
+	 */
+	void addFocusScope(final FocusScope scope) {
+		this.focusScopes.remove(scope);
+		this.focusScopes.add(scope);
+	}
+
+	/**
+	 * A {@link FocusScope} is no longer active.
+	 * @param scope the scope
+	 */
+	void removeFocusScope(final FocusScope scope) {
+		this.focusScopes.remove(scope);
+	}
+
+	/**
+	 * A widget leaves the tree or ends: the scopes active on it, or on a widget it holds, end at once (they no longer
+	 * trap Tab); the focus goes back to the widget that had it before later, once the container is done, when that
+	 * widget is still in a window.
+	 * @param leaving the widget that leaves, its children still in it
+	 */
+	void focusScopesTreeLeft(final Widget leaving) {
+		if (this.focusScopes.isEmpty()) {
+			return;
+		}
+		for (final FocusScope scope : new ArrayList<>(this.focusScopes)) {
+			for (Widget it = scope.getContainer(); it != null; it = it.getParentWidget()) {
+				if (it == leaving) {
+					scope.treeLeft();
+					break;
+				}
+			}
+		}
 	}
 
 	/**
