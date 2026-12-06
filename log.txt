@@ -296,3 +296,8 @@ Not done: the Showcase's own navigation as a Sidebar, Sidebar edge drag in U6's 
 Sidebar*.java, Tween.java, internal/OverlayMotion.java, theme light.json/ThemeKeys, Navigation guide, Showcase page.
 U11 review fixes: late-added items bound; no slide before the first layout (Tween jumps); narrow Ctrl+B closes the drawer (key
 hook on the over pop-up); trigger tooltip by state; push close animated; rail folder click expands the sidebar; plan rows U11.
+
+2026-12-06 U12 CodeBlock (branch u12, not committed): read-only code view in widget.code (CodeBlock, CodeLanguage(s) data-driven from JSON,
+lazy per-line tokenization, gutter, highlight lines, wrap, selection, Ctrl+C, hover Copy button with 1.5 s "Copied", title bar), AppClipboard
+shared with TextEditing, token-* style keys in light/dark/medieval, Showcase page "Code". Captures in light/dark/medieval looked at: FreeMono
+readable, block set to stretch in a Column. Decisions: plan, U12 rows.

@@ -236,14 +236,24 @@ public final class ThemeKeys {
 		group(WIDGETS, "The keys a widget reads besides the box keys (THEMES.md, \"Style keys of the widgets\").");
 		colors("SvgLabel, ege's LabLabel (the color file color/Label.json)", "foreground");
 		colors("TextField, TextArea, ListView", "placeholder-color");
-		colors("TextField, TextArea", "selection-color", "selection-text-color");
-		colors("TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
+		colors("TextField, TextArea, CodeBlock", "selection-color");
+		colors("TextField, TextArea", "selection-text-color");
+		colors("TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
 		key(WIDGETS, "TextField", "password-char", Type.PARSED, "\"•\", \"*\"");
 		key(WIDGETS, "TextField", "reveal-size", Type.NUMBER, "16");
 		key(WIDGETS, "Form", "required-mark", Type.PARSED, "\" *\"");
 		words(WIDGETS, "Popup, Dialog", "placement", "center", "top-left", "top", "top-right", "left", "right",
 				"bottom-left", "bottom", "bottom-right");
 		key(WIDGETS, "Popup, Dialog", "window-margin", Type.INSETS, "20");
+		colors("CodeBlock", "token-keyword", "token-type", "token-constant", "token-string", "token-number", "token-comment",
+				"token-annotation", "token-operator", "token-punctuation", "highlight-color", "gutter-color", "gutter-line-color",
+				"line-number-color", "line-number-active-color", "title-text-color", "button-color", "button-done-color",
+				"button-text-color");
+		key(WIDGETS, "CodeBlock", "code-padding", Type.NUMBER, "8");
+		key(WIDGETS, "CodeBlock", "button-radius", Type.NUMBER, "4");
+		key(WIDGETS, "CodeBlock", "button-padding", Type.NUMBER, "8");
+		key(WIDGETS, "CodeBlock", "button-gap", Type.NUMBER, "6");
+		key(WIDGETS, "CodeBlock", "title-padding", Type.NUMBER, "6");
 		colors("CheckMark", "check-color");
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
 		colors("SwitchMark", "knob-color");
@@ -287,7 +297,7 @@ public final class ThemeKeys {
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");
 		key(WIDGETS, "ProgressBar, ColorPicker.strip", "bar-height", Type.NUMBER, "8");
-		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea", "track", "thumb", "thumb-hover", "thumb-drag");
+		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock", "track", "thumb", "thumb-hover", "thumb-drag");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList", "selected");

@@ -1,0 +1,16 @@
+// The colours of JSON in a CodeBlock (comments and trailing commas, as ewol reads them, are coloured too).
+{
+	"name": "json",
+	"label": "JSON",
+	"aliases": ["jsonc", "json5"],
+	"constants": "true false null",
+	"lineComments": ["//"],
+	"blockComments": [["/*", "*/"]],
+	"patterns": [
+		// a key: a string followed by a colon
+		{ "regex": "\"(?:[^\"\\\\]|\\\\.)*\"(?=\\s*:)", "kind": "type" }
+	],
+	"strings": ["\""],
+	"operators": "-+",
+	"punctuation": "{}[],:"
+}

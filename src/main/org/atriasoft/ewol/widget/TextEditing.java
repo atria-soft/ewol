@@ -1,7 +1,6 @@
 package org.atriasoft.ewol.widget;
 
-import org.atriasoft.gale.context.ClipBoard;
-import org.atriasoft.gale.context.ClipboardList;
+import org.atriasoft.ewol.internal.AppClipboard;
 import org.atriasoft.gale.key.KeySpecial;
 
 /**
@@ -12,9 +11,6 @@ import org.atriasoft.gale.key.KeySpecial;
  * gives a text, that one wins (the clipboard of the system).</p>
  */
 final class TextEditing {
-	/** The last text copied or cut in an input of the application. */
-	private static String copied = "";
-
 	private TextEditing() {}
 
 	/**
@@ -165,8 +161,7 @@ final class TextEditing {
 	 * @param text the text, not empty
 	 */
 	static void copy(final String text) {
-		copied = text;
-		ClipBoard.set(ClipboardList.CLIPBOARD_STD, text);
+		AppClipboard.copy(text);
 	}
 
 	/**
@@ -174,10 +169,6 @@ final class TextEditing {
 	 * @return the text, empty for none
 	 */
 	static String paste() {
-		final String system = ClipBoard.get(ClipboardList.CLIPBOARD_STD);
-		if (system != null && !system.isEmpty()) {
-			return system;
-		}
-		return copied;
+		return AppClipboard.paste();
 	}
 }

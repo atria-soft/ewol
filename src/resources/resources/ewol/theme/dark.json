@@ -57,6 +57,22 @@
 		"checkerDark": "#3B4048",
 	},
 	"styles": {
+		// Source code on a dark ground: the colors of the tokens a step lighter
+		"CodeBlock": {
+			"background": "#14171C",
+			"text-color": "#E1E4E8",
+			"token-keyword": "#C4A1FF",
+			"token-type": "#5CC8E0",
+			"token-constant": "#F0A35E",
+			"token-string": "#8BD49C",
+			"token-number": "#F2B866",
+			"token-comment": "#8A94A3",
+			"token-annotation": "#F28BB0",
+			"token-operator": "#C9D1D9",
+			"token-punctuation": "#9AA4B2",
+			"highlight-color": "alpha(@primary, 0.22)",
+			"gutter-color": "alpha(#FFFFFF, 0.04)",
+		},
 		// The placeholders of a skeleton: a grey a step above the surface, the shimmer band a step lighter again
 		"Skeleton": {
 			"background": "mix(@surface, @text, 0.10)",

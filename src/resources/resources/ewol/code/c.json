@@ -1,0 +1,20 @@
+// The colours of C in a CodeBlock.
+{
+	"name": "c",
+	"label": "C",
+	"aliases": ["h"],
+	"keywords": "auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef union volatile while _Bool _Complex _Atomic",
+	"types": "void char short int long float double signed unsigned size_t ssize_t ptrdiff_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t bool FILE",
+	"constants": "NULL true false EOF",
+	"lineComments": ["//"],
+	"blockComments": [["/*", "*/"]],
+	"patterns": [
+		// the file of an #include
+		{ "regex": "(?<=#\\s{0,3}include\\s{0,3})(?:<[^>]*>|\"[^\"]*\")", "kind": "string" },
+		// a directive of the preprocessor
+		{ "regex": "#\\s*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif|error|pragma|line)\\b", "kind": "annotation" }
+	],
+	"strings": ["\"", "'"],
+	"operators": "+-*/%=<>!&|^~?:",
+	"punctuation": "(){}[];,."
+}

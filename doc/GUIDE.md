@@ -798,6 +798,75 @@ public final class Notes {
 }
 ```
 
+### Source code: `CodeBlock`
+
+`CodeBlock` shows source code, read only: a monospace text (the `monospace` family of the theme), coloured by a
+language, with line numbers, highlighted lines, a selection and a Copy button. `CodeBlock.of(code, "java")` is the
+short way; the language is a name or an alias (`java`, `json`, `xml` / `html`, `python`, `shell`, `c`, `cpp`,
+`ewol-theme`), and an unknown one shows the text plain.
+
+- The look: `lineNumbers(false)` hides the gutter, `wrap(true)` wraps the long lines (they scroll sideways by
+  default), `tabWidth(n)` (4 by default), `title("Hello.java")` adds a bar over the text with the language on its
+  right, `copyButton(false)` removes the button, `maxLines(n)` is the height by its own size (20 lines).
+- Lines are numbered from 1, as the gutter shows them: `highlight(3, 5)`, `highlightRange(3, 5)`, `clearHighlight()`,
+  `scrollToLine(120)`.
+- The user selects with the mouse or Shift and the arrows, Ctrl+A selects all and Ctrl+C copies the selection. The
+  Copy button shows when the pointer is over the block or it has the focus, copies everything and says "Copied" for
+  a moment.
+- `onCopy(text -> ...)` is the only event: the user copied (the button or Ctrl+C). `setText`, `setLanguage` and the
+  other setters never emit, and `copyAll()` called by the application is not an
+  event either.
+- The colours of the tokens (`token-keyword`, `token-type`, `token-constant`, `token-string`, `token-number`,
+  `token-comment`, `token-annotation`, `token-operator`, `token-punctuation`), the gutter, the highlighted lines and
+  the button are style keys of `CodeBlock` ([THEMES.md](THEMES.md)): light, dark and medieval each give theirs.
+- A language of the application is a small JSON: `CodeLanguages.register(json)` (keywords, types, constants,
+  line comments, block comments, strings with their escape, regular expression patterns, operators). Block comments
+  and strings may span lines. Ten thousand lines are fine: only the lines that show are coloured and drawn.
+
+<!-- example: CodeBlocks.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.code.CodeBlock;
+import org.atriasoft.ewol.widget.code.CodeLanguages;
+
+public final class CodeBlocks {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// a language of the application: words, comments and strings, in JSON
+		CodeLanguages.register("""
+				{ "name": "recipe", "keywords": "mix bake serve", "lineComments": ["--"], "strings": ["\\""] }
+				""");
+		final Label status = Label.muted("Nothing copied yet").id("status");
+		final CodeBlock java = CodeBlock.of("""
+				public final class Hello {
+					public static void main(final String[] args) {
+						System.out.println("Hello"); // colored by the language
+					}
+				}
+				""", "java")
+				.id("java")
+				.title("Hello.java")        // a bar with the language on its right
+				.highlight(3)               // the line to look at (numbered from 1, as the gutter shows)
+				.onCopy(text -> status.setText("Copied " + text.length() + " characters")); // the user only
+		final CodeBlock recipe = CodeBlock.of("mix flour and water -- slowly\nbake\nserve \"hot\"", "recipe")
+				.id("recipe")
+				.lineNumbers(false)         // no gutter
+				.wrap(true);                // the long lines wrap instead of scrolling sideways
+		return Window.create("Code").size(560, 420).content(Column.of(
+				java,
+				recipe,
+				status
+		).gap(10).padding(12));
+	}
+}
+```
+
 ### Small widgets: spinner, badge, chip, rating
 
 Four small widgets, each a few lines.

@@ -62,12 +62,12 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+75] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `background` | color or gradient | `@background` (Window) [+76] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-color` | color or gradient | `@border` (Panel) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+70] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+71] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+55] | `[4, 8]` | every box |
 | `border-radius` | radius | `@radius-large` (Panel) [+71] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+64] | `[6, 12]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+65] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+45] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+21] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+23] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -114,7 +114,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 |-----|------|---------|---------|---------|
 | `font-size` | number | `20` (Label.title) [+13] | `15` | Label, inherited from any style |
 | `font-bold` | boolean | `true` (Label.title) [+12] | `true` | Label, inherited from any style |
-| `font-family` | text | - | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
+| `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
 | `font-style` | `normal` \| `italic` \| `oblique` | - | `"oblique"` | Label, inherited from any style |
 | `letter-spacing` | text | - | `"2px"` | Label, inherited from any style |
@@ -158,14 +158,37 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 |-----|------|---------|---------|---------|
 | `foreground` | color | `@text` (Label) | `"#3B82F6"` | SvgLabel, ege's LabLabel (the color file color/Label.json) |
 | `placeholder-color` | color | `@textMuted` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, ListView |
-| `selection-color` | color | `@selectionStrong` (TextField) | `"#3B82F6"` | TextField, TextArea |
+| `selection-color` | color | `@selectionStrong` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, CodeBlock |
 | `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField, TextArea |
-| `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip |
+| `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip |
 | `password-char` | text | `•` (TextField) | `"•", "*"` | TextField |
 | `reveal-size` | number | `16` (TextField) | `16` | TextField |
 | `required-mark` | text | - | `" *"` | Form |
 | `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | - | `"bottom-right"` | Popup, Dialog |
 | `window-margin` | insets | - | `20` | Popup, Dialog |
+| `token-keyword` | color | `#6F42C1` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-type` | color | `#0E7490` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-constant` | color | `#9A3412` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-string` | color | `#0A7B3E` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-number` | color | `#B45309` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-comment` | color | `#5F6B7A` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-annotation` | color | `#9D174D` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-operator` | color | `#374151` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-punctuation` | color | `#4B5563` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `highlight-color` | color | `alpha(@primary, 0.12)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `gutter-color` | color | `alpha(#000000, 0.035)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `gutter-line-color` | color | `@border` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `line-number-color` | color | `@textMuted` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `line-number-active-color` | color | `@text` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `title-text-color` | color | `@textMuted` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `button-color` | color | `mix(@surface, @text, 0.10)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `button-done-color` | color | `alpha(@success, 0.28)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `button-text-color` | color | `@text` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `code-padding` | number | `8` (CodeBlock) | `8` | CodeBlock |
+| `button-radius` | number | `4` (CodeBlock) | `4` | CodeBlock |
+| `button-padding` | number | `8` (CodeBlock) | `8` | CodeBlock |
+| `button-gap` | number | `6` (CodeBlock) | `6` | CodeBlock |
+| `title-padding` | number | `6` (CodeBlock) | `6` | CodeBlock |
 | `check-color` | color | `@onPrimary` (CheckMark) | `"#3B82F6"` | CheckMark |
 | `ring-color` | color | `@borderStrong` (RadioMark) [+2] | `"#3B82F6"` | RadioMark, Avatar, AvatarGroup |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
@@ -215,10 +238,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
 | `focus-ring-color` | color | - | `"#3B82F6"` | Slider |
 | `bar-height` | number | `8` (ProgressBar) [+1] | `8` | ProgressBar, ColorPicker.strip |
-| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
-| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
-| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
-| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
+| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
+| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
+| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
+| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
 | `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar |
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |

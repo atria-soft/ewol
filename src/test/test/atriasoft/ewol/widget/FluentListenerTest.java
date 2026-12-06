@@ -33,6 +33,7 @@ import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.code.CodeBlock;
 import org.atriasoft.ewol.widget.SkeletonLoader;
 import org.atriasoft.ewol.widget.Skeleton;
 import org.atriasoft.ewol.widget.PinInput;
@@ -171,6 +172,7 @@ class FluentListenerTest {
 		widgets.add(new Sidebar());
 		widgets.add(SidebarGroup.create("g"));
 		widgets.add(SidebarItem.create("home", "h"));
+		widgets.add(CodeBlock.create());
 		widgets.add(Rating.create());
 		widgets.add(Form.create());
 		widgets.add(Avatar.of("Ada Lovelace"));

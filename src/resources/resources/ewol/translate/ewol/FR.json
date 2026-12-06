@@ -159,5 +159,8 @@
 	"ewol.calendar.incomplete": "L'année demande quatre chiffres",
 	"ewol.calendar.placeholder.day": "jj",
 	"ewol.calendar.placeholder.month": "mm",
-	"ewol.calendar.placeholder.year": "aaaa"
+	"ewol.calendar.placeholder.year": "aaaa",
+	"ewol.code.copy": "Copier",
+	"ewol.code.copied": "Copié",
+	"ewol.code.line-numbers": "Numéros de ligne"
 }

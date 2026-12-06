@@ -621,5 +621,18 @@
 	"showcase.navigation.drawer.title": "Filtres",
 	"showcase.navigation.drawer.text": "Tout tient dans un panneau.",
 	"showcase.navigation.drawer.page": "La page sous le tiroir.",
-	"showcase.navigation.drawer.open": "Ouvrir le tiroir"
+	"showcase.navigation.drawer.open": "Ouvrir le tiroir",
+	"showcase.page.code": "Code source",
+	"showcase.code.help.1": "<b>CodeBlock</b> : du code en lecture seule coloré selon son langage ; la gouttière porte les numéros, Retour coupe les lignes.",
+	"showcase.code.help.2": "Sélection à la souris ou <b>Maj</b> et flèches, <b>Ctrl+A</b> tout, <b>Ctrl+C</b> copie ; <b>Copier</b> apparaît au survol.",
+	"showcase.code.help.3": "Les lignes 11 et 12 de l'exemple Java sont allumées par <b>highlight(11, 12)</b> ; le bloc défile de côté, ou coupe les lignes.",
+	"showcase.code.help.4": "Votre langage est un petit JSON donné à <b>CodeLanguages.register</b> : voyez la recette en bas.",
+	"showcase.code.java": "Java, avec une étape en surbrillance",
+	"showcase.code.gutter": "Numéros de ligne",
+	"showcase.code.wrap": "Couper les longues lignes",
+	"showcase.code.nocopy": "Rien de copié : utilisez le bouton Copier ou Ctrl+C",
+	"showcase.code.copied": "{0} caractères copiés",
+	"showcase.code.others": "Autres langages",
+	"showcase.code.custom": "Un langage de l'application",
+	"showcase.code.custom.note": "mix, bake, serve sont des mots-clés ; flour, water, salt des types ; -- ouvre un commentaire (le tout décrit en JSON)."
 }

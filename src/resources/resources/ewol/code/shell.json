@@ -1,0 +1,22 @@
+// The colours of a shell script (sh, bash) in a CodeBlock.
+{
+	"name": "shell",
+	"label": "Shell",
+	"aliases": ["bash", "sh", "zsh", "console"],
+	"keywords": "if then else elif fi for while until do done case esac in function select time return exit break continue export local readonly declare unset set shift source trap",
+	"types": "echo cd ls cat grep sed awk find mkdir rm cp mv chmod chown curl wget git mvn java python python3 make printf read test eval exec kill sleep tar sudo",
+	"constants": "true false",
+	"lineComments": ["#"],
+	"patterns": [
+		// a variable: $NAME, ${NAME}, $1, $@
+		{ "regex": "\\$(?:\\{[^}]*\\}|[A-Za-z_][A-Za-z0-9_]*|[0-9@#?$!*-])", "kind": "type" },
+		// an option: -x, --long-name
+		{ "regex": "(?<![\\w-])--?[A-Za-z][\\w-]*", "kind": "annotation" }
+	],
+	"strings": [
+		"\"",
+		{ "start": "'", "end": "'", "escape": "" }
+	],
+	"operators": "=<>!&|;~*?",
+	"punctuation": "(){}[],"
+}

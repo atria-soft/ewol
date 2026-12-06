@@ -1,0 +1,20 @@
+// The colours of a theme file of ewol in a CodeBlock: JSON with comments, the keys of the styles, the references to
+// the palette ("@text") and the functions of colors ("mix(...)", "alpha(...)").
+{
+	"name": "ewol-theme",
+	"label": "ewol theme",
+	"aliases": ["theme", "ewol"],
+	"constants": "true false null",
+	"lineComments": ["//"],
+	"blockComments": [["/*", "*/"]],
+	"patterns": [
+		// a reference to the palette or to a metric: "@text"
+		{ "regex": "\"@[A-Za-z0-9_.-]+\"", "kind": "annotation" },
+		// a key: a string followed by a colon (the keys "extends", "palette", "styles"... too)
+		{ "regex": "\"(?:[^\"\\\\]|\\\\.)*\"(?=\\s*:)", "kind": "type" }
+	],
+	"strings": ["\""],
+	"annotations": "@",
+	"operators": "-+",
+	"punctuation": "{}[],:"
+}

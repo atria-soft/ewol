@@ -1,0 +1,20 @@
+// The colours of XML and HTML in a CodeBlock: tags, attributes, values, entities, comments.
+{
+	"name": "xml",
+	"label": "XML",
+	"aliases": ["html", "xhtml", "svg", "fxml"],
+	"blockComments": [["<!--", "-->"]],
+	"numbers": false,
+	"patterns": [
+		{ "regex": "<!\\[CDATA\\[|\\]\\]>", "kind": "constant" },
+		{ "regex": "<![A-Za-z]+|<\\?[A-Za-z][\\w-]*|\\?>", "kind": "annotation" },
+		// a tag: its opening and its closing
+		{ "regex": "</?[A-Za-z_][\\w:.-]*|/?>", "kind": "keyword" },
+		// a value: only when it closes on the line (an apostrophe of the text is not a value)
+		{ "regex": "\"[^\"]*\"|'[^']*'", "kind": "string" },
+		// an attribute: its name, before the equal sign
+		{ "regex": "[A-Za-z_:][\\w:.-]*(?=\\s*=)", "kind": "type" },
+		{ "regex": "&#?[A-Za-z0-9]+;", "kind": "constant" }
+	],
+	"operators": "="
+}

@@ -37,6 +37,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.code.CodeBlock;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
@@ -123,7 +124,7 @@ class ReferenceTest {
 			Sidebar.class, SidebarGroup.class, SidebarItem.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
-			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,
+			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, CodeBlock.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class);
@@ -169,7 +170,7 @@ class ReferenceTest {
 	@Test
 	void everyPublicWidgetIsInTheReferenceOrNamedAsAPart() throws IOException {
 		final List<String> missing = new ArrayList<>();
-		for (final String pkg : List.of("widget", "widget/menu", "widget/meta")) {
+		for (final String pkg : List.of("widget", "widget/code", "widget/menu", "widget/meta")) {
 			try (Stream<Path> files = Files.list(Path.of("target/classes/org/atriasoft/ewol/" + pkg))) {
 				for (final Path file : files.toList()) {
 					final String name = file.getFileName().toString();

@@ -428,6 +428,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getCloseTooltip()`: `String`, `getIcon()`: `String`, `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean` |
 | Actions | `toggle()` |
 
+### CodeBlock
+
+`org.atriasoft.ewol.widget.code.CodeBlock`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new CodeBlock()`, `new CodeBlock(String, String)`, `CodeBlock.create()`, `CodeBlock.of(String, String)` |
+| Value | `getText()`: `String` |
+| Events | `onCopy(Consumer<String>)` (`CodeBlock.COPY`) |
+| Properties | `copyButton(boolean)`, `highlight(int...)`, `highlightRange(int, int)`, `language(CodeLanguage)`, `language(String)`, `lineNumbers(boolean)`, `maxLines(int)`, `tabWidth(int)`, `text(String)`, `title(String)`, `wrap(boolean)` |
+| Reads | `getCopyButton()`: `boolean`, `getHighlight()`: `List<Integer>`, `getLanguage()`: `String`, `getLineCount()`: `int`, `getLineNumbers()`: `boolean`, `getMaxLines()`: `int`, `getSelectedText()`: `String`, `getTabWidth()`: `int`, `getText()`: `String`, `getTitle()`: `String`, `getWrap()`: `boolean` |
+| Actions | `addHighlight(int...)`, `addHighlightRange(int, int)`, `clearHighlight()`, `copyAll()`, `copySelection()`, `scrollToLine(int)`, `select(int, int)`, `selectAll()` |
+
 ### Rating
 
 `org.atriasoft.ewol.widget.Rating`, final, extends `AbstractBox`

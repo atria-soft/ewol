@@ -1,0 +1,20 @@
+// The colours of Java in a CodeBlock. Format: org.atriasoft.ewol.widget.code.CodeLanguage.
+{
+	"name": "java",
+	"label": "Java",
+	"aliases": ["jav"],
+	"keywords": "abstract assert break case catch class continue default do else enum extends final finally for if implements import instanceof interface native new non-sealed package permits private protected public record return sealed static strictfp super switch synchronized this throw throws transient try var void volatile while yield module requires exports opens uses provides with",
+	"types": "boolean byte char double float int long short String Object Integer Long Double Float Boolean Character Byte Short Number List Map Set Optional Collection Iterable Runnable Consumer Supplier Function Exception Throwable Class Void",
+	"constants": "true false null",
+	"capitalizedTypes": true,
+	"lineComments": ["//"],
+	"blockComments": [["/*", "*/"]],
+	"strings": [
+		{ "start": "\"\"\"", "end": "\"\"\"", "escape": "\\", "multiline": true },
+		"\"",
+		"'"
+	],
+	"annotations": "@",
+	"operators": "+-*/%=<>!&|^~?:",
+	"punctuation": "(){}[];,."
+}

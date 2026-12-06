@@ -131,6 +131,22 @@
 		"TextField": {
 			"sound-error": "url(sounds/error.wav)",
 		},
+		// Source code on dark wood: the tokens in dyed cloth and gold
+		"CodeBlock": {
+			"background": "#1B1410",
+			"text-color": "#EADDC0",
+			"token-keyword": "#E6B84F",
+			"token-type": "#7FB7BE",
+			"token-constant": "#C99AD1",
+			"token-string": "#A9C56B",
+			"token-number": "#E08E5A",
+			"token-comment": "#9C8B6E",
+			"token-annotation": "#D77B7B",
+			"token-operator": "#E0CFA8",
+			"token-punctuation": "#B9A682",
+			"highlight-color": "alpha(@gold, 0.18)",
+			"gutter-color": "alpha(#000000, 0.30)",
+		},
 		// The busy arc and the stars are gold (the dark red of the primary is lost on the dark wood)
 		"Spinner": {
 			"arc-color": "@gold",

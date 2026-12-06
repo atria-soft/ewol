@@ -1,0 +1,25 @@
+// The colours of C++ in a CodeBlock.
+{
+	"name": "cpp",
+	"label": "C++",
+	"aliases": ["c++", "cc", "cxx", "hpp", "hxx"],
+	"keywords": "alignas alignof and asm auto break case catch class concept const consteval constexpr constinit const_cast continue co_await co_return co_yield decltype default delete do dynamic_cast else enum explicit export extern for friend goto if inline mutable namespace new noexcept not operator or override private protected public register reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this thread_local throw try typedef typeid typename union using virtual volatile while final",
+	"types": "void bool char wchar_t char8_t char16_t char32_t short int long float double signed unsigned size_t auto string vector map set array unique_ptr shared_ptr optional variant int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t",
+	"constants": "NULL nullptr true false",
+	"capitalizedTypes": true,
+	"lineComments": ["//"],
+	"blockComments": [["/*", "*/"]],
+	"patterns": [
+		// the file of an #include
+		{ "regex": "(?<=#\\s{0,3}include\\s{0,3})(?:<[^>]*>|\"[^\"]*\")", "kind": "string" },
+		// a directive of the preprocessor
+		{ "regex": "#\\s*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif|error|pragma|line)\\b", "kind": "annotation" }
+	],
+	"strings": [
+		{ "start": "R\"(", "end": ")\"", "escape": "", "multiline": true },
+		"\"",
+		"'"
+	],
+	"operators": "+-*/%=<>!&|^~?:",
+	"punctuation": "(){}[];,."
+}

@@ -40,6 +40,7 @@ import org.atriasoft.ewol.widget.DatePicker;
 import org.atriasoft.ewol.widget.ButtonGroup;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.code.CodeBlock;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
@@ -263,6 +264,18 @@ class GuideExamplesTest {
 		assertEquals("", name.getText());
 		// the setter did not emit: the status still says hello
 		ui.find(Label.class, label -> label.getText().equals("Hello Ann"));
+	}
+
+	@Test
+	void codeBlocks() {
+		final HeadlessUi ui = HeadlessUi.show(CodeBlocks::window);
+		final CodeBlock java = ui.findById(CodeBlock.class, "java");
+		assertEquals(List.of(3), java.getHighlight());
+		assertEquals("java", java.getLanguage());
+		assertFalse(ui.findById(CodeBlock.class, "recipe").getLineNumbers());
+		java.copyAll();
+		assertEquals("Nothing copied yet", ui.findById(Label.class, "status").getText(), "the application's copy is no event");
+		ui.checkLayout();
 	}
 
 	@Test
