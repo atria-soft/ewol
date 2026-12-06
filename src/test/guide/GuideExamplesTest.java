@@ -28,13 +28,17 @@ import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Badge;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
+import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
@@ -585,6 +589,32 @@ class GuideExamplesTest {
 		assertEquals(1, changes.size());
 		assertEquals(0.5, gauge.getValue(), 0.02);
 		ui.find(Label.class, label -> label.getText().equals("50 %"));
+	}
+
+	@Test
+	void smallWidgets() {
+		final HeadlessUi ui = HeadlessUi.show(SmallWidgets::window);
+		final Badge unread = ui.findById(Badge.class, "unread");
+		assertEquals("99+", unread.getText());
+		final Label status = ui.findById(Label.class, "status");
+		final Chip java = ui.find(Chip.class, chip -> "Java".equals(chip.getText()));
+		ui.click(java);
+		assertTrue(java.isChecked(), "a click selects a selectable chip");
+		ui.press("delete");
+		assertEquals("Java removed", status.getText());
+		assertEquals(2, ui.findAll(Chip.class).size(), "the application took the chip out");
+		final Rating rating = ui.findById(Rating.class, "rating");
+		rating.requestFocus();
+		ui.frame();
+		ui.press("right");
+		assertEquals(0.5, rating.getValue(), "half stars: a key moves by half a star");
+		ui.find(Label.class, label -> label.getText().equals("Score: 0.5"));
+		rating.setValue(4);                                  // a setter never emits
+		ui.find(Label.class, label -> label.getText().equals("Score: 0.5"));
+		ui.click(ui.button("Inbox"));                        // the badge over the button lets the click through
+		assertFalse(unread.isVisible(), "hidden at zero");
+		assertTrue(ui.findById(Spinner.class, "busy").getText().startsWith("Loading"));
+		ui.checkLayout();
 	}
 
 	@Test

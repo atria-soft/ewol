@@ -44,7 +44,7 @@ public class Showcase extends Window {
 			  --theme=light|dark|medieval   start in this theme (medieval: the theme pack DATA:theme/medieval)
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
-			                       pages, keys (or 1 to 13)
+			                       pages, keys, notes, small (or 1 to 15)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -98,12 +98,13 @@ public class Showcase extends Window {
 	}
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
-			"images", "text", "motion", "pages", "keys", "notes" };
+			"images", "text", "motion", "pages", "keys", "notes", "small" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
 			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage(),
-			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage());
+			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
+			new ShowcaseSmallPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

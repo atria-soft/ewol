@@ -28,8 +28,13 @@ EwolObject                    -- Base object with naming, parent tracking
         CheckMark, RadioMark  -- The marks of CheckBox and RadioButton
         SwitchMark            -- The track and knob of a Switch (the knob slides with the theme's `knob` transition)
         KeyField              -- A key binding: waits for a key (capturesKeys), shows its KeyChord as ShortcutBadges
+        Badge                 -- A count or a word on a pill (a Label part; BadgeVariant picks the style); no focus
+        Chip                  -- A tag: a text and an optional cross (Icon), selectable, removable; the chip sees the click first
+        Rating                -- Stars from 0 to n, drawn (no part): hover preview, click, keys, half stars
       CheckBox                -- Checkbox (CheckMark + Label composite)
       Switch                  -- On/off toggle (SwitchMark + Label composite)
+      Spinner                 -- A busy sign (SpinnerMark + Label); its timer (Widget.every) runs only while it is
+                                 shown and the animations are on, started from measure(): no timer otherwise
       Form                    -- Rows of a label and its field (final: holds a private Grid)
       NumberField             -- A number: its entry and its step buttons, in a row of its own
       RadioGroup<T>           -- Exclusive selection: one radio per value of type T, in a row or a column of its own

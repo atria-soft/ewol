@@ -31,10 +31,12 @@ import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.widget.AbstractBox;
+import org.atriasoft.ewol.widget.Badge;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -53,6 +55,7 @@ import org.atriasoft.ewol.widget.ProgressBar;
 import org.atriasoft.ewol.widget.PromptDialog;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
+import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Section;
@@ -60,6 +63,7 @@ import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Stack;
 import org.atriasoft.ewol.widget.SvgLabel;
@@ -101,7 +105,7 @@ class ReferenceTest {
 			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
-			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ColorPicker.class, Select.class, Form.class, ListView.class,
+			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, ColorPicker.class, Select.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class);

@@ -389,6 +389,73 @@
 		},
 		// The space between the track and the text of a Switch
 		"Switch": { "gap": "@label-gap" },
+		// A busy indicator: a faint ring ("track-color") and an arc of "arc-length" degrees ("arc-color") that turns in
+		// "period" milliseconds; "size" is the square, "stroke-width" the thickness, "gap" the space before the text
+		"Spinner": {
+			"size": 24,
+			"stroke-width": 3,
+			"arc-length": 100,
+			"period": 900,
+			"arc-color": "@primary",
+			"track-color": "alpha(@primary, 0.2)",
+			"gap": "@label-gap",
+		},
+		// A count or a word on a pill; the variants (Badge.primary...) change the colors only
+		"Badge": {
+			"background": "@surfaceVariant",
+			"text-color": "@text",
+			"border-color": "@border",
+			"border-width": 1,
+			"border-radius": 10,
+			"padding": [1, 6],
+			"margin": 0,
+			"font-size": 11,
+			"font-bold": true,
+		},
+		"Badge.primary": { "background": "@primary", "text-color": "@onPrimary", "border-width": 0 },
+		"Badge.danger": { "background": "@danger", "text-color": "@onDanger", "border-width": 0 },
+		"Badge.success": { "background": "@success", "text-color": "@onSuccess", "border-width": 0 },
+		"Badge.warning": { "background": "@warning", "text-color": "@onWarning", "border-width": 0 },
+		// A tag: a pill with a text and an optional close cross; "checked" is the selected chip (a selectable one),
+		// "hover" keeps the fill (a hovered selected chip still shows it is selected)
+		"Chip": {
+			"background": "@surfaceVariant",
+			"text-color": "@text",
+			"border-color": "@border",
+			"border-width": 1,
+			"border-radius": 14,
+			"padding": [3, 10],
+			"margin": 2,
+			"gap": 4,
+			"close-size": 14,
+			"states": {
+				"hover": { "border-color": "@borderStrong" },
+				"checked": { "background": "@primary", "text-color": "@onPrimary", "border-color": "@primary" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "background": "@disabled", "text-color": "@textDisabled", "border-color": "@border" },
+			},
+		},
+		// The cross of a chip: it takes the text color of the chip (readable on a selected one too)
+		"Chip.close": {
+			"extends": "Widget",
+		},
+		// Stars: "star-color" for what is given, "empty-color" for the rest, "hover-color" while the pointer previews
+		"Rating": {
+			"background": "transparent",
+			"border-width": 0,
+			"border-radius": 4,
+			"padding": 2,
+			"margin": 0,
+			"star-size": 20,
+			"gap": 2,
+			"star-color": "#E9A400",
+			"empty-color": "mix(@border, @borderStrong, 0.5)",
+			"hover-color": "#F6C23E",
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "star-color": "@textDisabled", "empty-color": "@border", "hover-color": "@textDisabled" },
+			},
+		},
 		// A key binding: an entry's frame; "checked" is the waiting state (it records the next key), "invalid" a key
 		// the validator refused; "gap" between the key badges
 		"KeyField": {

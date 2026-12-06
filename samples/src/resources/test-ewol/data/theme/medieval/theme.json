@@ -131,5 +131,14 @@
 		"TextField": {
 			"sound-error": "url(sounds/error.wav)",
 		},
+		// The busy arc and the stars are gold (the dark red of the primary is lost on the dark wood)
+		"Spinner": {
+			"arc-color": "@gold",
+			"track-color": "alpha(@gold, 0.25)",
+		},
+		"Rating": {
+			"star-color": "@gold",
+			"hover-color": "@goldLight",
+		},
 	},
 }

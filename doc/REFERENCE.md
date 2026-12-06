@@ -338,6 +338,53 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `borderColor(Color)`, `fillColor(Color)`, `progress(float)`, `trackColor(Color)` |
 | Reads | `getBorderColor()`: `Color`, `getFillColor()`: `Color`, `getProgress()`: `float`, `getTrackColor()`: `Color` |
 
+### Spinner
+
+`org.atriasoft.ewol.widget.Spinner`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Spinner()`, `new Spinner(String)`, `Spinner.create()`, `Spinner.create(String)` |
+| Value | `getText()`: `String` |
+| Properties | `text(String)` |
+| Reads | `getAngle()`: `float`, `getText()`: `String`, `isTurning()`: `boolean` |
+
+### Badge
+
+`org.atriasoft.ewol.widget.Badge`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Badge()`, `new Badge(String)`, `Badge.create()`, `Badge.create(String)`, `Badge.danger(String)`, `Badge.primary(String)`, `Badge.success(String)`, `Badge.warning(String)` |
+| Value | `getText()`: `String` |
+| Properties | `count(int)`, `hideAtZero(boolean)`, `max(int)`, `text(String)`, `variant(BadgeVariant)` |
+| Reads | `getCount()`: `int`, `getMax()`: `int`, `getText()`: `String`, `isHideAtZero()`: `boolean` |
+
+### Chip
+
+`org.atriasoft.ewol.widget.Chip`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Chip()`, `new Chip(String)`, `Chip.create()`, `Chip.create(String)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onChange(Consumer<Boolean>)` (`Chip.CHANGE`), `onRemove(Runnable)` (`Chip.REMOVE`) |
+| Properties | `checked(boolean)`, `removable(boolean)`, `selectable(boolean)`, `text(String)` |
+| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean` |
+| Actions | `toggle()` |
+
+### Rating
+
+`org.atriasoft.ewol.widget.Rating`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Rating()`, `Rating.create()` |
+| Value | `getValue()`: `double` |
+| Events | `onChange(Consumer<Double>)` (`Rating.CHANGE`) |
+| Properties | `clearable(boolean)`, `half(boolean)`, `max(int)`, `readOnly(boolean)`, `value(double)` |
+| Reads | `getDisplayedValue()`: `double`, `getHoverValue()`: `double`, `getMax()`: `int`, `getValue()`: `double`, `isClearable()`: `boolean`, `isHalf()`: `boolean`, `isReadOnly()`: `boolean` |
+
 ### ColorPicker
 
 `org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`

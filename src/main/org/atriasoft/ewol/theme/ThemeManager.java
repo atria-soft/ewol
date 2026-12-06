@@ -51,6 +51,7 @@ public final class ThemeManager {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ThemeManager.class);
 	/** The listeners of {@link #onChange}, alive as long as their owner. */
 	private static final OwnerListeners<Theme> CHANGE_LISTENERS = new OwnerListeners<>("ThemeManager.onChange");
+	private static final OwnerListeners<Boolean> ANIMATIONS_LISTENERS = new OwnerListeners<>("ThemeManager.onAnimationsChange");
 	private static final Map<String, StyleDefinition> APP_STYLES = new LinkedHashMap<>();
 	private static Theme base = null;
 	private static Theme effective = null;
@@ -347,7 +348,24 @@ public final class ThemeManager {
 	 * @param enabled true to animate
 	 */
 	public static void setAnimations(final boolean enabled) {
+		final boolean changed = animations != enabled;
 		animations = enabled;
+		if (changed) {
+			ANIMATIONS_LISTENERS.emit(enabled);
+		}
+	}
+
+	/**
+	 * Listen to the animations being turned on or off ({@link #setAnimations(boolean)}), for what runs by itself (a
+	 * spinner) and has to start or stop. Same rules as {@link #onChange}: the owner is held weakly, the listener may
+	 * be called on any thread, so it only asks for a layout or a redraw.
+	 * @param owner the object the listener works for, held weakly (not null)
+	 * @param listener called with the owner and whether the animations are on (not null)
+	 * @param <O> the type of the owner
+	 * @return the subscription that removes the listener before its owner goes
+	 */
+	public static <O> Subscription onAnimationsChange(final O owner, final BiConsumer<? super O, ? super Boolean> listener) {
+		return ANIMATIONS_LISTENERS.add(owner, listener);
 	}
 
 	/** @return whether the transitions are animated */

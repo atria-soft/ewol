@@ -451,6 +451,10 @@ public final class Inputs {
 | `KeyField` | `getValue()`: `KeyChord` (null: none) | `onChange(KeyChord)` |
 | `Slider` | `getValue()`: double | `onChange(Double)` |
 | `ProgressBar` | `getProgress()`: 0..1 | none (the application sets it) |
+| `Spinner` | `isTurning()` | none (a busy sign) |
+| `Badge` | `getCount()`, `getText()` | none (the application sets it) |
+| `Chip` | `isChecked()` (selectable) | `onChange(Boolean)`, `onRemove` |
+| `Rating` | `getValue()`: double, 0..`getMax()` | `onChange(Double)` |
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
 | `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
 | `ListView<T>` | `getSelectedItem()`: T | `onSelect(T)`, `onActivate(T)` |
@@ -695,6 +699,90 @@ public final class Notes {
 				log,
 				Row.of(clear, status).gap(8)
 		).gap(10).padding(12));
+	}
+}
+```
+
+### Small widgets: spinner, badge, chip, rating
+
+Four small widgets, each a few lines.
+
+- **`Spinner`**: a busy sign, an arc turning on a faint ring, with an optional text beside it
+  (`Spinner.create("Loading…")`, a `_T{key}` is translated). It is for a wait whose end nobody knows; a `ProgressBar`
+  says how far a known job has gone (0 to 1, the application sets it) and has no indeterminate mode. The spinner turns
+  only while it is shown: a hidden, disposed or detached spinner, or one in a window that is closed, runs no timer. With
+  the animations off (`ThemeManager.setAnimations(false)`, the reduced motion of a player) there is no timer at all and
+  the ring keeps a still arc, readable as a busy sign. Animations turned on while the spinner is already shown start it
+  at once. It never takes the focus.
+- **`Badge`**: a count or a word on a pill. `Badge.create("new")` shows a text; `count(n)` shows a number, capped by
+  `max(m)` (`99+` by default, `max(9)` gives `9+`), and `hideAtZero(true)` hides the badge when the count is 0 and shows
+  it again when it grows (a badge you hid yourself with `visible(false)` stays hidden). The variants are styles, like
+  `Button.flat`: `Badge.primary`, `danger`, `success`, `warning` (neutral is `Badge.create`), recolored from the palette
+  roles. A badge shows nothing else and takes no focus. It sits over the corner of another widget with a `Stack` and
+  `align(Alignment.TOP_RIGHT)`, as in the example below (no new class: the stack stacks, the alignment places). In a
+  `Stack` the **first child is on top**: add the badge before the widget it covers, or it is hidden behind it.
+- **`Chip`**: a tag, with a text and an optional cross. `removable(true)` shows the cross (its tooltip is translated)
+  and takes **Delete** and **Backspace**; `selectable(true)` makes a click, **Space** or **Enter** toggle it
+  (`isChecked()`). Either makes the chip a tab stop. `onChange(Boolean)` and `onRemove` fire for the user only, and the
+  chip never removes itself: `onRemove` is the application's cue to take it out of its row (`row.remove(chip)`). A
+  `Row` does not wrap: a long list of chips does not flow to a second line.
+- **`Rating`**: stars from 0 to `max(n)` (5 by default). Hovering previews the value, a click sets it, and a click on
+  the current value clears it when `clearable(true)`. `half(true)` allows half stars. Left and Right change the value,
+  Home and End go to the first (or 0, when clearable) and the last star. `readOnly(true)` shows a value without
+  taking the focus. `onChange(Double)` fires for the user only; `setValue` never emits.
+
+The stars are drawn in the theme's colors (`star-color`, `empty-color`, `hover-color`), no image is needed.
+
+<!-- example: SmallWidgets.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Badge;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Spinner;
+import org.atriasoft.ewol.widget.Stack;
+import org.atriasoft.ewol.widget.Window;
+
+public final class SmallWidgets {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("No tag removed").id("status");
+		// a tag: removable (the cross, Delete, Backspace), selectable (a click, Space, Enter)
+		final Row tags = Row.of().gap(6).id("tags");
+		for (final String name : new String[] {"Java", "Kotlin", "Rust"}) {
+			final Chip chip = Chip.create(name).removable(true).selectable(true);
+			chip.onRemove(() -> {                      // the chip never removes itself: the application does
+				tags.remove(chip);
+				status.setText(name + " removed");
+			});
+			tags.add(chip);
+		}
+		// a badge over the corner of another widget: a Stack, aligned to the corner; the first child is on top
+		final Badge unread = Badge.danger("").max(99).hideAtZero(true).count(120).id("unread");
+		final Stack inbox = Stack.create().add(
+				unread.align(Alignment.TOP_RIGHT),
+				Button.create("Inbox", () -> unread.setCount(0)));    // a setter never emits
+		// stars: hover previews, click sets, Left and Right step; onChange is for the user only
+		final Label score = Label.create("Score: 0").id("score");
+		final Rating rating = Rating.create().max(5).half(true).clearable(true).id("rating")
+				.onChange(value -> score.setText("Score: " + value));
+		// a busy sign: it turns while shown, still with the animations off
+		final Spinner busy = Spinner.create("Loading…").id("busy");
+		return Window.create("Small widgets").size(460, 320).content(Column.of(
+				tags,
+				Row.of(inbox, Badge.create("beta"), Badge.success("ok").max(9)).gap(14).align(Alignment.LEFT),
+				Row.of(rating, score).gap(12),
+				busy,
+				status
+		).gap(14).padding(14));
 	}
 }
 ```

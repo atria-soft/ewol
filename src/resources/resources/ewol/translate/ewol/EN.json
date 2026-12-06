@@ -127,5 +127,6 @@
 	"ewol.keyfield.pagedown": "Page Down",
 	"ewol.keyfield.capslock": "Caps Lock",
 	"ewol.keyfield.numlock": "Num Lock",
-	"ewol.keyfield.menu": "Menu"
+	"ewol.keyfield.menu": "Menu",
+	"ewol.chip.remove": "Remove"
 }

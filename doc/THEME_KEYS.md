@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+40] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+34] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+29] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+40] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+33] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+23] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+10] | `"alpha(@primary, 0.5)"` | every box |
-| `outline-width` | number | `@outline-width` (Button) [+9] | `2` | every box |
-| `outline-offset` | number | `2` (TextField) [+4] | `2` | every box |
+| `background` | color or gradient | `@background` (Window) [+47] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+42] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+36] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+43] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+36] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+26] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+12] | `"alpha(@primary, 0.5)"` | every box |
+| `outline-width` | number | `@outline-width` (Button) [+11] | `2` | every box |
+| `outline-offset` | number | `2` (TextField) [+6] | `2` | every box |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+6] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches |
+| `gap` | number | `@label-gap` (CheckBox) [+9] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating |
 
 ## Shapes
 
@@ -112,8 +112,8 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+5] | `15` | Label, inherited from any style |
-| `font-bold` | boolean | `true` (Label.title) [+4] | `true` | Label, inherited from any style |
+| `font-size` | number | `20` (Label.title) [+6] | `15` | Label, inherited from any style |
+| `font-bold` | boolean | `true` (Label.title) [+5] | `true` | Label, inherited from any style |
 | `font-family` | text | - | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
 | `font-style` | `normal` \| `italic` \| `oblique` | - | `"oblique"` | Label, inherited from any style |
@@ -168,8 +168,18 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
+| `size` | number | `24` (Spinner) [+1] | `24` | Spinner, ColorPicker.swatches |
+| `stroke-width` | number | `3` (Spinner) | `3` | Spinner |
+| `arc-length` | number | `100` (Spinner) | `100` | Spinner |
+| `period` | number | `900` (Spinner) | `900` | Spinner |
+| `arc-color` | color | `@primary` (Spinner) | `"#3B82F6"` | Spinner |
+| `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+2] | `"#3B82F6"` | Spinner, Slider, ProgressBar |
+| `close-size` | number | `14` (Chip) | `14` | Chip |
+| `star-size` | number | `20` (Rating) | `20` | Rating |
+| `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
+| `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
+| `hover-color` | color | `#F6C23E` (Rating) [+2] | `"#3B82F6"` | Rating, ColorPicker.preview, ColorPicker.well, ColorPicker.swatches |
 | `legend` | boolean | `false` (Section) | `true` | Section |
-| `track-color` | color | `@border` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `cursor-border-color` | color | `@primary` (Slider) | `"#3B82F6"` | Slider |
 | `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
@@ -230,7 +240,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `cursor-radius` | number | `9` (ColorPicker.plane) [+1] | `7` | ColorPicker.plane, ColorPicker.strip |
 | `cursor-halo` | color | `alpha(#000000, 0.5)` (ColorPicker.plane) [+1] | `"#3B82F6"` | ColorPicker.plane, ColorPicker.strip |
 | `divider-color` | color | `alpha(#000000, 0.2)` (ColorPicker.preview) [+1] | `"#3B82F6"` | ColorPicker.preview, ColorPicker.well |
-| `hover-color` | color | `alpha(#FFFFFF, 0.25)` (ColorPicker.preview) [+1] | `"#3B82F6"` | ColorPicker.preview, ColorPicker.well, ColorPicker.swatches |
 | `checker-light` | color | `@checkerLight` (ColorPicker.checker) | `"#3B82F6"` | ColorPicker.checker |
 | `checker-dark` | color | `@checkerDark` (ColorPicker.checker) | `"#3B82F6"` | ColorPicker.checker |
 | `checker-size` | number | `6` (ColorPicker.checker) | `6` | ColorPicker.checker |
@@ -244,6 +253,4 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `swatch-8` | color | `@fileCode` (ColorPicker.swatches) | `"#3B82F6"` | ColorPicker.swatches |
 | `swatch-9` | color | `@fileAudio` (ColorPicker.swatches) | `"#3B82F6"` | ColorPicker.swatches |
 | `swatch-10` | color | `@surface` (ColorPicker.swatches) | `"#3B82F6"` | ColorPicker.swatches |
-| `size` | number | `24` (ColorPicker.swatches) | `22` | ColorPicker.swatches |
-| `empty-color` | color | `alpha(@text, 0.04)` (ColorPicker.swatches) | `"#3B82F6"` | ColorPicker.swatches |
 | `selected-color` | color | `@primary` (ColorPicker.swatches) | `"#3B82F6"` | ColorPicker.swatches |

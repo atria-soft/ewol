@@ -162,3 +162,12 @@ Guide example Notes.
 2026-12-06 — Lot C3 review fixed: fields keep Ctrl+C/X/V/Z/Y over window shortcuts (Ctrl+W passes); the view grabs
 a bar only on the drawn bar; surrogate pairs never split (click, wrap); CHANGE only on a real change; the view
 follows the area's style name; select() resets the Up/Down column.
+2026-12-06 — Lot C4 (uncommitted): Spinner, Badge, Chip, Rating (+ BadgeVariant, SpinnerMark). Events for the user only, setters
+silent. Chip hit-tests its own cross. Spinner timer starts in measure(), only while shown and animated. Row has no
+wrap: not built. Found: the first child of a Stack is on top (docs and Containers example fixed). Guide example
+SmallWidgets, Showcase page "small", medieval pack lines for Spinner and Rating. Decisions in the plan C4 rows.
+2026-12-06 — Lot C4 review fixed: Badge keeps the application's hide apart from the count's (setVisible override) and is
+transparent to the pointer (getWidgetAtPos null: clicks reach the widget under it); Rating: Left never raises the value,
+a click is compared with the stored value (the displayed one only for clear-on-same-click); Spinner: ThemeManager.
+onAnimationsChange (listener asks a layout, no more "next layout" limit), no timer after dispose, a dead timer is
+restarted, arc-length clamped 1..359 for the still arc too (SpinnerMark.arcLength).
