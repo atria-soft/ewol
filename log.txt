@@ -392,3 +392,16 @@ caller's connection). Review: the failure toast always shows the translated ewol
 ewol.colorpicker.tip.eyedropper/.picking and ewol.colorpicker.eyedropper.*; Showcase color page: help line 5.
 Not done: the window itself as a last fallback; a real color from the portal on the Wayland session here (see the plan row).
 Also (own commit): FileUpload.setMultiple(false) is silent, a setter never emits (supersedes the U16 line above).
+2026-12-06 C5 (Accordion, Breadcrumb, Pagination, Stepper): widgets in org.atriasoft.ewol.widget (+ AccordionBody, BreadcrumbRow, StepState), setters
+silent and onX user only. Accordion: allowAllClosed defaults to true, a user opening in single mode also emits the close of the other section;
+body slide gated by ThemeManager.isAnimations (style key slide-animation). Breadcrumb: middle items fold into a "..." menu; the FileChooser PathBar
+is NOT replaced (custom-drawn, editable with completion). Pagination: MUI page list, compact, page sizes; Stepper: derived or given StepState,
+linear, vertical. Theme styles in light.json (dark and medieval inherit), ThemeKeys + THEME_KEYS.md, ewol.breadcrumb/pagination keys EN/FR,
+GUIDE "Steps" (example src/test/guide/Steps.java), REFERENCE regenerated, 29 tests (Accordion/Breadcrumb/Pagination/Stepper tests), Showcase
+page 27 "steps" (--page=steps, tools/showcase.sh usage). Captures light/dark/medieval/FR checked: fixed the accordion body text centred (Box
+child align top left) and the FR help lines too long (horizontal scrollbar). Decisions: plan, C5 rows.
+2026-12-06 C5 review fixes: new hook CompoundWidget.onThemeOrTextsChange() (called from measure() when the theme generation or the translation
+revision moved) replaces the dead onThemeChange of compound widgets: Stepper circles, Breadcrumb separators and gaps, Pagination texts and gap,
+Accordion header gap follow a theme or language switch. Breadcrumb text key renamed separator-text (colour key separator of PathBar/SplitPane
+restored), gap keys Accordion.header and Breadcrumb.item, Stepper circle radius = circle-size / 2, Pagination: no summary for 0 pages, page size 0
+without sizes; BreadcrumbRow hides "..." when empty and counts the last separator once. Decisions: plan, "C5 review" rows.

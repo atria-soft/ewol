@@ -1176,6 +1176,195 @@
 			"padding": [12, 4, 4, 4],
 			"margin": 0,
 		},
+		// An accordion: the sections, one under the other. "slide-animation" is the slide of the height of a section
+		// that opens or closes (ThemeManager.setAnimations(false) or "none" shows it at once).
+		"Accordion": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"slide-animation": "slide 200ms ease-out",
+		},
+		// A header: a flat button, the line under it; the "checked" state is the open section.
+		"Accordion.header": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-color": "@border",
+			"border-width": [0, 0, "@border-width", 0],
+			"border-radius": 0,
+			"padding": [10, 8, 10, 8],
+			"gap": 8,
+			"states": {
+				"hover": { "background": "@hover", "border-color": "@border" },
+				"pressed": { "background": "@pressed", "border-color": "@border" },
+				"checked": { "background": "transparent", "border-color": "@border", "text-color": "@primaryText" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
+				"disabled": { "text-color": "@textDisabled", "border-color": "@border" },
+			},
+		},
+		// The frame around the content of a section.
+		"Accordion.body": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": [8, 12, 12, 12],
+			"margin": 0,
+		},
+		// A breadcrumb: "separator-text" is "chevron" (an icon) or a text, "/" for example. "Breadcrumb.item" has the
+		// "gap" between the icon and the text of an item.
+		"Breadcrumb": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"separator-text": "chevron",
+		},
+		"Breadcrumb.item": {
+			"extends": "Button.flat",
+			"text-color": "@primaryText",
+			"border-radius": "@radius-small",
+			"padding": [3, 6, 3, 6],
+			"gap": 6,
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
+			},
+		},
+		// The last item, the place of the user: no link.
+		"Breadcrumb.current": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-radius": "@radius-small",
+			"padding": [3, 6, 3, 6],
+			"mouse-cursor": "default",
+			"states": {
+				"hover": { "background": "transparent" },
+				"pressed": { "background": "transparent" },
+			},
+		},
+		"Breadcrumb.separator": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+			"padding": [0, 2, 0, 2],
+		},
+		// The buttons of a pagination: the "checked" state is the current page.
+		"Pagination": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"gap": 4,
+		},
+		"Pagination.page": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-color": "transparent",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": [4, 10, 4, 10],
+			"states": {
+				"checked": { "background": "@primary", "text-color": "@onPrimary", "border-color": "@primary" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		"Pagination.ellipsis": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+			"padding": [0, 4, 0, 4],
+		},
+		"Pagination.summary": {
+			"extends": "Widget",
+			"text-color": "@text",
+			"padding": [0, 8, 0, 8],
+		},
+		// A stepper: "circle-size", "line-width", "line-length" (the least length of a line) and "gap" are metrics.
+		"Stepper": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"circle-size": 28,
+			"line-width": 2,
+			"line-length": 24,
+			"gap": 8,
+		},
+		"Stepper.step": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"border-radius": "@radius",
+			"padding": [6, 8, 6, 8],
+			"states": {
+				"hover": { "text-color": "@text" },
+				"checked": { "background": "transparent", "text-color": "@text" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		"Stepper.step.error": {
+			"text-color": "@dangerText",
+			"states": {
+				"hover": { "text-color": "@dangerText" },
+				"checked": { "background": "transparent", "text-color": "@dangerText" },
+			},
+		},
+		"Stepper.description": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+			"font-size": 12,
+		},
+		// The circle of a step: a number, a check mark, an alert or an icon. Its radius is half the "circle-size" of
+		// "Stepper": a disc whatever the size.
+		"Stepper.circle": {
+			"extends": "Box",
+			"background": "@surfaceVariant",
+			"text-color": "@textMuted",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"padding": 0,
+			"margin": 0,
+		},
+		"Stepper.circle.current": {
+			"background": "@primary",
+			"text-color": "@onPrimary",
+			"border-color": "@primary",
+		},
+		"Stepper.circle.done": {
+			"background": "@selectionStrong",
+			"text-color": "@primaryText",
+			"border-color": "@primary",
+		},
+		"Stepper.circle.error": {
+			"background": "@danger",
+			"text-color": "@onDanger",
+			"border-color": "@danger",
+		},
+		"Stepper.circle.disabled": {
+			"background": "@disabled",
+			"text-color": "@textDisabled",
+			"border-color": "@border",
+		},
+		// The lines between two steps: after a step that is done, in the accent.
+		"Stepper.line": {
+			"extends": "Box",
+			"background": "@border",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+		},
+		"Stepper.line.done": {
+			"background": "@primary",
+		},
+		"Stepper.line.spacer": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+		},
 		// A carousel: no frame of its own, a focus ring when the keyboard reaches it; its pages slide.
 		"Carousel": {
 			"extends": "Box",

@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+89] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+55] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+85] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+65] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+82] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+79] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+51] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+25] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+27] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+25] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `background` | color or gradient | `@background` (Window) [+107] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+62] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+100] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+75] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+87] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+95] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+59] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+29] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+31] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+29] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+9] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+9] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+9] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+16] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Sidebar.item |
+| `gap` | number | `@label-gap` (CheckBox) [+20] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item |
 
 ## Shapes
 
@@ -112,7 +112,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+26] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider |
+| `font-size` | number | `20` (Label.title) [+27] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -136,7 +136,7 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-delay` | text | - | `"50ms"` | every box |
 | `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+5] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
 | `close-animation` | text | `fade 90ms ease-in` (Popup) [+6] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `slide-animation` | text | `slide 300ms ease-in-out` (Carousel) [+3] | `"slide 300ms ease-in-out", "none"` | Carousel, Drawer, Drawer.veil, Sidebar |
+| `slide-animation` | text | `slide 200ms ease-out` (Accordion) [+4] | `"slide 300ms ease-in-out", "none"` | Carousel, Accordion, Drawer, Drawer.veil, Sidebar |
 
 ## Sound
 
@@ -203,6 +203,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `arc-color` | color | `@primary` (Spinner) [+2] | `"#3B82F6"` | Spinner, ProgressCircle, AngleSlider |
 | `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+4] | `"#3B82F6"` | Spinner, Slider, ProgressBar, ProgressCircle, AngleSlider |
 | `close-size` | number | `14` (Chip) | `14` | Chip |
+| `separator-text` | text | `chevron` (Breadcrumb) | `"chevron", "/"` | Breadcrumb |
+| `circle-size` | number | `28` (Stepper) | `28` | Stepper |
+| `line-width` | number | `2` (Chart) [+2] | `2` | Stepper, Chart, DragGhost |
+| `line-length` | number | `24` (Stepper) | `24` | Stepper |
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
@@ -225,7 +229,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `tooltip-background` | color | `@tooltip` (Chart) | `"#3B82F6"` | Chart |
 | `tooltip-color` | color | `@onTooltip` (Chart) | `"#3B82F6"` | Chart |
 | `min-height` | number | `140` (Chart) [+5] | `140` | Chart, ImageCropper, SignaturePad, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
-| `line-width` | number | `2` (Chart) [+1] | `2` | Chart, DragGhost |
 | `point-radius` | number | `3` (Chart) | `3` | Chart |
 | `area-opacity` | number | `0.18` (Chart) | `0.18` | Chart |
 | `bar-width` | number | `0.7` (Chart) | `0.7` | Chart |
@@ -335,7 +338,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `separator` | color | `mix(@textMuted, @surface, 0.3)` (PathBar) [+1] | `"#3B82F6"` | PathBar, SplitPane |
 | `height` | number | `32` (PathBar) [+1] | `28` | PathBar, MenuItem |
-| `mouse-cursor` | `default` \| `pointer` \| `text` \| `wait` \| `crosshair` \| `help` \| `move` \| `grab` \| `grabbing` \| `not-allowed` \| `col-resize` \| `row-resize` \| `nwse-resize` \| `nesw-resize` \| `n-resize` \| `s-resize` \| `e-resize` \| `w-resize` \| `ne-resize` \| `nw-resize` \| `se-resize` \| `sw-resize` \| `none` | `pointer` (Button) [+12] | `"pointer"` | Every widget (states read) |
+| `mouse-cursor` | `default` \| `pointer` \| `text` \| `wait` \| `crosshair` \| `help` \| `move` \| `grab` \| `grabbing` \| `not-allowed` \| `col-resize` \| `row-resize` \| `nwse-resize` \| `nesw-resize` \| `n-resize` \| `s-resize` \| `e-resize` \| `w-resize` \| `ne-resize` \| `nw-resize` \| `se-resize` \| `sw-resize` \| `none` | `pointer` (Button) [+13] | `"pointer"` | Every widget (states read) |
 | `separator-hover` | color | `@borderStrong` (SplitPane) | `"#3B82F6"` | SplitPane |
 | `separator-drag` | color | `@primary` (SplitPane) | `"#3B82F6"` | SplitPane |
 | `separator-line` | number | `1` (SplitPane) | `1` | SplitPane |

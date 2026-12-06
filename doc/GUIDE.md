@@ -461,6 +461,89 @@ public final class Pages {
 - The slide comes from the theme (`slide-animation` of the `Carousel` style, `"slide 300ms ease-in-out"` in the
   default themes); `"none"`, or the animations turned off, shows the slide at once.
 
+### Steps: accordion, breadcrumb, pagination, stepper
+
+<!-- example: Steps.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Accordion;
+import org.atriasoft.ewol.widget.Breadcrumb;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Pagination;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Stepper;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Steps {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Ready");
+		// an accordion: a header per section, one open at a time (multiple(true) lets several stay open)
+		final Accordion faq = Accordion.create()
+				.section("Shipping", Label.create("Orders leave within two days."))
+				.section("Returns", "history", Label.create("Send it back within 30 days."))
+				.section("Warranty", Column.of(Label.create("Two years."), CheckBox.create("Remind me")))
+				.onToggle((index, open) -> status.setText("Section " + index + (open ? " opened" : " closed")));
+		faq.setOpen(0, true);   // from the code: no event
+		// a breadcrumb: the last item is where the user is; in a narrow window the middle ones fold into a menu
+		final Breadcrumb path = Breadcrumb.create().onSelect(index -> status.setText("Go to item " + index));
+		path.setItems(List.of(Breadcrumb.Item.of("Home", "home"), Breadcrumb.Item.of("Shop"),
+				Breadcrumb.Item.of("Garden"), Breadcrumb.Item.of("Tools"), Breadcrumb.Item.of("Shovels")));
+		// a pagination: the pages with ellipses, the keys Left/Right/Home/End, an optional page size
+		final Pagination pages = Pagination.create().pageCount(20).page(5).showFirstLast(true)
+				.pageSizes(List.of(10, 25, 50))
+				.onPageChange(page -> status.setText("Page " + page))
+				.onPageSize(size -> status.setText(size + " per page"));
+		// a stepper: a wizard; the buttons use next() and previous(), which never emit
+		final Stepper wizard = Stepper.create()
+				.step("Account", "Who you are", "account")
+				.step("Address", "Where to send it")
+				.step("Payment")
+				.onStepSelect(index -> status.setText("Step " + (index + 1) + " chosen"));
+		final Row buttons = Row.of(Button.create("Back", wizard::previous), Button.create("Next", wizard::next)).gap(8);
+		return Window.create("Steps").size(640, 560)
+				.content(Column.of(faq, path, pages, wizard, buttons, status).gap(12).padding(12));
+	}
+}
+```
+
+- `Accordion`: `section(title, content)` (or `section(title, iconName, content)`) adds a section: a header with a
+  chevron, and its content under it. One section is open at a time; `multiple(true)` lets several stay open, and
+  `allowAllClosed(false)` keeps one open (the first, to begin with: the open one is replaced, never closed).
+  `setOpen(index, open)` and `isOpen(index)` read and set it from the code; `setSectionDisabled(index, true)` greys a
+  section out. `onToggle((index, open) -> ...)` runs for the user only: a click, Enter or Space on a header. Opening a
+  section that closes another one tells both. Every header is a tab stop; Up and Down go to the header before and
+  after (no wrapping), Home and End to the first and the last. The height slides (`slide-animation` of the `Accordion`
+  style); a focus left in a content that closes goes back to its header.
+- `Breadcrumb`: `setItems(List<Breadcrumb.Item>)` (an `Item` is a label, an optional icon name and an optional object of
+  yours: `Item.of(label)`, `Item.of(label, icon)`, `Item.withValue(label, value)`) never emits. The last item is the
+  place of the user: shown plain, not a link. `onSelect(index)` runs when the user chooses another one. When the width
+  is short, the middle items fold into a "…" button that opens a menu of them (`getCollapsedCount()` says how many); the
+  first and the last stay. The links are tab stops; Left, Right, Home and End move along them. The separator is the
+  `separator-text` key of the `Breadcrumb` style: `"chevron"` (an icon) or a text such as `"/"`.
+- `Pagination`: pages are numbered from 1. `pageCount(n)` and `page(n)` (`setPageCount`, `setPage`) are silent and
+  clamped; `onPageChange(page)` runs when the user goes to another page (a click, Left and Right, Home and End).
+  `siblingCount(n)` is how many pages are shown on each side of the current one (1 by default), the first and the last
+  always: `1 … 4 5 6 … 20`. `showFirstLast(true)` adds the buttons to the first and last page; `compact(true)` shows
+  "Page 3 of 20" between the arrows, for a narrow place; `pageSizes(List.of(10, 25, 50))` adds a `Select` and
+  `onPageSize(size)` runs when the user changes it (`getPageSize()` reads it).
+- `Stepper`: `step(label)`, `step(label, description)` and `step(label, description, iconName)` add the steps, each in
+  a circle (its number, an icon, a check mark when done, an alert on an error) joined by lines; `vertical(true)` stacks
+  them. The state of a step comes from the current one (`StepState.DONE` before, `CURRENT`, `UPCOMING` after);
+  `setStepState(index, StepState.ERROR)` (or `DISABLED`) imposes one, `null` gives the automatic one back.
+  `setCurrent(index)`, `next()` and `previous()` move it from the code with no event; `onStepSelect(index)` runs when
+  the user clicks a step (or Enter or Space on the focused one). `linear(true)` lets the user go back, or forward by one
+  step only. Left and Right (Up and Down when vertical) move the focus, Home and End go to the ends. For a choice among
+  options in a row, `ButtonGroup` is the widget, not a stepper.
+
 ## 5. Input widgets: values and events
 
 Every property has `getX()` / `setX(v)` (`isX()` for a boolean) and a fluent `x(v)` that returns the widget, so a
@@ -553,6 +636,10 @@ public final class Inputs {
 | `Section` | `isChecked()` (checkable) | `onCheckedChange(Boolean)` |
 | `SplitPane` | `getSplitPosition()`: 0..1 | `onChange(Float)` |
 | `TabView`, `Carousel` | `getSelectedIndex()`: int | `onChange(Integer)` |
+| `Accordion` | `isOpen(index)`: boolean | `onToggle(index, open)` |
+| `Breadcrumb` | `getItems()`: `List<Breadcrumb.Item>` | `onSelect(int)` |
+| `Pagination` | `getPage()`: int (`getPageSize()`) | `onPageChange(int)`, `onPageSize(int)` |
+| `Stepper` | `getCurrent()`: int | `onStepSelect(int)` |
 | `Label`, `Image`, `Icon` | | `onClick` |
 
 Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and

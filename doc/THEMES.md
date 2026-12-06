@@ -395,7 +395,7 @@ itself: the application gives a player (`ThemeManager.setSoundPlayer`, see the g
 | easing | `linear`, `ease` (the default), `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(x1, y1, x2, y2)` (x1 and x2 in 0..1). |
 | `open-animation` | `[fade] [scale(n)] duration [easing]`, or `none`: an overlay comes in faded from 0 and/or scaled from `n` (0.95: a little smaller), around the center of its frame. On the style of the overlay: `Popup`, `Dialog`, `Menu`, `SelectPopup`, `Popover`, `Toast`. |
 | `close-animation` | The same, played backwards when it closes; without one the `open-animation` is played backwards. |
-| `slide-animation` | On the `Carousel` style: `slide duration [easing]`, or `none`. The slide that comes in pushes the other one out, from the side it comes from (`slide 300ms ease-in-out` in the default themes); `none`, or the animations turned off (`ThemeManager.setAnimations(false)`), shows the new slide at once. |
+| `slide-animation` | On the `Carousel` style (and `Accordion`, for the height of a section: `slide 200ms ease-out`): `slide duration [easing]`, or `none`. The slide that comes in pushes the other one out, from the side it comes from (`slide 300ms ease-in-out` in the default themes); `none`, or the animations turned off (`ThemeManager.setAnimations(false)`), shows the new slide at once. |
 | `sound-click`, `sound-hover`, `sound-open`, `sound-close`, `sound-error` | `url(path)` or a bare path (resolved by `Theme.fileUri`, as the images and fonts), or `none` (a state silences the sound of the base). |
 
 How it moves:
@@ -512,6 +512,20 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAtBottom`): they inherit the two above, the default themes turn their lines over |
 | `Carousel` (a box) | + `slide-animation` ("Motion and sound"); its `focused` state draws the outline |
 | `Carousel.arrow`, `Carousel.dot` (`Button` styles) | the arrows (an icon button) and the dots (`checked`: the slide shown) |
+| `Accordion` (a box without a frame) | the box keys; + `slide-animation` ("Motion and sound": the height of a section that opens or closes) |
+| `Accordion.header` (a `Button.flat` style) | a line under the header; + `gap` (8: between the icon, the title and the chevron); the states `hover`, `pressed`, `checked` (the section is open: the default themes color the title with `primaryText`), `focused`, `disabled`. Its chevron is an icon that takes the `text-color` |
+| `Accordion.body` (a box) | the frame around the content of a section: the box keys (the default themes: no border, a `padding` of 8 12 12 12) |
+| `Breadcrumb` (a box without a frame) | the box keys; + `separator-text` (`"chevron"`: an icon, or a text such as `"/"`) |
+| `Breadcrumb.item` (a `Button.flat` style) | a link: the box keys per state (`hover`, `pressed`, `focused`); + `gap` (6: between the icon and the text of an item); also the style of the "…" button |
+| `Breadcrumb.current` (a `Button.flat` style) | the last item, the place of the user: no link, the `text-color` of the text; `Breadcrumb.separator` (extends `Widget`) is the text between two items, `text-color` |
+| `Pagination` (a box without a frame) | the box keys; + `gap` (pixels between the buttons: 4) |
+| `Pagination.page` (a `Button.flat` style) | the page buttons and the arrows: the box keys; `checked` is the current page (the default themes fill it with `primary`), `focused`, `disabled` |
+| `Pagination.ellipsis`, `Pagination.summary` (extend `Widget`) | the "…" between pages and the "Page 3 of 20" of the compact mode: `text-color` |
+| `Stepper` (a box without a frame) | the box keys; + `circle-size` (the diameter of the circle of a step: 28), `line-width` (2), `line-length` (the least length of a line between two steps: 24), `gap` (8: the room around a step's text) |
+| `Stepper.step` (a `Button.flat` style), `Stepper.step.error` | a step (the circle and its texts): `text-color` per state (`hover`, `checked`: the current step, `focused`, `disabled`); `.error` is the step in error |
+| `Stepper.circle` and `.current`, `.done`, `.error`, `.disabled` (boxes) | the circle: `background`, `text-color` (the number, the icon), `border-color`; its radius is half the `circle-size` of `Stepper` (a disc whatever the size) |
+| `Stepper.line`, `Stepper.line.done`, `Stepper.line.spacer` | the line between two steps (`background`), the one after a step that is done, and the invisible indent of the vertical form |
+| `Stepper.description` (extends `Widget`) | the line under the label of a step: `text-color`, `font-size` |
 | `Drawer` (a box: the panel) | the box keys; + `size` (the length of the panel across the window: 320), `slide-animation` ("Motion and sound"); `Drawer.veil` (the dimmed backdrop of the `over` mode: its `background`) |
 | `Sidebar` (a box: the panel, `plain` variant) | the box keys; + `width` (256), `rail-width` (the collapsed width: 56), `min-width` (160), `max-width` (480), `breakpoint` (the window width under which it becomes a drawer: 720), `slide-animation` (the collapse, "Motion and sound") |
 | `Sidebar.floating`, `Sidebar.inset` (the other two variants) | the keys of `Sidebar`: `floating` is a raised card with a `margin`, a `border-radius` and a shadow (`rail-width` 72); `inset` has no border or background (`rail-width` 64) and its page (`Sidebar.inset.content`) is the card |

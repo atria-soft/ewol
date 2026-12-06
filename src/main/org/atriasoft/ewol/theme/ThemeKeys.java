@@ -222,6 +222,7 @@ public final class ThemeKeys {
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
 		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");
+		key(MOTION, "Accordion", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 200ms ease-out\", \"none\"");
 		key(MOTION, "Drawer, Drawer.veil", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 220ms ease-out\", \"none\"");
 		key(MOTION, "Sidebar", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 200ms ease-out\", \"none\"");
 
@@ -265,6 +266,14 @@ public final class ThemeKeys {
 		key(WIDGETS, "Spinner", "period", Type.NUMBER, "900");
 		colors("Spinner", "arc-color", "track-color");
 		key(WIDGETS, "Chip", "close-size", Type.NUMBER, "14");
+		key(WIDGETS, "Breadcrumb", "separator-text", Type.PARSED, "\"chevron\", \"/\"");
+		key(WIDGETS, "Breadcrumb.item", "gap", Type.NUMBER, "6");
+		key(WIDGETS, "Accordion.header", "gap", Type.NUMBER, "8");
+		key(WIDGETS, "Pagination", "gap", Type.NUMBER, "4");
+		key(WIDGETS, "Stepper", "circle-size", Type.NUMBER, "28");
+		key(WIDGETS, "Stepper", "line-width", Type.NUMBER, "2");
+		key(WIDGETS, "Stepper", "line-length", Type.NUMBER, "24");
+		key(WIDGETS, "Stepper", "gap", Type.NUMBER, "8");
 		key(WIDGETS, "Drawer", "size", Type.NUMBER, "320");
 		key(WIDGETS, "FloatingPanel", "animation-duration", Type.NUMBER, "160");
 		key(WIDGETS, "Sidebar", "width", Type.NUMBER, "256");

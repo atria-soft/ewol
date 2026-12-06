@@ -187,6 +187,52 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getAutoPlay()`: `Duration`, `getSelectedIndex()`: `int`, `getSlideCount()`: `int`, `isWrap()`: `boolean` |
 | Actions | `addSlide(Widget)`, `next()`, `previous()`, `removeSlide(int)` |
 
+### Accordion
+
+`org.atriasoft.ewol.widget.Accordion`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Accordion()`, `Accordion.create()` |
+| Events | `onToggle(BiConsumer<Integer, Boolean>)` (`Accordion.TOGGLE`), `onToggle(Consumer<Accordion.Toggle>)` (`Accordion.TOGGLE`) |
+| Properties | `allowAllClosed(boolean)`, `multiple(boolean)`, `section(String, String, Widget)`, `section(String, Widget)`, `setOpen(int, boolean)`, `setSectionDisabled(int, boolean)` |
+| Reads | `getSectionCount()`: `int`, `isAllowAllClosed()`: `boolean`, `isMultiple()`: `boolean` |
+| Actions | `addSection(String, String, Widget)`, `addSection(String, Widget)`, `isOpen(int)`: `boolean`, `isSectionDisabled(int)`: `boolean` |
+
+### Breadcrumb
+
+`org.atriasoft.ewol.widget.Breadcrumb`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Breadcrumb()`, `Breadcrumb.create()` |
+| Events | `onSelect(IntConsumer)` (`Breadcrumb.SELECT`) |
+| Properties | `items(List<Breadcrumb.Item>)` |
+| Reads | `getCollapsedCount()`: `int`, `getItems()`: `List<Breadcrumb.Item>` |
+
+### Pagination
+
+`org.atriasoft.ewol.widget.Pagination`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Pagination()`, `Pagination.create()` |
+| Events | `onPageChange(IntConsumer)` (`Pagination.PAGE_CHANGE`), `onPageSize(IntConsumer)` (`Pagination.PAGE_SIZE`) |
+| Properties | `compact(boolean)`, `page(int)`, `pageCount(int)`, `pageSizes(List<Integer>)`, `setPageSize(int)`, `showFirstLast(boolean)`, `siblingCount(int)` |
+| Reads | `getPage()`: `int`, `getPageCount()`: `int`, `getPageSize()`: `int`, `getSiblingCount()`: `int`, `isCompact()`: `boolean`, `isShowFirstLast()`: `boolean` |
+
+### Stepper
+
+`org.atriasoft.ewol.widget.Stepper`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Stepper()`, `Stepper.create()` |
+| Events | `onStepSelect(IntConsumer)` (`Stepper.STEP_SELECT`) |
+| Properties | `linear(boolean)`, `setCurrent(int)`, `setStepState(int, StepState)`, `step(String)`, `step(String, String)`, `step(String, String, String)`, `vertical(boolean)` |
+| Reads | `getCurrent()`: `int`, `getStepCount()`: `int`, `isLinear()`: `boolean`, `isVertical()`: `boolean` |
+| Actions | `addStep(String, String, String)`, `getStepState(int)`: `StepState`, `next()`, `previous()` |
+
 ### Drawer
 
 `org.atriasoft.ewol.widget.Drawer`, final, extends `CompoundWidget`

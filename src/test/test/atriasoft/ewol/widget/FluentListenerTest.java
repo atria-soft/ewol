@@ -27,8 +27,12 @@ import java.util.stream.Stream;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.widget.Accordion;
 import org.atriasoft.ewol.widget.Badge;
+import org.atriasoft.ewol.widget.Breadcrumb;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Pagination;
+import org.atriasoft.ewol.widget.Stepper;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.CheckMark;
@@ -208,6 +212,10 @@ class FluentListenerTest {
 		widgets.add(Section.create("s"));
 		widgets.add(TabView.create());
 		widgets.add(Carousel.create());
+		widgets.add(Accordion.create());
+		widgets.add(Breadcrumb.create());
+		widgets.add(Pagination.create());
+		widgets.add(Stepper.create());
 		widgets.add(ColorPicker.create());
 		widgets.add(ColorPickerDialog.create());
 		widgets.add(TreeView.<String>create());

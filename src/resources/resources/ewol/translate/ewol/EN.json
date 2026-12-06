@@ -245,4 +245,13 @@
 	"ewol.format.relative.future.month.one": "in {1} month",
 	"ewol.format.relative.future.month.other": "in {1} months",
 	"ewol.format.relative.future.year.one": "in {1} year",
-	"ewol.format.relative.future.year.other": "in {1} years"}
+	"ewol.format.relative.future.year.other": "in {1} years",
+	"ewol.breadcrumb.more": "Show the hidden items",
+	"ewol.pagination.first": "First page",
+	"ewol.pagination.previous": "Previous page",
+	"ewol.pagination.next": "Next page",
+	"ewol.pagination.last": "Last page",
+	"ewol.pagination.page": "Page {0}",
+	"ewol.pagination.summary": "Page {0} of {1}",
+	"ewol.pagination.size-item": "{0} per page"
+}

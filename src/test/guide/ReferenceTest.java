@@ -31,7 +31,11 @@ import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.widget.AbstractBox;
+import org.atriasoft.ewol.widget.Accordion;
 import org.atriasoft.ewol.widget.Badge;
+import org.atriasoft.ewol.widget.Breadcrumb;
+import org.atriasoft.ewol.widget.Pagination;
+import org.atriasoft.ewol.widget.Stepper;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
@@ -129,7 +133,7 @@ class ReferenceTest {
 			MultiContainer.class, LinearLayout.class);
 	/** The widgets of the guide, in its order. */
 	private static final List<Class<?>> WIDGETS = List.of(Window.class, Row.class, Column.class, Grid.class,
-			Stack.class, Box.class, ScrollView.class, SplitPane.class, Resizable.class, Section.class, TabView.class, Carousel.class, Drawer.class,
+			Stack.class, Box.class, ScrollView.class, SplitPane.class, Resizable.class, Section.class, TabView.class, Carousel.class, Accordion.class, Breadcrumb.class, Pagination.class, Stepper.class, Drawer.class,
 			Sidebar.class, SidebarGroup.class, SidebarItem.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,

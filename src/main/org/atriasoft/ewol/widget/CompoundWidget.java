@@ -9,8 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,6 +41,9 @@ public abstract class CompoundWidget extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompoundWidget.class);
 	/** The part: read and changed by the widgets of this package only ({@link #getPart()} elsewhere). */
 	Widget subWidget = null;
+	/** The theme and the texts as of the last measure ({@link #onThemeOrTextsChange()}). */
+	private long seenThemeGeneration = ThemeManager.generation();
+	private int seenTextRevision = ETranslate.getRevision();
 
 	/** A compound widget without part yet: the constructor of the subclass gives it ({@link #setPart(Widget)}). */
 	protected CompoundWidget() {}
@@ -87,10 +92,26 @@ public abstract class CompoundWidget extends Widget {
 		requestLayout();
 	}
 
+	/**
+	 * A new theme or new texts (a language) came since the last measure: the part a subclass built from style values
+	 * ({@code getStyle().number(...)}) or from translated texts ({@code ETranslate.tr(...)}) is built again here. Called
+	 * from {@link #measure()}, before the part is measured: both changes lay the whole window out, so the new part gets
+	 * its size in the same pass. ({@link #onThemeChange()} runs when the widget is drawn, after the layout: too late for
+	 * a part whose size depends on the theme.)
+	 */
+	protected void onThemeOrTextsChange() {}
+
 	@Override
 	protected void measure() {
 		// call main class
 		super.measure();
+		final long themeGeneration = ThemeManager.generation();
+		final int textRevision = ETranslate.getRevision();
+		if (themeGeneration != this.seenThemeGeneration || textRevision != this.seenTextRevision) {
+			this.seenThemeGeneration = themeGeneration;
+			this.seenTextRevision = textRevision;
+			onThemeOrTextsChange();
+		}
 		// call sub classes
 		if (this.subWidget != null) {
 			this.subWidget.measure();
