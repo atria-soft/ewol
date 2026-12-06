@@ -336,6 +336,33 @@
 			"max-rows": 8,
 			"border-radius": "@radius-small",
 		},
+		// A field of chips that opens a list of options (MultiSelect): the frame of a select, a little less padding
+		// since the chips have their own; its arrow and its clear-all cross are parts with their own style
+		"MultiSelect": {
+			"extends": "Select",
+			"padding": [2, "@input-padding-x"],
+			// the room between two chips of a line, and between two lines of chips
+			"chip-gap-x": 4,
+			"chip-gap-y": 4,
+		},
+		"MultiSelect.arrow": {
+			"extends": "Select.arrow",
+		},
+		"MultiSelect.clear": {
+			"extends": "Select.arrow",
+		},
+		// The list of a MultiSelect: the rows of a select list, plus the part of the label the search matched ("match"),
+		// the titles of the groups ("group-text") and the options that can not be chosen ("disabled-text")
+		"MultiSelectList": {
+			"extends": "SelectList",
+			"match": "alpha(@primary, 0.28)",
+			"group-text": "@textMuted",
+			"disabled-text": "@textDisabled",
+			// the room left and right of a row, between an icon and its label, and before the options of a group
+			"padding-x": 10,
+			"icon-gap": 8,
+			"indent": 14,
+		},
 		"CheckMark": {
 			// The box of a CheckBox; the check mark takes "check-color".
 			"background": "@surface",
@@ -449,6 +476,10 @@
 		},
 		// The cross of a chip: it takes the text color of the chip (readable on a selected one too)
 		"Chip.close": {
+			"extends": "Widget",
+		},
+		// The icon before the text of a chip
+		"Chip.icon": {
 			"extends": "Widget",
 		},
 		// Stars: "star-color" for what is given, "empty-color" for the rest, "hover-color" while the pointer previews

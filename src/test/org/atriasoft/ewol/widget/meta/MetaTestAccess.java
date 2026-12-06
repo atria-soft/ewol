@@ -20,4 +20,15 @@ public final class MetaTestAccess {
 	public static SelectList selectList(final SelectPopup popup) {
 		return popup.list;
 	}
+
+	/**
+	 * Whether the highlight of the match of a label shows.
+	 * @param shown the label as drawn
+	 * @param start the start of the match
+	 * @param length the length of the match
+	 * @return true when the highlight is drawn
+	 */
+	public static boolean matchShows(final String shown, final int start, final int length) {
+		return MultiSelectList.matchShows(shown, start, length);
+	}
 }

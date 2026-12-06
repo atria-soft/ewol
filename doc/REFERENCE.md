@@ -369,8 +369,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new Chip()`, `new Chip(String)`, `Chip.create()`, `Chip.create(String)` |
 | Value | `isChecked()`: `boolean` |
 | Events | `onChange(Consumer<Boolean>)` (`Chip.CHANGE`), `onRemove(Runnable)` (`Chip.REMOVE`) |
-| Properties | `checked(boolean)`, `removable(boolean)`, `selectable(boolean)`, `text(String)` |
-| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean` |
+| Properties | `checked(boolean)`, `closeTooltip(String)`, `icon(String)`, `removable(boolean)`, `selectable(boolean)`, `text(String)` |
+| Reads | `getCloseTooltip()`: `String`, `getIcon()`: `String`, `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean` |
 | Actions | `toggle()` |
 
 ### Rating
@@ -483,6 +483,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `add(T)`, `invalid(boolean)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `value(T)` |
 | Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getValue()`: `T`, `isInvalid()`: `boolean`, `isPopupOpen()`: `boolean` |
 | Actions | `clear()`, `getItem(int)`: `T`, `remove(T)`: `boolean`, `removeAt(int)` |
+
+### MultiSelect
+
+`org.atriasoft.ewol.widget.MultiSelect`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new MultiSelect()`, `MultiSelect.create()` |
+| Events | `onChange(Consumer<? super List<T>>)` (`MultiSelect.CHANGE`) |
+| Properties | `chosen(List<? extends T>)`, `invalid(boolean)`, `maxChosen(int)`, `maxLines(int)`, `option(MultiSelect.Option<T>)`, `option(T, String)`, `options(List<MultiSelect.Option<T>>)`, `placeholder(String)`, `searchable(boolean)` |
+| Reads | `getChipCursor()`: `int`, `getChipLines()`: `int`, `getChosen()`: `List<T>`, `getMaxChosen()`: `int`, `getMaxLines()`: `int`, `getMoreText()`: `String`, `getOptions()`: `List<MultiSelect.Option<T>>`, `getPlaceholder()`: `String`, `getSearchText()`: `String`, `getShownChipCount()`: `int`, `isInvalid()`: `boolean`, `isPopupOpen()`: `boolean`, `isSearchable()`: `boolean` |
+| Actions | `addOption(MultiSelect.Option<T>)`, `clearOptions()`, `closeList()`, `isChosen(T)`: `boolean` |
 
 ### Form
 

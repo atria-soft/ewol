@@ -40,6 +40,7 @@ import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.PinInput;
 import org.atriasoft.ewol.widget.Rating;
@@ -651,6 +652,27 @@ class GuideExamplesTest {
 		ui.click(ui.button("Inbox"));                        // the badge over the button lets the click through
 		assertFalse(unread.isVisible(), "hidden at zero");
 		assertTrue(ui.findById(Spinner.class, "busy").getText().startsWith("Loading"));
+		ui.checkLayout();
+	}
+
+	@Test
+	void multiChoice() {
+		final HeadlessUi ui = HeadlessUi.show(MultiChoice::window);
+		final MultiSelect<String> skills = ui.findById(MultiSelect.class, "skills");
+		final Label status = ui.findById(Label.class, "status");
+		assertEquals(List.of("java"), skills.getChosen());
+		assertEquals("Nothing chosen", status.getText(), "a setter never emits");
+		ui.toggle(skills, "rust");
+		ui.toggle(skills, "sql");
+		assertEquals("java, rust, sql", status.getText());
+		ui.toggle(skills, "nosql");
+		assertEquals(List.of("java", "rust", "sql"), skills.getChosen(), "three at most");
+		skills.closeList();
+		ui.frame();
+		skills.requestFocus();
+		ui.frame();
+		ui.press("backspace");
+		assertEquals("java, rust", status.getText());
 		ui.checkLayout();
 	}
 

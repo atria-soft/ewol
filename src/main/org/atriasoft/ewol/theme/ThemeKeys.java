@@ -274,13 +274,13 @@ public final class ThemeKeys {
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");
 		key(WIDGETS, "ProgressBar, ColorPicker.strip", "bar-height", Type.NUMBER, "8");
-		colors("ScrollView, ScrollableWidget, ListView, SelectList, TextArea", "track", "thumb", "thumb-hover", "thumb-drag");
-		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList, PathBar", "text");
+		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea", "track", "thumb", "thumb-hover", "thumb-drag");
+		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList", "selected");
-		colors("ListView, FileList, SelectList, PlacesList, PathBar", "hover");
-		colors("ListView, SelectList, PlacesList", "selected-text");
-		key(WIDGETS, "ListView, FileList, SelectList, PlacesList", "row-height", Type.NUMBER, "30");
+		colors("ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "hover");
+		colors("ListView, SelectList, MultiSelectList, PlacesList", "selected-text");
+		key(WIDGETS, "ListView, FileList, SelectList, MultiSelectList, PlacesList", "row-height", Type.NUMBER, "30");
 		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
 		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover");
 		key(WIDGETS, "TreeView", "indent", Type.NUMBER, "20");
@@ -288,8 +288,14 @@ public final class ThemeKeys {
 		colors("FileList", "header-text", "header-text-hover", "header-line", "empty-icon", "icon-folder", "icon-file",
 				"icon-text", "icon-image", "icon-code", "icon-document", "icon-archive", "icon-audio", "icon-video");
 		key(WIDGETS, "FileList", "header-height", Type.NUMBER, "28");
-		colors("SelectList", "check");
-		key(WIDGETS, "SelectList", "max-rows", Type.NUMBER, "8");
+		colors("SelectList, MultiSelectList", "check");
+		key(WIDGETS, "SelectList, MultiSelectList", "max-rows", Type.NUMBER, "8");
+		colors("MultiSelectList", "match", "group-text", "disabled-text");
+		key(WIDGETS, "MultiSelectList", "padding-x", Type.NUMBER, "10");
+		key(WIDGETS, "MultiSelectList", "icon-gap", Type.NUMBER, "8");
+		key(WIDGETS, "MultiSelectList", "indent", Type.NUMBER, "14");
+		key(WIDGETS, "MultiSelect", "chip-gap-x", Type.NUMBER, "4");
+		key(WIDGETS, "MultiSelect", "chip-gap-y", Type.NUMBER, "4");
 		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");
 		colors("PlacesList", "title", "icon");
 		colors("PathBar", "separator");

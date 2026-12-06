@@ -43,6 +43,7 @@ public final class Chip extends AbstractBox {
 	public static final WidgetEvent<Void> REMOVE = WidgetEvent.of(Chip.class, "REMOVE");
 
 	private static final String CLOSE_STYLE = "Chip.close";
+	private static final String LEAD_STYLE = "Chip.icon";
 	private static final float DEFAULT_GAP = 4.0f;
 	private static final float DEFAULT_CLOSE_SIZE = 14.0f;
 	private static final char DELETE = 0x7F;
@@ -51,6 +52,7 @@ public final class Chip extends AbstractBox {
 	private final LinearLayout layout;
 	private final Label label;
 	private final Icon cross;
+	private final Icon lead;
 	private boolean selectable = false;
 	private boolean removable = false;
 	private boolean checked = false;
@@ -69,6 +71,12 @@ public final class Chip extends AbstractBox {
 		this.layout = new LinearLayout(DisplayMode.HORIZONTAL);
 		this.layout.setAlign(Alignment.CENTER);
 		setPart(this.layout);
+
+		this.lead = Icon.create("close").secondaryTint(Color.NONE);
+		this.lead.setStyleName(LEAD_STYLE);
+		this.lead.setAlign(Alignment.CENTER);
+		this.lead.setVisible(false);
+		this.layout.add(this.lead);
 
 		this.label = new Label(text == null ? "" : text);
 		this.label.setAlign(Alignment.CENTER);
@@ -95,6 +103,8 @@ public final class Chip extends AbstractBox {
 			this.closeSize = size;
 			this.cross.setIconSize(size);
 			this.cross.minSize(size, size);
+			this.lead.setIconSize(size);
+			this.lead.minSize(size, size);
 		}
 	}
 
@@ -140,6 +150,39 @@ public final class Chip extends AbstractBox {
 	 */
 	public void setText(final String text) {
 		this.label.setText(text == null ? "" : text);
+	}
+
+	/** @return the name of the icon before the text, null for none */
+	public String getIcon() {
+		return this.lead.isVisible() ? this.lead.getIcon() : null;
+	}
+
+	/**
+	 * Show an icon before the text.
+	 * @param iconName the name of an icon of the theme (for instance {@code "star"}), null or empty for none
+	 */
+	public void setIcon(final String iconName) {
+		final boolean shown = iconName != null && !iconName.isEmpty();
+		if (shown) {
+			this.lead.setIcon(iconName);
+		}
+		this.lead.setVisible(shown);
+		requestRedraw();
+		requestLayout();
+	}
+
+	/** @return the tooltip of the close cross */
+	public String getCloseTooltip() {
+		return this.cross.getTooltip();
+	}
+
+	/**
+	 * Change the tooltip of the close cross (the translated {@code ewol.chip.remove} by default): a chip of a list
+	 * can say what it removes.
+	 * @param text a plain text or a {@code _T{key}}
+	 */
+	public void setCloseTooltip(final String text) {
+		this.cross.setTooltip(text);
 	}
 
 	/** @return whether the chip shows a close cross and takes Delete and Backspace */
@@ -225,7 +268,7 @@ public final class Chip extends AbstractBox {
 	}
 
 	/** @return whether a point of the window is on the cross, shown */
-	private boolean overCross(final Vector2f pos) {
+	boolean overCross(final Vector2f pos) {
 		if (!this.cross.isVisible()) {
 			return false;
 		}
@@ -320,6 +363,26 @@ public final class Chip extends AbstractBox {
 	 */
 	public Chip text(final String text) {
 		setText(text);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setIcon(String)}.
+	 * @param iconName the name of an icon of the theme, null for none
+	 * @return this chip
+	 */
+	public Chip icon(final String iconName) {
+		setIcon(iconName);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setCloseTooltip(String)}.
+	 * @param text the tooltip of the cross
+	 * @return this chip
+	 */
+	public Chip closeTooltip(final String text) {
+		setCloseTooltip(text);
 		return this;
 	}
 

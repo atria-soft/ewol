@@ -67,7 +67,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `text-color` | color or gradient | `@text` (Window) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+40] | `[4, 8]` | every box |
 | `border-radius` | radius | `@radius-large` (Panel) [+50] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+40] | `[6, 12]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+41] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+30] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+18] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+19] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -210,17 +210,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
 | `focus-ring-color` | color | - | `"#3B82F6"` | Slider |
 | `bar-height` | number | `8` (ProgressBar) [+1] | `8` | ProgressBar, ColorPicker.strip |
-| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
-| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
-| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
-| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
-| `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList, PathBar |
+| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
+| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
+| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
+| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea |
+| `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar |
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `selected` | color | `@selection` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList |
-| `hover` | color | `@hover` (SelectList) [+4] | `"#3B82F6"` | ListView, FileList, SelectList, PlacesList, PathBar |
-| `selected-text` | color | `@primaryText` (SelectList) [+2] | `"#3B82F6"` | ListView, SelectList, PlacesList |
-| `row-height` | number | `32` (SelectList) [+3] | `30` | ListView, FileList, SelectList, PlacesList |
+| `hover` | color | `@hover` (SelectList) [+4] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar |
+| `selected-text` | color | `@primaryText` (SelectList) [+2] | `"#3B82F6"` | ListView, SelectList, MultiSelectList, PlacesList |
+| `row-height` | number | `32` (SelectList) [+3] | `30` | ListView, FileList, SelectList, MultiSelectList, PlacesList |
 | `row-radius` | number | `@radius-small` (ListView) [+1] | `4` | ListView, PlacesList |
 | `chevron` | color | `@textMuted` (TreeView) | `"#3B82F6"` | TreeView |
 | `headerBg` | color | `@surfaceVariant` (TreeView) | `"#3B82F6"` | TreeView |
@@ -228,7 +228,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `headerSeparator` | color | - | `"#3B82F6"` | TreeView |
 | `indentGuide` | color | `@border` (TreeView) | `"#3B82F6"` | TreeView |
 | `indentGuideHover` | color | `@primary` (TreeView) | `"#3B82F6"` | TreeView |
-| `indent` | number | `20` (TreeView) [+1] | `20` | TreeView |
+| `indent` | number | `14` (MultiSelectList) [+2] | `20` | TreeView, MultiSelectList |
 | `text-muted` | color | `@textMuted` (FileList) [+1] | `"#3B82F6"` | FileList, PathBar |
 | `header-text` | color | `@textMuted` (FileList) | `"#3B82F6"` | FileList |
 | `header-text-hover` | color | `@text` (FileList) | `"#3B82F6"` | FileList |
@@ -244,8 +244,15 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon-audio` | color | `@fileAudio` (FileList) | `"#3B82F6"` | FileList |
 | `icon-video` | color | `@fileVideo` (FileList) | `"#3B82F6"` | FileList |
 | `header-height` | number | `30` (FileList) | `28` | FileList |
-| `check` | color | `@primaryText` (SelectList) | `"#3B82F6"` | SelectList |
-| `max-rows` | number | `8` (SelectList) | `8` | SelectList |
+| `check` | color | `@primaryText` (SelectList) | `"#3B82F6"` | SelectList, MultiSelectList |
+| `max-rows` | number | `8` (SelectList) | `8` | SelectList, MultiSelectList |
+| `match` | color | `alpha(@primary, 0.28)` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
+| `group-text` | color | `@textMuted` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
+| `disabled-text` | color | `@textDisabled` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
+| `padding-x` | number | `10` (MultiSelectList) | `10` | MultiSelectList |
+| `icon-gap` | number | `8` (MultiSelectList) | `8` | MultiSelectList |
+| `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
+| `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `width` | number | `240` (FileChooser.tree) | `240` | FileChooser.tree |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |

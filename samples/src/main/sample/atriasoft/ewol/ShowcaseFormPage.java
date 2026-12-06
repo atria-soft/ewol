@@ -8,6 +8,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
@@ -34,7 +35,7 @@ final class ShowcaseFormPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("form", 11);
+		return helpKeys("form", 12);
 	}
 
 	@Override
@@ -45,6 +46,20 @@ final class ShowcaseFormPage extends ShowcasePage {
 		final NumberField price = NumberField.create().decimals(2).range(-10.0, 99.99).value(12.5).increment(0.25);
 		final NumberField count = NumberField.create().range(0, 20).value(3);
 		final Select<String> city = Select.create(CITIES).placeholder(tr("showcase.form.city.placeholder"));
+		// several cities: chips, a search typed in the field, a list that stays open, three at most
+		final MultiSelect<String> visited = MultiSelect.<String>create().placeholder(tr("showcase.form.tags.placeholder"))
+				.maxChosen(3);
+		for (final String cityName : CITIES) {
+			visited.addOption(MultiSelect.Option.of(cityName, cityName));
+		}
+		visited.setChosen(List.of("Paris", "Berlin"));
+		// a narrow field: the chips wrap onto two lines, the rest is counted by a "+N" chip
+		final MultiSelect<String> narrow = MultiSelect.<String>create().placeholder(tr("showcase.form.tags.placeholder"))
+				.maxLines(2).maxWidth(320);
+		for (final String cityName : CITIES) {
+			narrow.addOption(MultiSelect.Option.of(cityName, cityName));
+		}
+		narrow.setChosen(List.of("Amsterdam", "Barcelona", "Copenhagen", "Reykjavik", "Ljubljana", "Bucharest", "Oslo"));
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
 		final String[] sizes = { tr("showcase.form.size.small"), tr("showcase.form.size.medium"),
 				tr("showcase.form.size.large") };
@@ -65,6 +80,8 @@ final class ShowcaseFormPage extends ShowcasePage {
 				field(tr("showcase.form.price"), price),
 				field(tr("showcase.form.count"), count),
 				field(tr("showcase.form.city"), city),
+				field(tr("showcase.form.tags"), visited),
+				field(tr("showcase.form.tags2"), narrow),
 				field(tr("showcase.form.news.label"), news),
 				field(tr("showcase.form.size"), size),
 				field(tr("showcase.form.volume"), volume),

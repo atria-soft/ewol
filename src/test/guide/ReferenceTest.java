@@ -37,6 +37,7 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -112,14 +113,14 @@ class ReferenceTest {
 			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
-			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, Form.class, ListView.class,
+			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class);
 	/** The public widget classes that are no widget of an application: the bases above, and parts of others. */
 	private static final List<String> NOT_LISTED = List.of("Widget", "AbstractBox", "SingleContainer",
 			"MultiContainer", "LinearLayout", "CompoundWidget", "ScrollableWidget", "AbstractCellList", "CheckMark",
-			"RadioMark", "SwitchMark", "SelectList", "SelectPopup", "ShortcutBadge");
+			"RadioMark", "SwitchMark", "SelectList", "SelectPopup", "MultiSelectList", "MultiSelectPopup", "ShortcutBadge");
 	/**
 	 * Public methods that are no part of the API of an application: the framework (the inspector, the input, the style
 	 * lookup, the layout) calls them, they are still public (doc/API_CONVENTIONS.md): {@code Class.method}, any overload.

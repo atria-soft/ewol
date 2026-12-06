@@ -245,3 +245,19 @@ Decisions: plan, U4 rows. Files: FileChooser, FolderTree, FilePreview, Thumbnail
 2026-12-06 — Lot U4 review fixes: reveal keeps the folder row in view (scrollToNode(node, also)); refresh reuses nodes
 and cleans loaded/loops/realPaths; arrows in the tree read the disk and write the history once they stop (150 ms, one
 step per walk); TreeView style number "indent" (FileChooser.tree: 12) for deep paths. Decisions: plan, U4 rows.
+
+2026-12-06 — Lot U8: MultiSelect<T> (final): chips in a field (ChipFlow, wrap then "+N" past maxLines, default 2), searchable
+popup (MultiSelectPopup/List/Row, SearchMatch: accents and case ignored, highlight, groups, disabled, maxChosen, "no result"),
+keyboard and chip cursor, theme styles MultiSelect/MultiSelectList (+ Chip.icon, keys match/group-text/disabled-text), EN/FR
+texts, HeadlessUi.toggle, guide section + example MultiChoice, showcase form fields (Cities, Narrow); decisions: plan rows U8.
+Pitfall found by lab-smoke: setting the text of a Label inside measure/onLayout (the "+N" chip, one candidate per N) asks for a
+layout each time = endless layout storm, the window answers nothing; the size per text is cached and the text set once.
+Files touched: widget/Chip, ChipFlow, MultiSelect, meta/MultiSelect{List,Popup,Row}, meta/SearchMatch, theme/ThemeKeys,
+testing/HeadlessUi, light.json, translate/ewol/{EN,FR}.json, doc/{GUIDE,THEMES,REFERENCE,THEME_KEYS}.md, samples/ShowcaseFormPage.
+U8 review fixes: rows gathered by group (first appearance, ungrouped last); a chosen disabled option has no cross and survives
+Backspace/Delete/clear-all (clear-all emits only on a change, hidden when nothing has a cross); the chip cursor stops on the
+chips shown then on "+N" (Delete there does nothing); the list is re-anchored in MultiSelect.onLayout (the field grows with
+its chips); a disabled widget around the field closes the list (checked in onRegenerateDisplay: no hook exists for the
+disabled state of a parent); a click outside the list closes it then goes on to the widget under the pointer (popup
+passFilter: not on the body of the field, or the click would reopen the list); spacing from the style (MultiSelectList
+padding-x, icon-gap, indent; MultiSelect chip-gap-x, chip-gap-y); HeadlessUi.toggle opens with the Down key.

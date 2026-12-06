@@ -487,6 +487,7 @@ public final class Inputs {
 | `Skeleton`, `SkeletonLoader` | `isReady()` (loader) | none |
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
 | `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
+| `MultiSelect<T>` | `getChosen()`: `List<T>`, in the order chosen | `onChange(List<T>)` |
 | `ListView<T>` | `getSelectedItem()`: T | `onSelect(T)`, `onActivate(T)` |
 | `TreeView<T>` | `getSelectedNode()`: `TreeNode<T>` | `onSelect`, `onActivate`, `onExpand`, `onCollapse` |
 | `Section` | `isChecked()` (checkable) | `onCheckedChange(Boolean)` |
@@ -762,7 +763,8 @@ Four small widgets, each a few lines.
   and takes **Delete** and **Backspace**; `selectable(true)` makes a click, **Space** or **Enter** toggle it
   (`isChecked()`). Either makes the chip a tab stop. `onChange(Boolean)` and `onRemove` fire for the user only, and the
   chip never removes itself: `onRemove` is the application's cue to take it out of its row (`row.remove(chip)`). A
-  `Row` does not wrap: a long list of chips does not flow to a second line.
+  `Row` does not wrap: a long list of chips does not flow to a second line (`MultiSelect` below wraps its own).
+  `icon(name)` puts an icon before the text.
 - **`Rating`**: stars from 0 to `max(n)` (5 by default). Hovering previews the value, a click sets it, and a click on
   the current value clears it when `clearable(true)`. `half(true)` allows half stars. Left and Right change the value,
   Home and End go to the first (or 0, when clearable) and the last star. `readOnly(true)` shows a value without
@@ -820,6 +822,73 @@ public final class SmallWidgets {
 				busy,
 				status
 		).gap(14).padding(14));
+	}
+}
+```
+
+### Multiple choice: `MultiSelect`
+
+A field that shows what is chosen as `Chip`s and opens a searchable list, like `Select` but with several values.
+
+- **Options**: `option(value, label)`, or `option(MultiSelect.Option.of(value, label).icon(name).disabled(true).group("Title"))`;
+  `options(list)` replaces them. The options of a group go together under one title row, the groups in the order they first appear, the options with no group last.
+  A chosen disabled option stays: its chip has no cross, Delete, Backspace and "clear all" leave it.
+- **Chosen**: `setChosen(list)` / `getChosen()`. The list is **in the order chosen** (not the order of the options): the
+  chips show in that order. A value set before its option exists is kept and shows once the option arrives
+  (`getChosen()` returns the values that have an option). `maxChosen(n)` limits the count (0: no limit): once reached,
+  the unchosen options are disabled, `setChosen` keeps the first `n`.
+- **Events**: `onChange(List<T>)` fires for the user only (a click, a key, a cross, "clear all"); `setChosen`,
+  `setOptions`, `setMaxChosen`, `setSearchable` and the other setters never emit.
+- **Chips**: they wrap onto lines, `maxLines(n)` (2 by default, 0 for no limit) caps them: the chips that would make
+  another line collapse into a `+N` chip. Each chip has a cross (tooltip "Remove X"); a cross on the right clears all.
+  With nothing chosen, `placeholder(text)` shows (a translated default otherwise). The field wants a width: `stretch()`
+  or `minWidth`.
+- **Search**: with `searchable(true)` (the default) text typed in the field filters the list; case and accents are
+  ignored, the text matches anywhere in the label, the matched part is highlighted, "No result" shows when none matches.
+  A search never changes what is chosen. It is kept when the list closes.
+- **Mouse**: a click on the field opens the list; a click on an option toggles it and the list **stays open**; a click
+  outside closes it, and goes on to the widget under the pointer (the cross of a chip, "clear all", a button: one click
+  is enough). The list follows the field when it grows with its chips, and closes when the field gets disabled (by itself or by a
+  widget around it).
+- **Keyboard**: one tab stop, the field (the chips take no focus of their own). **Down**, **Enter** or typing opens the
+  list; **Up**/**Down**, **Home**/**End**, **PageUp**/**PageDown** move; **Enter** (and **Space** while the search is
+  empty) toggles the highlighted option; **Escape** closes the list, a second **Escape** clears the search.
+  With the search empty, **Left**/**Right** put a cursor on the chips (shown as the `checked` state of the chip),
+  the cursor stops on the chips shown, then on the `+N` chip (Delete does nothing there). **Delete** or **Backspace**
+  removes the one under the cursor, and **Backspace** with no cursor removes the last chip that has a cross.
+
+<!-- example: MultiChoice.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.MultiSelect;
+import org.atriasoft.ewol.widget.Window;
+
+public final class MultiChoice {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Nothing chosen").id("status");
+		// the chosen values show as chips, the options (with a group, an icon, a disabled one) in a list that stays open
+		final MultiSelect<String> skills = MultiSelect.<String>create()
+				.option(MultiSelect.Option.of("java", "Java").group("Languages"))
+				.option(MultiSelect.Option.of("kotlin", "Kotlin").group("Languages"))
+				.option(MultiSelect.Option.of("rust", "Rust").group("Languages"))
+				.option(MultiSelect.Option.of("cobol", "Cobol").group("Languages").disabled(true))
+				.option(MultiSelect.Option.of("sql", "SQL").group("Data"))
+				.option(MultiSelect.Option.of("nosql", "NoSQL").group("Data"))
+				.placeholder("Pick up to three skills")
+				.maxChosen(3)                                  // at three, the other options are disabled
+				.stretch()
+				.id("skills")
+				.onChange(chosen -> status.setText(chosen.isEmpty() ? "Nothing chosen" : String.join(", ", chosen)));
+		skills.setChosen(List.of("java"));                      // a setter never emits: the status is not touched
+		return Window.create("Multiple choice").size(460, 440).content(Column.of(skills, status).gap(14).padding(14));
 	}
 }
 ```

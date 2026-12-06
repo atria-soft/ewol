@@ -30,6 +30,7 @@ import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.ScrollableWidget;
+import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeNode;
@@ -39,6 +40,7 @@ import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.menu.MenuItem;
 import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.gale.context.GaleContext;
@@ -488,6 +490,40 @@ public final class HeadlessUi {
 			throw new AssertionError("HeadlessUi: a click on " + describe(select) + " did not open its list");
 		}
 		return clickRow(find(SelectPopup.class), value, Integer.valueOf(index), 1);
+	}
+
+	/**
+	 * Toggle an option of a {@code MultiSelect} as the user does: the list opens with the Down key (if it is not open:
+	 * a click would land on a chip, whose cross removes it), then a click on the row of the option, which stays open
+	 * ({@code onChange}). The option must be in the list now (the search typed filters it).
+	 * @param select the multiple select shown
+	 * @param value the value of one of its options
+	 * @param <T> the type of the values
+	 * @return this driver
+	 * @throws AssertionError when no option has that value, the list does not show it, or the select can not be used
+	 */
+	public <T> HeadlessUi toggle(final MultiSelect<T> select, final T value) {
+		int index = -1;
+		final List<MultiSelect.Option<T>> options = select.getOptions();
+		for (int iii = 0; iii < options.size(); iii++) {
+			if (options.get(iii).value().equals(value)) {
+				index = iii;
+				break;
+			}
+		}
+		if (index < 0) {
+			throw new AssertionError("HeadlessUi: " + describe(select) + " has no option for " + value);
+		}
+		if (!select.isPopupOpen()) {
+			frame();
+			checkShown(select);
+			select.requestFocus();
+			press("down");
+		}
+		if (!select.isPopupOpen()) {
+			throw new AssertionError("HeadlessUi: the Down key on " + describe(select) + " did not open its list");
+		}
+		return clickRow(find(MultiSelectPopup.class), value, Integer.valueOf(index), 1);
 	}
 
 	/**
