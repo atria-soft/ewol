@@ -140,5 +140,18 @@
 			"star-color": "@gold",
 			"hover-color": "@goldLight",
 		},
+		// The avatars take the colors of dyed cloth, the placeholders shimmer with a trace of gold
+		"Avatar": {
+			"text-color": "@onPrimary",
+			"color-0": "#8E2A1C",
+			"color-1": "#5B6B2E",
+			"color-2": "#8A5A1E",
+			"color-3": "#44597A",
+			"color-4": "#6A3A5A",
+			"color-5": "#3E6B5A",
+		},
+		"Skeleton": {
+			"highlight": "mix(@surface, @gold, 0.40)",
+		},
 	},
 }

@@ -175,7 +175,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -250,6 +250,21 @@ public final class ThemeKeys {
 		key(WIDGETS, "Chip", "close-size", Type.NUMBER, "14");
 		key(WIDGETS, "Rating", "star-size", Type.NUMBER, "20");
 		colors("Rating", "star-color", "empty-color", "hover-color");
+		key(WIDGETS, "Avatar", "size", Type.NUMBER, "40");
+		key(WIDGETS, "Avatar", "status-size", Type.NUMBER, "10");
+		key(WIDGETS, "Avatar, AvatarGroup", "ring-width", Type.NUMBER, "2");
+		colors("Avatar, AvatarGroup", "ring-color");
+		colors("Avatar", "color-0", "color-1", "color-2", "color-3", "color-4", "color-5", "status-online", "status-away",
+				"status-busy", "status-offline");
+		key(WIDGETS, "AvatarGroup", "overlap", Type.NUMBER, "6");
+		key(WIDGETS, "PinInput.cell", "cell-width", Type.NUMBER, "40");
+		key(WIDGETS, "PinInput.cell", "cell-height", Type.NUMBER, "48");
+		key(WIDGETS, "Skeleton", "period", Type.NUMBER, "1500");
+		colors("Skeleton", "highlight");
+		key(WIDGETS, "Skeleton", "shimmer-width", Type.NUMBER, "0.5");
+		key(WIDGETS, "Skeleton", "line-height", Type.NUMBER, "14");
+		key(WIDGETS, "Skeleton", "line-gap", Type.NUMBER, "8");
+		key(WIDGETS, "Skeleton", "last-line-width", Type.NUMBER, "60");
 		key(WIDGETS, "Section", "legend", Type.BOOLEAN, "true");
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");

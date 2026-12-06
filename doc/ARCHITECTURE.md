@@ -31,6 +31,14 @@ EwolObject                    -- Base object with naming, parent tracking
         Badge                 -- A count or a word on a pill (a Label part; BadgeVariant picks the style); no focus
         Chip                  -- A tag: a text and an optional cross (Icon), selectable, removable; the chip sees the click first
         Rating                -- Stars from 0 to n, drawn (no part): hover preview, click, keys, half stars
+        Avatar                -- A disc: a picture or initials (Label part), color from the name; the presence dot is drawn over
+        PinCell               -- One box of a PinInput (package-private, a Label part; the PinInput owns the focus)
+        SkeletonBar           -- One grey shape of a Skeleton (package-private); the band is its background gradient
+      InputGroup              -- A field with parts: joins their corners and draws one focus ring around all of them
+      ButtonGroup             -- Attached Buttons: plain actions, single choice (one tab stop, arrows) or multiple
+      AvatarGroup             -- Avatars overlapping in an OverlapRow (package-private MultiContainer), "+N" for the rest
+      PinInput                -- A code of N boxes (PinCell): typing, Backspace, arrows, paste; one tab stop
+      Skeleton, SkeletonLoader -- Grey placeholders; the shimmer timer runs only while shown and animated (as Spinner)
       CheckBox                -- Checkbox (CheckMark + Label composite)
       Switch                  -- On/off toggle (SwitchMark + Label composite)
       Spinner                 -- A busy sign (SpinnerMark + Label); its timer (Widget.every) runs only while it is

@@ -64,6 +64,13 @@ import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Spinner;
+import org.atriasoft.ewol.widget.SkeletonLoader;
+import org.atriasoft.ewol.widget.Skeleton;
+import org.atriasoft.ewol.widget.PinInput;
+import org.atriasoft.ewol.widget.InputGroup;
+import org.atriasoft.ewol.widget.ButtonGroup;
+import org.atriasoft.ewol.widget.AvatarGroup;
+import org.atriasoft.ewol.widget.Avatar;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Stack;
 import org.atriasoft.ewol.widget.SvgLabel;
@@ -105,7 +112,7 @@ class ReferenceTest {
 			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
-			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, ColorPicker.class, Select.class, Form.class, ListView.class,
+			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class);

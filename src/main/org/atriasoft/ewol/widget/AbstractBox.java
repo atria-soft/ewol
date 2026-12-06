@@ -329,6 +329,11 @@ public abstract class AbstractBox extends CompoundWidget {
 		requestRedrawTree();
 	}
 
+	/** @return whether the application set a background color on this box (the theme's one is then not used) */
+	boolean isBackgroundSet() {
+		return Unset.isSet(this.propertyColor);
+	}
+
 	@Override
 	protected Color getAppBackgroundColor() {
 		return Unset.isSet(this.propertyColor) && this.propertyColor.a() > 0.0f ? this.propertyColor : null;
@@ -682,6 +687,20 @@ public abstract class AbstractBox extends CompoundWidget {
 		return corner <= 0.0f ? 0.0f : Math.max(0.0f, corner + offset);
 	}
 
+	/** The ring of the focus is drawn around a group this box belongs to ({@link InputGroup}): none of its own. */
+	private boolean ringByGroup = false;
+
+	/**
+	 * A group that draws one focus ring around its parts takes the ring of this box away.
+	 * @param byGroup true when the group draws the ring
+	 */
+	void setRingByGroup(final boolean byGroup) {
+		if (this.ringByGroup != byGroup) {
+			this.ringByGroup = byGroup;
+			requestRedraw();
+		}
+	}
+
 	/**
 	 * Draw the outline of the style in the current state ({@code outline-width}
 	 * and {@code outline-color}, the focus ring of the themes). It lies inside
@@ -693,7 +712,8 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawOutline(final CompositingGC target, final BorderRadius radius) {
-		if (Unset.isSet(this.propertyBorderColor)) {
+		if (Unset.isSet(this.propertyBorderColor) || this.ringByGroup) {
+			// in a group the group draws the ring, the focused one and the invalid one (InputGroup.ringState)
 			return;
 		}
 		final float width = px(themeNumber("outline-width", 0.0f));

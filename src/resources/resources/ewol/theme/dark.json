@@ -56,4 +56,11 @@
 		"checkerLight": "#5A606A",
 		"checkerDark": "#3B4048",
 	},
+	"styles": {
+		// The placeholders of a skeleton: a grey a step above the surface, the shimmer band a step lighter again
+		"Skeleton": {
+			"background": "mix(@surface, @text, 0.10)",
+			"highlight": "mix(@surface, @text, 0.22)",
+		},
+	},
 }

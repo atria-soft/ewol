@@ -183,3 +183,14 @@ eye); Boolean rules run on false (only required counts false as empty); an error
 isValid and goes at the user's next change; summary lines reused (a press on a line no longer loses the click) and
 re-made on a language change; load() checks every key and type before giving any; Form.recheck(field) for a rule
 reading another field (Showcase confirm); setPassword(false) resets revealed.
+
+2026-12-06 — Lot U9 (Avatar, AvatarGroup, ButtonGroup, InputGroup, PinInput, Skeleton, SkeletonLoader): all
+user-action-only events (setters never emit), themes in light.json (dark extends it) and two pack blocks for the
+medieval theme (Avatar colours, Skeleton band), Showcase page "more". Found by the real window, not by the tests:
+AbstractBox.setLeastInside asked for a layout at every call, so a widget setting it in measure() (Avatar, PinCell,
+SkeletonBar) looped on layouts and froze the display; it now ignores an unchanged value. Decisions: plan, U9 rows.
+Review fixes: PinInput paste with nothing accepted changes nothing; Avatar background set by the application wins;
+InputGroup draws the invalid ring, one border between two fields; Skeleton timers stop under a hidden parent;
+SkeletonLoader keeps the content visibility the application chose; ButtonGroup refuses index < -1; AvatarGroup
+overlap 6 (first avatar on top, as the pointer already found it); "+N" neutral contrasting; dark/medieval Skeleton
+band raised.

@@ -464,6 +464,99 @@
 				"disabled": { "star-color": "@textDisabled", "empty-color": "@border", "hover-color": "@textDisabled" },
 			},
 		},
+		// A person as a disc: a picture, or initials on one of "color-0".."color-5" (the name chooses); "size" is the
+		// diameter; the presence dot ("status-*") has a ring ("ring-width", "ring-color") that cuts it from the disc
+		"Avatar": {
+			"background": "@primary",
+			"text-color": "@onPrimary",
+			"border-width": 0,
+			"border-radius": 999,
+			"padding": 0,
+			"margin": 0,
+			"size": 40,
+			"font-size": 15,
+			"font-bold": true,
+			"color-0": "@primary",
+			"color-1": "@success",
+			"color-2": "@warning",
+			"color-3": "@danger",
+			"color-4": "mix(@primary, @danger, 0.5)",
+			"color-5": "mix(@primary, @success, 0.5)",
+			"status-size": 10,
+			"ring-width": 2,
+			"ring-color": "@surface",
+			"status-online": "@success",
+			"status-away": "@warning",
+			"status-busy": "@danger",
+			"status-offline": "@textDisabled",
+		},
+		"Avatar.small": { "size": 28, "font-size": 11, "status-size": 8, "ring-width": 1.5 },
+		"Avatar.large": { "size": 64, "font-size": 22, "status-size": 14, "ring-width": 2.5 },
+		// The "+N" of an AvatarGroup: quiet, so that it does not read as one more person
+		"Avatar.more": { "background": "mix(@surface, @borderStrong, 0.35)", "text-color": "@text" },
+		"Avatar.small.more": { "background": "mix(@surface, @borderStrong, 0.35)", "text-color": "@text" },
+		"Avatar.large.more": { "background": "mix(@surface, @borderStrong, 0.35)", "text-color": "@text" },
+		// Avatars side by side: each one lies "overlap" over the previous one, inside a ring that separates them
+		"AvatarGroup": {
+			"overlap": 6,
+			"ring-width": 2,
+			"ring-color": "@surface",
+		},
+		// The parts of an input group ("InputGroup.addon": a text or an icon beside a field); the ring of the focus goes
+		// around the whole group, the parts keep their own borders
+		"InputGroup": {
+			"border-radius": "@radius",
+			"states": {
+				"focused": { "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"invalid": { "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+			},
+		},
+		"InputGroup.addon": {
+			"background": "@surfaceVariant",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": ["@input-padding-y", "@input-padding-x"],
+			"margin": 2,
+			"text-color": "@textMuted",
+		},
+		// A code in boxes: "gap" between the boxes; "checked" is a filled box, "focused" the one the next character goes to
+		"PinInput": { "gap": 8 },
+		"PinInput.cell": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 0,
+			"margin": 2,
+			"text-color": "@text",
+			"font-size": 20,
+			"font-bold": true,
+			"cell-width": 40,
+			"cell-height": 48,
+			"states": {
+				"checked": { "background": "mix(@surface, @primary, 0.05)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		// A grey placeholder: "background" the grey, "highlight" the band that moves across ("shimmer-width" of the
+		// shape, a pass in "period" ms); "line-height", "line-gap" and "last-line-width" (percent) shape a text
+		"Skeleton": {
+			"background": "@surfaceVariant",
+			"highlight": "mix(@surfaceVariant, @surface, 0.75)",
+			"border-width": 0,
+			"border-radius": 4,
+			"padding": 0,
+			"margin": 0,
+			"period": 1500,
+			"shimmer-width": 0.5,
+			"line-height": 14,
+			"line-gap": 8,
+			"last-line-width": 60,
+		},
+		"Skeleton.circle": { "border-radius": 999 },
 		// A key binding: an entry's frame; "checked" is the waiting state (it records the next key), "invalid" a key
 		// the validator refused; "gap" between the key badges
 		"KeyField": {

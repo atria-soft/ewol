@@ -455,6 +455,11 @@ public final class Inputs {
 | `Badge` | `getCount()`, `getText()` | none (the application sets it) |
 | `Chip` | `isChecked()` (selectable) | `onChange(Boolean)`, `onRemove` |
 | `Rating` | `getValue()`: double, 0..`getMax()` | `onChange(Double)` |
+| `Avatar`, `AvatarGroup` | `getName()`, `getInitials()`; `getHiddenCount()` | none (the application sets them) |
+| `ButtonGroup` | `getSelectedIndex()` (single choice), `getSelectedIndices()` (multiple) | `onChange(Integer)`: the index pressed |
+| `InputGroup` | none: the parts keep their value | none: the parts keep their events |
+| `PinInput` | `getValue()`: String | `onChange(String)`, `onComplete(String)` |
+| `Skeleton`, `SkeletonLoader` | `isReady()` (loader) | none |
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
 | `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
 | `ListView<T>` | `getSelectedItem()`: T | `onSelect(T)`, `onActivate(T)` |
@@ -783,6 +788,97 @@ public final class SmallWidgets {
 				busy,
 				status
 		).gap(14).padding(14));
+	}
+}
+```
+
+### Groups and placeholders: avatar, button group, input group, pin input, skeleton
+
+Five widgets that group others, or stand for them while they load.
+
+- **`Avatar`**: a disc with a picture (`Avatar.of(name, uri)`, cropped to fill it) or the initials of a name
+  (`Avatar.of("Ada Lovelace")` shows `AL`). Its color comes from the theme palette and is the same every time for a
+  name (case and spaces do not count); `colorByName(false)` keeps the style's own. `variant(AvatarSize.SMALL | MEDIUM |
+  LARGE)` chooses the size (the styles `Avatar.small`, `Avatar`, `Avatar.large`), `status(AvatarStatus.ONLINE | AWAY |
+  BUSY | OFFLINE)` adds a presence dot in a corner. It shows a name or a picture and takes no focus.
+- **`AvatarGroup`**: avatars side by side, each under the end of the previous one (the first is on top). `max(n)` shows the first `n` and a
+  "+N" avatar for the others, its tooltip lists their names. The group sets the size of its avatars.
+- **`ButtonGroup`**: attached buttons, square inner corners, one border between two. `ButtonGroup.of(buttons)` keeps
+  the buttons as plain actions (each one has its own `onClick`); `single("Day", "Week", "Month")` is a segmented
+  choice (one checked button, Tab reaches the checked one and the arrows move and choose, as a `RadioGroup` does);
+  `multiple(...)` makes each button a toggle. `onChange(Integer)` gives the index of the button the user pressed and
+  fires for the user only: `setSelectedIndex`, `setSelected` and the other setters never emit.
+- **`InputGroup`**: a field with parts around it: `InputGroup.of(field).prefix("https://").suffix(".org")`, or
+  an `Icon` or a `Button` as a part. The parts are joined (the inner corners are square, one border between two) and
+  the focus ring goes around the whole group, whichever part has the focus. It works with `TextField` and
+  `NumberField`. It has no event and no value: each part keeps its own, and Tab goes from one part to the next.
+- **`PinInput`**: a code in boxes, `PinInput.create(6)` (digits; `alphanumeric(true)` accepts letters). Typing fills the
+  box and moves to the next one, Backspace clears it and goes back, the arrows, Home and End move, Ctrl+V fills all the
+  boxes from the first one. `secret(true)` shows dots. `onChange(String)` fires after each edit of the user,
+  `onComplete(String)` when the last box is full; `setValue` never emits. The code is one tab stop.
+- **`Skeleton`**: a grey placeholder with a light band moving across it: `Skeleton.lines(3)` (the last line is
+  shorter), `Skeleton.circle(40)`, `Skeleton.block(200, 120)`. The shimmer runs only while the skeleton is shown and
+  animated: a hidden, disposed or detached skeleton, or one with the animations off
+  (`ThemeManager.setAnimations(false)`), runs no timer and stays plain grey. `SkeletonLoader.of(placeholder)` swaps
+  it for the real content in the same place with `ready(content)` (`loading()` brings the placeholder back).
+
+<!-- example: GroupedWidgets.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Avatar;
+import org.atriasoft.ewol.widget.AvatarGroup;
+import org.atriasoft.ewol.widget.AvatarSize;
+import org.atriasoft.ewol.widget.AvatarStatus;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonGroup;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.InputGroup;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.PinInput;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Skeleton;
+import org.atriasoft.ewol.widget.SkeletonLoader;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+
+public final class GroupedWidgets {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Nothing yet").id("status");
+		// people: initials from the name, a color from the palette that stays the same for a name
+		final Avatar ada = Avatar.of("Ada Lovelace").status(AvatarStatus.ONLINE).id("ada");
+		final AvatarGroup team = AvatarGroup.of(ada, Avatar.of("Grace Hopper"), Avatar.of("Alan Turing"),
+				Avatar.of("Linus Torvalds")).max(3).variant(AvatarSize.SMALL).id("team");   // "+1", its tooltip names it
+		// attached buttons: one choice among several (arrows move and choose), or several choices
+		final ButtonGroup view = ButtonGroup.single("Day", "Week", "Month").id("view")
+				.onChange(index -> status.setText("View " + index));      // user actions only
+		view.setSelectedIndex(1);                                         // a setter never emits
+		final ButtonGroup style = ButtonGroup.multiple("Bold", "Italic").id("style");
+		// a field with parts: one frame, one focus ring over all of it
+		final NumberField weight = NumberField.create().id("weight");
+		final InputGroup url = InputGroup.of(TextField.create().placeholder("example")).prefix("https://")
+				.suffix(".org");
+		final InputGroup mass = InputGroup.of(weight).suffix("kg");
+		// a code of N boxes: typing advances, Backspace goes back, a paste fills all
+		final PinInput code = PinInput.create(4).id("code")
+				.onComplete(value -> status.setText("Code " + value));
+		// grey shapes while the data loads, then the content takes their place
+		final SkeletonLoader card = SkeletonLoader.of(Skeleton.lines(3)).id("card");
+		final Row profile = Row.of(Skeleton.circle(40), card).gap(12);
+		return Window.create("Grouped widgets").size(520, 460).content(Column.of(
+				Row.of(ada, team).gap(16),
+				Row.of(view, style).gap(16),
+				url,
+				mass,
+				code,
+				profile,
+				Button.create("Loaded", () -> card.ready(Label.create("Ada Lovelace, mathematician"))),
+				status
+		).gap(12).padding(14));
 	}
 }
 ```

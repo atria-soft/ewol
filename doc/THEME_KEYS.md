@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+47] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+43] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+36] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+43] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+36] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+26] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+12] | `"alpha(@primary, 0.5)"` | every box |
-| `outline-width` | number | `@outline-width` (Button) [+11] | `2` | every box |
-| `outline-offset` | number | `2` (TextField) [+6] | `2` | every box |
+| `background` | color or gradient | `@background` (Window) [+54] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+38] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+40] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+49] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+40] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+30] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+14] | `"alpha(@primary, 0.5)"` | every box |
+| `outline-width` | number | `@outline-width` (Button) [+13] | `2` | every box |
+| `outline-offset` | number | `2` (TextField) [+8] | `2` | every box |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+9] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating |
+| `gap` | number | `@label-gap` (CheckBox) [+10] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput |
 
 ## Shapes
 
@@ -112,8 +112,8 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+6] | `15` | Label, inherited from any style |
-| `font-bold` | boolean | `true` (Label.title) [+5] | `true` | Label, inherited from any style |
+| `font-size` | number | `20` (Label.title) [+10] | `15` | Label, inherited from any style |
+| `font-bold` | boolean | `true` (Label.title) [+7] | `true` | Label, inherited from any style |
 | `font-family` | text | - | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
 | `font-style` | `normal` \| `italic` \| `oblique` | - | `"oblique"` | Label, inherited from any style |
@@ -165,16 +165,16 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `reveal-size` | number | `16` (TextField) | `16` | TextField |
 | `required-mark` | text | - | `" *"` | Form |
 | `check-color` | color | `@onPrimary` (CheckMark) | `"#3B82F6"` | CheckMark |
-| `ring-color` | color | `@borderStrong` (RadioMark) | `"#3B82F6"` | RadioMark |
+| `ring-color` | color | `@borderStrong` (RadioMark) [+2] | `"#3B82F6"` | RadioMark, Avatar, AvatarGroup |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `dot-color` | color | `@primary` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
-| `size` | number | `24` (Spinner) [+1] | `24` | Spinner, ColorPicker.swatches |
+| `size` | number | `24` (Spinner) [+4] | `24` | Spinner, Avatar, ColorPicker.swatches |
 | `stroke-width` | number | `3` (Spinner) | `3` | Spinner |
 | `arc-length` | number | `100` (Spinner) | `100` | Spinner |
-| `period` | number | `900` (Spinner) | `900` | Spinner |
+| `period` | number | `900` (Spinner) [+1] | `900` | Spinner, Skeleton |
 | `arc-color` | color | `@primary` (Spinner) | `"#3B82F6"` | Spinner |
 | `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+2] | `"#3B82F6"` | Spinner, Slider, ProgressBar |
 | `close-size` | number | `14` (Chip) | `14` | Chip |
@@ -182,6 +182,26 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
 | `hover-color` | color | `#F6C23E` (Rating) [+2] | `"#3B82F6"` | Rating, ColorPicker.preview, ColorPicker.well, ColorPicker.swatches |
+| `status-size` | number | `10` (Avatar) [+2] | `10` | Avatar |
+| `ring-width` | number | `2` (Avatar) [+3] | `2` | Avatar, AvatarGroup |
+| `color-0` | color | `@primary` (Avatar) | `"#3B82F6"` | Avatar |
+| `color-1` | color | `@success` (Avatar) | `"#3B82F6"` | Avatar |
+| `color-2` | color | `@warning` (Avatar) | `"#3B82F6"` | Avatar |
+| `color-3` | color | `@danger` (Avatar) | `"#3B82F6"` | Avatar |
+| `color-4` | color | `mix(@primary, @danger, 0.5)` (Avatar) | `"#3B82F6"` | Avatar |
+| `color-5` | color | `mix(@primary, @success, 0.5)` (Avatar) | `"#3B82F6"` | Avatar |
+| `status-online` | color | `@success` (Avatar) | `"#3B82F6"` | Avatar |
+| `status-away` | color | `@warning` (Avatar) | `"#3B82F6"` | Avatar |
+| `status-busy` | color | `@danger` (Avatar) | `"#3B82F6"` | Avatar |
+| `status-offline` | color | `@textDisabled` (Avatar) | `"#3B82F6"` | Avatar |
+| `overlap` | number | `6` (AvatarGroup) | `6` | AvatarGroup |
+| `cell-width` | number | `40` (PinInput.cell) | `40` | PinInput.cell |
+| `cell-height` | number | `48` (PinInput.cell) | `48` | PinInput.cell |
+| `highlight` | color | `mix(@surfaceVariant, @surface, 0.75)` (Skeleton) | `"#3B82F6"` | Skeleton |
+| `shimmer-width` | number | `0.5` (Skeleton) | `0.5` | Skeleton |
+| `line-height` | number | `14` (Skeleton) | `14` | Skeleton |
+| `line-gap` | number | `8` (Skeleton) | `8` | Skeleton |
+| `last-line-width` | number | `60` (Skeleton) | `60` | Skeleton |
 | `legend` | boolean | `false` (Section) | `true` | Section |
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `cursor-border-color` | color | `@primary` (Slider) | `"#3B82F6"` | Slider |

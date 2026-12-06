@@ -385,6 +385,80 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `clearable(boolean)`, `half(boolean)`, `max(int)`, `readOnly(boolean)`, `value(double)` |
 | Reads | `getDisplayedValue()`: `double`, `getHoverValue()`: `double`, `getMax()`: `int`, `getValue()`: `double`, `isClearable()`: `boolean`, `isHalf()`: `boolean`, `isReadOnly()`: `boolean` |
 
+### Avatar
+
+`org.atriasoft.ewol.widget.Avatar`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Avatar()`, `Avatar.of(String)`, `Avatar.of(String, Uri)`, `Avatar.of(Uri)` |
+| Properties | `colorByName(boolean)`, `image(Uri)`, `initials(String)`, `name(String)`, `status(AvatarStatus)`, `variant(AvatarSize)` |
+| Reads | `getColorIndex()`: `int`, `getImage()`: `Uri`, `getInitials()`: `String`, `getName()`: `String`, `getStatus()`: `AvatarStatus`, `getVariant()`: `AvatarSize`, `isColorByName()`: `boolean` |
+
+### AvatarGroup
+
+`org.atriasoft.ewol.widget.AvatarGroup`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new AvatarGroup()`, `AvatarGroup.of(Avatar...)` |
+| Properties | `add(Avatar)`, `max(int)`, `variant(AvatarSize)` |
+| Reads | `getAvatars()`: `List<Avatar>`, `getHiddenCount()`: `int`, `getMax()`: `int`, `getMoreAvatar()`: `Avatar`, `getVariant()`: `AvatarSize` |
+
+### ButtonGroup
+
+`org.atriasoft.ewol.widget.ButtonGroup`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new ButtonGroup()`, `ButtonGroup.multiple(Button...)`, `ButtonGroup.multiple(String...)`, `ButtonGroup.of(Button...)`, `ButtonGroup.single(Button...)`, `ButtonGroup.single(String...)` |
+| Events | `onChange(Consumer<Integer>)` (`ButtonGroup.CHANGE`) |
+| Properties | `add(Button)`, `add(String)`, `mode(ButtonGroupMode)`, `select(int)`, `setSelected(int, boolean)`, `setSelectedIndex(int)` |
+| Reads | `getButtons()`: `List<Button>`, `getMode()`: `ButtonGroupMode`, `getSelectedIndex()`: `int`, `getSelectedIndices()`: `List<Integer>` |
+| Actions | `getButton(int)`: `Button` |
+
+### InputGroup
+
+`org.atriasoft.ewol.widget.InputGroup`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new InputGroup()`, `InputGroup.of(Widget...)` |
+| Properties | `add(Widget)`, `prefix(String)`, `suffix(String)` |
+| Reads | `getParts()`: `List<Widget>`, `isFocusInside()`: `boolean` |
+
+### PinInput
+
+`org.atriasoft.ewol.widget.PinInput`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new PinInput()`, `new PinInput(int)`, `PinInput.create()`, `PinInput.create(int)` |
+| Value | `getValue()`: `String` |
+| Events | `onChange(Consumer<String>)` (`PinInput.CHANGE`), `onComplete(Consumer<String>)` (`PinInput.COMPLETE`) |
+| Properties | `alphanumeric(boolean)`, `invalid(boolean)`, `length(int)`, `secret(boolean)`, `setCurrentIndex(int)`, `value(String)` |
+| Reads | `getCurrentIndex()`: `int`, `getLength()`: `int`, `getValue()`: `String`, `isAlphanumeric()`: `boolean`, `isComplete()`: `boolean`, `isInvalid()`: `boolean`, `isSecret()`: `boolean` |
+| Actions | `clear()`, `getCellText(int)`: `String` |
+
+### Skeleton
+
+`org.atriasoft.ewol.widget.Skeleton`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `Skeleton.block(float, float)`, `Skeleton.circle(float)`, `Skeleton.lines(int)` |
+| Reads | `getLineCount()`: `int`, `getPhase()`: `float`, `isShimmering()`: `boolean` |
+
+### SkeletonLoader
+
+`org.atriasoft.ewol.widget.SkeletonLoader`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new SkeletonLoader(Widget)`, `SkeletonLoader.of(Widget)` |
+| Properties | `loading()`, `ready(Widget)`, `setReady(boolean)` |
+| Reads | `getContent()`: `Widget`, `getPlaceholder()`: `Widget`, `isReady()`: `boolean` |
+
 ### ColorPicker
 
 `org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`

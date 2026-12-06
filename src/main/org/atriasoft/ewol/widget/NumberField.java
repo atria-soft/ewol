@@ -1062,10 +1062,52 @@ public final class NumberField extends CompoundWidget {
 		return start == null ? null : new Vector2f[] { start, stop };
 	}
 
+	/** The ring of the focus is drawn around a group this input belongs to ({@link InputGroup}): none of its own. */
+	private boolean ringByGroup = false;
+
+	/**
+	 * A group that draws one focus ring around its parts takes the ring of this input away.
+	 * @param byGroup true when the group draws the ring
+	 */
+	void setRingByGroup(final boolean byGroup) {
+		if (this.ringByGroup != byGroup) {
+			this.ringByGroup = byGroup;
+			requestRedraw();
+		}
+	}
+
+	/**
+	 * Join the input to the parts of a group on its sides: the corners and the margin of its first and last box go (the
+	 * buttons of the steps count: they are inside the frame of the input).
+	 * @param left true when a part of the group lies on the left
+	 * @param right true when a part of the group lies on the right
+	 */
+	void joinInGroup(final boolean left, final boolean right) {
+		AbstractBox first = null;
+		AbstractBox last = null;
+		for (final Widget part : this.row.getChildren()) {
+			if (part instanceof final AbstractBox box) {
+				if (first == null) {
+					first = box;
+				}
+				last = box;
+			}
+		}
+		if (first == null) {
+			return;
+		}
+		if (first == last) {
+			InputGroup.join(first, left, right);
+		} else {
+			InputGroup.join(first, left, false);
+			InputGroup.join(last, false, right);
+		}
+	}
+
 	@Override
 	protected void onRegenerateDisplay() {
 		super.onRegenerateDisplay();
-		final boolean focused = isEntryFocused();
+		final boolean focused = isEntryFocused() && !this.ringByGroup;
 		if (!consumeRedraw() && focused == this.drawnFocused) {
 			return;
 		}

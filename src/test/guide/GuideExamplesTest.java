@@ -28,8 +28,11 @@ import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Avatar;
+import org.atriasoft.ewol.widget.AvatarGroup;
 import org.atriasoft.ewol.widget.Badge;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonGroup;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.Dialog;
@@ -37,7 +40,10 @@ import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.PinInput;
 import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.SkeletonLoader;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TextArea;
@@ -614,6 +620,40 @@ class GuideExamplesTest {
 		ui.click(ui.button("Inbox"));                        // the badge over the button lets the click through
 		assertFalse(unread.isVisible(), "hidden at zero");
 		assertTrue(ui.findById(Spinner.class, "busy").getText().startsWith("Loading"));
+		ui.checkLayout();
+	}
+
+	@Test
+	void groupedWidgets() {
+		final HeadlessUi ui = HeadlessUi.show(GroupedWidgets::window);
+		final Label status = ui.findById(Label.class, "status");
+		final AvatarGroup team = ui.findById(AvatarGroup.class, "team");
+		assertEquals("+1", team.getMoreAvatar().getInitials());
+		assertEquals("AL", ui.findById(Avatar.class, "ada").getInitials());
+		final ButtonGroup view = ui.findById(ButtonGroup.class, "view");
+		assertEquals(1, view.getSelectedIndex());
+		ui.click(view.getButton(2));
+		assertEquals(2, view.getSelectedIndex());
+		ui.find(Label.class, label -> label.getText().equals("View 2"));
+		view.setSelectedIndex(0);                                 // a setter never emits
+		ui.find(Label.class, label -> label.getText().equals("View 2"));
+		final ButtonGroup style = ui.findById(ButtonGroup.class, "style");
+		ui.click(style.getButton(0));
+		ui.click(style.getButton(1));
+		assertEquals(2, style.getSelectedIndices().size());
+		final PinInput code = ui.findById(PinInput.class, "code");
+		ui.click(code);
+		ui.type("1234");
+		assertEquals("1234", code.getValue());
+		assertEquals("Code 1234", status.getText());
+		final NumberField weight = ui.findById(NumberField.class, "weight");
+		ui.click(weight);
+		assertTrue(weight.isEntryFocused());
+		final SkeletonLoader card = ui.findById(SkeletonLoader.class, "card");
+		assertFalse(card.isReady());
+		ui.click(ui.button("Loaded"));
+		assertTrue(card.isReady());
+		ui.find(Label.class, label -> label.getText().startsWith("Ada Lovelace, "));
 		ui.checkLayout();
 	}
 

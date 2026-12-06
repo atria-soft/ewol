@@ -265,7 +265,8 @@ class PublicSurfaceTest {
 	 * ({@code getIndicator}, {@code getSelectedRadio}) and the managers still public (doc/API_CONVENTIONS.md). Not the
 	 * parts of a compound widget: nothing here gives one.
 	 */
-	private static final Set<String> WIDGET_GIVERS = Set.of("Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
+	private static final Set<String> WIDGET_GIVERS = Set.of("AvatarGroup.getMoreAvatar", "ButtonGroup.getButton", "InputGroup.getParts",
+			"SkeletonLoader.getContent", "SkeletonLoader.getPlaceholder", "Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
 			"CompoundWidget.getChildren", "Dialog.getContent", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
 			"FileChooser.getContent", "Form.getField", "Form.getValues", "Form.summary", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
 			"Menu.getHighlightedItem", "MultiContainer.getChildren", "Popover.getContent", "PromptDialog.getContent", "PromptDialog.getField",
