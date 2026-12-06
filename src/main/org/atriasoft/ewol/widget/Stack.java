@@ -9,10 +9,11 @@ import org.atriasoft.etk.math.Vector2f;
 
 /**
  * Widgets on top of each other, each placed in the whole stack by its own {@link #align} (centered by default).
+ * The first child is on top (drawn last, and the first to receive the pointer), the last one is at the back.
  * <pre>{@code
  * Stack.create().add(
- *         Box.panel(Label.create("Card")).minSize(160, 80),
- *         Label.muted("new").align(Alignment.TOP_RIGHT));     // a badge in the corner of the card
+ *         Label.muted("new").align(Alignment.TOP_RIGHT),      // a badge in the corner of the card
+ *         Box.panel(Label.create("Card")).minSize(160, 80));
  * }</pre>
  * <p>A child that grows or stretches fills the stack; the stack stretches across its parent's axis, like every
  * layout.</p>

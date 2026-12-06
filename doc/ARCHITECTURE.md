@@ -38,7 +38,7 @@ EwolObject                    -- Base object with naming, parent tracking
         Row                   -- LinearLayout that starts horizontal (Row.create / Row.of)
         Column                -- LinearLayout that starts vertical (Column.create / Column.of)
         MenuBar               -- The bar of buttons that opens the menus (widget.menu)
-      Stack                   -- Children on top of each other
+      Stack                   -- Children on top of each other (the first child is on top: drawn last, hit first)
     Window                    -- Top-level window (content + pop-up stack + popover layer + NotificationManager)
     Label                     -- Text display
     Slider                    -- Value slider with range (cached track + dynamic cursor)

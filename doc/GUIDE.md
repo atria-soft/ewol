@@ -301,8 +301,8 @@ public final class Containers {
 		}
 		// a stack: its children on top of each other, each placed by its own align
 		final Stack badge = Stack.create().add(
-				Box.panel(Label.create("Card")).minSize(160, 80),
-				Label.muted("new").align(Alignment.TOP_RIGHT));
+				Label.muted("new").align(Alignment.TOP_RIGHT),       // the first child is on top
+				Box.panel(Label.create("Card")).minSize(160, 80));
 		// a section: a titled group; checkable, its tick shows or hides its content
 		final Section sound = Section.create("Sound").checkable(true).checked(true)
 				.add(Slider.create().range(0, 100).value(80).stretch());
