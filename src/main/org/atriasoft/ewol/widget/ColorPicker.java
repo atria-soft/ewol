@@ -86,6 +86,12 @@ public final class ColorPicker extends AbstractBox {
 		requestRedraw();
 	}
 
+	/** A click gives the focus without the ring: the ring tells the keyboard user where the keys go. */
+	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
 	@Override
 	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (this.propertyHide) {

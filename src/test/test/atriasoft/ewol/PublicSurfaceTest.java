@@ -272,7 +272,7 @@ class PublicSurfaceTest {
 			"Menu.getHighlightedItem", "MultiContainer.getChildren", "Popover.getContent", "PromptDialog.getContent", "PromptDialog.getField",
 			"RadioButton.getContent", "RadioButton.getIndicator", "RadioGroup.getSelectedRadio", "SingleContainer.getChildren",
 			"SingleContainer.getContent", "SplitPane.getChildren", "SplitPane.getFirst", "SplitPane.getSecond",
-			"Widget.getChildren", "Widget.getWidgetManager", "Widget.getWindow", "Window.getChildren", "Window.getContent",
+			"TabView.getAfterTabs", "TabView.getBarEnd", "Widget.getChildren", "Widget.getWidgetManager", "Widget.getWindow", "Window.getChildren", "Window.getContent",
 			"Window.getWidgetInspector");
 
 	@Test

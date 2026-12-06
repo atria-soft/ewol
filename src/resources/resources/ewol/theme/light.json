@@ -85,6 +85,10 @@
 		"radius-medium": 8,
 		"radius-large": 10,
 		"outline-width": 2,
+		// The focus ring of the keyboard (the "focused" state of a control): an outline of @focus, outline-width
+		// thick, its outer edge this far outside the frame; the gap between them keeps it apart from the colors of
+		// the control (a checked box, a switch on, a primary button)
+		"focus-ring-offset": 4,
 		"scrollbar-width": 8,
 		"panel-padding": 16,
 		"label-gap": 8,
@@ -159,7 +163,7 @@
 				"hover": { "background": "mix(@base, @text, 0.04)", "border-color": "mix(@base, @text, 0.12)" },
 				"pressed": { "background": "mix(@base, @text, 0.09)", "border-color": "mix(@base, @text, 0.18)" },
 				"checked": { "background": "mix(@surface, @primary, 0.10)", "border-color": "mix(@surface, @primary, 0.55)", "text-color": "@primaryText" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
@@ -184,7 +188,6 @@
 				"hover": { "background": "mix(@base, @shade, 0.10)", "border-color": "mix(@base, @shade, 0.10)" },
 				"pressed": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)" },
 				"checked": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)", "text-color": "@onPrimary" },
-				"focused": { "outline-color": "alpha(@onPrimary, 0.9)" },
 				// A faded accent: still the main action, not one to press now
 				"disabled": { "background": "mix(@primary, @surface, 0.55)", "border-color": "mix(@primary, @surface, 0.55)", "text-color": "alpha(@onPrimary, 0.7)" },
 			},
@@ -197,7 +200,6 @@
 				"hover": { "background": "mix(@base, @shade, 0.10)", "border-color": "mix(@base, @shade, 0.10)" },
 				"pressed": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)" },
 				"checked": { "background": "mix(@base, @shade, 0.22)", "border-color": "mix(@base, @shade, 0.22)", "text-color": "@onDanger" },
-				"focused": { "outline-color": "alpha(@onDanger, 0.9)" },
 				"disabled": { "background": "mix(@danger, @surface, 0.55)", "border-color": "mix(@danger, @surface, 0.55)", "text-color": "alpha(@onDanger, 0.7)" },
 			},
 		},
@@ -346,7 +348,7 @@
 			"states": {
 				"hover": { "border-color": "mix(@base, @text, 0.35)" },
 				"checked": { "background": "@primary", "border-color": "@primary" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				// a box the user must tick or correct (Form.error)
 				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width" },
 				"disabled": { "background": "@disabled", "border-color": "@border", "check-color": "@textDisabled" },
@@ -354,6 +356,8 @@
 		},
 		"RadioMark": {
 			"border-width": 0,
+			// a round frame: the focus ring follows the circle
+			"border-radius": 999,
 			"padding": 1,
 			"margin": 0,
 			"ring-color": "@borderStrong",
@@ -362,7 +366,7 @@
 			"states": {
 				"hover": { "ring-color": "mix(@base, @text, 0.35)" },
 				"checked": { "ring-color": "@primary" },
-				"focused": { "ring-color": "@focus" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				// a group the user must answer (Form.error)
 				"invalid": { "ring-color": "@danger" },
 				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
@@ -388,7 +392,7 @@
 				// a halo, not the track's color: hover outranks checked, a hovered switch keeps showing it is on
 				"hover": { "glow-color": "alpha(@text, 0.18)", "glow-blur": 4, "glow-spread": 1 },
 				"checked": { "background": "@primary" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				// a switch the user must turn on (Form.error)
 				"invalid": { "outline-color": "@danger", "outline-width": "@outline-width", "outline-offset": 2 },
 				// a grey knob, as the mark of a disabled check box: a light one vanishes on the light track
@@ -439,7 +443,7 @@
 			"states": {
 				"hover": { "border-color": "@borderStrong" },
 				"checked": { "background": "@primary", "text-color": "@onPrimary", "border-color": "@primary" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "background": "@disabled", "text-color": "@textDisabled", "border-color": "@border" },
 			},
 		},
@@ -460,7 +464,7 @@
 			"empty-color": "mix(@border, @borderStrong, 0.5)",
 			"hover-color": "#F6C23E",
 			"states": {
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "star-color": "@textDisabled", "empty-color": "@border", "hover-color": "@textDisabled" },
 			},
 		},
@@ -583,7 +587,8 @@
 			"marker-color": "alpha(@textMuted, 0.55)",
 			"states": {
 				"pressed": { "cursor-color": "mix(@surface, @primary, 0.2)" },
-				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)", "focus-ring-color": "alpha(@focus, 0.3)" },
+				// the focus ring around the cursor
+				"focused": { "cursor-border-color": "mix(@primary, @shade, 0.2)", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "fill-color": "@textDisabled", "cursor-border-color": "@textDisabled", "track-color": "@surfaceVariant" },
 			},
 		},
@@ -607,6 +612,7 @@
 			"margin": 2,
 			"states": {
 				"hover": { "border-color": "mix(@base, @text, 0.2)" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 			},
 		},
 		// The color picker dialog. Its parts draw their own gradients (the style only gives the frame, the
@@ -721,7 +727,8 @@
 				"hover": { "background": "@hover", "border-color": "@borderStrong", "text-color": "@text" },
 				"pressed": { "background": "@pressed", "border-color": "@borderStrong", "text-color": "@text" },
 				"checked": { "background": "transparent", "border-color": "@primary", "text-color": "@primaryText" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				// the ring on the frame of the tab, not outside: the tabs touch each other and the line of the bar
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 				"disabled": { "background": "transparent", "border-color": "transparent", "text-color": "@textDisabled" },
 			},
 		},
@@ -751,7 +758,7 @@
 			"margin": 0,
 			"slide-animation": "slide 300ms ease-in-out",
 			"states": {
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 			},
 		},
 		"Carousel.arrow": {
@@ -797,7 +804,7 @@
 			// the selection is stronger while the list has the keyboard focus
 			"selected": "@selection",
 			"states": {
-				"focused": { "selected": "@selectionStrong" },
+				"focused": { "selected": "@selectionStrong", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 			},
 		},
 		// No widget of this name any more: the style serves the legacy color file color/ListFileSystem.json (eMapFactory, ege samples)
@@ -837,7 +844,7 @@
 			"indentGuide": "@border",
 			"indentGuideHover": "@primary",
 			"states": {
-				"focused": { "selected": "@selectionStrong" },
+				"focused": { "selected": "@selectionStrong", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 			},
 		},
 
@@ -867,7 +874,7 @@
 			"icon-audio": "@fileAudio",
 			"icon-video": "@fileVideo",
 			"states": {
-				"focused": { "selected": "@selectionStrong" },
+				"focused": { "selected": "@selectionStrong", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 			},
 		},
 		// The sidebar of places: a quiet panel, the place shown in the accent

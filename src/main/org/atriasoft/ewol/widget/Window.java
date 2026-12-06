@@ -760,17 +760,22 @@ public class Window extends Widget {
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_depthBuffer);
 		
 		//LOGGER.warn(" WINDOWS draw on " + this.currentDrawId);
+		// a ring noted by a drawing outside a window (a widget drawn alone) is not this window's
+		Widget.forgetPendingFocusRing();
 		// first display the windows on the display
 		if (this.subWidget != null) {
 			this.subWidget.systemDraw(displayProp);
 			//LOGGER.debug("Draw Window");
 		}
-		
+
 		// Restore OpenGL state for UI overlays (the main widget may have changed
 		// blend, depth test, etc. during 3D rendering)
 		OpenGL.enable(OpenGL.Flag.flag_blend);
 		OpenGL.blendFuncAuto();
 		OpenGL.disable(OpenGL.Flag.flag_depthTest);
+		// the focus ring of the keyboard, over every widget of the layer (no sibling covers it); each overlay draws
+		// the ring of its widgets over itself (OverlayMotion.draw)
+		Widget.drawPendingFocusRing();
 		// second display the pop-up
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {

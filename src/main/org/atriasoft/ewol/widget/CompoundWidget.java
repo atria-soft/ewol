@@ -211,7 +211,7 @@ public abstract class CompoundWidget extends Widget {
 		}
 		super.systemDraw(displayProp);
 		if (this.subWidget != null) {
-			final DrawProperty prop = displayProp.withLimit(this.origin, this.size);
+			final DrawProperty prop = clipOf(displayProp);
 			this.subWidget.systemDraw(prop);
 		} else {
 			LOGGER.trace("[{}]       ++++++ : [null]", getUid());

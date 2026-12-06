@@ -1086,9 +1086,14 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 * The contour of the rectangle x0,y0 .. x1,y1 shrunk by the inset, its corners the ellipses CSS gives inside a
 	 * border (the radius less the inset of each side); with an opening of the top side from gapStart to gapStop (NaN:
 	 * none), its two ends given as two more points.
+	 * @param band the widths of a band drawn between this contour and another one (null: a fill): at a sharp corner
+	 *     where its two sides differ, the first point of the corner moves along the side coming in and the last one
+	 *     along the side going out, so that each side keeps its own width up to the corner (a side without border
+	 *     draws nothing there, rather than the fading line a miter between two widths gives)
 	 */
 	private static Contour buildContour(final float x0, final float y0, final float x1, final float y1,
-			final float[] radii, final int[] segments, final Insets inset, final float gapStart, final float gapStop) {
+			final float[] radii, final int[] segments, final Insets inset, final Insets band, final float gapStart,
+			final float gapStop) {
 		int capacity = 2;
 		for (int corner = 0; corner < 4; corner++) {
 			capacity += segments[corner] + 1;
@@ -1106,12 +1111,19 @@ public abstract class CompositingDrawing extends CompositingDraw {
 			final float cx = sx > 0 ? ix1 - rx : ix0 + rx;
 			final float cy = sy > 0 ? iy1 - ry : iy0 + ry;
 			final boolean sharp = rx < 0.01f || ry < 0.01f;
+			final boolean bySide = sharp && band != null && insetX(band, corner) != insetY(band, corner);
+			// counter-clockwise, the bottom right and top left corners come along their bottom and top sides
+			final boolean inAlongY = corner == 0 || corner == 2;
 			final int count = segments[corner];
 			for (int jjj = 0; jjj <= count; jjj++) {
 				final float angle = CORNER_ANGLE[corner] + FMath.PI * 0.5f * jjj / count;
 				final float cos = FMath.cos(angle);
 				final float sin = FMath.sin(angle);
-				if (sharp) {
+				if (bySide && (jjj == 0 || jjj == count)) {
+					// the side coming in (first point) or going out (last point) alone
+					final boolean alongY = jjj == 0 ? inAlongY : !inAlongY;
+					out.add(cx + rx * cos, cy + ry * sin, alongY ? 0.0f : sx, alongY ? sy : 0.0f);
+				} else if (sharp) {
 					// both sides meet at a point: moving it by (±1, ±1) moves each side by one pixel
 					out.add(cx + rx * cos, cy + ry * sin, sx, sy);
 				} else {
@@ -1409,7 +1421,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		for (int corner = 0; corner < 4; corner++) {
 			segments[corner] = arcSegments(radii[corner]);
 		}
-		final Contour built = buildContour(x0, y0, x1, y1, radii, segments, inset, Float.NaN, Float.NaN);
+		final Contour built = buildContour(x0, y0, x1, y1, radii, segments, inset, null, Float.NaN, Float.NaN);
 		final boolean split = needsSplit(gradient);
 		final Contour contour = split ? refine(built, edgeSplits(built)) : built;
 		final float centerX = (x0 + inset.left() + x1 - inset.right()) * 0.5f;
@@ -1520,8 +1532,10 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		for (int corner = 0; corner < 4; corner++) {
 			segments[corner] = arcSegments(radii[corner]);
 		}
-		final Contour builtOuter = buildContour(x0, y0, x1, y1, radii, segments, Insets.ZERO, gapStart, gapStop);
-		final Contour builtInner = buildContour(x0, y0, x1, y1, radii, segments, thickness, gapStart, gapStop);
+		final Contour builtOuter = buildContour(x0, y0, x1, y1, radii, segments, Insets.ZERO, thickness, gapStart,
+				gapStop);
+		final Contour builtInner = buildContour(x0, y0, x1, y1, radii, segments, thickness, thickness, gapStart,
+				gapStop);
 		if (builtInner.count != builtOuter.count) {
 			// the opening fits outside the band but not inside it (a corner too round): drawn closed
 			roundedBand(x0, y0, x1, y1, radius, thickness, plain, gradient, Float.NaN, Float.NaN);

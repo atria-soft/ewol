@@ -216,6 +216,8 @@ public final class OverlayMotion {
 		final Motion opening = OPENING.isEmpty() ? null : OPENING.get(key);
 		if (opening == null) {
 			drawer.accept(displayProp);
+			// the focus ring of a widget of the overlay, over it
+			WidgetInternals.drawPendingFocusRing();
 			return;
 		}
 		final float elapsed = opening.elapsed(ThemeManager.animationTime());
@@ -246,6 +248,7 @@ public final class OverlayMotion {
 		final Widget root = motion.root().get();
 		if (root == null) {
 			drawer.accept(displayProp);
+			WidgetInternals.drawPendingFocusRing();
 			return;
 		}
 		final float oldOpacity = opacity;
@@ -263,6 +266,8 @@ public final class OverlayMotion {
 		unscaled = frame != null ? root : null;
 		try {
 			drawer.accept(displayProp);
+			// the focus ring of a widget of the overlay, faded and scaled with it
+			WidgetInternals.drawPendingFocusRing();
 		} finally {
 			opacity = oldOpacity;
 			scale = oldScale;

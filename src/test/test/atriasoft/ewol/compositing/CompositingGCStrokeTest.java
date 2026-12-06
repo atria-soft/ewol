@@ -186,6 +186,34 @@ class CompositingGCStrokeTest {
 		}
 	}
 
+	/**
+	 * A border on one side alone (the line under the bar of a TabView, the underline of its tab): the side keeps its
+	 * whole width up to the corners, and the sides without border draw nothing, not even the fading line that a miter
+	 * between two widths once drew up the right and left sides.
+	 */
+	@Test
+	void aBorderOnOneSideAloneDrawsNothingAlongTheOthers() {
+		final Vector2f size = new Vector2f(96, 30);
+		final float right = POSITION.x() + size.x();
+		for (final float width : new float[] { 1.0f, 2.0f }) {
+			for (final BorderRadius radius : new BorderRadius[] { BorderRadius.ZERO, new BorderRadius(4, 4, 0, 0) }) {
+				final ProbeGC gc = new ProbeGC();
+				gc.addRectangle(POSITION, size, new Insets(0, 0, width, 0), radius);
+				final String what = "border " + width + ", radius " + radius;
+				// the bottom side, in its middle and one pixel from its right end: its whole width
+				assertEquals(width, gc.ink(POSITION.x() + size.x() * 0.5f, POSITION.y() - 2.0f, 0.0f, 1.0f, width + 4.0f),
+						0.03f, "the bottom side, " + what);
+				assertEquals(width, gc.ink(right - 1.0f, POSITION.y() - 2.0f, 0.0f, 1.0f, width + 4.0f), 0.03f,
+						"the end of the bottom side, " + what);
+				// across the right and left sides, above the bottom one: nothing
+				for (final float yyy : new float[] { POSITION.y() + width + 1.5f, POSITION.y() + size.y() * 0.5f }) {
+					assertEquals(0.0f, gc.ink(right + 2.0f, yyy, -1.0f, 0.0f, 6.0f), 0.01f, "the right side, " + what);
+					assertEquals(0.0f, gc.ink(POSITION.x() - 2.0f, yyy, 1.0f, 0.0f, 6.0f), 0.01f, "the left side, " + what);
+				}
+			}
+		}
+	}
+
 	@Test
 	void theInsetsVersionStrokesTheSameBand() {
 		final ProbeGC gc = new ProbeGC();

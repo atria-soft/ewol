@@ -23,7 +23,8 @@ import org.atriasoft.gale.key.KeyStatus;
  * }</pre>
  * <p>The lines wrap at the words (a word longer than the line is cut); {@link #wrap(boolean) wrap(false)} keeps each
  * line whole and scrolls sideways. The text scrolls with the wheel and its scrollbar, and follows the cursor.</p>
- * <p>The keys: Enter breaks the line, Tab moves the focus (it types nothing), Ctrl+Enter emits {@link #SUBMIT} when a
+ * <p>The keys: Enter breaks the line, Tab moves the focus (it types nothing; with {@link #insertsTabs(boolean)} it
+ * types a tab, and Shift+Tab, or Escape then Tab, leave), Ctrl+Enter emits {@link #SUBMIT} when a
  * listener waits for it; the arrows, Home and End (of the line on the screen; with Ctrl, of the text), Page Up and Page
  * Down, Shift to select, Ctrl+arrow by word, Ctrl+Backspace and Ctrl+Delete delete a word; Ctrl+A, Ctrl+C, Ctrl+X,
  * Ctrl+V. A double click selects a word, a triple click the paragraph. There is no undo (no input of ewol has one yet:
@@ -74,6 +75,16 @@ public final class TextArea extends AbstractBox {
 	private int maxLength = Integer.MAX_VALUE;
 	private int rows = DEFAULT_ROWS;
 	private boolean wrap = true;
+	/** Tab inserts a tab in the text (see setInsertsTabs). */
+	private boolean insertsTabs = false;
+	/**
+	 * The key pressed before the one handled now was Escape: a Tab now leaves the area, as it would without
+	 * insertsTabs. Set as each key arrives (keyArrives), before the window uses it: Escape may close a popover and be
+	 * taken there.
+	 */
+	private boolean tabLeaves = false;
+	/** The last key pressed was Escape (keyArrives). */
+	private boolean escapeLast = false;
 	private int translationRevision = -1;
 
 	/** A text area, empty, of {@link #DEFAULT_ROWS} lines, that wraps. */
@@ -256,6 +267,24 @@ public final class TextArea extends AbstractBox {
 		this.view.requestRedraw();
 	}
 
+	/** @return true when Tab inserts a tab in the text */
+	public boolean isInsertsTabs() {
+		return this.insertsTabs;
+	}
+
+	/**
+	 * Whether Tab inserts a tab ({@code \t}) in the text, in place of the selection, for an area that holds code or
+	 * columns; a tab pasted is then kept too. Off by default: Tab goes to the next widget and a tab pasted becomes four
+	 * spaces. A tab is drawn up to the next tab stop, every four spaces. With the option on, the keyboard still leaves
+	 * the area: Shift+Tab goes to the widget before, and Escape then Tab to the widget after (Escape alone changes
+	 * nothing in the area, and a dialog still closes on it).
+	 * @param insertsTabs true for Tab to insert a tab
+	 */
+	public void setInsertsTabs(final boolean insertsTabs) {
+		this.insertsTabs = insertsTabs;
+		forgetEscape();
+	}
+
 	// ========================================================================
 	// Cursor and selection
 	// ========================================================================
@@ -319,16 +348,16 @@ public final class TextArea extends AbstractBox {
 	// ========================================================================
 
 	/**
-	 * A text to insert as the area holds it: {@code \n} line ends, a tab made spaces, the other control characters
-	 * dropped.
+	 * A text to insert as the area holds it: {@code \n} line ends, a tab kept when Tab inserts tabs, else made spaces,
+	 * the other control characters dropped.
 	 */
-	private static String clean(final String text) {
+	private String clean(final String text) {
 		final String lines = TextEditing.unixLines(text);
 		final StringBuilder out = new StringBuilder(lines.length());
 		for (int iii = 0; iii < lines.length(); iii++) {
 			final char value = lines.charAt(iii);
 			if (value == '\t') {
-				out.append(TAB_SPACES);
+				out.append(this.insertsTabs ? "\t" : TAB_SPACES);
 			} else if (value == '\n' || !Character.isISOControl(value)) {
 				out.append(value);
 			}
@@ -434,7 +463,8 @@ public final class TextArea extends AbstractBox {
 	 * The keys of the text: the characters, Enter, Backspace and Delete (not while read only), the arrows, Home, End,
 	 * Page Up and Page Down (with Shift, with Ctrl), the editing shortcuts (Ctrl+A, C, X, V, Z, Y), and Ctrl+Enter
 	 * when a listener of {@link #SUBMIT} waits for it: the shortcuts of the window with these keys do not run while
-	 * the area has the focus. Tab and Escape are not the area's.
+	 * the area has the focus. Tab is the area's only with {@link #insertsTabs(boolean)} (not Shift+Tab, not the Tab
+	 * after Escape); Escape is never the area's.
 	 */
 	@Override
 	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
@@ -465,7 +495,15 @@ public final class TextArea extends AbstractBox {
 		if (typed == '\n' || typed == '\r' || typed == 0x08 || typed == 0x7F) {
 			return !this.readOnly;
 		}
+		if (typed == '\t') {
+			return insertsTabHere(special);
+		}
 		return !this.readOnly && TextEditing.isText(typed, special);
+	}
+
+	/** Whether Tab, with these keys held, inserts a tab now: the option on, no Shift, not just after Escape. */
+	private boolean insertsTabHere(final KeySpecial special) {
+		return this.insertsTabs && !this.readOnly && !this.tabLeaves && (special == null || !special.getShift());
 	}
 
 	@Override
@@ -476,8 +514,14 @@ public final class TextArea extends AbstractBox {
 		final KeySpecial special = event.specialKey();
 		final boolean control = TextEditing.withControl(special);
 		final boolean shift = special != null && special.getShift();
+		// a Tab just after Escape leaves the area (keyArrives)
+		final boolean tabInserts = !control && insertsTabHere(special);
 		if (event.type() == KeyKeyboard.CHARACTER) {
 			final char typed = event.getChar();
+			if (typed == '\t' && tabInserts) {
+				insert("\t");
+				return true;
+			}
 			if (typed == '\n' || typed == '\r') {
 				if (control) {
 					// Ctrl+Enter sends the text; without a listener the key goes on (a dialog)
@@ -675,8 +719,28 @@ public final class TextArea extends AbstractBox {
 	// Focus, state, layout
 	// ========================================================================
 
+	/**
+	 * Escape arms the way out: the key after it, if it is Tab, leaves the area; any other key disarms it. Followed for
+	 * every key as it arrives, whoever takes it (the window takes Escape to close a popover).
+	 */
+	@Override
+	void keyArrives(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return;
+		}
+		this.tabLeaves = this.escapeLast;
+		this.escapeLast = this.insertsTabs && event.type() == KeyKeyboard.CHARACTER && event.getChar() == (char) 0x1B;
+	}
+
+	/** Forget an Escape pressed before: a focus change, a click, the option changed. */
+	void forgetEscape() {
+		this.tabLeaves = false;
+		this.escapeLast = false;
+	}
+
 	@Override
 	protected void onGetFocus() {
+		forgetEscape();
 		showKeyboard();
 		requestRedraw();
 		this.view.requestRedraw();
@@ -684,6 +748,7 @@ public final class TextArea extends AbstractBox {
 
 	@Override
 	protected void onLostFocus() {
+		forgetEscape();
 		this.dragging = false;
 		hideKeyboard();
 		requestRedraw();
@@ -823,6 +888,16 @@ public final class TextArea extends AbstractBox {
 	 */
 	public TextArea wrap(final boolean wrap) {
 		setWrap(wrap);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setInsertsTabs(boolean)}.
+	 * @param insertsTabs true for Tab to insert a tab
+	 * @return this text area
+	 */
+	public TextArea insertsTabs(final boolean insertsTabs) {
+		setInsertsTabs(insertsTabs);
 		return this;
 	}
 

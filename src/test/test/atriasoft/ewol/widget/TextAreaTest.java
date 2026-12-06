@@ -22,11 +22,13 @@ import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -383,6 +385,100 @@ class TextAreaTest {
 		assertSame(ui.button("Other"), ui.getFocusedWidget());
 		ui.press("shift+tab");
 		assertSame(area, ui.getFocusedWidget());
+	}
+
+	@Test
+	void insertsTabsTypesATabAndLeavesByShiftTabOrEscapeThenTab() {
+		final List<String> changes = new ArrayList<>();
+		final TextArea area = TextArea.create().text("ab").insertsTabs(true).onChange(changes::add);
+		final HeadlessUi ui = showFocused(area);
+		ui.press("ctrl+end").press("tab");
+		assertEquals("ab\t", area.getText(), "Tab inserts a tab");
+		assertSame(area, ui.getFocusedWidget());
+		assertEquals(List.of("ab\t"), changes);
+		// over a selection: the tab takes its place
+		area.select(0, 2);
+		ui.press("tab");
+		assertEquals("\t\t", area.getText());
+		// Escape, then Tab: the way out, nothing typed
+		ui.press("escape").press("tab");
+		assertEquals("\t\t", area.getText());
+		assertSame(ui.button("Other"), ui.getFocusedWidget(), "Escape then Tab goes to the next widget");
+		// back by Shift+Tab, which never types
+		ui.press("shift+tab");
+		assertSame(area, ui.getFocusedWidget());
+		ui.press("shift+tab");
+		assertEquals("\t\t", area.getText());
+		assertTrue(ui.getFocusedWidget() != area, "Shift+Tab goes to the widget before");
+		// Escape then another key: Tab types again
+		area.requestFocus();
+		ui.press("ctrl+end").press("escape").press("x").press("tab");
+		assertEquals("\t\tx\t", area.getText());
+		assertSame(area, ui.getFocusedWidget());
+	}
+
+	@Test
+	void escapeThatClosesAPopoverStillLetsTabOut() {
+		final TextArea area = TextArea.create().text("ab").insertsTabs(true);
+		final HeadlessUi ui = showFocused(area);
+		final Popover popover = Popover.create().content(Label.create("A popover")).anchor(new Vector2f(100, 100));
+		popover.show();
+		ui.frame();
+		assertTrue(popover.isShowing());
+		// the window takes Escape to close the popover: the area never sees it, and still lets the next Tab out
+		ui.press("escape");
+		assertFalse(popover.isShowing(), "Escape closes the popover");
+		assertSame(area, ui.getFocusedWidget());
+		ui.press("tab");
+		assertEquals("ab", area.getText(), "nothing typed");
+		assertSame(ui.button("Other"), ui.getFocusedWidget(), "Escape then Tab leaves the area");
+	}
+
+	@Test
+	void anEscapeIsForgottenOnAClickOrAFocusChange() {
+		final TextArea area = TextArea.create().text("ab").insertsTabs(true);
+		final HeadlessUi ui = showFocused(area);
+		// Escape, then a click in the area: Tab types again
+		ui.press("ctrl+end").press("escape");
+		ui.click(area);
+		ui.press("ctrl+end").press("tab");
+		assertEquals("ab\t", area.getText(), "a click forgets the Escape");
+		assertSame(area, ui.getFocusedWidget());
+		// Escape, then the focus goes away and comes back (not by Tab): Tab types again
+		ui.press("escape");
+		ui.button("Other").requestFocus();
+		area.requestFocus();
+		ui.press("ctrl+end").press("tab");
+		assertEquals("ab\t\t", area.getText(), "a focus change forgets the Escape");
+		assertSame(area, ui.getFocusedWidget());
+	}
+
+	@Test
+	void aPastedTabIsKeptOnlyWithInsertsTabs() {
+		final TextArea area = TextArea.create().text("a\tb");
+		final HeadlessUi ui = showFocused(area);
+		ui.press("ctrl+a").press("ctrl+c").press("ctrl+end").press("ctrl+v");
+		assertEquals("a\tba    b", area.getText(), "without the option a tab pasted becomes four spaces");
+		ui.press("tab");
+		assertSame(ui.button("Other"), ui.getFocusedWidget(), "without the option Tab leaves");
+		area.setInsertsTabs(true);
+		area.setText("a\tb");
+		area.requestFocus();
+		ui.press("ctrl+a").press("ctrl+c").press("ctrl+end").press("ctrl+v");
+		assertEquals("a\tba\tb", area.getText(), "with the option the tab is kept");
+	}
+
+	@Test
+	void aTabGoesToTheNextTabStopEveryFourSpaces() {
+		final TextArea area = TextArea.create().text("\tX\ni\tX\n    \tX\n    X\n        X").wrap(false).width(400);
+		final HeadlessUi ui = show(area);
+		ui.frame();
+		final float four = TestAccess.textAreaPoint(area, lineStart(area, 3) + 4).x();
+		final float eight = TestAccess.textAreaPoint(area, lineStart(area, 4) + 8).x();
+		assertEquals(four, TestAccess.textAreaPoint(area, 1).x(), 0.01f, "a tab at the start: to the first stop");
+		assertEquals(four, TestAccess.textAreaPoint(area, lineStart(area, 1) + 2).x(), 0.01f, "after a letter");
+		assertEquals(eight, TestAccess.textAreaPoint(area, lineStart(area, 2) + 5).x(), 0.01f,
+				"a stop the text reaches exactly is passed: the next one");
 	}
 
 	@Test

@@ -272,6 +272,10 @@ final class TextAreaView extends ScrollableWidget {
 	@Override
 	protected boolean onEventInput(final EventInput event) {
 		this.maxSize = scrollRange();
+		if (event.type() == KeyType.mouse && event.status() == KeyStatus.down) {
+			// a press anywhere in the area: an Escape pressed before no longer lets Tab out
+			this.owner.forgetEscape();
+		}
 		// the scrollbar and the wheel first; a press of the left button is the bar's only on the bar drawn
 		// (ScrollableWidget takes a strip twice as wide, over the end of the lines)
 		final boolean pressOffTheBar = event.type() == KeyType.mouse && event.inputId() == 1
@@ -414,19 +418,46 @@ final class TextAreaView extends ScrollableWidget {
 				continue;
 			}
 			this.drawnLines++;
-			this.text.setPos(new Vector2f(x0, lineBottom));
 			if (from < to) {
 				// three parts: before, in and after the selection
 				this.text.setColor(textColor);
-				this.text.print(value.substring(0, from - start));
+				printPart(line, value, 0, from - start, x0, lineBottom);
 				this.text.setColor(selectionText);
-				this.text.print(value.substring(from - start, to - start));
+				printPart(line, value, from - start, to - start, x0, lineBottom);
 				this.text.setColor(textColor);
-				this.text.print(value.substring(to - start));
+				printPart(line, value, to - start, value.length(), x0, lineBottom);
 			} else {
 				this.text.setColor(textColor);
-				this.text.print(value);
+				printPart(line, value, 0, value.length(), x0, lineBottom);
 			}
+		}
+	}
+
+	/**
+	 * Print a part of a line. Each run of text starts where the model puts it ({@link TextAreaText#xOf}): the font
+	 * draws no tab, the text after a tab starts at its tab stop ({@link TextAreaText#advance}), and the parts of a
+	 * selection start where the cursor lands. The font advances by the widths the model measures
+	 * ({@link #charWidth}, kerning off), so a run printed from there ends where the model says.
+	 * @param line the line
+	 * @param value its text
+	 * @param from the start of the part, in the line
+	 * @param to the end of the part, in the line
+	 * @param x0 where the line starts on the screen
+	 * @param lineBottom the bottom of the line on the screen
+	 */
+	private void printPart(final int line, final String value, final int from, final int to, final float x0, final float lineBottom) {
+		int runStart = from;
+		for (int iii = from; iii <= to; iii++) {
+			if (iii < to && value.charAt(iii) != '\t') {
+				continue;
+			}
+			if (iii > runStart) {
+				// the run starts where the model puts it: after a tab at its stop, after a part where the cursor lands
+				final TextAreaText model = this.owner.model();
+				this.text.setPos(new Vector2f(x0 + model.xOf(line, model.lineStart(line) + runStart), lineBottom));
+				this.text.print(value.substring(runStart, iii));
+			}
+			runStart = iii + 1;
 		}
 	}
 

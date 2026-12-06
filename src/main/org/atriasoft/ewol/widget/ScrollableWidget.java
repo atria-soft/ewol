@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget;
 
+import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
@@ -7,7 +8,6 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.HighSpeedMode;
 import org.atriasoft.ewol.Padding;
-import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.gale.backend3d.OpenGL;
@@ -30,7 +30,7 @@ public class ScrollableWidget extends Widget {
 
 	public static final int CALCULATE_SIMULTANEOUS_FINGER = 5;
 
-	private CompositingDrawing compositingScrollbar = new CompositingGC();
+	private CompositingGC compositingScrollbar = new CompositingGC();
 	protected static final float SCROLLBAR_WIDTH = 8.0f;
 
 	/**
@@ -434,14 +434,23 @@ public class ScrollableWidget extends Widget {
 		return false;
 	}
 
+	/**
+	 * The focus ring of the theme (a list or a tree without a frame of its own): on its edges, over its rows. None in
+	 * the game mode, which draws with its own projection.
+	 */
+	@Override
+	protected void onRegenerateFocusRing(final CompositingGC target) {
+		if (this.scrollMode == ScrollMode.GAME) {
+			return;
+		}
+		drawFocusRing(target, Vector2f.ZERO, this.size, BorderRadius.ZERO);
+	}
+
 	@Override
 	protected void onRegenerateDisplay() {
 		this.compositingScrollbar.clear();
-		if (this.scrollMode == ScrollMode.GAME) {
-			// nothing to do ...
-			return;
-		}
-		if (this.maxSize.equals(Vector2f.ZERO)) {
+		if (this.scrollMode == ScrollMode.GAME || this.maxSize.equals(Vector2f.ZERO)) {
+			this.compositingScrollbar.flush();
 			return;
 		}
 		// the bars lie inside the room kept along the edges (a frame drawn by the widget)

@@ -11,6 +11,7 @@ import java.util.List;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
@@ -229,6 +230,24 @@ public final class TestAccess {
 	public static Vector3f cameraTranslation(final float width, final float height, final Vector2f offset, final int downOffsetX,
 			final int downOffsetY) {
 		return Widget.cameraTranslation(width, height, offset, downOffsetX, downOffsetY);
+	}
+
+	/**
+	 * The clip a widget draws itself and its children in (its size, cut by its parent's).
+	 * @param widget the widget
+	 * @param parentClip the clip of its parent
+	 * @return its clip
+	 */
+	public static DrawProperty clipOf(final Widget widget, final DrawProperty parentClip) {
+		return widget.clipOf(parentClip);
+	}
+
+	/**
+	 * @return the clip of the focus ring noted while a layer was drawn, which the window draws after it; null when
+	 *         none waits
+	 */
+	public static DrawProperty pendingFocusRingClip() {
+		return Widget.pendingFocusRingClip();
 	}
 
 	/**

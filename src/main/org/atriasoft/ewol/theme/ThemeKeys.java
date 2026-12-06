@@ -166,9 +166,11 @@ public final class ThemeKeys {
 		key(BOX, box, "border-radius", Type.RADIUS, null);
 		key(BOX, box, "padding", Type.INSETS, "[6, 12]");
 		key(BOX, box, "margin", Type.INSETS, "[4, 8, 12, 8]");
-		key(BOX, box, "outline-color", Type.COLOR, "\"alpha(@primary, 0.5)\"");
-		key(BOX, box, "outline-width", Type.NUMBER, "2");
-		key(BOX, box, "outline-offset", Type.NUMBER, "2");
+		// the focus ring of the themes: around the frame of a box, around the cursor of a slider, on the edges of a list
+		final String ring = "every box, Slider, AbstractCellList, TreeView, FileList";
+		key(BOX, ring, "outline-color", Type.COLOR, "\"alpha(@primary, 0.5)\"");
+		key(BOX, ring, "outline-width", Type.NUMBER, "2");
+		key(BOX, ring, "outline-offset", Type.NUMBER, "4");
 		key(BOX, box, "shadow-color", Type.COLOR, "\"@shadow\"");
 		key(BOX, box, "shadow-blur", Type.NUMBER, "12");
 		key(BOX, box, "shadow-offset", Type.OFFSET, null);

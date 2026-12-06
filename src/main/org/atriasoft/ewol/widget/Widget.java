@@ -28,6 +28,7 @@ import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
+import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
@@ -120,6 +121,16 @@ public class Widget extends EwolObject {
 	protected Vector2f maxSize = Vector2f.MAX_VALUE;
 	protected Vector2f minSize = Vector2f.ZERO;
 	private boolean needRegenerateDisplay = true;
+	/** The focus ring of the keyboard, drawn after the layer of the widget (null until the ring first shows). */
+	private CompositingGC focusRingLayer = null;
+	/** Whether the ring layer was built with the ring shown. */
+	private boolean focusRingBuilt = false;
+	/** How far the ring of the layer reaches outside the widget, whole pixels (0: no ring). */
+	private float focusRingReach = 0.0f;
+	/** The widget whose ring was noted while its layer is drawn, drawn after it (one focus: one ring at most). */
+	private static Widget pendingRing = null;
+	/** The clip of the ring noted. */
+	private static DrawProperty pendingRingClip = null;
 	protected Vector2f offset = Vector2f.ZERO;
 	protected Vector2f origin = Vector2f.ZERO;
 	boolean propertyCanFocus = false;
@@ -730,6 +741,8 @@ public class Widget extends EwolObject {
 
 		@Override
 		public boolean captureKey(final Widget widget, final EventEntry event) {
+			// every key of the focused widget, before the shortcuts and the window use it
+			widget.keyArrives(event);
 			if (!widget.capturesKeys() || widget.isDisabled()) {
 				return false;
 			}
@@ -809,6 +822,11 @@ public class Widget extends EwolObject {
 		@Override
 		public Widget parentOf(final Widget widget) {
 			return widget.getParentObject() instanceof final Widget parent ? parent : null;
+		}
+
+		@Override
+		public void drawPendingFocusRing() {
+			Widget.drawPendingFocusRing();
 		}
 	}
 
@@ -1489,6 +1507,134 @@ public class Widget extends EwolObject {
 	 */
 	protected final boolean isFocusRingShown() {
 		return this.hasFocus && !(this.focusFromPointer && hidesFocusRingOnPointer());
+	}
+
+	/**
+	 * Draw the focus ring of the theme around a part of the widget (the cursor of a slider, the row of a list): the
+	 * {@code outline-color}, {@code outline-width} and {@code outline-offset} of the style in the current state, as a
+	 * box draws its outline around its frame. Nothing when the focus ring is not shown ({@link #isFocusRingShown()})
+	 * or the style gives no outline.
+	 * @param target the layer to draw it on
+	 * @param start the bottom left corner of the part
+	 * @param stop the top right corner of the part
+	 * @param radius the corners of the part (the ring follows the round ones)
+	 */
+	protected void drawFocusRing(final CompositingGC target, final Vector2f start, final Vector2f stop, final BorderRadius radius) {
+		if (!isFocusRingShown()) {
+			return;
+		}
+		final Style style = getStyle();
+		final int state = getStyleState();
+		final float width = px(style.number("outline-width", state, 0.0f));
+		final Color color = style.color("outline-color", state, Color.NONE);
+		if (width <= 0.0f || color.a() <= 0.0f) {
+			return;
+		}
+		final float offset = px(style.number("outline-offset", state, 0.0f));
+		final Vector2f ringStart = start.less(offset, offset);
+		target.setPaintFillColor(Color.NONE);
+		target.setPaintStrokeColor(color);
+		target.addRectangle(ringStart, stop.add(offset, offset).less(ringStart), new Insets(width), AbstractBox.ringRadius(radius, offset));
+	}
+
+	/**
+	 * How far the focus ring of the widget reaches outside its size, in pixels of the screen: its
+	 * {@code outline-offset} while the ring shows, 0 otherwise (a box counts from its frame, its margin taken off).
+	 * @return the part of the ring outside the widget, 0 or more
+	 */
+	protected float focusRingOverflow() {
+		if (!isFocusRingShown()) {
+			return 0.0f;
+		}
+		return Math.max(0.0f, px(getStyle().number("outline-offset", getStyleState(), 0.0f)));
+	}
+
+	/**
+	 * Build the focus ring of the keyboard on its layer: called after {@link #onRegenerateDisplay()} each time the
+	 * widget is built again while its ring shows ({@link #isFocusRingShown()}). The layer is drawn over the whole layer
+	 * of the window the widget is in, after every other widget of it: no sibling covers the ring, and no parent grows
+	 * its clip for it (the ring takes no room, as the CSS outline). A focusable widget that shows its focus with the
+	 * theme's outline draws it here, in its own coordinates, most often with
+	 * {@link #drawFocusRing(CompositingGC, Vector2f, Vector2f, BorderRadius)}; the default draws nothing.
+	 * @param target the layer of the ring, cleared
+	 */
+	protected void onRegenerateFocusRing(final CompositingGC target) {}
+
+	/**
+	 * The clip of the children of the widget: its own size, cut by the clip of its parent. It does not cut the focus
+	 * ring of a child, which lies outside the child and is drawn after the layer ({@link DrawProperty#ringOrigin()});
+	 * a widget that limits what shows inside it (a scrolling view) cuts the ring too, with
+	 * {@link DrawProperty#withLimit(Vector2f, Vector2f)}.
+	 * @param displayProp the clip of the parent
+	 * @return the clip to draw this widget and its children in
+	 */
+	protected final DrawProperty clipOf(final DrawProperty displayProp) {
+		return displayProp.withLimitKeepingRing(this.origin, this.size);
+	}
+
+	/** Build the ring layer again when the widget was built again (its state, its size, the theme may have changed). */
+	private void regenerateFocusRing() {
+		this.focusRingBuilt = isFocusRingShown();
+		if (!this.focusRingBuilt) {
+			if (this.focusRingLayer != null) {
+				this.focusRingLayer.clear();
+				this.focusRingLayer.flush();
+			}
+			this.focusRingReach = 0.0f;
+			return;
+		}
+		if (this.focusRingLayer == null) {
+			this.focusRingLayer = new CompositingGC();
+		}
+		this.focusRingLayer.clear();
+		onRegenerateFocusRing(this.focusRingLayer);
+		this.focusRingLayer.flush();
+		this.focusRingReach = (float) Math.ceil(focusRingOverflow());
+	}
+
+	/**
+	 * Note the ring of the widget, drawn after its layer ({@link #drawPendingFocusRing()}): in the clip its parents
+	 * leave the ring, grown around the widget by how far the ring reaches.
+	 * @param displayProp the clip the parent gave the widget
+	 */
+	private void notePendingFocusRing(final DrawProperty displayProp) {
+		if (this.focusRingLayer == null || !isFocusRingShown()) {
+			return;
+		}
+		final float reach = this.focusRingReach;
+		final DrawProperty ring = new DrawProperty(displayProp.windowsSize(), displayProp.ringOrigin(), displayProp.ringSize())
+				.withLimit(this.origin.less(reach, reach), this.size.add(2.0f * reach, 2.0f * reach));
+		if (ring.size().x() <= 0 || ring.size().y() <= 0) {
+			return;
+		}
+		Widget.pendingRing = this;
+		Widget.pendingRingClip = ring;
+	}
+
+	/**
+	 * Draw the focus ring noted while the layer was drawn, over it, then forget it: a window calls this after each of
+	 * its layers (the widgets, each popup, popover, toast). Nothing when no ring was noted.
+	 */
+	static void drawPendingFocusRing() {
+		final Widget widget = Widget.pendingRing;
+		final DrawProperty clip = Widget.pendingRingClip;
+		Widget.pendingRing = null;
+		Widget.pendingRingClip = null;
+		if (widget == null || widget.focusRingLayer == null) {
+			return;
+		}
+		widget.drawInClip(clip, widget.focusRingLayer::draw);
+	}
+
+	/** Forget the focus ring noted, without drawing it. */
+	static void forgetPendingFocusRing() {
+		Widget.pendingRing = null;
+		Widget.pendingRingClip = null;
+	}
+
+	/** @return the clip the focus ring noted last is drawn in, null when none is pending (for the tests) */
+	static DrawProperty pendingFocusRingClip() {
+		return Widget.pendingRingClip;
 	}
 
 	/**
@@ -2190,6 +2336,14 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * Each key that reaches the window while this widget has the focus (a press, a repeat, a release), before anything
+	 * uses it: the shortcuts, the window (Escape closing a popover), the widget itself. To follow the keys in a row
+	 * (the text area's Escape then Tab), whoever takes them. Nothing by default.
+	 * @param event the key
+	 */
+	void keyArrives(final EventEntry event) {}
+
+	/**
 	 * For a list of rows: scroll to show a row and give the point of the window a click on it lands on, where the
 	 * window of a test ({@code HeadlessUi.select}) clicks.
 	 * @param row what names the row (the item of a {@code ListView}, the node of a {@code TreeView}, the index of the
@@ -2324,6 +2478,8 @@ public class Widget extends EwolObject {
 		if (this.propertyCanFocus) {
 			if (this.hasFocus) {
 				this.hasFocus = false;
+				// the focused state of the style (the ring) goes: every widget draws again, not only those that ask
+				requestRedraw();
 				onLostFocus();
 				notifyFocusChange(false);
 				final TooltipManager tooltips = getTooltipManager();
@@ -2373,6 +2529,8 @@ public class Widget extends EwolObject {
 				if (!manager.isRestoringFocus()) {
 					this.focusFromPointer = manager.isPointerFocusChange();
 				}
+				// the focused state of the style (the ring) comes: every widget draws again, not only those that ask
+				requestRedraw();
 				onGetFocus();
 				notifyFocusChange(true);
 				// a focus given on behalf of the keyboard shows the tooltip of the widget
@@ -2808,29 +2966,41 @@ public class Widget extends EwolObject {
 			return;
 		}
 
-		final DrawProperty tmpSize = displayProp.withLimit(this.origin, this.size);
+		notePendingFocusRing(displayProp);
+		final DrawProperty tmpSize = clipOf(displayProp);
 		if (tmpSize.size().x() <= 0 || tmpSize.size().y() <= 0) {
 			return;
 		}
+		drawInClip(tmpSize, () -> {
+			if (this.drawDebugBorder != null) {
+				this.drawDebugBorder.draw();
+			}
+			onDraw();
+		});
+	}
+
+	/**
+	 * Draw in the coordinates of the widget (0,0 on its origin, its scroll offset and zoom), in a clip of the window.
+	 * @param clip the part of the window drawn in, not empty
+	 * @param drawer what draws
+	 */
+	private void drawInClip(final DrawProperty clip, final Runnable drawer) {
 		// (scaled around the center of an overlay that opens or closes)
-		OverlayMotion.setViewPort(this, tmpSize.origin(), tmpSize.size());
-		// special case, when origin < display origin, we need to cut the display
-		final int downOffsetX = Math.min((int) (this.origin.x() - tmpSize.origin().x()), 0);
-		final int downOffsetY = Math.min((int) (this.origin.y() - tmpSize.origin().y()), 0);
+		OverlayMotion.setViewPort(this, clip.origin(), clip.size());
+		// the clip starts after the origin when the parents cut the widget (negative), before it for the clip of the
+		// focus ring (positive): the GUI 0,0 stays on the widget's origin
+		final int downOffsetX = (int) (this.origin.x() - clip.origin().x());
+		final int downOffsetY = (int) (this.origin.y() - clip.origin().y());
 		// translate the display to have a GUI 0,0 position on the left bottom corner
 		final Matrix4f tmpTranslate = Matrix4f.createMatrixTranslate(
-				cameraTranslation(tmpSize.size().x(), tmpSize.size().y(), this.offset, downOffsetX, downOffsetY));
+				cameraTranslation(clip.size().x(), clip.size().y(), this.offset, downOffsetX, downOffsetY));
 		final Matrix4f tmpScale = Matrix4f.createMatrixScale(this.zoom, this.zoom, 1.0f);
-		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-tmpSize.size().x() / 2, tmpSize.size().x() / 2,
-				-tmpSize.size().y() / 2, tmpSize.size().y() / 2, -500, 500);
-		
+		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-clip.size().x() / 2, clip.size().x() / 2,
+				-clip.size().y() / 2, clip.size().y() / 2, -500, 500);
 		OpenGL.push();
 		OpenGL.setMatrix(tmpProjection);
 		OpenGL.setCameraMatrix(tmpScale.multiply(tmpTranslate));
-		if (this.drawDebugBorder != null) {
-			this.drawDebugBorder.draw();
-		}
-		onDraw();
+		drawer.run();
 		OpenGL.pop();
 	}
 
@@ -2890,7 +3060,12 @@ public class Widget extends EwolObject {
 			this.drawDebugBorder.lineRel(0, -this.size.y() - 2);
 			this.drawDebugBorder.flush();
 		}
+		// built again: asked for, or a new theme (the hook consumes both)
+		final boolean rebuilt = this.needRegenerateDisplay || this.drawnThemeGeneration != ThemeManager.generation();
 		onRegenerateDisplay();
+		if (rebuilt || this.focusRingBuilt != isFocusRingShown()) {
+			regenerateFocusRing();
+		}
 	}
 
 	/**

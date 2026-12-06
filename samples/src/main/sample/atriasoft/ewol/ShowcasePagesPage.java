@@ -4,14 +4,20 @@ import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
 
-/** Pages shown one at a time: a tab view (top and bottom bars, a disabled tab, many tabs) and a carousel. */
+/**
+ * Pages shown one at a time: a tab view (top and bottom bars, a disabled tab, many tabs, a "+" and a gear in the bar)
+ * and a carousel.
+ */
 final class ShowcasePagesPage extends ShowcasePage {
 	@Override
 	String titleKey() {
@@ -20,7 +26,7 @@ final class ShowcasePagesPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("pages", 4);
+		return helpKeys("pages", 6);
 	}
 
 	@Override
@@ -37,9 +43,24 @@ final class ShowcasePagesPage extends ShowcasePage {
 				.onChange(index -> chosen.setText(tr("showcase.pages.events.tab", index + 1)));
 		settings.minSize(460, 0);
 		final TabView many = TabView.create().tabsAtBottom(true);
-		for (int iii = 1; iii <= 14; iii++) {
+		for (int iii = 1; iii <= 30; iii++) {
 			many.tab(tr("showcase.pages.chapter", iii), new Label(tr("showcase.pages.chapter.text", iii)));
 		}
+		// a "+" after the last tab adds a chapter and shows it (its tab scrolls into view); a gear at the end of the bar
+		final Button add = Button.icon("add").tooltip(tr("showcase.pages.add"));
+		add.onClick(() -> {
+			final int number = many.getTabCount() + 1;
+			many.tab(tr("showcase.pages.chapter", number), new Label(tr("showcase.pages.chapter.text", number)));
+			many.select(many.getTabCount() - 1);
+		});
+		final Button gear = Button.icon("settings").tooltip(tr("showcase.pages.settings"));
+		gear.onClick(() -> Popover.create()
+				.content(CheckBox.create(tr("showcase.pages.bottom")).checked(many.isTabsAtBottom())
+						.onChange(many::setTabsAtBottom))
+				.anchor(gear.getOrigin(), gear.getSize())
+				.position(PopoverPosition.AUTO)
+				.show());
+		many.afterTabs(add).barEnd(gear);
 		many.minSize(460, 0);
 		sections.add(section(tr("showcase.pages.tabs"), settings, chosen, many));
 

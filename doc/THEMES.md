@@ -467,12 +467,12 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `PinInput` (not a box), `PinInput.cell` (a box: one character) | `PinInput`: `gap` (8: pixels between the boxes). `PinInput.cell`: the box keys and `font-size`, `font-bold`; + `cell-width` (40), `cell-height` (48); the states `checked` (a box with a character), `focused` (the box the next character goes to, while the code has the focus), `invalid` (`invalid(true)` on the code), `disabled` |
 | `Skeleton`, `Skeleton.circle` (a disc) | `background` (the grey), `highlight` (the band that moves across, at the `shimmer-width` fraction of the shape: 0.5), `period` (1500: milliseconds of a pass), `border-radius`; for lines of text: `line-height` (14), `line-gap` (8), `last-line-width` (60: percent of the width). With the animations off the shape stays `background` |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
-| `TabView.bar`, `TabView.page` (boxes) | the strip of the tabs (the default themes: a line under it) and the frame around the pages |
+| `TabView.bar`, `TabView.page` (boxes) | the strip of the tabs (the default themes: a line under it; the widgets of its slots `afterTabs` and `barEnd` keep their own styles) and the frame around the pages |
 | `TabView.tab` (a `Button` style) | the box keys per state: `checked` is the tab of the page shown (the default themes: a `@primary` line under it), `hover`, `pressed`, `focused`, `disabled` |
 | `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAtBottom`): they inherit the two above, the default themes turn their lines over |
 | `Carousel` (a box) | + `slide-animation` ("Motion and sound"); its `focused` state draws the outline |
 | `Carousel.arrow`, `Carousel.dot` (`Button` styles) | the arrows (an icon button) and the dots (`checked`: the slide shown) |
-| `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
+| `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; in the `focused` state `outline-color`, `outline-width`, `outline-offset` (the focus ring around the cursor, as the ring of a box) and `focus-ring-color` (a halo filled behind the cursor; none in the default themes) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius`, `bar-height` (8) |
 | `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
 | `AbstractCellList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
@@ -519,11 +519,23 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
   (before the first frame) takes `background`; a color of the application is an entry it adds to its own palette
   (`"palette": { "sceneSky": "#20304A" }`, then `ThemeManager.get().color("sceneSky")` or `@sceneSky` in a style).
 - **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;
-  checked is a tint of the accent; the focus ring of a button is inside its frame, the one of an entry or a
-  select outside (`outline-offset` 2, in its `margin`), so that the frame keeps its color.
+  checked is a tint of the accent; the frame keeps its color in the `focused` state: the focus is a ring.
+- **The focus ring: one mechanism.** Every focusable widget shows the keyboard focus with the outline keys
+  (`outline-color` `@focus`, `outline-width` `@outline-width`) set in its `focused` state, never with a look of its
+  own. A control (every `Button` variant, `CheckMark`, `RadioMark`, `SwitchMark`, `Chip`, `Rating`, `ColorPicker`,
+  `Carousel`) has the ring **outside** its frame, `outline-offset` `@focus-ring-offset` (4): a gap of the background
+  between the frame and the ring, so a filled control (a primary button, a switch that is on) still shows it. An
+  entry, a select and a key field keep their halo at offset 2 in their `margin`. A tab draws it **on** its frame
+  (offset 0: the tabs touch each other); a list, a tree and a file list on the frame of their view (offset 0), with a
+  stronger `selected`; a `Slider` around its cursor (`cursor-border-color` and the outline keys of its `focused`
+  state, drawn on the cursor's frame). A ring outside the frame takes no room in the layout (as a CSS outline): it is
+  drawn over the rest of the window, so a control held tight (a box in a row, a button at the edge of a dialog, two
+  buttons that touch) shows the whole ring; only a scrolled view still cuts it at its edge. A theme that wants
+  another ring changes the palette entry `focus` or the metric `focus-ring-offset`.
 - **Focus ring and the pointer.** The `focused` state of a `Button`, a `CheckMark`, a `RadioMark`, a `SwitchMark`,
-  a `Select` and a `Slider` is set when the focus came from the keyboard or the code, not from a click (the ring tells the keyboard
-  user where the keys go). A text field keeps its frame and a list its selection whatever gave the focus.
+  a `Chip`, a `Rating`, a `ColorPicker`, a `Carousel`, a tab, a `Select` and a `Slider` is set when the focus came
+  from the keyboard or the code, not from a click (the ring tells the keyboard user where the keys go). A text field
+  keeps its frame and a list its selection whatever gave the focus.
 - **Elevation.** A raised surface (`SelectPopup.frame`, `Menu.frame`, `Popover.frame`, `Toast`, the
   dialog) casts a soft shadow (`shadow-color` `@shadow`, `shadow-blur`, `shadow-offset` down): it is drawn
   inside the `margin` of the box (a widget draws only in its own rectangle), so these styles have a margin

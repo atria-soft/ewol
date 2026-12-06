@@ -194,3 +194,17 @@ InputGroup draws the invalid ring, one border between two fields; Skeleton timer
 SkeletonLoader keeps the content visibility the application chose; ButtonGroup refuses index < -1; AvatarGroup
 overlap 6 (first avatar on top, as the pointer already found it); "+N" neutral contrasting; dark/medieval Skeleton
 band raised.
+2026-12-06 — Lot U1: one focus-ring mechanism (outline keys in "focused"; controls outside the frame at
+metric focus-ring-offset 4, inputs halo at 2, tabs/lists on the frame, Slider around its cursor via
+Widget.drawFocusRing). The ring takes no room: Widget.clipOf widens the clip of the focused widget and its clipping
+parents (MultiContainer, CompoundWidget, SplitPane, systemDrawWidget); a ScrollView still cuts it. ColorPicker and
+Carousel hide the ring after a click. TabView: one-sided border contour fixed (stray lines), slots afterTabs/barEnd
+(strip as wide as its tabs at most). TextArea.insertsTabs (Shift+Tab back, Escape then Tab forward, tab stops every
+4). NumberField wheel was already there: tested and documented. Decisions in the plan's U1 rows.
+Captures showed no ring on ColorPicker/Select in a real window (headless frames rebuild all): setFocus/releaseFocus
+now call requestRedraw; FocusRingDrawTest asserts it.
+2026-12-06 — U1 after review: the ring no longer widens the parents' clips (content spilled, a later sibling covered
+it). Each widget builds its ring on a layer of its own; the window draws the noted ring after its whole layer
+(OverlayMotion: after each overlay). DrawProperty carries a ring rect: clipOf keeps it, withLimit (scroll views,
+overlays) cuts it. GAME-mode scrollables draw no ring. TextArea Escape-then-Tab is armed in Widget.keyArrives (first
+step of captureKey, before window shortcuts/popover Escape), cleared on focus get/lost and on a press.

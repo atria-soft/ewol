@@ -19,7 +19,7 @@ final class ShowcaseNotesPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("notes", 5);
+		return helpKeys("notes", 7);
 	}
 
 	@Override
@@ -47,6 +47,12 @@ final class ShowcaseNotesPage extends ShowcasePage {
 		final TextArea logArea = TextArea.create().id("log").text(log.toString()).wrap(false).readOnly(true).rows(6);
 		logArea.stretch();
 		sections.add(section(tr("showcase.notes.log"), logArea));
+
+		// Tab types a tab here: Shift+Tab, or Escape then Tab, leave
+		final TextArea table = TextArea.create().id("table").text(tr("showcase.notes.tabs.text")).wrap(false)
+				.insertsTabs(true).rows(4);
+		table.stretch();
+		sections.add(section(tr("showcase.notes.tabs"), table));
 
 		final TextArea empty = TextArea.create().placeholder(tr("showcase.notes.states.placeholder")).rows(2);
 		final TextArea invalid = TextArea.create().text(tr("showcase.notes.states.invalid.text")).invalid(true)

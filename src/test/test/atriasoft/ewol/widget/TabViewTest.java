@@ -22,7 +22,9 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -219,6 +221,87 @@ class TabViewTest {
 		assertTrue(last.getOrigin().x() + last.getSize().x() <= right + 0.5f,
 				"the last tab is scrolled into the bar: " + last.getOrigin() + " " + last.getSize() + " in " + right);
 		ui.checkLayout();
+	}
+
+	private static float right(final Widget widget) {
+		return widget.getOrigin().x() + widget.getSize().x();
+	}
+
+	@Test
+	void theSlotAfterTheTabsFollowsThemThenStaysAtTheRightAndTheEndSlotStaysAtTheEnd() {
+		final Button add = Button.create("+");
+		final Button gear = Button.create("Gear");
+		final TabView tabs = TabView.create().tab("One", page("Page 0")).afterTabs(add).barEnd(gear);
+		final int[] added = { 1 };
+		add.onClick(() -> {
+			tabs.tab("Chapter number " + added[0], page("Page " + added[0]));
+			tabs.select(tabs.getTabCount() - 1);
+			added[0]++;
+		});
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Tabs").size(500, 300).content(tabs));
+		assertSame(add, tabs.getAfterTabs());
+		assertSame(gear, tabs.getBarEnd());
+		// few tabs: the "+" right after the last one, the gear at the far right
+		assertEquals(right(ui.button("One")), add.getOrigin().x(), 1.0f, "the + follows the last tab");
+		assertEquals(right(tabs), right(gear), 1.0f, "the gear at the end of the bar");
+		ui.click(add);
+		ui.frame();
+		assertEquals(2, tabs.getTabCount());
+		assertEquals(1, tabs.getSelectedIndex());
+		assertEquals(right(ui.button("Chapter number 1")), add.getOrigin().x(), 1.0f, "it follows the new last tab");
+		// many tabs: the strip scrolls, the + stays just before the gear, the new tab comes into view
+		for (int iii = 0; iii < 10; iii++) {
+			ui.click(add);
+			ui.frame();
+		}
+		assertEquals(12, tabs.getTabCount());
+		assertEquals(gear.getOrigin().x(), right(add), 1.0f, "the + stays at the right end of the strip");
+		assertEquals(right(tabs), right(gear), 1.0f);
+		final Button last = ui.button("Chapter number 11");
+		assertTrue(right(last) <= add.getOrigin().x() + 0.5f, "the tab added is scrolled into view, left of the +");
+		assertTrue(last.getOrigin().x() >= tabs.getOrigin().x() - 0.5f);
+		assertTrue(last.isChecked());
+		// an empty slot leaves the bar
+		tabs.setBarEnd(null);
+		ui.frame();
+		assertTrue(TestAccess.parentOf(gear) == null, "the gear left the bar");
+		assertEquals(right(tabs), right(add), 1.0f, "the strip and the + take the room");
+		ui.checkLayout();
+	}
+
+	@Test
+	void theSlotsAreTabStopsAfterTheBar() {
+		final Button add = Button.create("+");
+		final Button gear = Button.create("Gear");
+		final Button inside = Button.create("Inside");
+		final TabView tabs = TabView.create().tab("One", inside).tab("Two", page("Two")).afterTabs(add).barEnd(gear);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Tabs").size(500, 300).content(tabs));
+		ui.button("One").requestFocus();
+		ui.frame();
+		ui.press("tab");
+		assertSame(add, ui.getFocusedWidget(), "after the tab of the bar: the slot after the tabs");
+		ui.press("tab");
+		assertSame(gear, ui.getFocusedWidget(), "then the slot at the end");
+		ui.press("tab");
+		assertSame(inside, ui.getFocusedWidget(), "then the page");
+		ui.press("shift+tab").press("shift+tab").press("shift+tab");
+		assertSame(ui.button("One"), ui.getFocusedWidget());
+		// Ctrl+Tab from a slot shows the next page; the focus stays on the slot
+		gear.requestFocus();
+		ui.press("ctrl+tab");
+		assertEquals(1, tabs.getSelectedIndex());
+		assertSame(gear, ui.getFocusedWidget());
+		// the bar under the pages: the page first, then the tab, then the slots
+		tabs.select(0);
+		tabs.setTabsAtBottom(true);
+		inside.requestFocus();
+		ui.frame();
+		ui.press("tab");
+		assertSame(ui.button("One"), ui.getFocusedWidget());
+		ui.press("tab");
+		assertSame(add, ui.getFocusedWidget());
+		ui.press("tab");
+		assertSame(gear, ui.getFocusedWidget());
 	}
 
 	@Test

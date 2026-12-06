@@ -104,6 +104,15 @@ public final class SoftwareRaster {
 		return out;
 	}
 
+	/**
+	 * Whether two painters drew the same triangles in the same colors.
+	 * @param other the other raster
+	 * @return true when nothing differs
+	 */
+	public boolean drawsTheSameAs(final SoftwareRaster other) {
+		return this.triangles.equals(other.triangles) && this.colors.equals(other.colors);
+	}
+
 	/** @return the number of triangles */
 	public int size() {
 		return this.triangles.size() / 3;

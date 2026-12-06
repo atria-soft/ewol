@@ -86,6 +86,8 @@ public final class WidgetInternals {
 		List<Widget> treeChildren(Widget widget);
 
 		Widget parentOf(Widget widget);
+
+		void drawPendingFocusRing();
 	}
 
 	private static Access access = null;
@@ -328,5 +330,13 @@ public final class WidgetInternals {
 	 */
 	public static Widget parentOf(final Widget widget) {
 		return get().parentOf(widget);
+	}
+
+	/**
+	 * Draw the focus ring of the keyboard noted while a layer was drawn, over that layer (the overlays call it after
+	 * drawing one, inside its fade and scale).
+	 */
+	public static void drawPendingFocusRing() {
+		get().drawPendingFocusRing();
 	}
 }

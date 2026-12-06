@@ -667,6 +667,18 @@ public abstract class AbstractBox extends CompoundWidget {
 		return Vector2f.ZERO;
 	}
 
+	/** The ring lies around the frame: the margin between the frame and the widget's edges takes it first. */
+	@Override
+	protected float focusRingOverflow() {
+		final float ring = super.focusRingOverflow();
+		if (ring <= 0.0f) {
+			return 0.0f;
+		}
+		final float room = Math.min(Math.min(this.overPositionStart.x(), this.overPositionStart.y()),
+				Math.min(this.size.x() - this.overPositionStop.x(), this.size.y() - this.overPositionStop.y()));
+		return Math.max(0.0f, ring - Math.max(0.0f, room));
+	}
+
 	/**
 	 * The corners of a ring drawn {@code offset} pixels out of a frame: a round corner grows by
 	 * the offset (the ring follows it), a square one stays square (the side of an entry joined
@@ -707,11 +719,27 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * the box frame, unless {@code outline-offset} moves it out by that many
 	 * pixels (into the margin, which must leave room for it). A box whose border
 	 * color the application set owns its frame: no outline of the theme. A box without image draws it on its main
-	 * layer; a box with images on the layer over them, so the ring stays on top.
+	 * layer; a box with images on the layer over them, so the ring stays on top. While the focus ring of the keyboard
+	 * shows, the outline is that ring: it is drawn on the ring layer, over the whole layer of the window
+	 * ({@link #onRegenerateFocusRing(CompositingGC)}).
 	 * @param target the layer to draw it on
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawOutline(final CompositingGC target, final BorderRadius radius) {
+		if (isFocusRingShown()) {
+			return;
+		}
+		addOutline(target, radius);
+	}
+
+	/** The outline of the box is the focus ring of the keyboard while it shows. */
+	@Override
+	protected void onRegenerateFocusRing(final CompositingGC target) {
+		addOutline(target, getCornerRadiusPx());
+	}
+
+	/** The outline of the style in the current state on a layer (see {@link #drawOutline(CompositingGC, BorderRadius)}). */
+	private void addOutline(final CompositingGC target, final BorderRadius radius) {
 		if (Unset.isSet(this.propertyBorderColor) || this.ringByGroup) {
 			// in a group the group draws the ring, the focused one and the invalid one (InputGroup.ringState)
 			return;

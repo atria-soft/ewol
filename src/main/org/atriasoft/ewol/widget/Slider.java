@@ -81,6 +81,10 @@ public class Slider extends Widget {
 	private final CompositingGC trackBackground = new CompositingGC();
 	// Dynamic cursor and fill overlay (regenerated on each value change)
 	private final CompositingGC cursorOverlay = new CompositingGC();
+	/** The cursor as drawn last, for its focus ring. */
+	private Vector2f ringCursorStart = Vector2f.ZERO;
+	private Vector2f ringCursorStop = Vector2f.ZERO;
+	private float ringCursorRadius = 0.0f;
 
 	// Cached size and colors to detect when track background needs regeneration
 	private float cachedSizeX = -1;
@@ -649,6 +653,12 @@ public class Slider extends Widget {
 		this.trackBackground.flush();
 	}
 
+	/** The focus ring of the theme around the cursor (the outline keys of the focused state, as a box). */
+	@Override
+	protected void onRegenerateFocusRing(final CompositingGC target) {
+		drawFocusRing(target, this.ringCursorStart, this.ringCursorStop, new BorderRadius(this.ringCursorRadius));
+	}
+
 	private void regenerateCursorOverlay(final Vector2f delta, final Vector2f sizeInsideRender,
 			final float trackStartX, final float trackY, final float trackWidth) {
 		this.cursorOverlay.clear();
@@ -677,13 +687,17 @@ public class Slider extends Widget {
 		final Vector2f cursorStop = cursorStart.add(px(this.propertyCursorWidth), px(this.propertyCursorHeight));
 		final float cursorRadius = px(this.propertyCursorHeight) * 0.5f;
 
-		// The focus ring behind the cursor: the "focus-ring-color" of the focused state of the style
+		// The focus: a halo behind the cursor ("focus-ring-color", none in the stock themes); the focus ring of the
+		// theme around it is drawn on the ring layer (onRegenerateFocusRing)
+		this.ringCursorStart = cursorStart;
+		this.ringCursorStop = cursorStop;
+		this.ringCursorRadius = cursorRadius;
 		if (isFocusRingShown()) {
-			final Color ring = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
-			if (ring.a() > 0.0f) {
-				this.cursorOverlay.setPaintFillColor(ring);
-				final Vector2f ringStart = cursorStart.less(px(FOCUS_RING), px(FOCUS_RING));
-				this.cursorOverlay.addRectangle(ringStart, cursorStop.add(px(FOCUS_RING), px(FOCUS_RING)).less(ringStart), new Insets(0),
+			final Color halo = getStyle().color("focus-ring-color", getStyleState(), Color.NONE);
+			if (halo.a() > 0.0f) {
+				this.cursorOverlay.setPaintFillColor(halo);
+				final Vector2f haloStart = cursorStart.less(px(FOCUS_RING), px(FOCUS_RING));
+				this.cursorOverlay.addRectangle(haloStart, cursorStop.add(px(FOCUS_RING), px(FOCUS_RING)).less(haloStart), new Insets(0),
 						new BorderRadius(cursorRadius + px(FOCUS_RING)));
 			}
 		}

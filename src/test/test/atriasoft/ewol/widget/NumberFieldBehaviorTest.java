@@ -15,8 +15,13 @@ import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TestEvents;
 import org.atriasoft.ewol.widget.TextField;
@@ -305,6 +310,48 @@ class NumberFieldBehaviorTest {
 		assertTrue(wheel(input, 4, KeyStatus.up));
 		assertEquals(50, input.getValue());
 		entry(input).releaseFocus();
+	}
+
+	/** A notch of the wheel: a press and a release of its button (5 up, 4 down), as gale sends it. */
+	private static boolean notch(final NumberField input, final int id) {
+		final boolean taken = wheel(input, id, KeyStatus.down);
+		return wheel(input, id, KeyStatus.up) && taken;
+	}
+
+	@Test
+	void theWheelOfAFocusedInputStepsWithinTheLimitsAndTellsTheChange() {
+		HeadlessUi.start();
+		final NumberField input = NumberField.create().range(0, 3).value(2);
+		final List<Double> changes = new ArrayList<>();
+		input.onChange(changes::add);
+		final Column content = Column.create();
+		for (int iii = 0; iii < 40; iii++) {
+			content.add(Label.create("Line " + iii));
+		}
+		final ScrollView scroller = ScrollView.create().content(Column.of(input, content));
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Wheel").size(300, 200).content(scroller));
+		// not focused: the ScrollView around scrolls, the value stays
+		final Vector2f before = scroller.getScrollOffset();
+		notch(input, 4);
+		ui.frame();
+		assertEquals(2, input.getValue());
+		assertTrue(changes.isEmpty());
+		assertFalse(before.equals(scroller.getScrollOffset()), "the ScrollView took the wheel");
+		// focused: one step a notch, up then down, each change told, never past the limits
+		entry(input).requestFocus();
+		final Vector2f scrolled = scroller.getScrollOffset();
+		assertTrue(notch(input, 5));
+		assertEquals(3, input.getValue());
+		assertTrue(notch(input, 5));
+		assertEquals(3, input.getValue(), "the max holds");
+		assertTrue(notch(input, 4));
+		assertTrue(notch(input, 4));
+		assertTrue(notch(input, 4));
+		assertTrue(notch(input, 4));
+		assertEquals(0, input.getValue(), "the min holds");
+		assertEquals(List.of(3.0, 2.0, 1.0, 0.0), changes, "one change a step, none at a limit");
+		ui.frame();
+		assertEquals(scrolled, scroller.getScrollOffset(), "the ScrollView does not scroll under a focused input");
 	}
 
 	@Test

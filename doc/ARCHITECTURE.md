@@ -157,7 +157,8 @@ The user side is in GUIDE.md §16 (a drawn widget, a compound widget). Inside ew
 Tab gives the focus to the next **tab stop**, Shift+Tab to the previous one, in the order of the tree, after the last
 the first.
 
-- **Stops**: the form widgets of ewol (`TextField`, `TextArea` (Tab types nothing in it), `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
+- **Stops**: the form widgets of ewol (`TextField`, `TextArea` (Tab types nothing in it, unless `insertsTabs(true)`:
+  then Tab types a tab and the way out is Shift+Tab, or Escape then Tab), `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
   a `CheckBox`, the `SwitchMark` of a `Switch`, `KeyField`, a `RadioGroup` as one stop, a lone `RadioMark`, `Select`,
   `Slider`, `ColorPicker` and its controls,
   `TreeView`, `ListView`, `AbstractCellList`, the `FileList` of `FileChooser`). Skipped: what is hidden, disabled or
@@ -178,6 +179,23 @@ the first.
 - API: `WidgetManager.focusNext()` / `focusPrevious()`, `Widget.isTabStop()`, `Widget.collectTabStops(List)`,
   `Widget.getChildren()`. `FocusTraversalTest` checks the rules.
 - gale must hand Tab over: AWT keeps it for its own traversal unless the canvas turns it off (PITFALLS.md).
+- **The ring**: `Widget.isFocusRingShown()` (the focus, and not from a click on a widget whose
+  `hidesFocusRingOnPointer()` says so) sets the `focused` state; the theme draws it, by one mechanism: the outline
+  keys, drawn by `AbstractBox.drawOutline` for a box, by `Widget.drawFocusRing(painter, start, stop, radius)` for the
+  others (the cursor of a `Slider`, the frame of a `ScrollableWidget`), both from the hook
+  `onRegenerateFocusRing(layer)`. The ring has a layer of its own (a `CompositingGC` of the widget, built after
+  `onRegenerateDisplay` when the widget is rebuilt or its ring shows or hides). It takes no room and no sibling covers
+  it: `systemDrawWidget` only notes it, and the window draws it after its whole layer (`Window.systemDraw`, and
+  `OverlayMotion` after each popup, popover and toast, inside their motion), in the widget's coordinates. Its clip is
+  the widget grown by `focusRingOverflow()` (kept when the ring is built), cut by the **ring rect** of
+  `DrawProperty` (`ringOrigin`, `ringSize`): a container that holds its children tight (`systemDrawWidget`,
+  `MultiContainer`, `CompoundWidget`, `SplitPane`) cuts only the clip (`clipOf`, `withLimitKeepingRing`), a scrolled
+  view and an overlay cut both (`withLimit`). A new container uses `clipOf`; one that scrolls, `withLimit`. A
+  `ScrollableWidget` in `GAME` mode draws no ring (its projection is the game's).
+  `setFocus` and `releaseFocus` ask the widget to draw again (`requestRedraw`): a widget needs no `onGetFocus` of its
+  own for its ring (the window builds again only the widgets that ask; a color picker and a select showed no ring
+  before). `FocusRingDrawTest` checks that each kind draws its ring on its layer, over a touching neighbour, that the
+  parents' clips stay tight, that a scrolled view cuts it and that a game view draws none.
 
 ## Tests
 

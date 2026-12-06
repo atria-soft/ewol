@@ -20,6 +20,29 @@ final class TextAreaText implements CharSequence {
 		float of(char value);
 	}
 
+	/** The spaces between two tab stops: a tab goes to the next one (TextArea.insertsTabs). */
+	static final int TAB_SIZE = 4;
+
+	/**
+	 * The advance of a character at a distance from the start of its line: its width, a tab the room to the next tab
+	 * stop (every {@link #TAB_SIZE} spaces from the start of the line).
+	 * @param widths the widths of the characters
+	 * @param value the character
+	 * @param x where it starts, from the start of the line
+	 * @return its advance
+	 */
+	static float advance(final Widths widths, final char value, final float x) {
+		if (value != '\t') {
+			return widths.of(value);
+		}
+		final float stop = TAB_SIZE * widths.of(' ');
+		if (stop <= 0.0f) {
+			return 0.0f;
+		}
+		// a stop the text reaches exactly is passed: a tab always moves
+		return (float) (Math.floor(x / stop + 1e-4) + 1.0) * stop - x;
+	}
+
 	/** A paragraph: its text, where its lines start (0 first), its width when it is not wrapped. */
 	private static final class Paragraph {
 		final String text;
@@ -283,7 +306,7 @@ final class TextAreaText implements CharSequence {
 		final int count = Math.max(0, Math.min(text.length(), pos - lineStart(line)));
 		float out = 0.0f;
 		for (int iii = 0; iii < count; iii++) {
-			out += this.widths.of(text.charAt(iii));
+			out += advance(this.widths, text.charAt(iii), out);
 		}
 		return out;
 	}
@@ -302,7 +325,7 @@ final class TextAreaText implements CharSequence {
 		while (iii < text.length()) {
 			// a character of two chars (an emoji) is one: never a position between its halves
 			final int count = unitLength(text, iii);
-			final float width = unitWidth(text, iii, count, this.widths);
+			final float width = unitWidth(text, iii, count, this.widths, at);
 			if (x < at + width * 0.5f) {
 				return start + iii;
 			}
@@ -318,10 +341,10 @@ final class TextAreaText implements CharSequence {
 				&& Character.isLowSurrogate(text.charAt(pos + 1)) ? 2 : 1;
 	}
 
-	private static float unitWidth(final String text, final int pos, final int count, final Widths widths) {
+	private static float unitWidth(final String text, final int pos, final int count, final Widths widths, final float x) {
 		float out = 0.0f;
 		for (int iii = pos; iii < pos + count; iii++) {
-			out += widths.of(text.charAt(iii));
+			out += advance(widths, text.charAt(iii), x + out);
 		}
 		return out;
 	}
@@ -384,7 +407,7 @@ final class TextAreaText implements CharSequence {
 		final String text = paragraph.text;
 		float total = 0.0f;
 		for (int iii = 0; iii < text.length(); iii++) {
-			total += this.widths.of(text.charAt(iii));
+			total += advance(this.widths, text.charAt(iii), total);
 		}
 		paragraph.width = total;
 		this.paragraphsWrapped++;
@@ -415,7 +438,7 @@ final class TextAreaText implements CharSequence {
 			final char value = text.charAt(iii);
 			// a surrogate pair (an emoji) is one character: a line never starts between its halves
 			unit = unitLength(text, iii);
-			final float advance = unitWidth(text, iii, unit, widths);
+			final float advance = unitWidth(text, iii, unit, widths, x);
 			if (Character.isWhitespace(value)) {
 				x += advance;
 				lastBreak = iii + 1;
@@ -430,7 +453,7 @@ final class TextAreaText implements CharSequence {
 				lastBreak = -1;
 				x = 0.0f;
 				for (int jjj = lineStart; jjj < iii; jjj++) {
-					x += widths.of(text.charAt(jjj));
+					x += advance(widths, text.charAt(jjj), x);
 				}
 			}
 			x += advance;

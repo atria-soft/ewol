@@ -328,6 +328,7 @@ public final class Containers {
 import java.time.Duration;
 
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Column;
@@ -349,6 +350,12 @@ public final class Pages {
 				.tab("Audio", Column.of(Label.create("Volume"), Slider.create().range(0, 100).value(80).stretch()))
 				.tab("Video", Label.create("Nothing to set yet"))
 				.onChange(index -> status.setText("Page " + (index + 1)));
+		// the slots of the bar: a "+" right after the last tab, a gear at the far end; both are tab stops
+		settings.afterTabs(Button.icon("add", () -> {
+			settings.tab("New " + (settings.getTabCount() + 1), Label.create("A new page"));
+			settings.select(settings.getTabCount() - 1);   // shown, its tab scrolled into view
+		}).tooltip("Add a page"));
+		settings.barEnd(Button.icon("settings", () -> status.setText("Settings")).tooltip("Settings"));
 		// a carousel: arrows and dots; auto-play pauses under the pointer and while the focus is inside
 		final Carousel tips = Carousel.create()
 				.slide(Label.create("Tip: Ctrl+Tab goes to the next tab"))
@@ -372,6 +379,10 @@ public final class Pages {
 - Too many tabs for the width: the bar scrolls sideways (the wheel with Shift, or a horizontal wheel), with no
   scroll bar, and the chosen tab is scrolled into view. The view keeps the size of its largest page, so switching
   pages does not move the rest of the window. In a `Row`, give it `grow()` for the bar to get the width.
+- The bar has two slots for widgets of the application: `afterTabs(widget)` right after the last tab (a "+" that adds
+  a page: it follows the last tab while the tabs fit, then stays at the right end of the strip while they scroll) and
+  `barEnd(widget)` at the far right (a gear, a menu). A button there is a tab stop of its own, after the tab of the
+  bar; `null` empties a slot. A page added by the user and shown with `select` scrolls its tab into view.
 - `Carousel`: `slide(page)` adds a slide; arrows and dots move between them, and Left/Right/Home/End when it has the
   focus. `wrap(true)` goes around the ends; `autoPlay(Duration)` moves to the next slide on a period (looping),
   paused while the pointer is over the carousel or the focus is inside it, and restarted by any choice of the user.
@@ -477,6 +488,9 @@ Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (tak
   `title` instead.
 - **A button's action** comes with its factory or later: `Button.create(text)`, `primary(text)`, `danger(text)`,
   `icon(name)`, then `.onClick(action)`; or `Button.primary(text, action)` at once.
+- **The wheel over a value**: a focused `NumberField` or `Slider` takes one step per notch, up adds and down removes,
+  within its range, and emits `onChange`. Without the focus the wheel is not theirs: the `ScrollView` around scrolls,
+  so a form scrolled with the wheel never changes a value by accident.
 
 ### Switches and key bindings
 
@@ -653,10 +667,14 @@ height in lines (4 by default); `grow()` makes it fill the room left. The text s
 scrollbar, and always follows the cursor.
 
 - **Keys.** Enter breaks the line; **Ctrl+Enter** emits `onSubmit` (and, with no listener, goes on to the dialog
-  around: its default button). Tab moves the focus, it types nothing; Escape does not clear the text. Up and Down keep
+  around: its default button). Tab moves the focus, it types nothing (by default: see Tabs below); Escape does not clear the text. Up and Down keep
   their column through the short lines and the wrapped ones; Home and End go to the start and end of the line on the
   screen, Ctrl+Home and Ctrl+End to those of the text; Page Up and Page Down move by a view. Shift selects,
   Ctrl+arrows move by word, Ctrl+Backspace and Ctrl+Delete delete one. There is no undo yet: Ctrl+Z does nothing.
+- **Tabs.** `insertsTabs(true)` (a code, a table of values) makes Tab type a tab character; the way out by keyboard
+  is then **Shift+Tab** (the widget before, it never types) or **Escape then Tab** (the widget after: Escape arms the
+  next Tab to leave). Ctrl+Tab is not one: a `TabView` around takes it. A tab is drawn up to the next stop, every four
+  spaces. Without the option a tab pasted becomes four spaces; with it, it is kept.
 - **Mouse.** A click places the cursor, a drag selects (past the top or the bottom it scrolls), a double click selects
   a word, a triple click the paragraph. A word is made of letters, digits and `_`, in a `TextField` too: a `-` ends it.
 - **Clipboard.** Ctrl+C, Ctrl+X and Ctrl+V keep the lines; a text pasted in a `TextField` becomes one line. A focused

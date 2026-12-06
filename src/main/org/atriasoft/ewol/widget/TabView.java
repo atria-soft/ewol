@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -31,6 +32,11 @@ import org.atriasoft.gale.key.KeyStatus;
  * wheel); the tab shown, or the one the keyboard reaches, is scrolled into view. The bar is at the top, or at the bottom
  * ({@link #setTabsAtBottom(boolean)}). The view keeps the size of its largest page whichever page shows.</p>
  *
+ * <p>Two slots of the bar hold widgets of the application: {@link #setAfterTabs(Widget)} right after the last tab (a
+ * "+" that adds a page: it follows the last tab while the tabs fit, then stays at the right end of the strip while the
+ * tabs scroll), and {@link #setBarEnd(Widget)} at the far right of the bar (a menu, a gear). They are tab stops of their
+ * own, after the tab of the bar.</p>
+ *
  * <p>Event (the user's action only, a setter never emits): {@link #CHANGE} ({@link #onChange}), the index of the page
  * shown. Its look: the styles {@code TabView.bar} (the strip of the tabs), {@code TabView.tab} (a tab: a button style,
  * its "checked" state is the tab shown) and {@code TabView.page} (the frame of the pages).</p>
@@ -52,8 +58,14 @@ public final class TabView extends CompoundWidget {
 
 	private final Column main = Column.create();
 	private final Row strip = Row.create();
-	private final ScrollView scroller = ScrollView.create().showHorizontal(false).showVertical(false);
-	private final Box bar = new Box(this.scroller);
+	private final ScrollView scroller = new StripView();
+	/** The strip of the tabs and the slot after them: the slot follows the tabs, then stays at the right. */
+	private final Row tabsAndAfter = Row.create();
+	/** The whole line of the bar: the tabs and their slot, then the slot at the far end. */
+	private final Row barLine = Row.create();
+	private final Box bar = new Box(this.barLine);
+	private Widget afterTabs;
+	private Widget barEnd;
 	private final PageStack pages = new PageStack();
 	private final Box frame = new Box(this.pages);
 	private final List<Button> tabs = new ArrayList<>();
@@ -65,9 +77,17 @@ public final class TabView extends CompoundWidget {
 	 * An empty tab view: add its pages with {@link #tab(String, Widget)}.
 	 */
 	public TabView() {
-		this.scroller.grow(0.0f);
+		this.scroller.setShowHorizontal(false);
+		this.scroller.setShowVertical(false);
+		// the strip takes the width of its tabs, no more, while they fit: what follows it comes right after them
+		this.scroller.grow();
 		this.scroller.stretch();
 		this.scroller.setContent(this.strip);
+		this.tabsAndAfter.grow();
+		this.tabsAndAfter.stretch();
+		this.tabsAndAfter.add(this.scroller);
+		this.barLine.stretch();
+		this.barLine.add(this.tabsAndAfter);
 		this.bar.setStyleName(BAR_STYLE);
 		this.bar.stretch();
 		this.frame.setStyleName(PAGE_STYLE);
@@ -279,8 +299,93 @@ public final class TabView extends CompoundWidget {
 	}
 
 	// ========================================================================
+	// Slots of the bar
+	// ========================================================================
+
+	/**
+	 * @return the widget right after the last tab, null when there is none
+	 */
+	public Widget getAfterTabs() {
+		return this.afterTabs;
+	}
+
+	/**
+	 * Put a widget right after the last tab (a "+" that adds a page): it follows the last tab while the tabs fit, then
+	 * stays at the right end of the strip while the tabs scroll under it. A tab stop of its own after the tab of the
+	 * bar, when it is one (a button).
+	 * @param widget the widget, null to empty the slot
+	 */
+	public void setAfterTabs(final Widget widget) {
+		if (this.afterTabs != null) {
+			this.tabsAndAfter.remove(this.afterTabs);
+		}
+		this.afterTabs = widget;
+		if (widget != null) {
+			this.tabsAndAfter.add(widget);
+		}
+	}
+
+	/**
+	 * Fluent form of {@link #setAfterTabs(Widget)}.
+	 * @param widget the widget, null to empty the slot
+	 * @return this view for chaining
+	 */
+	public TabView afterTabs(final Widget widget) {
+		setAfterTabs(widget);
+		return this;
+	}
+
+	/**
+	 * @return the widget at the far end of the bar, null when there is none
+	 */
+	public Widget getBarEnd() {
+		return this.barEnd;
+	}
+
+	/**
+	 * Put a widget at the far right of the bar (a gear, a menu): it stays there whatever the tabs. A tab stop of its
+	 * own after the tab of the bar and the slot after the tabs, when it is one (a button).
+	 * @param widget the widget, null to empty the slot
+	 */
+	public void setBarEnd(final Widget widget) {
+		if (this.barEnd != null) {
+			this.barLine.remove(this.barEnd);
+		}
+		this.barEnd = widget;
+		if (widget != null) {
+			this.barLine.add(widget);
+		}
+	}
+
+	/**
+	 * Fluent form of {@link #setBarEnd(Widget)}.
+	 * @param widget the widget, null to empty the slot
+	 * @return this view for chaining
+	 */
+	public TabView barEnd(final Widget widget) {
+		setBarEnd(widget);
+		return this;
+	}
+
+	// ========================================================================
 	// Inside
 	// ========================================================================
+
+	/**
+	 * The strip of the tabs: as wide as its tabs at most, so that the slot after it follows the last tab; narrower
+	 * when they do not fit, and it scrolls.
+	 */
+	private static final class StripView extends ScrollView {
+		@Override
+		protected void measure() {
+			super.measure();
+			final Widget content = getContent();
+			if (content != null) {
+				this.maxSize = new Vector2f(Math.max(this.minSize.x(), content.getMeasuredMinSize().x()),
+						Vector2f.MAX_VALUE.y());
+			}
+		}
+	}
 
 	private void checkIndex(final int index, final String call) {
 		if (index < 0 || index >= this.tabs.size()) {

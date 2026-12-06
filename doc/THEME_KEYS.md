@@ -66,12 +66,12 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `border-color` | color or gradient | `@border` (Panel) [+38] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+40] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+49] | `[6, 6, 0, 0]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+50] | `[6, 6, 0, 0]` | every box |
 | `padding` | insets | `@panel-padding` (Panel) [+40] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+30] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+14] | `"alpha(@primary, 0.5)"` | every box |
-| `outline-width` | number | `@outline-width` (Button) [+13] | `2` | every box |
-| `outline-offset` | number | `2` (TextField) [+8] | `2` | every box |
+| `outline-color` | color | `@focus` (Button) [+18] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+19] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+18] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
@@ -206,7 +206,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `cursor-border-color` | color | `@primary` (Slider) | `"#3B82F6"` | Slider |
 | `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
-| `focus-ring-color` | color | `alpha(@focus, 0.3)` (Slider) | `"#3B82F6"` | Slider |
+| `focus-ring-color` | color | - | `"#3B82F6"` | Slider |
 | `bar-height` | number | `8` (ProgressBar) [+1] | `8` | ProgressBar, ColorPicker.strip |
 | `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
 | `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |

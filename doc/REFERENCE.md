@@ -160,8 +160,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new TabView()`, `TabView.create()` |
 | Events | `onChange(IntConsumer)` (`TabView.CHANGE`) |
-| Properties | `select(int)`, `setSelectedIndex(int)`, `setTabText(int, String)`, `tab(String, Widget)`, `tabDisabled(int, boolean)`, `tabsAtBottom(boolean)` |
-| Reads | `getSelectedIndex()`: `int`, `getTabCount()`: `int`, `isTabsAtBottom()`: `boolean` |
+| Properties | `afterTabs(Widget)`, `barEnd(Widget)`, `select(int)`, `setSelectedIndex(int)`, `setTabText(int, String)`, `tab(String, Widget)`, `tabDisabled(int, boolean)`, `tabsAtBottom(boolean)` |
+| Reads | `getAfterTabs()`: `Widget`, `getBarEnd()`: `Widget`, `getSelectedIndex()`: `int`, `getTabCount()`: `int`, `isTabsAtBottom()`: `boolean` |
 | Actions | `addTab(String, Widget)`, `getTabText(int)`: `String`, `isTabDisabled(int)`: `boolean`, `removeTab(int)` |
 
 ### Carousel
@@ -233,8 +233,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new TextArea()`, `TextArea.create()` |
 | Value | `getText()`: `String` |
 | Events | `onChange(Consumer<String>)` (`TextArea.CHANGE`), `onSubmit(Consumer<String>)` (`TextArea.SUBMIT`) |
-| Properties | `invalid(boolean)`, `maxLength(int)`, `placeholder(String)`, `readOnly(boolean)`, `rows(int)`, `text(String)`, `wrap(boolean)` |
-| Reads | `getCaretPosition()`: `int`, `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRows()`: `int`, `getSelectedText()`: `String`, `getSelectionEnd()`: `int`, `getSelectionStart()`: `int`, `getText()`: `String`, `isInvalid()`: `boolean`, `isReadOnly()`: `boolean`, `isWrap()`: `boolean` |
+| Properties | `insertsTabs(boolean)`, `invalid(boolean)`, `maxLength(int)`, `placeholder(String)`, `readOnly(boolean)`, `rows(int)`, `text(String)`, `wrap(boolean)` |
+| Reads | `getCaretPosition()`: `int`, `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRows()`: `int`, `getSelectedText()`: `String`, `getSelectionEnd()`: `int`, `getSelectionStart()`: `int`, `getText()`: `String`, `isInsertsTabs()`: `boolean`, `isInvalid()`: `boolean`, `isReadOnly()`: `boolean`, `isWrap()`: `boolean` |
 | Actions | `select(int, int)`, `selectAll()` |
 
 ### NumberField

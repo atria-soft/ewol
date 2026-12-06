@@ -378,7 +378,7 @@ public final class SplitPane extends Widget {
 		}
 		super.systemDraw(displayProp);
 
-		final DrawProperty prop = displayProp.withLimit(this.origin, this.size);
+		final DrawProperty prop = clipOf(displayProp);
 
 		if (this.firstWidget != null) {
 			this.firstWidget.systemDraw(prop);

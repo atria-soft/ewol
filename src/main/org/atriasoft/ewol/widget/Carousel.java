@@ -438,6 +438,12 @@ public final class Carousel extends AbstractBox {
 		this.nextArrow.setDisabled(target(1, this.propertyWrap) < 0);
 	}
 
+	/** A click gives the focus without the ring: the ring tells the keyboard user where the keys go. */
+	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
 	/** A click on the carousel outside its controls and pages still reaches it (it takes the focus). */
 	@Override
 	protected Widget getWidgetAtPos(final Vector2f pos) {

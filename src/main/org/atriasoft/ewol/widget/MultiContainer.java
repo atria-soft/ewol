@@ -337,7 +337,7 @@ public class MultiContainer extends Widget {
 		super.systemDraw(displayProp);
 		// subwidget draw
 		DrawProperty prop = displayProp;
-		prop = prop.withLimit(this.origin, this.size);
+		prop = clipOf(prop);
 		final ListIterator<Widget> it = this.subWidget.listIterator(this.subWidget.size());
 		while (it.hasPrevious()) {
 			final Widget elem = it.previous();
