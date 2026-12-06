@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Sect
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+38] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+33] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `background` | color or gradient | `@background` (Window) [+40] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+34] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+27] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+38] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+31] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+21] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+8] | `"alpha(@primary, 0.5)"` | every box |
-| `outline-width` | number | `@outline-width` (Button) [+7] | `2` | every box |
-| `outline-offset` | number | `2` (TextField) [+2] | `2` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+29] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+40] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+33] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+23] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+10] | `"alpha(@primary, 0.5)"` | every box |
+| `outline-width` | number | `@outline-width` (Button) [+9] | `2` | every box |
+| `outline-offset` | number | `2` (TextField) [+4] | `2` | every box |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
-| `glow-color` | color | - | `"alpha(@primary, 0.6)"` | every box |
-| `glow-blur` | number | - | `10` | every box |
-| `glow-spread` | number | - | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+4] | `8` | CheckBox, RadioButton, Section, Dialog.footer, ColorPicker.swatches |
+| `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
+| `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
+| `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
+| `gap` | number | `@label-gap` (CheckBox) [+6] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches |
 
 ## Shapes
 
@@ -129,7 +129,7 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `transition` | text | `all 120ms ease-out` (Button) | `"background 150ms ease-out, glow-color 300ms"` | every box |
+| `transition` | text | `all 120ms ease-out` (Button) [+1] | `"background 150ms ease-out, glow-color 300ms"` | every box |
 | `transition-property` | text | - | `"background, border-color"` | every box |
 | `transition-duration` | text | - | `"150ms, 0.3s"` | every box |
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
@@ -165,6 +165,9 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `ring-color` | color | `@borderStrong` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `dot-color` | color | `@primary` (RadioMark) | `"#3B82F6"` | RadioMark |
+| `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
+| `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
+| `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
 | `legend` | boolean | `false` (Section) | `true` | Section |
 | `track-color` | color | `@border` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |

@@ -250,6 +250,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isInvalid()`: `boolean` |
 | Actions | `toggle()` |
 
+### Switch
+
+`org.atriasoft.ewol.widget.Switch`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Switch()`, `new Switch(String)`, `Switch.create()`, `Switch.create(String)` |
+| Value | `isChecked()`: `boolean` |
+| Events | `onChange(Consumer<Boolean>)` (`Switch.CHANGE`) |
+| Properties | `checked(boolean)`, `invalid(boolean)`, `text(String)` |
+| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isInvalid()`: `boolean` |
+| Actions | `toggle()` |
+
 ### RadioButton
 
 `org.atriasoft.ewol.widget.RadioButton`, final, extends `SingleContainer`
@@ -287,6 +300,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `cursorBorderColor(Color)`, `cursorColor(Color)`, `fillColor(Color)`, `marker(double)`, `markerColor(Color)`, `markerRadius(float)`, `markers(List<Double>)`, `markers(double...)`, `max(double)`, `min(double)`, `range(double, double)`, `step(double)`, `trackColor(Color)`, `value(double)` |
 | Reads | `getCursorBorderColor()`: `Color`, `getCursorColor()`: `Color`, `getFillColor()`: `Color`, `getMarkerColor()`: `Color`, `getMarkerRadius()`: `float`, `getMarkers()`: `List<Double>`, `getMax()`: `double`, `getMin()`: `double`, `getStep()`: `double`, `getTrackColor()`: `Color`, `getValue()`: `double` |
 | Actions | `addMarker(double)`, `clearMarkers()` |
+
+### KeyField
+
+`org.atriasoft.ewol.widget.KeyField`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new KeyField()`, `KeyField.create()` |
+| Value | `getValue()`: `KeyChord` |
+| Events | `onChange(Consumer<KeyChord>)` (`KeyField.CHANGE`) |
+| Properties | `allowModifiers(boolean)`, `allowMouse(boolean)`, `clearable(boolean)`, `emptyText(String)`, `prompt(String)`, `validator(Function<KeyChord, String>)`, `value(KeyChord)`, `value(String)` |
+| Reads | `getEmptyText()`: `String`, `getPrompt()`: `String`, `getValue()`: `KeyChord`, `isAllowModifiers()`: `boolean`, `isAllowMouse()`: `boolean`, `isCapturing()`: `boolean`, `isClearable()`: `boolean` |
+| Actions | `cancelCapture()`, `startCapture()` |
 
 ### ProgressBar
 

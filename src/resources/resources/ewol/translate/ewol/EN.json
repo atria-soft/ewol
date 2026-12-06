@@ -117,5 +117,15 @@
 	"ewol.colorpicker.theme": "Theme",
 	"ewol.colorpicker.recent": "Recent",
 	"ewol.carousel.previous": "Previous",
-	"ewol.carousel.next": "Next"
+	"ewol.carousel.next": "Next",
+	"ewol.keyfield.prompt": "Press a key…",
+	"ewol.keyfield.none": "None",
+	"ewol.keyfield.mouse-left": "Left click",
+	"ewol.keyfield.mouse-middle": "Middle click",
+	"ewol.keyfield.mouse-right": "Right click",
+	"ewol.keyfield.pageup": "Page Up",
+	"ewol.keyfield.pagedown": "Page Down",
+	"ewol.keyfield.capslock": "Caps Lock",
+	"ewol.keyfield.numlock": "Num Lock",
+	"ewol.keyfield.menu": "Menu"
 }

@@ -24,7 +24,10 @@ EwolObject                    -- Base object with naming, parent tracking
         Select                -- Dropdown / ComboBox
         ColorPicker           -- A button showing a color, opens the ColorPickerDialog
         CheckMark, RadioMark  -- The marks of CheckBox and RadioButton
+        SwitchMark            -- The track and knob of a Switch (the knob slides with the theme's `knob` transition)
+        KeyField              -- A key binding: waits for a key (capturesKeys), shows its KeyChord as ShortcutBadges
       CheckBox                -- Checkbox (CheckMark + Label composite)
+      Switch                  -- On/off toggle (SwitchMark + Label composite)
       Form                    -- Rows of a label and its field (final: holds a private Grid)
       NumberField             -- A number: its entry and its step buttons, in a row of its own
       RadioGroup<T>           -- Exclusive selection: one radio per value of type T, in a row or a column of its own
@@ -72,7 +75,7 @@ NotificationManager).
 | `org.atriasoft.ewol.widget.notification` | Toast notification system (`NotificationManager`, `Toast`, `ToastType`, `ToastConfig`) |
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
 | `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager` |
-| `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `EventTime` |
+| `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `KeyChord` (the value of a `KeyField`), `EventTime` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing`, `CompositingIcons` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont`, `OwnedResources` |
 | `org.atriasoft.ewol.theme` | `ThemeManager`, `Theme`, `Style`, `StyleDefinition`, `StyleState` |
@@ -110,6 +113,7 @@ The user side is in GUIDE.md §16 (a drawn widget, a compound widget). Inside ew
 | `onThemeChange()` | Drop a cache built from theme values |
 | `getChildren()` | The widget holds widgets outside `SingleContainer`/`MultiContainer`: give them, in layout order, and be their parent (`setParent(this)`), or Tab never reaches them |
 | `collectTabStops(List)` | The children make a single tab stop (a radio group): add only the one Tab stops on |
+| `capturesKeys()` | True while the focused widget records a key (`KeyField`): `EwolContext.onKeyboard` gives it every key first (`WidgetInternals.captureKey`), before F12, the window's shortcuts, the menus and Tab |
 
 - **Compositing**: `CompositingText` (`setPos`, `print`, `printDecorated` for markup), `CompositingGC` (rectangles,
   lines, rounded frames), `CompositingImage` / `CompositingSVG` (one quad), `CompositingIcons` (many tinted icons of
@@ -137,13 +141,15 @@ Tab gives the focus to the next **tab stop**, Shift+Tab to the previous one, in 
 the first.
 
 - **Stops**: the form widgets of ewol (`TextField`, `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
-  a `CheckBox`, a `RadioGroup` as one stop, a lone `RadioMark`, `Select`, `Slider`, `ColorPicker` and its controls,
+  a `CheckBox`, the `SwitchMark` of a `Switch`, `KeyField`, a `RadioGroup` as one stop, a lone `RadioMark`, `Select`,
+  `Slider`, `ColorPicker` and its controls,
   `TreeView`, `ListView`, `AbstractCellList`, the `FileList` of `FileChooser`). Skipped: what is hidden, disabled or
   destroyed, the step buttons of a `NumberField`, the close button of a `Dialog`, the buttons of a `MenuBar`. A widget
   of an application is no stop unless `tabStop(true)`: a game view keeps Tab.
 - **Scope**: the pop-up on top (a dialog is modal), else the content of the window; inside a popover, the popover
   (`Window.getFocusScope`).
-- **Who has Tab first**: the window's shortcuts, then the focused widget and the widgets around it
+- **Who has Tab first**: a focused widget that records a key (`capturesKeys()`, a `KeyField` waiting), then the
+  window's shortcuts, then the focused widget and the widgets around it
   (`systemEventEntry`, the outermost first). Only a Tab nobody used moves the focus
   (`WidgetManager.focusTraversalKey`, called by `EwolContext.onKeyboard`).
 - **From where**: from a tab stop, or from a pop-up just opened. From nothing or from the window, only with

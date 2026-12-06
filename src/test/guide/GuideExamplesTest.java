@@ -32,8 +32,10 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
+import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -42,6 +44,9 @@ import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.GaleContext;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -211,6 +216,61 @@ class GuideExamplesTest {
 		assertEquals("", name.getText());
 		// the setter did not emit: the status still says hello
 		ui.find(Label.class, label -> label.getText().equals("Hello Ann"));
+	}
+
+	@Test
+	void keyBindings() {
+		final HeadlessUi ui = HeadlessUi.show(KeyBindings::window);
+		final Label summary = ui.findById(Label.class, "summary");
+		assertEquals("Music on | w s space mouse-left", summary.getText());
+		ui.click(ui.find(SwitchMark.class));
+		assertEquals("Music off | w s space mouse-left", summary.getText());
+		final KeyField back = ui.findById(KeyField.class, "key-back");
+		ui.click(back).press("w");
+		assertTrue(back.isCapturing(), "W is Forward's: refused, the field waits on");
+		ui.find(Label.class, label -> label.getText().equals("Already used by Forward"));
+		ui.press("x");
+		assertEquals("Music off | w x space mouse-left", summary.getText());
+		final KeyField jump = ui.findById(KeyField.class, "key-jump");
+		ui.click(jump);
+		ui.click(jump);                                     // a click while it waits: the left button, Attack's
+		assertTrue(jump.isCapturing());
+		ui.press("ctrl+space");
+		assertEquals("Music off | w x ctrl+space mouse-left", summary.getText());
+		ui.click(ui.button("Reset keys"));
+		assertEquals("Music off | w s space mouse-left", summary.getText());
+		ui.checkLayout();
+	}
+
+	/** A key of the keyboard as gale gives it, the modifiers it holds included. */
+	private static void key(final HeadlessUi ui, final KeySpecial special, final KeyKeyboard type, final Character value,
+			final KeyStatus status) {
+		Ewol.getContext().onKeyboard(special, type, value, status);
+		ui.frame();
+	}
+
+	@Test
+	void gameControls() {
+		final HeadlessUi ui = HeadlessUi.show(GameControls::window);
+		final Label state = ui.findById(Label.class, "state");
+		assertEquals("standing", state.getText());
+		final KeySpecial shift = new KeySpecial();
+		shift.setShiftLeft(true);
+		key(ui, shift, KeyKeyboard.SHIFT_LEFT, null, KeyStatus.down);
+		key(ui, shift, KeyKeyboard.CHARACTER, 'W', KeyStatus.down);
+		assertEquals("forward + run", state.getText(), "w walks while Shift is held");
+		key(ui, new KeySpecial(), KeyKeyboard.SHIFT_LEFT, null, KeyStatus.up);
+		assertEquals("forward", state.getText());
+		key(ui, new KeySpecial(), KeyKeyboard.CHARACTER, 'W', KeyStatus.up);
+		assertEquals("standing", state.getText(), "its release is seen, Shift let go first");
+		key(ui, new KeySpecial(), KeyKeyboard.CHARACTER, 'm', KeyStatus.down);
+		assertEquals("standing", state.getText(), "M alone is no Ctrl+M");
+		final KeySpecial ctrl = new KeySpecial();
+		ctrl.setCtrlLeft(true);
+		key(ui, ctrl, KeyKeyboard.CHARACTER, 'm', KeyStatus.down);
+		assertEquals("map", state.getText());
+		key(ui, new KeySpecial(), KeyKeyboard.CHARACTER, 'm', KeyStatus.up);
+		assertEquals("standing", state.getText());
 	}
 
 	@Test

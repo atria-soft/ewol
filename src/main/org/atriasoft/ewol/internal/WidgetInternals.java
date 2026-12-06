@@ -10,6 +10,7 @@ import java.util.List;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
@@ -55,6 +56,8 @@ public final class WidgetInternals {
 		boolean onEventShortCut(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove, boolean isDown);
 
 		boolean editsTextWith(Widget widget, KeySpecial special, Character unicodeValue, KeyKeyboard kbMove);
+
+		boolean captureKey(Widget widget, EventEntry event);
 
 		Vector2f rowClickPoint(Widget widget, Object row);
 
@@ -176,6 +179,17 @@ public final class WidgetInternals {
 	public static boolean editsTextWith(final Widget widget, final KeySpecial special, final Character unicodeValue,
 			final KeyKeyboard kbMove) {
 		return get().editsTextWith(widget, special, unicodeValue, kbMove);
+	}
+
+	/**
+	 * Give a key to the focused widget alone when it captures the keys ({@code Widget.capturesKeys}): no shortcut,
+	 * no container, no pop-up and no focus traversal sees it.
+	 * @param widget the focused widget
+	 * @param event the key, down (a repeat too) or up
+	 * @return true when the widget captures the keys and took it; false: the key goes the usual way
+	 */
+	public static boolean captureKey(final Widget widget, final EventEntry event) {
+		return get().captureKey(widget, event);
 	}
 
 	/**

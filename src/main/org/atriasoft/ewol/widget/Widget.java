@@ -729,6 +729,17 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public boolean captureKey(final Widget widget, final EventEntry event) {
+			if (!widget.capturesKeys() || widget.isDisabled()) {
+				return false;
+			}
+			final boolean taken = widget.onEventEntry(event);
+			// every press is the widget's; a release it does not take (a key held before it captured) goes the usual
+			// way: the release always reaches the window
+			return event.status() == KeyStatus.down || taken;
+		}
+
+		@Override
 		public Vector2f rowClickPoint(final Widget widget, final Object row) {
 			return widget.rowClickPoint(row);
 		}
@@ -2162,6 +2173,19 @@ public class Widget extends EwolObject {
 			final KeySpecial special,
 			final Character unicodeValue,
 			final KeyKeyboard kbMove) {
+		return false;
+	}
+
+	/**
+	 * Whether this widget, while it has the focus, takes every key for itself: each press goes to its
+	 * {@link #onEventEntry} alone, and nothing else sees it (no shortcut of the window, of a menu or of a container, no
+	 * Escape for a pop-up around it, no Tab between the fields, not even F12 for the inspector). A release is offered
+	 * to it first: when its {@code onEventEntry} returns false (a key held before the capture began), the release goes
+	 * the usual way, so the window lets that key go. A field that records a key ({@code KeyField} while it waits for
+	 * one) answers true for that time only. False by default.
+	 * @return true while every key belongs to this widget
+	 */
+	protected boolean capturesKeys() {
 		return false;
 	}
 

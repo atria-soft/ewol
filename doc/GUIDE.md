@@ -446,6 +446,8 @@ public final class Inputs {
 | `TextField` | `getText()` | `onChange(String)` at each edit, `onSubmit(String)` on Enter |
 | `NumberField` | `getValue()`: double | `onChange(Double)` |
 | `CheckBox`, `RadioButton` | `isChecked()` | `onChange(Boolean)` |
+| `Switch` | `isChecked()` | `onChange(Boolean)` |
+| `KeyField` | `getValue()`: `KeyChord` (null: none) | `onChange(KeyChord)` |
 | `Slider` | `getValue()`: double | `onChange(Double)` |
 | `ProgressBar` | `getProgress()`: 0..1 | none (the application sets it) |
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
@@ -465,6 +467,173 @@ Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (tak
   `title` instead.
 - **A button's action** comes with its factory or later: `Button.create(text)`, `primary(text)`, `danger(text)`,
   `icon(name)`, then `.onClick(action)`; or `Button.primary(text, action)` at once.
+
+### Switches and key bindings
+
+A `Switch` is an on/off toggle (a track and its knob, the text beside it), used like a `CheckBox`. A `KeyField`
+holds a key binding: a click or Enter makes it wait for a key ("Press a key…"), and the next key or chord is its
+value. Escape cancels; Backspace or Delete clears the value (`clearable(false)` binds them instead). While it waits,
+every key goes to it: no shortcut of the window, no menu runs.
+
+<!-- example: KeyBindings.java -->
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.KeyChord;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Form;
+import org.atriasoft.ewol.widget.KeyField;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Switch;
+import org.atriasoft.ewol.widget.Window;
+
+public final class KeyBindings {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Map<String, String> defaults = new LinkedHashMap<>();
+		defaults.put("Forward", "w");
+		defaults.put("Back", "s");
+		defaults.put("Jump", "space");
+		defaults.put("Attack", "mouse-left");
+		final Map<String, KeyField> keys = new LinkedHashMap<>();
+		final Label summary = Label.muted("").id("summary");
+		final Switch music = Switch.create("Music").checked(true);
+		final Runnable update = () -> {
+			final StringBuilder text = new StringBuilder(music.isChecked() ? "Music on |" : "Music off |");
+			for (final KeyField field : keys.values()) {
+				text.append(' ').append(field.getValue() == null ? "-" : field.getValue().toString());
+			}
+			summary.setText(text.toString());
+		};
+		music.onChange(on -> update.run());                   // the user's toggle only
+		final Form form = Form.create().row(music);
+		for (final Map.Entry<String, String> action : defaults.entrySet()) {
+			final KeyField field = KeyField.create().value(action.getValue())   // the text of a shortcut: "ctrl+s", "F5"
+					.allowMouse(true)                                           // a click while it waits is bound too
+					.id("key-" + action.getKey().toLowerCase())
+					// a key bound twice: refused with a message, the field waits for another key
+					.validator(chord -> usedBy(keys, action.getKey(), chord))
+					.onChange(chord -> update.run());
+			keys.put(action.getKey(), field);
+			form.row(action.getKey(), field);
+		}
+		final Button reset = Button.create("Reset keys", () -> {
+			for (final Map.Entry<String, String> action : defaults.entrySet()) {
+				keys.get(action.getKey()).setValue(action.getValue());   // setters never emit
+			}
+			update.run();
+		});
+		update.run();
+		return Window.create("Options").size(420, 360).content(Column.of(form, reset, summary).gap(12).padding(12));
+	}
+
+	/** @return why the chord cannot be bound to the action (another action has it), or null when it can */
+	private static String usedBy(final Map<String, KeyField> keys, final String action, final KeyChord chord) {
+		for (final Map.Entry<String, KeyField> other : keys.entrySet()) {
+			if (!other.getKey().equals(action) && chord.equals(other.getValue().getValue())) {
+				return "Already used by " + other.getKey();
+			}
+		}
+		return null;
+	}
+}
+```
+
+- **The value** is a `KeyChord`, written as the text of a shortcut: `"ctrl+s"`, `"F5"`, `"w"`, `"space"`,
+  `"mouse-right"`. `KeyChord.parse(text)` reads one (null when it is no key), `toString()` writes it back the same, to
+  save in a settings file.
+- `allowModifiers(false)` binds single keys (Ctrl+Q gives Q; Ctrl alone is a key); `allowMouse(true)` binds a click
+  while it waits (`mouse-left`, `mouse-middle`, `mouse-right`).
+- **A key bound twice**: the `validator` sees each key before the field takes it; it returns a message to refuse it
+  (shown in the field, which waits for another key) or null to take it. The example compares with the other fields.
+- While it waits, the field takes every press; the release of a key held before (Shift held to run) still reaches
+  the window. Disabling or hiding the field cancels the capture.
+- A limit of the keyboard: Ctrl+Alt+H, I, J and M give the characters of Backspace, Tab and Enter, and are recorded
+  as `ctrl+alt+backspace`, `ctrl+alt+tab`, `ctrl+alt+enter`.
+
+**Playing with the keys bound.** A game sees every key in the `onEventShortCut` of its window, and tests it with the
+chord. A shortcut is strict (`chord.matches(special, character, key)`: Ctrl+S is not S); a control of a game is not:
+`matchesKey(special, character, key)` takes the press of the key with the modifiers the chord names held, any other
+held too (W walks while Shift runs), and `matchesRelease(character, key)` its release, whatever is held then (Shift
+let go first). `matchesButton(special, button)` does the same for a mouse chord.
+
+<!-- example: GameControls.java -->
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.KeyChord;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
+
+/** The window of a game: it sees every key, and an action lasts while its key is held. */
+public final class GameControls extends Window {
+	private final Map<String, KeyChord> bindings = new LinkedHashMap<>();
+	private final Map<String, Boolean> held = new LinkedHashMap<>();
+	private final Label state = Label.muted("").id("state");
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static GameControls window() {
+		final GameControls game = new GameControls();
+		game.bind("forward", "w");          // the values of the KeyFields, read back from the settings
+		game.bind("run", "shift");
+		game.bind("map", "ctrl+m");
+		game.setTitle("Game");
+		game.size(400, 200);
+		game.setContent(game.state);
+		game.update();
+		return game;
+	}
+
+	private void bind(final String action, final String chord) {
+		this.bindings.put(action, KeyChord.parse(chord));
+		this.held.put(action, false);
+	}
+
+	@Override
+	protected boolean onEventShortCut(final KeySpecial special, final Character character, final KeyKeyboard key,
+			final boolean isDown) {
+		boolean used = false;
+		for (final Map.Entry<String, KeyChord> binding : this.bindings.entrySet()) {
+			// the press: the key, with the modifiers it names held (W walks while Shift runs);
+			// the release: the key, whatever is held now (Shift let go first or not)
+			final boolean match = isDown ? binding.getValue().matchesKey(special, character, key)
+					: binding.getValue().matchesRelease(character, key);
+			if (match) {
+				this.held.put(binding.getKey(), isDown);
+				used = true;
+			}
+		}
+		if (!used) {
+			return super.onEventShortCut(special, character, key, isDown);
+		}
+		update();
+		return true;
+	}
+
+	private void update() {
+		final StringBuilder text = new StringBuilder();
+		for (final Map.Entry<String, Boolean> action : this.held.entrySet()) {
+			if (action.getValue()) {
+				text.append(text.isEmpty() ? "" : " + ").append(action.getKey());
+			}
+		}
+		this.state.setText(text.isEmpty() ? "standing" : text.toString());
+	}
+}
+```
 
 ## 6. Forms
 

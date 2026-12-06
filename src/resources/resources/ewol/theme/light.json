@@ -354,6 +354,50 @@
 		// The space between the tick (or the dot) and the text of a CheckBox (or a RadioButton)
 		"CheckBox": { "gap": "@label-gap" },
 		"RadioButton": { "gap": "@label-gap" },
+		"SwitchMark": {
+			// The track of a Switch (the box, a pill) and its knob ("knob-color"); "track-width" and "track-height"
+			// are the frame, the padding the room around the knob; the "knob" item of the transition slides it
+			"background": "@borderStrong",
+			"border-width": 0,
+			"border-radius": 10,
+			"padding": 3,
+			"margin": 2,
+			"track-width": 36,
+			"track-height": 20,
+			// light on the grey and on the accent track, in both stock themes
+			"knob-color": "@onPrimary",
+			"transition": "background 150ms ease-out, knob 150ms ease-out",
+			"states": {
+				// a halo, not the track's color: hover outranks checked, a hovered switch keeps showing it is on
+				"hover": { "glow-color": "alpha(@text, 0.18)", "glow-blur": 4, "glow-spread": 1 },
+				"checked": { "background": "@primary" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				// a switch the user must turn on (Form.error)
+				"invalid": { "outline-color": "@danger", "outline-width": "@outline-width", "outline-offset": 2 },
+				// a grey knob, as the mark of a disabled check box: a light one vanishes on the light track
+				"disabled": { "background": "@border", "knob-color": "@textDisabled" },
+			},
+		},
+		// The space between the track and the text of a Switch
+		"Switch": { "gap": "@label-gap" },
+		// A key binding: an entry's frame; "checked" is the waiting state (it records the next key), "invalid" a key
+		// the validator refused; "gap" between the key badges
+		"KeyField": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": ["@input-padding-y", "@input-padding-x"],
+			"margin": 2,
+			"gap": "@spacing",
+			"states": {
+				"hover": { "border-color": "mix(@base, @text, 0.35)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"checked": { "border-color": "@focus", "background": "mix(@surface, @primary, 0.08)", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "background": "@disabled", "border-color": "@border" },
+			},
+		},
 		"Slider": {
 			"track-color": "@border",
 			"fill-color": "@primary",

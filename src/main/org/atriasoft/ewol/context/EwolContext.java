@@ -413,6 +413,15 @@ public class EwolContext extends GaleApplication {
 			// No windows ...
 			return;
 		}
+		// a widget that records a key (a KeyField waiting for one) takes every key first: no shortcut, no inspector
+		final Widget capturing = this.widgetManager.focusGet();
+		if (capturing != null) {
+			final boolean pressed = state == KeyStatus.down || state == KeyStatus.downRepeat;
+			if (WidgetInternals.captureKey(capturing, new EventEntry(special, type, pressed ? KeyStatus.down : KeyStatus.up,
+					value, state == KeyStatus.downRepeat))) {
+				return;
+			}
+		}
 		// F12: toggle Widget Inspector (intercept before any other key handling)
 		if (type == KeyKeyboard.F12 && state == KeyStatus.down) {
 			this.windowsCurrent.getWidgetInspector().toggle();

@@ -33,7 +33,7 @@ public class EventShortCut {
 	 * {@code pagedown}, {@code start} ({@code home}), {@code end}, {@code insert}, {@code print}, {@code contextmenu},
 	 * {@code numlock}, {@code caplock}, {@code wait}, {@code arretdefil}, or a key that types a character of its own:
 	 * {@code delete} ({@code del}), {@code backspace}, {@code escape} ({@code esc}), {@code enter} ({@code return}),
-	 * {@code tab}, {@code space}. Examples: {@code ctrl+s}, {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code ctrl+alt+delete}.
+	 * {@code tab}, {@code space}, {@code plus} (the plus key, also written {@code ctrl++}). Examples: {@code ctrl+s}, {@code Ctrl+Shift+Z}, {@code alt+F4}, {@code ctrl+alt+delete}.
 	 * @param message The message of the shortcut ({@code null}: the text itself).
 	 * @param text The shortcut.
 	 * @return The shortcut, null if the text is no shortcut (no key, or a part that is none).
@@ -93,7 +93,7 @@ public class EventShortCut {
 	 */
 	public static final String KEY_NAMES = "modifiers: ctrl, shift, alt, meta; then one key: a character (s, 1), "
 			+ "F1 to F12, left, right, up, down, pageup, pagedown, home (start), end, insert, print, contextmenu, "
-			+ "numlock, caplock, wait, arretdefil, delete (del), backspace, escape (esc), enter (return), tab, space";
+			+ "numlock, caplock, wait, arretdefil, delete (del), backspace, escape (esc), enter (return), tab, space, plus";
 
 	/**
 	 * Read a shortcut like {@link #parse(String, String)}, and refuse a text that is none, with the keys there are.
@@ -150,6 +150,7 @@ public class EventShortCut {
 			case "enter", "return" -> '\n';
 			case "tab" -> '\t';
 			case "space" -> ' ';
+			case "plus" -> '+';
 			default -> null;
 		};
 	}

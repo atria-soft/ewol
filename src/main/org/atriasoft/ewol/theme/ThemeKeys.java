@@ -175,7 +175,8 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Section, Dialog.footer, ColorPicker.swatches", "gap", Type.NUMBER, "8");
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches", "gap",
+				Type.NUMBER, "8");
 
 		group(SHAPES, "The contour of a box (THEMES.md, \"Shapes\"); read in the normal state only.");
 		key(SHAPES, box, Theme.SHAPE_KEY, Type.PARSED, "\"hexagon\", \"polygon(0 0, 100% 0, 50% 100%)\"");
@@ -234,6 +235,9 @@ public final class ThemeKeys {
 		colors("TextField, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
 		colors("CheckMark", "check-color");
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
+		colors("SwitchMark", "knob-color");
+		key(WIDGETS, "SwitchMark", "track-width", Type.NUMBER, "36");
+		key(WIDGETS, "SwitchMark", "track-height", Type.NUMBER, "20");
 		key(WIDGETS, "Section", "legend", Type.BOOLEAN, "true");
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");

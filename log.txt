@@ -145,3 +145,12 @@ carousel, else releases it (PageStack focus heir); the focus of a click on an ar
 (keyboard focus still does); a slide lays out once then moves page trees (Widget.shiftTree); slide refused in
 open/close-animation and required in slide-animation (theme problem); go() on a disposed carousel shows at once;
 AltGr counted as a modifier in the tab/carousel keys.
+2026-12-06 — Lot C2 (uncommitted): Switch (SwitchMark track + Label, knob slides with transition item "knob") and
+KeyField (value KeyChord, canonical shortcut strings; capture hook Widget.capturesKeys() ahead of F12/shortcuts/Tab;
+validator refuses without leaving capture; mouse only with allowMouse). hover outranks checked: SwitchMark hover is a
+glow, KeyField drops hover while waiting. Decisions in the plan's C2 rows. Showcase page "keys"; guide KeyBindings.
+2026-12-06 — Lot C2 review fixed: games test keys with KeyChord.matchesKey/matchesRelease/matchesButton (other
+modifiers ignored; guide GameControls), matches stays strict; a capturing field lets the release of a key held before
+reach the window; capture cancelled on disable/hide; Ctrl+Alt+H/I/J/M stay backspace/tab/enter (gale limit,
+documented); key names translated; disabled switch knob @textDisabled. Separate fixes: ShortcutFormatter Locale.ROOT,
+focus taken back after disable/enable.
