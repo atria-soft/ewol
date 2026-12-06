@@ -7,7 +7,9 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingSVG;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.Uris;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +25,8 @@ public final class CheckMark extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CheckMark.class);
 	
 	private final CompositingSVG compositingTick = new CompositingSVG();
-	private final Uri uriCheckIcon = new Uri("THEME", "icon/check.svg", "ewol");
+	/** The check mark of the theme, read again when the theme changes ({@link #onThemeChange()}). */
+	private Uri uriCheckIcon = ThemeManager.iconUri("check");
 	private String cachedSvgData = null;
 	/** The check mark colored with {@link #coloredWith} (the style's {@code check-color}). */
 	private String cachedColoredSvgData = null;
@@ -50,6 +53,17 @@ public final class CheckMark extends AbstractBox {
 		// a 16 px square inside the padding and the border of the theme
 		setLeastInside(16.0f, 16.0f);
 		// Frame and colors come from the theme ("CheckMark" style, "checked" state when ticked).
+	}
+
+	/** The check mark of the new theme ({@code "icons"} of the theme file). */
+	@Override
+	protected void onThemeChange() {
+		final Uri next = ThemeManager.iconUri("check");
+		if (!Uris.same(next, this.uriCheckIcon)) {
+			this.uriCheckIcon = next;
+			this.cachedSvgData = null;
+			this.cachedColoredSvgData = null;
+		}
 	}
 
 	/** The mark is in a field the user must correct (a form says so): the danger state of the theme. */

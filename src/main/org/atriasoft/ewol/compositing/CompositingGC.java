@@ -175,6 +175,73 @@ public class CompositingGC extends CompositingDrawing {
 		}
 	}
 
+	/**
+	 * The fill of a box alone, in the fill color or gradient: what {@link #addShape(float[], float[], Insets)} and
+	 * {@link #addRectangle(Vector2f, Vector2f, Insets, BorderRadius)} draw under their border, for a box whose border is
+	 * drawn later, over a layer between them (an image).
+	 * @param position the bottom left of the box
+	 * @param size the size of the box
+	 * @param thickness the width of the border on each side
+	 * @param radius the radius of the corners (for a rectangle)
+	 * @param outline the contour of the shape, null for a rectangle
+	 * @param hardEdge true to stop the fill in the middle of the border ({@link #borderHidesFill(Insets)}), false for
+	 *     the whole box, its edge fading over one pixel
+	 */
+	public void addFill(final Vector2f position, final Vector2f size, final Insets thickness, final BorderRadius radius,
+			final float[] outline, final boolean hardEdge) {
+		if (!hasFill()) {
+			return;
+		}
+		final Vector2f stop = position.add(size);
+		if (outline != null) {
+			final float[] box = { position.x(), position.y(), stop.x(), stop.y() };
+			if (hardEdge) {
+				shapeFill(ShapeGeometry.inset(outline, thickness.left() * 0.5f, thickness.right() * 0.5f,
+						thickness.bottom() * 0.5f, thickness.top() * 0.5f, SHAPE_INSET_LIMIT), box, this.color, this.fillGradient,
+						false);
+			} else {
+				shapeFill(outline, box, this.color, this.fillGradient, true);
+			}
+		} else {
+			setPos(position);
+			rectangleRadius(stop, thickness, radius, !hardEdge);
+		}
+	}
+
+	/**
+	 * The border of a box alone, in the stroke color or gradient (the other half of
+	 * {@link #addFill(Vector2f, Vector2f, Insets, BorderRadius, float[], boolean)}).
+	 * @param position the bottom left of the box
+	 * @param size the size of the box
+	 * @param thickness the width of the border on each side
+	 * @param radius the radius of the corners (for a rectangle)
+	 * @param outline the contour of the shape, null for a rectangle
+	 */
+	public void addBorder(final Vector2f position, final Vector2f size, final Insets thickness, final BorderRadius radius,
+			final float[] outline) {
+		if (thickness.isZero()) {
+			return;
+		}
+		final Vector2f stop = position.add(size);
+		if (outline != null) {
+			final float[] box = { position.x(), position.y(), stop.x(), stop.y() };
+			shapeBand(outline, ShapeGeometry.inset(outline, thickness.left(), thickness.right(), thickness.bottom(),
+					thickness.top(), SHAPE_INSET_LIMIT), box, this.colorBg, this.strokeGradient);
+		} else {
+			setPos(position);
+			rectangleBorderRadius(stop, thickness, radius);
+		}
+	}
+
+	/**
+	 * Whether a border of this width in the current stroke color or gradient hides the edge of the fill under it.
+	 * @param thickness the width of the border on each side
+	 * @return true when the fill may stop in its middle
+	 */
+	public boolean borderHidesFill(final Insets thickness) {
+		return hidesFillEdge(!thickness.isZero(), thickness);
+	}
+
 	/** The longest move of a point of a contour inside a border, in widths of the border (a sharp point is blunted). */
 	private static final float SHAPE_INSET_LIMIT = 4.0f;
 

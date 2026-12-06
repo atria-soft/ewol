@@ -36,3 +36,15 @@ spread can self-overlap (grow has no collapse), sharp tips blunted by the miter 
 Section and Dialog's shadow ignore the shape, radial gradients approximate (<= 0.08) within ~2 px of the center.
 After review: the shape keys ignore states (read in NORMAL like the radius: a hover-only shape would flicker the
 hit test); a polygon whose edges cross is refused; TextField's hover goes through isInside.
+2026-12-06 phase 4 lot C (images in themes) done, not committed: `border-image` + longhands (9-slice, NineSlice
+geometry, CLAMP_TO_EDGE with a half-texel inset when smoothed), `background-image/-size/-repeat/-position`
+(CompositingTextured: the contour fill of CompositingGC re-mapped to uv, REPEAT or CLAMP_TO_BORDER per axis),
+`image-rendering: pixelated`, an `"icons"` section per theme. Single resolver Theme.imageUri (bare path = DATA),
+for lot F. AbstractBox draws images on extra layers only when a style has one (else the old path). Showcase page
+"images" (PNGs from samples/.../data/gen-theme-images.py). Left: ProgressBar (not a box) takes no image; IconAtlas
+users built once and MenuItem do not follow a theme change; lot E must decide how images change between states.
+After review (committed): border-image cascades per layer as CSS (base, then states weakest to strongest; a layer's
+shorthand resets the longhands below, so hover `border-image: none` beats base longhands; background-* stay per key);
+no default slice (CSS 100% is absurd here): a source without slice keeps the plain border; a layer keeps its images
+(<= 8, by uri+sampling) and draws nothing until the texture is uploaded, then asks one more frame; MenuItem follows
+the theme's icons; Dialog's frame shadow has its own layer over the veil's images; Uri compared by text (Uris).

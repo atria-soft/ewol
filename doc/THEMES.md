@@ -178,6 +178,54 @@ A concave shape is filled correctly; its sharp points are blunted by the miter l
 A shaped box costs nothing per frame: its contour is built when the display is rebuilt, and a plain rounded rectangle
 keeps its fast path. The Showcase shows them on its "Shapes and borders" page, section "Esoteric shapes".
 
+### Images
+
+A box takes images as in CSS. An image is `url(path)`: a path with a group (`DATA:/ui/frame.png`,
+`THEME:x.png?lib=ewol`) is read as is, a bare path (`frame.png`) is in `DATA`. Every path of a theme goes through
+`Theme.imageUri`, the single resolver. Images are PNG (or anything `javax.imageio` reads).
+
+- `border-image: url(frame.png) 24 fill / 24px round` draws a frame cut in nine (9-slice). The four corners keep
+  their size, the sides and the middle stretch or tile.
+  - The slice (`24`, or `24 16 24 16` top, right, bottom, left) is in pixels of the image (no `%`).
+  - `fill` also draws the middle; without it the middle is the `background`.
+  - The width after `/` is in logical pixels, scaled with the interface (`24px`, or a plain number; four values
+    allowed). It defaults to the slice.
+  - The repeat is `stretch` (the default), `repeat` (whole tiles from the middle, cut at the ends) or `round` (tiles
+    resized to fit a whole number of them). Two values set the horizontal sides first, then the vertical ones.
+  - The longhands are `border-image-source`, `border-image-slice`, `border-image-width` and `border-image-repeat`.
+    They cascade as in CSS, layer by layer: the base style, then each active state from the weakest to the
+    strongest (`focused`, `checked`, `hover`, `pressed`, `invalid`, `disabled`). Within a layer a longhand wins over
+    the shorthand; a later layer's shorthand resets every longhand of the layers before it. So a state can change
+    only the image, `"hover": { "border-image-source": "url(frame-hover.png)" }`, or remove the frame,
+    `"hover": { "border-image": "none" }`, even when the base set it with longhands.
+  - The slice is required: unlike CSS, there is no default `100%` (the whole image in each corner). A source
+    without a slice draws no frame and keeps the plain border.
+  - The frame replaces the border (`border-color`, `border-width`) and ignores `border-radius` and `shape`, as in
+    CSS. `padding` still places the content, so give it at least the width of the frame.
+- `background-image: url(tile.png)` draws inside the contour of the box: round corners, `corner-shape` and `shape`
+  clip it. It lies over the `background` color and under the border.
+  - `background-size`: `auto` (the size of the image, in logical pixels), `cover`, `contain`, `W H` or a single
+    `W` (`16px`, `50%`; the other side keeps the proportions).
+  - `background-repeat`: `repeat` (the default), `no-repeat`, `repeat-x`, `repeat-y`.
+  - `background-position`: `center`, `left top`, `right bottom`, `25% 75%`, `10px 20px`. It places the first tile,
+    from the border box.
+- `image-rendering: pixelated` (or `crisp-edges`) samples the nearest pixel, for pixel art. `auto` (the default)
+  smooths.
+
+`url(...)` takes quotes or none. `none` removes an image a parent style set. A broken value (a missing slice, a
+`%` slice, `space`, an outset, an unknown word) is logged with its theme, style and key, and dropped. An image that
+does not load draws nothing: the box keeps its `background` color (and, for a `border-image`, has no border).
+
+A theme also gives its own icons, in an `"icons"` section beside `"styles"`. Each entry maps a name to an SVG,
+written as a `url(...)` or a path: `"icons": { "check": "url(icons/tick.svg)", "close": "DATA:/icons/x.svg" }`. A
+name the theme does not give is ewol's own (`THEME:icon/NAME.svg?lib=ewol`). An icon is still tinted with the text
+color of the widget. `Icon`, `CheckMark` and `MenuItem` take the icons of the theme; an `Icon` and a `CheckMark`
+change theirs when the theme changes. The icons are inherited through `extends`.
+
+The Showcase shows all of this on its "Images in themes" page: a wooden frame, a parchment card, stone buttons
+with a hover and a pressed state, and tiled backgrounds in a rounded, a hexagonal and a star-shaped box. The images
+of that page come from `samples/src/resources/test-ewol/data/gen-theme-images.py`.
+
 ## Style keys of the widgets
 
 | Style | Keys |
@@ -185,7 +233,7 @@ keeps its fast path. The Showcase shows them on its "Shapes and borders" page, s
 | `Window` | `background`, `text-color` |
 | `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
-| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread`, `shape`, `corner-shape` (`background` and `border-color` take a gradient; a legend `Section` and the shadow of `Dialog` ignore the shape) |
+| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread`, `shape`, `corner-shape`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `background-image`, `background-size`, `background-repeat`, `background-position`, `image-rendering` (`background` and `border-color` take a gradient; a legend `Section` and the shadow of `Dialog` ignore the shape; `ProgressBar` is not a box and takes no image) |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |

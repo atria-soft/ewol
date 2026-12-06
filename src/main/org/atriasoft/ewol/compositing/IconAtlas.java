@@ -13,6 +13,7 @@ import java.util.Map;
 
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2i;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,7 +43,7 @@ public final class IconAtlas {
 		final Graphics2D graphics = this.image.createGraphics();
 		for (int iii = 0; iii < names.size(); iii++) {
 			final String name = names.get(iii);
-			final String data = Uri.getAllDataString(new Uri("THEME", "icon/" + name + ".svg", "ewol"));
+			final String data = Uri.getAllDataString(ThemeManager.iconUri(name));
 			if (data == null) {
 				LOGGER.warn("No icon '{}' in the theme", name);
 				continue;
@@ -69,8 +70,12 @@ public final class IconAtlas {
 	 * @return the atlas
 	 */
 	public static synchronized IconAtlas get(final int iconSize, final List<String> names) {
-		final String key = iconSize + ":" + String.join(",", names);
-		return CACHE.computeIfAbsent(key, k -> new IconAtlas(iconSize, names));
+		// keyed by the images, not the names: a theme may give an icon an image of its own ("icons")
+		final StringBuilder key = new StringBuilder().append(iconSize);
+		for (final String name : names) {
+			key.append(',').append(ThemeManager.iconUri(name));
+		}
+		return CACHE.computeIfAbsent(key.toString(), k -> new IconAtlas(iconSize, names));
 	}
 
 	/**

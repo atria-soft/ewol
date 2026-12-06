@@ -11,9 +11,15 @@ import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.BackgroundImage;
+import org.atriasoft.ewol.compositing.BorderImage;
 import org.atriasoft.ewol.compositing.BoxShape;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.compositing.CompositingTextured;
 import org.atriasoft.ewol.compositing.Gradient;
+import org.atriasoft.ewol.compositing.NineSlice;
+import org.atriasoft.ewol.resource.ResourceThemeImage;
+import org.atriasoft.gale.render.Wrap;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
@@ -426,6 +432,10 @@ public abstract class AbstractBox extends CompoundWidget {
 		this.vectorialDraw.setPaintFillGradient(getBackgroundGradient());
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
 		this.vectorialDraw.setPaintStrokeGradient(getBorderGradient());
+		if (drawImages(radius)) {
+			this.vectorialDraw.flush();
+			return;
+		}
 		if (this.shapeOutline != null) {
 			this.vectorialDraw.addShape(this.shapeOutline, new float[] { this.overPositionStart.x(),
 					this.overPositionStart.y(), this.overPositionStop.x(), this.overPositionStop.y() }, getBorderWidthPx());
@@ -433,7 +443,7 @@ public abstract class AbstractBox extends CompoundWidget {
 			this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart),
 					getBorderWidthPx(), radius);
 		}
-		drawOutline(radius);
+		drawOutline(this.vectorialDraw, radius);
 		this.vectorialDraw.flush();
 	}
 
@@ -447,23 +457,28 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawShadow(final BorderRadius radius) {
-		drawShadowAndGlow(this.overPositionStart, this.overPositionStop, radius.getMax(), this.shapeOutline);
+		drawShadowAndGlow(this.vectorialDraw, this.overPositionStart, this.overPositionStop, radius.getMax(),
+				this.shapeOutline);
 	}
 
 	/**
 	 * Draw the shadow and the glow of the style in the current state around a frame (see
-	 * {@link #drawShadow(BorderRadius)}); a widget whose frame is not its own box (a dialog) gives it here.
+	 * {@link #drawShadow(BorderRadius)}); a widget whose frame is not its own box (a dialog) gives it here, with the
+	 * layer to draw it on.
+	 * @param target the layer to draw it on
 	 * @param start the bottom left of the frame, in the widget
 	 * @param stop the top right of the frame, in the widget
 	 * @param radius the largest corner radius of the frame, pixels
 	 * @return whether something was drawn
 	 */
-	protected boolean drawShadowAndGlow(final Vector2f start, final Vector2f stop, final float radius) {
-		return drawShadowAndGlow(start, stop, radius, null);
+	protected boolean drawShadowAndGlow(final CompositingGC target, final Vector2f start, final Vector2f stop,
+			final float radius) {
+		return drawShadowAndGlow(target, start, stop, radius, null);
 	}
 
 	/** The shadow and the glow of a frame, along its contour when it has a shape (null: the rounded rectangle). */
-	private boolean drawShadowAndGlow(final Vector2f start, final Vector2f stop, final float radius, final float[] outline) {
+	private boolean drawShadowAndGlow(final CompositingGC target, final Vector2f start, final Vector2f stop,
+			final float radius, final float[] outline) {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		boolean drawn = false;
@@ -474,9 +489,9 @@ public abstract class AbstractBox extends CompoundWidget {
 			// y goes up: an offset down is a smaller y
 			final Vector2f move = new Vector2f(px(offset.x()), -px(offset.y()));
 			if (outline != null) {
-				this.vectorialDraw.shapeShadow(moved(outline, move), 0.0f, blur, color);
+				target.shapeShadow(moved(outline, move), 0.0f, blur, color);
 			} else {
-				this.vectorialDraw.shadow(start.add(move), stop.add(move), radius, blur, color);
+				target.shadow(start.add(move), stop.add(move), radius, blur, color);
 			}
 			drawn = true;
 		}
@@ -485,10 +500,9 @@ public abstract class AbstractBox extends CompoundWidget {
 			final float blur = px(style.number("glow-blur", state, 0.0f));
 			final float spread = px(style.number("glow-spread", state, 0.0f));
 			if (outline != null) {
-				this.vectorialDraw.shapeShadow(outline, spread, blur, glow);
+				target.shapeShadow(outline, spread, blur, glow);
 			} else {
-				this.vectorialDraw.shadow(start.less(spread, spread), stop.add(spread, spread), radius + spread, blur,
-						glow);
+				target.shadow(start.less(spread, spread), stop.add(spread, spread), radius + spread, blur, glow);
 			}
 			drawn = true;
 		}
@@ -545,10 +559,12 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * and {@code outline-color}, the focus ring of the themes). It lies inside
 	 * the box frame, unless {@code outline-offset} moves it out by that many
 	 * pixels (into the margin, which must leave room for it). A box whose border
-	 * color the application set owns its frame: no outline of the theme.
+	 * color the application set owns its frame: no outline of the theme. A box without image draws it on its main
+	 * layer; a box with images on the layer over them, so the ring stays on top.
+	 * @param target the layer to draw it on
 	 * @param radius the corner radius of the box
 	 */
-	protected void drawOutline(final BorderRadius radius) {
+	protected void drawOutline(final CompositingGC target, final BorderRadius radius) {
 		if (Unset.isSet(this.propertyBorderColor)) {
 			return;
 		}
@@ -561,24 +577,177 @@ public abstract class AbstractBox extends CompoundWidget {
 		}
 		final float offset = px(style.number("outline-offset", state, 0.0f));
 		if (this.shapeOutline != null) {
-			this.vectorialDraw.setPaintStrokeColor(color);
-			this.vectorialDraw.shapeRing(this.shapeOutline, offset, width);
+			target.setPaintStrokeColor(color);
+			target.shapeRing(this.shapeOutline, offset, width);
 			return;
 		}
 		final BorderRadius ringRadius = ringRadius(radius, offset);
-		this.vectorialDraw.setPaintFillColor(Color.NONE);
-		this.vectorialDraw.setPaintStrokeColor(color);
+		target.setPaintFillColor(Color.NONE);
+		target.setPaintStrokeColor(color);
 		final Vector2f ringStart = this.overPositionStart.less(offset, offset);
-		this.vectorialDraw.addRectangle(ringStart, this.overPositionStop.add(offset, offset).less(ringStart), new Insets(width),
-				ringRadius);
+		target.addRectangle(ringStart, this.overPositionStop.add(offset, offset).less(ringStart), new Insets(width), ringRadius);
+	}
+
+	// ========================================================================
+	// Images of the theme (border-image, background-image)
+	// ========================================================================
+
+	/** The layer of the background image, made when a style first gives one. */
+	private CompositingTextured backgroundImageDraw = null;
+	/** The layer of the frame cut in nine, made when a style first gives one. */
+	private CompositingTextured borderImageDraw = null;
+	/** The plain border and the outline over the images, made with them. */
+	private CompositingGC overImagesDraw = null;
+
+	/**
+	 * The frame cut in nine of the style in the current state: {@code border-image} and its longhands, layer by layer
+	 * as the CSS cascade ({@link BorderImage#cascade}).
+	 * @return the frame, null for none
+	 */
+	protected BorderImage getBorderImage() {
+		final BorderImage out = BorderImage.cascade(getStyle().layers(getStyleState()));
+		return out.isDrawn() ? out : null;
+	}
+
+	/**
+	 * The background image of the style in the current state ({@code background-image}, {@code background-size},
+	 * {@code background-repeat}, {@code background-position}). These four keys are independent (there is no shorthand
+	 * here), so each is resolved alone in the state, as in CSS.
+	 * @return the image, null for none
+	 */
+	protected BackgroundImage getBackgroundImage() {
+		final Style style = getStyle();
+		final int state = getStyleState();
+		BackgroundImage out = BackgroundImage.EMPTY;
+		for (final String key : BackgroundImage.KEYS) {
+			if (style.get(key, state) instanceof final BackgroundImage part) {
+				out = out.over(part);
+			}
+		}
+		return out.isDrawn() ? out : null;
+	}
+
+	/**
+	 * Draw the images of the style, when it has some: the fill (color, gradient) on the main layer, the background
+	 * image over it clipped by the same contour, the frame cut in nine (in place of the plain border, as CSS), then the
+	 * plain border and the outline over them. A box without image keeps its single layer (the layers of the images are
+	 * released).
+	 * @param radius the corner radius of the box
+	 * @return false when the style has no image: nothing was drawn
+	 */
+	private boolean drawImages(final BorderRadius radius) {
+		final BorderImage borderImage = getBorderImage();
+		final BackgroundImage backgroundImage = getBackgroundImage();
+		if (borderImage == null && backgroundImage == null) {
+			releaseImageLayers();
+			return false;
+		}
+		final boolean nearest = Boolean.TRUE.equals(getStyle().get(Theme.IMAGE_RENDERING_KEY, getStyleState()));
+		final Vector2f start = this.overPositionStart;
+		final Vector2f stop = this.overPositionStop;
+		final Vector2f size = stop.less(start);
+		final Insets border = getBorderWidthPx();
+		if (borderImage != null) {
+			this.vectorialDraw.setPaintStrokeColor(Color.NONE);
+			this.vectorialDraw.setPaintStrokeGradient(null);
+		}
+		final boolean hardEdge = this.vectorialDraw.borderHidesFill(border);
+		this.vectorialDraw.addFill(start, size, border, radius, this.shapeOutline, hardEdge);
+		if (backgroundImage != null) {
+			if (this.backgroundImageDraw == null) {
+				this.backgroundImageDraw = new CompositingTextured();
+			}
+			this.backgroundImageDraw.clear();
+			final ResourceThemeImage image = this.backgroundImageDraw.setImage(backgroundImage.source(), nearest,
+					backgroundImage.tilesX() ? Wrap.REPEAT : Wrap.CLAMP_TO_BORDER,
+					backgroundImage.tilesY() ? Wrap.REPEAT : Wrap.CLAMP_TO_BORDER);
+			if (image != null) {
+				final float[] tile = backgroundImage.tile(start.x(), start.y(), stop.x(), stop.y(), image.getImageWidth(),
+						image.getImageHeight(), px(1.0f));
+				this.backgroundImageDraw.addImageFill(start, size, border, radius, this.shapeOutline, hardEdge, tile, 1.0f);
+			}
+			this.backgroundImageDraw.flush();
+		} else if (this.backgroundImageDraw != null) {
+			this.backgroundImageDraw.release();
+			this.backgroundImageDraw = null;
+		}
+		if (borderImage != null) {
+			if (this.borderImageDraw == null) {
+				this.borderImageDraw = new CompositingTextured();
+			}
+			this.borderImageDraw.clear();
+			final ResourceThemeImage image = this.borderImageDraw.setImage(borderImage.source(), nearest, Wrap.CLAMP_TO_EDGE,
+					Wrap.CLAMP_TO_EDGE);
+			if (image != null) {
+				for (final NineSlice.Quad quad : NineSlice.layout(start.x(), start.y(), stop.x(), stop.y(), image.getImageWidth(),
+						image.getImageHeight(), borderImage.sliceOrZero(), px(borderImage.widthOrSlice()), borderImage.fillsMiddle(),
+						borderImage.repeatXOrStretch(), borderImage.repeatYOrStretch(), nearest ? 0.0f : 0.5f)) {
+					this.borderImageDraw.addQuad(quad, 1.0f);
+				}
+			}
+			this.borderImageDraw.flush();
+		} else if (this.borderImageDraw != null) {
+			this.borderImageDraw.release();
+			this.borderImageDraw = null;
+		}
+		if (this.overImagesDraw == null) {
+			this.overImagesDraw = new CompositingGC();
+		}
+		this.overImagesDraw.clear();
+		if (borderImage == null) {
+			this.overImagesDraw.setPaintStrokeColor(getBorderColor());
+			this.overImagesDraw.setPaintStrokeGradient(getBorderGradient());
+			this.overImagesDraw.addBorder(start, size, border, radius, this.shapeOutline);
+		}
+		drawOutline(this.overImagesDraw, radius);
+		this.overImagesDraw.flush();
+		return true;
+	}
+
+	/** Release the layers of the images (a style that has none any more). */
+	private void releaseImageLayers() {
+		if (this.backgroundImageDraw != null) {
+			this.backgroundImageDraw.release();
+			this.backgroundImageDraw = null;
+		}
+		if (this.borderImageDraw != null) {
+			this.borderImageDraw.release();
+			this.borderImageDraw = null;
+		}
+		if (this.overImagesDraw != null) {
+			this.overImagesDraw.release();
+			this.overImagesDraw = null;
+		}
 	}
 
 	@Override
 	protected void onDraw() {
+		onDrawBox();
+		// an image made in this frame is sent to the graphic card at the next update: one more frame draws it
+		if ((this.backgroundImageDraw != null && this.backgroundImageDraw.isWaitingForImage())
+				|| (this.borderImageDraw != null && this.borderImageDraw.isWaitingForImage())) {
+			getWidgetManager().markDrawingIsNeeded();
+		}
+		super.onDraw();
+	}
+
+	/**
+	 * Draw the box itself, under its content: its main layer (shadow, fill, border), then the layers of its images and
+	 * what lies over them. A widget that draws over its box but under its content overrides it and calls it first.
+	 */
+	protected void onDrawBox() {
 		if (this.vectorialDraw != null) {
 			this.vectorialDraw.draw(true);
 		}
-		super.onDraw();
+		if (this.backgroundImageDraw != null) {
+			this.backgroundImageDraw.draw(true);
+		}
+		if (this.borderImageDraw != null) {
+			this.borderImageDraw.draw(true);
+		}
+		if (this.overImagesDraw != null) {
+			this.overImagesDraw.draw(true);
+		}
 	}
 
 	// ========================================================================

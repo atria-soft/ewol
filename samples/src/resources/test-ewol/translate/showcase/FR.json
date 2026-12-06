@@ -16,6 +16,7 @@
 	"showcase.page.lists": "Listes et arbres",
 	"showcase.page.popovers": "Bulles et notifications",
 	"showcase.page.shapes": "Formes et bordures",
+	"showcase.page.images": "Images dans les thèmes",
 
 	"showcase.buttons.help.1": "Changez le <b>thème</b> (en haut à droite) : tout se restyle aussitôt.",
 	"showcase.buttons.help.2": "<b>Tab</b> / <b>Maj+Tab</b> déplacent le focus, <b>Espace</b> ou <b>Entrée</b> pressent le bouton.",
@@ -265,5 +266,23 @@
 	"showcase.shapes.arrow": "Suivant",
 	"showcase.shapes.chevron": "Étape",
 	"showcase.shapes.star": "Chemin SVG",
-	"showcase.shapes.polygon": "Polygone"
+	"showcase.shapes.polygon": "Polygone",
+	"showcase.images.help.1": "<b>border-image: url(wood-frame.png) 16 fill / 24px round</b> : coupe à 16 pixels de l'image, cadre de 24 px, <b>fill</b> dessine le milieu.",
+	"showcase.images.help.2": "Les côtés s'étirent (<b>stretch</b>), se répètent (<b>repeat</b>) ou par pièces entières (<b>round</b>) ; <b>image-rendering: pixelated</b> garde le pixel art net.",
+	"showcase.images.help.3": "<b>background-image</b> se répète dans le contour (coins ronds, <b>shape</b>) ; <b>background-size</b>, <b>-repeat</b>, <b>-position</b> comme en CSS.",
+	"showcase.images.help.4": "Survolez et appuyez sur les boutons de pierre : <b>border-image-source</b> dans un état. Un thème donne ses icônes dans <b>\"icons\"</b>.",
+	"showcase.images.frames": "Cadres coupés en neuf",
+	"showcase.images.wood": "Bois, round",
+	"showcase.images.pixelated": "Pixelisé",
+	"showcase.images.smooth": "Lissé",
+	"showcase.images.parchment.title": "Une quête",
+	"showcase.images.parchment.text": "Rapporter la vieille clé de la tour.",
+	"showcase.images.accept": "Accepter",
+	"showcase.images.buttons": "Boutons de pierre (survol, appui)",
+	"showcase.images.open": "Ouvrir la porte",
+	"showcase.images.attack": "Attaquer",
+	"showcase.images.backgrounds": "Fonds qui se répètent",
+	"showcase.images.round": "Coins ronds",
+	"showcase.images.hexagon": "Hexagone",
+	"showcase.images.placed": "Contain, centré"
 }

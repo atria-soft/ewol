@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.theme;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -66,6 +68,25 @@ public final class Style {
 			}
 		}
 		return this.base.get(key);
+	}
+
+	/**
+	 * The layers of values that apply in a state, from the weakest to the strongest: the base, then each active
+	 * state from the lowest priority up. A group of keys with a shorthand (as {@code border-image}) is resolved by
+	 * walking them in this order, so that a shorthand of a stronger layer resets the longhands of the weaker ones (the
+	 * CSS cascade); {@link #get(String, int)} looks at one key alone.
+	 * @param state a mask of {@link StyleState} bits
+	 * @return the layers (read only)
+	 */
+	public List<Map<String, Object>> layers(final int state) {
+		final List<Map<String, Object>> out = new ArrayList<>();
+		out.add(this.base);
+		for (int iii = StyleState.PRIORITY.length - 1; iii >= 0; iii--) {
+			if ((state & StyleState.PRIORITY[iii]) != 0 && !this.states[iii].isEmpty()) {
+				out.add(this.states[iii]);
+			}
+		}
+		return Collections.unmodifiableList(out);
 	}
 
 	/**

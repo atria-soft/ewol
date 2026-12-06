@@ -245,5 +245,14 @@ public final class ThemeManager {
 		return get().metric(name, fallback);
 	}
 
+	/**
+	 * The image of an icon in the current theme ({@link Theme#iconUri(String)}): the theme's own, else ewol's.
+	 * @param name the name of the icon ("check", "arrow-down"...)
+	 * @return its image
+	 */
+	public static Uri iconUri(final String name) {
+		return get().iconUri(name);
+	}
+
 	private ThemeManager() {}
 }

@@ -23,6 +23,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
+import org.atriasoft.ewol.compositing.BackgroundImage;
+import org.atriasoft.ewol.compositing.BorderImage;
 import org.atriasoft.ewol.compositing.BoxShape;
 import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.internal.JsonHelper;
@@ -74,6 +76,8 @@ public final class Theme {
 	private final Map<String, Color> palette = new HashMap<>();
 	private final Map<String, Float> metrics = new HashMap<>();
 	private final Map<String, Style> compiled = new HashMap<>();
+	private final Map<String, String> rawIcons;
+	private final Map<String, Uri> icons = new HashMap<>();
 
 	/**
 	 * A built-in theme ({@link #LIGHT}, {@link #DARK}), read once.
@@ -155,14 +159,29 @@ public final class Theme {
 				}
 			}
 		}
+		final Map<String, String> icons = new LinkedHashMap<>();
+		final JsonNode iconsNode = root.get("icons");
+		if (iconsNode != null && !iconsNode.isNull()) {
+			if (!iconsNode.isObject()) {
+				throw new IllegalArgumentException("'icons' must be an object: icon name to url(path)");
+			}
+			final Iterator<Map.Entry<String, JsonNode>> it = iconsNode.fields();
+			while (it.hasNext()) {
+				final Map.Entry<String, JsonNode> entry = it.next();
+				if (!entry.getValue().isTextual()) {
+					throw new IllegalArgumentException("Icon '" + entry.getKey() + "': a url(path), got " + entry.getValue());
+				}
+				icons.put(entry.getKey(), entry.getValue().asText());
+			}
+		}
 		final JsonNode parentNode = root.get("extends");
 		if (parentNode == null || parentNode.isNull()) {
-			return new Theme(themeName, palette, metrics, styles);
+			return new Theme(themeName, palette, metrics, styles, icons);
 		}
 		final String parentName = parentNode.asText();
 		final Theme parent = parentName.contains(":") || parentName.contains("/") ? load(Uri.valueOf(parentName))
 				: builtin(parentName);
-		return parent.derive(themeName, palette, metrics, styles);
+		return parent.derive(themeName, palette, metrics, styles, icons);
 	}
 
 	private static Map<String, Object> readMap(final JsonNode node, final String what) {
@@ -191,7 +210,28 @@ public final class Theme {
 	 */
 	public Theme(final String name, final Map<String, Object> rawPalette, final Map<String, Object> rawMetrics,
 			final Map<String, StyleDefinition> styles) {
+		this(name, rawPalette, rawMetrics, styles, Map.of());
+	}
+
+	/**
+	 * A theme from its parts, with icons of its own.
+	 * @param name its name
+	 * @param rawPalette palette name to raw value
+	 * @param rawMetrics metric name to raw value
+	 * @param styles style name to definition
+	 * @param rawIcons icon name ({@code "check"}, {@code "arrow-down"}...) to its image, {@code url(path)} or a path
+	 *     ({@link #iconUri(String)}); a bad one is logged and dropped
+	 */
+	public Theme(final String name, final Map<String, Object> rawPalette, final Map<String, Object> rawMetrics,
+			final Map<String, StyleDefinition> styles, final Map<String, String> rawIcons) {
 		this.name = name;
+		this.rawIcons = Collections.unmodifiableMap(new LinkedHashMap<>(rawIcons));
+		for (final Map.Entry<String, String> entry : this.rawIcons.entrySet()) {
+			final Uri uri = resolveImage(entry.getValue(), "icons", entry.getKey());
+			if (uri != null) {
+				this.icons.put(entry.getKey(), uri);
+			}
+		}
 		this.rawPalette = Collections.unmodifiableMap(new LinkedHashMap<>(rawPalette));
 		this.rawMetrics = Collections.unmodifiableMap(new LinkedHashMap<>(rawMetrics));
 		this.styles = Collections.unmodifiableMap(new LinkedHashMap<>(styles));
@@ -214,6 +254,23 @@ public final class Theme {
 	 */
 	public Theme derive(final String newName, final Map<String, Object> overPalette,
 			final Map<String, Object> overMetrics, final Map<String, StyleDefinition> overStyles) {
+		return derive(newName, overPalette, overMetrics, overStyles, Map.of());
+	}
+
+	/**
+	 * A theme made of this one with other values on top, its icons included.
+	 * @param newName the name of the new theme
+	 * @param overPalette palette entries that win
+	 * @param overMetrics metrics that win
+	 * @param overStyles styles merged on top of this theme's ones
+	 * @param overIcons icons that win
+	 * @return the new theme
+	 */
+	public Theme derive(final String newName, final Map<String, Object> overPalette,
+			final Map<String, Object> overMetrics, final Map<String, StyleDefinition> overStyles,
+			final Map<String, String> overIcons) {
+		final Map<String, String> outIcons = new LinkedHashMap<>(this.rawIcons);
+		outIcons.putAll(overIcons);
 		final Map<String, Object> outPalette = new LinkedHashMap<>(this.rawPalette);
 		outPalette.putAll(overPalette);
 		final Map<String, Object> outMetrics = new LinkedHashMap<>(this.rawMetrics);
@@ -224,7 +281,7 @@ public final class Theme {
 			outStyles.put(entry.getKey(),
 					previous == null ? entry.getValue().copy() : previous.mergedWith(entry.getValue()));
 		}
-		return new Theme(newName, outPalette, outMetrics, outStyles);
+		return new Theme(newName, outPalette, outMetrics, outStyles, outIcons);
 	}
 
 	/**
@@ -237,7 +294,7 @@ public final class Theme {
 		if (overStyles.isEmpty()) {
 			return this;
 		}
-		return derive(this.name, Map.of(), Map.of(), overStyles);
+		return derive(this.name, Map.of(), Map.of(), overStyles, Map.of());
 	}
 
 	/** The name of the theme. */
@@ -426,6 +483,12 @@ public final class Theme {
 		if (SHAPE_KEY.equals(key) || CORNER_SHAPE_KEY.equals(key)) {
 			return resolveShape(raw, styleName, key);
 		}
+		if (BorderImage.isKey(key) || BackgroundImage.isKey(key)) {
+			return resolveImageValue(raw, styleName, key);
+		}
+		if (IMAGE_RENDERING_KEY.equals(key)) {
+			return resolveImageRendering(raw, styleName, key);
+		}
 		if (raw instanceof final String text) {
 			return resolveText(text, baseValue, new HashSet<>(), styleName, key);
 		}
@@ -473,6 +536,112 @@ public final class Theme {
 			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
 		}
+	}
+
+	/** The key of the sampling of the images of a style: {@code auto} (smooth) or {@code pixelated} (the nearest texel). */
+	public static final String IMAGE_RENDERING_KEY = "image-rendering";
+
+	/**
+	 * The value of a key of {@link BorderImage} or {@link BackgroundImage} (a value already built is kept; a number or
+	 * a list of them is read as its text); a bad one is logged with the reason and dropped.
+	 */
+	private Object resolveImageValue(final Object raw, final String styleName, final String key) {
+		if (raw == null || raw instanceof BorderImage || raw instanceof BackgroundImage) {
+			return raw;
+		}
+		final String text;
+		if (raw instanceof final String value) {
+			text = value;
+		} else if (raw instanceof final Float number) {
+			text = number.toString();
+		} else if (raw instanceof final List<?> list) {
+			final StringBuilder words = new StringBuilder();
+			for (final Object element : list) {
+				words.append(element).append(' ');
+			}
+			text = words.toString();
+		} else {
+			LOGGER.error("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
+			return null;
+		}
+		try {
+			return BorderImage.isKey(key) ? BorderImage.parse(key, text, this::imageUri)
+					: BackgroundImage.parse(key, text, this::imageUri);
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			return null;
+		}
+	}
+
+	/** {@code image-rendering}: true for the nearest texel ({@code pixelated}, {@code crisp-edges}), false for smooth. */
+	private Object resolveImageRendering(final Object raw, final String styleName, final String key) {
+		if (raw instanceof Boolean) {
+			return raw;
+		}
+		final String text = raw instanceof final String value ? value.trim().toLowerCase(Locale.ROOT) : String.valueOf(raw);
+		return switch (text) {
+			case "pixelated", "crisp-edges" -> Boolean.TRUE;
+			case "auto", "smooth" -> Boolean.FALSE;
+			default -> {
+				LOGGER.error("Theme '{}', {} '{}': auto, smooth, pixelated or crisp-edges, got '{}'", this.name, styleName,
+						key, raw);
+				yield null;
+			}
+		};
+	}
+
+	/**
+	 * The image a path of this theme names: the one place where a {@code url(...)} of a theme (an image, an icon)
+	 * becomes a URI. A path with a group ({@code DATA:/frame.png}, {@code THEME:icon/x.svg?lib=ewol}) is read as is,
+	 * a bare path ({@code frame.png}) is in {@code DATA}.
+	 * @param path the text between the parentheses of {@code url(...)}, quotes removed
+	 * @return the URI
+	 */
+	public Uri imageUri(final String path) {
+		return Uri.valueOf(path.trim());
+	}
+
+	/** An image of the theme from {@code url(path)} or a bare path, null (logged) when it is not one. */
+	private Uri resolveImage(final String text, final String styleName, final String key) {
+		final String value = text.trim();
+		try {
+			if (value.toLowerCase(Locale.ROOT).startsWith("url(")) {
+				return BackgroundImage.parse(BackgroundImage.KEY, value, this::imageUri).source();
+			}
+			if (value.isEmpty() || value.chars().anyMatch(Character::isWhitespace)) {
+				throw new IllegalArgumentException("a url(path) or a path, got '" + text + "'");
+			}
+			return imageUri(value);
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			return null;
+		}
+	}
+
+	/**
+	 * The image of an icon ewol draws ({@code check}, {@code arrow-down}, {@code close}...): the one of the theme's
+	 * {@code "icons"} section, else ewol's own ({@code THEME:icon/NAME.svg?lib=ewol}). An icon is an SVG drawn in the
+	 * color of its widget (its black is tinted).
+	 * @param iconName the name
+	 * @return its image
+	 */
+	public Uri iconUri(final String iconName) {
+		final Uri own = this.icons.get(iconName);
+		return own != null ? own : defaultIconUri(iconName);
+	}
+
+	/**
+	 * The image ewol ships for an icon.
+	 * @param iconName the name
+	 * @return {@code THEME:icon/NAME.svg?lib=ewol}
+	 */
+	public static Uri defaultIconUri(final String iconName) {
+		return new Uri("THEME", "icon/" + iconName + ".svg", "ewol");
+	}
+
+	/** The names of the icons the theme replaces. */
+	public Set<String> iconNames() {
+		return this.rawIcons.keySet();
 	}
 
 	private Object resolveText(final String raw, final Object baseValue, final Set<String> visiting,

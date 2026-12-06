@@ -13,6 +13,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 
@@ -359,6 +360,9 @@ public class Dialog extends Popup {
 	// Drawing: the veil, then the shadow of the frame over it
 	// ========================================================================
 
+	/** The shadow and the glow of the frame, over the veil and its images, under the frame; null with a skin. */
+	private CompositingGC frameShadowDraw = null;
+
 	/**
 	 * The shadow and the glow of the "Dialog" style are those of the dialog frame: they are drawn over the veil
 	 * ({@link #regenerateDisplay()}), not under the whole dialog.
@@ -371,12 +375,28 @@ public class Dialog extends Popup {
 		super.regenerateDisplay();
 		if (this.skin != null) {
 			// a skin keeps its plain frame
+			if (this.frameShadowDraw != null) {
+				this.frameShadowDraw.release();
+				this.frameShadowDraw = null;
+			}
 			return;
 		}
+		if (this.frameShadowDraw == null) {
+			this.frameShadowDraw = new CompositingGC();
+		}
+		this.frameShadowDraw.clear();
 		final Vector2f frameStart = this.dialogBox.getOrigin().less(this.origin);
 		final Vector2f frameStop = frameStart.add(this.dialogBox.getSize());
-		if (drawShadowAndGlow(frameStart, frameStop, this.dialogBox.getCornerRadiusPx().getMax())) {
-			this.vectorialDraw.flush();
+		drawShadowAndGlow(this.frameShadowDraw, frameStart, frameStop, this.dialogBox.getCornerRadiusPx().getMax());
+		this.frameShadowDraw.flush();
+	}
+
+	/** The veil (and its images), then the shadow of the frame over it; the frame is the content, drawn after. */
+	@Override
+	protected void onDrawBox() {
+		super.onDrawBox();
+		if (this.frameShadowDraw != null) {
+			this.frameShadowDraw.draw(true);
 		}
 	}
 

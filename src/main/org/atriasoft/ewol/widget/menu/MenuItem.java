@@ -14,8 +14,10 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.Uris;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.gale.key.KeyStatus;
@@ -72,6 +74,8 @@ public final class MenuItem extends Widget {
 	private String iconName = null;
 	/** The SVG of the icon, drawn again when the scale changes. */
 	private String iconSvg = null;
+	/** The file the icon's name gave in the theme it was read with. */
+	private Uri iconSource = null;
 	private String shortcut = null;
 	private List<String> shortcutTokens = Collections.emptyList();
 
@@ -114,19 +118,38 @@ public final class MenuItem extends Widget {
 		}
 		if (iconName != null && !iconName.isEmpty()) {
 			this.iconDraw = new CompositingSVG();
-			final String svgData = Uri.getAllDataString(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
-			this.iconSvg = svgData;
-			if (svgData != null) {
-				final int iconPx = iconSize();
-				this.iconDraw.setSource(svgData, new Vector2i(iconPx, iconPx));
-			}
+			loadIcon(ThemeManager.iconUri(iconName));
 		} else {
 			this.iconDraw = null;
 			this.iconSvg = null;
+			this.iconSource = null;
 		}
 		requestRedraw();
 		requestLayout();
 		return this;
+	}
+
+	/** Read the SVG of the icon and give it to its layer. */
+	private void loadIcon(final Uri source) {
+		this.iconSource = source;
+		final String svgData = Uri.getAllDataString(source);
+		this.iconSvg = svgData;
+		if (svgData != null) {
+			final int iconPx = iconSize();
+			this.iconDraw.setSource(svgData, new Vector2i(iconPx, iconPx));
+		}
+	}
+
+	/** The icon is a name of the theme's "icons" section: a new theme may give another file. */
+	@Override
+	protected void onThemeChange() {
+		if (this.iconDraw == null || this.iconName == null || this.iconName.isEmpty()) {
+			return;
+		}
+		final Uri source = ThemeManager.iconUri(this.iconName);
+		if (!Uris.same(source, this.iconSource)) {
+			loadIcon(source);
+		}
 	}
 
 	/**

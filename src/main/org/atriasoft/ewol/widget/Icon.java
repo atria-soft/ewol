@@ -10,6 +10,8 @@ import java.util.regex.Pattern;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.Uris;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
@@ -81,7 +83,7 @@ public class Icon extends Widget {
 	}
 	
 	public void setSource(final Uri source) {
-		if (this.propertySource != null && this.propertySource.equals(source)) {
+		if (this.propertySource != null && Uris.same(this.propertySource, source)) {
 			return;
 		}
 		this.propertySource = source;
@@ -102,7 +104,7 @@ public class Icon extends Widget {
 		}
 		this.propertyIcon = iconName;
 		if (iconName != null && !iconName.isEmpty()) {
-			this.propertySource = new Uri("THEME", "icon/" + iconName + ".svg", "ewol");
+			this.propertySource = ThemeManager.iconUri(iconName);
 		} else {
 			this.propertySource = null;
 		}
@@ -238,6 +240,20 @@ public class Icon extends Widget {
 		LOGGER.trace("Icon min size = {}", this.minSize);
 	}
 	
+	/** An icon given by its name takes the image of the new theme ({@code "icons"} of the theme file). */
+	@Override
+	protected void onThemeChange() {
+		if (this.propertyIcon == null || this.propertyIcon.isEmpty()) {
+			return;
+		}
+		final Uri source = ThemeManager.iconUri(this.propertyIcon);
+		if (!Uris.same(source, this.propertySource)) {
+			this.propertySource = source;
+			this.cachedSvgData = null;
+			this.cachedColoredSvgData = null;
+		}
+	}
+
 	@Override
 	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
@@ -311,7 +327,7 @@ public class Icon extends Widget {
 	 */
 	public static Icon create(final String iconName) {
 		final Icon icon = new Icon();
-		icon.setSource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
+		icon.setIcon(iconName);
 		return icon;
 	}
 	
@@ -332,7 +348,7 @@ public class Icon extends Widget {
 	 * @return This icon for chaining
 	 */
 	public Icon icon(final String iconName) {
-		setSource(new Uri("THEME", "icon/" + iconName + ".svg", "ewol"));
+		setIcon(iconName);
 		return this;
 	}
 	
