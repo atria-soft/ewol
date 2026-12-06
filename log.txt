@@ -126,3 +126,10 @@ the revision first; missing theme = "Theme not found ... (searched ...)", setApp
 stock themes compared. 1061 tests, bench 10/10 PASS.
 
 2026-12-06 — Bench run 2 (after phase 2 lots 1-3): 10/10 PASS, 0 compile errors (10), 12 runs (17), 79 tool calls (96), context -23 %. Tasks 04 (window size at scale) and 05 (bad mix message) did not improve: lot 4 of phase 2. Report: bench/results/2026-12-06-run2.md.
+
+2026-12-06 - Phase 2, lot 4 (docs and small gaps), uncommitted:
+Theme.function() names the failing argument ('@base' has no value here ..., ratio not a number, not a color, argument count).
+Docs: window sized for the largest UI scale (GUIDE 2, Window.size javadoc); onLanguageChange capture rule (strong until owner
+collected: do not capture the owner) and upper-case language codes (GUIDE, I18N, Translations example); press key names,
+isDisabled, TreeNode without data, MenuBar shortcuts work before the first open (already true, test added), own widget style
+place, THEMES.md list of value forms.

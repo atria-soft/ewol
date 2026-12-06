@@ -138,6 +138,31 @@ class ThemeValidationTest {
 	}
 
 	@Test
+	void aFunctionNamesTheArgumentThatFailed() throws Exception {
+		// @base in a style that has no value for the key
+		final String base = only(parse("""
+				{ "name": "x", "extends": "light", "styles": { "Fresh": { "glow-color": "mix(@base, #FF0000, 0.5)" } } }""")
+				.validate());
+		assertTrue(base.contains("glow-color': mix: '@base' has no value here (the style 'Fresh' has no base value for "
+				+ "'glow-color': give it one in its default state or use a palette color)"), base);
+		// a ratio that is not a number
+		final String ratio = only(parse("""
+				{ "name": "x", "extends": "light", "styles": { "Fresh": { "glow-color": "mix(#FF0000, #0000FF, high)" } } }""")
+				.validate());
+		assertTrue(ratio.contains("mix: the ratio 'high' is not a number"), ratio);
+		// an argument that is not a color
+		final String color = only(parse("""
+				{ "name": "x", "extends": "light", "styles": { "Fresh": { "glow-color": "alpha(sky, 0.5)" } } }""")
+				.validate());
+		assertTrue(color.contains("alpha: 'sky' is not a color"), color);
+		// the wrong number of arguments
+		final String count = only(parse("""
+				{ "name": "x", "extends": "light", "styles": { "Fresh": { "glow-color": "mix(#FF0000, 0.5)" } } }""")
+				.validate());
+		assertTrue(count.contains("mix: mix(a, b, ratio) takes 3 arguments, got 2"), count);
+	}
+
+	@Test
 	void aWordOutOfItsListNamesTheNearest() throws Exception {
 		final Theme theme = parse("""
 				{ "name": "x", "extends": "light", "styles": { "Button": { "text-transform": "uppercas" } } }""");

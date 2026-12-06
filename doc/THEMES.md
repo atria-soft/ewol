@@ -145,10 +145,24 @@ Application styles survive a theme switch and follow the palette of the new them
 }
 ```
 
-Values: `#RGB[A]`/`#RRGGBB[AA]`, a color name, `transparent`; `@name` (palette, then metric); in a state,
-`@base` is the base value of the same key; `mix(a, b, t)` and `alpha(c, a)`; numbers. Insets (`padding`,
-`margin`, `border-width`) are `n`, `[vertical, horizontal]` or `[top, right, bottom, left]`; a radius is
-`n` or `[topLeft, topRight, bottomRight, bottomLeft]`. Comments and trailing commas are allowed. A theme
+**The forms a style value takes** (a key takes the ones that fit its type: [Style keys](#style-keys-of-the-widgets)):
+
+- a color: `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` (hex), or a CSS color name in any case (`red`, `aliceblue`);
+- `transparent` or `none`: no color at all (alpha 0);
+- `@name`: a palette entry, else a metric of the same name (`@primary`, `@radius-large`); an unknown name is logged;
+- `@base`: the value of the same key in the base of the style (the default state, or the style it extends); it is
+  meant for a state (`"hover": { "background": "mix(@base, #FFFFFF, 0.15)" }`) and has no value when the style has
+  none for that key: the problem names it;
+- `mix(a, b, ratio)`: the color `a` toward `b`, ratio 0 to 1; each of `a` and `b` is any color form above, a
+  gradient mixes with a color stop by stop;
+- `alpha(color, factor)`: the color with its alpha multiplied by factor (0 to 1);
+- `linear-gradient(...)` and `radial-gradient(...)`: gradients, whose stops are any color form ([Gradients](#gradients-glows-offset-shadows));
+- a number: `4`, `0.5`, in logical pixels for a size; a metric through `@name`;
+- an inset (`padding`, `margin`, `border-width`): `n`, `[vertical, horizontal]` or `[top, right, bottom, left]`; a
+  radius: `n` or `[topLeft, topRight, bottomRight, bottomLeft]`;
+- a text: a word of a list (`uppercase`), a duration (`120ms`, `0.2s`), a `url(path)` of a file; see each key.
+
+Comments and trailing commas are allowed. A theme
 that `extends` another keeps its styles, so a palette alone makes a new theme (`dark.json`).
 
 **A style of the same name merges, it does not replace** (the CSS cascade): `"Button": { "text-color": "#123" }` in

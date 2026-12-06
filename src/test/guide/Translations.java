@@ -29,7 +29,8 @@ public final class Translations {
 				Row.of(Button.create("English", () -> ETranslate.setLanguage("EN")),
 						Button.create("Français", () -> ETranslate.setLanguage("FR"))).gap(8)
 		).gap(8).padding(12));
-		// the owner is held weakly and given back: the listener captures no widget
+		// the listener is held until its owner is collected: use the owner it is given (self), never capture the owner
+		// or a widget that holds it (this would keep it alive); widgets inside it and plain values (files) may be captured
 		ETranslate.onLanguageChange(window, (self, language) -> self.title(ETranslate.tr("guide.title")));
 		return window;
 	}

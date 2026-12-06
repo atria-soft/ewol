@@ -1277,8 +1277,41 @@ public final class Theme {
 				return gradient.map(color -> color.withA(color.a() * factor));
 			}
 		}
-		problem("Theme '{}', {} '{}': bad {}({})", this.name, styleName, key, function, args);
+		problem("Theme '{}', {} '{}': {}: {} ({}({}))", this.name, styleName, key, function,
+				functionFailure(function, args, values, styleName, key), function, String.join(", ", args));
 		return null;
+	}
+
+	/** Why {@code mix(...)} or {@code alpha(...)} could not be made: the argument that failed, and what it needs. */
+	private static String functionFailure(final String function, final List<String> args, final List<Object> values,
+			final String styleName, final String key) {
+		final boolean mix = "mix".equals(function);
+		final int expected = mix ? 3 : 2;
+		if (args.size() != expected) {
+			return (mix ? "mix(a, b, ratio) takes 3 arguments, got " : "alpha(color, factor) takes 2 arguments, got ")
+					+ args.size();
+		}
+		final int ratioIndex = expected - 1;
+		for (int iii = 0; iii < expected; iii++) {
+			final String arg = args.get(iii).trim();
+			final Object value = values.get(iii);
+			if (iii == ratioIndex) {
+				if (!(value instanceof Float)) {
+					return "the " + (mix ? "ratio" : "factor") + " '" + arg + "' is not a number (0 to 1)";
+				}
+			} else if ("@base".equals(arg.replace(" ", "")) && value == null) {
+				return "'@base' has no value here (the style '" + styleName + "' has no base value for '" + key
+						+ "': give it one in its default state or use a palette color)";
+			} else if (value == null) {
+				return "'" + arg + "' has no value (a name that is unknown, or a value that is not valid: see the"
+						+ " problem logged before)";
+			} else if (!(value instanceof Color) && !(value instanceof Gradient)) {
+				return "'" + arg + "'" + ("@base".equals(arg) ? " (its value is '" + value + "')" : "")
+						+ " is not a color (a hex #RRGGBB, a color name, a @palette entry or @base)";
+			}
+		}
+		return mix ? "two gradients can not be mixed together, mix a gradient with a color"
+				: "alpha needs a color or a gradient and a factor";
 	}
 
 	/** The sides of {@code linear-gradient(to ...)}, as CSS angles; two of them make a corner. */

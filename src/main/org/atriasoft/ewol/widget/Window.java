@@ -892,8 +892,10 @@ public class Window extends Widget {
 	/**
 	 * The size the window of the system takes when this window is shown ({@code EwolContext.show}), in logical pixels,
 	 * multiplied by the UI scale at that moment ({@code size(480, 240)} at a scale of 1.5 opens 720 x 360 pixels; a
-	 * later {@code Ewol.setUiScale} grows the content, not the window); the user may resize it afterwards. None by
-	 * default: the size of the platform.
+	 * later {@code Ewol.setUiScale} grows the content, not the window); the user may resize it afterwards. An
+	 * application that offers several scales at run time sizes the window for the largest one (the content needs its
+	 * size times the scale), or puts the content in a ScrollView, or calls {@code Ewol.getContext().setSize} after
+	 * {@code setUiScale}. None by default: the size of the platform.
 	 * @param width the width
 	 * @param height the height
 	 * @return this window for chaining

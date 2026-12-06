@@ -117,6 +117,16 @@ class MenuShortcutTest {
 	}
 
 	@Test
+	void aShortcutWorksBeforeItsMenuWasEverOpened() {
+		assertEquals(0, this.builds, "no menu was opened nor built yet");
+		// the Edit menu: its button was never clicked, its shortcut runs at the first press
+		press(ctrl(), KeyKeyboard.CHARACTER, 'c');
+		assertEquals(List.of("copy"), this.ran);
+		press(ctrl(), KeyKeyboard.CHARACTER, 'z');
+		assertEquals(List.of("copy", "undo"), this.ran);
+	}
+
+	@Test
 	void aMenuWhoseButtonLeftTheBarRunsNoShortcut() {
 		final Widget fileButton = this.bar.getChildren().get(0);
 		this.bar.remove(fileButton);

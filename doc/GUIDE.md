@@ -101,7 +101,13 @@ slider shows for the keyboard and for `requestFocus()` (also called in an `onCli
 **Title and size.** `Window.create(title)` names the window of the system and `size(width, height)` gives it its size
 in logical pixels: it is multiplied by the UI scale once, when the window is shown (`size(480, 240)` at
 `setUiScale(1.5f)` opens a window of 720 x 360 pixels). A `setUiScale` after `show` grows the content, not the window:
-size it again with `setSize` below. `window.title(...)` changes the title later. The user
+size it again with `setSize` below. **A window that fits every scale offered**: an application that lets the user
+choose the scale at run time sizes its window for the largest scale it offers (the content needs its logical size times
+the scale), or puts its content in a `ScrollView`, or sets the window again when the scale changes. A form of 400 x 300
+logical pixels that offers scales up to 2 asks for `size(800, 600)` (400 x 2, 300 x 2) at scale 1, or calls
+`Ewol.getContext().setSize(new Vector2f(400 * scale, 300 * scale))` after each `Ewol.setUiScale(scale)`; a window
+sized 400 x 300 at scale 1 stays 400 x 300 pixels when the scale goes to 2 and cuts the content. `window.title(...)`
+changes the title later. The user
 resizes the window, and so can the code, with `Ewol.getContext().setSize(new Vector2f(w, h))` (pixels of the screen,
 `getSize()` reads it): the content is laid out again, so a widget that must follow the window says `grow()` or
 `stretch()` ([3](#3-layout)).
@@ -536,7 +542,9 @@ public final class Lists {
 
 - `ListView<T>`: `items(list)` / `setItems(list)`, `itemText(function)`, `placeholder(text)` while it is empty.
   The arrows, Home/End and Page Up/Down move the selection; Enter or a double click activates.
-- `TreeView<T>`: a model of `TreeNode<T>` (data, label, leaf); `expandAll()`, `showRoot(false)`. Changing the model
+- `TreeView<T>`: a model of `TreeNode<T>` (data, label, leaf); `expandAll()`, `showRoot(false)`. A node needs no
+  data: `onSelect` and `onActivate` fire for every node the user chooses, a group made with `new TreeNode<>(null,
+  "France")` included (its `getData()` is then null: test it before use). Changing the model
   (`addChild`, `setExpanded`) redraws the view. `column(...)` turns it into a tree table (see REFERENCE.md).
 - **The selection and its events.** `onSelect` and `onActivate` report what the user did, never what the code did,
   as everywhere in ewol: `setSelectedIndex`, `setSelectedItem`, `TreeView.setSelectedNode`, `Select.setSelectedIndex`
@@ -675,7 +683,9 @@ public final class Menus {
   focus is asked first, then its containers from the nearest to the farthest, so `column.shortcut("ctrl+s", save)`
   works while any field of the column has the focus, and not while a widget outside it has. The shortcuts of
   `window.shortcut(keys, action)` and those shown by the items of a `MenuBar` work anywhere in the window, and are
-  asked before the widget that has the focus.
+  asked before the widget that has the focus. The shortcuts of a `MenuBar` work before its menu was ever opened: the
+  bar builds each menu from its factory at the first key press to learn its shortcuts (so the factory runs then, and
+  must have no effect of its own), and an item that is disabled at times (Undo) is given its shortcut when disabled too.
 - A key a text field uses to edit (a letter, Delete, Backspace, the arrows, Home, End, and Enter when the field has
   `onSubmit`; a `NumberField` also Up, Down, Page Up, Page Down) runs no shortcut of the window or of a container
   while that field has the focus, so a `window.shortcut("delete", ...)` does not fire as the user types; a shortcut
@@ -1046,7 +1056,8 @@ public final class Translations {
 				Row.of(Button.create("English", () -> ETranslate.setLanguage("EN")),
 						Button.create("Français", () -> ETranslate.setLanguage("FR"))).gap(8)
 		).gap(8).padding(12));
-		// the owner is held weakly and given back: the listener captures no widget
+		// the listener is held until its owner is collected: use the owner it is given (self), never capture the owner
+		// or a widget that holds it (this would keep it alive); widgets inside it and plain values (files) may be captured
 		ETranslate.onLanguageChange(window, (self, language) -> self.title(ETranslate.tr("guide.title")));
 		return window;
 	}
@@ -1059,9 +1070,13 @@ public final class Translations {
 - **A text with arguments or a count: `tr` / `trn`.** `ETranslate.tr(key, args...)` (`{0}`, `{1}` are its
   arguments) and `trn(key, count)` (`key.one` / `key.other`) give a string, which the widget keeps: write it again in
   `ETranslate.onLanguageChange(widget, (w, language) -> w.setText(...))`, the owner given back to the listener
-  (held weakly: the listener goes with the widget). The title of a window is such a text.
-- The language: `ETranslate.setLanguage("fr")` (live, from a menu), else `-Dewol.lang=fr`, else the one of the
-  machine, else English. A key missing in a language comes from English. Details in [I18N.md](I18N.md).
+  (the owner is held weakly, the listener until the owner is collected: use the `w` it is given, never capture the
+  owner itself nor a widget that holds it, such as its window, which would keep it alive; the widgets inside the owner
+  and plain values are fine to capture). The
+  title of a window is such a text.
+- The language: `ETranslate.setLanguage("fr")` (live, from a menu; `"fr"`, `"FR"`, `"fr_FR"` all work), else
+  `-Dewol.lang=fr`, else the one of the machine, else English. `ETranslate.getLanguageLoaded()` (and `getLanguage()`)
+  returns it upper-case: `"FR"`, compare with `"FR".equals(...)`. A key missing in a language comes from English. Details in [I18N.md](I18N.md).
 
 ## 16. Your own widget
 
@@ -1210,6 +1225,13 @@ its keys in its states with `getStyle().color(key, getStyleState(), fallback)`, 
 fallback, logged once at debug level. The states are `int` flags: `getStyleState(boolean disabled)` adds its own with
 `super.getStyleState(disabled) | StyleState.CHECKED`; [THEMES.md](THEMES.md) "Which style a widget takes" gives the
 whole rule.
+
+**Where the style of the widget goes.** The static block of the class only declares the keys (`ThemeKeys.declare`).
+Their defaults go in one `ThemeManager.defineStyle("Swatch", ...)` run once at startup, before the window is shown (in
+`main` or `onCreate`, as below), with palette colors (`@primary`, `mix(...)`) so that it follows every theme: that is
+the advised place. A theme file of the application (`"styles": { "Swatch": { ... } }`) is for a theme that gives the
+widget a look of its own; a key set by both comes from `defineStyle`, which is merged on top of the theme's style, so
+a default left out of `defineStyle` can be set by the theme alone.
 
 <!-- example: ThemedWidget.java -->
 ```java
@@ -1381,6 +1403,13 @@ class DialogsTest {
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `selectMenuItem(text)` picks an item of the open menu. `clear(field)` empties a `TextField`
   (select all, Backspace) before a `type(text)`.
+- The keys of `press` are those of a shortcut, in any case, joined by `+`: the modifiers `ctrl`, `shift`, `alt`,
+  `meta`, then one key: a character (`s`, `1`), `enter` (`return`), `tab`, `escape` (`esc`), `space`, `backspace`,
+  `delete` (`del`), `left`, `right`, `up`, `down`, `pageup`, `pagedown`, `home` (`start`), `end`, `insert`, `F1` to
+  `F12`, e.g. `press("shift+tab")`, `press("ctrl+alt+delete")`; any other text throws and lists them
+  ([9](#9-menus-and-shortcuts)).
+- A button is enabled when `button.isDisabled()` is false: `assertFalse(ui.button("Save").isDisabled())`. It is true
+  for a widget disabled by itself or by a container it is in (a click on it does nothing).
 - After each click the pointer is reset, as when a pop-up opens: two clicks are never one double click, and the
   widget under the pointer gets `KeyStatus.abort`, never `leave`. A test of a hover calls `hover(widget)` after its
   clicks.
