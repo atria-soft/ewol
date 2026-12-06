@@ -883,6 +883,90 @@ public final class SmallWidgets {
 }
 ```
 
+### Navigation: `Drawer` and `Sidebar`
+
+- **`Drawer`**: a panel that slides in from a side (`DrawerSide.LEFT`, `RIGHT`, `TOP`, `BOTTOM`) next to the page
+  (`content(widget)`, the panel is `panel(widget)`). In `DrawerMode.OVER` it covers the page under a dimmed backdrop and
+  holds the keyboard focus (Tab stays inside, Escape and a click on the backdrop close it, `closeOnBackdrop(false)`
+  keeps it open on a click); in `DrawerMode.PUSH` the page gives up room and stays usable. `open()` and `setOpen(b)`
+  open and close it from the code, `hamburger()` returns a button (the Material `menu` icon) that opens it, and the focus
+  goes back to where it was when it closes. The size is `panelSize(px)` or `panelFraction(f)` of the window (the `size`
+  key of the `Drawer` style by default). `onOpen` and `onClose` run for the user's actions only; `setOpen` emits nothing.
+  The slide follows the motion setting (`slide-animation` of the `Drawer` style): at once with the animations off.
+- **`Sidebar`**: a navigation panel with a `header`, groups of items and a `footer`, and the page beside it
+  (`setContent`). `SidebarGroup.create("label")` holds `SidebarItem`s (an icon, a label, an optional `badge(n)` count and
+  an optional `action(icon, runnable)` button shown on hover or focus). An item with sub-items (`add(items...)`) is a
+  folder: a click, Enter or Right unfolds it, Left folds it, and it is never chosen. `active(key)` highlights an item
+  (and unfolds its folders) without emitting; `onSelect(key)` runs for the user's choice only. The key of an item is
+  `key(...)`, its label otherwise.
+- The panel collapses to an icon rail (the labels hide, a tooltip says them) with `collapsed(true)`, the widget given
+  by `trigger()` or **Ctrl+B** (`collapseShortcut(...)` changes it, `null` turns it off). The collapse is animated under
+  the motion setting. In the rail a click on a folder expands the sidebar and opens the folder, and the rail marks
+  the folder that holds the active sub-item. `side(DrawerSide.RIGHT)` puts it at the right, `variant(SidebarVariant.FLOATING)` or `INSET`
+  changes its look (they are styles: `Sidebar.floating`, `Sidebar.inset`). The user resizes it by dragging its inner
+  edge (`resizable(false)` turns it off); `panelWidth(px)`, `widthRange(min, max)` and `onResize(Float)` read and
+  follow the width. Under `breakpoint(px)` of window width (720 by default, `0` never) it becomes a drawer opened
+  by the trigger, and comes back when the window is wide. **Tab** enters the list, **Up** and **Down** walk the items,
+  **Left** and **Right** fold and unfold, **Enter** chooses.
+- Give the page beside a sidebar room with `stretch()`: a widget that does not stretch is centered in the free space.
+
+<!-- example: Navigation.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Drawer;
+import org.atriasoft.ewol.widget.DrawerMode;
+import org.atriasoft.ewol.widget.DrawerSide;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Sidebar;
+import org.atriasoft.ewol.widget.SidebarGroup;
+import org.atriasoft.ewol.widget.SidebarItem;
+import org.atriasoft.ewol.widget.SidebarVariant;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Navigation {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label page = Label.create("Home").id("page").stretch();
+		// the sidebar: groups of items, a count, an action shown on hover, sub-items that fold
+		final Sidebar sidebar = new Sidebar().id("sidebar")
+				.header(Label.heading("My app"))
+				.add(SidebarGroup.create("Platform").add(
+						SidebarItem.create("home", "Home").key("home"),
+						SidebarItem.create("folder", "Inbox").key("inbox").badge(12)
+								.action("plus", () -> page.setText("New message")),
+						SidebarItem.create("folder", "Projects").add(
+								SidebarItem.create(null, "Atria").key("atria"),
+								SidebarItem.create(null, "Ewol").key("ewol"))))
+				.add(SidebarItem.create("settings", "Settings").key("settings"))
+				.variant(SidebarVariant.PLAIN)
+				.side(DrawerSide.LEFT)
+				.active("home");
+		// onSelect is for the user only: setActive("home") above emitted nothing
+		sidebar.onSelect(key -> page.setText(key));
+		// the trigger collapses it to a rail (Ctrl+B does too); under 720 pixels it opens it as a drawer
+		final Button trigger = sidebar.trigger().id("trigger");
+		sidebar.setContent(Column.of(trigger, page).stretch());
+		return Window.create("Navigation").size(900, 500).content(sidebar);
+	}
+
+	/** A drawer for the filters of a page: over the content, dimmed, closed by Escape, a click outside or its button. */
+	static Window drawerWindow() {
+		final Drawer drawer = new Drawer().id("drawer").side(DrawerSide.RIGHT).mode(DrawerMode.OVER).panelSize(280)
+				.panel(Label.create("Filters"))
+				.content(Label.create("The page").stretch());
+		drawer.onOpen(() -> System.out.println("opened by the user"));   // setOpen(true) emits nothing
+		final Button filters = drawer.hamburger().id("filters");
+		return Window.create("Drawer").size(600, 400).content(Column.of(Row.of(filters), drawer.grow(1.0f)));
+	}
+}
+```
+
 ### Multiple choice: `MultiSelect`
 
 A field that shows what is chosen as `Chip`s and opens a searchable list, like `Select` but with several values.

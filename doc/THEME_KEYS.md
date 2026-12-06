@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+63] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+45] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+63] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+44] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+61] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+49] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+34] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+20] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+22] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+20] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
-| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
-| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
+| `background` | color or gradient | `@background` (Window) [+75] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+70] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+55] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+71] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+64] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+45] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+21] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+23] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+21] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+7] | `"@shadow"` | every box |
+| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+7] | `12` | every box |
+| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+7] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+11] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar |
+| `gap` | number | `@label-gap` (CheckBox) [+12] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Sidebar.item |
 
 ## Shapes
 
@@ -135,8 +135,8 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
 | `transition-delay` | text | - | `"50ms"` | every box |
 | `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+5] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `close-animation` | text | `fade 90ms ease-in` (Popup) [+5] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `slide-animation` | text | `slide 300ms ease-in-out` (Carousel) | `"slide 300ms ease-in-out", "none"` | Carousel |
+| `close-animation` | text | `fade 90ms ease-in` (Popup) [+6] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
+| `slide-animation` | text | `slide 300ms ease-in-out` (Carousel) [+3] | `"slide 300ms ease-in-out", "none"` | Carousel, Drawer, Drawer.veil, Sidebar |
 
 ## Sound
 
@@ -173,13 +173,18 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
-| `size` | number | `24` (Spinner) [+4] | `24` | Spinner, Avatar, ColorPicker.swatches |
+| `size` | number | `24` (Spinner) [+5] | `24` | Spinner, Drawer, Avatar, ColorPicker.swatches |
 | `stroke-width` | number | `3` (Spinner) | `3` | Spinner |
 | `arc-length` | number | `100` (Spinner) | `100` | Spinner |
 | `period` | number | `900` (Spinner) [+1] | `900` | Spinner, Skeleton |
 | `arc-color` | color | `@primary` (Spinner) | `"#3B82F6"` | Spinner |
 | `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+2] | `"#3B82F6"` | Spinner, Slider, ProgressBar |
 | `close-size` | number | `14` (Chip) | `14` | Chip |
+| `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
+| `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
+| `min-width` | number | `24` (DateInput.segment) [+4] | `160` | Sidebar, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `max-width` | number | `480` (Sidebar) [+1] | `480` | Sidebar, Tooltip |
+| `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
 | `star-size` | number | `20` (Rating) | `20` | Rating |
 | `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
@@ -253,7 +258,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon-gap` | number | `8` (MultiSelectList) | `8` | MultiSelectList |
 | `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
-| `width` | number | `240` (FileChooser.tree) | `240` | FileChooser.tree |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `separator` | color | `mix(@textMuted, @surface, 0.3)` (PathBar) [+1] | `"#3B82F6"` | PathBar, SplitPane |
@@ -274,9 +278,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge-text-color` | color | `@textMuted` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `line-color` | color | `@border` (MenuSeparator) | `"#3B82F6"` | MenuSeparator |
 | `shortcut-style` | `keys` \| `text` | `text` (MenuItem) | `"text"` | MenuItem |
-| `max-width` | number | `320` (Tooltip) | `320` | Tooltip |
 | `accent-color` | color | `@info` (Toast.info) [+2] | `"#3B82F6"` | Toast |
-| `min-width` | number | `24` (DateInput.segment) [+3] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
 | `field-width` | number | `170` (DatePicker) [+1] | `170` | DatePicker, DateInput |
 | `min-height` | number | `150` (ColorPicker.plane) [+2] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
 | `cursor-radius` | number | `9` (ColorPicker.plane) [+1] | `7` | ColorPicker.plane, ColorPicker.strip |

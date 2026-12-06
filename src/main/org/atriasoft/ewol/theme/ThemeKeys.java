@@ -222,6 +222,8 @@ public final class ThemeKeys {
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
 		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");
+		key(MOTION, "Drawer, Drawer.veil", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 220ms ease-out\", \"none\"");
+		key(MOTION, "Sidebar", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 200ms ease-out\", \"none\"");
 
 		group(SOUND, "The sounds of the interface, played by the application's `SoundPlayer` (a path is resolved by "
 				+ "`Theme.fileUri`).");
@@ -253,6 +255,15 @@ public final class ThemeKeys {
 		key(WIDGETS, "Spinner", "period", Type.NUMBER, "900");
 		colors("Spinner", "arc-color", "track-color");
 		key(WIDGETS, "Chip", "close-size", Type.NUMBER, "14");
+		key(WIDGETS, "Drawer", "size", Type.NUMBER, "320");
+		key(WIDGETS, "Sidebar", "width", Type.NUMBER, "256");
+		key(WIDGETS, "Sidebar", "rail-width", Type.NUMBER, "56");
+		key(WIDGETS, "Sidebar.floating", "rail-width", Type.NUMBER, "72");
+		key(WIDGETS, "Sidebar.inset", "rail-width", Type.NUMBER, "64");
+		key(WIDGETS, "Sidebar", "min-width", Type.NUMBER, "160");
+		key(WIDGETS, "Sidebar", "max-width", Type.NUMBER, "480");
+		key(WIDGETS, "Sidebar", "breakpoint", Type.NUMBER, "720");
+		key(WIDGETS, "Sidebar.item", "gap", Type.NUMBER, "8");
 		key(WIDGETS, "Rating", "star-size", Type.NUMBER, "20");
 		colors("Rating", "star-color", "empty-color", "hover-color");
 		key(WIDGETS, "Avatar", "size", Type.NUMBER, "40");

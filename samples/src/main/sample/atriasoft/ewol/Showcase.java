@@ -103,14 +103,14 @@ public class Showcase extends Window {
 	}
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
-			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates" };
+			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
 			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage(),
 			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
 			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
-			new ShowcaseDatesPage());
+			new ShowcaseDatesPage(), new ShowcaseNavigationPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

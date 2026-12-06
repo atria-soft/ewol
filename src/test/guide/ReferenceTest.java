@@ -41,6 +41,10 @@ import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Drawer;
+import org.atriasoft.ewol.widget.Sidebar;
+import org.atriasoft.ewol.widget.SidebarGroup;
+import org.atriasoft.ewol.widget.SidebarItem;
 import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Grid;
 import org.atriasoft.ewol.widget.Icon;
@@ -115,7 +119,8 @@ class ReferenceTest {
 			MultiContainer.class, LinearLayout.class);
 	/** The widgets of the guide, in its order. */
 	private static final List<Class<?>> WIDGETS = List.of(Window.class, Row.class, Column.class, Grid.class,
-			Stack.class, Box.class, ScrollView.class, SplitPane.class, Resizable.class, Section.class, TabView.class, Carousel.class,
+			Stack.class, Box.class, ScrollView.class, SplitPane.class, Resizable.class, Section.class, TabView.class, Carousel.class, Drawer.class,
+			Sidebar.class, SidebarGroup.class, SidebarItem.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
 			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, Spinner.class, Badge.class, Chip.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,

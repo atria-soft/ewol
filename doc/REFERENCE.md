@@ -187,6 +187,50 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getAutoPlay()`: `Duration`, `getSelectedIndex()`: `int`, `getSlideCount()`: `int`, `isWrap()`: `boolean` |
 | Actions | `addSlide(Widget)`, `next()`, `previous()`, `removeSlide(int)` |
 
+### Drawer
+
+`org.atriasoft.ewol.widget.Drawer`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Drawer()` |
+| Events | `onClose(Runnable)` (`Drawer.CLOSE`), `onOpen(Runnable)` (`Drawer.OPEN`) |
+| Properties | `closeOnBackdrop(boolean)`, `content(Widget)`, `mode(DrawerMode)`, `open(boolean)`, `panel(Widget)`, `panelFraction(float)`, `panelSize(float)`, `setShowCloseButton(boolean)`, `side(DrawerSide)` |
+| Reads | `getContent()`: `Widget`, `getMode()`: `DrawerMode`, `getPanel()`: `Widget`, `getPanelFraction()`: `float`, `getPanelSize()`: `float`, `getSide()`: `DrawerSide`, `isCloseOnBackdrop()`: `boolean`, `isOpen()`: `boolean`, `isShowCloseButton()`: `boolean` |
+| Actions | `hamburger()`: `Button` |
+
+### Sidebar
+
+`org.atriasoft.ewol.widget.Sidebar`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new Sidebar()` |
+| Events | `onCollapse(Consumer<Boolean>)` (`Sidebar.COLLAPSE`), `onResize(Consumer<Float>)` (`Sidebar.RESIZE`), `onSelect(Consumer<String>)` (`Sidebar.SELECT`) |
+| Properties | `active(String)`, `add(SidebarGroup...)`, `add(SidebarItem...)`, `breakpoint(float)`, `collapsed(boolean)`, `content(Widget)`, `footer(Widget)`, `header(Widget)`, `panelWidth(float)`, `setCollapseShortcut(String)`, `setResizable(boolean)`, `side(DrawerSide)`, `variant(SidebarVariant)`, `widthRange(float, float)` |
+| Reads | `getActive()`: `String`, `getBreakpoint()`: `float`, `getCollapseShortcut()`: `String`, `getContent()`: `Widget`, `getFooter()`: `Widget`, `getGroups()`: `List<SidebarGroup>`, `getHeader()`: `Widget`, `getPanelWidth()`: `float`, `getRailWidth()`: `float`, `getSide()`: `DrawerSide`, `getVariant()`: `SidebarVariant`, `isCollapsed()`: `boolean`, `isDrawerOpen()`: `boolean`, `isNarrow()`: `boolean`, `isResizable()`: `boolean` |
+| Actions | `findItem(String)`: `SidebarItem`, `trigger()`: `Button` |
+
+### SidebarGroup
+
+`org.atriasoft.ewol.widget.SidebarGroup`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new SidebarGroup()`, `new SidebarGroup(String)`, `SidebarGroup.create(String)` |
+| Properties | `add(SidebarItem...)`, `setLabel(String)` |
+| Reads | `getItems()`: `List<SidebarItem>`, `getLabel()`: `String` |
+
+### SidebarItem
+
+`org.atriasoft.ewol.widget.SidebarItem`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new SidebarItem(String)`, `new SidebarItem(String, String)`, `SidebarItem.create(String, String)` |
+| Properties | `action(String, Runnable)`, `add(SidebarItem...)`, `badge(int)`, `badgeText(String)`, `expanded(boolean)`, `key(String)`, `setIconName(String)`, `setLabel(String)` |
+| Reads | `getKey()`: `String`, `getLabel()`: `String`, `getRow()`: `Widget`, `getSubItems()`: `List<SidebarItem>`, `isActive()`: `boolean`, `isExpanded()`: `boolean` |
+
 ### Spacer
 
 `org.atriasoft.ewol.widget.Spacer`, extends `Widget`

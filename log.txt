@@ -288,3 +288,11 @@ Escape in the Calendar month/year list goes back to the days); year pages move t
 refuses a span across a forbidden day (preview stops, start stays pending); a part year is not padded and is
 "incomplete" once left; DateField keeps the application tooltip apart from the reason; month "0" no longer crashes
 maxDay; CHANGE fires after the field shows the date. Decisions: plan, U10 rows.
+
+2026-12-06 U11 (branch u11, worktree .worktrees/ewol-u11): Drawer (over/push, 4 sides) and Sidebar (groups, badges, actions,
+sub-items, rail, variants, resize, narrow mode as Drawer, Ctrl+B). Decisions in plans/2026-12-06-new-components.md (rows U11).
+Fixed in OverlayMotion.tick: one more frame when a motion ends (a closing slide left a stale strip and the veil).
+Not done: the Showcase's own navigation as a Sidebar, Sidebar edge drag in U6's container. Files: widget/Drawer*.java,
+Sidebar*.java, Tween.java, internal/OverlayMotion.java, theme light.json/ThemeKeys, Navigation guide, Showcase page.
+U11 review fixes: late-added items bound; no slide before the first layout (Tween jumps); narrow Ctrl+B closes the drawer (key
+hook on the over pop-up); trigger tooltip by state; push close animated; rail folder click expands the sidebar; plan rows U11.

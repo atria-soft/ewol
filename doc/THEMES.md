@@ -507,6 +507,12 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAtBottom`): they inherit the two above, the default themes turn their lines over |
 | `Carousel` (a box) | + `slide-animation` ("Motion and sound"); its `focused` state draws the outline |
 | `Carousel.arrow`, `Carousel.dot` (`Button` styles) | the arrows (an icon button) and the dots (`checked`: the slide shown) |
+| `Drawer` (a box: the panel) | the box keys; + `size` (the length of the panel across the window: 320), `slide-animation` ("Motion and sound"); `Drawer.veil` (the dimmed backdrop of the `over` mode: its `background`) |
+| `Sidebar` (a box: the panel, `plain` variant) | the box keys; + `width` (256), `rail-width` (the collapsed width: 56), `min-width` (160), `max-width` (480), `breakpoint` (the window width under which it becomes a drawer: 720), `slide-animation` (the collapse, "Motion and sound") |
+| `Sidebar.floating`, `Sidebar.inset` (the other two variants) | the keys of `Sidebar`: `floating` is a raised card with a `margin`, a `border-radius` and a shadow (`rail-width` 72); `inset` has no border or background (`rail-width` 64) and its page (`Sidebar.inset.content`) is the card |
+| `Sidebar.content` (the page beside the panel), `Sidebar.header`, `Sidebar.footer`, `Sidebar.groupLabel` (the label of a group, a muted `Label`) | the box keys |
+| `Sidebar.item` (a box: a row) | the box keys; + `gap` (pixels between the icon, the label, the badge and the chevron: 8); states `hover`, `checked` (the active item), `focused` |
+| `Sidebar.sub` (the sub-items of a folder), `Sidebar.action` (the button shown on hover), `Sidebar.trigger` (the collapse button) | the box keys; `Sidebar.action` and `Sidebar.trigger` extend `Button` |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; in the `focused` state `outline-color`, `outline-width`, `outline-offset` (the focus ring around the cursor, as the ring of a box) and `focus-ring-color` (a halo filled behind the cursor; none in the default themes) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius`, `bar-height` (8) |
 | `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |

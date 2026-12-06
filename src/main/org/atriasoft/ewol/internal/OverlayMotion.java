@@ -88,6 +88,11 @@ public final class OverlayMotion {
 	private static float centerY = 0.0f;
 	/** The widget the scale leaves alone (the veil of a dialog, which fills the window), null for none. */
 	private static Widget unscaled = null;
+	/** The overlays that slide in from an edge (a drawer): the way the frame goes out. */
+	private static final Map<Object, int[]> SLIDES = new WeakHashMap<>();
+	/** The move of what is drawn now, in pixels of the screen: the slide of the overlay that opens or closes. */
+	private static float slideX = 0.0f;
+	private static float slideY = 0.0f;
 
 	/**
 	 * Name the frame of an overlay that fills the window: the scale keeps the center of the frame, and leaves the
@@ -97,6 +102,35 @@ public final class OverlayMotion {
 	 */
 	public static void setFrame(final Widget overlay, final Widget frame) {
 		FRAMES.put(overlay, new WeakReference<>(frame));
+	}
+
+	/**
+	 * Make an overlay slide in from an edge (a drawer): its frame ({@link #setFrame}) goes from outside the window to its
+	 * place along the {@code slide-animation} of its style ({@code "slide 250ms ease-out"}), and back when it closes;
+	 * the overlay itself (the veil) does not move. Nothing slides when the style has no such key or the animations are
+	 * off.
+	 * @param overlay the overlay (the widget shown)
+	 * @param directionX the way the frame goes out of the window along x: -1 to the left, 1 to the right, 0 for none
+	 * @param directionY the way the frame goes out along y (up from the bottom of the window): -1 down, 1 up, 0 for none
+	 */
+	public static void setSlide(final Widget overlay, final int directionX, final int directionY) {
+		if (directionX == 0 && directionY == 0) {
+			SLIDES.remove(overlay);
+		} else {
+			SLIDES.put(overlay, new int[] { directionX, directionY });
+		}
+	}
+
+	/** The slide of an overlay: its {@code slide-animation}, null when it does not slide or nothing animates. */
+	private static OpenAnimation slideAnimation(final Object key, final Style style) {
+		if (!SLIDES.containsKey(key) || !ThemeManager.isAnimations() || style == null) {
+			return null;
+		}
+		if (style.get(OpenAnimation.SLIDE_KEY, StyleState.NORMAL) instanceof final OpenAnimation animation
+				&& animation.isSlide() && !animation.isNone()) {
+			return animation;
+		}
+		return null;
 	}
 
 	/**
@@ -114,12 +148,13 @@ public final class OverlayMotion {
 	 * @param size the size of its viewport
 	 */
 	public static void setViewPort(final Widget widget, final Vector2i origin, final Vector2i size) {
-		if (scale == 1.0f || widget == unscaled) {
+		if (widget == unscaled || scale == 1.0f && slideX == 0.0f && slideY == 0.0f) {
 			OpenGL.setViewPort(origin, size);
 			return;
 		}
 		OpenGL.setViewPort(
-				new Vector2f(centerX + (origin.x() - centerX) * scale, centerY + (origin.y() - centerY) * scale),
+				new Vector2f(centerX + (origin.x() - centerX) * scale + slideX,
+						centerY + (origin.y() - centerY) * scale + slideY),
 				new Vector2f(size.x() * scale, size.y() * scale));
 	}
 
@@ -138,7 +173,8 @@ public final class OverlayMotion {
 		dropEnded(now);
 		GHOSTS.removeIf(ghost -> ghost.isKey(key));
 		ThemeManager.playSound(style, SoundPlayer.OPEN_KEY, StyleState.NORMAL);
-		final OpenAnimation animation = animation(style, OpenAnimation.OPEN_KEY);
+		final OpenAnimation slide = slideAnimation(key, style);
+		final OpenAnimation animation = slide != null ? slide : animation(style, OpenAnimation.OPEN_KEY);
 		if (animation == null) {
 			OPENING.remove(key);
 			return;
@@ -165,9 +201,11 @@ public final class OverlayMotion {
 		OPENING.remove(key);
 		GHOSTS.removeIf(ghost -> ghost.isKey(key));
 		ThemeManager.playSound(style, SoundPlayer.CLOSE_KEY, StyleState.NORMAL);
+		final OpenAnimation slide = slideAnimation(key, style);
 		final OpenAnimation close = animation(style, OpenAnimation.CLOSE_KEY);
-		final OpenAnimation animation = close != null || hasKey(style, OpenAnimation.CLOSE_KEY) ? close
-				: animation(style, OpenAnimation.OPEN_KEY);
+		final OpenAnimation animation = slide != null ? slide
+				: close != null || hasKey(style, OpenAnimation.CLOSE_KEY) ? close
+						: animation(style, OpenAnimation.OPEN_KEY);
 		if (animation == null) {
 			return;
 		}
@@ -256,6 +294,8 @@ public final class OverlayMotion {
 		final float oldX = centerX;
 		final float oldY = centerY;
 		final Widget oldUnscaled = unscaled;
+		final float oldSlideX = slideX;
+		final float oldSlideY = slideY;
 		final WeakReference<Widget> frameRef = FRAMES.get(root);
 		final Widget frame = frameRef == null ? null : frameRef.get();
 		final Widget center = frame != null ? frame : root;
@@ -264,6 +304,12 @@ public final class OverlayMotion {
 		centerX = center.getOrigin().x() + center.getSize().x() * 0.5f;
 		centerY = center.getOrigin().y() + center.getSize().y() * 0.5f;
 		unscaled = frame != null ? root : null;
+		final int[] slide = SLIDES.get(root);
+		if (slide != null && motion.animation().isSlide()) {
+			// the frame comes in from outside of the window along its edge
+			slideX = slide[0] * center.getSize().x() * (1.0f - shown);
+			slideY = slide[1] * center.getSize().y() * (1.0f - shown);
+		}
 		try {
 			drawer.accept(displayProp);
 			// the focus ring of a widget of the overlay, faded and scaled with it
@@ -274,6 +320,8 @@ public final class OverlayMotion {
 			centerX = oldX;
 			centerY = oldY;
 			unscaled = oldUnscaled;
+			slideX = oldSlideX;
+			slideY = oldSlideY;
 		}
 	}
 
@@ -293,6 +341,8 @@ public final class OverlayMotion {
 			final Motion motion = opening.next();
 			if (motion.ended(now)) {
 				opening.remove();
+				// the last frame of the motion is not the final one: draw once more without it
+				running = true;
 			} else if (motion.on(window)) {
 				running = true;
 			}
@@ -302,6 +352,7 @@ public final class OverlayMotion {
 			final Motion ghost = ghosts.next();
 			if (ghost.ended(now)) {
 				ghosts.remove();
+				running = true;
 			} else if (ghost.on(window)) {
 				running = true;
 			}

@@ -44,6 +44,9 @@ import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Drawer;
+import org.atriasoft.ewol.widget.Sidebar;
+import org.atriasoft.ewol.widget.SidebarItem;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.NumberField;
@@ -684,6 +687,31 @@ class GuideExamplesTest {
 		assertFalse(unread.isVisible(), "hidden at zero");
 		assertTrue(ui.findById(Spinner.class, "busy").getText().startsWith("Loading"));
 		ui.checkLayout();
+	}
+
+	@Test
+	void navigation() {
+		final HeadlessUi ui = HeadlessUi.show(Navigation::window);
+		final Sidebar sidebar = ui.findById(Sidebar.class, "sidebar");
+		final Label page = ui.findById(Label.class, "page");
+		assertEquals("home", sidebar.getActive(), "setActive emitted nothing");
+		assertEquals("Home", page.getText());
+		ui.click(ui.find(SidebarItem.class, item -> "Projects".equals(item.getLabel())).getRow());   // unfolds the folder
+		ui.click(ui.find(SidebarItem.class, item -> "Ewol".equals(item.getLabel())).getRow());
+		assertEquals("ewol", page.getText(), "a click chooses an item");
+		assertEquals("ewol", sidebar.getActive());
+		ui.click(ui.findById(Button.class, "trigger"));
+		assertTrue(sidebar.isCollapsed(), "the trigger folds the sidebar to a rail");
+		ui.press("ctrl+b");
+		assertFalse(sidebar.isCollapsed(), "Ctrl+B toggles it");
+		final HeadlessUi drawerUi = HeadlessUi.show(Navigation::drawerWindow);
+		final Drawer drawer = drawerUi.findById(Drawer.class, "drawer");
+		assertFalse(drawer.isOpen());
+		drawerUi.click(drawerUi.findById(Button.class, "filters"));
+		assertTrue(drawer.isOpen(), "the hamburger opens it");
+		drawerUi.press("escape");
+		assertFalse(drawer.isOpen(), "Escape closes it");
+		drawerUi.checkLayout();
 	}
 
 	@Test
