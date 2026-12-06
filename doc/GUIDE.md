@@ -617,6 +617,7 @@ public final class Inputs {
 | `Slider` | `getValue()`: double | `onChange(Double)` |
 | `ProgressBar`, `ProgressCircle` | `getProgress()`: in `getMin()`..`getMax()` (0..1 by default) | none (the application sets it) |
 | `AngleSlider` | `getValue()`: degrees | `onChange(Double)` while dragging, `onChangeEnd(Double)` on release |
+| `RadialMenu` | `getHighlightedItem()`, `getLevel()` | `onSelect(RadialItem)`, `onCancel`, `onHover(RadialItem)` |
 | `Timer` | `getState()`, `getText()`, `getElapsed()`, `getRemaining()` | `onEnd` (a countdown at 0), `onTick(Duration)` |
 | `Spinner` | `isTurning()` | none (a busy sign) |
 | `Badge` | `getCount()`, `getText()` | none (the application sets it) |
@@ -1132,6 +1133,73 @@ public final class ProgressAndDials {
 				Row.of(countdown, end).gap(12),
 				stopwatch
 		).gap(12).padding(14));
+	}
+}
+```
+
+### A ring of choices: `RadialMenu`
+
+`RadialMenu` is a ring of 2 to 12 choices round a point of the window, for a game or a tool whose actions are one
+gesture away: a right click, a held key, a gamepad stick. It is a pop-up (above the page, under the dim of the
+`RadialMenu` style, focus kept in it) opened with `open(window, x, y)` and closed by a choice, a cancel or `close()`.
+The items are `RadialItem.of(label, icon)` (the icon is a name of the theme or an `Uri`; the label is the text as shown,
+translate it first), with `shortcut(char)` (shown after the label), `disabled(true)` (dimmed, skipped by every way of
+choosing) and `sub(items...)` (a ring of its own in place of the first, one level only). They are spread evenly, the
+first at the top, then clockwise, as the angles of `AngleSlider`.
+
+- **Geometry**: the dead zone (`inner-radius`) shows the label of the slice under the pointer and what a click there
+  does (cancel, or back in a sub-ring), the ring goes to `outer-radius`; the radii, the gap, the colors, the icon size
+  and the dim come from the theme. The ring is shifted to stay whole inside the window.
+- **Click mode** (the default): hover a slice, click it to choose; a click in the dead zone goes back one level (and
+  cancels at the first), a click outside the ring or Escape cancels (Escape runs the `cancelAction` instead when one
+  is set, as for every pop-up).
+- **Hold mode**, `selectOnRelease(true)`: the ring opens while a button or a key is held; the direction of the pointer
+  from the centre picks the slice, even far beyond the outer radius; the release chooses it, and a release in the dead
+  zone cancels. The menu hears the release of a button over it (not a wheel notch) and, with `releaseKey('q')`, of
+  that key (the repeated downs of a held key are ignored; outside a hold the key is an ordinary one). When the
+  widget that got the press keeps the pointer (a drag), it forwards `pointAt(position)` for the moves and calls
+  `release()` when the button goes up. A release on a slice with a sub-ring opens it, and the ring goes on in click
+  mode.
+- **Keyboard and gamepad**: Left/Up and Right/Down (also Tab and Shift+Tab) move the highlight round the ring, Enter
+  chooses it, the digits 1 to 9 and the shortcuts choose at once, Backspace goes back. `aim(dx, dy)` is a stick (a push
+  under a quarter of the full travel points at nothing), `confirm()` and `back()` the buttons.
+- **Events**, for the user only: `onSelect(item)` once the menu is closed, `onCancel()`, and `onHover(item)` when the
+  pointer, the keys or the stick move onto an item. Choosing an item that opens a sub-ring emits nothing. `open`,
+  `close`, `cancel`, `items` and `highlight` never emit, and `RadialItem.data(object)` carries what the application
+  attached to a choice back to `onSelect`.
+- **Motion**: the ring fades and scales in (and fades out) with the animations on, and shows at once without
+  (`open-animation` and `close-animation` of the style).
+
+<!-- example: RadialChoices.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.RadialItem;
+import org.atriasoft.ewol.widget.RadialMenu;
+import org.atriasoft.ewol.widget.Window;
+
+public final class RadialChoices {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Nothing chosen").id("status");
+		// from 2 to 12 items, the first at the top then clockwise; one has a sub-ring, one is disabled
+		final RadialMenu ring = RadialMenu.create(
+				RadialItem.of("Attack", "edit").shortcut('a'),
+				RadialItem.of("Heal", "plus"),
+				RadialItem.of("Spells", "settings").sub(RadialItem.of("Fire"), RadialItem.of("Ice"), RadialItem.of("Light")),
+				RadialItem.of("Drop", "delete").disabled(true))
+				.onSelect(item -> status.setText("Chose " + item.getLabel()))
+				.onCancel(() -> status.setText("Cancelled"));
+		final Window window = Window.create("Radial menu").size(520, 360);
+		// the ring opens around a point of the window: the pointer of a right click, or here the middle
+		final Button open = Button.create("Open the ring").id("open")
+				.onClick(() -> ring.open(window, 260, 180));
+		return window.content(Column.of(open, status).gap(12).padding(14));
 	}
 }
 ```

@@ -405,3 +405,15 @@ revision moved) replaces the dead onThemeChange of compound widgets: Stepper cir
 Accordion header gap follow a theme or language switch. Breadcrumb text key renamed separator-text (colour key separator of PathBar/SplitPane
 restored), gap keys Accordion.header and Breadcrumb.item, Stepper circle radius = circle-size / 2, Pagination: no summary for 0 pages, page size 0
 without sizes; BreadcrumbRow hides "..." when empty and counts the last separator once. Decisions: plan, "C5 review" rows.
+
+
+2026-12-06 C7 (branch c7, worktree .worktrees/ewol-c7): RadialMenu (Popup + package-private RadialRing, RadialItem value class).
+Click mode and hold mode (selectOnRelease, releaseKey, pointAt/release, aim for a stick), sub-ring in place (one level), theme keys + medieval block,
+guide example, Showcase page 29 "radial" (after steps). Finding: gale did not flag a key repeat and the AWT backend sent a release before each repeated press
+(GaleContext.operatingSystemsetKeyboard passed `state` on, not the downRepeat `tmpState`): fixed in gale by another agent, so the hold ends on the
+up of the release key alone and its repeated downs (repeat=true) are ignored; no debounce in ewol. Until that gale fix is installed a real X11
+window may still end a hold early. DatePicker of the plan row: delivered by U10, only noted. Captures light/dark/medieval/FR looked at.
+C7 review fixes: wheel notch (inputId 4/5, status up) is not a release; aim/pointAt silent while closed; empty sub-ring click goes back; release
+key only a release key while held; Escape runs cancelAction when set; null items validated; RadialItem.sub validates before it changes and an item
+of a sub-ring cannot own one; open over another window throws; content(...) rejected.
+Decisions: plan, C7 rows. Not done: gamepad polling, highlight animation.

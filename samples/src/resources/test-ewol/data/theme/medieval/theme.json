@@ -199,6 +199,16 @@
 			"handle-color": "@goldLight",
 			"handle-border-color": "@gold",
 		},
+		// The ring of choices: dark wood slices, the one under the pointer lit in gold, the dead zone in gold writing
+		"RadialMenu": {
+			"slice-color": "alpha(@surfaceVariant, 0.95)",
+			"slice-hover-color": "@gold",
+			"label-color": "@text",
+			"label-hover-color": "@ink",
+			"center-color": "alpha(@surface, 0.97)",
+			"center-label-color": "@gold",
+			"sub-mark-color": "@gold",
+		},
 		// The avatars take the colors of dyed cloth, the placeholders shimmer with a trace of gold
 		"Avatar": {
 			"text-color": "@onPrimary",

@@ -62,7 +62,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+107] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `background` | color or gradient | `@background` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-color` | color or gradient | `@border` (Panel) [+62] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+100] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+75] | `[4, 8]` | every box |
@@ -78,7 +78,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+20] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item |
+| `gap` | number | `@label-gap` (CheckBox) [+21] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
 
 ## Shapes
 
@@ -112,7 +112,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+27] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider |
+| `font-size` | number | `20` (Label.title) [+28] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -134,8 +134,8 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-duration` | text | - | `"150ms, 0.3s"` | every box |
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
 | `transition-delay` | text | - | `"50ms"` | every box |
-| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+5] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `close-animation` | text | `fade 90ms ease-in` (Popup) [+6] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
+| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+6] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
+| `close-animation` | text | `fade 90ms ease-in` (Popup) [+7] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
 | `slide-animation` | text | `slide 200ms ease-out` (Accordion) [+4] | `"slide 300ms ease-in-out", "none"` | Carousel, Accordion, Drawer, Drawer.veil, Sidebar |
 
 ## Sound
@@ -146,8 +146,8 @@ The sounds of the interface, played by the application's `SoundPlayer` (a path i
 |-----|------|---------|---------|---------|
 | `sound-hover` | text | - | `"url(sounds/hover.wav)"` | Button, every box under the pointer |
 | `sound-click` | text | - | `"sounds/click.wav"` | Button, MenuItem |
-| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
+| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
+| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
 | `sound-error` | text | - | `"none"` | TextField, TextArea, NumberField |
 
 ## Keys of a widget
@@ -247,7 +247,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `max-zoom` | number | `16` (ImageCropper) | `16` | ImageCropper |
 | `pen-color` | color | `@text` (SignaturePad) | `"#3B82F6"` | SignaturePad |
 | `baseline-color` | color | `alpha(@borderStrong, 0.7)` (SignaturePad) | `"#3B82F6"` | SignaturePad |
-| `hint-color` | color | `@textMuted` (SignaturePad) | `"#3B82F6"` | SignaturePad |
+| `hint-color` | color | `@textMuted` (SignaturePad) [+1] | `"#3B82F6"` | SignaturePad, RadialMenu |
 | `pen-width` | number | `2.5` (SignaturePad) | `2.5` | SignaturePad |
 | `baseline-width` | number | `1` (SignaturePad) | `1` | SignaturePad |
 | `baseline-position` | number | `0.3` (SignaturePad) | `0.3` | SignaturePad |
@@ -288,9 +288,23 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `label-gap` | number | `6` (ProgressBar) | `6` | ProgressBar |
 | `label-padding` | number | `4` (ProgressBar) | `4` | ProgressBar |
 | `dash-length` | number | `8` (ProgressBar) | `8` | ProgressBar |
-| `label-color` | color | `@text` (ProgressBar) [+2] | `"#3B82F6"` | ProgressBar, ProgressCircle, AngleSlider |
+| `label-color` | color | `@text` (ProgressBar) [+3] | `"#3B82F6"` | ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
 | `label-fill-color` | color | `@onPrimary` (ProgressBar) | `"#3B82F6"` | ProgressBar |
 | `handle-border-width` | number | `2` (AngleSlider) | `2` | AngleSlider |
+| `inner-radius` | number | `56` (RadialMenu) | `56` | RadialMenu |
+| `outer-radius` | number | `150` (RadialMenu) | `150` | RadialMenu |
+| `edge-margin` | number | `8` (RadialMenu) | `8` | RadialMenu |
+| `icon-size` | number | `28` (RadialMenu) | `28` | RadialMenu |
+| `center-font-size` | number | `15` (RadialMenu) | `15` | RadialMenu |
+| `hint-font-size` | number | `11` (RadialMenu) | `11` | RadialMenu |
+| `slice-color` | color | `alpha(@surfaceRaised, 0.94)` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `slice-hover-color` | color | `@primary` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `slice-disabled-color` | color | `alpha(@surfaceVariant, 0.70)` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `label-hover-color` | color | `@onPrimary` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `label-disabled-color` | color | `@textDisabled` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `center-color` | color | `alpha(@surface, 0.96)` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `center-label-color` | color | `@text` (RadialMenu) | `"#3B82F6"` | RadialMenu |
+| `sub-mark-color` | color | `@textMuted` (RadialMenu) | `"#3B82F6"` | RadialMenu |
 | `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
 | `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
 | `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |

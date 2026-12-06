@@ -1017,6 +1017,34 @@
 				"disabled": { "arc-color": "@textDisabled", "handle-border-color": "@textDisabled", "label-color": "@textDisabled" },
 			},
 		},
+		// A ring of choices round the pointer (RadialMenu), a pop-up of the window: "background" is the dim behind the ring
+		// (transparent for none), the animations are those of an overlay. The ring: the slices (a color each for the
+		// normal, hovered and disabled), the labels over them, the dead zone ("center-*") and its hint, the mark on the
+		// slices that open a sub-ring. The sizes are in logical pixels: the radii of the dead zone and of the ring, the
+		// gap between two slices, the room kept to the edges of the window.
+		"RadialMenu": {
+			"background": "@overlay",
+			"open-animation": "fade scale(0.9) 120ms ease-out",
+			"close-animation": "fade 80ms ease-in",
+			"inner-radius": 56,
+			"outer-radius": 150,
+			"gap": 4,
+			"edge-margin": 8,
+			"icon-size": 28,
+			"font-size": 13,
+			"center-font-size": 15,
+			"hint-font-size": 11,
+			"slice-color": "alpha(@surfaceRaised, 0.94)",
+			"slice-hover-color": "@primary",
+			"slice-disabled-color": "alpha(@surfaceVariant, 0.70)",
+			"label-color": "@text",
+			"label-hover-color": "@onPrimary",
+			"label-disabled-color": "@textDisabled",
+			"center-color": "alpha(@surface, 0.96)",
+			"center-label-color": "@text",
+			"hint-color": "@textMuted",
+			"sub-mark-color": "@textMuted",
+		},
 		// A time that runs: "Timer.time" is the text of the time (a Label), "Timer.ended" the same once a countdown is over;
 		// "gap" is the space before the buttons
 		"Timer": {

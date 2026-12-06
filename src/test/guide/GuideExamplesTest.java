@@ -55,6 +55,7 @@ import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.PinInput;
+import org.atriasoft.ewol.widget.RadialMenu;
 import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.SkeletonLoader;
@@ -807,6 +808,27 @@ class GuideExamplesTest {
 		final Timer countdown = ui.findById(Timer.class, "countdown");
 		assertEquals("01:30", countdown.getText());
 		assertEquals("00:00.0", ui.findById(Timer.class, "stopwatch").getText());
+		ui.checkLayout();
+	}
+
+	@Test
+	void radialChoices() {
+		final HeadlessUi ui = HeadlessUi.show(RadialChoices::window);
+		final Label status = ui.findById(Label.class, "status");
+		ui.click(ui.findById(Button.class, "open"));
+		final RadialMenu ring = ui.find(RadialMenu.class);
+		assertTrue(ring.isShowing());
+		ui.press("3");                                       // Spells opens its ring in place
+		assertEquals(1, ring.getLevel());
+		assertEquals("Nothing chosen", status.getText(), "opening a sub-ring is no choice");
+		ui.press("2");
+		assertEquals("Chose Ice", status.getText());
+		assertFalse(ring.isShowing());
+		ui.click(ui.findById(Button.class, "open"));
+		ui.press("4");                                       // Drop is disabled
+		assertTrue(ring.isShowing());
+		ui.press("escape");
+		assertEquals("Cancelled", status.getText());
 		ui.checkLayout();
 	}
 

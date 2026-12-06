@@ -474,6 +474,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getDirection()`: `AngleDirection`, `getMax()`: `double`, `getMin()`: `double`, `getStartAngle()`: `double`, `getStep()`: `double`, `getValue()`: `double`, `getValueText()`: `String`, `isDragging()`: `boolean`, `isShowValue()`: `boolean`, `isWrapping()`: `boolean` |
 | Actions | `compassAngleOf(double)`: `double`, `valueAt(double, double)`: `double` |
 
+### RadialMenu
+
+`org.atriasoft.ewol.widget.RadialMenu`, final, extends `Popup`
+
+| | |
+|---|---|
+| Build | `new RadialMenu()`, `RadialMenu.create()`, `RadialMenu.create(RadialItem...)` |
+| Events | `onCancel(Runnable)` (`RadialMenu.CANCEL`), `onHover(Consumer<RadialItem>)` (`RadialMenu.HOVER`), `onSelect(Consumer<RadialItem>)` (`RadialMenu.SELECT`) |
+| Properties | `highlight(int)`, `items(RadialItem...)`, `open(Window, Vector2f)`, `open(Window, float, float)`, `releaseKey(char)`, `selectOnRelease(boolean)`, `setHighlightedIndex(int)`, `setItems(List<RadialItem>)` |
+| Reads | `getCurrentItems()`: `List<RadialItem>`, `getCurrentParent()`: `RadialItem`, `getEdgeMarginPx()`: `float`, `getHighlightedIndex()`: `int`, `getHighlightedItem()`: `RadialItem`, `getInnerRadiusPx()`: `float`, `getItems()`: `List<RadialItem>`, `getLevel()`: `int`, `getOuterRadiusPx()`: `float`, `getReleaseKey()`: `char`, `getRingCenter()`: `Vector2f`, `isSelectOnRelease()`: `boolean` |
+| Actions | `aim(double, double)`, `back()`, `confirm()`, `pointAt(Vector2f)`, `release()` |
+
 ### Timer
 
 `org.atriasoft.ewol.widget.Timer`, final, extends `CompoundWidget`

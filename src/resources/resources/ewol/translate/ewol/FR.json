@@ -253,5 +253,8 @@
 	"ewol.pagination.last": "Dernière page",
 	"ewol.pagination.page": "Page {0}",
 	"ewol.pagination.summary": "Page {0} sur {1}",
-	"ewol.pagination.size-item": "{0} par page"
+	"ewol.pagination.size-item": "{0} par page",
+	"ewol.radial.cancel": "Annuler",
+	"ewol.radial.back": "Retour",
+	"ewol.radial.release": "Relâcher pour annuler"
 }

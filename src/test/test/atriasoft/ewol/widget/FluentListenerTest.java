@@ -49,6 +49,8 @@ import org.atriasoft.ewol.widget.ButtonGroup;
 import org.atriasoft.ewol.widget.AvatarGroup;
 import org.atriasoft.ewol.widget.Avatar;
 import org.atriasoft.ewol.widget.AngleSlider;
+import org.atriasoft.ewol.widget.RadialItem;
+import org.atriasoft.ewol.widget.RadialMenu;
 import org.atriasoft.ewol.widget.ProgressCircle;
 import org.atriasoft.ewol.widget.Timer;
 import org.atriasoft.ewol.widget.ColorPicker;
@@ -188,6 +190,7 @@ class FluentListenerTest {
 		widgets.add(Rating.create());
 		widgets.add(Chart.create());
 		widgets.add(AngleSlider.create());
+		widgets.add(RadialMenu.create(RadialItem.of("a"), RadialItem.of("b")));
 		widgets.add(ProgressCircle.create());
 		widgets.add(Timer.stopwatch());
 		widgets.add(ImageCropper.create());

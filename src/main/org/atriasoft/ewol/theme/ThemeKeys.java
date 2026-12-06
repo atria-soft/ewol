@@ -218,7 +218,7 @@ public final class ThemeKeys {
 		key(MOTION, box, Transition.DURATION_KEY, Type.PARSED, "\"150ms, 0.3s\"");
 		key(MOTION, box, Transition.TIMING_KEY, Type.PARSED, "\"ease-out\"");
 		key(MOTION, box, Transition.DELAY_KEY, Type.PARSED, "\"50ms\"");
-		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast";
+		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu";
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
 		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");
@@ -354,6 +354,16 @@ public final class ThemeKeys {
 		key(WIDGETS, "AngleSlider", "handle-border-width", Type.NUMBER, "2");
 		key(WIDGETS, "AngleSlider", "font-size", Type.NUMBER, "16");
 		colors("AngleSlider", "track-color", "arc-color", "handle-color", "handle-border-color", "label-color");
+		key(WIDGETS, "RadialMenu", "inner-radius", Type.NUMBER, "56");
+		key(WIDGETS, "RadialMenu", "outer-radius", Type.NUMBER, "150");
+		key(WIDGETS, "RadialMenu", "gap", Type.NUMBER, "4");
+		key(WIDGETS, "RadialMenu", "edge-margin", Type.NUMBER, "8");
+		key(WIDGETS, "RadialMenu", "icon-size", Type.NUMBER, "28");
+		key(WIDGETS, "RadialMenu", "font-size", Type.NUMBER, "13");
+		key(WIDGETS, "RadialMenu", "center-font-size", Type.NUMBER, "15");
+		key(WIDGETS, "RadialMenu", "hint-font-size", Type.NUMBER, "11");
+		colors("RadialMenu", "slice-color", "slice-hover-color", "slice-disabled-color", "label-color", "label-hover-color",
+				"label-disabled-color", "center-color", "center-label-color", "hint-color", "sub-mark-color");
 		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock", "track", "thumb", "thumb-hover", "thumb-drag");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");
