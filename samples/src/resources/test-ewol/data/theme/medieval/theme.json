@@ -224,5 +224,14 @@
 			"series-7": "#C98FA8",
 			"crosshair-color": "alpha(@gold, 0.55)",
 		},
+		// The crop frame in gold, the ink and the line to sign on in gilt
+		"ImageCropper": {
+			"frame-color": "@gold",
+			"handle-color": "@goldLight",
+		},
+		"SignaturePad": {
+			"pen-color": "@goldLight",
+			"baseline-color": "alpha(@gold, 0.6)",
+		},
 	},
 }

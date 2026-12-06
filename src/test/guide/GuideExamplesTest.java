@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -73,6 +74,8 @@ import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.chart.Chart;
+import org.atriasoft.ewol.widget.media.ImageCropper;
+import org.atriasoft.ewol.widget.media.SignaturePad;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
@@ -936,6 +939,35 @@ class GuideExamplesTest {
 		ui.pointerMove(speed.getPointPosition(4));
 		assertEquals("Point 4", status.getText());
 		assertEquals(List.of("Speed: 38 km/h"), speed.getCrosshairValues());
+		ui.checkLayout();
+	}
+
+	@Test
+	void media() {
+		final HeadlessUi ui = HeadlessUi.show(Media::window);
+		final Label status = ui.findById(Label.class, "status");
+		final ImageCropper cropper = ui.findById(ImageCropper.class, "cropper");
+		final SignaturePad pad = ui.findById(SignaturePad.class, "pad");
+		assertEquals(new Rectangle(0, 0, 400, 240), cropper.getCrop());
+		ui.click(ui.findById(ButtonGroup.class, "ratio").getButton(1));
+		assertEquals(1.0, cropper.getAspectRatio(), 1e-9);
+		assertEquals(240, cropper.getCrop().width);
+		ui.click(ui.findById(Button.class, "rotate"));
+		assertEquals(240, cropper.getImage().getWidth());
+		assertEquals(400, cropper.getImage().getHeight());
+		ui.click(ui.findById(Button.class, "export"));
+		assertEquals("Nothing signed", status.getText());
+		final Vector2f from = new Vector2f(pad.getOrigin().x() + 60, pad.getOrigin().y() + 60);
+		ui.pointerDown(from);
+		ui.pointerDrag(new Vector2f(from.x() + 40, from.y() + 20));
+		ui.pointerDrag(new Vector2f(from.x() + 90, from.y() - 10));
+		ui.pointerUp(new Vector2f(from.x() + 90, from.y() - 10));
+		assertEquals("Stroke of 3 points", status.getText());
+		assertFalse(pad.isEmpty());
+		ui.click(ui.findById(Button.class, "export"));
+		assertTrue(status.getText().startsWith("Signature "));
+		ui.click(ui.findById(Button.class, "undo"));
+		assertTrue(pad.isEmpty());
 		ui.checkLayout();
 	}
 

@@ -618,6 +618,30 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getCrosshairValues()`: `List<String>`, `getEmptyText()`: `String`, `getLegend()`: `LegendPosition`, `getModel()`: `ChartModel`, `getPoint()`: `int`, `getPointCount()`: `int`, `getType()`: `ChartType`, `getXAxis()`: `ChartScale.Ticks`, `getXTitle()`: `String`, `getYAxis()`: `ChartScale.Ticks`, `getYTitle()`: `String`, `isArea()`: `boolean`, `isGrowing()`: `boolean`, `isShowPoints()`: `boolean`, `isSmooth()`: `boolean`, `isStacked()`: `boolean` |
 | Actions | `getLegendItemPosition(int)`: `Vector2f`, `getPointPosition(int)`: `Vector2f` |
 
+### ImageCropper
+
+`org.atriasoft.ewol.widget.media.ImageCropper`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new ImageCropper()`, `ImageCropper.create()`, `ImageCropper.create(BufferedImage)` |
+| Events | `onCropChange(Consumer<Rectangle>)` (`ImageCropper.CROP_CHANGE`) |
+| Properties | `aspectRatio(double)`, `frame(Rectangle)`, `image(BufferedImage)`, `minCropSize(int)`, `setCrop(Rectangle)`, `setCrop(int, int, int, int)`, `viewZoom(double)` |
+| Reads | `getAspectRatio()`: `double`, `getCrop()`: `Rectangle`, `getImage()`: `BufferedImage`, `getMinCropSize()`: `int`, `getViewZoom()`: `double` |
+| Actions | `crop()`: `BufferedImage`, `flipHorizontal()`, `flipVertical()`, `resetView()`, `rotateLeft()`, `rotateRight()`, `zoomIn()`, `zoomOut()` |
+
+### SignaturePad
+
+`org.atriasoft.ewol.widget.media.SignaturePad`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new SignaturePad()`, `SignaturePad.create()` |
+| Events | `onClear(Runnable)` (`SignaturePad.CLEAR`), `onStrokeEnd(Consumer<SignatureStroke>)` (`SignaturePad.STROKE_END`), `onUndo(Consumer<SignatureStroke>)` (`SignaturePad.UNDO`) |
+| Properties | `baseline(boolean)`, `hint(String)`, `penColor(Color)`, `penWidth(float)`, `setStrokes(List<SignatureStroke>)`, `smoothing(boolean)`, `variableWidth(boolean)` |
+| Reads | `getHint()`: `String`, `getPenColor()`: `Color`, `getPenWidth()`: `float`, `getStrokes()`: `List<SignatureStroke>`, `isBaseline()`: `boolean`, `isEmpty()`: `boolean`, `isSmoothing()`: `boolean`, `isVariableWidth()`: `boolean` |
+| Actions | `clear()`, `toImage(float)`: `BufferedImage`, `toInkImage(float, float)`: `BufferedImage`, `undo()`: `boolean` |
+
 ### ColorPicker
 
 `org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`

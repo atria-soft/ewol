@@ -581,6 +581,64 @@
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 			},
 		},
+		// The crop frame over an image: "shade-color" dims what is outside it, "frame-color" is its edge, the eight
+		// handles are squares of "handle-size" with a "handle-border-color" edge (a pointer grabs them within
+		// "handle-hit"), "grid-color" the thirds shown while dragging; "image-tint" multiplies the picture (dimmed when disabled);
+		// "max-zoom" is the greatest zoom
+		"ImageCropper": {
+			"background": "@surfaceVariant",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 4,
+			"margin": 0,
+			"font-size": 14,
+			"text-color": "@textMuted",
+			"shade-color": "alpha(#000000, 0.55)",
+			"frame-color": "#FFFFFF",
+			"handle-color": "#FFFFFF",
+			"handle-border-color": "alpha(#000000, 0.65)",
+			"grid-color": "alpha(#FFFFFF, 0.55)",
+			"image-tint": "#FFFFFF",
+			"min-width": 240,
+			"min-height": 180,
+			"handle-size": 10,
+			"handle-hit": 18,
+			"frame-width": 2,
+			"max-zoom": 16,
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+				"disabled": { "image-tint": "alpha(#FFFFFF, 0.45)", "shade-color": "alpha(@disabled, 0.7)", "frame-color": "@textDisabled", "handle-color": "@disabled", "handle-border-color": "@border" },
+			},
+		},
+		// A pad to sign: the paper ("background", "border-*"), the ink ("pen-color", "pen-width"), the line to sign on
+		// ("baseline-color", "baseline-width", "baseline-position": its height as a share of the pad from the bottom,
+		// "baseline-inset": the room at each end) and the hint shown while it is empty ("hint-color", "hint-gap" above the line)
+		"SignaturePad": {
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": 4,
+			"margin": 0,
+			"font-size": 14,
+			"mouse-cursor": "crosshair",
+			"pen-color": "@text",
+			"pen-width": 2.5,
+			"baseline-color": "alpha(@borderStrong, 0.7)",
+			"baseline-width": 1,
+			"baseline-position": 0.3,
+			"baseline-inset": 12,
+			"hint-color": "@textMuted",
+			"hint-gap": 8,
+			"min-width": 240,
+			"min-height": 120,
+			"states": {
+				"hover": { "border-color": "mix(@base, @text, 0.35)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "background": "@disabled", "border-color": "@border", "pen-color": "@textDisabled", "hint-color": "@textDisabled" },
+			},
+		},
 		// A person as a disc: a picture, or initials on one of "color-0".."color-5" (the name chooses); "size" is the
 		// diameter; the presence dot ("status-*") has a ring ("ring-width", "ring-color") that cuts it from the disc
 		"Avatar": {

@@ -313,6 +313,22 @@ class PublicSurfaceTest {
 	}
 
 	@Test
+	void nothingOfEwolUsesTheMedia() throws IOException {
+		// the image cropper and the signature pad are leaves: they use ewol, nothing of ewol uses them
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path media = root.resolve("widget/media");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(media) && Files.readString(file).contains("org.atriasoft.ewol.widget.media")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.media itself names the media widgets");
+	}
+
+	@Test
 	void aCompoundWidgetGivesNoPartThroughGetChildren() throws ClassNotFoundException {
 		// only the widgets that hold the application's content (a single container, a box) give children; any other
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own

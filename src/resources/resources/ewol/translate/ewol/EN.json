@@ -182,5 +182,7 @@
 	"ewol.floatingpanel.minimise": "Minimise",
 	"ewol.floatingpanel.maximise": "Maximise",
 	"ewol.floatingpanel.restore": "Restore",
-	"ewol.floatingpanel.close": "Close"
+	"ewol.floatingpanel.close": "Close",
+	"ewol.imagecropper.empty": "No image to crop",
+	"ewol.signaturepad.hint": "Sign here"
 }

@@ -66,6 +66,8 @@ import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.RadioMark;
 import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.chart.Chart;
+import org.atriasoft.ewol.widget.media.ImageCropper;
+import org.atriasoft.ewol.widget.media.SignaturePad;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
@@ -184,6 +186,8 @@ class FluentListenerTest {
 		widgets.add(AngleSlider.create());
 		widgets.add(ProgressCircle.create());
 		widgets.add(Timer.stopwatch());
+		widgets.add(ImageCropper.create());
+		widgets.add(SignaturePad.create());
 		widgets.add(Form.create());
 		widgets.add(Avatar.of("Ada Lovelace"));
 		widgets.add(AvatarGroup.of(Avatar.of("Ada Lovelace")));

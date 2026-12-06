@@ -353,3 +353,17 @@ no chooser filter; single mode ignores the file already kept; setMultiple(false)
 Texts: tooltips are _T{} markers; hint and refusals are rebuilt when ETranslate revision changes. Showcase: help lines
 of the windows page are split into short lines (8 help keys; a markup Label does not wrap, it clips), and
 ShowcasePage.onLeave() closes the demo panels of the windows page.
+
+2026-12-06 U15 (branch u15, worktree .worktrees/ewol-u15, rebased on origin/develop after U16): ImageCropper and SignaturePad in package widget.media (nothing
+else in ewol imports it, PublicSurfaceTest checks). Cropper: eight handles, shade outside, free or fixed ratio, min size, view zoom
+(getViewZoom: Widget.getZoom clashes) and pan, rotate/flip in place, keyboard, crop(), onCropChange user-only. Pad: strokes as data
+(SignatureStroke/SignaturePoint), Catmull-Rom smoothing, variable width, baseline + hint (EN/FR), clear/undo (+ onUndo event), Ctrl+Z,
+toImage/toInkImage transparent ARGB. QR code NOT done (zxing out of ewol's core pom). Guide section "Media", example
+src/test/guide/Media.java, theme styles light/medieval (dark from the palette, checked on captures), Showcase page 26 "media" (after windows).
+Fixed in the Showcase: the page list is now in its own ScrollView (24 buttons were taller than the window and the bottom of every page
+was out of reach). Decisions: plan, U15 rows. Captures: lab-smoke in light, dark, medieval (frame moved, signature drawn).
+2026-12-06 U15 review fixes: SignaturePad pointAt/toImage use px(1) (ink under the pointer with uiScale < 1); ImageCropper Shift+Left/Up with a fixed ratio;
+R/H/V keys emit onCropChange when the image changed; keys and wheel ignored during a drag; drag/stroke released on disabled (own or ancestor, via
+systemEventInput), dispose, setImage, early return; Ctrl+Z claimed only when a stroke exists; ink cache key with origin and insets; Alt+letter ignored;
+disabled cropper dims the image (theme key image-tint, light.json); Showcase sidebar width = content + scrollbar (ScrollView measure override, no
+SIDEBAR_WIDTH). Captures light/medieval FR checked.

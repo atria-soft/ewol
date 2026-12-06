@@ -45,7 +45,7 @@ public class Showcase extends Window {
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
 			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
-			                       progress, windows (or 1 to 25)
+			                       progress, windows, media (or 1 to 26)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -105,7 +105,7 @@ public class Showcase extends Window {
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
 			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation", "code",
-			"dragdrop", "charts", "progress", "windows" };
+			"dragdrop", "charts", "progress", "windows", "media" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
@@ -113,7 +113,7 @@ public class Showcase extends Window {
 			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
 			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
 			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage(),
-			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage());
+			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage(), new ShowcaseMediaPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();
@@ -153,7 +153,18 @@ public class Showcase extends Window {
 			side.add(button);
 		}
 		side.align(Alignment.TOP);
-		final Box sidebar = Box.panel(side);
+		// the list of pages scrolls by itself: its height must not push the page past the bottom of the window
+		// its width is the list's own (the longest name of the language, the font, the scale of the interface) and
+		// the scrollbar: a ScrollView only takes 100 pixels of a larger content, and does not grow in a row
+		final ScrollView sideScroll = new ScrollView() {
+			@Override
+			protected void measure() {
+				super.measure();
+				this.minSize = new Vector2f(side.getMeasuredMinSize().x() + px(SCROLLBAR_WIDTH), this.minSize.y());
+			}
+		};
+		sideScroll.content(side).showHorizontal(false).grow(0.0f);
+		final Box sidebar = Box.panel(sideScroll);
 		sidebar.padding(4);
 		sidebar.stretch();
 
