@@ -60,15 +60,6 @@ public final class MenuItem extends Widget {
 	// State
 	private boolean hovered = false;
 
-	/** A disabled item ({@code disabled(true)}, or a disabled parent) is grayed, never hovered, and runs nothing. */
-	@Override
-	protected int getStyleState(final boolean disabled) {
-		int state = super.getStyleState(disabled);
-		if (!disabled && this.hovered) {
-			state |= StyleState.HOVER;
-		}
-		return state;
-	}
 	private boolean reserveIconSpace = false;
 	private String text = "";
 	private String iconName = null;
@@ -258,6 +249,13 @@ public final class MenuItem extends Widget {
 		}
 	}
 
+	/**
+	 * Whether the item is the one shown hovered in its menu: the menu moves it with the pointer and with the arrows
+	 * ({@link #setHovered(boolean)}), in place of the pointer tracking of the base widget. A disabled item
+	 * ({@code disabled(true)}, or a disabled parent) is grayed and never shown hovered.
+	 * @return true while the item is shown hovered
+	 */
+	@Override
 	public boolean isHovered() {
 		return this.hovered;
 	}

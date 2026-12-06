@@ -950,6 +950,9 @@ public final class Texts {
 }
 ```
 
+`getFontSize()` is the size set with `fontSize(...)` (0 when the theme decides); `getEffectiveFontSize()` is the size
+the label draws with (its own, else its style's or the one around it, else the system size).
+
 ## 14. Images and icons
 
 <!-- example: Pictures.java -->
@@ -1148,6 +1151,99 @@ public final class CustomWidgets {
   point in the widget); `onEventEntry(event)` the keyboard while it has the focus (`setFocusable(true)`).
 - An event is `WidgetEvent.of(MyWidget.class, "NAME")`; `emit(EVENT, value)` sends it, from the user's input only.
 - The fluent methods it inherits (`grow`, `stretch`, `minSize`...) return `Widget`: call them last in a chain.
+
+What `onEventInput(EventInput event)` receives (`event.status()` is a `KeyStatus`, `event.inputId()` the button):
+
+| `inputId()` | `status()` | When |
+|---|---|---|
+| 0 | `enter`, `move`, `leave` | the pointer moves without a button: over the widget, or out of it |
+| 1 (left), 2 (middle), 3 (right) | `down`, `move`, `up` | a button pressed, the pointer dragged, the button released |
+| 1, 2, 3 | `pressSingle`, `pressDouble`... then `upAfter` | after `up`: a click, a double click (up to `getMaxClickCount()`; `setMaxClickCount(1)`: every click is a `pressSingle`) |
+| 4, 5 | `down` | the wheel, up and down |
+| any | `abort` | the pointer state is reset (a popup opens), another widget takes the press: forget a press under way, as for `leave` |
+
+Return `true` to use the event (the widgets around it get it first: the outermost one can take it). Hover needs no
+input code: the base widget follows the pointer over every widget, `isHovered()` tells it, and `getStyleState()`
+holds `StyleState.HOVER` (not while disabled). `onHoverChange(boolean)` is told each change, once per move of the
+pointer. To watch the input without taking it, override
+`protected boolean systemEventInput(final InputSystem event)` (`event.event()` is the `EventInput`) and return
+`super.systemEventInput(event)`.
+
+A widget of its own takes the style named after its class (`Swatch` takes the style "Swatch") when the theme, or the
+application with `ThemeManager.defineStyle`, has it; else the style of its ewol class (`Widget`, `Box`...). It reads
+its keys in its states with `getStyle().color(key, getStyleState(), fallback)`, and declares them once with
+`ThemeKeys.declare` (a theme that sets them is checked, not reported). A key read with nothing in the style gives the
+fallback, logged once at debug level. The states are `int` flags: `getStyleState(boolean disabled)` adds its own with
+`super.getStyleState(disabled) | StyleState.CHECKED`; [THEMES.md](THEMES.md) "Which style a widget takes" gives the
+whole rule.
+
+<!-- example: ThemedWidget.java -->
+```java
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.theme.StyleDefinition;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeKeys;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
+
+public final class ThemedWidget {
+	/** A square in a color of its style: lighter under the pointer, with no input code. */
+	public static final class Swatch extends Widget {
+		static {
+			// a key of its own: a theme that sets it is not reported, and its value is checked as a color
+			ThemeKeys.declare("Swatch", "swatch-color", ThemeKeys.Type.COLOR);
+		}
+
+		private final CompositingGC painter = new CompositingGC();
+
+		public Color getSwatchColor() {
+			// the style "Swatch" (named after the class), in the states of the widget: hover comes from the base widget
+			return getStyle().color("swatch-color", getStyleState(), Color.GRAY);
+		}
+
+		@Override
+		protected void measure() {
+			super.measure();
+			this.minSize = px(new Vector2f(48, 48));
+		}
+
+		@Override
+		protected void onRegenerateDisplay() {
+			if (!consumeRedraw()) {                     // hover, a theme switch: drawn again
+				return;
+			}
+			this.painter.clear();
+			this.painter.setPaintFillColor(getSwatchColor());
+			this.painter.addRectangle(Vector2f.ZERO, getSize());
+			this.painter.flush();
+		}
+
+		@Override
+		protected void onDraw() {
+			this.painter.draw();
+		}
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// the style of the class, in every theme (a theme file of the application may write it instead)
+		ThemeManager.defineStyle("Swatch", StyleDefinition.create()
+				.set("swatch-color", "@primary")
+				.set(StyleState.HOVER, "swatch-color", "mix(@primary, @surface, 0.4)"));
+		return Window.create("Swatch").size(240, 160).content(
+				Column.of(new Swatch(), Label.create("Hover the square")).gap(12).padding(12));
+	}
+}
+```
 
 ## 17. Testing without a screen
 

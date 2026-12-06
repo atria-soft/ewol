@@ -53,7 +53,8 @@ widget.setDisabled(true);                              // its subtree too: drawn
 ```
 
 States combine; a key takes the value of the first state set among disabled, invalid, pressed, hover, checked,
-focused, else its base value. A `Label` (and an `Icon` without fill) takes the `text-color` of the closest
+focused, else its base value. Every widget is in `hover` while the pointer is over it (and over a widget inside it),
+unless it is disabled: a `hover` state works on any style. A `Label` (and an `Icon` without fill) takes the `text-color` of the closest
 widget around it that has one (a label in a primary button is white, in a disabled one gray).
 
 The theme's text colors are made for the theme's backgrounds. When the closest background around a text
@@ -90,18 +91,31 @@ A template is a style like another: its values come from the theme (`Panel` take
 whole application, and a value set on the widget (`panel.padding(4)`, `label.setFontSize(12)`) wins.
 `Label` reads `font-size` (a number, in the unit of `setFontSize`, from its style or, inherited, from the
 widgets around it; the size set on the label wins, 0 or absent means the system size) and `font-bold` (a flag of
-its own style). The text is measured with
+its own style). `getFontSize()` gives the size set on the label (0 when the theme decides),
+`getEffectiveFontSize()` the size it draws with. The text is measured with
 that font, so the label's size follows a switch of theme. The space between the tick (or the dot) and the text
 of a `CheckBox` / `RadioButton` is the `gap` of the styles of that name, from the metric `label-gap`.
 
 ## Which style a widget takes
 
 `setStyleName("Button.primary")` (or `style("Button.primary")`) names it; else the implicit style of the widget
-if the theme has it (`Button.icon`); else the first style named after the widget's class or a superclass,
-**among the classes of ewol only** (`org.atriasoft.ewol.`): `MyButton extends Button` takes `Button`, and an
-application class named `Toast`, `Select` or `Dialog` does not silently take ewol's style of that name (it
-takes the one of its ewol superclass; `setStyleName` chooses another). A style `A.b` takes the keys of
-`A` it does not set, unless it says `"extends"`: `MenuBar.button` extends `Button.flat`.
+if the theme has it (`Button.icon`); else the first style named after the widget's class or a superclass, by its
+simple name:
+
+1. A class of ewol takes the style of its name: `Button`, `Box`.
+2. A class of the application takes the style named after it when the theme (a theme file of the application) or
+   the application (`ThemeManager.defineStyle("Lamp", ...)`) has it: `Lamp extends Widget` takes `Lamp`, with no
+   `setStyleName`. Never a name ewol gives one of its own widgets (a style of the built-in themes): an application
+   class named `Toast`, `Select` or `Dialog` does not silently take ewol's style of that name.
+3. Else the style of its first ewol superclass: `MyButton extends Button` takes `Button`; else `Widget`.
+
+The style of an application class **replaces** the one of its ewol superclass, it does not add to it: a `MyButton`
+style that keeps the look of a button says so, `StyleDefinition.create().extend("Button")` (`"extends": "Button"` in a
+theme file). An application class that falls back on its superclass's style is logged once at debug level (its style
+may come later), a warning only when it declared keys with `ThemeKeys.declare` for a style named like a widget of
+ewol (never taken: rename it and use `setStyleName`); a key of the application read with nothing in the style is
+logged once per style and key (debug: the widget may be drawn before the application defines its style). A style `A.b` takes the keys of `A` it does not set, unless it says
+`"extends"`: `MenuBar.button` extends `Button.flat`.
 
 ## An application style ("template")
 
@@ -474,8 +488,15 @@ light in the light theme. An application that wants dark lists sets the dark the
 
 ## A custom widget
 
+Its style is the one named after its class ("Which style a widget takes" above): `ThemeManager.defineStyle("Lamp",
+...)` or a style `Lamp` of a theme file, and `ThemeKeys.declare("Lamp", "lamp-color", ThemeKeys.Type.COLOR)` for each
+key of its own (the theme checks its value instead of reporting an unknown key). The guide's "Your own widget" has a
+tested example.
+
 Read the theme where you draw, after `consumeRedraw()`, which returns true once after each switch:
-`getStyle().color("background", getStyleState(), Color.WHITE)`. Override `getStyleState(boolean disabled)`
-(call `super`) to add `StyleState.HOVER`/`PRESSED`/`CHECKED`/`INVALID`, and `onThemeChange()` to drop a cache built
-from theme values.
+`getStyle().color("background", getStyleState(), Color.WHITE)`. Disabled, hover and focus come from the base widget
+(`isHovered()`: no input code for it). The states are `int` flags of `StyleState`: override
+`getStyleState(boolean disabled)` to add `PRESSED`/`CHECKED`/`INVALID`, as
+`return super.getStyleState(disabled) | (this.on ? StyleState.CHECKED : 0);`, and test one with
+`(getStyleState() & StyleState.HOVER) != 0`. Override `onThemeChange()` to drop a cache built from theme values.
 A color the widget does not own (a gradient, a channel color) stays in the widget.

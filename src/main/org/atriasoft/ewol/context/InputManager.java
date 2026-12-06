@@ -266,7 +266,14 @@ class InputManager {
 			}
 			//LOGGER.debug("GUI : Input ID=" + pointerID + " == >" + eventTable[pointerID].destinationInputId + " [MOVE]  " + pos);
 			eventTable[pointerID].posEvent = pos;
-			localEventInput(type, tmpWidget, eventTable[pointerID].destinationInputId, KeyStatus.move, pos);
+			// the widgets hovered follow the widget the move reaches (an overlay passes it on to its own widgets)
+			final WidgetManager manager = this.context.getWidgetManager();
+			manager.hoverMotionStart(pos);
+			try {
+				localEventInput(type, tmpWidget, eventTable[pointerID].destinationInputId, KeyStatus.move, pos);
+			} finally {
+				manager.hoverMotionEnd();
+			}
 		} else if (eventTable[pointerID].isUsed) {
 			// Reset multi-click counter if the pointer moved significantly from the initial down position.
 			// This prevents multi-click accumulation when dragging between widgets.
@@ -310,6 +317,16 @@ class InputManager {
 			eventTable[pointerID].posEvent = pos;
 			localEventInput(type, currentWidget,
 					eventTable[pointerID].destinationInputId, KeyStatus.move, pos);
+			if (type == KeyType.mouse) {
+				// a button held: hover still follows the pointer (as CSS :hover), the move went to the widget pressed
+				Widget under = null;
+				if (this.grabWidget != null && this.grabWidget.get() != null) {
+					under = this.grabWidget.get();
+				} else if (tmpWindows != null) {
+					under = WidgetInternals.getWidgetAtPos(tmpWindows, pos);
+				}
+				this.context.getWidgetManager().hoverPressedMove(currentWidget, under, pos);
+			}
 		}
 	}
 
@@ -325,6 +342,8 @@ class InputManager {
 			abortElement(this.eventMouseSaved, iii, KeyType.mouse);
 			cleanElement(this.eventMouseSaved, iii);
 		}
+		// the hover pointer is forgotten too: what it was over is not hovered until it moves again
+		this.context.getWidgetManager().hoverClear();
 	}
 
 	public void setDpi(final int newDPI) {

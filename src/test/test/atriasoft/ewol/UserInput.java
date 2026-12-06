@@ -10,6 +10,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -69,7 +70,23 @@ public final class UserInput {
 	 */
 	public static boolean mouse(final Widget widget, final KeyStatus status, final int button, final Vector2f pos) {
 		WidgetInternals.systemRegenerateDisplay(widget);
-		return WidgetInternals.systemEventInput(widget, new InputSystem(KeyType.mouse, status, button, pos, widget, 0, new KeySpecial()));
+		final InputSystem event = new InputSystem(KeyType.mouse, status, button, pos, widget, 0, new KeySpecial());
+		final WidgetManager manager = widget.getWidgetManager();
+		if (button == 0 && status == KeyStatus.move) {
+			// the context follows hover around a move of the pointer: the widget and its parents under it are hovered
+			manager.hoverMotionStart(pos);
+			try {
+				return WidgetInternals.systemEventInput(widget, event);
+			} finally {
+				manager.hoverMotionEnd();
+			}
+		}
+		final boolean used = WidgetInternals.systemEventInput(widget, event);
+		if (button == 0 && (status == KeyStatus.leave || status == KeyStatus.abort)) {
+			// the pointer is over nothing anymore
+			manager.hoverClear();
+		}
+		return used;
 	}
 
 	/**

@@ -11,6 +11,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import org.atriasoft.ewol.internal.OverlayMotion;
@@ -40,6 +42,7 @@ import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.backend3d.OpenGL;
@@ -146,6 +149,8 @@ public class Widget extends EwolObject {
 	private float propertyHeightPercent = 0.0f;
 	/** The 0x0 warning of the debug mode was given for this widget (once). */
 	private boolean zeroSizeWarned = false;
+	/** The pointer is over the widget ({@link #isHovered()}), set by the widget manager after each move. */
+	private boolean pointerOver = false;
 
 	protected Vector2f size = Vector2f.VALUE_16;
 	float zoom = 1.0f;
@@ -689,6 +694,10 @@ public class Widget extends EwolObject {
 
 		@Override
 		public boolean systemEventInput(final Widget widget, final InputSystem event) {
+			if (event.event().status() == KeyStatus.move) {
+				// the start of a chain: the last one of a move of the hover pointer is the widget under it
+				widget.getWidgetManager().hoverMoveGiven(widget);
+			}
 			return widget.systemEventInput(event);
 		}
 
@@ -1276,10 +1285,15 @@ public class Widget extends EwolObject {
 	 * The style of the current theme this widget takes: the one named by
 	 * {@link #getStyleName()}, else its implicit one
 	 * ({@link #getImplicitStyleName()}) if the theme has it, else the first of
-	 * its class and its superclasses that the theme defines, by simple name and
-	 * among the classes of ewol only ("Button" for a {@code Button}, "Box" for
-	 * an application class extending {@code Box}: an application class named
-	 * "Toast" does not take the style of ewol's toasts), else an empty style.
+	 * its class and its superclasses that the theme defines, by simple name
+	 * ("Button" for a {@code Button}; "Lamp" for an application class
+	 * {@code Lamp} when the theme, or the application with
+	 * {@code ThemeManager.defineStyle}, has a style "Lamp", else "Box" for a
+	 * {@code Lamp} extending {@code Box}). A class of the application never
+	 * takes a name ewol gives a widget of its own: a class named "Toast" does
+	 * not take the style of ewol's toasts. Its own style replaces the style of
+	 * its ewol class, it does not add to it: a style that keeps the look of a
+	 * button says it extends "Button". Else the style "Widget".
 	 * @return the style (cached until the theme changes)
 	 */
 	public Style getStyle() {
@@ -1304,16 +1318,56 @@ public class Widget extends EwolObject {
 		}
 		for (Class<?> klass = getClass(); klass != null && Widget.class.isAssignableFrom(klass); klass = klass
 				.getSuperclass()) {
-			// The theme names the widgets of ewol; an application chooses a style of its own by name.
-			if (!klass.getName().startsWith(EWOL_PACKAGE)) {
+			final String simpleName = klass.getSimpleName();
+			if (simpleName.isEmpty()) {
 				continue;
 			}
-			final String simpleName = klass.getSimpleName();
-			if (!simpleName.isEmpty() && theme.hasStyle(simpleName)) {
+			if (!klass.getName().startsWith(EWOL_PACKAGE)) {
+				// a class of the application takes the style named after it, unless ewol names one of its own widgets
+				// so (a class "Toast" does not take the style of ewol's toasts)
+				if (theme.hasStyle(simpleName) && !Theme.builtin(Theme.LIGHT).hasStyle(simpleName)) {
+					return simpleName;
+				}
+				continue;
+			}
+			if (theme.hasStyle(simpleName)) {
+				tellStyleOfAncestor(simpleName);
 				return simpleName;
 			}
 		}
+		tellStyleOfAncestor("Widget");
 		return "Widget";
+	}
+
+	/** The classes of the application told they take the style of an ewol class ({@link #tellStyleOfAncestor}). */
+	private static final Set<Class<?>> STYLE_OF_ANCESTOR_TOLD = ConcurrentHashMap.newKeySet();
+
+	/**
+	 * A class of the application takes the style of its first ewol class: said once per class, at debug level (its
+	 * style may be defined later: it is taken at once then). A warning only when the cause is certain: the class
+	 * declared keys for a style of its name ({@code ThemeKeys.declare}) and that name is one ewol gives its own
+	 * widgets, so a style of that name is never taken by the class.
+	 * @param taken the style taken
+	 */
+	private void tellStyleOfAncestor(final String taken) {
+		final Class<?> klass = getClass();
+		final String simpleName = klass.getSimpleName();
+		if (klass.getName().startsWith(EWOL_PACKAGE) || simpleName.isEmpty() || !STYLE_OF_ANCESTOR_TOLD.add(klass)) {
+			return;
+		}
+		if (Theme.builtin(Theme.LIGHT).hasStyle(simpleName)) {
+			if (ThemeKeys.hasReader(simpleName)) {
+				LOGGER.warn("{} takes the style '{}', never the style '{}' it declares keys for: '{}' is the name of a "
+						+ "widget of ewol (rename the class or its style, and give the name with setStyleName)",
+						klass.getName(), taken, simpleName, simpleName);
+			} else {
+				LOGGER.debug("{} takes the style '{}': '{}' is the name of a widget of ewol, not taken by a class of the "
+						+ "application (setStyleName chooses it)", klass.getName(), taken, simpleName);
+			}
+		} else {
+			LOGGER.debug("{} takes the style '{}' (no style '{}' yet: ThemeManager.defineStyle(\"{}\", ...) or a style of "
+					+ "that name in the theme file)", klass.getName(), taken, simpleName, simpleName);
+		}
 	}
 
 	/**
@@ -1329,8 +1383,14 @@ public class Widget extends EwolObject {
 	/**
 	 * The states the style of the widget is looked up in, whether it is
 	 * disabled given (it depends on its parents: a walk over them computes it
-	 * once). The base widget knows of focus and disabled; a widget that has
-	 * other states (hover, pressed, checked) overrides this to add them.
+	 * once). The base widget knows of disabled, hover ({@link #isHovered()},
+	 * not when disabled) and focus; a widget that has other states (pressed,
+	 * checked, invalid) overrides this, calls {@code super} and adds their bits
+	 * with {@code |}: {@code return super.getStyleState(disabled) | (this.on ?
+	 * StyleState.CHECKED : 0);}. The bits are {@code int} flags of
+	 * {@link StyleState}, any number of them at once; the style looks a key up
+	 * in the active states by priority (disabled, invalid, pressed, hover,
+	 * checked, focused), then in its base.
 	 * @param disabled whether the widget or a parent is disabled
 	 * @return the state mask
 	 */
@@ -1338,11 +1398,67 @@ public class Widget extends EwolObject {
 		int state = StyleState.NORMAL;
 		if (disabled) {
 			state |= StyleState.DISABLED;
+		} else if (isHovered()) {
+			state |= StyleState.HOVER;
 		}
 		if (isFocusRingShown()) {
 			state |= StyleState.FOCUSED;
 		}
 		return state;
+	}
+
+	/**
+	 * Whether the mouse pointer is over the widget: over it or over a widget inside it, as the CSS {@code :hover}.
+	 * ewol follows the pointer for every widget, a widget writes no input code for it: after each move, the widget
+	 * under the pointer and each of its parents the pointer is inside ({@link #isHoverHit(Vector2f)}) are hovered,
+	 * the others not. The pointer state reset (a popup opening, a click of {@code HeadlessUi}) and the pointer leaving
+	 * the window end it. The style takes its {@code hover} state from it ({@link #getStyleState(boolean)}), unless the
+	 * widget is disabled; {@link #onHoverChange(boolean)} tells a change.
+	 * @return true while the pointer is over the widget
+	 */
+	public boolean isHovered() {
+		return this.pointerOver;
+	}
+
+	/** @return whether the pointer is over the widget, as followed by ewol (what {@link #isHovered()} gives by default) */
+	final boolean isPointerOver() {
+		return this.pointerOver;
+	}
+
+	/**
+	 * Set by the widget manager after a move of the pointer ({@link WidgetManager#hoverMotionEnd()}).
+	 * @param over whether the pointer is over the widget now
+	 */
+	final void setPointerOver(final boolean over) {
+		if (this.pointerOver == over) {
+			return;
+		}
+		this.pointerOver = over;
+		try {
+			onHoverChange(over);
+		} catch (final Throwable ex) {
+			LOGGER.error("{}: hover change failed", getId(), ex);
+		}
+	}
+
+	/**
+	 * Whether a position of the pointer is over the widget, for {@link #isHovered()}: inside its rectangle. A box
+	 * excludes its margin and follows the shape of its frame.
+	 * @param pos the position, in the coordinates of the window
+	 * @return true when the position is over the widget
+	 */
+	protected boolean isHoverHit(final Vector2f pos) {
+		final Vector2f relPos = relativePosition(pos);
+		return relPos.x() >= 0 && relPos.y() >= 0 && relPos.x() <= this.size.x() && relPos.y() <= this.size.y();
+	}
+
+	/**
+	 * The pointer entered or left the widget ({@link #isHovered()} changed, once per move of the pointer): the widget
+	 * is drawn again. A widget that reacts to it (a sound, an event) overrides this and calls {@code super}.
+	 * @param hovered whether the pointer is over the widget now
+	 */
+	protected void onHoverChange(final boolean hovered) {
+		requestRedraw();
 	}
 
 	/**
@@ -1788,12 +1904,35 @@ public class Widget extends EwolObject {
 		}
 	}
 
-	/** The tree this widget is in changed (hidden, disabled, a part taken out): the tooltip shown is checked again. */
+	/**
+	 * The tree this widget is in changed (hidden, disabled, a part taken out): the tooltip shown is checked again, and
+	 * a widget hovered that is no longer shown loses its hover.
+	 */
 	private void tooltipTreeChanged() {
 		final TooltipManager tooltips = getTooltipManager();
 		if (tooltips != null) {
 			tooltips.onTreeChanged();
 		}
+		final WidgetManager manager = getWidgetManager();
+		if (manager != null) {
+			manager.hoverTreeChanged();
+		}
+	}
+
+	/**
+	 * Whether the widget is shown: neither it nor a widget around it is hidden, destroyed or taken out of its parent.
+	 * @return true when shown
+	 */
+	final boolean isShownInTree() {
+		Widget widget = this;
+		int depth = 0;
+		while (widget != null && depth++ < 256) {
+			if (widget.propertyHide || widget.isDisposed() || widget.detached) {
+				return false;
+			}
+			widget = widget.getParentWidget();
+		}
+		return true;
 	}
 
 	@Override

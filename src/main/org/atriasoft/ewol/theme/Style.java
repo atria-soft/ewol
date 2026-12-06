@@ -9,11 +9,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.ewol.compositing.Gradient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A style compiled against a theme: its values resolved (colors, numbers,
@@ -24,6 +28,9 @@ import org.atriasoft.ewol.compositing.Gradient;
 public final class Style {
 	/** The style of a name that no theme defines: everything falls back. */
 	public static final Style EMPTY = new Style("", Map.of(), emptyStates());
+	private static final Logger LOGGER = LoggerFactory.getLogger(Style.class);
+	/** The styles and keys of the application already told missing ({@link #fellBack(String)}). */
+	private static final Set<String> FELL_BACK_TOLD = ConcurrentHashMap.newKeySet();
 
 	private final String name;
 	private final Map<String, Object> base;
@@ -53,6 +60,20 @@ public final class Style {
 	/** The values of a state, by its index in {@link StyleState#PRIORITY} (for the checks of the theme). */
 	Map<String, Object> getStateLayer(final int index) {
 		return this.states[index];
+	}
+
+	/**
+	 * A key of the application ({@code ThemeKeys.declare}) is read and the style has no value of it: the widget
+	 * draws its default. Said once per style and key, at debug level (a widget may be drawn before the application
+	 * defines its style); the keys of ewol fall back by design (a style sets only what it changes).
+	 * @param key the key read
+	 */
+	private void fellBack(final String key) {
+		if (ThemeKeys.isApplicationKey(key) && FELL_BACK_TOLD.add(this.name + '/' + key)) {
+			// debug, not warn: a widget may draw before the application defines its style (it is taken at once then)
+			LOGGER.debug("The style '{}' has no '{}': the widget draws its default value (set it in the style, or give "
+					+ "the widget a style that has it: a class takes the style named after it)", this.name, key);
+		}
 	}
 
 	/** The name of the style. */
@@ -152,7 +173,11 @@ public final class Style {
 	 */
 	public Color color(final String key, final int state, final Color fallback) {
 		final Color out = color(key, state);
-		return out != null ? out : fallback;
+		if (out == null) {
+			fellBack(key);
+			return fallback;
+		}
+		return out;
 	}
 
 	/**
@@ -170,6 +195,7 @@ public final class Style {
 		if (value instanceof final List<?> list && list.size() == 1 && list.get(0) instanceof final Float number) {
 			return number;
 		}
+		fellBack(key);
 		return fallback;
 	}
 
@@ -182,7 +208,11 @@ public final class Style {
 	 */
 	public String text(final String key, final int state, final String fallback) {
 		final Object value = get(key, state);
-		return value instanceof final String text ? text : fallback;
+		if (value instanceof final String text) {
+			return text;
+		}
+		fellBack(key);
+		return fallback;
 	}
 
 	/**
@@ -194,7 +224,11 @@ public final class Style {
 	 */
 	public boolean bool(final String key, final int state, final boolean fallback) {
 		final Object value = get(key, state);
-		return value instanceof final Boolean bool ? bool : fallback;
+		if (value instanceof final Boolean bool) {
+			return bool;
+		}
+		fellBack(key);
+		return fallback;
 	}
 
 	/**

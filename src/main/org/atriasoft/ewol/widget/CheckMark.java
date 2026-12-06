@@ -34,7 +34,6 @@ public final class CheckMark extends AbstractBox {
 	
 	private boolean propertyValue = false;
 	private boolean isDown = false;
-	private boolean mouseHover = false;
 	
 
 
@@ -94,9 +93,6 @@ public final class CheckMark extends AbstractBox {
 		if (this.invalid) {
 			state |= StyleState.INVALID;
 		}
-		if (this.mouseHover) {
-			state |= StyleState.HOVER;
-		}
 		if (this.isDown) {
 			state |= StyleState.PRESSED;
 		}
@@ -128,22 +124,17 @@ public final class CheckMark extends AbstractBox {
 		LOGGER.trace("Event on Input: {} relPos = {}", event, relPos);
 		final boolean over = isInside(relPos);
 		
-		// Handle cursor leave
-		if (event.status() == KeyStatus.leave) {
-			this.isDown = false;
-			this.mouseHover = false;
-			followSound();
-			requestRedraw();
-			return true;
-		}
-		
-		// Handle hover detection (inputId == 0 means cursor movement without button press)
-		if (event.inputId() == 0) {
-			if (over != this.mouseHover) {
-				this.mouseHover = over;
-				followSound();
+		// the pointer leaves, or its state is reset (a popup opens): the press is over (hover is the base widget's)
+		if (event.status() == KeyStatus.leave || event.status() == KeyStatus.abort) {
+			if (this.isDown) {
+				this.isDown = false;
 				requestRedraw();
 			}
+			return true;
+		}
+
+		// a move of the pointer without a button down: hover is followed by the base widget
+		if (event.inputId() == 0) {
 			return over;
 		}
 		

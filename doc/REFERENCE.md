@@ -16,7 +16,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new Widget()` |
 | Events | `onBlur(Runnable)` (`Widget.BLUR`), `onFocus(Runnable)` (`Widget.FOCUS`) |
 | Properties | `align(Alignment)`, `clearMaxSize()`, `clearMinSize()`, `disabled(boolean)`, `focusable(boolean)`, `grow()`, `grow(float)`, `height(float)`, `heightPercent(float)`, `id(String)`, `maxHeight(float)`, `maxSize(float, float)`, `maxWidth(float)`, `minHeight(float)`, `minSize(float, float)`, `minWidth(float)`, `setCursor(Cursor)`, `setMaxClickCount(int)`, `setStyleName(String)`, `shortcut(String, Runnable)`, `stretch()`, `stretch(boolean)`, `style(String)`, `tabStop(boolean)`, `tooltip(String)`, `tooltip(String, String)`, `visible(boolean)`, `width(float)`, `widthPercent(float)` |
-| Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getId()`: `String`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
+| Reads | `getAlign()`: `Alignment`, `getChildren()`: `List<Widget>`, `getCursor()`: `Cursor`, `getGrabStatus()`: `boolean`, `getGrow()`: `float`, `getHeight()`: `float`, `getHeightPercent()`: `float`, `getId()`: `String`, `getInheritedTextColor()`: `Color`, `getKeyboardRepeat()`: `boolean`, `getMaxClickCount()`: `int`, `getMaxHeight()`: `float`, `getMaxWidth()`: `float`, `getMeasuredMaxSize()`: `Vector2f`, `getMeasuredMinSize()`: `Vector2f`, `getMinHeight()`: `float`, `getMinWidth()`: `float`, `getOrigin()`: `Vector2f`, `getSize()`: `Vector2f`, `getSourceLocation()`: `StackTraceElement`, `getStyle()`: `Style`, `getStyleName()`: `String`, `getTooltip()`: `String`, `getTooltipTitle()`: `String`, `getWidth()`: `float`, `getWidthPercent()`: `float`, `getWindow()`: `Window`, `isDisabled()`: `boolean`, `isFocusable()`: `boolean`, `isFocused()`: `boolean`, `isHovered()`: `boolean`, `isRedrawNeeded()`: `boolean`, `isSelfDisabled()`: `boolean`, `isStretch()`: `boolean`, `isTabStop()`: `boolean`, `isVisible()`: `boolean` |
 | Actions | `canShowTooltip()`: `boolean`, `dispose()`, `every(Duration, Runnable)`: `Subscription`, `hasTooltip()`: `boolean`, `relativePosition(Vector2f)`: `Vector2f`, `releaseFocus()`: `boolean`, `requestFocus()`, `requestFocus(FocusCause)`, `requestLayout()`, `requestRedraw()`, `requestRedrawTree()`, `subscribe(WidgetEvent<V>, Consumer<? super V>)`: `Subscription`, `subscribe(WidgetEvent<Void>, Runnable)`: `Subscription` |
 
 ### AbstractBox
@@ -172,7 +172,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`Label.CLICK`) |
 | Properties | `autoTranslate(boolean)`, `fontSize(float)`, `markup(String)`, `text(String)`, `textColor(Color)` |
-| Reads | `getDisplayedText()`: `String`, `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
+| Reads | `getDisplayedText()`: `String`, `getEffectiveFontSize()`: `float`, `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
 
 ### Button
 
@@ -184,7 +184,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `isChecked()`: `boolean` |
 | Events | `onClick(Runnable)` (`Button.CLICK`), `onHoverEnter(Runnable)` (`Button.HOVER_ENTER`), `onHoverLeave(Runnable)` (`Button.HOVER_LEAVE`), `onPress(Runnable)` (`Button.PRESS`), `onRelease(Runnable)` (`Button.RELEASE`) |
 | Properties | `checked(boolean)`, `text(String)`, `variant(ButtonVariant)` |
-| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isHovered()`: `boolean`, `isPressed()`: `boolean` |
+| Reads | `getText()`: `String`, `isChecked()`: `boolean`, `isPressed()`: `boolean` |
 | Actions | `cancelPress()` |
 
 ### TextField
@@ -462,7 +462,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`MenuItem.CLICK`) |
 | Properties | `icon(String)`, `setHovered(boolean)`, `setReserveIconSpace(boolean)`, `shortcut(String)`, `text(String)` |
-| Reads | `getText()`: `String`, `isHovered()`: `boolean` |
+| Reads | `getText()`: `String` |
 | Actions | `hasIcon()`: `boolean` |
 
 ### MenuSeparator

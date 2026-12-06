@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
@@ -461,5 +462,28 @@ class GuideExamplesTest {
 		assertEquals(1, changes.size());
 		assertEquals(0.5, gauge.getValue(), 0.02);
 		ui.find(Label.class, label -> label.getText().equals("50 %"));
+	}
+
+	@Test
+	void themedWidget() {
+		try {
+			final HeadlessUi ui = HeadlessUi.show(ThemedWidget::window);
+			final ThemedWidget.Swatch swatch = ui.find(ThemedWidget.Swatch.class);
+			assertEquals("Swatch", swatch.getStyle().getName());
+			final Color base = swatch.getSwatchColor();
+			assertEquals(ThemeManager.color("primary", null), base);
+			ui.hover(swatch);
+			assertTrue(swatch.isHovered());
+			final Color hovered = swatch.getSwatchColor();
+			assertFalse(base.equals(hovered), "the hover color of the style");
+			ui.hover(ui.find(Label.class));
+			assertEquals(base, swatch.getSwatchColor());
+			// another theme: the same style, resolved against its palette
+			ThemeManager.set("dark");
+			assertEquals(ThemeManager.color("primary", null), swatch.getSwatchColor());
+		} finally {
+			ThemeManager.removeStyle("Swatch");
+			ThemeManager.set("light");
+		}
 	}
 }

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
@@ -196,7 +197,8 @@ public class Label extends Widget {
 	}
 
 	/**
-	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies).
+	 * The font size set on the label, 0 when none is set (then the style's {@code font-size} applies): what
+	 * {@link #setFontSize(float)} gave. The size the text is drawn with is {@link #getEffectiveFontSize()}.
 	 * @return the size, 0 for the one of the theme or the system
 	 */
 	public float getFontSize() {
@@ -204,11 +206,23 @@ public class Label extends Widget {
 	}
 
 	/**
+	 * The font size the text is drawn with, in the unit of the {@code font-size} of the theme: the one set on the label
+	 * ({@link #setFontSize(float)}), else the {@code font-size} of its style or of the nearest widget around it that
+	 * sets one (inherited, as in CSS), else the size of the system's font. Never 0, unlike {@link #getFontSize()}: a
+	 * label twice as big as another is {@code fontSize(other.getEffectiveFontSize() * 2)}.
+	 * @return the size, rounded to a whole size as the font is loaded
+	 */
+	public float getEffectiveFontSize() {
+		final int size = getFontSizeToDraw();
+		return size > 0 ? size : Configs.getConfigFonts().getSize();
+	}
+
+	/**
 	 * The font size the text is drawn with: the one set on the label, else the {@code font-size} of the base of its style
 	 * or of the nearest widget around it that sets one (inherited, as in CSS), else 0 (the system default). It goes
 	 * through {@link CompositingText#setFont}, which changes the metrics revision the cached measure depends on.
 	 */
-	private int getEffectiveFontSize() {
+	private int getFontSizeToDraw() {
 		if (this.propertyFontSize > 0.0f) {
 			return Math.round(this.propertyFontSize);
 		}
@@ -228,7 +242,7 @@ public class Label extends Widget {
 		// the font and the effects together, one load: the effects choose the atlas, with room for the effects of every
 		// state (a glow on hover does not load another atlas)
 		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
-		this.textCompose.setFont(family instanceof final FontFamily fonts ? fonts.pick() : "", getEffectiveFontSize(),
+		this.textCompose.setFont(family instanceof final FontFamily fonts ? fonts.pick() : "", getFontSizeToDraw(),
 				readTextEffects(false), readEffectRoom());
 		final Object spacing = getInheritedTextStyle(Theme.LETTER_SPACING_KEY, true);
 		this.textCompose.setLetterSpacing(spacing instanceof final Float value ? value : 0.0f);

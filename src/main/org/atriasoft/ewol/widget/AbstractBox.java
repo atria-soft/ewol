@@ -60,6 +60,23 @@ public abstract class AbstractBox extends CompoundWidget {
 				&& (this.shapeOutline == null || BoxShape.contains(this.shapeOutline, value.x(), value.y()));
 	}
 
+	/** The pointer is over the frame of the box: its margin excluded, the shape of the frame followed. */
+	@Override
+	protected boolean isHoverHit(final Vector2f pos) {
+		return isInside(relativePosition(pos));
+	}
+
+	/**
+	 * The pointer entered or left the box: the sound of the theme ({@code sound-hover}), and the box drawn again with
+	 * what it holds (its text takes the color of the new state).
+	 */
+	@Override
+	protected void onHoverChange(final boolean hovered) {
+		super.onHoverChange(hovered);
+		followSound();
+		requestRedrawTree();
+	}
+
 	/** The contour of the frame when the style gives it a shape ({@link BoxShape#outline}), null for a rectangle. */
 	private float[] shapeOutline = null;
 

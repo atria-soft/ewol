@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -111,6 +112,159 @@ public class WidgetManager {
 
 	private boolean isFocusWithin(final Widget widget) {
 		for (final WeakReference<Widget> ref : this.focusWithin) {
+			if (ref.get() == widget) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ---------------------------------------------
+	// --  Hover area
+	// ---------------------------------------------
+	/** The widgets hovered now ({@link Widget#isHovered()}): the one under the pointer and the parents it is inside. */
+	private final List<WeakReference<Widget>> hovered = new ArrayList<>();
+	/** True while a move of the hover pointer is given to the widgets ({@link #hoverMotionStart(Vector2f)}). */
+	private boolean hoverMotion = false;
+	/** The position of the move given. */
+	private Vector2f hoverPosition = Vector2f.ZERO;
+	/** The last widget given the move: the deepest when an overlay passes it on to a widget of its own. */
+	private WeakReference<Widget> hoverTarget = new WeakReference<>(null);
+
+	/**
+	 * The hover pointer (the mouse, no button down) moves: the widgets that get its {@code move} until
+	 * {@link #hoverMotionEnd()} are noted ({@link #hoverMoveGiven(Widget)}), and the last one, the deepest, is the
+	 * widget under the pointer.
+	 * @param pos the position of the pointer, in the coordinates of the window
+	 */
+	public void hoverMotionStart(final Vector2f pos) {
+		this.hoverMotion = true;
+		this.hoverPosition = pos;
+		this.hoverTarget = new WeakReference<>(null);
+	}
+
+	/**
+	 * A {@code move} of the hover pointer is given to a widget (the start of its chain of parents), called for every
+	 * chain: the one the input manager starts, and the ones an overlay starts for its own widgets.
+	 * @param widget the widget given the move
+	 */
+	void hoverMoveGiven(final Widget widget) {
+		if (this.hoverMotion) {
+			this.hoverTarget = new WeakReference<>(widget);
+		}
+	}
+
+	/**
+	 * The move of the hover pointer is given: the widget under it and each parent the pointer is inside
+	 * ({@link Widget#isHoverHit(Vector2f)}) are hovered, the others not; each that changes hears it
+	 * ({@link Widget#onHoverChange(boolean)}), those left first. Hover changes once per move: the leave and the enter
+	 * the move sent between two widgets inside the same parent do not make it flicker.
+	 */
+	public void hoverMotionEnd() {
+		this.hoverMotion = false;
+		final Widget target = this.hoverTarget.get();
+		this.hoverTarget = new WeakReference<>(null);
+		setHovered(hoveredFrom(target, this.hoverPosition));
+	}
+
+	/**
+	 * The mouse moves with a button held: hover follows the pointer as CSS {@code :hover} does while pressed (a drag
+	 * off a button leaves it). The move itself goes to the widget pressed; the one under the pointer is given here.
+	 * @param pressed the widget that got the press (it stays hovered while the pointer is over it, even inside an
+	 *        overlay that keeps the events of its own widgets), null if none
+	 * @param under the widget under the pointer ({@code getWidgetAtPos} of the window), null outside the window
+	 * @param pos the position of the pointer, in the coordinates of the window
+	 */
+	public void hoverPressedMove(final Widget pressed, final Widget under, final Vector2f pos) {
+		Widget target = under;
+		if (pressed != null && under != null && pressed.isHoverHit(pos)) {
+			for (Widget up = pressed; up != null; up = up.getParentWidget()) {
+				if (up == under) {
+					target = pressed;
+					break;
+				}
+			}
+		}
+		setHovered(hoveredFrom(target, pos));
+	}
+
+	/**
+	 * The widget hovered as the tree changed (hidden, taken out, destroyed): a widget no longer shown loses its hover
+	 * at once, not at the next move of the pointer.
+	 */
+	public void hoverTreeChanged() {
+		final List<Widget> over = new ArrayList<>();
+		boolean changed = false;
+		for (final WeakReference<Widget> ref : this.hovered) {
+			final Widget widget = ref.get();
+			if (widget != null && widget.isShownInTree()) {
+				over.add(widget);
+			} else {
+				changed = true;
+			}
+		}
+		if (changed) {
+			setHovered(over);
+		}
+	}
+
+	/** The widget under the pointer and each parent the pointer is inside, the deepest first. */
+	private static List<Widget> hoveredFrom(final Widget target, final Vector2f pos) {
+		final List<Widget> over = new ArrayList<>();
+		for (Widget up = target; up != null && !up.isDisposed(); up = up.getParentWidget()) {
+			if (up.isHoverHit(pos)) {
+				over.add(up);
+			}
+		}
+		return over;
+	}
+
+	/**
+	 * Nothing is hovered anymore: the pointer state is reset (a popup opened, a click of {@code HeadlessUi}), the
+	 * pointer left the window. A widget that was hovered hears it, as when the pointer leaves it.
+	 */
+	public void hoverClear() {
+		this.hoverMotion = false;
+		this.hoverTarget = new WeakReference<>(null);
+		setHovered(List.of());
+	}
+
+	private void setHovered(final List<Widget> over) {
+		final List<Widget> left = new ArrayList<>();
+		for (final Iterator<WeakReference<Widget>> it = this.hovered.iterator(); it.hasNext();) {
+			final Widget widget = it.next().get();
+			if (widget == null) {
+				it.remove();
+			} else if (!over.contains(widget)) {
+				it.remove();
+				left.add(widget);
+			}
+		}
+		final List<Widget> entered = new ArrayList<>();
+		for (final Widget widget : over) {
+			if (!widget.isPointerOver() && !isHoveredNow(widget)) {
+				this.hovered.add(new WeakReference<>(widget));
+				entered.add(widget);
+			}
+		}
+		// a widget told may change hover again (its listener opens a popup: hover is cleared): each is checked
+		// against the list as it is now, so no widget keeps a hover the list no longer gives it
+		for (final Widget widget : left) {
+			if (widget.isPointerOver() && !isHoveredNow(widget)) {
+				widget.setPointerOver(false);
+			}
+		}
+		for (int iii = entered.size() - 1; iii >= 0; iii--) {
+			final Widget widget = entered.get(iii);
+			if (!widget.isPointerOver() && isHoveredNow(widget)) {
+				widget.setPointerOver(true);
+			}
+		}
+	}
+
+	/** Whether the widget is in the list of the hovered widgets as it is now. */
+	private boolean isHoveredNow(final Widget widget) {
+		for (final WeakReference<Widget> ref : this.hovered) {
 			if (ref.get() == widget) {
 				return true;
 			}

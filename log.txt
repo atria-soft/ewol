@@ -100,3 +100,14 @@ Pointer reset after a click documented only (Button gets abort, not leave: lot 2
 so a focused TextField claims Ctrl+A before a window shortcut; Backspace/Delete with a selection delete it alone; CHANGE only when the
 text changed (regex now applied to typed letters, maxLength counts the new length); getToasts = shown toasts, not the queue; migrate-text
 renames the static import of createLabelButton. Downstream: ege samples ShadowWindows only. 1040 tests, bench references 10/10 PASS.
+2026-12-06 phase 2 lot 2 (custom widgets): hover followed by the base widget, as CSS :hover (WidgetManager notes the deepest widget
+given each pointer-0 move, then it and its ancestors that pass isHoverHit are hovered; abort, newLayerSet and leaving the window clear
+it): Widget.isHovered(), default getStyleState adds HOVER unless disabled, onHoverChange; Button/CheckMark/RadioMark/MenuItem lose their
+own tracking, abort = leave. An application class takes the style of its simple name (not a stock-theme name), replacing its ewol
+ancestor's; fallbacks logged once (class: debug/warn; key: debug, a theme WARN would fail bench 07). StyleState stays int flags.
+Label.getEffectiveFontSize(). Bench 07 reference simplified (no hover code, no setStyleName); the old way still passes.
+1047 tests, bench 10/10 PASS, no downstream change.
+Review fixes: hover also follows the pointer with a mouse button held (InputManager -> hoverPressedMove); setHovered reentrant
+(membership re-checked before each change: a listener opening a popup leaves nothing hovered); hidden/removed/destroyed widgets lose
+hover at once (hoverTreeChanged from tooltipTreeChanged); Button owes HOVER_LEAVE after each HOVER_ENTER; class fallback log at debug
+(warn only for declared keys under a stock style name); ThemeKeys.isApplicationKey lock-free. 1051 tests, bench 10/10 PASS.

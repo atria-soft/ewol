@@ -256,7 +256,8 @@ public final class HeadlessUi {
 	 * A click of the left button at the center of a widget, given to the window as the mouse gives it: it goes to the
 	 * widget under the pointer. After the click the pointer state is reset: two clicks are never one double click,
 	 * and the widget under the pointer gets a {@code KeyStatus.abort} (never a {@code leave}, even when the test then
-	 * hovers another widget). A test of a hover calls {@link #hover(Widget)} after its clicks.
+	 * hovers another widget), and no widget stays hovered ({@code isHovered()}). A test of a hover calls
+	 * {@link #hover(Widget)} after its clicks.
 	 * @param widget the widget to click (it, or a widget inside it, must be under its center)
 	 * @return this driver
 	 * @throws AssertionError when the widget is hidden, disabled, not laid out, scrolled out of the view of a scroll

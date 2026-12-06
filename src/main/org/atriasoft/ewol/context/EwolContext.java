@@ -536,6 +536,10 @@ public class EwolContext extends GaleApplication {
 					this.windowsCurrent.getTooltipManager().onPointerLeftWindow();
 				}
 				this.input.motion(type, pointerID, pos);
+				if (type == KeyType.mouse && pointerID == 0) {
+					// the pointer is out of the window: nothing is under it
+					getWidgetManager().hoverClear();
+				}
 				break;
 			case enter:
 				this.input.motion(type, pointerID, pos);

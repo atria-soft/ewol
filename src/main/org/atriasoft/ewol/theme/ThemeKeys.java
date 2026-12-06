@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.compositing.BackgroundImage;
@@ -83,6 +84,8 @@ public final class ThemeKeys {
 
 	/** The keys, by name, in the order of the reference. */
 	private static final Map<String, Key> KEYS = new LinkedHashMap<>();
+	/** The names of the keys of the application ({@link #declare}), read without a lock at each fallback of a style. */
+	private static final Set<String> APPLICATION_KEYS = ConcurrentHashMap.newKeySet();
 	/** The groups of the reference, in order: their title and what they say. */
 	private static final Map<String, String> GROUPS = new LinkedHashMap<>();
 
@@ -259,6 +262,9 @@ public final class ThemeKeys {
 		}
 		KEYS.put(name, new Key(name, type, example != null ? example : type.example, words,
 				Collections.unmodifiableSet(readers), group));
+		if (APPLICATION.equals(group)) {
+			APPLICATION_KEYS.add(name);
+		}
 	}
 
 	/**
@@ -275,6 +281,30 @@ public final class ThemeKeys {
 
 	/** The group of the keys an application declares: out of the generated reference. */
 	private static final String APPLICATION = "Keys of the application";
+
+	/**
+	 * Whether a widget or a style is known to read keys ({@link #declare}): a class of the application that declares
+	 * keys for a style named after it expects the theme to have that style.
+	 * @param reader the widget or the style, as given to {@link #declare}
+	 * @return true when it reads a key
+	 */
+	public static synchronized boolean hasReader(final String reader) {
+		for (final Key key : KEYS.values()) {
+			if (key.readers().contains(reader)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * @param name a key
+	 * @return true when only the application reads it ({@link #declare}), not a widget of ewol; without a lock (read at
+	 *         each fallback of a style, every frame)
+	 */
+	static boolean isApplicationKey(final String name) {
+		return APPLICATION_KEYS.contains(name);
+	}
 
 	/**
 	 * A key of the styles.

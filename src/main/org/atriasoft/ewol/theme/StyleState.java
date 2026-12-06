@@ -11,6 +11,10 @@ package org.atriasoft.ewol.theme;
  * ({@link #PRIORITY}: disabled, invalid, pressed, hover, checked, focused), then in the
  * base of the style: a hovered and focused button takes the background of
  * {@code hover} and the outline of {@code focused}.
+ * <p>A mask is a plain {@code int}: combine states with {@code |} ({@code StyleState.HOVER | StyleState.CHECKED}),
+ * test one with {@code &} ({@code (state & StyleState.HOVER) != 0}), drop one with {@code & ~}. A widget reads its own
+ * with {@code getStyleState()} (disabled, hover and focus come from the base widget) and adds its own states by
+ * overriding {@code getStyleState(boolean disabled)}.</p>
  */
 public final class StyleState {
 	/** No state: the base of the style. */

@@ -48,8 +48,9 @@ public final class Button extends Box {
 	public static final WidgetEvent<Void> HOVER_LEAVE = WidgetEvent.of(Button.class, "HOVER_LEAVE");
 
 	private boolean buttonPressed = false;
-	private boolean mouseHover = false;
 	private boolean propertyChecked = false;
+	/** {@link #HOVER_ENTER} was emitted and {@link #HOVER_LEAVE} not yet: the leave is owed. */
+	private boolean hoverEnterTold = false;
 
 	/**
 	 * Default constructor.
@@ -115,9 +116,6 @@ public final class Button extends Box {
 	@Override
 	protected int getStyleState(final boolean disabled) {
 		int state = super.getStyleState(disabled);
-		if (this.mouseHover) {
-			state |= StyleState.HOVER;
-		}
 		if (this.buttonPressed) {
 			state |= StyleState.PRESSED;
 		}
@@ -152,31 +150,14 @@ public final class Button extends Box {
 		final Vector2f relPos = relativePosition(event.pos());
 		final boolean over = isInside(relPos);
 
-		// Handle cursor leave event
-		if (event.status() == KeyStatus.leave) {
-			if (this.mouseHover) {
-				this.mouseHover = false;
-				followSound();
-				emit(HOVER_LEAVE);
-			}
-			this.buttonPressed = false;
-			requestRedrawTree();
+		// the pointer leaves, or its state is reset (a popup opens): the press is over (hover is the base widget's)
+		if (event.status() == KeyStatus.leave || event.status() == KeyStatus.abort) {
+			cancelPress();
 			return true;
 		}
 
-		// Handle hover detection (inputId == 0 means cursor movement without button press)
+		// a move of the pointer without a button down: hover is followed by the base widget
 		if (event.inputId() == 0) {
-			if (over && !this.mouseHover) {
-				this.mouseHover = true;
-				followSound();
-				emit(HOVER_ENTER);
-				requestRedrawTree();
-			} else if (!over && this.mouseHover) {
-				this.mouseHover = false;
-				followSound();
-				emit(HOVER_LEAVE);
-				requestRedrawTree();
-			}
 			return over;
 		}
 
@@ -250,11 +231,20 @@ public final class Button extends Box {
 	}
 
 	/**
-	 * Check if the mouse is hovering over the button.
-	 * @return true if the mouse is over the button
+	 * The pointer entered or left the button: {@link #HOVER_ENTER} when it enters an enabled button, and
+	 * {@link #HOVER_LEAVE} when it leaves a button that told {@link #HOVER_ENTER}, disabled since or not: the two
+	 * always come in pairs.
 	 */
-	public boolean isHovered() {
-		return this.mouseHover;
+	@Override
+	protected void onHoverChange(final boolean hovered) {
+		super.onHoverChange(hovered);
+		if (hovered && !this.hoverEnterTold && !isDisabled()) {
+			this.hoverEnterTold = true;
+			emit(HOVER_ENTER);
+		} else if (!hovered && this.hoverEnterTold) {
+			this.hoverEnterTold = false;
+			emit(HOVER_LEAVE);
+		}
 	}
 
 	/**
