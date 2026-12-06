@@ -154,3 +154,11 @@ modifiers ignored; guide GameControls), matches stays strict; a capturing field 
 reach the window; capture cancelled on disable/hide; Ctrl+Alt+H/I/J/M stay backspace/tab/enter (gale limit,
 documented); key names translated; disabled switch knob @textDisabled. Separate fixes: ShortcutFormatter Locale.ROOT,
 focus taken back after disable/enable.
+2026-12-06 — Lot C3 (uncommitted): TextArea (AbstractBox, style extends TextField) over a TextAreaView
+(ScrollableWidget: wheel, bar) and a TextAreaText model (per-paragraph wrap, only visible lines drawn, a key re-wraps
+its paragraph). Enter = newline, Ctrl+Enter = onSubmit (passes on without listener), Tab moves focus, no undo.
+In-app clipboard (TextEditing) shared with TextField, whose Ctrl+C/X/V now work. Decisions in the plan's C3 rows.
+Guide example Notes.
+2026-12-06 — Lot C3 review fixed: fields keep Ctrl+C/X/V/Z/Y over window shortcuts (Ctrl+W passes); the view grabs
+a bar only on the drawn bar; surrogate pairs never split (click, wrap); CHANGE only on a real change; the view
+follows the area's style name; select() resets the Up/Down column.

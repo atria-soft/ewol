@@ -130,6 +130,23 @@ class HeadlessUiTest {
 	}
 
 	@Test
+	void theFocusedFieldTakesTheClipboardKeysFromTheWindow() {
+		final AtomicInteger windowKeys = new AtomicInteger();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Paste").size(300, 200)
+				.content(Column.of(TextField.create().text("abc"), Label.create("Nothing")))
+				.shortcut("ctrl+c", windowKeys::incrementAndGet).shortcut("ctrl+x", windowKeys::incrementAndGet)
+				.shortcut("ctrl+v", windowKeys::incrementAndGet).shortcut("ctrl+z", windowKeys::incrementAndGet)
+				.shortcut("ctrl+y", windowKeys::incrementAndGet).shortcut("ctrl+shift+z", windowKeys::incrementAndGet));
+		final TextField field = ui.find(TextField.class);
+		ui.click(field).press("ctrl+a").press("ctrl+c").press("end").press("ctrl+v");
+		assertEquals("abcabc", field.getText(), "the field pasted");
+		ui.press("ctrl+a").press("ctrl+x");
+		assertEquals("", field.getText(), "the field cut");
+		ui.press("ctrl+z").press("ctrl+y").press("ctrl+shift+z");
+		assertEquals(0, windowKeys.get(), "the window's shortcuts do not run while a field has the focus");
+	}
+
+	@Test
 	void clearLetsAListenerRefillTheField() {
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Refill").size(300, 200)
 				.content(Column.of(TextField.create().text("42"))));

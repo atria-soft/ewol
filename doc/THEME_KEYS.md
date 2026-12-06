@@ -58,7 +58,7 @@ The colors of the stock themes (`light`, `dark`), as each one writes them. A the
 
 ## Every box
 
-Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Section`, `Dialog.*`, `*.frame`, `Toast`, `Tooltip`...).
+Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `CheckMark`, `Section`, `Dialog.*`, `*.frame`, `Toast`, `Tooltip`...).
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
@@ -148,7 +148,7 @@ The sounds of the interface, played by the application's `SoundPlayer` (a path i
 | `sound-click` | text | - | `"sounds/click.wav"` | Button, MenuItem |
 | `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
 | `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
-| `sound-error` | text | - | `"none"` | TextField, NumberField |
+| `sound-error` | text | - | `"none"` | TextField, TextArea, NumberField |
 
 ## Keys of a widget
 
@@ -157,10 +157,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
 | `foreground` | color | `@text` (Label) | `"#3B82F6"` | SvgLabel, ege's LabLabel (the color file color/Label.json) |
-| `placeholder-color` | color | `@textMuted` (TextField) [+1] | `"#3B82F6"` | TextField, ListView |
-| `selection-color` | color | `@selectionStrong` (TextField) | `"#3B82F6"` | TextField |
-| `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField |
-| `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, Slider, ColorPicker.plane, ColorPicker.strip |
+| `placeholder-color` | color | `@textMuted` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, ListView |
+| `selection-color` | color | `@selectionStrong` (TextField) | `"#3B82F6"` | TextField, TextArea |
+| `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField, TextArea |
+| `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip |
 | `check-color` | color | `@onPrimary` (CheckMark) | `"#3B82F6"` | CheckMark |
 | `ring-color` | color | `@borderStrong` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
@@ -175,10 +175,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
 | `focus-ring-color` | color | `alpha(@focus, 0.3)` (Slider) | `"#3B82F6"` | Slider |
 | `bar-height` | number | `8` (ProgressBar) [+1] | `8` | ProgressBar, ColorPicker.strip |
-| `track` | color | `transparent` (Scrollbar) | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList |
-| `thumb` | color | `@scrollbarThumb` (Scrollbar) | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList |
-| `thumb-hover` | color | `@scrollbarThumbHover` (Scrollbar) | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList |
-| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (Scrollbar) | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList |
+| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
+| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
+| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
+| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, TextArea |
 | `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList, PathBar |
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |

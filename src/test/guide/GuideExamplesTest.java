@@ -36,6 +36,7 @@ import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.SwitchMark;
+import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
@@ -216,6 +217,27 @@ class GuideExamplesTest {
 		assertEquals("", name.getText());
 		// the setter did not emit: the status still says hello
 		ui.find(Label.class, label -> label.getText().equals("Hello Ann"));
+	}
+
+	@Test
+	void notes() {
+		final HeadlessUi ui = HeadlessUi.show(Notes::window);
+		final Label status = ui.findById(Label.class, "status");
+		final TextArea notes = ui.findById(TextArea.class, "notes");
+		ui.click(notes).type("first\nsecond");
+		assertEquals("first\nsecond", notes.getText());
+		assertEquals("12 characters", status.getText());
+		ui.press("ctrl+enter");
+		assertEquals("Saved 2 lines", status.getText());
+		ui.press("tab");
+		final TextArea log = ui.findById(TextArea.class, "log");
+		assertSame(log, ui.getFocusedWidget(), "Tab goes on to the next area");
+		ui.type("x");
+		assertTrue(log.getText().startsWith("12:00"), "read only");
+		ui.click(ui.button("Clear"));
+		assertEquals("", notes.getText());
+		assertEquals("0 characters", status.getText());
+		ui.checkLayout();
 	}
 
 	@Test

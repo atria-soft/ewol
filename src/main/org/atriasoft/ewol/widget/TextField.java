@@ -40,7 +40,18 @@ public class TextField extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextField.class);
 	/** The shortcut that selects the whole text: the field's even when the window has one (see editsTextWith). */
 	private static final String SELECT_ALL_KEYS = "ctrl+a";
-	private static final EventShortCut SELECT_ALL = EventShortCut.parseOrThrow("TextField", SELECT_ALL_KEYS);
+	/**
+	 * The editing shortcuts the field keeps while it has the focus, even when the window has them (see
+	 * editsTextWith): select all, the clipboard, and the undo it has not (caught, so a menu's Undo never runs).
+	 */
+	private static final String[] EDITING_KEYS = { SELECT_ALL_KEYS, "ctrl+c", "ctrl+x", "ctrl+v", "ctrl+z", "ctrl+y",
+			"ctrl+shift+z" };
+	private static final EventShortCut[] EDITING = new EventShortCut[EDITING_KEYS.length];
+	static {
+		for (int iii = 0; iii < EDITING_KEYS.length; iii++) {
+			EDITING[iii] = EventShortCut.parseOrThrow("TextField", EDITING_KEYS[iii]);
+		}
+	}
 	
 	/// color property of the text foreground
 	private int colorIdTextFg;
@@ -99,20 +110,84 @@ public class TextField extends AbstractBox {
 		requestRedraw();
 		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
 		// the menus of the window (the Undo of an editor would undo its document while the user types in a field).
-		// Ctrl+A selects the whole text (it needs no clipboard). The others are caught (they insert no letter) but do
-		// nothing yet: gale's ClipBoard is a stub (set and request do nothing, get gives null), so a cut would erase a
-		// selection it did not copy.
+		// Ctrl+A selects the whole text; Ctrl+C, Ctrl+X and Ctrl+V go through the clipboard of the inputs
+		// (TextEditing: gale's is a stub, a copy pastes in the inputs of the application). The others are caught
+		// (they insert no letter) but do nothing yet: there is no undo.
 		shortcut(SELECT_ALL_KEYS, this::selectAll);
-		for (final String keys : new String[] { "ctrl+w", "ctrl+x", "ctrl+c", "ctrl+v", "ctrl+shift+a", "ctrl+z",
-				"ctrl+y", "ctrl+shift+z" }) {
+		shortcut("ctrl+c", this::copySelection);
+		shortcut("ctrl+x", this::cutSelection);
+		shortcut("ctrl+v", this::pasteClipboard);
+		for (final String keys : new String[] { "ctrl+w", "ctrl+shift+a", "ctrl+z", "ctrl+y", "ctrl+shift+z" }) {
 			shortcut(keys, TextField::editingShortcutNotYet);
 		}
 		// Colors, border and padding come from the theme ("TextField" style).
 	}
 
-	/** What an editing shortcut does until gale's ClipBoard works: nothing (the key is caught). */
+	/** What an editing shortcut without its feature (an undo) does: nothing (the key is caught). */
 	private static void editingShortcutNotYet() {
 		// nothing yet
+	}
+
+	/** Ctrl+C: the selection (the dots of a password are no text to copy: nothing) on the clipboard. */
+	private void copySelection() {
+		if (this.propertyPassword || this.displayCursorPosSelection == this.displayCursorPos) {
+			return;
+		}
+		final int start = Math.min(this.displayCursorPos, this.displayCursorPosSelection);
+		final int end = Math.max(this.displayCursorPos, this.displayCursorPosSelection);
+		TextEditing.copy(this.propertyValue.substring(start, end));
+	}
+
+	/** Ctrl+X: the selection on the clipboard, then deleted (a password: nothing). */
+	private void cutSelection() {
+		if (this.propertyPassword || this.displayCursorPosSelection == this.displayCursorPos) {
+			return;
+		}
+		copySelection();
+		replaceSelection("");
+	}
+
+	/**
+	 * Ctrl+V: the text of the clipboard in place of the selection, on one line (a line end becomes a space, the other
+	 * control characters are dropped). It is refused whole when the max length or the regex refuses the result.
+	 */
+	private void pasteClipboard() {
+		final String value = TextEditing.paste();
+		if (value.isEmpty()) {
+			return;
+		}
+		final String lines = TextEditing.unixLines(value);
+		final StringBuilder line = new StringBuilder(lines.length());
+		for (int iii = 0; iii < lines.length(); iii++) {
+			final char typed = lines.charAt(iii);
+			if (typed == '\n' || typed == '\t') {
+				line.append(' ');
+			} else if (!Character.isISOControl(typed)) {
+				line.append(typed);
+			}
+		}
+		replaceSelection(line.toString());
+	}
+
+	/** The user replaces the selection: an insert refused whole by the max length or the regex, CHANGE when it changed. */
+	private void replaceSelection(final String insert) {
+		final int start = Math.min(this.displayCursorPos, this.displayCursorPosSelection);
+		final int end = Math.max(this.displayCursorPos, this.displayCursorPosSelection);
+		final String result = this.propertyValue.substring(0, start) + insert + this.propertyValue.substring(end);
+		// a deletion is never refused (as Backspace)
+		if (!insert.isEmpty() && (result.length() > this.propertyMaxCharacter
+				|| this.regex != null && !this.regex.matcher(result).matches())) {
+			return;
+		}
+		final String before = this.propertyValue;
+		this.propertyValue = result;
+		this.displayCursorPos = start + insert.length();
+		this.displayCursorPosSelection = this.displayCursorPos;
+		markToUpdateTextPosition();
+		requestRedraw();
+		if (!result.equals(before)) {
+			emit(CHANGE, this.propertyValue);
+		}
 	}
 
 	@Override
@@ -344,37 +419,26 @@ public class TextField extends AbstractBox {
 		emit(CHANGE, this.propertyValue);
 	}
 
-	/**
-	 * Whether a character typed is text to insert: a printable character
-	 * (neither a control character nor the U+FFFF AWT hands for a key that
-	 * types nothing), typed without Control, or with Control and AltGr. gale
-	 * hands the letter of a key held with Control alone (Ctrl+Z comes as a z):
-	 * a shortcut, never text. AltGr types the third symbol of a key (@, #, [,
-	 * €...); X11 hands it without Control, Window with Control. A key held
-	 * with Control and the left Alt is a shortcut too (Window' Control+Alt
-	 * for AltGr is not supported). Return, Backspace and Delete are no text:
-	 * they edit whatever the keys held.
-	 *
-	 * @param typed   the character typed
-	 * @param special the keys held, null if unknown
-	 */
+	/** Whether a character typed is text to insert (shared with {@link TextArea}: {@link TextEditing#isText}). */
 	private static boolean isText(final char typed, final KeySpecial special) {
-		if (Character.isISOControl(typed) || !Character.isDefined(typed)) {
-			return false;
-		}
-		return special == null || !special.getCtrl() || special.getAltGr();
+		return TextEditing.isText(typed, special);
 	}
 
 	/**
 	 * The keys of the text: a character that is text, Delete, Backspace, Left, Right, Home, End, Enter when a
-	 * listener of {@link #SUBMIT} waits for it, and Ctrl+A, which selects the text (see {@link Widget#editsTextWith}):
-	 * a shortcut Ctrl+A of the window does not run while a field has the focus. The other keys held with Control, Alt
-	 * or Meta stay shortcuts of the window.
+	 * listener of {@link #SUBMIT} waits for it, and the editing shortcuts Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z,
+	 * Ctrl+Y and Ctrl+Shift+Z (see {@link Widget#editsTextWith}): the same shortcut of the window does not run while a
+	 * field has the focus. The other keys held with Control, Alt or Meta stay shortcuts of the window.
 	 */
 	@Override
 	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
 		if (special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta())) {
-			return SELECT_ALL.matches(special, unicodeValue, kbMove);
+			for (final EventShortCut shortcut : EDITING) {
+				if (shortcut.matches(special, unicodeValue, kbMove)) {
+					return true;
+				}
+			}
+			return false;
 		}
 		if (kbMove != KeyKeyboard.CHARACTER) {
 			return kbMove == KeyKeyboard.LEFT || kbMove == KeyKeyboard.RIGHT || kbMove == KeyKeyboard.START
@@ -519,36 +583,10 @@ public class TextField extends AbstractBox {
 			}
 			if (KeyStatus.pressDouble == event.status()) {
 				requestFocus(FocusCause.POINTER);
-				// select word
-				this.displayCursorPosSelection = this.displayCursorPos - 1;
-				// search forward
-				for (int iii = this.displayCursorPos; iii <= this.propertyValue.length(); iii++) {
-					if (iii == this.propertyValue.length()) {
-						this.displayCursorPos = iii;
-						break;
-					}
-					if (!((this.propertyValue.charAt(iii) >= 'a' && this.propertyValue.charAt(iii) <= 'z')
-							|| (this.propertyValue.charAt(iii) >= 'A' && this.propertyValue.charAt(iii) <= 'Z')
-							|| (this.propertyValue.charAt(iii) >= '0' && this.propertyValue.charAt(iii) <= '9')
-							|| this.propertyValue.charAt(iii) == '_' || this.propertyValue.charAt(iii) == '-')) {
-						this.displayCursorPos = iii;
-						break;
-					}
-				}
-				// search backward
-				for (int iii = this.displayCursorPosSelection; iii >= -1; iii--) {
-					if (iii == -1) {
-						this.displayCursorPosSelection = 0;
-						break;
-					}
-					if (!((this.propertyValue.charAt(iii) >= 'a' && this.propertyValue.charAt(iii) <= 'z')
-							|| (this.propertyValue.charAt(iii) >= 'A' && this.propertyValue.charAt(iii) <= 'Z')
-							|| (this.propertyValue.charAt(iii) >= '0' && this.propertyValue.charAt(iii) <= '9')
-							|| this.propertyValue.charAt(iii) == '_' || this.propertyValue.charAt(iii) == '-')) {
-						this.displayCursorPosSelection = iii + 1;
-						break;
-					}
-				}
+				// select the word (the letters of any language, the digits, '_'), as a text area does
+				final int at = Math.max(0, Math.min(this.displayCursorPos, this.propertyValue.length()));
+				this.displayCursorPosSelection = TextEditing.wordStart(this.propertyValue, at);
+				this.displayCursorPos = TextEditing.wordEnd(this.propertyValue, at);
 				// Copy to clipboard Middle ...
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
 				requestRedraw();

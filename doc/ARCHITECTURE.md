@@ -20,6 +20,8 @@ EwolObject                    -- Base object with naming, parent tracking
             Dialog            -- Structured dialog (title bar + content + footer buttons), confirm / alert / prompt
               PromptDialog    -- A dialog that asks for a text (Dialog.prompt); refuses setContent (a dialog)
         TextField             -- Text input field (invalid state)
+        TextArea              -- Text of several lines: its part is a TextAreaView (below), its lines a TextAreaText (wrapped
+                                 per paragraph, a key re-wraps its paragraph only); TextEditing: what it shares with TextField
         Section               -- Grouping container with border, legend, optional icon and checkbox (add(w...) fills its body)
         Select                -- Dropdown / ComboBox
         ColorPicker           -- A button showing a color, opens the ColorPickerDialog
@@ -52,6 +54,8 @@ EwolObject                    -- Base object with naming, parent tracking
       TreeView<T>             -- Tree view with expand/collapse, columns, indent guides (rows drawn by the view)
       AbstractCellList        -- A list whose rows a subclass draws (the list of the Showcase)
       FileList                -- The file list of FileChooser (meta.filechooser)
+      TextAreaView            -- The scrolled inside of a TextArea (package-private): draws its visible lines only, the
+                                 wheel and the scrollbar of ScrollableWidget, gives the clicks to the area
   meta/
     ColorPickerDialog         -- Color picker dialog (extends Dialog, pure Java)
     colorpicker/              -- Its parts: ColorPlane, ColorStrip, ColorPreview, ColorSwatches, ColorField, HsvColor, ColorHex, RecentColors
@@ -140,7 +144,7 @@ The user side is in GUIDE.md §16 (a drawn widget, a compound widget). Inside ew
 Tab gives the focus to the next **tab stop**, Shift+Tab to the previous one, in the order of the tree, after the last
 the first.
 
-- **Stops**: the form widgets of ewol (`TextField`, `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
+- **Stops**: the form widgets of ewol (`TextField`, `TextArea` (Tab types nothing in it), `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
   a `CheckBox`, the `SwitchMark` of a `Switch`, `KeyField`, a `RadioGroup` as one stop, a lone `RadioMark`, `Select`,
   `Slider`, `ColorPicker` and its controls,
   `TreeView`, `ListView`, `AbstractCellList`, the `FileList` of `FileChooser`). Skipped: what is hidden, disabled or

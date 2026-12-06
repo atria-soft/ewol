@@ -59,3 +59,18 @@ A lot is skipped, with a line here, if the code shows the widget is already ther
 | C2 hover | `hover` outranks `checked` (no combined states): SwitchMark's hover is a glow, not a background; KeyField drops `hover` while waiting |
 | C2 width | KeyField has no theme min width: it sizes from its content; a Form stretches it, an application caps it (`maxWidth`) |
 | C2 medieval | No medieval pack line: SwitchMark and KeyField are plain boxes and take the pack's palette as they are |
+| C3 structure | `TextArea` (an `AbstractBox`, style `TextArea` extends `TextField`) whose part is a `TextAreaView` (a `ScrollableWidget`: wheel, bar, its drag), not a `ScrollView` (a child widget per text, or per line, is not needed); the lines are a `TextAreaText` (paragraphs, their wrap starts and prefix widths); `TextEditing` holds what TextField shares (word, characters, clipboard) |
+| C3 speed | Only the visible lines are drawn; a paragraph re-wraps when it changes, all of them only when the wrap width or the font changes; 10,000 lines: a key and its frame < 20 ms (test) |
+| C3 wrap | At the spaces, a word longer than the line cut; the space ending a wrapped line stays on it (End stops before it); `wrap(false)`: one line per paragraph, scrolled sideways. The scrollbar's room is always kept (no re-wrap back and forth as the bar comes and goes) |
+| C3 keys | Enter breaks the line; Ctrl+Enter emits `onSubmit`, and goes on (a dialog's default button) when nothing listens; Tab moves the focus (types nothing), Escape is not taken. Up/Down keep a goal column (in pixels); Home/End: the line on the screen, Ctrl+Home/End: the text; Page Up/Down: a view |
+| C3 mouse | Click, drag (past the top or bottom: one scroll step per move, no timer), double click a word, triple click the paragraph |
+| C3 clipboard | gale's system clipboard is a stub: a clipboard of the application (`TextEditing.copy/paste`, the system's first when it gives a text) shared by TextArea and TextField, whose Ctrl+C/X/V now work too (a paste into a TextField: newlines and tabs made spaces) |
+| C3 undo | None, as in TextField: Ctrl+Z/Y/Shift+Z are caught and do nothing (they never reach a menu's Undo) |
+| C3 edits | `readOnly` keeps the cursor, the selection and the copy; `maxLength` refuses an insertion that would pass it (a typed key and a paste are cut to fit, a deletion always passes); a tab typed or pasted is 4 spaces, the other control characters are dropped; `\r\n` and `\r` become `\n` |
+| C3 events | `onChange` only for a user edit that changes the text (a paste of the same text emits nothing); `setText` never emits and puts the cursor and the view at the top |
+| C3 TextField | Its double-click word is now that of TextArea: Unicode letters, digits and `_` (the `-` no longer joins) |
+| C3 shortcuts | A focused TextField or TextArea keeps Ctrl+A/C/X/V/Z/Y and Ctrl+Shift+Z over the window's and the menus' shortcuts; any other (Ctrl+W, Ctrl+Shift+A) passes |
+| C3 scrollbar hit | In the view, a press grabs a bar only on the drawn bar (ScrollableWidget's grab zone is twice as wide and would eat the end of the lines and the bottom line) |
+| C3 surrogates | A pair (an emoji) is one unit for a click (`offsetAt`) and for the wrap: no position nor line start between its halves |
+| C3 style | The view takes the owner's style (`getStyle()` of the area): `style("MyArea")` restyles the font size, the selection, cursor and placeholder colors and the scrollbar |
+| C3 medieval | No pack line: `TextArea` extends `TextField`, so the pack's TextField (its error sound) applies |

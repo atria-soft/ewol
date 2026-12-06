@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.BorderRadius;
@@ -228,5 +229,127 @@ public final class TestAccess {
 	public static Vector3f cameraTranslation(final float width, final float height, final Vector2f offset, final int downOffsetX,
 			final int downOffsetY) {
 		return Widget.cameraTranslation(width, height, offset, downOffsetX, downOffsetY);
+	}
+
+	/**
+	 * The scrolled inside of a text area (it takes the clicks and draws the lines).
+	 * @param area the text area
+	 * @return its view
+	 */
+	public static ScrollableWidget textAreaView(final TextArea area) {
+		return area.view();
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the line on the screen the cursor is on, 0 at the top
+	 */
+	public static int textAreaCaretLine(final TextArea area) {
+		return area.caretLine();
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the number of lines on the screen (the wrapped lines counted)
+	 */
+	public static int textAreaLineCount(final TextArea area) {
+		return area.model().lineCount();
+	}
+
+	/**
+	 * @param area a text area
+	 * @param line a line on the screen
+	 * @return its text
+	 */
+	public static String textAreaLine(final TextArea area, final int line) {
+		return area.model().lineText(line);
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the first line that shows, the number of whole lines that show and the lines the last drawing printed
+	 */
+	public static int[] textAreaVisible(final TextArea area) {
+		final TextAreaView view = area.view();
+		return new int[] { view.firstVisibleLine(), view.visibleLines(), view.drawnLines };
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the placeholder its last drawing printed, translated, null when it printed none
+	 */
+	public static String textAreaPlaceholderShown(final TextArea area) {
+		return area.view().drawnPlaceholder;
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the paragraphs its text measured and wrapped so far (each one costs a pass over its characters)
+	 */
+	public static int textAreaParagraphsWrapped(final TextArea area) {
+		return area.model().paragraphsWrapped;
+	}
+
+	/**
+	 * @param area a text area
+	 * @param line a line on the screen
+	 * @return where its drawing paints the selection on the line (from, to, from the start of the line), null nowhere
+	 */
+	public static float[] textAreaSelectionOnLine(final TextArea area, final int line) {
+		return area.view().selectionOnLine(line, area.getSelectionStart(), area.getSelectionEnd());
+	}
+
+	/**
+	 * The position a click lands on in a text of one line, every character as wide (a font that draws them all).
+	 * @param text the text
+	 * @param charWidth the width of each character (each half of a surrogate pair)
+	 * @param x the distance of the click from the start of the line
+	 * @return the position
+	 */
+	public static int textAreaOffsetAt(final String text, final float charWidth, final float x) {
+		final TextAreaText model = new TextAreaText(value -> charWidth);
+		model.setText(text);
+		return model.offsetAt(0, x);
+	}
+
+	/**
+	 * The lines of a text wrapped at a width, every character as wide.
+	 * @param text the text
+	 * @param charWidth the width of each character (each half of a surrogate pair)
+	 * @param wrapWidth the width the lines wrap at
+	 * @return its lines on the screen
+	 */
+	public static List<String> textAreaWrappedLines(final String text, final float charWidth, final float wrapWidth) {
+		final TextAreaText model = new TextAreaText(value -> charWidth);
+		model.setText(text);
+		model.setWrapWidth(wrapWidth);
+		final List<String> lines = new ArrayList<>();
+		for (int iii = 0; iii < model.lineCount(); iii++) {
+			lines.add(model.lineText(iii));
+		}
+		return lines;
+	}
+
+	/**
+	 * @param area a text area
+	 * @return the height of a line of its text, in pixels (its font)
+	 */
+	public static float textAreaLineHeight(final TextArea area) {
+		return area.view().lineHeight();
+	}
+
+	/**
+	 * The point of the window over a position of a text area's text (a click there lands on it).
+	 * @param area the text area
+	 * @param pos the position in the text, shown on the screen
+	 * @return the absolute point, in the middle of the line, just after the character before
+	 */
+	public static Vector2f textAreaPoint(final TextArea area, final int pos) {
+		final TextAreaView view = area.view();
+		final TextAreaText model = area.model();
+		final int line = model.lineOf(pos, false);
+		final float x = view.textLeft() - view.scrollX() + model.xOf(line, pos) + 0.5f;
+		final float y = view.textTop() + view.scrollY() - (line + 0.5f) * view.lineHeight();
+		return view.getOrigin().add(new Vector2f(x, y));
 	}
 }

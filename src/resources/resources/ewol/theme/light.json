@@ -235,6 +235,15 @@
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
+		// A text of several lines: the frame, the text and its states of an entry, the scrollbar of a list
+		// (it lies in the right padding, against the border)
+		"TextArea": {
+			"extends": "TextField",
+			"track": "transparent",
+			"thumb": "@scrollbarThumb",
+			"thumb-hover": "@scrollbarThumbHover",
+			"thumb-drag": "mix(@scrollbarThumbHover, @text, 0.25)",
+		},
 		// An entry and its two buttons make one control: no gap, the corners outside only.
 		// A number input: the focus ring of an entry goes around the entry and its steps together
 		// (the corners of their joint frame), the entry keeps its focused border only

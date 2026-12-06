@@ -158,7 +158,7 @@ public final class ThemeKeys {
 	}
 
 	static {
-		group(BOX, "Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Section`, `Dialog.*`, "
+		group(BOX, "Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `CheckMark`, `Section`, `Dialog.*`, "
 				+ "`*.frame`, `Toast`, `Tooltip`...).");
 		final String box = "every box";
 		paint(BOX, box, "background", "border-color", "text-color");
@@ -226,13 +226,13 @@ public final class ThemeKeys {
 		key(SOUND, "Button, MenuItem", SoundPlayer.CLICK_KEY, Type.PARSED, "\"sounds/click.wav\"");
 		key(SOUND, overlays, SoundPlayer.OPEN_KEY, Type.PARSED, "\"url(sounds/open.wav)\"");
 		key(SOUND, overlays, SoundPlayer.CLOSE_KEY, Type.PARSED, "\"url(sounds/close.wav)\"");
-		key(SOUND, "TextField, NumberField", SoundPlayer.ERROR_KEY, Type.PARSED, "\"none\"");
+		key(SOUND, "TextField, TextArea, NumberField", SoundPlayer.ERROR_KEY, Type.PARSED, "\"none\"");
 
 		group(WIDGETS, "The keys a widget reads besides the box keys (THEMES.md, \"Style keys of the widgets\").");
 		colors("SvgLabel, ege's LabLabel (the color file color/Label.json)", "foreground");
-		colors("TextField, ListView", "placeholder-color");
-		colors("TextField", "selection-color", "selection-text-color");
-		colors("TextField, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
+		colors("TextField, TextArea, ListView", "placeholder-color");
+		colors("TextField, TextArea", "selection-color", "selection-text-color");
+		colors("TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
 		colors("CheckMark", "check-color");
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
 		colors("SwitchMark", "knob-color");
@@ -242,7 +242,7 @@ public final class ThemeKeys {
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");
 		key(WIDGETS, "ProgressBar, ColorPicker.strip", "bar-height", Type.NUMBER, "8");
-		colors("ScrollView, ScrollableWidget, ListView, SelectList", "track", "thumb", "thumb-hover", "thumb-drag");
+		colors("ScrollView, ScrollableWidget, ListView, SelectList, TextArea", "track", "thumb", "thumb-hover", "thumb-drag");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList", "selected");

@@ -224,6 +224,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRegex()`: `String`, `getText()`: `String`, `isInvalid()`: `boolean`, `isPassword()`: `boolean`, `isSubmitPassesToDialog()`: `boolean` |
 | Actions | `consumeEnter()`, `copySelectionToClipBoard(ClipboardList)`, `removeSelected()`, `select(int, int)`, `selectAll()` |
 
+### TextArea
+
+`org.atriasoft.ewol.widget.TextArea`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new TextArea()`, `TextArea.create()` |
+| Value | `getText()`: `String` |
+| Events | `onChange(Consumer<String>)` (`TextArea.CHANGE`), `onSubmit(Consumer<String>)` (`TextArea.SUBMIT`) |
+| Properties | `invalid(boolean)`, `maxLength(int)`, `placeholder(String)`, `readOnly(boolean)`, `rows(int)`, `text(String)`, `wrap(boolean)` |
+| Reads | `getCaretPosition()`: `int`, `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRows()`: `int`, `getSelectedText()`: `String`, `getSelectionEnd()`: `int`, `getSelectionStart()`: `int`, `getText()`: `String`, `isInvalid()`: `boolean`, `isReadOnly()`: `boolean`, `isWrap()`: `boolean` |
+| Actions | `select(int, int)`, `selectAll()` |
+
 ### NumberField
 
 `org.atriasoft.ewol.widget.NumberField`, final, extends `CompoundWidget`

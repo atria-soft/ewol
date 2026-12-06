@@ -444,6 +444,7 @@ public final class Inputs {
 |---|---|---|
 | `Button` | (`isChecked()` for a toggle) | `onClick`, `onPress`, `onRelease`, `onHoverEnter`, `onHoverLeave` |
 | `TextField` | `getText()` | `onChange(String)` at each edit, `onSubmit(String)` on Enter |
+| `TextArea` | `getText()`: lines ended by `\n` | `onChange(String)` at each edit, `onSubmit(String)` on Ctrl+Enter |
 | `NumberField` | `getValue()`: double | `onChange(Double)` |
 | `CheckBox`, `RadioButton` | `isChecked()` | `onChange(Boolean)` |
 | `Switch` | `isChecked()` | `onChange(Boolean)` |
@@ -463,7 +464,7 @@ Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (tak
 `tooltip(text)`.
 
 - **The text of a widget** is `getText()` / `setText(text)` / `text(text)` on every widget that shows one: `Label`,
-  `Button`, `TextField`, `CheckBox`, `RadioButton`, `MenuItem`. A `Window`, a `Dialog` and a `Section` have a
+  `Button`, `TextField`, `TextArea`, `CheckBox`, `RadioButton`, `MenuItem`. A `Window`, a `Dialog` and a `Section` have a
   `title` instead.
 - **A button's action** comes with its factory or later: `Button.create(text)`, `primary(text)`, `danger(text)`,
   `icon(name)`, then `.onClick(action)`; or `Button.primary(text, action)` at once.
@@ -631,6 +632,69 @@ public final class GameControls extends Window {
 			}
 		}
 		this.state.setText(text.isEmpty() ? "standing" : text.toString());
+	}
+}
+```
+
+### Text of several lines
+
+A `TextArea` is a `TextField` of several lines: notes, a description, a message. Its lines wrap at the words (a word
+longer than the line is cut); `wrap(false)` keeps each line whole and scrolls sideways. `rows(n)` is its natural
+height in lines (4 by default); `grow()` makes it fill the room left. The text scrolls with the wheel and its
+scrollbar, and always follows the cursor.
+
+- **Keys.** Enter breaks the line; **Ctrl+Enter** emits `onSubmit` (and, with no listener, goes on to the dialog
+  around: its default button). Tab moves the focus, it types nothing; Escape does not clear the text. Up and Down keep
+  their column through the short lines and the wrapped ones; Home and End go to the start and end of the line on the
+  screen, Ctrl+Home and Ctrl+End to those of the text; Page Up and Page Down move by a view. Shift selects,
+  Ctrl+arrows move by word, Ctrl+Backspace and Ctrl+Delete delete one. There is no undo yet: Ctrl+Z does nothing.
+- **Mouse.** A click places the cursor, a drag selects (past the top or the bottom it scrolls), a double click selects
+  a word, a triple click the paragraph. A word is made of letters, digits and `_`, in a `TextField` too: a `-` ends it.
+- **Clipboard.** Ctrl+C, Ctrl+X and Ctrl+V keep the lines; a text pasted in a `TextField` becomes one line. A focused
+  `TextField` or `TextArea` keeps Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z: a window shortcut on
+  one of them does not run; any other (Ctrl+W, Ctrl+S) does.
+- `style("MyArea")` restyles the whole area: its frame, its font size, its selection, cursor and placeholder colors.
+- `readOnly(true)` keeps the cursor, the selection and the copy, and refuses every edit; `maxLength(n)`,
+  `invalid(true)` and `placeholder(text)` (a `_T{key}` is translated) are those of a `TextField`. The text is
+  `getText()` / `setText(text)`, its lines ended by `\n` (a `\r\n` given is made `\n`); `setText` puts the cursor and
+  the view back at the top.
+
+<!-- example: Notes.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextArea;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Notes {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("0 characters").id("status");
+		final TextArea notes = TextArea.create().id("notes")
+				.placeholder("Write your notes: Enter breaks the line, Ctrl+Enter saves")
+				.rows(6).maxLength(2000)
+				.onChange(text -> status.setText(text.length() + " characters"))    // each edit of the user
+				.onSubmit(text -> status.setText("Saved " + text.lines().count() + " lines")); // Ctrl+Enter
+		final TextArea log = TextArea.create().id("log")
+				.text("12:00 server started on port 8080 with the default configuration\n12:01 first client")
+				.wrap(false)            // each line whole, scrolled sideways
+				.readOnly(true)         // the cursor moves, the text is selected and copied, never changed
+				.rows(3);
+		final Button clear = Button.create("Clear", () -> {
+			notes.setText("");          // a setter never emits: no onChange
+			status.setText("0 characters");
+		});
+		return Window.create("Notes").size(520, 420).content(Column.of(
+				notes.grow(),           // taller than its 6 rows when the window is
+				log,
+				Row.of(clear, status).gap(8)
+		).gap(10).padding(12));
 	}
 }
 ```
@@ -1705,9 +1769,10 @@ What ewol does not have, so that nobody looks for it:
 - **Submenus.** A menu holds items, separators and shortcuts, not another menu.
 - **Context menu.** No `contextMenu(...)` on a widget: build a `Menu` and open it where the pointer is,
   `Menu.create()....anchorAt(position).show()`, from the input of your own widget ([16](#16-your-own-widget)).
-- **Clipboard.** None yet (gale's clipboard is a stub): a focused text field selects all with Ctrl+A, and catches
-  Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z and Ctrl+Y without doing anything (no letter typed, nothing cut); no call copies or
-  pastes a text from the code.
+- **Clipboard of the system.** gale's clipboard is a stub: Ctrl+C, Ctrl+X and Ctrl+V of a `TextField` and a
+  `TextArea` go through a clipboard of the application (a text copied in one input pastes in another, not in another
+  program); no call copies or pastes a text from the code.
+- **Undo.** No input has one: Ctrl+Z and Ctrl+Y are caught and do nothing (they never reach the Undo of a menu).
 - **Preferences.** Nothing stores the size of the window, the theme or the language between two runs: the application
   keeps them itself (a file, `java.util.prefs`) and sets them at the start ([12](#12-themes-and-styles),
   [15](#15-translations)).

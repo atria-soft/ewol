@@ -65,6 +65,7 @@ import org.atriasoft.ewol.widget.Stack;
 import org.atriasoft.ewol.widget.SvgLabel;
 import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -99,7 +100,7 @@ class ReferenceTest {
 	private static final List<Class<?>> WIDGETS = List.of(Window.class, Row.class, Column.class, Grid.class,
 			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
 			Spacer.class, Label.class,
-			Button.class, TextField.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
+			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
 			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ColorPicker.class, Select.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,

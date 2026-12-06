@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.TestAccess;
+import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -129,8 +130,7 @@ class TextFieldTest {
 	}
 
 	@Test
-	void theShortcutsOfTheEntryCutNothingUntilTheClipboardWorks() {
-		// To wire once gale's ClipBoard exists (a stub today): a cut must never erase a selection it did not copy.
+	void aCutWithNothingSelectedCutsNothing() {
 		final KeySpecial ctrl = keys(true, false, false, false);
 		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
 		WidgetInternals.onEventShortCut(this.entry, ctrl, 'w', KeyKeyboard.CHARACTER, true);
@@ -144,10 +144,38 @@ class TextFieldTest {
 	void ctrlASelectsTheWholeTextThatALetterReplaces() {
 		final KeySpecial ctrl = keys(true, false, false, false);
 		assertTrue(WidgetInternals.onEventShortCut(this.entry, ctrl, 'a', KeyKeyboard.CHARACTER, true));
-		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
-		assertEquals("abc", this.entry.getText(), "ctrl+x cuts nothing, even a selection");
 		type(keys(false, false, false, false), 'd');
 		assertEquals("d", this.entry.getText());
+	}
+
+	@Test
+	void copyCutAndPasteGoThroughTheClipboardOfTheInputs() {
+		final List<String> changes = new ArrayList<>();
+		this.entry.onChange(changes::add);
+		final KeySpecial ctrl = keys(true, false, false, false);
+		this.entry.select(0, 2);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'c', KeyKeyboard.CHARACTER, true);
+		assertEquals("abc", this.entry.getText(), "a copy changes nothing");
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'x', KeyKeyboard.CHARACTER, true);
+		assertEquals("c", this.entry.getText());
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'v', KeyKeyboard.CHARACTER, true);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'v', KeyKeyboard.CHARACTER, true);
+		assertEquals("ababc", this.entry.getText());
+		assertEquals(List.of("c", "abc", "ababc"), changes);
+		// a paste over the max length is refused whole
+		this.entry.maxLength(6);
+		WidgetInternals.onEventShortCut(this.entry, ctrl, 'v', KeyKeyboard.CHARACTER, true);
+		assertEquals("ababc", this.entry.getText());
+	}
+
+	@Test
+	void aPasteOfSeveralLinesMakesOneLine() {
+		final TextArea area = TextArea.create().text("one\ntwo");
+		area.selectAll();
+		WidgetInternals.onEventShortCut(area, keys(true, false, false, false), 'c', KeyKeyboard.CHARACTER, true);
+		this.entry.setText("");
+		WidgetInternals.onEventShortCut(this.entry, keys(true, false, false, false), 'v', KeyKeyboard.CHARACTER, true);
+		assertEquals("one two", this.entry.getText());
 	}
 
 	@Test

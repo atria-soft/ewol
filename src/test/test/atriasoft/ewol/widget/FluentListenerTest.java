@@ -51,6 +51,7 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.TestEvents;
+import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeColumnAction;
 import org.atriasoft.ewol.widget.TreeNode;
@@ -134,6 +135,7 @@ class FluentListenerTest {
 		widgets.add(Image.create());
 		widgets.add(SvgLabel.create("l"));
 		widgets.add(TextField.create());
+		widgets.add(TextArea.create());
 		widgets.add(NumberField.create());
 		widgets.add(Slider.create());
 		widgets.add(Switch.create("s"));
