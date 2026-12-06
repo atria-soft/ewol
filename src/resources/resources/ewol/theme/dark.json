@@ -73,6 +73,19 @@
 			"highlight-color": "alpha(@primary, 0.22)",
 			"gutter-color": "alpha(#FFFFFF, 0.04)",
 		},
+		// The series, lighter on the dark surfaces (3:1 and more on them); the highlight lightens the bars under the crosshair (the light theme darkens them)
+		"Chart": {
+			"series-0": "#60A5FA",
+			"series-1": "#FB923C",
+			"series-2": "#4ADE80",
+			"series-3": "#F87171",
+			"series-4": "#A78BFA",
+			"series-5": "#22D3EE",
+			"series-6": "#FACC15",
+			"series-7": "#F472B6",
+			"grid-color": "alpha(@borderStrong, 0.30)",
+			"highlight-color": "alpha(#FFFFFF, 0.22)",
+		},
 		// The placeholders of a skeleton: a grey a step above the surface, the shimmer band a step lighter again
 		"Skeleton": {
 			"background": "mix(@surface, @text, 0.10)",

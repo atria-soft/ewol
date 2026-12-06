@@ -162,5 +162,6 @@
 	"ewol.calendar.placeholder.year": "aaaa",
 	"ewol.code.copy": "Copier",
 	"ewol.code.copied": "Copié",
-	"ewol.code.line-numbers": "Numéros de ligne"
+	"ewol.code.line-numbers": "Numéros de ligne",
+	"ewol.chart.empty": "Aucune donnée à afficher"
 }

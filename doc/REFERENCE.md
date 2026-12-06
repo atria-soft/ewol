@@ -569,6 +569,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `loading()`, `ready(Widget)`, `setReady(boolean)` |
 | Reads | `getContent()`: `Widget`, `getPlaceholder()`: `Widget`, `isReady()`: `boolean` |
 
+### Chart
+
+`org.atriasoft.ewol.widget.chart.Chart`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Chart()`, `Chart.create()`, `Chart.create(ChartModel)` |
+| Events | `onPointAt(Consumer<Integer>)` (`Chart.POINT_AT`), `onSelect(Consumer<Integer>)` (`Chart.SELECT`), `onSeriesToggle(Consumer<ChartSeries>)` (`Chart.SERIES_TOGGLE`) |
+| Properties | `area(boolean)`, `emptyText(String)`, `legend(LegendPosition)`, `model(ChartModel)`, `point(int)`, `showPoints(boolean)`, `smooth(boolean)`, `stacked(boolean)`, `type(ChartType)`, `xFormat(DoubleFunction<String>)`, `xRange(Double, Double)`, `xTicks(int)`, `xTitle(String)`, `yFormat(DoubleFunction<String>)`, `yRange(Double, Double)`, `yTicks(int)`, `yTitle(String)` |
+| Reads | `getCrosshairValues()`: `List<String>`, `getEmptyText()`: `String`, `getLegend()`: `LegendPosition`, `getModel()`: `ChartModel`, `getPoint()`: `int`, `getPointCount()`: `int`, `getType()`: `ChartType`, `getXAxis()`: `ChartScale.Ticks`, `getXTitle()`: `String`, `getYAxis()`: `ChartScale.Ticks`, `getYTitle()`: `String`, `isArea()`: `boolean`, `isGrowing()`: `boolean`, `isShowPoints()`: `boolean`, `isSmooth()`: `boolean`, `isStacked()`: `boolean` |
+| Actions | `getLegendItemPosition(int)`: `Vector2f`, `getPointPosition(int)`: `Vector2f` |
+
 ### ColorPicker
 
 `org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`

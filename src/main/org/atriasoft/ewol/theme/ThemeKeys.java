@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -274,6 +274,19 @@ public final class ThemeKeys {
 		key(WIDGETS, "Sidebar", "max-width", Type.NUMBER, "480");
 		key(WIDGETS, "Sidebar", "breakpoint", Type.NUMBER, "720");
 		key(WIDGETS, "Sidebar.item", "gap", Type.NUMBER, "8");
+		colors("Chart", "series-0", "series-1", "series-2", "series-3", "series-4", "series-5", "series-6", "series-7",
+				"axis-color", "grid-color", "title-color", "hidden-color", "crosshair-color", "highlight-color",
+				"tooltip-background", "tooltip-color");
+		key(WIDGETS, "Chart", "min-width", Type.NUMBER, "200");
+		key(WIDGETS, "Chart", "min-height", Type.NUMBER, "140");
+		key(WIDGETS, "Chart", "line-width", Type.NUMBER, "2");
+		key(WIDGETS, "Chart", "point-radius", Type.NUMBER, "3");
+		key(WIDGETS, "Chart", "area-opacity", Type.NUMBER, "0.18");
+		key(WIDGETS, "Chart", "bar-width", Type.NUMBER, "0.7");
+		key(WIDGETS, "Chart", "swatch-size", Type.NUMBER, "10");
+		key(WIDGETS, "Chart", "tooltip-padding", Type.NUMBER, "8");
+		key(WIDGETS, "Chart", "tooltip-radius", Type.NUMBER, "6");
+		key(WIDGETS, "Chart", "grow-duration", Type.NUMBER, "300");
 		key(WIDGETS, "Rating", "star-size", Type.NUMBER, "20");
 		colors("Rating", "star-color", "empty-color", "hover-color");
 		key(WIDGETS, "Avatar", "size", Type.NUMBER, "40");

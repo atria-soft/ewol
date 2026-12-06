@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+77] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `background` | color or gradient | `@background` (Window) [+78] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-color` | color or gradient | `@border` (Panel) [+50] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+72] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+56] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+72] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+66] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+45] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+21] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+23] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+21] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `text-color` | color or gradient | `@text` (Window) [+73] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+57] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+73] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+67] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+46] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+22] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+24] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+22] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+8] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+8] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+8] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+12] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Sidebar.item |
+| `gap` | number | `@label-gap` (CheckBox) [+13] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sidebar.item |
 
 ## Shapes
 
@@ -112,7 +112,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+13] | `15` | Label, inherited from any style |
+| `font-size` | number | `20` (Label.title) [+14] | `15` | Label, inherited from any style |
 | `font-bold` | boolean | `true` (Label.title) [+12] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -175,7 +175,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `token-annotation` | color | `#9D174D` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-operator` | color | `#374151` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-punctuation` | color | `#4B5563` (CodeBlock) | `"#3B82F6"` | CodeBlock |
-| `highlight-color` | color | `alpha(@primary, 0.12)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `highlight-color` | color | `alpha(@primary, 0.12)` (CodeBlock) [+1] | `"#3B82F6"` | CodeBlock, Chart |
 | `gutter-color` | color | `alpha(#000000, 0.035)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `gutter-line-color` | color | `@border` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `line-number-color` | color | `@textMuted` (CodeBlock) | `"#3B82F6"` | CodeBlock |
@@ -205,9 +205,33 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `close-size` | number | `14` (Chip) | `14` | Chip |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
-| `min-width` | number | `24` (DateInput.segment) [+4] | `160` | Sidebar, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `min-width` | number | `200` (Chart) [+5] | `160` | Sidebar, Chart, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
 | `max-width` | number | `480` (Sidebar) [+1] | `480` | Sidebar, Tooltip |
 | `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
+| `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart |
+| `series-1` | color | `#EA580C` (Chart) | `"#3B82F6"` | Chart |
+| `series-2` | color | `#16A34A` (Chart) | `"#3B82F6"` | Chart |
+| `series-3` | color | `#DC2626` (Chart) | `"#3B82F6"` | Chart |
+| `series-4` | color | `#7C3AED` (Chart) | `"#3B82F6"` | Chart |
+| `series-5` | color | `#0891B2` (Chart) | `"#3B82F6"` | Chart |
+| `series-6` | color | `#CA8A04` (Chart) | `"#3B82F6"` | Chart |
+| `series-7` | color | `#DB2777` (Chart) | `"#3B82F6"` | Chart |
+| `axis-color` | color | `@borderStrong` (Chart) | `"#3B82F6"` | Chart |
+| `grid-color` | color | `alpha(@borderStrong, 0.22)` (Chart) | `"#3B82F6"` | Chart |
+| `title-color` | color | `@text` (Chart) | `"#3B82F6"` | Chart |
+| `hidden-color` | color | `@textDisabled` (Chart) | `"#3B82F6"` | Chart |
+| `crosshair-color` | color | `alpha(@text, 0.45)` (Chart) | `"#3B82F6"` | Chart |
+| `tooltip-background` | color | `@tooltip` (Chart) | `"#3B82F6"` | Chart |
+| `tooltip-color` | color | `@onTooltip` (Chart) | `"#3B82F6"` | Chart |
+| `min-height` | number | `140` (Chart) [+3] | `140` | Chart, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
+| `line-width` | number | `2` (Chart) [+1] | `2` | Chart, DragGhost |
+| `point-radius` | number | `3` (Chart) | `3` | Chart |
+| `area-opacity` | number | `0.18` (Chart) | `0.18` | Chart |
+| `bar-width` | number | `0.7` (Chart) | `0.7` | Chart |
+| `swatch-size` | number | `10` (Chart) | `10` | Chart |
+| `tooltip-padding` | number | `8` (Chart) | `8` | Chart |
+| `tooltip-radius` | number | `6` (Chart) | `6` | Chart |
+| `grow-duration` | number | `300` (Chart) | `300` | Chart |
 | `star-size` | number | `20` (Rating) | `20` | Rating |
 | `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
@@ -308,12 +332,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `ok-color` | color | `@focus` (DragGhost) | `"#3B82F6"` | DragGhost |
 | `refused-color` | color | `@danger` (DragGhost) | `"#3B82F6"` | DragGhost |
 | `frame-width` | number | `2` (DragGhost) | `2` | DragGhost |
-| `line-width` | number | `2` (DragGhost) | `2` | DragGhost |
 | `scroll-zone` | number | `24` (DragGhost) | `24` | DragGhost |
 | `scroll-speed` | number | `600` (DragGhost) | `600` | DragGhost |
 | `accent-color` | color | `@info` (Toast.info) [+2] | `"#3B82F6"` | Toast |
 | `field-width` | number | `170` (DatePicker) [+1] | `170` | DatePicker, DateInput |
-| `min-height` | number | `150` (ColorPicker.plane) [+2] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
 | `cursor-radius` | number | `9` (ColorPicker.plane) [+1] | `7` | ColorPicker.plane, ColorPicker.strip |
 | `cursor-halo` | color | `alpha(#000000, 0.5)` (ColorPicker.plane) [+1] | `"#3B82F6"` | ColorPicker.plane, ColorPicker.strip |
 | `divider-color` | color | `alpha(#000000, 0.2)` (ColorPicker.preview) [+1] | `"#3B82F6"` | ColorPicker.preview, ColorPicker.well |

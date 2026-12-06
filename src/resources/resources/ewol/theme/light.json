@@ -538,6 +538,49 @@
 				"disabled": { "star-color": "@textDisabled", "empty-color": "@border", "hover-color": "@textDisabled" },
 			},
 		},
+		// A chart: "series-0".."series-7" color the series by rank (distinct in hue and lightness, 3:1 and more on the
+		// surface), light lines for the grid, the crosshair and its box in the tooltip colors; "bar-width" is the share
+		// of a category the bars take, "area-opacity" the alpha of the area under a line, "grow-duration" (ms) the
+		// growth of the values when the data changes (when the theme animates)
+		"Chart": {
+			"background": "transparent",
+			"border-width": 0,
+			"border-radius": 6,
+			"padding": 8,
+			"margin": 0,
+			"gap": 8,
+			"font-size": 12,
+			"text-color": "@textMuted",
+			"title-color": "@text",
+			"hidden-color": "@textDisabled",
+			"axis-color": "@borderStrong",
+			"grid-color": "alpha(@borderStrong, 0.22)",
+			"crosshair-color": "alpha(@text, 0.45)",
+			"highlight-color": "alpha(#000000, 0.20)",
+			"tooltip-background": "@tooltip",
+			"tooltip-color": "@onTooltip",
+			"series-0": "#2563EB",
+			"series-1": "#EA580C",
+			"series-2": "#16A34A",
+			"series-3": "#DC2626",
+			"series-4": "#7C3AED",
+			"series-5": "#0891B2",
+			"series-6": "#CA8A04",
+			"series-7": "#DB2777",
+			"min-width": 200,
+			"min-height": 140,
+			"line-width": 2,
+			"point-radius": 3,
+			"area-opacity": 0.18,
+			"bar-width": 0.7,
+			"swatch-size": 10,
+			"tooltip-padding": 8,
+			"tooltip-radius": 6,
+			"grow-duration": 300,
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+			},
+		},
 		// A person as a disc: a picture, or initials on one of "color-0".."color-5" (the name chooses); "size" is the
 		// diameter; the presence dot ("status-*") has a ring ("ring-width", "ring-color") that cuts it from the disc
 		"Avatar": {

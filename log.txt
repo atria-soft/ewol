@@ -314,3 +314,14 @@ Guide section "Drag and drop" (unnumbered, sub-bullet of 7), example src/test/gu
 a missed press; the mark is reset when an outside drag leaves; TreeNode.insertChild tells the old tree's views when the node changes tree; a ListView keeps
 a DragSource/DropTarget the application set (one dragKind = one item type, documented); TreeView uses headerHeightNow everywhere on the drag paths; DragGhost
 border is @borderStrong (a coloured border read as ok/refused) and has a ghost-gap key (12); DragManager.isMarkShown() for tests.
+
+2026-12-06 U13 (branch u13, worktree .worktrees/ewol-u13): charts in package widget.chart (nothing else in ewol imports it,
+PublicSurfaceTest checks): bars grouped/stacked, lines (points, area, smooth), mixed, nice 1-2-5 axes fixed or automatic,
+legend toggles, crosshair + box, keys, grow-in with the animations only, 2000 points decimated per column. Decisions: plan,
+rows U13. Not done: horizontal bars, pie, zoom, second axis. Showcase page 23 "Charts" (after dragdrop). Pitfall met: CompositingDrawing
+.circle() fills with colorBg (setColor alone draws nothing at thickness 0).
+U13 review fixes: Chart frame keyed on theme generation, ETranslate revision and insets (+ onThemeChange); stacked bars sum
+numeric slots too; lines/areas clipped to the plot when xRange zooms (ChartScale.clip); decimate keeps NaN gaps and ignores
+them for low/high; clean/decimals no longer round a tiny step to 0 (decimals up to 15, relative test), py guards a flat axis;
+smooth = monotone cubic (ChartScale.smooth, no overshoot); crosshair resets when data shrinks; one fixed y limit builds the
+other on its correct side; ChartModel holds its listeners weakly; no PALETTE in code (theme series-0..7, grey fallback).

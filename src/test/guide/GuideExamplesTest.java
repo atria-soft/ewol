@@ -65,6 +65,7 @@ import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.PopoverTrigger;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
+import org.atriasoft.ewol.widget.chart.Chart;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
@@ -848,6 +849,29 @@ class GuideExamplesTest {
 		ui.click(ui.button("Loaded"));
 		assertTrue(card.isReady());
 		ui.find(Label.class, label -> label.getText().startsWith("Ada Lovelace, "));
+		ui.checkLayout();
+	}
+
+	@Test
+	void charts() {
+		final HeadlessUi ui = HeadlessUi.show(Charts::window);
+		final Label status = ui.findById(Label.class, "status");
+		final Chart bars = ui.findById(Chart.class, "bars");
+		ui.click(ui.findById(ButtonGroup.class, "layout").getButton(1));
+		assertTrue(bars.isStacked());
+		ui.pointerMove(bars.getPointPosition(2));
+		assertEquals(2, bars.getPoint());
+		assertEquals(List.of("North: 9", "South: -4", "Target: 18"), bars.getCrosshairValues());
+		ui.pointerDown(bars.getPointPosition(3));
+		ui.pointerUp(bars.getPointPosition(3));
+		assertEquals("Month Apr", status.getText());
+		ui.pointerDown(bars.getLegendItemPosition(1));
+		ui.pointerUp(bars.getLegendItemPosition(1));
+		assertEquals("South hidden", status.getText());
+		final Chart speed = ui.findById(Chart.class, "speed");
+		ui.pointerMove(speed.getPointPosition(4));
+		assertEquals("Point 4", status.getText());
+		assertEquals(List.of("Speed: 38 km/h"), speed.getCrosshairValues());
 		ui.checkLayout();
 	}
 

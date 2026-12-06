@@ -162,5 +162,6 @@
 	"ewol.calendar.placeholder.year": "yyyy",
 	"ewol.code.copy": "Copy",
 	"ewol.code.copied": "Copied",
-	"ewol.code.line-numbers": "Line numbers"
+	"ewol.code.line-numbers": "Line numbers",
+	"ewol.chart.empty": "No data to show"
 }

@@ -297,6 +297,22 @@ class PublicSurfaceTest {
 	}
 
 	@Test
+	void nothingOfEwolUsesTheCharts() throws IOException {
+		// the charts are a leaf: they use ewol, nothing of ewol uses them (they could leave for a module of their own)
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path charts = root.resolve("widget/chart");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(charts) && Files.readString(file).contains("org.atriasoft.ewol.widget.chart")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.chart itself names the charts");
+	}
+
+	@Test
 	void aCompoundWidgetGivesNoPartThroughGetChildren() throws ClassNotFoundException {
 		// only the widgets that hold the application's content (a single container, a box) give children; any other
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own

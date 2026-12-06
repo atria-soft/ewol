@@ -62,6 +62,7 @@ import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.RadioMark;
 import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.chart.Chart;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
@@ -174,6 +175,7 @@ class FluentListenerTest {
 		widgets.add(SidebarItem.create("home", "h"));
 		widgets.add(CodeBlock.create());
 		widgets.add(Rating.create());
+		widgets.add(Chart.create());
 		widgets.add(Form.create());
 		widgets.add(Avatar.of("Ada Lovelace"));
 		widgets.add(AvatarGroup.of(Avatar.of("Ada Lovelace")));

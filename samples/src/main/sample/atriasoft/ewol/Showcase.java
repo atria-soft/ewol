@@ -44,7 +44,8 @@ public class Showcase extends Window {
 			                       medieval: the theme pack DATA:theme/medieval)
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
-			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop (or 1 to 22)
+			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts
+			                       (or 1 to 23)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -104,14 +105,15 @@ public class Showcase extends Window {
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
 			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation", "code",
-			"dragdrop" };
+			"dragdrop", "charts" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
 			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage(),
 			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
 			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
-			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage());
+			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage(),
+			new ShowcaseChartsPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();

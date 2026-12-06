@@ -169,5 +169,17 @@
 		"Skeleton": {
 			"highlight": "mix(@surface, @gold, 0.40)",
 		},
+		// The series of a chart in the inks and dyes of the parchment age, readable on the dark wood
+		"Chart": {
+			"series-0": "@gold",
+			"series-1": "#D9703F",
+			"series-2": "#9DB86A",
+			"series-3": "#E07A6A",
+			"series-4": "#B48ACF",
+			"series-5": "#7FB2C9",
+			"series-6": "#E8D9A8",
+			"series-7": "#C98FA8",
+			"crosshair-color": "alpha(@gold, 0.55)",
+		},
 	},
 }
