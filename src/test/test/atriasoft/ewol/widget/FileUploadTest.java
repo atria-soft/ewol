@@ -379,7 +379,7 @@ class FileUploadTest {
 	}
 
 	@Test
-	void passingToSingleKeepsTheFirstFileAndSaysWhatWentAway() throws IOException {
+	void passingToSingleKeepsTheFirstFileAndSaysNothing() throws IOException {
 		show(FileUpload.create());
 		final Path a = file("a", 1);
 		final Path b = file("b", 1);
@@ -389,7 +389,7 @@ class FileUploadTest {
 		this.upload.setMultiple(false);
 		this.ui.frame();
 		assertEquals(List.of(a), this.upload.getFiles());
-		assertEquals(List.of("removed b", "removed c"), this.seen);
+		assertTrue(this.seen.isEmpty(), "a setter emits nothing: " + this.seen);
 		assertEquals(1, removeButtons().size());
 	}
 

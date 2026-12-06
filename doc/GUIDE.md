@@ -1939,7 +1939,7 @@ public final class Uploads {
   keeps its width. A remove button that has the focus keeps it when a bar appears on another file; when its file
   goes the focus moves to the next remove button, else to the zone.
 - **Single mode.** Choosing the file already kept does nothing (no event, its progress stays). `setMultiple(false)` with
-  several files keeps the first and says `onFileRemoved` for each of the others.
+  several files keeps the first and drops the others without an event (a setter never emits: read `getFiles()`).
 - **Chooser filter.** The Browse chooser filters on the types of `accept(...)`; when one of them (an unusual type such
   as `application/x-foo`, or `*/*`) cannot be written as extensions, the chooser shows every file.
 - **Events.** `onFilesAdded(List<Path>)`, `onFileRemoved(Path)` and `onRejected(...)` are the user's actions only.

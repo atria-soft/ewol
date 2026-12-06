@@ -316,8 +316,9 @@ public final class FileUpload extends AbstractBox {
 
 	/**
 	 * Allow several files, or one only (a new file replaces the one chosen; the others of the same drop are refused
-	 * with {@link Reason#COUNT}). Going to one file with several kept keeps the first one: each of the others is
-	 * reported with {@link #FILE_REMOVED}, as a file replaced is.
+	 * with {@link Reason#COUNT}). Going to one file with several kept keeps the first one and drops the others without
+	 * a word: like any setter, it emits nothing ({@link #FILE_REMOVED} is for the user's own removals and for a file
+	 * replaced by a drop); read {@link #getFiles()} afterwards.
 	 * @param multiple true for several
 	 */
 	public void setMultiple(final boolean multiple) {
@@ -331,9 +332,6 @@ public final class FileUpload extends AbstractBox {
 			final List<Path> dropped = new ArrayList<>(this.files.subList(1, this.files.size()));
 			for (final Path path : dropped) {
 				removeFile(path);
-			}
-			for (final Path path : dropped) {
-				emit(FILE_REMOVED, path);
 			}
 		}
 	}

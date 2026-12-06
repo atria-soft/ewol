@@ -391,3 +391,4 @@ U18 (gale keeps a D-Bus connection itself, on dbus-java 5.2.2, no gdbus subproce
 caller's connection). Review: the failure toast always shows the translated ewol.colorpicker.eyedropper.failed, gale's message goes to the log. Text keys
 ewol.colorpicker.tip.eyedropper/.picking and ewol.colorpicker.eyedropper.*; Showcase color page: help line 5.
 Not done: the window itself as a last fallback; a real color from the portal on the Wayland session here (see the plan row).
+Also (own commit): FileUpload.setMultiple(false) is silent, a setter never emits (supersedes the U16 line above).
