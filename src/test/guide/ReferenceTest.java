@@ -33,6 +33,7 @@ import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.widget.AbstractBox;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
@@ -61,6 +62,7 @@ import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.Stack;
 import org.atriasoft.ewol.widget.SvgLabel;
+import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
@@ -93,7 +95,8 @@ class ReferenceTest {
 			MultiContainer.class, LinearLayout.class);
 	/** The widgets of the guide, in its order. */
 	private static final List<Class<?>> WIDGETS = List.of(Window.class, Row.class, Column.class, Grid.class,
-			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, Spacer.class, Label.class,
+			Stack.class, Box.class, ScrollView.class, SplitPane.class, Section.class, TabView.class, Carousel.class,
+			Spacer.class, Label.class,
 			Button.class, TextField.class, NumberField.class, CheckBox.class, RadioButton.class, RadioGroup.class,
 			Slider.class, ProgressBar.class, ColorPicker.class, Select.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,

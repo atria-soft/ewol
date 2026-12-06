@@ -363,6 +363,7 @@ itself: the application gives a player (`ThemeManager.setSoundPlayer`, see the g
 | easing | `linear`, `ease` (the default), `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(x1, y1, x2, y2)` (x1 and x2 in 0..1). |
 | `open-animation` | `[fade] [scale(n)] duration [easing]`, or `none`: an overlay comes in faded from 0 and/or scaled from `n` (0.95: a little smaller), around the center of its frame. On the style of the overlay: `Popup`, `Dialog`, `Menu`, `SelectPopup`, `Popover`, `Toast`. |
 | `close-animation` | The same, played backwards when it closes; without one the `open-animation` is played backwards. |
+| `slide-animation` | On the `Carousel` style: `slide duration [easing]`, or `none`. The slide that comes in pushes the other one out, from the side it comes from (`slide 300ms ease-in-out` in the default themes); `none`, or the animations turned off (`ThemeManager.setAnimations(false)`), shows the new slide at once. |
 | `sound-click`, `sound-hover`, `sound-open`, `sound-close`, `sound-error` | `url(path)` or a bare path (resolved by `Theme.fileUri`, as the images and fonts), or `none` (a state silences the sound of the base). |
 
 How it moves:
@@ -451,6 +452,11 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
+| `TabView.bar`, `TabView.page` (boxes) | the strip of the tabs (the default themes: a line under it) and the frame around the pages |
+| `TabView.tab` (a `Button` style) | the box keys per state: `checked` is the tab of the page shown (the default themes: a `@primary` line under it), `hover`, `pressed`, `focused`, `disabled` |
+| `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAtBottom`): they inherit the two above, the default themes turn their lines over |
+| `Carousel` (a box) | + `slide-animation` ("Motion and sound"); its `focused` state draws the outline |
+| `Carousel.arrow`, `Carousel.dot` (`Button` styles) | the arrows (an icon button) and the dots (`checked`: the slide shown) |
 | `Slider` | `track-color`, `fill-color`, `cursor-color`, `cursor-border-color`, `marker-color`; `focus-ring-color` (the ring around the cursor, set in the `focused` state) |
 | `ProgressBar` | `track-color`, `fill-color`, `border-color`, `border-radius`, `bar-height` (8) |
 | `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |

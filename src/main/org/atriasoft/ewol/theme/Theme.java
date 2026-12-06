@@ -1096,7 +1096,7 @@ public final class Theme {
 					throw new IllegalArgumentException("an animation is a text, as 'fade scale(0.95) 150ms ease-out', got "
 							+ raw);
 				}
-				return OpenAnimation.parse(text);
+				return OpenAnimation.parse(key, text);
 			}
 			return Transition.parseValue(key, raw);
 		} catch (final IllegalArgumentException ex) {

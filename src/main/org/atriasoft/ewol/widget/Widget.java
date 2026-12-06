@@ -954,6 +954,15 @@ public class Widget extends EwolObject {
 		if (this.propertyHide) {
 			return Vector2f.ZERO;
 		}
+		return measuredMinSizeShown();
+	}
+
+	/**
+	 * The least size the widget would have shown, even while hidden (INTERNAL: a stack of pages measures the pages it
+	 * hides, so that it keeps one size whichever page shows).
+	 * @return the least size, as {@link #getMeasuredMinSize()} gives it for a shown widget
+	 */
+	final Vector2f measuredMinSizeShown() {
 		return new Vector2f(
 				constrainedMin(this.minSize.x(), this.propertyMinWidth, this.propertyMaxWidth, this.propertyWidth),
 				constrainedMin(this.minSize.y(), this.propertyMinHeight, this.propertyMaxHeight, this.propertyHeight));
@@ -1469,6 +1478,15 @@ public class Widget extends EwolObject {
 	 */
 	protected final boolean isFocusRingShown() {
 		return this.hasFocus && !(this.focusFromPointer && hidesFocusRingOnPointer());
+	}
+
+	/**
+	 * Whether the widget has the focus because a click gave it (INTERNAL: a carousel whose arrow was clicked does not
+	 * pause its auto-play for that focus).
+	 * @return true when it has the focus and a click gave it
+	 */
+	final boolean isFocusFromPointer() {
+		return this.hasFocus && this.focusFromPointer;
 	}
 
 	/**
@@ -2384,6 +2402,21 @@ public class Widget extends EwolObject {
 	 */
 	protected void setOrigin(final Vector2f pos) {
 		this.origin = pos;
+	}
+
+	/**
+	 * Move the widget and every widget in it by a delta, without a layout (INTERNAL: the per-frame fast path of a
+	 * slide; the sizes stay, the next layout places them again).
+	 * @param delta the move, in pixels
+	 */
+	final void shiftTree(final Vector2f delta) {
+		setOrigin(this.origin.add(delta));
+		for (final Widget child : treeChildren()) {
+			if (child != null) {
+				child.shiftTree(delta);
+			}
+		}
+		requestRedraw();
 	}
 
 	public void setFocusable(final boolean canFocus) {

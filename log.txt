@@ -135,3 +135,13 @@ isDisabled, TreeNode without data, MenuBar shortcuts work before the first open 
 place, THEMES.md list of value forms.
 
 2026-12-06 — Bench run 2b (04, 05 after lot 4): 05 one run, 6 calls; 04 window fits at 150 % from the start (its second run was its own compile error). The AI pass is done; next: new components (plans/2026-12-06-new-components.md), lot C1 TabView + Carousel.
+
+2026-12-06 — Lot C1 (uncommitted): TabView and Carousel on an internal PageStack (largest page sets the size, hidden pages
+invisible). Decisions in plans/2026-12-06-new-components.md (overflow = sideways scroll, tabsAtBottom with .bottom styles,
+onChange user-only, auto-play pauses on hover/focus, theme key slide-animation). Not done: icon/closable tabs, left bar,
+swipe (I18N.md lists no keys one by one: ewol.carousel.previous/next need no line). Showcase page "pages".
+2026-12-06 — Lot C1 review fixed: a page hidden or removed (also by code) gives its focus to the tab shown / the
+carousel, else releases it (PageStack focus heir); the focus of a click on an arrow or a dot no longer pauses auto-play
+(keyboard focus still does); a slide lays out once then moves page trees (Widget.shiftTree); slide refused in
+open/close-animation and required in slide-animation (theme problem); go() on a disposed carousel shows at once;
+AltGr counted as a modifier in the tab/carousel keys.

@@ -217,6 +217,7 @@ public final class ThemeKeys {
 		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast";
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
+		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");
 
 		group(SOUND, "The sounds of the interface, played by the application's `SoundPlayer` (a path is resolved by "
 				+ "`Theme.fileUri`).");

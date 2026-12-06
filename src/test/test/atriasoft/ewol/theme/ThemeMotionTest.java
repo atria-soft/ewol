@@ -183,6 +183,21 @@ class ThemeMotionTest {
 	}
 
 	@Test
+	void eachAnimationKeyTakesItsOwnWords() {
+		// slide is the carousel's: an overlay would ignore it
+		assertNull(value("open-animation", "\"slide 100ms\""));
+		assertTrue(logged("slide is for slide-animation"), "slide in open-animation is logged");
+		assertNull(value("close-animation", "\"fade slide 100ms\""));
+		// the carousel's key takes slide (or none), never fade or scale alone
+		assertNull(value("slide-animation", "\"fade 100ms\""));
+		assertTrue(logged("slide-animation is slide"), "fade in slide-animation is logged");
+		assertNull(value("slide-animation", "\"slide scale(0.9) 100ms\""));
+		assertInstanceOf(OpenAnimation.class, value("slide-animation", "\"slide 300ms ease-in-out\""));
+		assertTrue(((OpenAnimation) value("slide-animation", "\"none\"")).isNone());
+		assertTrue(((OpenAnimation) value("open-animation", "\"none\"")).isNone());
+	}
+
+	@Test
 	void aMotionOrASoundMayBeAMetricOfTheTheme() {
 		final Style style = Theme.parse("""
 				{ "metrics": { "motion": "all 120ms ease-out", "pop": "fade 80ms", "tick": "url(tick.wav)", "gap": 4 },

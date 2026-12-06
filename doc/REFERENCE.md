@@ -152,6 +152,30 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Properties | `add(Widget...)`, `checkable(boolean)`, `checked(boolean)`, `icon(String)`, `title(String)` |
 | Reads | `getTitle()`: `String`, `isCheckable()`: `boolean`, `isChecked()`: `boolean` |
 
+### TabView
+
+`org.atriasoft.ewol.widget.TabView`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `new TabView()`, `TabView.create()` |
+| Events | `onChange(IntConsumer)` (`TabView.CHANGE`) |
+| Properties | `select(int)`, `setSelectedIndex(int)`, `setTabText(int, String)`, `tab(String, Widget)`, `tabDisabled(int, boolean)`, `tabsAtBottom(boolean)` |
+| Reads | `getSelectedIndex()`: `int`, `getTabCount()`: `int`, `isTabsAtBottom()`: `boolean` |
+| Actions | `addTab(String, Widget)`, `getTabText(int)`: `String`, `isTabDisabled(int)`: `boolean`, `removeTab(int)` |
+
+### Carousel
+
+`org.atriasoft.ewol.widget.Carousel`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Carousel()`, `Carousel.create()` |
+| Events | `onChange(IntConsumer)` (`Carousel.CHANGE`) |
+| Properties | `autoPlay(Duration)`, `select(int)`, `setSelectedIndex(int)`, `slide(Widget)`, `wrap(boolean)` |
+| Reads | `getAutoPlay()`: `Duration`, `getSelectedIndex()`: `int`, `getSlideCount()`: `int`, `isWrap()`: `boolean` |
+| Actions | `addSlide(Widget)`, `next()`, `previous()`, `removeSlide(int)` |
+
 ### Spacer
 
 `org.atriasoft.ewol.widget.Spacer`, extends `Widget`

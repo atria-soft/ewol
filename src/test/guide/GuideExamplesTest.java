@@ -29,6 +29,7 @@ import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
@@ -182,6 +183,20 @@ class GuideExamplesTest {
 	@Test
 	void containers() {
 		HeadlessUi.show(Containers::window);
+	}
+
+	@Test
+	void pages() {
+		final HeadlessUi ui = HeadlessUi.show(Pages::window);
+		ui.click(ui.button("Audio"));
+		ui.find(Label.class, label -> label.getText().equals("Volume"));
+		ui.find(Label.class, label -> label.getText().equals("Page 2"));
+		ui.press("right");
+		ui.find(Label.class, label -> label.getText().equals("Page 3"));
+		final Carousel tips = ui.find(Carousel.class);
+		tips.select(2);
+		ui.frame();
+		ui.find(Label.class, label -> label.getText().equals("Tip: the arrow keys move a focused carousel"));
 	}
 
 	@Test

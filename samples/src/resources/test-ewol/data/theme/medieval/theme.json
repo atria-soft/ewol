@@ -90,6 +90,7 @@
 		"NumberField.up": { "border-image": "none" },
 		"MenuBar.button": { "border-image": "none" },
 		"FileChooser.tool": { "border-image": "none" },
+		"Carousel.dot": { "border-image": "none" },
 		// A dialog is a parchment, its edge torn
 		"Dialog": {
 			"open-animation": "fade scale(0.97) 100ms ease-out",

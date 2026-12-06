@@ -479,6 +479,86 @@
 			"font-bold": true,
 		},
 
+		// ---- Pages: tabs, carousel ----
+		// The bar of a TabView: a line under its tabs; the tab shown underlines itself in the accent.
+		"TabView.bar": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-color": "@border",
+			"border-width": [0, 0, "@border-width", 0],
+			"padding": 0,
+			"margin": 0,
+		},
+		"TabView.tab": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"border-color": "transparent",
+			"border-width": [0, 0, 2, 0],
+			"border-radius": ["@radius-small", "@radius-small", 0, 0],
+			"padding": [6, 14, 4, 14],
+			"states": {
+				"hover": { "background": "@hover", "border-color": "@borderStrong", "text-color": "@text" },
+				"pressed": { "background": "@pressed", "border-color": "@borderStrong", "text-color": "@text" },
+				"checked": { "background": "transparent", "border-color": "@primary", "text-color": "@primaryText" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+				"disabled": { "background": "transparent", "border-color": "transparent", "text-color": "@textDisabled" },
+			},
+		},
+		// The bar under the pages (tabsAtBottom): the lines go over the tabs.
+		"TabView.bar.bottom": { "border-width": ["@border-width", 0, 0, 0] },
+		"TabView.tab.bottom": {
+			"border-width": [2, 0, 0, 0],
+			"border-radius": [0, 0, "@radius-small", "@radius-small"],
+			"padding": [4, 14, 6, 14],
+		},
+		// The frame of the pages: room around the page shown.
+		"TabView.page": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": [12, 4, 4, 4],
+			"margin": 0,
+		},
+		// A carousel: no frame of its own, a focus ring when the keyboard reaches it; its pages slide.
+		"Carousel": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-color": "transparent",
+			"border-width": 0,
+			"border-radius": "@radius",
+			"padding": 2,
+			"margin": 0,
+			"slide-animation": "slide 300ms ease-in-out",
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
+			},
+		},
+		"Carousel.arrow": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-radius": "@radius-large",
+			"padding": 4,
+			"margin": [0, 4],
+			"states": {
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		// A dot: a small round button, filled in the accent for the page shown.
+		"Carousel.dot": {
+			"extends": "Button",
+			"background": "@borderControl",
+			"border-color": "transparent",
+			"border-width": 0,
+			"border-radius": 5,
+			"padding": 5,
+			"margin": [8, 4, 0, 4],
+			"states": {
+				"hover": { "background": "@borderStrong", "border-color": "transparent" },
+				"pressed": { "background": "@textMuted", "border-color": "transparent" },
+				"checked": { "background": "@primary", "border-color": "transparent" },
+			},
+		},
+
 		// ---- Scrolling, lists, trees ----
 		"Scrollbar": {
 			"track": "transparent",

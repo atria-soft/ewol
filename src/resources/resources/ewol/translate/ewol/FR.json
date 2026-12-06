@@ -115,5 +115,7 @@
 	"ewol.colorpicker.blue": "B",
 	"ewol.colorpicker.alpha": "A",
 	"ewol.colorpicker.theme": "Thème",
-	"ewol.colorpicker.recent": "Récentes"
+	"ewol.colorpicker.recent": "Récentes",
+	"ewol.carousel.previous": "Précédente",
+	"ewol.carousel.next": "Suivante"
 }

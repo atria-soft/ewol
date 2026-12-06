@@ -249,7 +249,7 @@ public final class Layout {
 | Widget | grows | stretches |
 |---|---|---|
 | `ListView`, `TreeView`, `ScrollView`, `SplitPane` | yes | yes |
-| `Row`, `Column`, `Grid`, `Stack`, `Section`, `MenuBar` | no | yes |
+| `Row`, `Column`, `Grid`, `Stack`, `Section`, `MenuBar`, `TabView` | no | yes |
 | every control: `Label`, `Button`, `TextField`, `Select`, `Slider`... | no | no |
 
 - **Nothing propagates up**: a `Column` that holds a growing list does not grow itself; give it `grow()` too
@@ -320,6 +320,64 @@ public final class Containers {
 - `Box.panel(child)` is a card of the theme (background, border, padding); `new Box(child)` a plain box whose
   `background`, `border`, `padding`, `margin` and `cornerRadius` the application sets.
 - A widget is in one place: adding it to a container takes it out of the previous one.
+
+### Pages: tabs and carousels
+
+<!-- example: Pages.java -->
+```java
+import java.time.Duration;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Carousel;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Pages {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Page 1");
+		// a tab view: one page shown at a time; the bar is one tab stop, Left/Right move along it
+		final TabView settings = TabView.create()
+				.tab("General", Column.of(CheckBox.create("Show the hints").checked(true)).gap(8))
+				.tab("Audio", Column.of(Label.create("Volume"), Slider.create().range(0, 100).value(80).stretch()))
+				.tab("Video", Label.create("Nothing to set yet"))
+				.onChange(index -> status.setText("Page " + (index + 1)));
+		// a carousel: arrows and dots; auto-play pauses under the pointer and while the focus is inside
+		final Carousel tips = Carousel.create()
+				.slide(Label.create("Tip: Ctrl+Tab goes to the next tab"))
+				.slide(Label.create("Tip: the dots jump to a slide"))
+				.slide(Label.create("Tip: the arrow keys move a focused carousel"))
+				.wrap(true)
+				.autoPlay(Duration.ofSeconds(5));
+		return Window.create("Pages").size(560, 400)
+				.content(Column.of(settings.grow(), status, tips).gap(12).padding(12));
+	}
+}
+```
+
+- `TabView`: `tab(text, page)` adds a page and its tab; `select(index)` shows a page, `getSelectedIndex()` reads
+  it, `onChange` runs on the user's choice only (a click, the keys), never on `select`. A tab's text is a
+  `_T{key}` and follows the language. `tabsAtBottom(true)` puts the bar under the pages; `tabDisabled(index, true)`
+  greys a tab out, and the keys skip it; `removeTab(index)` takes a page out.
+- The bar is one tab stop (the tab of the page shown): Left/Right move along it and Home/End go to the ends, without
+  wrapping; Ctrl+Tab and Ctrl+Shift+Tab go to the next or previous page from anywhere inside the view, around the
+  ends. When the focus was in the page that goes away, it moves to the tab of the new page.
+- Too many tabs for the width: the bar scrolls sideways (the wheel with Shift, or a horizontal wheel), with no
+  scroll bar, and the chosen tab is scrolled into view. The view keeps the size of its largest page, so switching
+  pages does not move the rest of the window. In a `Row`, give it `grow()` for the bar to get the width.
+- `Carousel`: `slide(page)` adds a slide; arrows and dots move between them, and Left/Right/Home/End when it has the
+  focus. `wrap(true)` goes around the ends; `autoPlay(Duration)` moves to the next slide on a period (looping),
+  paused while the pointer is over the carousel or the focus is inside it, and restarted by any choice of the user.
+  `onChange` runs on the user's choice only: not on auto-play, `select`, `next` or `previous`.
+- The slide comes from the theme (`slide-animation` of the `Carousel` style, `"slide 300ms ease-in-out"` in the
+  default themes); `"none"`, or the animations turned off, shows the slide at once.
 
 ## 5. Input widgets: values and events
 
@@ -396,6 +454,7 @@ public final class Inputs {
 | `TreeView<T>` | `getSelectedNode()`: `TreeNode<T>` | `onSelect`, `onActivate`, `onExpand`, `onCollapse` |
 | `Section` | `isChecked()` (checkable) | `onCheckedChange(Boolean)` |
 | `SplitPane` | `getSplitPosition()`: 0..1 | `onChange(Float)` |
+| `TabView`, `Carousel` | `getSelectedIndex()`: int | `onChange(Integer)` |
 | `Label`, `Image`, `Icon` | | `onClick` |
 
 Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and
@@ -1472,7 +1531,6 @@ code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tool
 
 What ewol does not have, so that nobody looks for it:
 
-- **Tabs.** No tab bar: a `Stack` and buttons that show one child, or a `RadioGroup`, do it by hand.
 - **Drag and drop.** Between widgets or from the desktop: none (a `SplitPane` divider, the columns of a `TreeView` and
   the sliders drag, nothing else).
 - **Submenus.** A menu holds items, separators and shortcuts, not another menu.

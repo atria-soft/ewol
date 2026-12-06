@@ -62,15 +62,15 @@ Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Sect
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+33] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+29] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+34] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+20] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+33] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+24] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+16] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+6] | `"alpha(@primary, 0.5)"` | every box |
-| `outline-width` | number | `@outline-width` (Button) [+5] | `2` | every box |
+| `background` | color or gradient | `@background` (Window) [+38] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+33] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+27] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+38] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+31] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+21] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+8] | `"alpha(@primary, 0.5)"` | every box |
+| `outline-width` | number | `@outline-width` (Button) [+7] | `2` | every box |
 | `outline-offset` | number | `2` (TextField) [+2] | `2` | every box |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
@@ -136,6 +136,7 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-delay` | text | - | `"50ms"` | every box |
 | `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+5] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
 | `close-animation` | text | `fade 90ms ease-in` (Popup) [+5] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast |
+| `slide-animation` | text | `slide 300ms ease-in-out` (Carousel) | `"slide 300ms ease-in-out", "none"` | Carousel |
 
 ## Sound
 
