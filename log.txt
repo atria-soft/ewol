@@ -133,3 +133,5 @@ Docs: window sized for the largest UI scale (GUIDE 2, Window.size javadoc); onLa
 collected: do not capture the owner) and upper-case language codes (GUIDE, I18N, Translations example); press key names,
 isDisabled, TreeNode without data, MenuBar shortcuts work before the first open (already true, test added), own widget style
 place, THEMES.md list of value forms.
+
+2026-12-06 — Bench run 2b (04, 05 after lot 4): 05 one run, 6 calls; 04 window fits at 150 % from the start (its second run was its own compile error). The AI pass is done; next: new components (plans/2026-12-06-new-components.md), lot C1 TabView + Carousel.
