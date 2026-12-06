@@ -5,6 +5,9 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
@@ -12,10 +15,14 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.compositing.FontFamily;
+import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.compositing.TextBase;
+import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.Unset;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -38,6 +45,8 @@ public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
 	/** The style of a quiet text (the muted text color). */
 	public static final String MUTED_STYLE = "Label.muted";
+	/** The key of the size of the text, inherited from the widgets around the label. */
+	private static final String FONT_SIZE_KEY = "font-size";
 	/** The style of an error message (the danger color of the theme). */
 	public static final String ERROR_STYLE = "Label.error";
 	/** The style of a page title (large and bold). */
@@ -68,6 +77,8 @@ public class Label extends Widget {
 	// Room above the first line, in pixels of the screen: 3 logical px, more when the accents of the capitals
 	// rise higher (large fonts). It is set by measure.
 	private float accentRoom = 3.0f;
+	/** The room of the effects of the text (shadow, outline) on each side, in pixels of the screen: left, top, right, bottom. */
+	private float[] inkRoom = { 0.0f, 0.0f, 0.0f, 0.0f };
 
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
 	private Color propertyTextColor = Unset.COLOR;
@@ -122,8 +133,16 @@ public class Label extends Widget {
 			this.measuredSize = minSize;
 		}
 		this.textCompose.flush();
+		// the room of the effects of the base around the text (a shadow, an outline): the box of the label does not cut
+		// them (the effects of a state draw in the same room)
+		// the same room on both sides: a centered text stays centered whatever the side its shadow falls on
+		final float[] ink = readTextEffects(true).getInkOverflow();
+		final float side = px(Math.max(ink[0], ink[2]));
+		final float upDown = px(Math.max(ink[1], ink[3]));
+		this.inkRoom = new float[] { side, upDown, side, upDown };
 		// with the px(4) added below: px(3) under the lines and accentRoom (px(3) or more) above them
-		minSize = minSize.add(px(2), this.accentRoom - px(1));
+		minSize = minSize.add(px(2) + this.inkRoom[0] + this.inkRoom[2],
+				this.accentRoom - px(1) + this.inkRoom[1] + this.inkRoom[3]);
 		//EWOL_DEBUG("[" + getId() + "] {" + getObjectType() + "} minSize : " + minSize);
 		
 		this.minSize = new Vector2f(FMath.avg(tmpMin.x(), px(4) + minSize.x(), tmpMax.x()), //
@@ -185,21 +204,78 @@ public class Label extends Widget {
 	}
 
 	/**
-	 * The font size the text is drawn with: the one set on the label, else the style's {@code font-size},
-	 * else 0 (the system default). It goes through {@link CompositingText#setFont}, which changes the metrics
-	 * revision the cached measure depends on.
+	 * The font size the text is drawn with: the one set on the label, else the {@code font-size} of the base of its style
+	 * or of the nearest widget around it that sets one (inherited, as in CSS), else 0 (the system default). It goes
+	 * through {@link CompositingText#setFont}, which changes the metrics revision the cached measure depends on.
 	 */
 	private int getEffectiveFontSize() {
 		if (this.propertyFontSize > 0.0f) {
 			return Math.round(this.propertyFontSize);
 		}
-		final float size = getStyle().number("font-size", StyleState.NORMAL, 0.0f);
-		return size > 0.0f ? Math.round(size) : 0;
+		Object size = getInheritedTextStyle(FONT_SIZE_KEY, true);
+		if (size instanceof final List<?> list && list.size() == 1) {
+			size = list.get(0);
+		}
+		return size instanceof final Float value && value > 0.0f ? Math.round(value) : 0;
 	}
 
-	/** Gives the font of the label (set, or style's) to the text composition. */
+	/**
+	 * Gives the font of the label (set, or style's) to the text composition, with the keys of the text the theme gives
+	 * it or the widgets around it: {@code font-family}, {@code letter-spacing}, {@code text-transform} (read in the
+	 * base: they change the size), {@code text-shadow} and {@code -webkit-text-stroke} (in the state).
+	 */
 	private void applyFont() {
-		this.textCompose.setFontSize(getEffectiveFontSize());
+		// the font and the effects together, one load: the effects choose the atlas, with room for the effects of every
+		// state (a glow on hover does not load another atlas)
+		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
+		this.textCompose.setFont(family instanceof final FontFamily fonts ? fonts.pick() : "", getEffectiveFontSize(),
+				readTextEffects(false), readEffectRoom());
+		final Object spacing = getInheritedTextStyle(Theme.LETTER_SPACING_KEY, true);
+		this.textCompose.setLetterSpacing(spacing instanceof final Float value ? value : 0.0f);
+		final Object transform = getInheritedTextStyle(Theme.TEXT_TRANSFORM_KEY, true);
+		this.textCompose.setTextTransform(transform instanceof final String value ? value : null);
+	}
+
+	/**
+	 * The effects of the text: the {@code text-shadow} and {@code -webkit-text-stroke} (or {@code text-stroke}) of the
+	 * nearest style that sets them.
+	 * @param base true for the ones of the base of the styles (the room the layout keeps), false for the state's
+	 */
+	private TextEffects readTextEffects(final boolean base) {
+		final Object shadows = getInheritedTextStyle(Theme.TEXT_SHADOW_KEY, base);
+		// either name of the outline: the one a nearer layer sets wins
+		final Object stroke = getInheritedTextStyle(Theme.TEXT_STROKE_KEY, Theme.TEXT_STROKE_SHORT_KEY, base);
+		if (shadows == null && stroke == null) {
+			return TextEffects.NONE;
+		}
+		return new TextEffects(toShadows(shadows), stroke instanceof final TextEffects.Stroke outline ? outline : null);
+	}
+
+	/** The shadows of a value of {@code text-shadow}, empty for another value. */
+	private static List<TextEffects.Shadow> toShadows(final Object shadows) {
+		final List<TextEffects.Shadow> list = new ArrayList<>();
+		if (shadows instanceof final List<?> values) {
+			for (final Object value : values) {
+				if (value instanceof final TextEffects.Shadow shadow) {
+					list.add(shadow);
+				}
+			}
+		}
+		return list;
+	}
+
+	/** The largest effects the text may take, whatever the state: the atlas keeps room for them. */
+	private TextEffects readEffectRoom() {
+		final List<TextEffects> all = new ArrayList<>();
+		for (final Object shadows : getInheritedTextStyleValues(Theme.TEXT_SHADOW_KEY)) {
+			all.add(new TextEffects(toShadows(shadows), TextEffects.Stroke.NONE));
+		}
+		for (final Object stroke : getInheritedTextStyleValues(Theme.TEXT_STROKE_KEY, Theme.TEXT_STROKE_SHORT_KEY)) {
+			if (stroke instanceof final TextEffects.Stroke outline) {
+				all.add(new TextEffects(List.of(), outline));
+			}
+		}
+		return TextEffects.room(all);
 	}
 
 	/** The text as drawn: the value (escaped when it is plain), in bold if the style's {@code font-bold} says so. */
@@ -213,10 +289,22 @@ public class Label extends Widget {
 		} else {
 			markup = TextBase.escapeMarkup(this.value);
 		}
-		if (getStyle().bool("font-bold", StyleState.NORMAL, false)) {
-			return "<b>" + markup + "</b>";
+		String out = markup;
+		if (getInheritedTextStyle(Theme.FONT_STYLE_KEY, true) instanceof final Boolean italic && italic) {
+			out = "<i>" + out + "</i>";
 		}
-		return markup;
+		// the label's own font-weight, else its own font-bold, else a font-weight of the widgets around it
+		Object weight = getStyle().get(Theme.FONT_WEIGHT_KEY, StyleState.NORMAL);
+		if (weight == null) {
+			weight = getStyle().get("font-bold", StyleState.NORMAL);
+		}
+		if (weight == null) {
+			weight = getInheritedTextStyle(Theme.FONT_WEIGHT_KEY, true);
+		}
+		if (weight instanceof final Boolean bold && bold) {
+			out = "<b>" + out + "</b>";
+		}
+		return out;
 	}
 
 	/**
@@ -274,7 +362,8 @@ public class Label extends Widget {
 		final float edge = px(2);
 		// px(3) under the lines, accentRoom above them (measure): the accents of the capitals rise
 		// above the em box a line holds
-		final Padding padding = new Padding(edge, this.accentRoom, edge, edge);
+		final Padding padding = new Padding(edge + this.inkRoom[0], this.accentRoom + this.inkRoom[1],
+				edge + this.inkRoom[2], edge + this.inkRoom[3]);
 		
 		final Vector2f tmpMax = getAskedMaxSize();
 		// to know the size of one line :
@@ -316,6 +405,16 @@ public class Label extends Widget {
 		LOGGER.trace("[{}] '{}' display at pos={}, size={}", getUid(), this.value, tmpTextOrigin, this.size);
 		this.textCompose.setTextAlignment(tmpTextOrigin.x(), tmpTextOrigin.x() + tmpSizeText.x(), AlignMode.LEFT);
 		this.textCompose.setClipping(drawClippingPos, drawClippingSize);
+		// a text-color gradient spans the text (its first line's top to its last line's bottom)
+		final Gradient gradient = getInheritedTextGradient();
+		if (gradient != null) {
+			final Vector2f textSize = this.measuredSize;
+			this.textCompose.setFillGradient(gradient,
+					new Vector2f(tmpTextOrigin.x(), tmpTextOrigin.y() + this.textCompose.getHeight() - textSize.y()),
+					textSize);
+		} else {
+			this.textCompose.setFillGradient(null, Vector2f.ZERO, Vector2f.ZERO);
+		}
 		this.textCompose.printDecorated(getMarkup());
 		this.textCompose.flush();
 	}

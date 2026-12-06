@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
@@ -32,7 +34,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 * shared: the living one is kept (count of references + 1), otherwise it is
 	 * built. Call {@link #release()} once when it is not used any more.
 	 * @param fontBaseUri File of the regular font, with the size property.
-	 * @return the textured font, or null without a file name.
+	 * @return the textured font, or null without a file name or for a font refused ({@link #isUnusable(Uri)}, logged
+	 *         once).
 	 * @throws IllegalStateException if a resource of another type has this name.
 	 */
 	public static ResourceTexturedFont create(final Uri fontBaseUri) {
@@ -45,7 +48,18 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		if (existing != null) {
 			return existing;
 		}
-		return new ResourceTexturedFont(fontBaseUri);
+		if (isUnusable(fontBaseUri)) {
+			return null;
+		}
+		try {
+			return new ResourceTexturedFont(fontBaseUri);
+		} catch (final IllegalStateException ex) {
+			if (!isUnusable(fontBaseUri)) {
+				throw ex;
+			}
+			LOGGER.error("Can not use a font: {}", ex.getMessage());
+			return null;
+		}
 	}
 	
 	// font is define for a specific mode
@@ -70,6 +84,45 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	private final boolean[] syntheticBold = new boolean[4];
 	private final boolean[] syntheticItalic = new boolean[4];
 	private int size = 10;
+	/**
+	 * Empty pixels kept around each glyph of the atlas (the URI property {@code pad}, 0 by default): the effects of a
+	 * text (blur, outline) read around the letters without reaching the next glyph.
+	 */
+	private int pad = 0;
+
+	/**
+	 * The most a line of a font may be high, in times its size: a common font is 1.2 to 1.6 times. Past it, the font is
+	 * refused (its letters would fill the memory).
+	 */
+	private static final int MAX_HEIGHT_RATIO = 4;
+	/** The font files refused ({@link #isUnusable(Uri)}), by group, path and library. */
+	private static final Set<String> UNUSABLE = ConcurrentHashMap.newKeySet();
+
+	private static String fileKey(final Uri uri) {
+		return uri.getGroup() + ":" + uri.getPath() + "?lib=" + uri.getProperty("lib");
+	}
+
+	private static void markUnusable(final Uri uri) {
+		UNUSABLE.add(fileKey(uri));
+	}
+
+	/**
+	 * Whether a font file was refused when it was loaded (letters far too big for their size: a wrong cap-height). A
+	 * {@code font-family} goes to its next font.
+	 * @param uri the file of the font (its size and other properties do not count)
+	 * @return true when it is refused
+	 */
+	public static boolean isUnusable(final Uri uri) {
+		return uri != null && UNUSABLE.contains(fileKey(uri));
+	}
+
+	/**
+	 * The number of font files refused so far: a choice among fonts made before is made again when it changes.
+	 * @return the count
+	 */
+	public static int getUnusableCount() {
+		return UNUSABLE.size();
+	}
 
 	protected ResourceTexturedFont(final Uri fontBaseUri) {
 		super(CACHE_PREFIX + fontBaseUri.toString());
@@ -117,6 +170,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		} else {
 			this.size = Integer.parseInt(sizeString);
 		}
+		final String padString = fontBaseUri.getProperty("pad");
+		this.pad = padString == null ? 0 : Math.max(0, Integer.parseInt(padString));
 		// find all the fonts...
 		final Uri fontBaseUriBold = new Uri(fontBaseUri.getGroup(), fontBaseUri.getPath().replace(".svg", "Bold.svg"),
 				fontBaseUri.getproperties());
@@ -199,6 +254,14 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 				continue;
 			}
 			this.height[iiiFontId] = this.font[iiiFontId].getHeight(this.size);
+			if (this.height[iiiFontId] > MAX_HEIGHT_RATIO * Math.max(this.size, 4)) {
+				// esvg sizes a glyph from the cap-height of the font: a wrong one makes letters ten times too big, and
+				// an atlas of them takes the whole memory
+				markUnusable(fontBaseUri);
+				throw new IllegalStateException("the font '" + this.fileName[iiiFontId] + "' draws a line "
+						+ this.height[iiiFontId] + " px high at the size " + this.size
+						+ " (a wrong cap-height in its font-face?): it is not used");
+			}
 			// TODO : basic font use 512 is better ... == > maybe estimate it with the dpi
 			// ???
 			setImageSize(new Vector2i(FMath.nextP2(256 * this.size / 10), 32));
@@ -290,12 +353,12 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		if (maxWidth > 0) {
 			hasChange = true;
 			// Check if we need to wrap to next line (use shared position from mode 0)
-			if (this.lastGlyphPos[0].x() + maxWidth + 3 > this.data.getWidth()) {
+			if (this.lastGlyphPos[0].x() + maxWidth + 2 * this.pad + 3 > this.data.getWidth()) {
 				this.lastGlyphPos[0] = new Vector2i(1, this.lastGlyphPos[0].y() + this.lastRawHeigh[0]);
 				this.lastRawHeigh[0] = 0;
 			}
 			// Check if we need to grow the image vertically
-			while (this.lastGlyphPos[0].y() + maxHeight + 3 > this.data.getHeight()) {
+			while (this.lastGlyphPos[0].y() + maxHeight + 2 * this.pad + 3 > this.data.getHeight()) {
 				this.data = resizeImage(this.data, this.data.getWidth(), this.data.getHeight() * 2);
 				for (int kkk = 0; kkk < 4; kkk++) {
 					for (final GlyphProperty element : this.listElement[kkk]) {
@@ -304,7 +367,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 					}
 				}
 			}
-			final Vector2i sharedPos = this.lastGlyphPos[0];
+			final Vector2i sharedPos = this.pad == 0 ? this.lastGlyphPos[0]
+					: this.lastGlyphPos[0].add(new Vector2i(this.pad, this.pad));
 			// Step 3: Draw each mode at the shared position
 			for (int iii = 0; iii < 4; iii++) {
 				final GlyphProperty tmpchar = glyphProps[iii];
@@ -323,10 +387,10 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 				appendGlyph(iii, tmpchar);
 			}
 			// Update shared position tracking
-			if (this.lastRawHeigh[0] < maxHeight) {
-				this.lastRawHeigh[0] = maxHeight + 1;
+			if (this.lastRawHeigh[0] < maxHeight + 2 * this.pad) {
+				this.lastRawHeigh[0] = maxHeight + 2 * this.pad + 1;
 			}
-			this.lastGlyphPos[0] = this.lastGlyphPos[0].add(new Vector2i(maxWidth + 1, 0));
+			this.lastGlyphPos[0] = this.lastGlyphPos[0].add(new Vector2i(maxWidth + 2 * this.pad + 1, 0));
 		} else {
 			// No existing glyph in any mode — just add the properties
 			for (int iii = 0; iii < 4; iii++) {
@@ -355,6 +419,14 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 */
 	public int getFontSize() {
 		return this.size;
+	}
+
+	/**
+	 * The empty room around each glyph of the atlas (URI property {@code pad}), in pixels of the atlas.
+	 * @return the room, 0 for a font made for plain text
+	 */
+	public int getPad() {
+		return this.pad;
 	}
 	
 	/**

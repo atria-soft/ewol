@@ -25,6 +25,7 @@ import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
+import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -1443,19 +1444,28 @@ public class Widget extends EwolObject {
 		if (text == null) {
 			text = ThemeManager.color("text", Color.BLACK);
 		}
-		depth = 0;
+		final Color appBackground = getAppBackgroundUnder(farthestDisabled);
+		return appBackground == null ? text : Contrast.readableOn(text, appBackground);
+	}
+
+	/**
+	 * The background the application set under the text of this widget: the nearest background, from this widget up,
+	 * when it is one the application set (seen over the window's background when it is translucent).
+	 * @param farthestDisabled the depth of the farthest disabled widget of the chain, -1 for none
+	 * @return the color, null when the nearest background is the theme's (or none)
+	 */
+	private Color getAppBackgroundUnder(final int farthestDisabled) {
+		int depth = 0;
 		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
 			final Color appBackground = widget.getAppBackgroundColor();
 			if (appBackground != null) {
-				// A translucent one is seen over the window's background.
-				return Contrast.readableOn(text,
-						Contrast.over(appBackground, ThemeManager.color("background", Color.WHITE)));
+				return Contrast.over(appBackground, ThemeManager.color("background", Color.WHITE));
 			}
 			if (widget.hasThemeBackground(widget.getStyleState(depth <= farthestDisabled))) {
-				return text;
+				return null;
 			}
 		}
-		return text;
+		return null;
 	}
 
 	/**
@@ -1475,6 +1485,126 @@ public class Widget extends EwolObject {
 	 */
 	protected Color getThemeTextColor(final int state) {
 		return getStyle().color("text-color", state);
+	}
+
+	/**
+	 * A key of the text the theme gives to this widget's text: the value of the nearest widget, from this one up, whose
+	 * style sets it (CSS inherits the font and the effects of a text the same way: the {@code text-shadow} of a button's
+	 * style reaches the label in it).
+	 * @param key the key ({@code font-family}, {@code text-shadow}...)
+	 * @param layout true for a key that changes the size of the text ({@code font-family}, {@code letter-spacing}): it
+	 *        is read in the base of the styles, never in a state (a hover must not move the layout)
+	 * @return the value, null when no style sets it
+	 */
+	protected Object getInheritedTextStyle(final String key, final boolean layout) {
+		return getInheritedTextStyle(key, null, layout);
+	}
+
+	/**
+	 * A key of the text that has two names ({@code -webkit-text-stroke} and {@code text-stroke}): as
+	 * {@link #getInheritedTextStyle(String, boolean)}, both names looked for in each widget, layer by layer (its active
+	 * states from the strongest, then its base) before its parent: the name a nearer layer sets wins.
+	 * @param key the key
+	 * @param alias its other name, null for none (in a same layer, the key wins over it)
+	 * @param layout true for a key that changes the size of the text: read in the base of the styles only
+	 * @return the value, null when no style sets them
+	 */
+	protected Object getInheritedTextStyle(final String key, final String alias, final boolean layout) {
+		int farthestDisabled = -1;
+		if (!layout) {
+			int depth = 0;
+			for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+				if (widget.propertyDisabled) {
+					farthestDisabled = depth;
+				}
+			}
+		}
+		int depth = 0;
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+			final int state = layout ? StyleState.NORMAL : widget.getStyleState(depth <= farthestDisabled);
+			if (alias == null) {
+				final Object value = widget.getStyle().get(key, state);
+				if (value != null) {
+					return value;
+				}
+				continue;
+			}
+			final List<Map<String, Object>> layers = widget.getStyle().layers(state);
+			for (int iii = layers.size() - 1; iii >= 0; iii--) {
+				final Object value = layers.get(iii).get(key);
+				if (value != null) {
+					return value;
+				}
+				final Object other = layers.get(iii).get(alias);
+				if (other != null) {
+					return other;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Every value a key of the text may take for this widget, whatever the states: the values of each layer of the
+	 * widgets from this one up, until one whose base sets the key (the ones above it are never reached). A text keeps
+	 * room for the largest of them, so that a change of state does not change its atlas.
+	 * @param keys the key and its other names
+	 * @return the values, the nearest first (empty when no style sets the key)
+	 */
+	protected List<Object> getInheritedTextStyleValues(final String... keys) {
+		final int allStates = StyleState.HOVER | StyleState.PRESSED | StyleState.FOCUSED | StyleState.DISABLED
+				| StyleState.CHECKED | StyleState.INVALID;
+		final List<Object> out = new ArrayList<>();
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget()) {
+			final List<Map<String, Object>> layers = widget.getStyle().layers(allStates);
+			for (int iii = layers.size() - 1; iii >= 0; iii--) {
+				for (final String key : keys) {
+					final Object value = layers.get(iii).get(key);
+					if (value != null) {
+						out.add(value);
+					}
+				}
+			}
+			boolean inBase = false;
+			for (final String key : keys) {
+				inBase |= layers.get(0).get(key) != null;
+			}
+			if (inBase) {
+				break;
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * The gradient of the text of this widget: the {@code text-color} of the nearest widget that has one (as
+	 * {@link #getInheritedTextColor()}), when it is a {@code linear-gradient(...)} or {@code radial-gradient(...)}.
+	 * @return the gradient, null for a plain color (or a color the application set)
+	 */
+	protected Gradient getInheritedTextGradient() {
+		int farthestDisabled = -1;
+		int depth = 0;
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+			if (widget.propertyDisabled) {
+				farthestDisabled = depth;
+			}
+		}
+		depth = 0;
+		for (Widget widget = this; widget != null; widget = widget.getParentWidget(), depth++) {
+			if (widget.getAppTextColor() != null) {
+				return null;
+			}
+			final Object value = widget.getStyle().get("text-color", widget.getStyleState(depth <= farthestDisabled));
+			if (value instanceof final Gradient gradient) {
+				// made for the theme's backgrounds: on one the application set, each stop is made readable as a color
+				final Color appBackground = getAppBackgroundUnder(farthestDisabled);
+				return appBackground == null ? gradient : gradient.map(color -> Contrast.readableOn(color, appBackground));
+			}
+			if (value != null) {
+				return null;
+			}
+		}
+		return null;
 	}
 
 	/**

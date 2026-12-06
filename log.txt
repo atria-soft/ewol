@@ -48,3 +48,15 @@ shorthand resets the longhands below, so hover `border-image: none` beats base l
 no default slice (CSS 100% is absurd here): a source without slice keeps the plain border; a layer keeps its images
 (<= 8, by uri+sampling) and draws nothing until the texture is uploaded, then asks one more frame; MenuItem follows
 the theme's icons; Dialog's frame shadow has its own layer over the veil's images; Uri compared by text (Uris).
+2026-12-06 phase 4 lot D (text in themes) done, not committed: CSS text keys inherited from the nearest style
+(font-family with url(svg)/generic fallbacks, font-weight/-style, letter-spacing, text-transform, text-shadow,
+-webkit-text-stroke, gradient text-color). Effects = padded atlas (URI property pad) + textEffect shader, one pass per
+effect, plain text unchanged. Label keeps the base effects' reach as symmetric padding (viewport clip). Showcase page
+"text" with MedievalSharp converted to SVG and renamed "Showcase Medieval" (OFL RFN). Left: Showcase has no UI scale
+switch (scale 1.5 only in tests); a font with a wrong cap-height is sized wrong (esvg) and can blow the atlas;
+font-size is not inherited; TextField/ListView/MenuItem texts do not read the keys (Label only).
+Review fixes: atlas pad = max over every state's effects (no reload on hover), font+effects set in one load; shadows
+clipped in the shader (u_clip, quads not cut on CPU); stroke clamped to pad-1, theme warns past 47px; ink reach 1.5x
+blur; FontFamily.pick re-picks on ConfigFont revision (etk) or a refused font; a font whose line > 4x size is refused
+and logged, config font used; linear gradients cut along stop lines at any angle (radial = corners); gradient stops
+made readable on app backgrounds; stroke alias checked per layer; font-size now inherited.

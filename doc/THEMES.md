@@ -88,8 +88,9 @@ Column.of(
 A template is a style like another: its values come from the theme (`Panel` takes `surface`, `border`,
 `radius-large` and the metric `panel-padding`), a theme file or `ThemeManager.defineStyle` changes it for the
 whole application, and a value set on the widget (`panel.padding(4)`, `label.setFontSize(12)`) wins.
-`Label` reads two keys of its own style: `font-size` (a number, in the unit of `setFontSize`; the size
-set on the label wins, 0 or absent means the system size) and `font-bold` (a flag). The text is measured with
+`Label` reads `font-size` (a number, in the unit of `setFontSize`, from its style or, inherited, from the
+widgets around it; the size set on the label wins, 0 or absent means the system size) and `font-bold` (a flag of
+its own style). The text is measured with
 that font, so the label's size follows a switch of theme. The space between the tick (or the dot) and the text
 of a `CheckBox` / `RadioButton` is the `gap` of the styles of that name, from the metric `label-gap`.
 
@@ -226,12 +227,81 @@ The Showcase shows all of this on its "Images in themes" page: a wooden frame, a
 with a hover and a pressed state, and tiled backgrounds in a rounded, a hexagonal and a star-shaped box. The images
 of that page come from `samples/src/resources/test-ewol/data/gen-theme-images.py`.
 
+### Text
+
+A theme gives a text its font and its effects with the keys of CSS. They are inherited as in CSS: a label takes the
+value of the nearest widget, from itself up, whose style sets the key, so the style of a button gives its font and
+its shadow to the label inside.
+
+```json
+"Label.game": {
+	"font-family": "url(fonts/medieval.svg), \"FreeSherif\", serif",
+	"font-size": 40,
+	"letter-spacing": "2px",
+	"text-transform": "uppercase",
+	"text-color": "linear-gradient(#FFF3B0, #F2C14E 45%, #B07A1A 55%, #6E4708)",
+	"-webkit-text-stroke": "2px #3E2804",
+	"text-shadow": "2px 2px 3px alpha(#000000, 0.6)"
+}
+```
+
+| Key | Values |
+|-----|--------|
+| `font-family` | A list tried in order: a registered font name (`FreeSans`, quoted or not), `url(path)` (an SVG font, resolved by `Theme.imageUri`), or a generic name: `sans-serif` (FreeSans), `serif`, `cursive`, `fantasy` (FreeSherif), `monospace` (FreeMono), `system-ui` (the configured font). A missing file is logged and skipped; nothing usable gives the configured font. |
+| `font-weight` | `normal`, `bold`, `bolder`, `lighter`, or `100` to `1000` (600 and more is bold). Same as `font-bold`, which it overrides. |
+| `font-style` | `normal`, `italic`, `oblique` |
+| `letter-spacing` | `3px` (or `3`), `normal`: room after each letter, the last one too. It is in logical pixels and counts in the size. |
+| `text-transform` | `uppercase`, `lowercase`, `none`: the case the letters are drawn and measured in; the text itself is kept. |
+| `text-shadow` | `x y [blur] [color]`, several separated by commas; the first one is on top. Without a color, the shadow takes the text color. `none` removes them. An emboss is a pair: `-1px -1px 0 alpha(#FFFFFF, 0.8), 1px 1px 1px alpha(#000000, 0.6)`. |
+| `-webkit-text-stroke` (or `text-stroke`) | `width [color]`: an outline around the letters. `none` or `0` removes it. Either name overrides the other: the one set in the nearer layer (a state before the base, the widget before its parents) wins. |
+| `text-color` | A color, or a `linear-gradient(...)` / `radial-gradient(...)` over the text. |
+
+The layout keys (`font-family`, `font-weight`, `font-style`, `letter-spacing`, `text-transform`) are read in the base
+style, never in a state: a hover must not move the layout. `text-shadow`, the stroke and a gradient `text-color` may
+change in a state.
+
+Differences from CSS:
+
+- **Fonts are SVG fonts.** ewol reads SVG fonts (`<font>` with `<glyph>`), not TTF or WOFF. Convert a TTF with
+  fontTools (`SVGPathPen`), and give a right `cap-height`, because esvg sizes the glyphs from it. A font under the
+  SIL Open Font License with a Reserved Font Name must be renamed once converted.
+- **The outline lies outside the letters,** painted under them (`paint-order: stroke` in CSS terms). CSS centers it
+  on the contour and paints it over the fill.
+- **The effects keep room around the text.** A label is clipped to its box, so it grows by the reach of the effects
+  of its base style (stroke + 1.5 × blur, plus the offset), the same on both sides so that a centered text stays
+  centered. An effect of a state draws in that room: give the base an effect as large as the state's. The atlas of
+  the font keeps room for the largest effect of every state, so a glow on hover loads nothing when the pointer comes
+  and goes.
+- **The reach of an effect is capped:** stroke + 1.5 × blur past 47 px on the screen is drawn cut down to it (the
+  room of the atlas), and the theme logs a warning.
+- **A shadow is clipped where it lands:** in a scrolled view, the shader cuts the text, its outline and its shadows
+  at the edge of the view.
+- **A gradient spans the text box,** not the line box. A `linear-gradient` follows its stops exactly at any angle
+  (each glyph is cut along the lines of the stops); a `radial-gradient` is interpolated from the corners of each glyph.
+  A markup color (`<color=...>`) wins over the gradient. On a background the application set
+  (`Box.setBackground`), each stop is made readable as a plain `text-color` is.
+- `font-size` is inherited, as in CSS: a label takes its own style's, else the nearest one of the widgets around it
+  (the base of their styles).
+- **A broken font never stops the application:** a font whose lines come out more than 4 times its size (a wrong
+  `cap-height`) is logged once and refused; the next font of the `font-family`, else the font of the configuration,
+  draws the text. A font registered after the theme is read is picked at its next use.
+
+A text without effects is drawn as before, in one pass from its plain atlas. A text with effects loads the same font
+with empty room around each glyph (another atlas), then draws each shadow, the outline, then the text from the same
+vertices: one pass more per effect, nothing rebuilt per frame. A broken value is logged as
+`Theme '...', style 'key': ...` and dropped.
+
+The Showcase shows them on its "Text in themes" page (`--page=text`): an outlined game title, an embossed one, a gold
+gradient, buttons in a theme font, spaced capitals and a fallback. Its font is MedievalSharp (SIL Open Font License
+1.1), converted and renamed `Showcase Medieval` (`samples/src/resources/test-ewol/data/showcase-medieval.svg`, with
+its license beside it).
+
 ## Style keys of the widgets
 
 | Style | Keys |
 |-------|------|
 | `Window` | `background`, `text-color` |
-| `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
+| `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color` (a color or a gradient), `font-size`, `font-bold`, and the text keys inherited from any style ("Text": `font-family`, `font-weight`, `font-style`, `letter-spacing`, `text-transform`, `text-shadow`, `-webkit-text-stroke`) (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
 | `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread`, `shape`, `corner-shape`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `background-image`, `background-size`, `background-repeat`, `background-position`, `image-rendering` (`background` and `border-color` take a gradient; a legend `Section` and the shadow of `Dialog` ignore the shape; `ProgressBar` is not a box and takes no image) |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |

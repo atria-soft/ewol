@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -26,7 +27,9 @@ import org.atriasoft.etk.math.FMath;
 import org.atriasoft.ewol.compositing.BackgroundImage;
 import org.atriasoft.ewol.compositing.BorderImage;
 import org.atriasoft.ewol.compositing.BoxShape;
+import org.atriasoft.ewol.compositing.FontFamily;
 import org.atriasoft.ewol.compositing.Gradient;
+import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -489,6 +492,9 @@ public final class Theme {
 		if (IMAGE_RENDERING_KEY.equals(key)) {
 			return resolveImageRendering(raw, styleName, key);
 		}
+		if (isTextKey(key)) {
+			return resolveTextKey(raw, styleName, key);
+		}
 		if (raw instanceof final String text) {
 			return resolveText(text, baseValue, new HashSet<>(), styleName, key);
 		}
@@ -535,6 +541,130 @@ public final class Theme {
 		} catch (final IllegalArgumentException ex) {
 			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
 			return null;
+		}
+	}
+
+	/** The key of the fonts of a text ({@link FontFamily}): {@code "Name", url(font.svg), serif}. */
+	public static final String FONT_FAMILY_KEY = "font-family";
+	/** The key of the weight of a text: {@code bold} (or 600 and more), {@code normal}; a {@link Boolean}. */
+	public static final String FONT_WEIGHT_KEY = "font-weight";
+	/** The key of the slant of a text: {@code italic} or {@code oblique}, {@code normal}; a {@link Boolean}. */
+	public static final String FONT_STYLE_KEY = "font-style";
+	/** The key of the room added after each letter, in px ({@code normal} = 0); a {@link Float}. */
+	public static final String LETTER_SPACING_KEY = "letter-spacing";
+	/** The key of the case of a text: {@code uppercase}, {@code lowercase}, {@code none}; the {@link String} kept. */
+	public static final String TEXT_TRANSFORM_KEY = "text-transform";
+	/** The key of the shadows of a text ({@link TextEffects#parseShadows}); a list of {@link TextEffects.Shadow}. */
+	public static final String TEXT_SHADOW_KEY = "text-shadow";
+	/** The key of the outline of a text ({@link TextEffects#parseStroke}); a {@link TextEffects.Stroke}. */
+	public static final String TEXT_STROKE_KEY = "-webkit-text-stroke";
+	/** The same as {@link #TEXT_STROKE_KEY}, without the prefix of the browsers. */
+	public static final String TEXT_STROKE_SHORT_KEY = "text-stroke";
+
+	private static boolean isTextKey(final String key) {
+		return FONT_FAMILY_KEY.equals(key) || FONT_WEIGHT_KEY.equals(key) || FONT_STYLE_KEY.equals(key)
+				|| LETTER_SPACING_KEY.equals(key) || TEXT_TRANSFORM_KEY.equals(key) || TEXT_SHADOW_KEY.equals(key)
+				|| TEXT_STROKE_KEY.equals(key) || TEXT_STROKE_SHORT_KEY.equals(key);
+	}
+
+	/** The value of a key of the font or of the effects of a text; a bad one is logged with the reason and dropped. */
+	private Object resolveTextKey(final Object raw, final String styleName, final String key) {
+		if (raw == null || raw instanceof FontFamily || raw instanceof TextEffects.Stroke || raw instanceof Boolean
+				&& (FONT_WEIGHT_KEY.equals(key) || FONT_STYLE_KEY.equals(key))) {
+			return raw;
+		}
+		if (raw instanceof final List<?> list && TEXT_SHADOW_KEY.equals(key)
+				&& list.stream().allMatch(TextEffects.Shadow.class::isInstance)) {
+			return raw;
+		}
+		final String text;
+		if (raw instanceof final String value) {
+			text = value.trim();
+		} else if (raw instanceof Float || raw instanceof Integer || raw instanceof Double) {
+			text = raw.toString();
+		} else {
+			LOGGER.error("Theme '{}', {} '{}': a text is expected, got '{}'", this.name, styleName, key, raw);
+			return null;
+		}
+		try {
+			if (text.startsWith("@") && text.chars().noneMatch(Character::isWhitespace)) {
+				// a metric of the theme (a letter-spacing, a stroke width)
+				final Object metric = resolveText(text, null, new HashSet<>(), styleName, key);
+				if (metric == null) {
+					return null;
+				}
+				return resolveTextKey(metric, styleName, key);
+			}
+			final String lower = text.toLowerCase(Locale.ROOT);
+			final Function<String, Color> colors = word -> {
+				final Object color = resolveText(word, null, new HashSet<>(), styleName, key);
+				if (color instanceof final Color out) {
+					return out;
+				}
+				throw new IllegalArgumentException("'" + word + "' is not a color nor a length");
+			};
+			return switch (key) {
+				case FONT_FAMILY_KEY -> {
+					final FontFamily family = FontFamily.parse(text, this::imageUri);
+					for (final Uri missing : family.getMissingFiles()) {
+						LOGGER.error("Theme '{}', {} '{}': the font file '{}' is not found, the next font is used",
+								this.name, styleName, key, missing);
+					}
+					yield family;
+				}
+				case FONT_WEIGHT_KEY -> switch (lower) {
+					case "bold", "bolder" -> Boolean.TRUE;
+					case "normal", "lighter" -> Boolean.FALSE;
+					default -> {
+						final Float weight = TextEffects.length(lower);
+						if (weight == null || weight < 100 || weight > 1000) {
+							throw new IllegalArgumentException("normal, bold, or a weight from 100 to 1000, got '" + text
+									+ "'");
+						}
+						yield weight >= 600;
+					}
+				};
+				case FONT_STYLE_KEY -> switch (lower) {
+					case "italic", "oblique" -> Boolean.TRUE;
+					case "normal" -> Boolean.FALSE;
+					default -> throw new IllegalArgumentException("normal, italic or oblique, got '" + text + "'");
+				};
+				case LETTER_SPACING_KEY -> {
+					if ("normal".equals(lower)) {
+						yield 0.0f;
+					}
+					final Float spacing = TextEffects.length(lower);
+					if (spacing == null) {
+						throw new IllegalArgumentException("a length in px or normal, got '" + text + "'");
+					}
+					yield spacing;
+				}
+				case TEXT_TRANSFORM_KEY -> switch (lower) {
+					case "uppercase", "lowercase", "none" -> lower;
+					default -> throw new IllegalArgumentException("uppercase, lowercase or none, got '" + text + "'");
+				};
+				case TEXT_SHADOW_KEY -> {
+					final List<TextEffects.Shadow> shadows = TextEffects.parseShadows(text, colors);
+					warnPastReach(new TextEffects(shadows, TextEffects.Stroke.NONE), styleName, key);
+					yield shadows;
+				}
+				default -> {
+					final TextEffects.Stroke stroke = TextEffects.parseStroke(text, colors);
+					warnPastReach(new TextEffects(List.of(), stroke), styleName, key);
+					yield stroke;
+				}
+			};
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			return null;
+		}
+	}
+
+	/** Log an effect that reads farther than the room of the atlas: it is drawn cut down to that room. */
+	private void warnPastReach(final TextEffects effects, final String styleName, final String key) {
+		if (effects.getReach() > TextEffects.getMaxReach()) {
+			LOGGER.warn("Theme '{}', {} '{}': the outline and 1.5 x the blur reach {}px, more than the {}px drawn (cut down)",
+					this.name, styleName, key, effects.getReach(), TextEffects.getMaxReach());
 		}
 	}
 
