@@ -46,6 +46,7 @@ import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.SkeletonLoader;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
+import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
@@ -366,6 +367,36 @@ class GuideExamplesTest {
 		ui.find(FileChooser.class);
 		ui.press("escape");
 		assertEquals(0, ui.getWindow().getPopupCount());
+	}
+
+	@Test
+	void dialogPlacements() {
+		final HeadlessUi ui = HeadlessUi.show(DialogPlacements::window);
+		final float scale = Ewol.getUiScale();
+		final float w = 640 * scale;
+		final float h = 400 * scale;
+		ui.click(ui.button("Bottom right"));
+		final Dialog corner = ui.find(Dialog.class);
+		ui.checkLayout();
+		final TestAccess.Rectangle2f frame = TestAccess.frameOf(corner);
+		assertEquals(w - 20 * scale, frame.right(), 1.5f, "20 px from the right edge");
+		assertEquals(20 * scale, frame.bottom(), 1.5f, "20 px from the bottom edge");
+		assertEquals(0.8f * h, frame.size().y(), 1.5f, "80 % of the height");
+		ui.resize(800, 500);
+		final TestAccess.Rectangle2f resized = TestAccess.frameOf(corner);
+		assertEquals(800 * scale - 20 * scale, resized.right(), 1.5f, "the margin holds after a resize");
+		assertEquals(0.8f * 500 * scale, resized.size().y(), 1.5f, "the percent follows the window");
+		ui.press("escape");
+		assertEquals(0, ui.getWindow().getPopupCount());
+		ui.click(ui.button("Top bar"));
+		final TestAccess.Rectangle2f bar = TestAccess.frameOf(ui.find(Dialog.class));
+		assertEquals(500 * scale - 8 * scale, bar.top(), 1.5f, "8 px under the top edge");
+		assertEquals(800 * scale - 16 * scale, bar.size().x(), 1.5f, "the full width less the margins");
+		ui.press("escape");
+		ui.click(ui.button("Centered"));
+		final TestAccess.Rectangle2f centered = TestAccess.frameOf(ui.find(Dialog.class));
+		assertEquals(centered.left(), 800 * scale - centered.right(), 1.5f, "centered");
+		ui.press("escape");
 	}
 
 	@Test

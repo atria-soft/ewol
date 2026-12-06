@@ -1156,6 +1156,63 @@ public final class Dialogs {
 - `Toast.info(title, text)`, `warning(...)`, `error(...)`: `show()`; it goes by itself after a few seconds
   (`overrideTimeout(seconds)`).
 
+### Where a dialog sits
+
+A `Dialog` (and a `Popup`) is centered in the window with its natural size. Three settings place it elsewhere, and
+they hold when the window or the content changes size:
+
+- `placement(Alignment)`: the anchor, one of the nine `Alignment` values (`CENTER`, `TOP`, `TOP_LEFT`,
+  `BOTTOM_RIGHT`...).
+- `windowMargin(20)` (or `windowMargin(vertical, horizontal)`, or `windowMargin(top, right, bottom, left)`): the
+  room kept between the frame and the edges of the window, in logical pixels. The margin is also what the frame
+  may not take: it is cut to the room that is left.
+- `sizePercent(97, 80)`: the size as a part of the window (not of the room), cut to the room the margin leaves.
+  `minWidth` / `maxWidth` / `minHeight` / `maxHeight` bound it in pixels, as for every widget.
+
+A style can give the same: the `placement` and `window-margin` keys of `Dialog` and `Popup`
+(`doc/THEMES.md`); what the code sets wins.
+
+<!-- example: DialogPlacements.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class DialogPlacements {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		// centered, its natural size: the default
+		final Button centered = Button.create("Centered", () -> Dialog.alert("Centered", "The default").show());
+		// a corner, 20 px from the edges of the window, 97 % of its width and 80 % of its height at most
+		final Button corner = Button.create("Bottom right", () -> Dialog.create()
+				.title("Bottom right")
+				.content(Label.create("20 px from the edges, up to 97 % x 80 % of the window"))
+				.placement(Alignment.BOTTOM_RIGHT)
+				.windowMargin(20)
+				.sizePercent(97, 80)
+				.cancelButton()
+				.show());
+		// a bar along the top: the full width less the margin, as high as its content, never narrower than 300 px
+		final Button bar = Button.create("Top bar", () -> Dialog.create()
+				.content(Label.create("A bar along the top"))
+				.placement(Alignment.TOP)
+				.windowMargin(8)
+				.sizePercent(100, 0)
+				.minWidth(300)
+				.cancelButton()
+				.show());
+		return Window.create("Placements").size(640, 400).content(Row.of(centered, corner, bar).gap(8).padding(12));
+	}
+}
+```
+
 ## 9. Menus and shortcuts
 
 <!-- example: Menus.java -->
@@ -1339,6 +1396,10 @@ Colors, borders, corner radii and paddings come from the theme: `ThemeManager.se
 switches the theme and redraws everything. A widget takes a style by name (`style("Button.success")`); `Button.primary`,
 `Button.danger`, `variant(ButtonVariant.FLAT)`, `Label.title`, `Label.muted`, `Box.panel` are styles of the theme.
 A value the application sets (`textColor`, `background`...) wins over the theme; `null` gives it back.
+`ThemeManager.followSystem()` makes the theme follow the light or dark preference of the desktop (Linux: the
+freedesktop portal, else `gsettings`, else light; macOS and Windows: their own setting), now and at each change, until
+a theme is chosen with `set`: the platforms and fallbacks are in THEMES.md ("Following the light or dark preference of
+the system").
 
 <!-- example: Theming.java -->
 ```java

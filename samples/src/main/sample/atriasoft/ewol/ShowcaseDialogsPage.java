@@ -1,8 +1,10 @@
 package sample.atriasoft.ewol;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -26,7 +28,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("dialogs", 7);
+		return helpKeys("dialogs", 8);
 	}
 
 	@Override
@@ -38,10 +40,35 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 						Button.danger(tr("showcase.dialogs.delete"), ShowcaseDialogsPage::openDelete),
 						Button.create(tr("showcase.dialogs.about"), () -> Dialog.alert(tr("showcase.dialogs.about.title"),
 								tr("showcase.dialogs.about.text")).show()))));
+		sections.add(section(tr("showcase.dialogs.place.section"),
+				placement("centered", dialog -> {}),
+				placement("corner", dialog -> dialog.placement(Alignment.BOTTOM_RIGHT).windowMargin(20)),
+				placement("big", dialog -> dialog.placement(Alignment.BOTTOM_RIGHT).windowMargin(20).sizePercent(97, 80)),
+				placement("bar", dialog -> dialog.placement(Alignment.TOP).windowMargin(8).sizePercent(100, 0)),
+				placement("side", dialog -> dialog.placement(Alignment.LEFT).windowMargin(12).sizePercent(30, 100)),
+				placement("bounded", dialog -> dialog.sizePercent(60, 50).minWidth(420).maxWidth(640))));
 		final ProgressBar progress = ProgressBar.create().minWidth(240);
 		final Button load = Button.create(tr("showcase.dialogs.load"));
 		load.onClick(() -> load(load, progress));
 		sections.add(section(tr("showcase.dialogs.load.section"), row(load, progress)));
+	}
+
+	/**
+	 * A button that opens a dialog placed one way, and the sentence that says which way. The dialog holds a short text
+	 * (a frame is never narrower than its content) and keeps its place when the window is resized.
+	 * @param name the end of the keys {@code showcase.dialogs.place.NAME} (the button) and {@code .NAME.text}
+	 * @param place sets the placement of the dialog
+	 */
+	private static Widget placement(final String name, final Consumer<Dialog> place) {
+		final String text = tr("showcase.dialogs.place." + name + ".text");
+		final Button button = Button.create(tr("showcase.dialogs.place." + name), () -> {
+			final Dialog dialog = Dialog.create().title(tr("showcase.dialogs.place." + name))
+					.content(Column.of(new Label(tr("showcase.dialogs.place.inside"))).padding(12)).cancelButton(tr("showcase.common.close"));
+			place.accept(dialog);
+			dialog.show();
+		});
+		button.minWidth(150);
+		return row(button, new Label(text));
 	}
 
 	/** The slow part on a thread of its own; each change of a widget goes back to the UI thread (Ewol.runLater). */

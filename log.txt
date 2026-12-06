@@ -214,3 +214,15 @@ its rendering, at the end); DateInput added to U10. Heavy components (charts, me
 that the rest of ewol does not import, for a split into modules to discuss at the end; zxing kept out of the core
 pom. Blur behind the modals: a lot of its own (gale's render API). Follow-up U1/U9: the InputGroup ring to the ring
 layer.
+
+2026-12-06 — Lot U3: modal placement (Popup/Dialog placement(Alignment), windowMargin, sizePercent, theme keys
+placement and window-margin as fallback, HeadlessUi.resize, test DialogPlacementTest, guide example DialogPlacements);
+ThemeManager.followSystem (daemon poll every 3 s, probe SystemThemeProbe injectable, Linux portal/gsettings/gtk-theme,
+applied through Ewol.runLater, an explicit set/load/reset stops it; SystemThemeTest); Showcase: theme (System, Light,
+Dark, Medieval) and language Selects on the title line of each page, placement buttons on the Dialogs page.
+Blurred backdrop behind modals: designed only (plan, rows U3 blur): needs the render API of gale, not forced.
+Files touched by the lot: widget/Popup, Dialog (+ regenerated fluent in PromptDialog, ColorPickerDialog, FileChooser),
+theme/ThemeKeys, ThemeManager, SystemThemeProbe, SystemThemeReader, testing/HeadlessUi, samples/Showcase*.
+Review fixes: the first system probe runs on the watcher thread too (followSystem returns at once, the current theme
+stays until the first answer); a portal tool that fails or times out puts the portal aside for 1 min and the other
+portal tools are not tried; a margin that would squeeze a frame under its least size shrinks first.

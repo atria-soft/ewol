@@ -34,6 +34,35 @@ UI thread (an event callback, or `Ewol.runLater(...)`: GUIDE.md §11).
 The owner is held weakly and passed back to the listener, so the listener does not keep it alive; the listener goes
 with its owner, or earlier with `sub.unsubscribe()`.
 
+## Following the light or dark preference of the system
+
+```java
+ThemeManager.followSystem();                           // light while the system is light, dark when it goes dark
+ThemeManager.followSystem(myLightTheme, myDarkTheme);  // the same, with the themes of the application
+ThemeManager.stopFollowingSystem();                    // or sub.unsubscribe(), or ThemeManager.set(...) / reset()
+```
+
+The call returns at once and asks nothing on the calling thread (a desktop service that hangs must not freeze the UI):
+the current theme stays until the first answer, which comes within a few milliseconds, then each change of the system
+(the user switches the desktop, the sun sets) is applied. A daemon thread asks the system every 3 seconds (a subprocess
+of a few milliseconds, cut after 3 seconds) and hands each change to the UI thread (`Ewol.runLater`). A tool that is
+installed but fails or hangs puts the portal aside for a minute (the other portal tools would wait on the same service)
+and `gsettings` answers meanwhile. The watcher stops with the subscription, with
+`stopFollowingSystem()`, and as soon as the application chooses a theme itself (`set`, `load`, `reset`):
+`isFollowingSystem()` tells whether it runs.
+
+| Platform | Where the preference is read (the first source that answers wins) |
+|----------|-------------------------------------------------------------------|
+| Linux | the freedesktop portal, key `org.freedesktop.appearance color-scheme` (1 dark, 2 light, 0 no preference) through `gdbus`, else `busctl`, else `dbus-send`; else `gsettings get org.gnome.desktop.interface color-scheme` (`prefer-dark`, `prefer-light`, `default`); else the `gtk-theme` of `gsettings`, dark when its name contains "dark"; else light |
+| macOS | `defaults read -g AppleInterfaceStyle` (`Dark`) |
+| Windows | the registry value `AppsUseLightTheme` |
+| Other, or no tool | light |
+
+No Java dependency is needed: a missing tool only moves to the next source. `ThemeManager.setSystemProbe(probe)` gives
+another source (a `SystemThemeProbe`: `isDark()`), which is how the tests drive it, and `setSystemPollPeriod(...)`
+changes the period. The Showcase has a "System" entry in its theme choice. `Theme.DARK` or a theme pack
+chosen with `set` or `load` ends the following.
+
 ## What the application sets wins
 
 A value the application sets (`setBackground`, `setBorderColor`, `setBorderWidth`,
@@ -452,6 +481,7 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color`, `password-char` (the dot of a password, its first character: `•`), `reveal-size` (16: the eye of a revealable password), `gap` (pixels between the text and the eye) |
 | `TextField.reveal` (the eye of a revealable password, an icon) | `text-color` (the default themes: `@textMuted`) |
 | `Form` | `required-mark` (" *": written after the label of a required field) |
+| `Popup`, `Dialog` | `placement` (where the modal sits in the window: `center` (the default), `top-left`, `top`, `top-right`, `left`, `right`, `bottom-left`, `bottom`, `bottom-right`), `window-margin` (pixels kept to the edges of the window, kept on resize). Both are the fallback of what the code sets (`placement(...)`, `windowMargin(...)`): the code wins (GUIDE.md §8, "Where a dialog sits") |
 | `TextArea` (extends `TextField`) | the keys of a `TextField` (its states too: `hover`, `focused`, `invalid`, `disabled`; `sound-error`), + `track`, `thumb`, `thumb-hover`, `thumb-drag` of its scrollbar, which lies in the right `padding`, against the border (the default themes: those of `Scrollbar`). A pack that restyles `TextField` restyles the text areas too |
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `SwitchMark` (the track of a `Switch`, a box) | + `knob-color` (per state: `disabled` greys it), `track-width` (36), `track-height` (20): the size inside the border, the knob a circle of the inner height (the `padding` is the room around it); `checked` is the state on (the default themes: a `@primary` track), `pressed`, `hover` (it outranks `checked`: the default themes give it a glow, not a background, so a hovered switch still shows it is on), `focused` (the outline), `invalid`, `disabled`. The transition item `knob` (`"knob 150ms ease-out"`) slides the knob, `all` too; none when the animations are off or the code sets the value |

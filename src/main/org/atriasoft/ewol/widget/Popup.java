@@ -7,14 +7,17 @@ package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -28,6 +31,13 @@ import org.atriasoft.gale.key.KeyStatus;
  * split pane by default) takes 80 % of the window. A size asked for ({@link #size(float, float)},
  * {@link #sizePercent(float, float)}, {@code minWidth}...) is kept up to the window, never more, and never under
  * what the content needs: a {@code maxWidth} lower than the content leaves the frame as wide as the content.</p>
+ *
+ * <p>Placement: the frame is centered by default. {@link #placement(Alignment)} anchors it (a corner, a side) and
+ * {@link #windowMargin(float)} keeps a margin between it and the edges of the window; both hold when the window is
+ * resized, and come from the theme (the {@code placement} and {@code window-margin} keys of the style) when the code
+ * sets none. A percent of the window ({@code sizePercent(97, 80)}) is cut to the room the margin leaves, but never
+ * under the least size of the content: on a window too small for both, the margin shrinks first (down to nothing),
+ * and only the window cuts the frame.</p>
  */
 public class Popup extends Box implements Overlay {
 	/** The part of the window a content that grows takes, in percent. */
@@ -116,15 +126,18 @@ public class Popup extends Box implements Overlay {
 	/**
 	 * The size of the frame on one axis in the window: the size asked for (fixed, percent of the window), else the
 	 * least size of the content, else {@link #GROWING_CONTENT_PERCENT} of the window for a content that grows; within
-	 * the least and the largest sizes, never more than the window. A frame is never smaller than its content (a
-	 * {@code maxWidth}, or a size asked for, does not cut it): only the window can.
+	 * the least and the largest sizes, cut to the room the margin leaves, never more than the window. A frame is never
+	 * smaller than its content (a {@code maxWidth}, a size asked for, or the room left by the margin does not cut it):
+	 * only the window can, and the margin gives way ({@link #frameOriginIn}).
 	 * @param frame the widget that is the frame
 	 * @param content what the frame holds (null for none)
 	 * @param window the size of the window on that axis
+	 * @param room the room the margin to the edges leaves on that axis (the window less the margin): the frame is cut
+	 *            to it, but never under its least size
 	 * @param horizontal the axis: true for the width
 	 * @return the size of the frame
 	 */
-	protected static float frameExtent(final Widget frame, final Widget content, final float window,
+	protected static float frameExtent(final Widget frame, final Widget content, final float window, final float room,
 			final boolean horizontal) {
 		final Vector2f min = frame.getMeasuredMinSize();
 		final Vector2f max = frame.getMeasuredMaxSize();
@@ -139,13 +152,204 @@ public class Popup extends Box implements Overlay {
 		} else if (content != null && content.isVisible() && content.getGrow() > 0.0f) {
 			wanted = window * GROWING_CONTENT_PERCENT / 100.0f;
 		}
-		return Math.min(window, Math.min(largest, Math.max(least, wanted)));
+		final float cut = Math.min(room, Math.min(largest, Math.max(least, wanted)));
+		return Math.min(window, Math.max(least, cut));
 	}
 
 	/** A pop-up is its own frame: in the window, it takes its content's size (see {@link #frameExtent}). */
 	@Override
 	float extentIn(final float slot, final boolean horizontal, final boolean fill) {
-		return frameExtent(this, this.subWidget, slot, horizontal);
+		return frameExtent(this, this.subWidget, slot, slot, horizontal);
+	}
+
+	// ========================================================================
+	// Placement: the anchor in the window and the margin kept to its edges
+	// ========================================================================
+
+	/** The theme key (a word: {@code center}, {@code top-left}, {@code bottom-right}...) of the placement. */
+	public static final String PLACEMENT_KEY = "placement";
+	/** The theme key (insets) of the margin kept between the frame and the edges of the window. */
+	public static final String WINDOW_MARGIN_KEY = "window-margin";
+
+	/** The margin kept to the edges of the window, in logical pixels; null: the theme's {@code window-margin}. */
+	private Insets propertyWindowMargin = null;
+
+	/**
+	 * Where the frame sits in the window: the one set ({@link #setPlacement(Alignment)}, which is the same as
+	 * {@code align}), else the {@code placement} of the style (the {@code Popup} or {@code Dialog} style, or the one
+	 * given with {@code style(...)}), else {@link Alignment#CENTER}.
+	 * @return the anchor of the frame, never null
+	 */
+	public Alignment getPlacement() {
+		final Alignment own = getAlign();
+		if (own != null) {
+			return own;
+		}
+		final String word = getStyle().text(PLACEMENT_KEY, StyleState.NORMAL, "center");
+		for (final Alignment it : Alignment.values()) {
+			if (it.name().toLowerCase(Locale.ROOT).replace('_', '-').equals(word.trim().toLowerCase(Locale.ROOT))) {
+				return it;
+			}
+		}
+		return Alignment.CENTER;
+	}
+
+	/**
+	 * Set where the frame sits in the window: a corner, a side, or the center (the default). The frame keeps its size
+	 * and stays against that anchor when the window is resized. It is the {@code align} of the pop-up: both set the
+	 * same value.
+	 * @param placement the anchor, null for the one of the theme (the center by default)
+	 */
+	public void setPlacement(final Alignment placement) {
+		setAlign(placement);
+	}
+
+	/**
+	 * Fluent method to set where the frame sits in the window.
+	 * @param placement the anchor ({@link Alignment#BOTTOM_RIGHT}: the corner, {@link Alignment#CENTER}: the default)
+	 * @return this pop-up for chaining
+	 */
+	public Popup placement(final Alignment placement) {
+		setPlacement(placement);
+		return this;
+	}
+
+	/**
+	 * The margin kept between the frame and the edges of the window, in logical pixels: the one set, else the
+	 * {@code window-margin} of the style, else none.
+	 * @return the margin of each side
+	 */
+	public Insets getWindowMargin() {
+		if (this.propertyWindowMargin != null) {
+			return this.propertyWindowMargin;
+		}
+		return getStyle().insets(WINDOW_MARGIN_KEY, StyleState.NORMAL, new Insets(0.0f, 0.0f, 0.0f, 0.0f));
+	}
+
+	/**
+	 * Set the margin kept between the frame and the edges of the window. The frame never goes into it (a size asked for
+	 * is cut to the room that is left), and it is kept when the window is resized. It is not the {@code margin} of the
+	 * box: that one is the room the frame keeps around itself in its parent.
+	 * @param margin the margin of each side in logical pixels, null for the theme's again
+	 */
+	public void setWindowMargin(final Insets margin) {
+		if (this.propertyWindowMargin == margin || this.propertyWindowMargin != null && this.propertyWindowMargin.equals(margin)) {
+			return;
+		}
+		this.propertyWindowMargin = margin;
+		onLayoutPropertyChange();
+	}
+
+	/**
+	 * Fluent method to set the same margin to the edges of the window on the four sides.
+	 * @param margin the margin in logical pixels
+	 * @return this pop-up for chaining
+	 */
+	public Popup windowMargin(final float margin) {
+		setWindowMargin(new Insets(margin, margin, margin, margin));
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the margin to the edges of the window.
+	 * @param vertical the margin to the top and bottom edges in logical pixels
+	 * @param horizontal the margin to the left and right edges in logical pixels
+	 * @return this pop-up for chaining
+	 */
+	public Popup windowMargin(final float vertical, final float horizontal) {
+		setWindowMargin(new Insets(vertical, horizontal, vertical, horizontal));
+		return this;
+	}
+
+	/**
+	 * Fluent method to set the margin to the edges of the window, side by side.
+	 * @param top the margin to the top edge in logical pixels
+	 * @param right the margin to the right edge in logical pixels
+	 * @param bottom the margin to the bottom edge in logical pixels
+	 * @param left the margin to the left edge in logical pixels
+	 * @return this pop-up for chaining
+	 */
+	public Popup windowMargin(final float top, final float right, final float bottom, final float left) {
+		setWindowMargin(new Insets(top, right, bottom, left));
+		return this;
+	}
+
+	/**
+	 * The room the frame may take in a slot (the window): the slot less the margin to its edges, never negative, in
+	 * whole pixels (the room is floored: a fractional scale must not push a frame a pixel into the margin).
+	 * @param slot the size of the slot, in pixels of the screen
+	 * @return the room, in pixels of the screen
+	 */
+	final Vector2f roomIn(final Vector2f slot) {
+		final Insets gap = px(getWindowMargin());
+		return new Vector2f((float) Math.floor(Math.max(0.0f, slot.x() - gap.left() - gap.right())),
+				(float) Math.floor(Math.max(0.0f, slot.y() - gap.top() - gap.bottom())));
+	}
+
+	/**
+	 * The margin on one axis that is kept for a frame: the margin asked for, shrunk (both sides together, in the same
+	 * proportion) when the frame, which is never cut below its least size, leaves less room than that in the slot.
+	 * @param before the margin before the frame (left, or bottom)
+	 * @param after the margin after the frame (right, or top)
+	 * @param slot the size of the slot on that axis
+	 * @param frame the size of the frame on that axis
+	 * @return the margin before the frame and the margin after it
+	 */
+	private static float[] keptMargin(final float before, final float after, final float slot, final float frame) {
+		final float asked = before + after;
+		final float free = Math.max(0.0f, slot - frame);
+		if (asked <= free || asked <= 0.0f) {
+			return new float[] { before, after };
+		}
+		final float scale = free / asked;
+		return new float[] { before * scale, after * scale };
+	}
+
+	/**
+	 * Where a frame of a given size starts in a slot: against the anchor, in the room left by the margin. A frame that
+	 * the margin would squeeze under its least size keeps that size: the margin gives way first.
+	 * @param slotOrigin the bottom left corner of the slot
+	 * @param slot the size of the slot
+	 * @param frame the size of the frame
+	 * @return the bottom left corner of the frame, in whole pixels
+	 */
+	final Vector2f frameOriginIn(final Vector2f slotOrigin, final Vector2f slot, final Vector2f frame) {
+		final Insets gap = px(getWindowMargin());
+		final float[] horizontal = keptMargin(gap.left(), gap.right(), slot.x(), frame.x());
+		final float[] vertical = keptMargin(gap.bottom(), gap.top(), slot.y(), frame.y());
+		final Vector2f room = new Vector2f(Math.max(0.0f, slot.x() - horizontal[0] - horizontal[1]),
+				Math.max(0.0f, slot.y() - vertical[0] - vertical[1]));
+		final Vector2f shift = getPlacement().offset(room.less(frame));
+		return slotOrigin.add(new Vector2f(horizontal[0], vertical[0])).add(shift).clipInteger();
+	}
+
+	/** Whether this pop-up is the frame itself (a {@link Dialog} fills the window with a veil and places a frame in it). */
+	boolean isOwnFrame() {
+		return true;
+	}
+
+	/** The widget that is the visible frame: this pop-up, or the frame box of a {@link Dialog}. */
+	Widget frameWidget() {
+		return this;
+	}
+
+	/**
+	 * A pop-up is its own frame: it takes its size ({@link #frameExtent}) within the room the margin leaves in the
+	 * window, and sits against its {@link #getPlacement() anchor}.
+	 */
+	@Override
+	protected void layoutInSlot(final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
+			final boolean fillY, final Alignment inherited) {
+		if (!isOwnFrame()) {
+			super.layoutInSlot(slotOrigin, slotSize, fillX, fillY, inherited);
+			return;
+		}
+		final Vector2f room = roomIn(slotSize);
+		final Vector2f size = new Vector2f(wholePixels(frameExtent(this, this.subWidget, slotSize.x(), room.x(), true)),
+				wholePixels(frameExtent(this, this.subWidget, slotSize.y(), room.y(), false)));
+		setOrigin(frameOriginIn(slotOrigin, slotSize, size));
+		setSize(size);
+		onLayout();
 	}
 
 	/**

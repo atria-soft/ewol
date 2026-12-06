@@ -11,6 +11,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.LinearLayout;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Section;
+import org.atriasoft.ewol.widget.Spacer;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 
@@ -40,16 +41,18 @@ abstract class ShowcasePage {
 
 	/**
 	 * Builds the page.
-	 * @return a new widget: the title, the help and the sections
+	 * @param tools what sits at the right of the title, on its line (the theme and the language of the Showcase)
+	 * @return a new widget: the title line, the help and the sections
 	 */
-	final Widget create() {
+	final Widget create(final Widget tools) {
 		final List<Widget> helpLines = new ArrayList<>();
 		helpLines.add(Label.heading(tr("showcase.help.title")));
 		for (final String key : helpKeys()) {
 			helpLines.add(new Label("").markup(tr(key)));
 		}
 		final List<Widget> content = new ArrayList<>();
-		content.add(Label.title(tr(titleKey())));
+		// the title line: the title, then the tools pushed to the right by a spacer, over the full width of the page
+		content.add(Row.of(Label.title(tr(titleKey())), Spacer.flex(), tools).gap(12).stretch());
 		content.add(Box.panel(stack(helpLines.toArray(new Widget[0]))).stretch());
 		fill(content);
 		return Column.of(content.toArray(new Widget[0])).gap(12).padding(12);

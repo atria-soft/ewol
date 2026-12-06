@@ -6,14 +6,20 @@
 package org.atriasoft.ewol.theme;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.OwnerListeners;
 import org.slf4j.Logger;
@@ -117,6 +123,12 @@ public final class ThemeManager {
 		if (theme == null) {
 			throw new IllegalArgumentException("A theme can not be null");
 		}
+		// a theme chosen by hand ends the following of the system
+		stopFollowingSystem();
+		apply(theme);
+	}
+
+	private static void apply(final Theme theme) {
 		final Theme current;
 		synchronized (ThemeManager.class) {
 			base = theme;
@@ -232,6 +244,9 @@ public final class ThemeManager {
 	 * Back to the default theme, without the styles of the application (tests).
 	 */
 	public static void reset() {
+		stopFollowingSystem();
+		systemProbe = null;
+		systemPollPeriod = SYSTEM_POLL_PERIOD;
 		synchronized (ThemeManager.class) {
 			APP_STYLES.clear();
 			base = null;
@@ -385,6 +400,197 @@ public final class ThemeManager {
 	/** @return the time of the animations, in nanoseconds */
 	public static long animationTime() {
 		return clock.getAsLong();
+	}
+
+	// ========================================================================
+	// Following the light or dark preference of the system
+	// ========================================================================
+
+	/** How often the watcher asks the system, by default. */
+	public static final Duration SYSTEM_POLL_PERIOD = Duration.ofSeconds(3);
+	private static volatile SystemThemeProbe systemProbe = null;
+	private static volatile Duration systemPollPeriod = SYSTEM_POLL_PERIOD;
+	private static SystemFollower follower = null;
+
+	/**
+	 * Follow the light or dark preference of the system: the theme is {@code light} while the system is light, and
+	 * {@code dark} when it goes dark, now and at each change (the user switches the desktop, the sun sets). It reads
+	 * the preference with {@link SystemThemeReader} (Linux: the freedesktop portal through {@code gdbus} /
+	 * {@code busctl} / {@code dbus-send}, else {@code gsettings}, else light; macOS and Windows: their own setting).
+	 *
+	 * <pre>{@code
+	 * ThemeManager.followSystem(Theme.load(DATA_THEME_LIGHT), Theme.load(DATA_THEME_DARK));
+	 * ThemeManager.followSystem();                 // the built-in light and dark themes
+	 * }</pre>
+	 *
+	 * <p>The call returns at once and asks nothing on the calling thread (a desktop service that hangs must not freeze
+	 * the UI): the current theme stays until the first answer. A daemon watcher asks the system right away, then every
+	 * {@link #SYSTEM_POLL_PERIOD} (a subprocess, a few milliseconds), and applies each theme on the UI thread
+	 * ({@code Ewol.runLater}). It stops with the subscription, {@link #stopFollowingSystem()}, a theme chosen with
+	 * {@link #set(Theme)} or {@link #reset()}. Following again replaces the previous pair.</p>
+	 * @param light the theme of a light system (not null)
+	 * @param dark the theme of a dark system (not null)
+	 * @return the subscription that stops following the system
+	 * @throws IllegalArgumentException for a null theme
+	 */
+	public static Subscription followSystem(final Theme light, final Theme dark) {
+		if (light == null || dark == null) {
+			throw new IllegalArgumentException("followSystem needs a light theme and a dark theme");
+		}
+		final SystemThemeProbe probe = systemProbe != null ? systemProbe : SystemThemeReader.system();
+		final SystemFollower next;
+		final SystemFollower previous;
+		synchronized (ThemeManager.class) {
+			previous = follower;
+			next = new SystemFollower(light, dark, probe, systemPollPeriod);
+			follower = next;
+		}
+		if (previous != null) {
+			previous.stop();
+		}
+		next.start();
+		return () -> {
+			synchronized (ThemeManager.class) {
+				if (follower != next) {
+					return;
+				}
+				follower = null;
+			}
+			next.stop();
+		};
+	}
+
+	/**
+	 * Follow the system with the built-in themes {@link Theme#LIGHT} and {@link Theme#DARK}.
+	 * @return the subscription that stops following the system
+	 * @see #followSystem(Theme, Theme)
+	 */
+	public static Subscription followSystem() {
+		return followSystem(Theme.builtin(Theme.LIGHT), Theme.builtin(Theme.DARK));
+	}
+
+	/**
+	 * Stop following the system: the theme stays as it is, the watcher stops. Does nothing when it was not followed.
+	 */
+	public static void stopFollowingSystem() {
+		final SystemFollower old;
+		synchronized (ThemeManager.class) {
+			old = follower;
+			follower = null;
+		}
+		if (old != null) {
+			old.stop();
+		}
+	}
+
+	/**
+	 * @return true while the theme follows the system ({@link #followSystem(Theme, Theme)})
+	 */
+	public static synchronized boolean isFollowingSystem() {
+		return follower != null;
+	}
+
+	/**
+	 * The probe of the system preference, for a test or an application with its own source. It is read at the next
+	 * {@link #followSystem(Theme, Theme)}.
+	 * @param probe the probe, null for the system's own ({@link SystemThemeReader#system()})
+	 */
+	public static void setSystemProbe(final SystemThemeProbe probe) {
+		systemProbe = probe;
+	}
+
+	/**
+	 * How often the watcher asks the probe (tests: a few milliseconds). Read at the next
+	 * {@link #followSystem(Theme, Theme)}.
+	 * @param period the time between two questions, positive; null for {@link #SYSTEM_POLL_PERIOD}
+	 * @throws IllegalArgumentException for a zero or negative period
+	 */
+	public static void setSystemPollPeriod(final Duration period) {
+		if (period != null && (period.isZero() || period.isNegative())) {
+			throw new IllegalArgumentException("The poll period must be positive: " + period);
+		}
+		systemPollPeriod = period == null ? SYSTEM_POLL_PERIOD : period;
+	}
+
+	/**
+	 * Whether the system is dark now, by the probe ({@link #setSystemProbe}) or the system's own reader.
+	 * @return true for a dark system
+	 */
+	public static boolean isSystemDark() {
+		final SystemThemeProbe probe = systemProbe;
+		return (probe != null ? probe : SystemThemeReader.system()).isDark();
+	}
+
+	/** The watcher: a daemon thread that asks the probe, and posts the new theme to the UI thread. */
+	private static final class SystemFollower {
+		private final Theme light;
+		private final Theme dark;
+		private final SystemThemeProbe probe;
+		private final Duration period;
+		private final AtomicBoolean stopped = new AtomicBoolean(false);
+		/** What the last question answered; null until the first answer. */
+		private volatile Boolean lastDark = null;
+		private ScheduledExecutorService executor = null;
+
+		SystemFollower(final Theme light, final Theme dark, final SystemThemeProbe probe, final Duration period) {
+			this.light = light;
+			this.dark = dark;
+			this.probe = probe;
+			this.period = period;
+		}
+
+		/**
+		 * Starts the watcher. Nothing is asked on the calling thread (the UI thread): a portal that hangs would
+		 * freeze it. The current theme stays until the first answer, which comes from the watcher at once.
+		 */
+		void start() {
+			final ScheduledThreadPoolExecutor pool = new ScheduledThreadPoolExecutor(1, task -> {
+				final Thread thread = new Thread(task, "ewol-system-theme");
+				thread.setDaemon(true);
+				return thread;
+			});
+			pool.setRemoveOnCancelPolicy(true);
+			synchronized (this) {
+				if (this.stopped.get()) {
+					pool.shutdownNow();
+					return;
+				}
+				this.executor = pool;
+			}
+			final long millis = Math.max(1, this.period.toMillis());
+			pool.scheduleWithFixedDelay(this::poll, 0, millis, TimeUnit.MILLISECONDS);
+		}
+
+		private void poll() {
+			if (this.stopped.get()) {
+				return;
+			}
+			final boolean isDark;
+			try {
+				isDark = this.probe.isDark();
+			} catch (final Throwable ex) {
+				LOGGER.debug("System theme: the probe failed: {}", ex.toString());
+				return;
+			}
+			if (this.lastDark != null && isDark == this.lastDark.booleanValue()) {
+				return;
+			}
+			this.lastDark = Boolean.valueOf(isDark);
+			Ewol.runLater(() -> {
+				if (!this.stopped.get()) {
+					LOGGER.debug("System theme: {}", isDark ? "dark" : "light");
+					apply(isDark ? this.dark : this.light);
+				}
+			});
+		}
+
+		synchronized void stop() {
+			this.stopped.set(true);
+			if (this.executor != null) {
+				this.executor.shutdownNow();
+				this.executor = null;
+			}
+		}
 	}
 
 	private ThemeManager() {}

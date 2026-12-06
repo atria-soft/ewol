@@ -371,4 +371,33 @@ public final class TestAccess {
 		final float y = view.textTop() + view.scrollY() - (line + 0.5f) * view.lineHeight();
 		return view.getOrigin().add(new Vector2f(x, y));
 	}
+
+	/**
+	 * The visible frame of a pop-up or a dialog (the frame box inside the veil of a dialog).
+	 * @param popup the pop-up
+	 * @return its origin (bottom left, absolute) and its size
+	 */
+	public static Rectangle2f frameOf(final Popup popup) {
+		final Widget frame = popup.frameWidget();
+		return new Rectangle2f(frame.getOrigin(), frame.getSize());
+	}
+
+	/** A rectangle: the origin and the size of a frame. */
+	public record Rectangle2f(Vector2f origin, Vector2f size) {
+		public float left() {
+			return this.origin.x();
+		}
+
+		public float bottom() {
+			return this.origin.y();
+		}
+
+		public float right() {
+			return this.origin.x() + this.size.x();
+		}
+
+		public float top() {
+			return this.origin.y() + this.size.y();
+		}
+	}
 }

@@ -182,6 +182,19 @@ public final class HeadlessUi {
 	}
 
 	/**
+	 * Resize the window, as the user does by dragging its corner, then run one frame: the window and its pop-ups are laid
+	 * out again at the new size.
+	 * @param width the new width, in logical pixels (multiplied by the UI scale)
+	 * @param height the new height, in logical pixels
+	 * @return this driver
+	 */
+	public HeadlessUi resize(final float width, final float height) {
+		final float scale = Ewol.getUiScale();
+		this.context.setSize(new Vector2f(width * scale, height * scale));
+		return frame();
+	}
+
+	/**
 	 * Run the frames of a while, in real time (a toast that goes after its delay, a timer of a widget).
 	 * @param time how long
 	 * @return this driver

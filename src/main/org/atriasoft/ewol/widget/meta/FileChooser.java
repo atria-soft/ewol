@@ -1333,6 +1333,30 @@ public final class FileChooser extends Dialog {
 
 	// from Popup
 	@Override
+	public FileChooser placement(final Alignment placement) {
+		super.placement(placement);
+		return this;
+	}
+
+	@Override
+	public FileChooser windowMargin(final float margin) {
+		super.windowMargin(margin);
+		return this;
+	}
+
+	@Override
+	public FileChooser windowMargin(final float vertical, final float horizontal) {
+		super.windowMargin(vertical, horizontal);
+		return this;
+	}
+
+	@Override
+	public FileChooser windowMargin(final float top, final float right, final float bottom, final float left) {
+		super.windowMargin(top, right, bottom, left);
+		return this;
+	}
+
+	@Override
 	public FileChooser size(final float width, final float height) {
 		super.size(width, height);
 		return this;

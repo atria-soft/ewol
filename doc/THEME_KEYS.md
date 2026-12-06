@@ -164,6 +164,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `password-char` | text | `•` (TextField) | `"•", "*"` | TextField |
 | `reveal-size` | number | `16` (TextField) | `16` | TextField |
 | `required-mark` | text | - | `" *"` | Form |
+| `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | - | `"bottom-right"` | Popup, Dialog |
+| `window-margin` | insets | - | `20` | Popup, Dialog |
 | `check-color` | color | `@onPrimary` (CheckMark) | `"#3B82F6"` | CheckMark |
 | `ring-color` | color | `@borderStrong` (RadioMark) [+2] | `"#3B82F6"` | RadioMark, Avatar, AvatarGroup |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |

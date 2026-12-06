@@ -564,8 +564,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Popup()`, `Popup.create()` |
 | Events | `onClose(Consumer<CloseResult>)` (`Popup.CLOSE`) |
-| Properties | `cancelAction(Runnable)`, `closeOnOutsideClick(boolean)`, `size(float, float)`, `sizePercent(float, float)` |
-| Reads | `isCloseOnOutsideClick()`: `boolean`, `isShowing()`: `boolean` |
+| Properties | `cancelAction(Runnable)`, `closeOnOutsideClick(boolean)`, `placement(Alignment)`, `setWindowMargin(Insets)`, `size(float, float)`, `sizePercent(float, float)`, `windowMargin(float)`, `windowMargin(float, float)`, `windowMargin(float, float, float, float)` |
+| Reads | `getPlacement()`: `Alignment`, `getWindowMargin()`: `Insets`, `isCloseOnOutsideClick()`: `boolean`, `isShowing()`: `boolean` |
 | Actions | `cancel()`, `close()`, `close(CloseResult)`, `show()`: `Popup`, `show(Window)`: `Popup` |
 
 ### Dialog

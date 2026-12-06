@@ -17,11 +17,10 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
-import org.atriasoft.ewol.widget.LinearLayout;
-import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +40,8 @@ public class Showcase extends Window {
 	private static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
 	private static final String USAGE = """
 			ewol Showcase options:
-			  --theme=light|dark|medieval   start in this theme (medieval: the theme pack DATA:theme/medieval)
+			  --theme=system|light|dark|medieval   start in this theme (system: the light or dark preference of the desktop;
+			                       medieval: the theme pack DATA:theme/medieval)
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
 			                       pages, keys, notes, small, more (or 1 to 16)
@@ -86,7 +86,9 @@ public class Showcase extends Window {
 			if (Showcase.optionLang != null) {
 				ETranslate.setLanguage(Showcase.optionLang);
 			}
-			if ("dark".equalsIgnoreCase(Showcase.optionTheme)) {
+			if ("system".equalsIgnoreCase(Showcase.optionTheme)) {
+				ThemeManager.followSystem();
+			} else if ("dark".equalsIgnoreCase(Showcase.optionTheme)) {
 				ThemeManager.set(Theme.DARK);
 			} else if ("light".equalsIgnoreCase(Showcase.optionTheme)) {
 				ThemeManager.set(Theme.LIGHT);
@@ -150,41 +152,47 @@ public class Showcase extends Window {
 		select(this.current);
 
 		final Row body = Row.of(sidebar, this.scroll).gap(12).grow();
-		setContent(Column.of(topBar(), body).gap(12).padding(12));
+		setContent(Column.of(body).gap(12).padding(12));
 	}
 
-	private LinearLayout topBar() {
+	/**
+	 * The theme and the language, two Selects at the right of the title of the page: the same line holds the title
+	 * and these controls, over the full width of the page.
+	 */
+	private Widget headerTools() {
+		// System follows the light or dark preference of the desktop (ThemeManager.followSystem); the others stay
+		// as they were chosen. The Select shows the theme in use, so a page rebuilt later (another page, a new
+		// language) reads the state from the manager and not from a field of its own.
 		final String themeName = ThemeManager.getBase().getName();
-		final int themeIndex = Theme.DARK.equals(themeName) ? 1 : MEDIEVAL.equals(themeName) ? 2 : 0;
-		final RadioGroup<String> theme = RadioGroup.<String>horizontal().add(ShowcasePage.tr("showcase.theme.light"))
-				.add(ShowcasePage.tr("showcase.theme.dark")).add(ShowcasePage.tr("showcase.theme.medieval"))
-				.selectedIndex(themeIndex);
-		theme.onIndexChange(index -> {
-			try {
-				switch (index) {
-					case 1 -> ThemeManager.set(Theme.DARK);
-					// a theme pack: theme.json and its images, font and sounds, in one folder
-					case 2 -> ThemeManager.load(MEDIEVAL_PACK);
-					default -> ThemeManager.set(Theme.LIGHT);
-				}
-			} catch (final Throwable ex) {
-				LOGGER.error("Can not switch the theme", ex);
-			}
-		});
-		theme.gap(12);
+		final int themeIndex = ThemeManager.isFollowingSystem() ? 0
+				: Theme.DARK.equals(themeName) ? 2 : MEDIEVAL.equals(themeName) ? 3 : 1;
+		final Select<String> theme = Select.create(ShowcasePage.tr("showcase.theme.system"),
+				ShowcasePage.tr("showcase.theme.light"), ShowcasePage.tr("showcase.theme.dark"),
+				ShowcasePage.tr("showcase.theme.medieval")).selectedIndex(themeIndex);
+		theme.onChange((index, text) -> applyTheme(index));
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
-		final RadioGroup<String> lang = RadioGroup.<String>horizontal().add("English").add("Français")
-				.selectedIndex(french ? 1 : 0);
-		lang.onIndexChange(index -> {
+		final Select<String> lang = Select.create("English", "Français").selectedIndex(french ? 1 : 0);
+		lang.onChange((index, text) -> {
 			ETranslate.setLanguage(index == 1 ? "fr" : "en");
 			build();
 		});
-		lang.gap(12);
-		final Label title = Label.title(ShowcasePage.tr("showcase.title"));
-		final Row bar = Row.of(title, Spacer.flex(), new Label(ShowcasePage.tr("showcase.theme")), theme,
-				new Label(ShowcasePage.tr("showcase.language")), lang).gap(12);
-		bar.align(Alignment.LEFT);
-		return bar;
+		return Row.of(new Label(ShowcasePage.tr("showcase.theme")), theme,
+				new Label(ShowcasePage.tr("showcase.language")), lang).gap(8);
+	}
+
+	/** Switches to the theme of an entry of the theme Select: system, light, dark, medieval. */
+	private static void applyTheme(final int index) {
+		try {
+			switch (index) {
+				case 0 -> ThemeManager.followSystem();
+				case 2 -> ThemeManager.set(Theme.DARK);
+				// a theme pack: theme.json and its images, font and sounds, in one folder
+				case 3 -> ThemeManager.load(MEDIEVAL_PACK);
+				default -> ThemeManager.set(Theme.LIGHT);
+			}
+		} catch (final Throwable ex) {
+			LOGGER.error("Can not switch the theme", ex);
+		}
 	}
 
 	/** Shows a page: it is built again each time, so it starts as new (the page before goes with its timers). */
@@ -193,7 +201,7 @@ public class Showcase extends Window {
 		for (int iii = 0; iii < this.sideButtons.size(); iii++) {
 			this.sideButtons.get(iii).checked(iii == index);
 		}
-		this.scroll.content(this.pages.get(index).create());
+		this.scroll.content(this.pages.get(index).create(headerTools()));
 		this.scroll.scrollToTop();
 	}
 }

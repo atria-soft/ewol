@@ -239,6 +239,9 @@ public final class ThemeKeys {
 		key(WIDGETS, "TextField", "password-char", Type.PARSED, "\"•\", \"*\"");
 		key(WIDGETS, "TextField", "reveal-size", Type.NUMBER, "16");
 		key(WIDGETS, "Form", "required-mark", Type.PARSED, "\" *\"");
+		words(WIDGETS, "Popup, Dialog", "placement", "center", "top-left", "top", "top-right", "left", "right",
+				"bottom-left", "bottom", "bottom-right");
+		key(WIDGETS, "Popup, Dialog", "window-margin", Type.INSETS, "20");
 		colors("CheckMark", "check-color");
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
 		colors("SwitchMark", "knob-color");
