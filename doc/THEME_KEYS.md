@@ -62,19 +62,19 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+76] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+71] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+55] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+71] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+65] | `[6, 12]` | every box |
+| `background` | color or gradient | `@background` (Window) [+77] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+50] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+72] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+56] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+72] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+66] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+45] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+21] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+23] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+21] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+7] | `"@shadow"` | every box |
-| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+7] | `12` | every box |
-| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+7] | `[0, 2]` | every box |
+| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+8] | `"@shadow"` | every box |
+| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+8] | `12` | every box |
+| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+8] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
@@ -299,8 +299,18 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge-background` | color | `@surfaceVariant` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-border-color` | color | `@border` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
 | `badge-text-color` | color | `@textMuted` (MenuItem) | `"#3B82F6"` | ShortcutBadge |
-| `line-color` | color | `@border` (MenuSeparator) | `"#3B82F6"` | MenuSeparator |
+| `line-color` | color | `@focus` (DragGhost) [+1] | `"#3B82F6"` | MenuSeparator, DragGhost |
 | `shortcut-style` | `keys` \| `text` | `text` (MenuItem) | `"text"` | MenuItem |
+| `ghost-gap` | number | `12` (DragGhost) | `12` | DragGhost |
+| `threshold` | number | `4` (DragGhost) | `4` | DragGhost |
+| `opacity` | number | `0.75` (DragGhost) | `0.75` | DragGhost |
+| `return-time` | number | `0.2` (DragGhost) | `0.2` | DragGhost |
+| `ok-color` | color | `@focus` (DragGhost) | `"#3B82F6"` | DragGhost |
+| `refused-color` | color | `@danger` (DragGhost) | `"#3B82F6"` | DragGhost |
+| `frame-width` | number | `2` (DragGhost) | `2` | DragGhost |
+| `line-width` | number | `2` (DragGhost) | `2` | DragGhost |
+| `scroll-zone` | number | `24` (DragGhost) | `24` | DragGhost |
+| `scroll-speed` | number | `600` (DragGhost) | `600` | DragGhost |
 | `accent-color` | color | `@info` (Toast.info) [+2] | `"#3B82F6"` | Toast |
 | `field-width` | number | `170` (DatePicker) [+1] | `170` | DatePicker, DateInput |
 | `min-height` | number | `150` (ColorPicker.plane) [+2] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well |

@@ -11,6 +11,7 @@ you read here works as written. The API of each widget, generated from the code,
 5. [Input widgets: values and events](#5-input-widgets-values-and-events)
 6. [Forms](#6-forms)
 7. [Lists and trees](#7-lists-and-trees)
+   - [Drag and drop](#drag-and-drop)
 8. [Dialogs, file chooser, toasts](#8-dialogs-file-chooser-toasts)
 9. [Menus and shortcuts](#9-menus-and-shortcuts)
 10. [Tooltips and popovers](#10-tooltips-and-popovers)
@@ -1526,6 +1527,87 @@ public final class Lists {
   row may move), else selects nothing, silently: no `onSelect(null)`. The code that changes the items reads
   `getSelectedItem()` after, as the filter above does, and updates what showed the old selection.
 
+## Drag and drop
+
+<!-- example: DragAndDrop.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.DragPayload;
+import org.atriasoft.ewol.widget.DragSource;
+import org.atriasoft.ewol.widget.DropTarget;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class DragAndDrop {
+	static final String TASK = "guide/task";
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Drag a task");
+		// two lists of one kind: a drag moves a task from one to the other, Ctrl held at the release copies it;
+		// reorderable: a drag inside a list (or Ctrl+Up/Down on the selected row) reorders it. The list changes its
+		// own items, onMove tells the application what the user did (a setter or the code never emits it)
+		final ListView<String> todo = ListView.create("Write", "Test", "Ship").reorderable(true).dragKind(TASK)
+				.onMove(move -> status.setText((move.copy() ? "Copied " : "Moved ") + move.item() + " to row " + move.toIndex()));
+		final ListView<String> done = ListView.create("Plan").reorderable(true).dragKind(TASK)
+				.onMove(move -> status.setText((move.copy() ? "Copied " : "Moved ") + move.item() + " to row " + move.toIndex()));
+		// a widget of your own as the source of a drag: a payload (a kind, the object, its text), the text of the ghost
+		final Label note = Label.create("Drag this note");
+		DragSource.of(note, DragPayload.text("Buy bread")).label("Buy bread")
+				.onDragEnd(end -> status.setText(end.dropped() ? "The note was taken" : "Nobody took the note"));
+		// and as a target: the kinds it takes; the style shows drop-ok or drop-refused while a drag is over it
+		final Label inbox = Label.create("Drop text here");
+		DropTarget.of(inbox, DragPayload.TEXT, DragPayload.FILES).onDrop(drop -> {
+			inbox.setText(drop.payload().is(DragPayload.FILES) ? drop.payload().files().size() + " files"
+					: drop.payload().text());
+		});
+		return Window.create("Drag and drop").size(560, 420).content(Column.of(
+				Row.of(todo, done).gap(8).grow(),
+				note,
+				inbox,
+				status
+		).gap(8).padding(12));
+	}
+}
+```
+
+- **A source and a target.** `DragSource.of(widget, payload)` lets the user drag a widget, `DropTarget.of(widget,
+  kinds...)` lets it take drops. A `DragPayload` is a kind (a word like a MIME type, `"app/task"`), the object carried
+  and its text: `DragPayload.of(kind, value, text)`, `DragPayload.text(...)`, `DragPayload.files(...)`. A target takes
+  the kinds it names (`"*"`: any) and, for a finer choice, `accept(payload -> ...)`. `onDragStart`, `onDragEnd(End)`
+  (`end.dropped()`: a target took it), `onDragEnter`, `onDragLeave` and `onDrop(Drop)` (the payload, the position, the
+  source widget, `copy`) are events of the user: the setters and the code that changes a list emit nothing.
+- **What the user sees.** The drag starts when the pointer has moved by the `threshold` of the theme (4 pixels), so a
+  click stays a click. A ghost follows the pointer (a chip with the text of the payload, `label(text)` to change it, or
+  `ghost(() -> widget)` for a widget of yours); the cursor is the closed hand, and the not-allowed sign over a target
+  that refuses; Escape cancels. A target over which a drag is held is in the style state `drop-ok` when it takes the
+  payload and `drop-refused` when it does not (a style can set a background on each, as for `hover`), and the window
+  draws a frame of `ok-color` or `refused-color` around it. With the motion off, the ghost disappears at once at the
+  release; otherwise it goes back to its place when nobody took the drop.
+- **Lists.** `ListView.reorderable(true)` reorders by a drag (a line shows where the row goes) and with Ctrl+Up and
+  Ctrl+Down on the selected row; `onMove(Move)` reports the item, its old and new index. The list changes its items
+  itself. A list reorders only itself, unless two lists share a `dragKind(kind)`: the item then moves from one to the
+  other, and Ctrl held at the release copies it. A drop that changes nothing emits nothing. One `dragKind` means one
+  type of item. A `DragSource` or a `DropTarget` you set on the list yourself is kept: the list installs its own only
+  where there is none. A press on the scrollbar scrolls, it never starts a drag.
+- **Trees.** `TreeView.reorderable(true)`: a node dropped on the middle of a folder goes at the end of its children,
+  on the top or the bottom of a row it goes before or after it (after an open folder: its first child); a node never
+  goes into itself or its descendants. `onMove(Move)` gives the node, the old and the new parent and index.
+  `TreeNode.insertChild(index, child)` is the matching model method (it emits nothing).
+- **Near the edges.** A list or a tree scrolls by itself while a drag is held within `scroll-zone`
+  pixels of its edge, at `scroll-speed` pixels per second (keys of the theme, see THEMES.md).
+- **From other programs.** Files and text dragged from the file manager or another window reach the `DropTarget`
+  under the pointer as the kinds `DragPayload.FILES` and `DragPayload.TEXT`; a target that does not name them refuses.
+  In a test, `HeadlessUi.dropFiles(point, files)` and `dropText(point, text)` do it, `drag(from, to)` and
+  `pointerUpWithCtrl(point)` drive a drag of the user, `isDragging()` tells.
+- **Not done:** dragging out to other programs (ewol takes drops from them, it gives none).
+
 ## 8. Dialogs, file chooser, toasts
 
 Every overlay (`Dialog`, `Popup`, `Menu`, `Popover`, `Toast`) works the same: `show()` puts it over the window,
@@ -2519,8 +2601,8 @@ code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tool
 
 What ewol does not have, so that nobody looks for it:
 
-- **Drag and drop.** Between widgets or from the desktop: none (a `SplitPane` divider, the columns of a `TreeView` and
-  the sliders drag, nothing else).
+- **Dragging out to other programs.** A drag stays in the window: files and text come in from other programs
+  (`DropTarget.accept(DragPayload.FILES)`), nothing goes out to them.
 - **Submenus.** A menu holds items, separators and shortcuts, not another menu.
 - **Context menu.** No `contextMenu(...)` on a widget: build a `Menu` and open it where the pointer is,
   `Menu.create()....anchorAt(position).show()`, from the input of your own widget ([16](#16-your-own-widget)).

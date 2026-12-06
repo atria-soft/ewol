@@ -1491,6 +1491,21 @@ public class Widget extends EwolObject {
 		}
 	}
 
+	/** The source of drags the widget is ({@link DragSource#of}), null for none. */
+	DragSource dragSource = null;
+	/** The drop target the widget is ({@link DropTarget#of}), null for none. */
+	DropTarget dropTarget = null;
+	/** {@link StyleState#DROP_OK} or {@link StyleState#DROP_REFUSED} while a drag is over it, set by the window. */
+	int dropState = StyleState.NORMAL;
+
+	/** Show the drop state of a drag over the widget (the drag manager of the window). */
+	void setDropState(final int state) {
+		if (this.dropState != state) {
+			this.dropState = state;
+			requestRedraw();
+		}
+	}
+
 	/**
 	 * The states the style of the widget is looked up in (a mask of
 	 * {@link StyleState} bits): {@link #getStyleState(boolean)} with
@@ -1510,13 +1525,15 @@ public class Widget extends EwolObject {
 	 * with {@code |}: {@code return super.getStyleState(disabled) | (this.on ?
 	 * StyleState.CHECKED : 0);}. The bits are {@code int} flags of
 	 * {@link StyleState}, any number of them at once; the style looks a key up
-	 * in the active states by priority (disabled, invalid, pressed, hover,
-	 * checked, focused), then in its base.
+	 * in the active states by priority (disabled, invalid, drop-refused,
+	 * drop-ok, pressed, hover, checked, focused), then in its base. The base
+	 * widget gives drop-ok or drop-refused too while a drag is over a
+	 * {@link DropTarget}.
 	 * @param disabled whether the widget or a parent is disabled
 	 * @return the state mask
 	 */
 	protected int getStyleState(final boolean disabled) {
-		int state = StyleState.NORMAL;
+		int state = this.dropState;
 		if (disabled) {
 			state |= StyleState.DISABLED;
 		} else if (isHovered()) {
@@ -1928,7 +1945,7 @@ public class Widget extends EwolObject {
 	 */
 	protected List<Object> getInheritedTextStyleValues(final String... keys) {
 		final int allStates = StyleState.HOVER | StyleState.PRESSED | StyleState.FOCUSED | StyleState.DISABLED
-				| StyleState.CHECKED | StyleState.INVALID;
+				| StyleState.CHECKED | StyleState.INVALID | StyleState.DROP_OK | StyleState.DROP_REFUSED;
 		final List<Object> out = new ArrayList<>();
 		for (Widget widget = this; widget != null; widget = widget.getParentWidget()) {
 			final List<Map<String, Object>> layers = widget.getStyle().layers(allStates);

@@ -1487,6 +1487,37 @@
 			"font-size": 12,
 		},
 
+		// ---- Drag and drop ----
+		// The chip that follows the pointer (the ghost), the frame of a drop target that takes
+		// (ok-color) or refuses (refused-color), and the line where a list or a tree inserts.
+		// A drop target shows its own "drop-ok" and "drop-refused" states as it wants.
+		"DragGhost": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": 1,
+			"border-radius": "@radius",
+			"padding": [4, 10],
+			"shadow-color": "@shadow",
+			"shadow-blur": 8,
+			"shadow-offset": 2,
+			"ghost-gap": 12,
+			"threshold": 4,
+			"opacity": 0.75,
+			"return-time": 0.2,
+			"ok-color": "@focus",
+			"refused-color": "@danger",
+			"frame-width": 2,
+			"line-color": "@focus",
+			"line-width": 2,
+			"scroll-zone": 24,
+			"scroll-speed": 600,
+		},
+		"DragGhost.text": {
+			"extends": "Widget",
+			"text-color": "@text",
+		},
+
 		// ---- Menus ----
 		// The bar takes the color of what it lies on (a header, the window); its items are text
 		// that a pill lights under the mouse, and while their menu is open. An application that

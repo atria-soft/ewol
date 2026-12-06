@@ -81,8 +81,9 @@ button.checked(true);                                 // the "checked" state (se
 widget.setDisabled(true);                              // its subtree too: drawn disabled, input ignored
 ```
 
-States combine; a key takes the value of the first state set among disabled, invalid, pressed, hover, checked,
-focused, else its base value. Every widget is in `hover` while the pointer is over it (and over a widget inside it),
+States combine; a key takes the value of the first state set among disabled, invalid, drop-refused, drop-ok,
+pressed, hover, checked, focused, else its base value. `drop-ok` and `drop-refused` are set on a drop target while a
+drag is held over it (it takes the payload, or it does not): a style can give a background or a border to each. Every widget is in `hover` while the pointer is over it (and over a widget inside it),
 unless it is disabled: a `hover` state works on any style. A `Label` (and an `Icon` without fill) takes the `text-color` of the closest
 widget around it that has one (a label in a primary button is white, in a disabled one gray).
 
@@ -260,7 +261,7 @@ resolver. Images are PNG (or anything `javax.imageio` reads).
     resized to fit a whole number of them). Two values set the horizontal sides first, then the vertical ones.
   - The longhands are `border-image-source`, `border-image-slice`, `border-image-width` and `border-image-repeat`.
     They cascade as in CSS, layer by layer: the base style, then each active state from the weakest to the
-    strongest (`focused`, `checked`, `hover`, `pressed`, `invalid`, `disabled`). Within a layer a longhand wins over
+    strongest (`focused`, `checked`, `hover`, `pressed`, `drop-ok`, `drop-refused`, `invalid`, `disabled`). Within a layer a longhand wins over
     the shorthand; a later layer's shorthand resets every longhand of the layers before it. So a state can change
     only the image, `"hover": { "border-image-source": "url(frame-hover.png)" }`, or remove the frame,
     `"hover": { "border-image": "none" }`, even when the base set it with longhands.
@@ -534,6 +535,7 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `Dialog` (the veil) | `background`; `shadow-*` are those of the frame, drawn over the veil (none with a skin) |
 | `Dialog.footer` | + `gap` (pixels between the footer's widgets, none with a skin) |
 | `Toast` (`Toast.info`, `Toast.warning`, `Toast.error`) | the box keys; + `accent-color` (the icon of the kind); `Toast.description`, `Toast.close`: `text-color` |
+| `DragGhost` (a box: the chip that follows the pointer in a drag and drop; `DragGhost.text`: its text) | the box keys (`border-color` is `@borderStrong`, neutral: a coloured border would read as the ok or refused frame); + `ghost-gap` (12: pixels between the pointer and the chip), `threshold` (4: pixels the pointer moves before a press becomes a drag), `opacity` (0.75: of the ghost), `return-time` (0.2: seconds the ghost takes to go back when nobody took the drop, 0 with the motion off), `ok-color` (`@focus`) and `refused-color` (`@danger`) (the frame the window draws around a drop target that takes / refuses the drag; `@focus`, not `@primary`, so that a theme whose primary is red, the medieval one, keeps the two apart), `frame-width` (2), `line-color` (`@focus`), `line-width` (2: where a list or a tree inserts the drop), `scroll-zone` (24: pixels from the edge of a list or a tree where the drag scrolls it), `scroll-speed` (600: pixels per second). A drop target's own style can set `drop-ok` and `drop-refused` states |
 | `NumberField` | `outline-color`, `outline-width`, `outline-offset`, `border-radius` in the `focused` state: the focus ring of the whole input (entry and steps), drawn when its entry has the focus; the `invalid` state (a typed number out of the range, not a number) gives the ring its color |
 | `ColorPicker.plane` (the saturation/value square) | `border-color`, `border-width`, `border-radius` (the `focused` state is the keyboard focus), `min-width`, `min-height` (of the square), `cursor-radius` (of the ring, also the room around the square), `cursor-color` (the ring), `cursor-halo` (the dark lines on its sides) |
 | `ColorPicker.strip` (the hue and alpha strips) | `border-color`, `border-width`, `border-radius`, `bar-height`, `cursor-radius`, `cursor-color`, `cursor-halo` |

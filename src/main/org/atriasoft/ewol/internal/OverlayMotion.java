@@ -142,6 +142,22 @@ public final class OverlayMotion {
 	}
 
 	/**
+	 * Draw something faded (the ghost of a drag and drop): the opacity of what is drawn is multiplied by
+	 * {@code alpha} while the drawer runs.
+	 * @param alpha the opacity, 0 to 1
+	 * @param drawer what draws
+	 */
+	public static void drawFaded(final float alpha, final Runnable drawer) {
+		final float oldOpacity = opacity;
+		opacity = oldOpacity * Math.max(0.0f, Math.min(1.0f, alpha));
+		try {
+			drawer.run();
+		} finally {
+			opacity = oldOpacity;
+		}
+	}
+
+	/**
 	 * Set the viewport of a widget drawn: its own place, scaled around the center of the overlay that moves.
 	 * @param widget the widget drawn
 	 * @param origin the origin of its viewport, in the window

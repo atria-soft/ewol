@@ -8,7 +8,7 @@ package org.atriasoft.ewol.theme;
 /**
  * The states a style can vary on, as bits of one mask: a widget can be hovered
  * and focused at once. A value is looked for in the active states by priority
- * ({@link #PRIORITY}: disabled, invalid, pressed, hover, checked, focused), then in the
+ * ({@link #PRIORITY}: disabled, invalid, drop-refused, drop-ok, pressed, hover, checked, focused), then in the
  * base of the style: a hovered and focused button takes the background of
  * {@code hover} and the outline of {@code focused}.
  * <p>A mask is a plain {@code int}: combine states with {@code |} ({@code StyleState.HOVER | StyleState.CHECKED}),
@@ -31,14 +31,19 @@ public final class StyleState {
 	public static final int CHECKED = 1 << 4;
 	/** The widget holds a value that is not valid (a number out of its range, a text that is not a number). */
 	public static final int INVALID = 1 << 5;
+	/** A drag the widget takes is over it: a drop here would be taken. */
+	public static final int DROP_OK = 1 << 6;
+	/** A drag the widget does not take is over it: a drop here would be refused. */
+	public static final int DROP_REFUSED = 1 << 7;
 	/** The states by priority, the first one wins. */
-	static final int[] PRIORITY = { DISABLED, INVALID, PRESSED, HOVER, CHECKED, FOCUSED };
+	static final int[] PRIORITY = { DISABLED, INVALID, DROP_REFUSED, DROP_OK, PRESSED, HOVER, CHECKED, FOCUSED };
 	/** Their names in a theme file, in the order of {@link #PRIORITY}. */
-	static final String[] NAMES = { "disabled", "invalid", "pressed", "hover", "checked", "focused" };
+	static final String[] NAMES = { "disabled", "invalid", "drop-refused", "drop-ok", "pressed", "hover", "checked",
+			"focused" };
 
 	/**
 	 * The bit of a state named in a theme file.
-	 * @param name "hover", "pressed", "focused", "disabled", "invalid" or "checked"
+	 * @param name "hover", "pressed", "focused", "disabled", "invalid", "checked", "drop-ok" or "drop-refused"
 	 * @return its bit, -1 for an unknown name
 	 */
 	public static int fromName(final String name) {

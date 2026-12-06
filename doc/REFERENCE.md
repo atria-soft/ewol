@@ -68,7 +68,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Window()`, `Window.create(String)` |
 | Properties | `content(Widget)`, `notificationManager(NotificationManager)`, `size(float, float)`, `tabFromNothing(boolean)`, `title(String)` |
-| Reads | `getContent()`: `Widget`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
+| Reads | `getContent()`: `Widget`, `getDragManager()`: `DragManager`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
 | Actions | `clearContent()`, `closePopup(Widget)`: `boolean`, `closeTopPopup()`, `isPopup(Widget)`: `boolean`, `notifications()`: `NotificationManager`, `showPopup(Widget)` |
 
 ### Row
@@ -626,9 +626,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new ListView()`, `ListView.create()`, `ListView.create(List<? extends T>)`, `ListView.create(T...)` |
 | Value | `getSelectedItem()`: `T` |
-| Events | `onActivate(Consumer<? super T>)` (`ListView.ACTIVATE`), `onSelect(Consumer<? super T>)` (`ListView.SELECT`) |
-| Properties | `add(T)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `selectedIndex(int)`, `selectedItem(T)` |
-| Reads | `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getSelectedItem()`: `T` |
+| Events | `onActivate(Consumer<? super T>)` (`ListView.ACTIVATE`), `onMove(Consumer<ListView.Move>)` (`ListView.MOVE`), `onSelect(Consumer<? super T>)` (`ListView.SELECT`) |
+| Properties | `add(T)`, `dragKind(String)`, `itemText(Function<? super T, String>)`, `items(List<? extends T>)`, `items(T...)`, `placeholder(String)`, `reorderable(boolean)`, `selectedIndex(int)`, `selectedItem(T)` |
+| Reads | `getDragKind()`: `String`, `getItemCount()`: `int`, `getItemText()`: `Function<? super T, String>`, `getItems()`: `List<T>`, `getPlaceholder()`: `String`, `getSelectedIndex()`: `int`, `getSelectedItem()`: `T`, `isReorderable()`: `boolean` |
 | Actions | `clear()`, `getItem(int)`: `T`, `remove(T)`: `boolean`, `removeAt(int)` |
 
 ### TreeView
@@ -639,9 +639,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new TreeView()`, `TreeView.create()`, `TreeView.create(TreeNode<T>)` |
 | Value | `getSelectedNode()`: `TreeNode<T>` |
-| Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
-| Properties | `column(String, float, TreeCellRenderer)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
-| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isSelectionFromKeyboard()`: `boolean`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
+| Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onMove(Consumer<TreeView.Move>)` (`TreeView.MOVE`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
+| Properties | `column(String, float, TreeCellRenderer)`, `reorderable(boolean)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
+| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isReorderable()`: `boolean`, `isSelectionFromKeyboard()`: `boolean`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
 | Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()`, `isNodeShown(TreeNode<T>)`: `boolean`, `scrollToNode(TreeNode<T>)`, `scrollToNode(TreeNode<T>, TreeNode<T>)` |
 
 ### Icon

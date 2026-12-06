@@ -9,7 +9,8 @@
 #   --theme=light|dark   start in this theme (the top bar switches it live)
 #   --lang=en|fr         start in this language (the top bar switches it live)
 #   --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text,
-#                        motion, pages, keys, notes, small, more, cursors, resizable, dates, navigation, code (or 1 to 21)
+#                        motion, pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop
+#                        (or 1 to 22)
 #   --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 #   --help               this help
 #

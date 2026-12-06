@@ -19,6 +19,7 @@ import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.object.ObjectManager;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.DragManager;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
@@ -26,6 +27,8 @@ import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.GaleApplication;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.context.CommandLine;
+import org.atriasoft.gale.context.DragStatus;
+import org.atriasoft.gale.context.DropData;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -413,6 +416,15 @@ public class EwolContext extends GaleApplication {
 			// No windows ...
 			return;
 		}
+		// Escape cancels a drag and drop (the ghost goes back), before anything else
+		if (this.windowsCurrent.getDragManager().isDragging() && type == KeyKeyboard.CHARACTER && value != null
+				&& value == 0x1B) {
+			if (state == KeyStatus.down) {
+				this.windowsCurrent.getDragManager().cancel();
+				dragEnded(this.windowsCurrent.getDragManager().getPointer());
+			}
+			return;
+		}
 		// a widget that records a key (a KeyField waiting for one) takes every key first: no shortcut, no inspector
 		final Widget capturing = this.widgetManager.focusGet();
 		if (capturing != null) {
@@ -540,6 +552,31 @@ public class EwolContext extends GaleApplication {
 		// the widgets are not touched outside the UI thread
 	}
 	
+	/**
+	 * Files or a text dragged from another program: routed to the drop target under the pointer (kinds {@code files} and {@code text}), and the window system told whether it takes them.
+	 */
+	@Override
+	public void onExternalDrag(final DragStatus status, final Vector2f pos, final DropData data) {
+		if (this.windowsCurrent == null) {
+			return;
+		}
+		final boolean accepted = this.windowsCurrent.getDragManager().onExternal(status, pos, data);
+		if (status == DragStatus.ENTER || status == DragStatus.OVER) {
+			final GaleContext gale = GaleContext.getContext();
+			if (gale != null) {
+				gale.acceptExternalDrop(accepted);
+			}
+		}
+	}
+
+	/** A drag and drop ended: what is under the pointer is hovered again, and shows its cursor. */
+	private void dragEnded(final Vector2f pos) {
+		if (pos != null) {
+			this.input.motion(KeyType.mouse, 0, pos);
+		}
+		this.input.refreshCursor();
+	}
+
 	@Override
 	public void onPointer(
 			final KeySpecial special,
@@ -548,6 +585,22 @@ public class EwolContext extends GaleApplication {
 			final Vector2f pos,
 			final KeyStatus state) {
 		this.input.setLastKeyboardSpecial(special);
+		if (type == KeyType.mouse && this.windowsCurrent != null) {
+			final DragManager drag = this.windowsCurrent.getDragManager();
+			final boolean wasDragging = drag.isDragging();
+			final boolean taken = drag.onPointer(special, pointerID, pos, state);
+			if (!wasDragging && drag.isDragging()) {
+				// the press became a drag: the widget pressed gets no click, nothing is hovered
+				this.input.abortMousePresses();
+				this.windowsCurrent.getTooltipManager().dismiss();
+			} else if (wasDragging && !drag.isDragging()) {
+				dragEnded(pos);
+			}
+			if (taken) {
+				// a drag and drop holds the pointer: the widgets get nothing until it ends
+				return;
+			}
+		}
 		switch (state) {
 			case move:
 				this.input.motion(type, pointerID, pos);

@@ -116,18 +116,62 @@ public class TreeNode<T> {
 		if (child == null) {
 			throw new IllegalArgumentException("TreeNode.addChild(null): give a node");
 		}
-		for (TreeNode<T> up = this; up != null; up = up.parent) {
-			if (up == child) {
-				throw new IllegalArgumentException("TreeNode.addChild(" + child.label
-						+ "): the node holds '" + this.label + "' (or is it): a node cannot be under itself");
+		insertChild(child.parent != this ? this.children.size() : this.children.size() - 1, child);
+	}
+
+	/**
+	 * Insert a child node at a place among the children. The child leaves its previous parent first: a node moved
+	 * inside the same parent goes to {@code index} of the children without it (moving the first of three to index 2
+	 * makes it the last).
+	 * @param index where it goes among the children (without it), 0 to their count
+	 * @param child The child node to insert.
+	 * @throws IllegalArgumentException for a null child, or this node or one that holds it (a node has one place
+	 *         in the tree)
+	 * @throws IndexOutOfBoundsException for an index out of 0 to the count of the children (without it)
+	 */
+	public void insertChild(final int index, final TreeNode<T> child) {
+		if (child == null) {
+			throw new IllegalArgumentException("TreeNode.insertChild(" + index + ", null): give a node");
+		}
+		if (!canHold(child)) {
+			throw new IllegalArgumentException("TreeNode.insertChild(" + child.label
+					+ "): the node holds '" + this.label + "' (or is it): a node cannot be under itself");
+		}
+		final int count = this.children.size() - (child.parent == this ? 1 : 0);
+		if (index < 0 || index > count) {
+			throw new IndexOutOfBoundsException("TreeNode.insertChild(" + index + ", " + child.label + "): '"
+					+ this.label + "' has " + count + " other children (indexes 0 to " + count + ")");
+		}
+		final TreeNode<T> oldParent = child.parent;
+		if (oldParent != null) {
+			if (oldParent.root() != root()) {
+				// another tree loses the node: its views must hear of it
+				oldParent.removeChild(child);
+			} else {
+				oldParent.children.remove(child);
 			}
 		}
-		if (child.parent != null) {
-			child.parent.removeChild(child);
-		}
 		child.parent = this;
-		this.children.add(child);
+		this.children.add(index, child);
 		changed();
+	}
+
+	/**
+	 * Whether a node can become a child of this one: it is not this node nor one of its parents (the tree has no
+	 * cycle).
+	 * @param child the node
+	 * @return true when {@link #insertChild(int, TreeNode)} takes it
+	 */
+	public boolean canHold(final TreeNode<?> child) {
+		if (child == null) {
+			return false;
+		}
+		for (TreeNode<T> up = this; up != null; up = up.parent) {
+			if (up == child) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -204,12 +248,17 @@ public class TreeNode<T> {
 		}
 	}
 
-	/** Tell the views that show the tree (held by its root) that a node changed. */
-	private void changed() {
+	private TreeNode<T> root() {
 		TreeNode<T> top = this;
 		while (top.parent != null) {
 			top = top.parent;
 		}
+		return top;
+	}
+
+	/** Tell the views that show the tree (held by its root) that a node changed. */
+	private void changed() {
+		final TreeNode<T> top = root();
 		if (top.views == null) {
 			return;
 		}

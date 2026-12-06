@@ -79,6 +79,23 @@ public final class TreeView<T> extends ScrollableWidget {
 	/** The user clicked the action of a column: the node and the column. */
 	public static final WidgetEvent<TreeColumnAction<?>> COLUMN_ACTION = WidgetEvent.of(TreeView.class,
 			"COLUMN_ACTION");
+	/** The user moved a node by drag and drop ({@link #setReorderable(boolean)}). */
+	public static final WidgetEvent<Move> MOVE = WidgetEvent.of(TreeView.class, "MOVE");
+
+	/**
+	 * A node the user moved.
+	 * @param node the node
+	 * @param fromParent its parent before
+	 * @param fromIndex its index in that parent before
+	 * @param toParent its parent now
+	 * @param toIndex its index in that parent now
+	 */
+	public record Move(
+			TreeNode<?> node,
+			TreeNode<?> fromParent,
+			int fromIndex,
+			TreeNode<?> toParent,
+			int toIndex) {}
 
 	// ========================
 	// Data model
@@ -135,6 +152,17 @@ public final class TreeView<T> extends ScrollableWidget {
 	// ========================
 	private int hoveredGuideDepth = -1;
 	private int hoveredGuideParentRowIndex = -1;
+
+	// ========================
+	// Drag and drop
+	// ========================
+	private boolean reorderable = false;
+	/** The node a drag started from. */
+	private TreeNode<T> dragNode;
+	/** Where a drop goes: the parent (null for none), the index in it (counted without the node), the mark. */
+	private TreeNode<T> dropParent;
+	private int dropIndex = -1;
+	private DropTarget.Mark dropMark;
 
 	public TreeView() {
 		this.compositingDrawing = new CompositingGC();
@@ -1454,6 +1482,209 @@ public final class TreeView<T> extends ScrollableWidget {
 		final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
 		final float textX = depth * indentPx() + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
 		return new Vector2f(this.origin.x() + textX - this.scrollOrigin.x(), this.origin.y() + relativeY);
+	}
+
+	// ========================================================================
+	// Drag and drop
+	// ========================================================================
+
+	/**
+	 * @return whether the user moves the nodes by drag and drop
+	 */
+	public boolean isReorderable() {
+		return this.reorderable;
+	}
+
+	/**
+	 * Let the user move the nodes by drag and drop: on the middle of a folder (a node that is not a leaf) the node
+	 * goes into it, the folder lit; between two rows it goes there, a line shows where. A node never goes under
+	 * itself, the root does not move. Each move sends {@link #MOVE}. Off by default.
+	 * @param reorderable true to let the user move the nodes
+	 */
+	public void setReorderable(final boolean reorderable) {
+		this.reorderable = reorderable;
+		if (!reorderable) {
+			DragSource.remove(this);
+			DropTarget.remove(this);
+			return;
+		}
+		DragSource.at(this, this::payloadAt);
+		DropTarget.of(this, payloadKind()).place(new DropTarget.Place() {
+			@Override
+			public boolean accepts(final DragPayload payload, final Vector2f pos, final Widget source) {
+				return source == TreeView.this && findDrop(pos);
+			}
+
+			@Override
+			public DropTarget.Mark mark() {
+				return TreeView.this.dropParent == null ? null : TreeView.this.dropMark;
+			}
+
+			@Override
+			public void drop(final DropTarget.Drop drop) {
+				takeDrop();
+			}
+
+			@Override
+			public void clear() {
+				TreeView.this.dropParent = null;
+				TreeView.this.dropIndex = -1;
+				TreeView.this.dropMark = null;
+			}
+		});
+	}
+
+	/**
+	 * Fluent form of {@link #setReorderable(boolean)}.
+	 * @param reorderable true to let the user move the nodes
+	 * @return this view for chaining
+	 */
+	public TreeView<T> reorderable(final boolean reorderable) {
+		setReorderable(reorderable);
+		return this;
+	}
+
+	private String payloadKind() {
+		return "ewol/tree-node@" + Integer.toHexString(System.identityHashCode(this));
+	}
+
+	/** The height in the rows (0 at the top of the first row) of a point of the window. */
+	private float contentY(final Vector2f pos) {
+		return this.size.y() - headerHeightNow(effectiveRowHeight()) - relativePosition(pos).y() + this.scrollOrigin.y();
+	}
+
+	/** The payload of the row pressed: its node (null out of the rows, on the header, on the scrollbar, or on the root). */
+	@SuppressWarnings("unchecked")
+	private DragPayload payloadAt(final Vector2f pos) {
+		final float rowHeight = effectiveRowHeight();
+		final Vector2f relative = relativePosition(pos);
+		final boolean scrollbar = relative.x() >= this.size.x() - px(SCROLLBAR_WIDTH)
+				&& (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0.0f);
+		final float y = contentY(pos);
+		final int row = y < 0 ? -1 : (int) (y / rowHeight);
+		if (scrollbar || row < 0 || row >= this.visibleRows.size()
+				|| relative.y() > this.size.y() - headerHeightNow(rowHeight)) {
+			return null;
+		}
+		final TreeNode<T> node = (TreeNode<T>) this.visibleRows.get(row);
+		if (node == this.rootNode || node.getParent() == null) {
+			return null;
+		}
+		this.dragNode = node;
+		return DragPayload.of(payloadKind(), node, node.getLabel());
+	}
+
+	/** Where the node dragged goes for a point of the window: sets the drop parent, index and mark. */
+	@SuppressWarnings("unchecked")
+	private boolean findDrop(final Vector2f pos) {
+		this.dropParent = null;
+		this.dropIndex = -1;
+		this.dropMark = null;
+		final TreeNode<T> node = this.dragNode;
+		if (node == null || this.visibleRows.isEmpty()) {
+			return false;
+		}
+		final float rowHeight = effectiveRowHeight();
+		final float y = Math.max(0.0f, contentY(pos));
+		final int row = (int) (y / rowHeight);
+		final float rowsTop = this.origin.y() + this.size.y() - headerHeightNow(rowHeight) + this.scrollOrigin.y();
+		final float indent = indentPx();
+		TreeNode<T> parent;
+		int index;
+		float lineY;
+		int depth;
+		if (row >= this.visibleRows.size()) {
+			// under the rows: the end of the root
+			parent = this.rootNode;
+			index = parent == null ? 0 : parent.getChildren().size();
+			lineY = rowsTop - this.visibleRows.size() * rowHeight;
+			depth = this.showRoot ? 1 : 0;
+		} else {
+			final TreeNode<T> target = (TreeNode<T>) this.visibleRows.get(row);
+			final float within = (y - row * rowHeight) / rowHeight;
+			final float rowBottom = rowsTop - (row + 1) * rowHeight;
+			if (!target.isLeaf() && within >= 0.25f && within <= 0.75f) {
+				// the middle of a folder: into it, at its end
+				if (!target.canHold(node)) {
+					return false;
+				}
+				this.dropParent = target;
+				this.dropIndex = target.getChildren().size() - (node.getParent() == target ? 1 : 0);
+				this.dropMark = new DropTarget.Mark(new Vector2f(this.origin.x(), rowBottom),
+						new Vector2f(this.size.x(), rowHeight), false);
+				return true;
+			}
+			final boolean after = within > 0.5f;
+			if (after && !target.isLeaf() && target.isExpanded() && target.hasChildren()) {
+				// under an open folder: its first child
+				parent = target;
+				index = 0;
+				depth = target.getDepth() + 1;
+			} else {
+				parent = target.getParent();
+				index = parent == null ? -1 : parent.getChildren().indexOf(target) + (after ? 1 : 0);
+				depth = target.getDepth();
+			}
+			lineY = after ? rowBottom : rowBottom + rowHeight;
+		}
+		if (parent == null || index < 0 || !parent.canHold(node)) {
+			return false;
+		}
+		if (node.getParent() == parent && parent.getChildren().indexOf(node) < index) {
+			index--;
+		}
+		this.dropParent = parent;
+		this.dropIndex = index;
+		final float lineX = this.origin.x() + (this.showRoot ? depth : depth - 1) * indent - this.scrollOrigin.x();
+		final float left = Math.max(this.origin.x(), lineX);
+		this.dropMark = new DropTarget.Mark(new Vector2f(left, lineY),
+				new Vector2f(this.origin.x() + this.size.x() - left, 0.0f), true);
+		return true;
+	}
+
+	/** Move the node dragged where {@link #findDrop} said, and say it. */
+	private void takeDrop() {
+		final TreeNode<T> node = this.dragNode;
+		final TreeNode<T> parent = this.dropParent;
+		final int index = this.dropIndex;
+		if (node == null || parent == null || index < 0) {
+			return;
+		}
+		final TreeNode<T> fromParent = node.getParent();
+		final int fromIndex = fromParent == null ? -1 : fromParent.getChildren().indexOf(node);
+		if (fromParent == parent && fromIndex == index) {
+			return;
+		}
+		parent.insertChild(index, node);
+		// the node stays in sight: its new folder opens
+		parent.setExpanded(true);
+		requestRedraw();
+		emit(MOVE, new Move(node, fromParent, fromIndex, parent, index));
+	}
+
+	@Override
+	boolean autoScroll(final float dy) {
+		final float rowHeight = effectiveRowHeight();
+		final float view = Math.max(rowHeight, this.size.y() - headerHeightNow(rowHeight));
+		final float max = Math.max(0.0f, this.visibleRows.size() * rowHeight - view);
+		final float before = this.scrollOrigin.y();
+		final float after = Math.max(0.0f, Math.min(max, before + dy));
+		if (after == before) {
+			return false;
+		}
+		this.scrollOrigin = this.scrollOrigin.withY(after);
+		requestRedraw();
+		return true;
+	}
+
+	/**
+	 * Add a listener of {@link #MOVE}, called for each node the user moves by drag and drop.
+	 * @param listener called with the move (not null)
+	 * @return this view for chaining
+	 */
+	public TreeView<T> onMove(final Consumer<Move> listener) {
+		subscribe(MOVE, listener);
+		return this;
 	}
 
 	private int hitTestRow(final Vector2f contentPos) {

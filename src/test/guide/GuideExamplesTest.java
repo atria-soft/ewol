@@ -368,6 +368,44 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void dragAndDrop() {
+		final boolean animations = ThemeManager.isAnimations();
+		ThemeManager.setAnimations(false);
+		try {
+			final HeadlessUi ui = HeadlessUi.show(DragAndDrop::window);
+			@SuppressWarnings("unchecked")
+			final ListView<String> todo = ui.find(ListView.class, list -> ((ListView<?>) list).getItems().contains("Write"));
+			@SuppressWarnings("unchecked")
+			final ListView<String> done = ui.find(ListView.class, list -> ((ListView<?>) list).getItems().contains("Plan"));
+			// a task moves from a list to the other: the lists change their items, onMove tells the status
+			ui.drag(WidgetInternals.rowClickPoint(todo, "Test"), WidgetInternals.rowClickPoint(done, "Plan"));
+			assertEquals(List.of("Write", "Ship"), todo.getItems());
+			assertEquals(2, done.getItemCount());
+			assertTrue(done.getItems().contains("Test"));
+			assertTrue(ui.find(Label.class, label -> label.getText().startsWith("Moved Test")) != null);
+			// Ctrl held at the release copies it
+			final Vector2f from = WidgetInternals.rowClickPoint(todo, "Write");
+			final Vector2f to = WidgetInternals.rowClickPoint(done, "Plan");
+			ui.pointerMove(from).pointerDown(from).pointerDrag(to).pointerUpWithCtrl(to);
+			assertEquals(List.of("Write", "Ship"), todo.getItems());
+			assertEquals(3, done.getItemCount());
+			// the text of the note goes to the inbox
+			final Label note = ui.find(Label.class, label -> label.getText().equals("Drag this note"));
+			final Label inbox = ui.find(Label.class, label -> label.getText().equals("Drop text here"));
+			final Vector2f inboxCenter = new Vector2f(inbox.getOrigin().x() + inbox.getSize().x() * 0.5f,
+					inbox.getOrigin().y() + inbox.getSize().y() * 0.5f);
+			ui.drag(new Vector2f(note.getOrigin().x() + note.getSize().x() * 0.5f,
+					note.getOrigin().y() + note.getSize().y() * 0.5f), inboxCenter);
+			assertEquals("Buy bread", inbox.getText());
+			// files of the file manager reach the same target
+			assertTrue(ui.dropFiles(inboxCenter, List.of(Path.of("/tmp/a"), Path.of("/tmp/b"))));
+			assertEquals("2 files", inbox.getText());
+		} finally {
+			ThemeManager.setAnimations(animations);
+		}
+	}
+
+	@Test
 	void theSelectionOfAFilteredListFollowsItsItem() {
 		final HeadlessUi ui = HeadlessUi.show(Lists::window);
 		@SuppressWarnings("unchecked")

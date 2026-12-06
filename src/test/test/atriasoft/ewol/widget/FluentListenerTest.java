@@ -301,6 +301,12 @@ class FluentListenerTest {
 		if (raw == Place.class) {
 			return new Place("p", "home", Path.of("a"), Place.Section.PLACES);
 		}
+		if (raw == ListView.Move.class) {
+			return new ListView.Move("x", null, 0, 1, false);
+		}
+		if (raw == TreeView.Move.class) {
+			return new TreeView.Move(new TreeNode<>("n", "n"), null, 0, null, 1);
+		}
 		return null;
 	}
 

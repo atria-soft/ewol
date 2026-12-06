@@ -219,6 +219,11 @@ class InputManager {
 			// a grabbed pointer is hidden by the window: its shape shows again at the release, and the next event refreshes it
 			return;
 		}
+		final Window dragWindow = this.context.getWindow();
+		if (dragWindow != null && dragWindow.getDragManager().isDragging()) {
+			// a drag and drop shows its own cursor (the closed hand, or the not-allowed sign)
+			return;
+		}
 		Widget target = null;
 		for (int iii = 1; iii < InputManager.MAX_MANAGE_INPUT && target == null; iii++) {
 			final InputProperty pressed = this.eventMouseSaved[iii];
@@ -369,6 +374,19 @@ class InputManager {
 				this.context.getWidgetManager().hoverPressedMove(currentWidget, under, pos);
 			}
 		}
+	}
+
+	/**
+	 * The mouse presses end without a click: a drag and drop takes the pointer (the widget pressed gets
+	 * {@link KeyStatus#abort}), and nothing is hovered until the drag ends.
+	 */
+	public void abortMousePresses() {
+		unGrabEvents();
+		for (int iii = 0; iii < InputManager.MAX_MANAGE_INPUT; iii++) {
+			abortElement(this.eventMouseSaved, iii, KeyType.mouse);
+			cleanElement(this.eventMouseSaved, iii);
+		}
+		this.context.getWidgetManager().hoverClear();
 	}
 
 	/**

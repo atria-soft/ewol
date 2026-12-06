@@ -301,3 +301,16 @@ hook on the over pop-up); trigger tooltip by state; push close animated; rail fo
 lazy per-line tokenization, gutter, highlight lines, wrap, selection, Ctrl+C, hover Copy button with 1.5 s "Copied", title bar), AppClipboard
 shared with TextEditing, token-* style keys in light/dark/medieval, Showcase page "Code". Captures in light/dark/medieval looked at: FreeMono
 readable, block set to stretch in a Column. Decisions: plan, U12 rows.
+
+2026-12-06 U7 drag and drop (needs gale 7dc5e09, DropData): DragSource / DropTarget / DragPayload / DragManager (Window.getDragManager()), states
+drop-ok / drop-refused, theme style DragGhost, ListView (reorderable, dragKind, onMove, Ctrl+Up/Down) and TreeView (reorderable, onMove) place the drop
+themselves (package-private Place/Mark hook). Decisions (plan rows U7 *): events on user actions only; a list reorders only within itself unless two lists
+share a dragKind; Ctrl at the release copies; middle of a folder = end of its children; after an expanded folder = its first child; a drop that
+changes nothing emits nothing; marks drawn by the window in window coordinates; motion off = the ghost vanishes at once; dragging out to other
+programs left for later. Found by lab-smoke: the insertion line had a height of 0 and was never seen (DragManager.updateMark now makes a bar of
+line-width centered on it); ok-color/line-color are @focus because the medieval primary is red like refused-color. Showcase page 22 "dragdrop",
+Guide section "Drag and drop" (unnumbered, sub-bullet of 7), example src/test/guide/DragAndDrop.java.
+2026-12-06 U7 review fixes: no drag armed from the scrollbar band of a ListView or TreeView; only button 1 starts a drag and a move with no button (0) disarms
+a missed press; the mark is reset when an outside drag leaves; TreeNode.insertChild tells the old tree's views when the node changes tree; a ListView keeps
+a DragSource/DropTarget the application set (one dragKind = one item type, documented); TreeView uses headerHeightNow everywhere on the drag paths; DragGhost
+border is @borderStrong (a coloured border read as ok/refused) and has a ghost-gap key (12); DragManager.isMarkShown() for tests.

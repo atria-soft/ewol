@@ -335,6 +335,15 @@ public final class ThemeKeys {
 		colors("MenuSeparator", "line-color");
 		words(WIDGETS, "MenuItem", "shortcut-style", "keys", "text");
 		key(WIDGETS, "Tooltip", "max-width", Type.NUMBER, "320");
+		key(WIDGETS, "DragGhost", "ghost-gap", Type.NUMBER, "12");
+		key(WIDGETS, "DragGhost", "threshold", Type.NUMBER, "4");
+		key(WIDGETS, "DragGhost", "opacity", Type.NUMBER, "0.75");
+		key(WIDGETS, "DragGhost", "return-time", Type.NUMBER, "0.2");
+		colors("DragGhost", "ok-color", "refused-color", "line-color");
+		key(WIDGETS, "DragGhost", "frame-width", Type.NUMBER, "2");
+		key(WIDGETS, "DragGhost", "line-width", Type.NUMBER, "2");
+		key(WIDGETS, "DragGhost", "scroll-zone", Type.NUMBER, "24");
+		key(WIDGETS, "DragGhost", "scroll-speed", Type.NUMBER, "600");
 		colors("Toast", "accent-color");
 		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment", "min-width", Type.NUMBER,
 				"160");

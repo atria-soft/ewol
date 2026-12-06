@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.testing;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -44,6 +45,8 @@ import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.atriasoft.ewol.widget.notification.Toast;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.context.DragStatus;
+import org.atriasoft.gale.context.DropData;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -378,6 +381,86 @@ public final class HeadlessUi {
 		pointerDown(from);
 		pointerDrag(to);
 		return pointerUp(to);
+	}
+
+	/**
+	 * Release the left button with Control held (a drop that copies, where the target copies), then run a frame.
+	 * @param point the position, in pixels of the window
+	 * @return this driver
+	 */
+	public HeadlessUi pointerUpWithCtrl(final Vector2f point) {
+		final KeySpecial special = new KeySpecial();
+		special.setCtrlLeft(true);
+		this.context.onPointer(special, KeyType.mouse, 1, point, KeyStatus.up);
+		return frame();
+	}
+
+	/**
+	 * Whether a drag and drop of the user is in progress (the ghost follows the pointer).
+	 * @return true while dragging
+	 */
+	public boolean isDragging() {
+		return getWindow().getDragManager().isDragging();
+	}
+
+	/**
+	 * Files dragged from another program and dropped at a position of the window, as the window system sends them:
+	 * they enter, move over the position, and drop (only when the target under the pointer takes files).
+	 * @param point the position, in pixels of the window
+	 * @param files the files
+	 * @return true when a target took them
+	 */
+	public boolean dropFiles(final Vector2f point, final List<Path> files) {
+		return dropExternal(point, DropData.SOME_FILES, DropData.ofFiles(files));
+	}
+
+	/**
+	 * Text dragged from another program and dropped at a position of the window (see {@link #dropFiles}).
+	 * @param point the position, in pixels of the window
+	 * @param text the text
+	 * @return true when a target took it
+	 */
+	public boolean dropText(final Vector2f point, final String text) {
+		return dropExternal(point, DropData.SOME_TEXT, DropData.ofText(text));
+	}
+
+	/**
+	 * Something of another program dragged over a position of the window, not dropped: it enters and moves there.
+	 * {@link #endExternalDrag()} makes it leave.
+	 * @param point the position, in pixels of the window
+	 * @param files true for files, false for text
+	 * @return whether the target under the pointer takes it (the answer given to the window system)
+	 */
+	public boolean externalDragOver(final Vector2f point, final boolean files) {
+		frame();
+		final DropData data = files ? DropData.SOME_FILES : DropData.SOME_TEXT;
+		this.context.onExternalDrag(DragStatus.ENTER, point, data);
+		this.context.onExternalDrag(DragStatus.OVER, point, data);
+		frame();
+		return getWindow().getDragManager().isExternalAccepted();
+	}
+
+	/**
+	 * The thing dragged from another program leaves the window (see {@link #externalDragOver}).
+	 * @return this driver
+	 */
+	public HeadlessUi endExternalDrag() {
+		this.context.onExternalDrag(DragStatus.LEAVE, Vector2f.ZERO, DropData.SOME_TEXT);
+		return frame();
+	}
+
+	private boolean dropExternal(final Vector2f point, final DropData some, final DropData data) {
+		frame();
+		this.context.onExternalDrag(DragStatus.ENTER, point, some);
+		this.context.onExternalDrag(DragStatus.OVER, point, some);
+		final boolean accepted = getWindow().getDragManager().isExternalAccepted();
+		if (accepted) {
+			this.context.onExternalDrag(DragStatus.DROP, point, data);
+		} else {
+			this.context.onExternalDrag(DragStatus.LEAVE, point, some);
+		}
+		frame();
+		return accepted;
 	}
 
 	/**

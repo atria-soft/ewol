@@ -65,6 +65,7 @@ public class Window extends Widget {
 
 	/** The tooltips: a layer above everything but the inspector. */
 	private final TooltipManager tooltipManager = new TooltipManager(this);
+	private final DragManager dragManager = new DragManager(this);
 
 	private NotificationManager notificationManager = null;
 
@@ -230,6 +231,7 @@ public class Window extends Widget {
 		}
 		this.popoverManager.onRegenerateDisplay();
 		this.tooltipManager.onRegenerateDisplay();
+		this.dragManager.onRegenerateDisplay();
 		if (this.notificationManager != null) {
 			this.notificationManager.onRegenerateDisplay();
 		}
@@ -794,6 +796,8 @@ public class Window extends Widget {
 		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.TOAST, displayProp);
 		// then the tooltip, over the toasts
 		this.tooltipManager.onDraw(displayProp);
+		// then the drag and drop: the mark of the target and the ghost under the pointer
+		this.dragManager.onDraw(displayProp);
 		// fifth: display widget inspector overlay (above everything)
 		this.widgetInspector.onDraw(displayProp);
 	}
@@ -829,6 +833,15 @@ public class Window extends Widget {
 	 */
 	public TooltipManager getTooltipManager() {
 		return this.tooltipManager;
+	}
+
+	/**
+	 * Get the drag and drop of this window: the drags of its {@link DragSource}s, and the files and texts other
+	 * programs drop on it.
+	 * @return the drag manager (never null)
+	 */
+	public DragManager getDragManager() {
+		return this.dragManager;
 	}
 
 	// ========================================================================

@@ -521,6 +521,22 @@ public class ScrollableWidget extends Widget {
 	}
 
 	/**
+	 * Scroll by a height while a drag and drop is held near an edge.
+	 * @param dy the height, positive to show what is below
+	 * @return true when it moved
+	 */
+	boolean autoScroll(final float dy) {
+		final float max = Math.max(0.0f, this.maxSize.y() - this.size.y() * this.limitScrolling.y());
+		final float next = Math.max(0.0f, Math.min(this.scrollOrigin.y() + dy, max));
+		if (next == this.scrollOrigin.y()) {
+			return false;
+		}
+		this.scrollOrigin = this.scrollOrigin.withY(next);
+		requestRedraw();
+		return true;
+	}
+
+	/**
 	 * Reset the scoll of the subWidget
 	 */
 	public void resetScrollOrigin() {

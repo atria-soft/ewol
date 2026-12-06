@@ -24,6 +24,7 @@ import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -70,6 +71,26 @@ public final class ListView<T> extends ScrollableWidget {
 	public static final WidgetEvent<Object> SELECT = WidgetEvent.of(ListView.class, "SELECT");
 	/** The user activated an item (a double click, Enter): the item, typed by {@link #onActivate(Consumer)}. */
 	public static final WidgetEvent<Object> ACTIVATE = WidgetEvent.of(ListView.class, "ACTIVATE");
+	/**
+	 * The user moved an item by drag and drop or by Control+Up/Down: in the list ({@link #setReorderable(boolean)}),
+	 * or from another list of the same kind ({@link #setDragKind(String)}). Sent by the list the item went to.
+	 */
+	public static final WidgetEvent<Move> MOVE = WidgetEvent.of(ListView.class, "MOVE");
+
+	/**
+	 * An item the user moved.
+	 * @param item the item
+	 * @param from the list it came from (this list for a reorder)
+	 * @param fromIndex where it was in that list
+	 * @param toIndex where it is now in this list
+	 * @param copy true when it was copied (Control held on the drop between two lists): it is still in {@code from}
+	 */
+	public record Move(
+			Object item,
+			ListView<?> from,
+			int fromIndex,
+			int toIndex,
+			boolean copy) {}
 
 	private final List<T> items = new ArrayList<>();
 	private Function<? super T, String> itemText = String::valueOf;
@@ -89,6 +110,17 @@ public final class ListView<T> extends ScrollableWidget {
 	/** The frame alone, in pixels of the screen: the scrollbar lies inside. */
 	private float borderWidth = 1.0f;
 	private int hoverRow = -1;
+	/** The user reorders the items by drag and drop and by Control+Up/Down. */
+	private boolean reorderable = false;
+	/** The kind of the items dragged out: the lists of one kind exchange them (null: none). */
+	private String dragKind = null;
+	/** The row a drag started from. */
+	private int dragIndex = -1;
+	/** The source and the target of drags the list installed itself (not those of the application). */
+	private DragSource ownSource = null;
+	private DropTarget ownTarget = null;
+	/** Where a drop over the list inserts (0 to the count), -1 for none. */
+	private int dropSlot = -1;
 	/** Scroll to the selection once the list is drawn (the code selected an item). */
 	private boolean revealPending = false;
 
@@ -364,6 +396,214 @@ public final class ListView<T> extends ScrollableWidget {
 	}
 
 	// ========================================================================
+	// Drag and drop
+	// ========================================================================
+
+	/**
+	 * @return whether the user reorders the items (drag and drop, Control+Up/Down)
+	 */
+	public boolean isReorderable() {
+		return this.reorderable;
+	}
+
+	/**
+	 * Let the user reorder the items: drag a row, a line shows where it goes; Control+Up and Control+Down move the
+	 * item selected. Each move sends {@link #MOVE}. Off by default.
+	 * @param reorderable true to let the user reorder
+	 */
+	public void setReorderable(final boolean reorderable) {
+		this.reorderable = reorderable;
+		updateDrag();
+	}
+
+	/**
+	 * Fluent form of {@link #setReorderable(boolean)}.
+	 * @param reorderable true to let the user reorder
+	 * @return this list for chaining
+	 */
+	public ListView<T> reorderable(final boolean reorderable) {
+		setReorderable(reorderable);
+		return this;
+	}
+
+	/**
+	 * @return the kind of the items the user drags between lists, null for none
+	 */
+	public String getDragKind() {
+		return this.dragKind;
+	}
+
+	/**
+	 * Let the user drag items between the lists of one kind ({@code "app/task"}): a drop moves the item, Control held
+	 * copies it. The list the item goes to sends {@link #MOVE}. A {@link DropTarget} of this kind elsewhere takes the
+	 * items too (the payload's value is the item, its text the text of the row). One kind means one type of item: lists
+	 * of different item types must not share a kind (a foreign item would fail where the list reads it). A
+	 * {@link DragSource} or {@link DropTarget} the application set on the list itself is kept: the list installs its own
+	 * only where there is none.
+	 * @param kind the kind (null: no drag between lists)
+	 */
+	public void setDragKind(final String kind) {
+		this.dragKind = kind == null || kind.isEmpty() ? null : kind;
+		updateDrag();
+	}
+
+	/**
+	 * Fluent form of {@link #setDragKind(String)}.
+	 * @param kind the kind
+	 * @return this list for chaining
+	 */
+	public ListView<T> dragKind(final String kind) {
+		setDragKind(kind);
+		return this;
+	}
+
+	/** The kind of the payloads of this list: its own when it shares none. */
+	private String payloadKind() {
+		return this.dragKind != null ? this.dragKind : "ewol/list-item@" + Integer.toHexString(System.identityHashCode(this));
+	}
+
+	/**
+	 * Install the list's own source and target of drags, never over those the application set itself with
+	 * {@link DragSource} and {@link DropTarget}: the application's win (the list then does not reorder by drag).
+	 */
+	private void updateDrag() {
+		if (!this.reorderable && this.dragKind == null) {
+			if (this.ownSource != null && this.dragSource == this.ownSource) {
+				DragSource.remove(this);
+			}
+			if (this.ownTarget != null && this.dropTarget == this.ownTarget) {
+				DropTarget.remove(this);
+			}
+			this.ownSource = null;
+			this.ownTarget = null;
+			return;
+		}
+		if (this.dragSource == null) {
+			this.ownSource = DragSource.at(this, this::payloadAt);
+		}
+		final boolean ownStale = this.ownTarget != null && this.dropTarget == this.ownTarget
+				&& !this.ownTarget.getKinds().contains(payloadKind());
+		if (this.dropTarget == null || ownStale) {
+			this.ownTarget = DropTarget.of(this, payloadKind());
+			installPlace(this.ownTarget);
+		}
+	}
+
+	private void installPlace(final DropTarget target) {
+		target.place(new DropTarget.Place() {
+			@Override
+			public boolean accepts(final DragPayload payload, final Vector2f pos, final Widget source) {
+				return acceptsDrop(source, pos);
+			}
+
+			@Override
+			public DropTarget.Mark mark() {
+				return dropMark();
+			}
+
+			@Override
+			public void drop(final DropTarget.Drop drop) {
+				takeDrop(drop);
+			}
+
+			@Override
+			public void clear() {
+				ListView.this.dropSlot = -1;
+			}
+		});
+	}
+
+	/** The payload of the row pressed (null out of the rows, and on the scrollbar). */
+	private DragPayload payloadAt(final Vector2f pos) {
+		final Vector2f relative = relativePosition(pos);
+		if (relative.x() > rowsRight()) {
+			return null;
+		}
+		final int row = rowAt(relative.y());
+		if (row < 0 || row >= this.items.size()) {
+			return null;
+		}
+		this.dragIndex = row;
+		final T item = this.items.get(row);
+		return DragPayload.of(payloadKind(), item, textOf(item));
+	}
+
+	private boolean acceptsDrop(final Widget source, final Vector2f pos) {
+		if (source == this ? !this.reorderable : !(source instanceof ListView<?>) || this.dragKind == null) {
+			this.dropSlot = -1;
+			return false;
+		}
+		final float relativeY = relativePosition(pos).y();
+		final int slot = Math.round((viewTop() - relativeY + this.scrollOrigin.y()) / this.rowHeight);
+		this.dropSlot = Math.max(0, Math.min(this.items.size(), slot));
+		return true;
+	}
+
+	/** The line between the rows where the drop goes, in the window. */
+	private DropTarget.Mark dropMark() {
+		if (this.dropSlot < 0) {
+			return null;
+		}
+		final float lineY = viewTop() + this.scrollOrigin.y() - this.dropSlot * this.rowHeight;
+		return new DropTarget.Mark(new Vector2f(this.origin.x() + this.inset, this.origin.y() + lineY),
+				new Vector2f(rowsRight() - this.inset, 0.0f), true);
+	}
+
+	@SuppressWarnings("unchecked")
+	private void takeDrop(final DropTarget.Drop drop) {
+		final int slot = this.dropSlot;
+		if (slot < 0 || !(drop.source() instanceof ListView<?>)) {
+			return;
+		}
+		final ListView<?> from = (ListView<?>) drop.source();
+		final int fromIndex = from.dragIndex;
+		if (fromIndex < 0 || fromIndex >= from.items.size() || from.items.get(fromIndex) != drop.payload().value()) {
+			return;
+		}
+		final T item = (T) drop.payload().value();
+		if (from == this) {
+			final int to = slot > fromIndex ? slot - 1 : slot;
+			if (to != fromIndex) {
+				moveItem(fromIndex, to);
+			}
+			return;
+		}
+		final boolean copy = drop.copy();
+		if (!copy) {
+			from.removeAt(fromIndex);
+		}
+		this.items.add(slot, item);
+		this.wantedItem = null;
+		this.selectedIndex = slot;
+		ensureVisible(slot);
+		requestRedraw();
+		emit(MOVE, new Move(item, from, fromIndex, slot, copy));
+	}
+
+	/** Move an item in the list (the user did), select it, and say it. */
+	private void moveItem(final int fromIndex, final int toIndex) {
+		final T item = this.items.remove(fromIndex);
+		this.items.add(toIndex, item);
+		this.wantedItem = null;
+		this.selectedIndex = toIndex;
+		ensureVisible(toIndex);
+		requestRedraw();
+		emit(MOVE, new Move(item, this, fromIndex, toIndex, false));
+	}
+
+	@Override
+	boolean autoScroll(final float dy) {
+		final float before = this.scrollOrigin.y();
+		this.scrollOrigin = new Vector2f(this.scrollOrigin.x(), before + dy);
+		clampScroll();
+		if (this.scrollOrigin.y() == before) {
+			return false;
+		}
+		requestRedraw();
+		return true;
+	}
+
+	// ========================================================================
 	// Geometry (y up: 0 is the bottom of the widget)
 	// ========================================================================
 
@@ -527,6 +767,15 @@ public final class ListView<T> extends ScrollableWidget {
 		}
 		final int count = this.items.size();
 		final int current = getSelectedIndex();
+		if (this.reorderable && event.specialKey().getCtrl() && current >= 0 && current < count
+				&& (event.type() == KeyKeyboard.UP || event.type() == KeyKeyboard.DOWN)) {
+			// Control+Up/Down moves the item selected
+			final int to = event.type() == KeyKeyboard.UP ? current - 1 : current + 1;
+			if (to >= 0 && to < count) {
+				moveItem(current, to);
+			}
+			return true;
+		}
 		switch (event.type()) {
 			case UP:
 				selectByUser(current < 0 ? count - 1 : Math.max(0, current - 1));
@@ -840,6 +1089,17 @@ public final class ListView<T> extends ScrollableWidget {
 	@SuppressWarnings("unchecked")
 	public ListView<T> onActivate(final Consumer<? super T> listener) {
 		subscribe(ACTIVATE, listener == null ? null : (final Object item) -> listener.accept((T) item));
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #MOVE}, called for each item the user moves into this list (a reorder, or a drop from
+	 * another list).
+	 * @param listener called with the move (not null)
+	 * @return this list for chaining
+	 */
+	public ListView<T> onMove(final Consumer<Move> listener) {
+		subscribe(MOVE, listener);
 		return this;
 	}
 
