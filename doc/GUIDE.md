@@ -540,6 +540,7 @@ public final class Inputs {
 | `ButtonGroup` | `getSelectedIndex()` (single choice), `getSelectedIndices()` (multiple) | `onChange(Integer)`: the index pressed |
 | `InputGroup` | none: the parts keep their value | none: the parts keep their events |
 | `PinInput` | `getValue()`: String | `onChange(String)`, `onComplete(String)` |
+| `Calendar`, `DatePicker`, `DateInput` | `getDate()`: `LocalDate`, null for none (`getRange()` of a range calendar) | `onChange(LocalDate)`, null when the user cleared it (`onRangeChange(DateRange)`) |
 | `Skeleton`, `SkeletonLoader` | `isReady()` (loader) | none |
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
 | `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
@@ -973,6 +974,33 @@ Five widgets that group others, or stand for them while they load.
   box and moves to the next one, Backspace clears it and goes back, the arrows, Home and End move, Ctrl+V fills all the
   boxes from the first one. `secret(true)` shows dots. `onChange(String)` fires after each edit of the user,
   `onComplete(String)` when the last box is full; `setValue` never emits. The code is one tab stop.
+- **`Calendar`**: a month grid on `java.time` (`LocalDate`, `YearMonth`). The header has the previous and next month
+  buttons, and the month and the year as two buttons that open a list of months and a page of twenty years in the
+  calendar itself. The names of the months and of the days, the first day of the week and the week numbers come from the
+  language of ewol (`ETranslate.getLocale()`, so Monday first in French, Sunday first in English) and follow a change of
+  language; `firstDayOfWeek(DayOfWeek)` and `weekNumbers(true)` override. Today is marked, the chosen day is filled
+  with the accent color, the days of the neighbour months are dimmed and chosen like the others. `minDate`, `maxDate`,
+  `forbidden(Predicate<LocalDate>)` and `forbiddenDates(...)` grey the days nobody may choose: a click does nothing and
+  the keys skip them. `rangeMode(RangeMode.RANGE)` chooses two days (the first click starts the range, the cells
+  between follow the pointer, the second click ends it; a second click before the start swaps them) and tells
+  `onRangeChange(DateRange)`. A range with a forbidden day inside is refused: the preview stops before the first
+  forbidden day, a second click beyond it does nothing and the first day stays chosen. It is one tab stop: the arrows move by a day or a week, PageUp and PageDown by a month
+  (Shift: a year), Home and End to the start and the end of the week, Enter or Space chooses. `onChange(LocalDate)`
+  fires for the user only: `setDate`, `showMonth` and the other setters never emit.
+- **`DatePicker`**: a field that shows the date as the language writes it (`6 déc. 2026`, `Dec 6, 2026`) and a calendar
+  button that opens a `Calendar` in a popover under it. Choosing a day closes it, Escape closes it and the focus goes back
+  to the field; Enter, Space, Down or Alt+Down open it from the keyboard. The rules of the field
+  (`minDate`, `maxDate`, `forbidden`, `firstDayOfWeek`, `weekNumbers`) are the calendar's. `clearable(true)` adds a clear
+  button (and Backspace); `onChange(LocalDate)` then tells null. A click on the button or the field while the calendar
+  is open closes it (the button toggles); Escape, a click elsewhere or a choice close it too. Escape in the lists of
+  months and years goes back to the days first.
+- **`DateInput`**: a typed date, three segments in the order of the language (`dd/MM/yyyy` in French, `MM/dd/yyyy` in
+  English) with the placeholders `jj/mm/aaaa` and `dd/mm/yyyy`. Digits fill the active segment and move on when it is
+  full or when no digit can follow (a day that starts with 4 or more), the separator, Left and Right move between
+  segments, Up and Down step the segment and wrap, Backspace clears it. A date that does not exist (31/02) or that the
+  rules forbid shows the invalid state with a tooltip that says why, and the field gives no date (`getDate()` is
+  null) until it is corrected. A calendar button opens the same calendar as `DatePicker`. `onChange(LocalDate)` tells
+  each date the user makes, and null when a valid date stops being one.
 - **`Skeleton`**: a grey placeholder with a light band moving across it: `Skeleton.lines(3)` (the last line is
   shorter), `Skeleton.circle(40)`, `Skeleton.block(200, 120)`. The shimmer runs only while the skeleton is shown and
   animated: a hidden, disposed or detached skeleton, or one with the animations off
@@ -1107,6 +1135,59 @@ public final class Cursors {
   under a still pointer shows the new cursor at the next move.
 - A test reads it with `HeadlessUi.cursor()` after `pointerMove`, `pointerDown`, `pointerDrag` and `pointerUp` (or
   `drag(from, to)`), as in [17](#17-testing-without-a-screen).
+
+### Dates: calendar, date picker, date input
+
+The dates: a calendar with rules, a range, a picker and a typed field.
+
+<!-- example: Dates.java -->
+```java
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.YearMonth;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Calendar;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.DateInput;
+import org.atriasoft.ewol.widget.DatePicker;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.RangeMode;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Dates {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("No date yet").id("status");
+		// a month grid: no weekend, nothing before the 5th, the week starts as the language says
+		final Calendar planning = Calendar.create()
+				.minDate(LocalDate.of(2026, 12, 5))
+				.forbidden(day -> day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY)
+				.weekNumbers(true).id("planning")
+				.onChange(day -> status.setText("Planning " + day));       // user actions only
+		planning.setDate(LocalDate.of(2026, 12, 8));                      // a setter never emits
+		// a range: the first click starts it, the second ends it
+		final Calendar stay = Calendar.create().rangeMode(RangeMode.RANGE).id("stay")
+				.month(YearMonth.of(2026, 12))                            // the month shown, today's by default
+				.onRangeChange(range -> status.setText("Stay " + range.start() + " to " + range.end()));
+		// a field with the calendar in a popover: the date is written as the language writes it
+		final DatePicker birthday = DatePicker.create().clearable(true).maxDate(LocalDate.of(2026, 12, 6)).id("birthday")
+				.onChange(day -> status.setText("Birthday " + day));       // null when the user cleared it
+		// a typed date: segments in the order of the language (dd/MM/yyyy, MM/dd/yyyy), digits advance
+		final DateInput arrival = DateInput.create().id("arrival")
+				.onChange(day -> status.setText("Arrival " + day));        // null while the date is not complete or valid
+		return Window.create("Dates").size(760, 520).content(Column.of(
+				Row.of(planning, stay).gap(16),
+				Row.of(birthday, arrival).gap(16),
+				status
+		).gap(12).padding(14));
+	}
+}
+```
 
 ## 6. Forms
 

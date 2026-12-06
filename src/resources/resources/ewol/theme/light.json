@@ -582,6 +582,184 @@
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
 		},
+		// A month of days: "gap" between the header and the days; the kind of a day is a style (a state could not keep
+		// the fill of the chosen day under the pointer): .other (the days of the next month), .today (a ring), .range
+		// (between the two days of a range), .selected (the accent), .forbidden. "Calendar.choice" is the month and the year
+		// of a list, with the same variants. The header buttons are Calendar.nav and Calendar.title.
+		"Calendar": {
+			"gap": 4,
+			"padding": 4,
+			"background": "transparent",
+			"border-color": "transparent",
+			"border-width": 0,
+			"states": {
+				"focused": { "outline-width": 0 },
+			},
+		},
+		"Calendar.nav": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-radius": "@radius-large",
+			"padding": 4,
+			"states": {
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		"Calendar.title": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"font-bold": true,
+			"border-radius": "@radius-medium",
+			"padding": [4, 8],
+			"states": {
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
+		"Calendar.weekday": {
+			"background": "transparent",
+			"border-color": "transparent",
+			"text-color": "@textMuted",
+			"font-size": 12,
+			"font-bold": true,
+			"padding": 0,
+			"margin": 1,
+			"cell-width": 36,
+			"cell-height": 26,
+		},
+		"Calendar.week": {
+			"extends": "Calendar.weekday",
+			"font-bold": false,
+			"font-size": 11,
+			"text-color": "@textDisabled",
+			"cell-width": 28,
+			"cell-height": 36,
+		},
+		"Calendar.week.header": {
+			"extends": "Calendar.week",
+			"cell-height": 26,
+		},
+		"Calendar.day": {
+			"background": "transparent",
+			"border-color": "transparent",
+			"border-width": 1,
+			"border-radius": 18,
+			"padding": 0,
+			"margin": 1,
+			"text-color": "@text",
+			"font-size": 14,
+			"cell-width": 36,
+			"cell-height": 36,
+			"states": {
+				"hover": { "background": "@hover" },
+				"pressed": { "background": "@pressed" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
+			},
+		},
+		"Calendar.day.other": {
+			"text-color": "alpha(@text, 0.4)",
+		},
+		"Calendar.day.today": {
+			"border-color": "@primary",
+			"text-color": "@primaryText",
+			"font-bold": true,
+		},
+		"Calendar.day.range": {
+			"background": "@selection",
+			"border-radius": "@radius",
+			"states": {
+				"hover": { "background": "mix(@selection, @primary, 0.2)" },
+			},
+		},
+		"Calendar.day.selected": {
+			"background": "@primary",
+			"border-color": "@primary",
+			"text-color": "@onPrimary",
+			"font-bold": true,
+			"states": {
+				"hover": { "background": "mix(@primary, @text, 0.12)" },
+				"pressed": { "background": "mix(@primary, @text, 0.2)" },
+			},
+		},
+		"Calendar.day.forbidden": {
+			"text-color": "@textDisabled",
+			"states": {
+				"hover": { "background": "transparent" },
+				"pressed": { "background": "transparent" },
+			},
+		},
+		"Calendar.choice": {
+			"extends": "Calendar.day",
+			"border-radius": "@radius-medium",
+			"cell-width": 64,
+			"cell-height": 40,
+		},
+		"Calendar.choice.today": {
+			"extends": "Calendar.day.today",
+			"border-radius": "@radius-medium",
+			"cell-width": 64,
+			"cell-height": 40,
+		},
+		"Calendar.choice.selected": {
+			"extends": "Calendar.day.selected",
+			"border-radius": "@radius-medium",
+			"cell-width": 64,
+			"cell-height": 40,
+		},
+		"Calendar.choice.forbidden": {
+			"extends": "Calendar.day.forbidden",
+			"border-radius": "@radius-medium",
+			"cell-width": 64,
+			"cell-height": 40,
+		},
+		// A date field (DatePicker: the date as the language writes it; DateInput: typed in segments): the frame and
+		// the states of a text field, with the buttons inside ("field-width" is its least width). DateInput.segment is
+		// one of the day, the month and the year: .empty a placeholder, .active the one the keys act on.
+		"DatePicker": {
+			"field-width": 170,
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": [3, 4, 3, 10],
+			"margin": 2,
+			"text-color": "@text",
+			"states": {
+				"hover": { "border-color": "mix(@base, @text, 0.35)" },
+				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
+				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
+			},
+		},
+		"DateInput": {
+			"extends": "DatePicker",
+			"field-width": 190,
+		},
+		"DateInput.segment": {
+			"min-width": 24,
+			"background": "transparent",
+			"border-color": "transparent",
+			"border-width": 0,
+			"border-radius": 4,
+			"padding": [2, 3],
+			"margin": 0,
+			"text-color": "@text",
+		},
+		"DateInput.segment.empty": {
+			"text-color": "@textMuted",
+		},
+		"DateInput.segment.active": {
+			"background": "@selectionStrong",
+			"text-color": "@text",
+		},
+		"DateField.button": {
+			"extends": "Button.flat",
+			"text-color": "@text",
+			"border-radius": "@radius",
+			"padding": 4,
+			"states": {
+				"disabled": { "text-color": "@textDisabled" },
+			},
+		},
 		// A grey placeholder: "background" the grey, "highlight" the band that moves across ("shimmer-width" of the
 		// shape, a pass in "period" ms); "line-height", "line-gap" and "last-line-width" (percent) shape a text
 		"Skeleton": {

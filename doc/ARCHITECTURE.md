@@ -38,6 +38,14 @@ EwolObject                    -- Base object with naming, parent tracking
       ButtonGroup             -- Attached Buttons: plain actions, single choice (one tab stop, arrows) or multiple
       AvatarGroup             -- Avatars overlapping in an OverlapRow (package-private MultiContainer), "+N" for the rest
       PinInput                -- A code of N boxes (PinCell): typing, Backspace, arrows, paste; one tab stop
+      Calendar                -- A month grid on java.time (CalendarCell: a day, a weekday, a month or a year; DateRules: min, max,
+                                 forbidden; DateLocale: the region of the language for the week and the pattern); in-calendar lists
+                                 of months and years (a Select inside a Popover is unusable); one tab stop, the keys move a cursor
+      DateField               -- The base of the fields of a date (public, abstract): a Row [field, clear, calendar button], the
+                                 rules, the invalid state, the Calendar in a Popover (the frame takes the press, the buttons and
+                                 the DateSegment keep theirs); Escape reaches the popover through Popover's frame
+        DatePicker            -- The date as the language writes it (a Label); the calendar opens on a press or a key
+        DateInput             -- Typed segments (DateSegment, package-private) in the order of the language; digits, steps, wrap
       Skeleton, SkeletonLoader -- Grey placeholders; the shimmer timer runs only while shown and animated (as Spinner)
       CheckBox                -- Checkbox (CheckMark + Label composite)
       Switch                  -- On/off toggle (SwitchMark + Label composite)

@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -262,8 +262,10 @@ public final class ThemeKeys {
 		colors("Avatar", "color-0", "color-1", "color-2", "color-3", "color-4", "color-5", "status-online", "status-away",
 				"status-busy", "status-offline");
 		key(WIDGETS, "AvatarGroup", "overlap", Type.NUMBER, "6");
-		key(WIDGETS, "PinInput.cell", "cell-width", Type.NUMBER, "40");
-		key(WIDGETS, "PinInput.cell", "cell-height", Type.NUMBER, "48");
+		key(WIDGETS, "PinInput.cell, Calendar.day, Calendar.weekday, Calendar.week, Calendar.choice", "cell-width", Type.NUMBER,
+				"40");
+		key(WIDGETS, "PinInput.cell, Calendar.day, Calendar.weekday, Calendar.week, Calendar.choice", "cell-height",
+				Type.NUMBER, "48");
 		key(WIDGETS, "Skeleton", "period", Type.NUMBER, "1500");
 		colors("Skeleton", "highlight");
 		key(WIDGETS, "Skeleton", "shimmer-width", Type.NUMBER, "0.5");
@@ -313,7 +315,9 @@ public final class ThemeKeys {
 		words(WIDGETS, "MenuItem", "shortcut-style", "keys", "text");
 		key(WIDGETS, "Tooltip", "max-width", Type.NUMBER, "320");
 		colors("Toast", "accent-color");
-		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well", "min-width", Type.NUMBER, "160");
+		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment", "min-width", Type.NUMBER,
+				"160");
+		key(WIDGETS, "DatePicker, DateInput", "field-width", Type.NUMBER, "170");
 		key(WIDGETS, "ColorPicker.plane, ColorPicker.preview, ColorPicker.well", "min-height", Type.NUMBER, "160");
 		key(WIDGETS, "ColorPicker.plane, ColorPicker.strip", "cursor-radius", Type.NUMBER, "7");
 		colors("ColorPicker.plane, ColorPicker.strip", "cursor-halo");

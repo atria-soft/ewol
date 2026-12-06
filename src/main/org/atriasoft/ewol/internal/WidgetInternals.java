@@ -60,6 +60,8 @@ public final class WidgetInternals {
 
 		boolean captureKey(Widget widget, EventEntry event);
 
+		boolean offerKey(Widget focused, Widget top, EventEntry event);
+
 		Vector2f rowClickPoint(Widget widget, Object row);
 
 		void sysDraw(Window window);
@@ -195,6 +197,18 @@ public final class WidgetInternals {
 	 */
 	public static boolean captureKey(final Widget widget, final EventEntry event) {
 		return get().captureKey(widget, event);
+	}
+
+	/**
+	 * Offer a key to the widgets from the focused one up to a container (the container itself excluded), the closest
+	 * first: an overlay that closes with a key lets its content use it first.
+	 * @param focused the widget that has the focus
+	 * @param top the container the key is for when none of them takes it
+	 * @param event the key
+	 * @return true when a widget between them took the key; false when none did, or the focus is not inside the container
+	 */
+	public static boolean offerKey(final Widget focused, final Widget top, final EventEntry event) {
+		return get().offerKey(focused, top, event);
 	}
 
 	/**

@@ -475,7 +475,13 @@ public final class HeadlessUi {
 	/** Fail when the click at a point of the window would not reach a widget (or something inside it). */
 	private void checkHit(final Widget widget, final Vector2f point) {
 		final Widget hit = WidgetInternals.getWidgetAtPos(this.window, point);
-		if (!isInside(hit, widget)) {
+		// a popover that closes on an outside click takes every click of the window, then gives it to its content: the
+		// point must be on the content (a click outside it closes the popover, it reaches nobody)
+		final boolean inPopoverContent = hit instanceof final Popover popover && popover.getContent() != null
+				&& isInside(widget, popover.getContent()) && contains(popover.getContent(), point);
+		// a press on the anchor of a popover that closes on it: the user's click, the popover takes it
+		final boolean onAnchor = hit instanceof final Popover popover && popover.closesOnAnchorPress(point);
+		if (!inPopoverContent && !onAnchor && !isInside(hit, widget)) {
 			final String why;
 			if (hit != null) {
 				why = describe(hit) + " is over it";
@@ -640,6 +646,14 @@ public final class HeadlessUi {
 
 	private static Widget parentOf(final Widget widget) {
 		return WidgetInternals.parentOf(widget);
+	}
+
+	/** @return whether a point of the window is on the rectangle of a widget */
+	private static boolean contains(final Widget widget, final Vector2f point) {
+		final Vector2f origin = widget.getOrigin();
+		final Vector2f size = widget.getSize();
+		return point.x() >= origin.x() && point.x() <= origin.x() + size.x()
+				&& point.y() >= origin.y() && point.y() <= origin.y() + size.y();
 	}
 
 	private static boolean isInside(final Widget hit, final Widget widget) {

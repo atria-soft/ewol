@@ -13,6 +13,8 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EntrySystem;
+import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
@@ -24,6 +26,7 @@ import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +53,7 @@ public final class Popover extends Widget implements Overlay {
 	private Vector2f anchorSize = Vector2f.ZERO;
 	private boolean closeOnOutsideClick = true;
 	private boolean closeOnHoverLeave = false;
+	private boolean closeOnAnchorClick = false;
 	private boolean managedByParent = false;
 	private boolean closedByKey = false;
 	// How far the tip of the arrow is from the frame, as wide at its base (12: read at a glance
@@ -103,6 +107,24 @@ public final class Popover extends Widget implements Overlay {
 			@Override
 			protected Widget displayParent() {
 				return Popover.this;
+			}
+
+			/**
+			 * The frame is not a child of the window: Escape closes the popover when the content did not use it (a
+			 * calendar that goes back from its list of months to its days takes it first).
+			 */
+			@Override
+			protected boolean systemEventEntry(final EntrySystem event) {
+				final EventEntry key = event.event();
+				if (!Popover.this.managedByParent && Popover.this.isShowing() && key.type() == KeyKeyboard.CHARACTER
+						&& key.status() == KeyStatus.down && !key.repeat() && key.getChar() != null
+						&& key.getChar() == (char) 0x1B) {
+					if (!WidgetInternals.offerKey(getWidgetManager().focusGet(), this, key)) {
+						Popover.this.closeByKey();
+					}
+					return true;
+				}
+				return super.systemEventEntry(event);
 			}
 		};
 		// look: the theme's "Popover.frame" style (color(), borderColor()... win over it)
@@ -544,6 +566,15 @@ public final class Popover extends Widget implements Overlay {
 			close();
 			return true;
 		}
+		// A press on the anchor closes it: the widget that opened the popover toggles it. The popover takes the press
+		// (the anchor under it never sees it), so it can not open the popover again.
+		if (this.closeOnAnchorClick && insideAnchor && !insideHitBox
+				&& event.inputId() == 1
+				&& event.status() == KeyStatus.pressSingle) {
+			LOGGER.debug("Click on the anchor - closing");
+			close();
+			return true;
+		}
 		// Close when hover leaves the extended zone (popup + arrow + anchor + margin)
 		if (this.closeOnHoverLeave && event.inputId() == 0) {
 			if (!isInsideHoverZone(event.pos())) {
@@ -745,6 +776,26 @@ public final class Popover extends Widget implements Overlay {
 	public Popover closeOnOutsideClick(final boolean close) {
 		this.closeOnOutsideClick = close;
 		return this;
+	}
+
+	/**
+	 * Close the popover on a press on its anchor. The popover takes every press around it, so without this option
+	 * the anchor is dead while it is open; with it the widget that opened the popover toggles it (a date button, a
+	 * menu button). Off by default.
+	 * @param close true to close on a press on the anchor
+	 * @return this popover
+	 */
+	public Popover closeOnAnchorClick(final boolean close) {
+		this.closeOnAnchorClick = close;
+		return this;
+	}
+
+	/**
+	 * @param point a point of the window
+	 * @return whether a press there closes the popover as a press on its anchor ({@link #closeOnAnchorClick})
+	 */
+	public boolean closesOnAnchorPress(final Vector2f point) {
+		return this.closeOnAnchorClick && isInsideAnchor(point) && !isInsideHitBox(point);
 	}
 
 	public Popover closeOnHoverLeave(final boolean close) {

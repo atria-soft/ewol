@@ -274,3 +274,17 @@ pointerUp/drag. gen-fluent added cursor(Cursor) to every widget. Showcase pages 
 returns false for the keys of an axis without an active edge; InputManager no longer throws on an up event after resetIOEvent (widgetOf), and skips
 refreshCursor while the pointer is grabbed; HeadlessUi.pointerDrag calls frame(), pointerUp no longer resets the inputs. API_CONVENTIONS records
 getCursor()/setCursor() (ege, dementia, eMapFactory, eMapFactoryZeroK use neither).
+
+2026-12-06 — Lot U10 (dates): Calendar (java.time, in-calendar month and year lists, week numbers, forbidden days,
+RANGE mode with preview, one tab stop and keys that skip forbidden days), DatePicker and DateInput on the shared
+DateField (Popover with the Calendar, rules, clear). Language drives names, first weekday, pattern and segment order.
+Also: Popover handles Escape from its own frame; HeadlessUi accepts a hit inside a Popover's content. Not plugged into
+Form. Showcase page "Dates". Decisions: plan, U10 rows. Files: widget/Calendar*, Date*, RangeMode, DateRange,
+meta/Popover, testing/HeadlessUi, light.json, ThemeKeys, EN/FR, docs, tests.
+
+2026-12-06 — Lot U10 review fixes: Popover.closeOnAnchorClick (a press on the anchor closes: the date button toggles;
+HeadlessUi accepts that click); Popover Escape offers the key to the focused content first (WidgetInternals.offerKey:
+Escape in the Calendar month/year list goes back to the days); year pages move the key cursor by 20, clamped; RANGE
+refuses a span across a forbidden day (preview stops, start stays pending); a part year is not padded and is
+"incomplete" once left; DateField keeps the application tooltip apart from the reason; month "0" no longer crashes
+maxDay; CHANGE fires after the field shows the date. Decisions: plan, U10 rows.

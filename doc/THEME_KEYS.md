@@ -62,23 +62,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+54] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+38] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+49] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+40] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+50] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+41] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+30] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+18] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+19] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+18] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `background` | color or gradient | `@background` (Window) [+63] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+45] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+63] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+44] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+61] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+49] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+34] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+20] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+22] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+20] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+5] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+5] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+5] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+10] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput |
+| `gap` | number | `@label-gap` (CheckBox) [+11] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar |
 
 ## Shapes
 
@@ -112,8 +112,8 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+10] | `15` | Label, inherited from any style |
-| `font-bold` | boolean | `true` (Label.title) [+7] | `true` | Label, inherited from any style |
+| `font-size` | number | `20` (Label.title) [+13] | `15` | Label, inherited from any style |
+| `font-bold` | boolean | `true` (Label.title) [+12] | `true` | Label, inherited from any style |
 | `font-family` | text | - | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
 | `font-style` | `normal` \| `italic` \| `oblique` | - | `"oblique"` | Label, inherited from any style |
@@ -197,8 +197,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `status-busy` | color | `@danger` (Avatar) | `"#3B82F6"` | Avatar |
 | `status-offline` | color | `@textDisabled` (Avatar) | `"#3B82F6"` | Avatar |
 | `overlap` | number | `6` (AvatarGroup) | `6` | AvatarGroup |
-| `cell-width` | number | `40` (PinInput.cell) | `40` | PinInput.cell |
-| `cell-height` | number | `48` (PinInput.cell) | `48` | PinInput.cell |
+| `cell-width` | number | `40` (PinInput.cell) [+7] | `40` | PinInput.cell, Calendar.day, Calendar.weekday, Calendar.week, Calendar.choice |
+| `cell-height` | number | `48` (PinInput.cell) [+8] | `48` | PinInput.cell, Calendar.day, Calendar.weekday, Calendar.week, Calendar.choice |
 | `highlight` | color | `mix(@surfaceVariant, @surface, 0.75)` (Skeleton) | `"#3B82F6"` | Skeleton |
 | `shimmer-width` | number | `0.5` (Skeleton) | `0.5` | Skeleton |
 | `line-height` | number | `14` (Skeleton) | `14` | Skeleton |
@@ -276,7 +276,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `shortcut-style` | `keys` \| `text` | `text` (MenuItem) | `"text"` | MenuItem |
 | `max-width` | number | `320` (Tooltip) | `320` | Tooltip |
 | `accent-color` | color | `@info` (Toast.info) [+2] | `"#3B82F6"` | Toast |
-| `min-width` | number | `280` (ColorPicker.plane) [+2] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
+| `min-width` | number | `24` (DateInput.segment) [+3] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `field-width` | number | `170` (DatePicker) [+1] | `170` | DatePicker, DateInput |
 | `min-height` | number | `150` (ColorPicker.plane) [+2] | `160` | ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
 | `cursor-radius` | number | `9` (ColorPicker.plane) [+1] | `7` | ColorPicker.plane, ColorPicker.strip |
 | `cursor-halo` | color | `alpha(#000000, 0.5)` (ColorPicker.plane) [+1] | `"#3B82F6"` | ColorPicker.plane, ColorPicker.strip |

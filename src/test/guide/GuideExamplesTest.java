@@ -12,6 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
@@ -32,6 +34,9 @@ import org.atriasoft.ewol.widget.Avatar;
 import org.atriasoft.ewol.widget.AvatarGroup;
 import org.atriasoft.ewol.widget.Badge;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Calendar;
+import org.atriasoft.ewol.widget.DateInput;
+import org.atriasoft.ewol.widget.DatePicker;
 import org.atriasoft.ewol.widget.ButtonGroup;
 import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.Chip;
@@ -699,6 +704,37 @@ class GuideExamplesTest {
 		ui.frame();
 		ui.press("backspace");
 		assertEquals("java, rust", status.getText());
+		ui.checkLayout();
+	}
+
+	@Test
+	void dates() {
+		final HeadlessUi ui = HeadlessUi.show(Dates::window);
+		final Label status = ui.findById(Label.class, "status");
+		final Calendar planning = ui.findById(Calendar.class, "planning");
+		assertEquals(LocalDate.of(2026, 12, 8), planning.getDate());
+		ui.click(planning.getDayWidget(LocalDate.of(2026, 12, 9)));
+		assertEquals("Planning 2026-12-09", status.getText());
+		ui.click(planning.getDayWidget(LocalDate.of(2026, 12, 12)));          // a Saturday: forbidden
+		assertEquals("Planning 2026-12-09", status.getText());
+		planning.setDate(LocalDate.of(2026, 12, 10));                         // a setter never emits
+		assertEquals("Planning 2026-12-09", status.getText());
+		final Calendar stay = ui.findById(Calendar.class, "stay");
+		ui.click(stay.getDayWidget(LocalDate.of(2026, 12, 14)));
+		ui.click(stay.getDayWidget(LocalDate.of(2026, 12, 18)));
+		assertEquals("Stay 2026-12-14 to 2026-12-18", status.getText());
+		final DateInput arrival = ui.findById(DateInput.class, "arrival");
+		ui.click(arrival);
+		ui.type("12122026");
+		assertEquals("Arrival 2026-12-12", status.getText());
+		final DatePicker birthday = ui.findById(DatePicker.class, "birthday");
+		birthday.open();
+		final Calendar popover = ui.find(Calendar.class, calendar -> calendar != planning && calendar != stay);
+		popover.showMonth(YearMonth.of(2026, 11));
+		ui.frame();
+		ui.click(popover.getDayWidget(LocalDate.of(2026, 11, 20)));
+		assertEquals("Birthday 2026-11-20", status.getText());
+		assertFalse(birthday.isOpen());
 		ui.checkLayout();
 	}
 

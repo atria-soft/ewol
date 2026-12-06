@@ -138,5 +138,22 @@
 	"ewol.textfield.hide": "Masquer le texte",
 	"ewol.form.required": "Obligatoire",
 	"ewol.form.summary.title": "Corrigez ces champs :",
-	"ewol.form.summary.entry": "{0} : {1}"
+	"ewol.form.summary.entry": "{0} : {1}",
+	"ewol.calendar.previous.month": "Mois précédent",
+	"ewol.calendar.next.month": "Mois suivant",
+	"ewol.calendar.previous.year": "Année précédente",
+	"ewol.calendar.next.year": "Année suivante",
+	"ewol.calendar.previous.years": "Années précédentes",
+	"ewol.calendar.next.years": "Années suivantes",
+	"ewol.calendar.month": "Choisir le mois",
+	"ewol.calendar.year": "Choisir l'année",
+	"ewol.calendar.today": "Aujourd'hui",
+	"ewol.calendar.clear": "Effacer",
+	"ewol.calendar.open": "Choisir une date",
+	"ewol.calendar.invalid": "Cette date n'existe pas",
+	"ewol.calendar.forbidden": "Cette date n'est pas disponible",
+	"ewol.calendar.incomplete": "L'année demande quatre chiffres",
+	"ewol.calendar.placeholder.day": "jj",
+	"ewol.calendar.placeholder.month": "mm",
+	"ewol.calendar.placeholder.year": "aaaa"
 }

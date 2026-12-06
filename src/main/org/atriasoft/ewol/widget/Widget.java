@@ -743,6 +743,25 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public boolean offerKey(final Widget focused, final Widget top, final EventEntry event) {
+			final List<Widget> path = new ArrayList<>();
+			Widget widget = focused;
+			while (widget != null && widget != top) {
+				path.add(widget);
+				widget = widget.getParentWidget();
+			}
+			if (widget == null) {
+				return false;
+			}
+			for (final Widget it : path) {
+				if (!it.isDisabled() && it.onEventEntry(event)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		@Override
 		public boolean captureKey(final Widget widget, final EventEntry event) {
 			// every key of the focused widget, before the shortcuts and the window use it
 			widget.keyArrives(event);

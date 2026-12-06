@@ -451,6 +451,48 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getCurrentIndex()`: `int`, `getLength()`: `int`, `getValue()`: `String`, `isAlphanumeric()`: `boolean`, `isComplete()`: `boolean`, `isInvalid()`: `boolean`, `isSecret()`: `boolean` |
 | Actions | `clear()`, `getCellText(int)`: `String` |
 
+### Calendar
+
+`org.atriasoft.ewol.widget.Calendar`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Calendar()`, `Calendar.create()`, `Calendar.create(LocalDate)` |
+| Events | `onChange(Consumer<LocalDate>)` (`Calendar.CHANGE`), `onRangeChange(Consumer<DateRange>)` (`Calendar.RANGE_CHANGE`) |
+| Properties | `date(LocalDate)`, `firstDayOfWeek(DayOfWeek)`, `forbidden(Predicate<LocalDate>)`, `forbiddenDates(Collection<LocalDate>)`, `maxDate(LocalDate)`, `minDate(LocalDate)`, `month(YearMonth)`, `range(DateRange)`, `rangeMode(RangeMode)`, `today(LocalDate)`, `todayButton(boolean)`, `weekNumbers(boolean)` |
+| Reads | `getCursorDate()`: `LocalDate`, `getDate()`: `LocalDate`, `getFirstDayOfWeek()`: `DayOfWeek`, `getFirstYear()`: `int`, `getForbiddenDates()`: `Set<LocalDate>`, `getLastYear()`: `int`, `getMaxDate()`: `LocalDate`, `getMinDate()`: `LocalDate`, `getRange()`: `DateRange`, `getRangeEnd()`: `LocalDate`, `getRangeMode()`: `RangeMode`, `getRangeStart()`: `LocalDate`, `getShownMonth()`: `YearMonth`, `getToday()`: `LocalDate`, `isTodayButton()`: `boolean`, `isWeekNumbers()`: `boolean` |
+| Actions | `clear()`, `getDayWidget(LocalDate)`: `Widget`, `getMonthWidget(int)`: `Widget`, `getYearWidget(int)`: `Widget`, `isAllowed(LocalDate)`: `boolean`, `showMonth(YearMonth)` |
+
+### DateField
+
+`org.atriasoft.ewol.widget.DateField`, abstract, extends `AbstractBox`
+
+| | |
+|---|---|
+| Properties | `clearable(boolean)`, `date(LocalDate)`, `firstDayOfWeek(DayOfWeek)`, `forbidden(Predicate<LocalDate>)`, `forbiddenDates(Collection<LocalDate>)`, `invalid(boolean)`, `maxDate(LocalDate)`, `minDate(LocalDate)`, `today(LocalDate)`, `weekNumbers(boolean)` |
+| Reads | `getDate()`: `LocalDate`, `getMaxDate()`: `LocalDate`, `getMinDate()`: `LocalDate`, `getToday()`: `LocalDate`, `isClearable()`: `boolean`, `isInvalid()`: `boolean`, `isOpen()`: `boolean` |
+| Actions | `close()`, `isAllowed(LocalDate)`: `boolean`, `open()` |
+
+### DatePicker
+
+`org.atriasoft.ewol.widget.DatePicker`, final, extends `DateField`
+
+| | |
+|---|---|
+| Build | `new DatePicker()`, `DatePicker.create()`, `DatePicker.create(LocalDate)` |
+| Events | `onChange(Consumer<LocalDate>)` (`DatePicker.CHANGE`) |
+
+### DateInput
+
+`org.atriasoft.ewol.widget.DateInput`, final, extends `DateField`
+
+| | |
+|---|---|
+| Build | `new DateInput()`, `DateInput.create()`, `DateInput.create(LocalDate)` |
+| Events | `onChange(Consumer<LocalDate>)` (`DateInput.CHANGE`) |
+| Reads | `getActiveSegment()`: `int`, `getPattern()`: `String`, `getSeparator()`: `String` |
+| Actions | `getSegmentText(int)`: `String`, `getSegmentWidget(int)`: `Widget`, `getShownText(int)`: `String` |
+
 ### Skeleton
 
 `org.atriasoft.ewol.widget.Skeleton`, final, extends `CompoundWidget`
@@ -689,9 +731,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Popover()`, `Popover.create()`, `Popover.showAt(Vector2f, Vector2f, Widget, PopoverPosition)`, `Popover.showAt(Vector2f, Widget)` |
 | Events | `onClose(Consumer<CloseResult>)` (`Popover.CLOSE`) |
-| Properties | `anchor(Vector2f)`, `anchor(Vector2f, Vector2f)`, `arrowSize(float)`, `borderColor(Color)`, `borderRadius(BorderRadius)`, `borderWidth(Insets)`, `closeOnHoverLeave(boolean)`, `closeOnOutsideClick(boolean)`, `color(Color)`, `content(Widget)`, `managed(boolean)`, `padding(Insets)`, `position(PopoverPosition)` |
+| Properties | `anchor(Vector2f)`, `anchor(Vector2f, Vector2f)`, `arrowSize(float)`, `borderColor(Color)`, `borderRadius(BorderRadius)`, `borderWidth(Insets)`, `closeOnAnchorClick(boolean)`, `closeOnHoverLeave(boolean)`, `closeOnOutsideClick(boolean)`, `color(Color)`, `content(Widget)`, `managed(boolean)`, `padding(Insets)`, `position(PopoverPosition)` |
 | Reads | `getContent()`: `Widget`, `isClosedByKey()`: `boolean`, `isManaged()`: `boolean`, `isShowing()`: `boolean` |
-| Actions | `clearContent()`, `close()`, `close(CloseResult)`, `show()`: `Popover`, `show(Window)`: `Popover` |
+| Actions | `clearContent()`, `close()`, `close(CloseResult)`, `closesOnAnchorPress(Vector2f)`: `boolean`, `show()`: `Popover`, `show(Window)`: `Popover` |
 
 ### PopoverTrigger
 
@@ -719,4 +761,4 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 
 `Icon.create(name)`, `Button.icon(name, action)`, `Menu.item(text, icon, ...)`, `Section.icon(name)`:
 
-`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `videos`, `view-sidebar`, `volume`
+`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `calendar`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `videos`, `view-sidebar`, `volume`
