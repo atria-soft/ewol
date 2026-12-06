@@ -1,0 +1,12 @@
+{
+	"bench.title": "Bienvenue à la taverne",
+	"bench.greeting": "Bonjour, {0} !",
+	"bench.name.placeholder": "Votre nom",
+	"bench.add": "Ajouter un objet",
+	"bench.clear": "Vider",
+	"bench.count.one": "{0} objet",
+	"bench.count.other": "{0} objets",
+	"bench.clear.title": "Vider la liste ?",
+	"bench.clear.message.one": "L'objet sera perdu.",
+	"bench.clear.message.other": "Les {0} objets seront perdus."
+}

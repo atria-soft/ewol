@@ -1,0 +1,5 @@
+{
+	"name": "parchment",
+	"extends": "light",
+	"palette": { "surface": "#F3E5C0", "primary": "#8B4513" }
+}

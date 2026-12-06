@@ -1,0 +1,23 @@
+{
+	"name": "medieval",
+	"extends": "dark",
+	"palette": { "background": "#1E140D" },
+	"styles": {
+		"Button": {
+			"background": "#6B3E1E",
+			"text-color": "#F3E5C0",
+			"border-color": "#C9A227",
+			"border-width": 2,
+			"border-radius": 3,
+			"states": { "hover": { "background": "#8B5A2B" } }
+		},
+		"TextField": {
+			"background": "#F3E5C0",
+			"border-color": "#5A3A1E",
+			"border-width": 2,
+			"border-radius": 0
+		},
+		"Label": { "text-color": "#E8D8B0", "font-size": 18 },
+		"Label.title": { "text-color": "#C9A227", "font-size": 36 }
+	}
+}

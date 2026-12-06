@@ -86,3 +86,9 @@ its example. Bare sound paths are rebased too. Extends cycles: a problem, light 
 derive()/withStyles rebase the caller's files to DATA. The dedup applies only to inherited values. Zips: cached per
 path+mtime, the temp dir is deleted on failure or replacement, and __MACOSX/hidden entries are skipped. 120sec ->
 '120s'. declare() adds a reader to an existing key. Medieval checked/disabled buttons use dark stones (text >= 4.5:1).
+2026-12-06 bench (phase 1 of the AI pass): ewol/bench/ holds 10 tasks (tasks/), a hidden JUnit 5 acceptance per task (acceptance/),
+a correct solution of each written from doc/ only (reference/), run.sh TASK DIR (offline, -Xmx1g, classpath cached in bench/.cp,
+3-9 s a task), prompt-template.md, metrics.py (reads an agent transcript) and README.md (protocol, metrics, report format, the 10 doc
+gaps found by writing the references: hover in a custom widget, setStyleName for a custom widget, no effective font-size getter,
+no Button text getter, no recipe to switch language live, HeadlessUi reset after a click, toast text unreadable).
+Entry point: bench.TaskNN.window(); task 10 = the agent writes bench.Task10Test, which must catch 3 broken Signup screens.

@@ -1,0 +1,1 @@
+the password needs only 6 characters instead of 8
