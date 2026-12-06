@@ -208,3 +208,9 @@ it). Each widget builds its ring on a layer of its own; the window draws the not
 (OverlayMotion: after each overlay). DrawProperty carries a ring rect: clipOf keeps it, withLimit (scroll views,
 overlays) cuts it. GAME-mode scrollables draw no ring. TextArea Escape-then-Tab is armed in Widget.keyArrives (first
 step of captureKey, before window shortcuts/popover Escape), cleared on focus get/lost and on a press.
+
+2026-12-06 Plan: the user's third list (ark-ui as a feature reference) as lots U14-U18 and G (gallery of code beside
+its rendering, at the end); DateInput added to U10. Heavy components (charts, media, code) in packages of their own
+that the rest of ewol does not import, for a split into modules to discuss at the end; zxing kept out of the core
+pom. Blur behind the modals: a lot of its own (gale's render API). Follow-up U1/U9: the InputGroup ring to the ring
+layer.

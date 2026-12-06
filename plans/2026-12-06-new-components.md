@@ -56,7 +56,32 @@ Asked next (same day), after U1-U8:
 | U12 | `CodeBlock`: monospace text, generic syntax colouring (keywords, strings, comments, numbers; a few languages described as data), line numbers, selection and copy |
 | U13 | Charts: bars and lines (several series), axes with chosen limits, ticks and labels, a legend, a vertical line under the pointer showing the current values, colours from the theme |
 
-The Spinner asked again is done (C4, Showcase page "small"); the Accordion stays in C5.
+The Spinner asked again is done (C4, Showcase page "small"); the Accordion stays in C5. Also asked: a blurred
+backdrop behind the modals (designed in U3, row "U3 blur"; a lot of its own, the first use of gale's render API in
+ewol); `Pagination` stays in C5.
+
+Follow-up of U1/U9: `InputGroup` draws its group ring on its own main layer, so a tight parent can cut it or a later
+sibling cover it; move it to the ring layer of U1.
+
+Asked next (2026-12-06, third list; the user points at ark-ui for the feature, not to copy its code or look):
+
+| Lot | Content |
+|-----|---------|
+| U10+ | `DateInput`: a typed date field (day, month, year segments, locale order, arrows step a segment), opening the U10 calendar |
+| U14 | `AngleSlider` (a dial: drag round, arrows, snap step, value shown); progress: `ProgressBar` gets indeterminate, min/max, a value label and sizes, plus a `ProgressCircle` (determinate and indeterminate, value in the middle); `Timer` (countdown and stopwatch, start/pause/reset, a format, an event at the end) |
+| U15 | `ImageCropper` (a crop frame with handles over an image, aspect ratio, zoom and pan, rotate, the result as an image through javax.imageio); `SignaturePad` (freehand strokes smoothed, pen width and colour, clear and undo, the result as an image or the strokes); `QrCode` (shows a text as a QR code, error level, colours; encoding through a generic library, zxing core, rather than a home-made one) |
+| U16 | `FileUpload` (a drop zone and a button, file filters, size limits, the list of chosen files with remove and progress; after U7 drag and drop); `FloatingPanel` (a panel inside the window that moves by its title, resizes by its edges, minimises, maximises and closes, keeps inside the window; after U6) |
+| U17 | Formats: bytes (KB/MB, SI or binary), relative time ("3 minutes ago", "in 2 days"), numbers, durations and lists, following the language; `FocusScope`: the dialogs' focus trap made available to any container (Tab stays inside, focus given back on close) |
+| U18 | `ColorPicker` eyedropper anywhere on the screen: the freedesktop portal `PickColor` (works under Wayland), AWT Robot on X11 and Windows/macOS, the window itself as a last fallback |
+| G | At the end, a gallery: each component shown live beside its source code (uses the U12 `CodeBlock`), to show everything ewol can do |
+
+Modules (to discuss with the user once every lot is done): ewol stays the base engine; heavy or specialised
+components may move to separate modules so an application does not take them all (charts, image editing, QR...).
+Until then, the heavy lots (U12 CodeBlock, U13 charts, U15 media) each live in their own package
+(`widget.chart`, `widget.media`, `widget.code`), and nothing in the rest of ewol imports them. zxing is
+not added to ewol's core pom: the QR code waits for the module decision, or goes in its own module.
+
+Already covered: steps (C5 `Stepper`), toggle group (U9 `ButtonGroup`, single or multiple; check a vertical orientation and "none chosen").
 
 ## Decisions
 
