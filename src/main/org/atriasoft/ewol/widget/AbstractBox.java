@@ -472,7 +472,12 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @param height the least height of the inside
 	 */
 	protected void setLeastInside(final float width, final float height) {
-		this.leastInside = new Vector2f(Math.max(0.0f, width), Math.max(0.0f, height));
+		final Vector2f inside = new Vector2f(Math.max(0.0f, width), Math.max(0.0f, height));
+		if (inside.equals(this.leastInside)) {
+			// a widget that sets it at each measure (the theme gives it) must not ask for a layout again and again
+			return;
+		}
+		this.leastInside = inside;
 		requestLayout();
 	}
 
