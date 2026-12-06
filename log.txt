@@ -111,3 +111,16 @@ Review fixes: hover also follows the pointer with a mouse button held (InputMana
 (membership re-checked before each change: a listener opening a popup leaves nothing hovered); hidden/removed/destroyed widgets lose
 hover at once (hoverTreeChanged from tooltipTreeChanged); Button owes HOVER_LEAVE after each HOVER_ENTER; class fallback log at debug
 (warn only for declared keys under a stock style name); ThemeKeys.isApplicationKey lock-free. 1051 tests, bench 10/10 PASS.
+
+2026-12-06 - Phase 2, lot 3 (themes, translation, layout), uncommitted:
+Theme packs in a jar: resources + Uri.setApplication + DATA:theme/<pack> is the one way (tested on a real jar); load(Path)/zip for
+disk mods; a missing DATA pack names setApplication. Same-named style merges (documented). Palette roles in ThemeKeys.paletteRoles,
+generated into THEME_KEYS.md with light/dark; no scene role. ETranslate.onLanguageChange; _T{} labels re-translate and relayout;
+tr/trn rewritten in a listener (Translations example EN->FR, bench 09 reference uses _T{}). checkLayout names window px/logical,
+scale, needed size and the Window.size to give; Window.size is logical, scaled once at show. Stack percent = of the stack.
+Programmatic selection setters never fire (ListView.setItems included). 1058 tests, bench 10/10 PASS, no downstream change.
+Review fixes: OwnerListeners.emit logs a throwing listener and goes on; ETranslate.onTextsChange (language + addPath/removePath
+once texts were read) drives EwolContext.requestFullRelayout; Label retranslating outside measure requests a layout, applyText reads
+the revision first; missing theme = "Theme not found ... (searched ...)", setApplication hint only for DATA without application
+(etk: Uri.getApplicationClass/getApplicationBasePath/searchedPlaces, setApplication(null) clears). Palette table built from the
+stock themes compared. 1061 tests, bench 10/10 PASS.

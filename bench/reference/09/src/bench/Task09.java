@@ -11,7 +11,11 @@ import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 
-/** Reference solution of task 09: a screen in English and French, switched at run time. */
+/**
+ * Reference solution of task 09: a screen in English and French, switched at run time. A plain text is a
+ * {@code _T{key}} marker, which follows the language by itself; a text with an argument or a count comes from
+ * {@code tr} / {@code trn} and is written again when it changes (the language, the name, the count).
+ */
 public final class Task09 {
 	private static int count;
 
@@ -22,39 +26,33 @@ public final class Task09 {
 		Uri.setApplication(Task09.class, "bench/");
 		ETranslate.addPath("bench", new Uri("TRANSLATE", "bench"));
 		count = 0;
-		final Label title = Label.create("").id("title");
 		final Label greeting = Label.create("").id("greeting");
 		final TextField name = TextField.create().text("Traveler").id("name");
-		final Button add = Button.create("").id("add");
-		final Button clear = Button.create("").id("clear");
 		final Label counter = Label.create("").id("count");
 		final Select<String> language = Select.create("English", "Français").id("language");
 		language.value("fr".equalsIgnoreCase(ETranslate.getLanguageLoaded()) ? "Français" : "English");
 		final Runnable refresh = () -> {
-			title.setText(ETranslate.tr("bench.title"));
 			greeting.setText(ETranslate.tr("bench.greeting", name.getText()));
 			name.placeholder(ETranslate.tr("bench.name.placeholder"));
-			add.text(ETranslate.tr("bench.add"));
-			clear.text(ETranslate.tr("bench.clear"));
 			counter.setText(ETranslate.trn("bench.count", count));
 		};
 		name.onChange(text -> refresh.run());
-		add.onClick(() -> {
+		final Button add = Button.create("_T{bench.add}", () -> {
 			count++;
 			refresh.run();
-		});
-		clear.onClick(() -> Dialog.confirm(ETranslate.tr("bench.clear.title"), ETranslate.trn("bench.clear.message", count))
-				.onConfirm(() -> {
+		}).id("add");
+		final Button clear = Button.create("_T{bench.clear}", () -> Dialog
+				.confirm(ETranslate.tr("bench.clear.title"), ETranslate.trn("bench.clear.message", count)).onConfirm(() -> {
 					count = 0;
 					refresh.run();
-				}).show());
+				}).show()).id("clear");
 		language.onChange(value -> {
 			ETranslate.setLanguage("Français".equals(value) ? "fr" : "en");
 			refresh.run();
 		});
 		refresh.run();
 		return Window.create("Tavern").size(460, 320).content(Column.of(
-				title,
+				Label.create("_T{bench.title}").id("title"),
 				greeting,
 				name,
 				Row.of(add, clear).gap(8),

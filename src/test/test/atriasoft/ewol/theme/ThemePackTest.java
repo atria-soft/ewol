@@ -8,13 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -179,6 +184,60 @@ class ThemePackTest {
 	}
 
 	@Test
+	void aPackInAJarIsReadThroughTheApplication() throws Exception {
+		final Path pack = woodPack();
+		final Path jar = this.folder.resolve("game.jar");
+		final String anchor = JarAnchor.class.getName().replace('.', '/') + ".class";
+		try (OutputStream file = Files.newOutputStream(jar); JarOutputStream out = new JarOutputStream(file)) {
+			out.putNextEntry(new JarEntry(anchor));
+			try (InputStream in = JarAnchor.class.getClassLoader().getResourceAsStream(anchor)) {
+				out.write(in.readAllBytes());
+			}
+			out.closeEntry();
+			for (final String name : List.of("theme.json", "images/frame.png")) {
+				out.putNextEntry(new JarEntry("game/data/theme/wood/" + name));
+				out.write(Files.readAllBytes(pack.resolve(name)));
+				out.closeEntry();
+			}
+		}
+		// the platform loader as parent: the anchor class comes from the jar, as the main class of a game would
+		try (URLClassLoader loader = new URLClassLoader(new URL[] { jar.toUri().toURL() },
+				ClassLoader.getPlatformClassLoader())) {
+			final Class<?> game = loader.loadClass(JarAnchor.class.getName());
+			assertEquals(loader, game.getClassLoader());
+			final Class<?> previous = Uri.getApplicationClass();
+			final String previousBase = Uri.getApplicationBasePath();
+			Uri.setApplication(game, "game/");
+			try {
+				final Theme theme = ThemeManager.load(new Uri("DATA", "theme/wood"));
+				assertEquals("wood", theme.getName());
+				final Uri frame = frameOf(theme, "Button");
+				assertEquals("DATA:theme/wood/images/frame.png", frame.toString());
+				assertTrue(frame.exist(), "read from the jar");
+				assertEquals(List.of(), ThemeManager.validate(new Uri("DATA", "theme/wood")));
+				// an application set, the pack not in it: where it was searched, no hint on setApplication
+				final IllegalArgumentException absent = assertThrows(IllegalArgumentException.class,
+						() -> Theme.load(new Uri("DATA", "theme/stone")));
+				assertEquals("Theme not found: DATA:theme/stone/theme.json (searched application:game/data/theme/stone/theme.json)",
+						absent.getMessage());
+				// no application: the hint
+				Uri.setApplication(null, "");
+				final IllegalArgumentException missing = assertThrows(IllegalArgumentException.class,
+						() -> Theme.load(new Uri("DATA", "theme/wood")));
+				assertTrue(missing.getMessage().startsWith("Theme not found: DATA:theme/wood/theme.json (searched nowhere"),
+						missing.getMessage());
+				assertTrue(missing.getMessage().contains("call Uri.setApplication(Main.class"), missing.getMessage());
+				// another group: no hint on the application
+				final IllegalArgumentException themeGroup = assertThrows(IllegalArgumentException.class,
+						() -> Theme.load(new Uri("THEME", "nothing")));
+				assertFalse(themeGroup.getMessage().contains("setApplication"), themeGroup.getMessage());
+			} finally {
+				Uri.setApplication(previous, previousBase);
+			}
+		}
+	}
+
+	@Test
 	void aPathWithAGroupIsReadAsIs() throws Exception {
 		final Path pack = this.folder.resolve("grouped");
 		write(pack.resolve("theme.json"), """
@@ -274,4 +333,9 @@ class ThemePackTest {
 		assertEquals(Theme.DARK, ThemeManager.get().getName());
 		assertFalse(ThemeManager.validate(this.folder.resolve("nothing")).isEmpty());
 	}
+}
+
+/** The main class of a game in a jar: a class of its own (no outer class) so that another loader can define it. */
+final class JarAnchor {
+	private JarAnchor() {}
 }

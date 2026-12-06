@@ -120,7 +120,9 @@ public final class Theme {
 
 	/**
 	 * Read a theme pack, or a theme file, of an application: its files ({@code url(...)} of images, fonts, sounds,
-	 * icons) are named relative to it.
+	 * icons) are named relative to it. A pack shipped in the jar is read through its {@code DATA:} URI, after
+	 * {@code Uri.setApplication(Main.class, "myapp/")} (the pack under {@code myapp/data/theme/<name>/}): its files are
+	 * then resources too, read from the jar; never turn a resource into a {@code Path}.
 	 * @param uri a {@code .json} file, a folder holding {@value #PACK_FILE} (any group: {@code DATA:/theme/medieval},
 	 *     {@code FILE:/home/me/themes/medieval}), or a {@code .zip} of such a folder on the disk ({@code FILE:})
 	 * @return the theme
@@ -146,10 +148,30 @@ public final class Theme {
 		try {
 			return fromJson(JsonHelper.parse(file), folder);
 		} catch (final IOException ex) {
+			if (!"FILE".equals(file.getGroup()) && !file.exist()) {
+				throw new IllegalArgumentException(notFound(file), ex);
+			}
 			throw new IllegalArgumentException("Can not read the theme " + file + ": " + ex.getMessage(), ex);
 		} finally {
 			loading.remove(key);
 		}
+	}
+
+	/**
+	 * The message of a theme of the resources that is not there: where it was searched, and for a {@code DATA:} theme
+	 * with no application set, how to set one (a pack of the jar is read through it).
+	 * @param file the theme file searched
+	 * @return the message
+	 */
+	static String notFound(final Uri file) {
+		final List<String> places = Uri.searchedPlaces(file);
+		final StringBuilder out = new StringBuilder("Theme not found: ").append(file).append(places.isEmpty()
+				? " (searched nowhere: no application, no library)" : " (searched " + String.join(", ", places) + ")");
+		if ("DATA".equals(file.getGroup()) && Uri.getApplicationClass() == null) {
+			out.append("; a pack of the jar is read through the application: call Uri.setApplication(Main.class,"
+					+ " \"myapp/\") once before (DATA: is then myapp/data/ in the resources)");
+		}
+		return out.toString();
 	}
 
 	/** The theme files being read on this thread, the first first: an {@code extends} back to one is a cycle. */
@@ -473,6 +495,11 @@ public final class Theme {
 	/** The names of the palette entries. */
 	public Set<String> paletteNames() {
 		return this.rawPalette.keySet();
+	}
+
+	/** A palette entry as written ("#FFFFFF", "@surface", "alpha(@text, 0.05)"), null if none: for the reference. */
+	Object rawPaletteValue(final String colorName) {
+		return this.rawPalette.get(colorName);
 	}
 
 	/** The names of the styles the theme defines. */

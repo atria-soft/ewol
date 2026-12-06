@@ -37,7 +37,8 @@ import org.slf4j.LoggerFactory;
  * Label.create("").markup("<b>Bold</b> and <i>italic</i>");
  * Label.title("Settings");  Label.muted("A quiet note");  Label.error("The name is required");
  * }</pre>
- * <p>A key of the translations ({@code _T{key}}) is translated in both (see {@link #setAutoTranslate}). A text of the
+ * <p>A key of the translations ({@code _T{key}}) is translated in both (see {@link #setAutoTranslate}), and again
+ * when the language changes ({@code ETranslate.setLanguage}): the label follows the language by itself. A text of the
  * user put in a markup goes through {@code TextBase.escapeMarkup} first.</p>
  *
  * <p>Event: {@link #CLICK} ({@link #onClick}), when the user clicks the label.</p>
@@ -84,7 +85,9 @@ public class Label extends Widget {
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
 	private Color propertyTextColor = Unset.COLOR;
 	private boolean propertyAutoTranslate = true;
-	
+	/** The revision of the translations {@link #value} was translated with ({@code ETranslate.getRevision()}). */
+	private int translatedRevision = -1;
+
 	public Label() {
 		this("---");
 	}
@@ -95,8 +98,35 @@ public class Label extends Widget {
 		setText(label);
 	}
 	
+	/**
+	 * Translate the {@code _T{key}} markers of the text again when the translations changed (a new language) since
+	 * they were: the label follows the language without its application doing anything.
+	 * @param measuring true from {@link #measure()}, which takes the new size itself; false elsewhere, where a new text
+	 *                  asks for a layout (its width changes)
+	 */
+	private void refreshTranslation(final boolean measuring) {
+		if (!this.propertyAutoTranslate || !this.propertyValue.contains("_T{")) {
+			return;
+		}
+		final int revision = ETranslate.getRevision();
+		if (revision == this.translatedRevision) {
+			return;
+		}
+		final String translated = ETranslate.get(this.propertyValue);
+		this.translatedRevision = revision;
+		if (translated.equals(this.value)) {
+			return;
+		}
+		this.value = translated;
+		requestRedraw();
+		if (!measuring) {
+			requestLayout();
+		}
+	}
+
 	@Override
 	protected void measure() {
+		refreshTranslation(true);
 		LOGGER.trace("calculateMinMaxSize !!! data = '{}'", this.value);
 		final Vector2f tmpMax = getAskedMaxSize();
 		final Vector2f tmpMin = getAskedMinSize();
@@ -333,6 +363,7 @@ public class Label extends Widget {
 	 *         in the language of the moment (the same text when there is none, or after {@code autoTranslate(false)})
 	 */
 	public String getDisplayedText() {
+		refreshTranslation(false);
 		return this.value;
 	}
 
@@ -438,6 +469,7 @@ public class Label extends Widget {
 			return;
 		}
 		this.propertyAutoTranslate = propertyAutoTranslate;
+		this.translatedRevision = -1;
 		if (propertyAutoTranslate) {
 			this.value = ETranslate.get(this.propertyValue);
 		} else {
@@ -446,7 +478,7 @@ public class Label extends Widget {
 		requestRedraw();
 		requestLayout();
 	}
-	
+
 	@Override
 	protected Color getAppTextColor() {
 		return Unset.isSet(this.propertyTextColor) ? this.propertyTextColor : null;
@@ -531,6 +563,8 @@ public class Label extends Widget {
 		}
 		this.propertyValue = text;
 		this.propertyMarkup = markup;
+		// the revision before the text: a language changed in between leaves an older revision, translated again later
+		this.translatedRevision = this.propertyAutoTranslate && text.contains("_T{") ? ETranslate.getRevision() : -1;
 		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
 		if (this.hiddenWhenEmpty) {
 			super.setVisible(!this.hiddenByApplication && !text.isEmpty());

@@ -84,10 +84,16 @@ public class EwolContext extends GaleApplication {
 		// Weak on the context: the static signal does not keep a context alive; onDestroy disconnects it.
 		this.themeSubscription = ThemeManager.onChange(this,
 				(final EwolContext self, final Theme theme) -> self.onThemeChanged(theme));
+		// new texts (a language, a path): the labels translate their _T{key} markers again at the next layout (their
+		// size changes)
+		this.languageSubscription = ETranslate.onTextsChange(this,
+				(final EwolContext self, final String language) -> self.onTextsChanged(language));
 	}
 
 	/** The theme listener, alive as long as the context (removed by {@link #onDestroy}). */
 	private final Subscription themeSubscription;
+	/** The texts listener, alive as long as the context (removed by {@link #onDestroy}). */
+	private final Subscription languageSubscription;
 	/** A theme change not laid out yet: set on any thread, cleared by {@link #forceRedrawAll()}. */
 	private final AtomicBoolean themeChanged = new AtomicBoolean(false);
 
@@ -102,13 +108,31 @@ public class EwolContext extends GaleApplication {
 	 * @param theme the new theme
 	 */
 	protected void onThemeChanged(final Theme theme) {
+		requestFullRelayout();
+	}
+
+	/**
+	 * The texts changed ({@link ETranslate#onTextsChange}: a language, a path of translations): as for a theme, the
+	 * whole window is laid out and drawn again, and each label translates its {@code _T{key}} markers anew when it is
+	 * measured.
+	 * @param language the language of the texts
+	 */
+	protected void onTextsChanged(final String language) {
+		requestFullRelayout();
+	}
+
+	/**
+	 * Post a layout of the whole window to gale, from any thread: nothing of the widget tree is touched here,
+	 * {@link #forceRedrawAll()} does it under gale's event lock.
+	 */
+	private void requestFullRelayout() {
 		this.themeChanged.set(true);
 		final GaleContext context = Gale.getContext();
 		if (context != null) {
 			context.requestUpdateSize();
 		}
 	}
-	
+
 	/**
 	 * Redraw all the windows
 	 */
@@ -272,6 +296,7 @@ public class EwolContext extends GaleApplication {
 		LOGGER.trace(" == > Ewol system destroy (BEGIN)");
 		// The theme signal is static: a destroyed context must not receive it any more.
 		this.themeSubscription.unsubscribe();
+		this.languageSubscription.unsubscribe();
 		// no UI thread any more; the tasks and timers left would run for an interface that is gone
 		UiLoop.unbindUiThread();
 		// Remove current windows

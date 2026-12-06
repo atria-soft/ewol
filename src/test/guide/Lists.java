@@ -29,10 +29,15 @@ public final class Lists {
 				.placeholder("No city matches")
 				.onSelect(city -> status.setText(city.name() + " is in " + city.country()))
 				.onActivate(city -> status.setText("Opened " + city.name()));    // double click or Enter
-		// a filter: the list shows a new list of items, the selection follows its item
-		final TextField filter = TextField.create().placeholder("Filter").stretch()
-				.onChange(text -> cities.setItems(CITIES.stream()
-						.filter(city -> city.name().toLowerCase().contains(text.toLowerCase())).toList()));
+		// a filter: the list shows a new list of items, the selection follows its item; a setter never fires onSelect,
+		// so the code that takes the selected item out says it itself
+		final TextField filter = TextField.create().placeholder("Filter").stretch().onChange(text -> {
+			final City before = cities.getSelectedItem();
+			cities.setItems(CITIES.stream().filter(city -> city.name().toLowerCase().contains(text.toLowerCase())).toList());
+			if (before != null && cities.getSelectedItem() == null) {
+				status.setText("Select a city");
+			}
+		});
 		// a tree: a model of nodes (data, label); a change of the model redraws the view
 		final TreeNode<City> root = new TreeNode<>(null, "Cities");
 		for (final String country : List.of("France", "Germany", "Italy")) {

@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import org.atriasoft.ewol.event.Subscription;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The listeners of a global event (the theme...) that live as long as their owner: the owner is held weakly, the
@@ -33,6 +35,8 @@ public final class OwnerListeners<V> {
 			this.listener = listener;
 		}
 	}
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(OwnerListeners.class);
 
 	private final String eventName;
 	private final List<Entry<V>> entries = new ArrayList<>();
@@ -76,7 +80,8 @@ public final class OwnerListeners<V> {
 	}
 
 	/**
-	 * Call the listeners whose owner is alive, in the order they were added; drop those whose owner was collected.
+	 * Call the listeners whose owner is alive, in the order they were added; drop those whose owner was collected. A
+	 * listener that throws is logged and the next ones are still called: the change that emits is never broken.
 	 * @param value the value given to the listeners
 	 */
 	public void emit(final V value) {
@@ -96,7 +101,11 @@ public final class OwnerListeners<V> {
 				remove(entry);
 				continue;
 			}
-			entry.listener.accept(owner, value);
+			try {
+				entry.listener.accept(owner, value);
+			} catch (final Throwable ex) {
+				LOGGER.error("A listener of {} threw on {}: the next listeners are still called", this.eventName, value, ex);
+			}
 		}
 	}
 

@@ -14,6 +14,7 @@ import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeKeys;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -104,6 +105,32 @@ class ThemeTest {
 		assertEquals(new Insets(2, 3, 4, 5), primary.insets("padding", StyleState.NORMAL, null));
 		assertEquals(10.0f, primary.radius("border-radius", StyleState.NORMAL, null).topLeft());
 		assertEquals(theme.color("onPrimary"), primary.color("text-color", StyleState.NORMAL));
+	}
+
+	@Test
+	void everyStockPaletteColorHasItsRole() {
+		// the reference (THEME_KEYS.md, "Palette") is generated from ThemeKeys.paletteRoles(): it can not drift
+		assertEquals(ThemeKeys.paletteRoles().keySet(), Theme.builtin(Theme.LIGHT).paletteNames());
+		assertEquals(ThemeKeys.paletteRoles().keySet(), Theme.builtin(Theme.DARK).paletteNames());
+	}
+
+	@Test
+	void aSameNamedStyleMergesKeyByKeyAndStateByState() throws Exception {
+		final Theme light = Theme.builtin(Theme.LIGHT);
+		final Theme theme = Theme.parse("""
+				{
+					"extends": "light",
+					"styles": { "Button": { "text-color": "#112233", "states": { "hover": { "background": "#445566" } } } }
+				}
+				""");
+		final Style button = theme.style("Button");
+		final Style stock = light.style("Button");
+		assertEquals(hex("#112233"), button.color("text-color", StyleState.NORMAL));
+		// the keys it does not name stay, in the base and in each state
+		assertEquals(stock.color("background", StyleState.NORMAL), button.color("background", StyleState.NORMAL));
+		assertEquals(hex("#445566"), button.color("background", StyleState.HOVER));
+		assertEquals(stock.color("border-color", StyleState.HOVER), button.color("border-color", StyleState.HOVER));
+		assertEquals(stock.color("background", StyleState.PRESSED), button.color("background", StyleState.PRESSED));
 	}
 
 	@Test

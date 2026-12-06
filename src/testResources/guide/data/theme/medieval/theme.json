@@ -1,0 +1,14 @@
+{
+	"name": "medieval",
+	"extends": "dark",
+	"palette": {
+		"background": "#17120E",
+		"surface": "#241B14",
+		"text": "#F1E4C8",
+		"primary": "#8E2A1C",
+		"onPrimary": "#FFF4DC"
+	},
+	"styles": {
+		"Panel": { "border-image": "url(images/wood-frame.png) 16 fill / 24px round" }
+	}
+}

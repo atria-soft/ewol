@@ -97,6 +97,66 @@ public final class ThemeKeys {
 	private static final String SOUND = "Sound";
 	private static final String WIDGETS = "Keys of a widget";
 
+	/** The colors of the stock palettes, in the order of the reference, with what each is for. */
+	private static final Map<String, String> PALETTE = new LinkedHashMap<>();
+
+	static {
+		PALETTE.put("background", "the window, behind everything (a game view's placeholder too)");
+		PALETTE.put("surface", "cards, panels, controls: what the text is written on");
+		PALETTE.put("surfaceRaised", "what floats over the surface: menus, popups, toasts, dialogs");
+		PALETTE.put("surfaceVariant", "quiet fills: secondary buttons, table headers, badges, disabled tracks");
+		PALETTE.put("border", "the frame of a surface: cards, separators");
+		PALETTE.put("borderControl", "the frame of a button");
+		PALETTE.put("borderStrong", "the frame of an entry, a select, a tick, a radio (3:1 on `surface`)");
+		PALETTE.put("text", "the text");
+		PALETTE.put("textMuted", "secondary text: hints, captions, placeholders");
+		PALETTE.put("textDisabled", "the text of a disabled widget");
+		PALETTE.put("primary", "the one accent, as a fill (primary button, slider, tick)");
+		PALETTE.put("onPrimary", "the text on `primary`");
+		PALETTE.put("primaryText", "the accent written on the surfaces (flat buttons, links)");
+		PALETTE.put("danger", "a destructive action, as a fill");
+		PALETTE.put("onDanger", "the text on `danger`");
+		PALETTE.put("dangerText", "the danger color written on the surfaces (an error message)");
+		PALETTE.put("success", "a success, as a fill (a toast)");
+		PALETTE.put("onSuccess", "the text on `success`");
+		PALETTE.put("warning", "a warning, as a fill");
+		PALETTE.put("onWarning", "the text on `warning`");
+		PALETTE.put("info", "an information, as a fill");
+		PALETTE.put("onInfo", "the text on `info`");
+		PALETTE.put("focus", "the focus ring");
+		PALETTE.put("hover", "the veil of a hovered row or flat button");
+		PALETTE.put("pressed", "the veil of a pressed row or flat button");
+		PALETTE.put("shade", "what solid fills darken toward when hovered or pressed");
+		PALETTE.put("selection", "a selected row, a checked flat button");
+		PALETTE.put("selectionStrong", "a selected row of the focused list, the selected text");
+		PALETTE.put("disabled", "the fill of a disabled control");
+		PALETTE.put("overlay", "the veil behind a dialog");
+		PALETTE.put("shadow", "the shadow of the raised surfaces");
+		PALETTE.put("scrollbarThumb", "the thumb of a scroll bar");
+		PALETTE.put("scrollbarThumbHover", "the thumb of a scroll bar under the pointer");
+		PALETTE.put("tooltip", "the card of a tooltip (inverted: dark in light)");
+		PALETTE.put("onTooltip", "the text of a tooltip");
+		PALETTE.put("folder", "the folder icon of the file chooser");
+		PALETTE.put("checkerLight", "the light squares under a transparent color");
+		PALETTE.put("checkerDark", "the dark squares under a transparent color");
+		PALETTE.put("fileImage", "the icon of an image file");
+		PALETTE.put("fileCode", "the icon of a source file");
+		PALETTE.put("fileDocument", "the icon of a document");
+		PALETTE.put("fileArchive", "the icon of an archive");
+		PALETTE.put("fileAudio", "the icon of a sound file");
+		PALETTE.put("fileVideo", "the icon of a video file");
+	}
+
+	/**
+	 * The colors of the stock palettes ({@code light}, {@code dark}) with their role, in the order of the reference: the
+	 * names a theme pack sets to recolor ewol. An application's own colors (a game view, a team color) are entries it
+	 * adds to its pack's palette, read with {@code ThemeManager.get().color(name)} or {@code @name} in a style.
+	 * @return name to role, unmodifiable
+	 */
+	public static Map<String, String> paletteRoles() {
+		return Collections.unmodifiableMap(PALETTE);
+	}
+
 	static {
 		group(BOX, "Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Section`, `Dialog.*`, "
 				+ "`*.frame`, `Toast`, `Tooltip`...).");
@@ -513,6 +573,28 @@ public final class ThemeKeys {
 		out.append("The default is the value of the `").append(theme.getName());
 		out.append("` theme, as written, in the first style that sets it (the number of other styles that set it in ");
 		out.append("brackets); `-` when only a widget's own fallback gives it.\n");
+		final List<Theme> stock = List.of(Theme.builtin(Theme.LIGHT), Theme.builtin(Theme.DARK));
+		out.append("\n## Palette\n\nThe colors of the stock themes (");
+		out.append(String.join(", ", stock.stream().map(each -> "`" + each.getName() + "`").toList()));
+		out.append("), as each one writes them. A theme pack recolors ewol by setting these names; a ");
+		out.append("color of the application (a game view, a team) is a name it adds to its own palette. None is ");
+		out.append("meant for a 3D scene: a game view's placeholder takes `background`.\n\n");
+		out.append("| Name | Role |");
+		for (final Theme each : stock) {
+			out.append(' ').append(each.getName()).append(" |");
+		}
+		out.append("\n|------|------|");
+		for (int iii = 0; iii < stock.size(); iii++) {
+			out.append("------|");
+		}
+		out.append('\n');
+		for (final Map.Entry<String, String> color : PALETTE.entrySet()) {
+			out.append("| `").append(color.getKey()).append("` | ").append(color.getValue()).append(" |");
+			for (final Theme each : stock) {
+				out.append(' ').append(paletteValue(each, color.getKey())).append(" |");
+			}
+			out.append('\n');
+		}
 		final List<Key> keys = new ArrayList<>(all());
 		for (final Map.Entry<String, String> group : GROUPS.entrySet()) {
 			out.append("\n## ").append(group.getKey()).append("\n\n").append(group.getValue()).append("\n\n");
@@ -529,6 +611,12 @@ public final class ThemeKeys {
 			}
 		}
 		return out.toString();
+	}
+
+	/** A palette entry of a theme as written, in code quotes; "-" for none. */
+	private static String paletteValue(final Theme theme, final String colorName) {
+		final Object raw = theme.rawPaletteValue(colorName);
+		return raw == null ? "-" : "`" + written(raw).replace("|", "\\|") + "`";
 	}
 
 	/** The value of a key in a theme: the first style that sets it in its base, else in a state; "-" for none. */

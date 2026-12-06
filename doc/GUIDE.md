@@ -99,7 +99,9 @@ lists; a form application adds `tabFromNothing(true)` so that Tab also works bef
 slider shows for the keyboard and for `requestFocus()` (also called in an `onClick` listener), not after a click on the widget itself (a text field keeps its frame).
 
 **Title and size.** `Window.create(title)` names the window of the system and `size(width, height)` gives it its size
-in logical pixels (the UI scale makes them pixels of the screen); `window.title(...)` changes the title later. The user
+in logical pixels: it is multiplied by the UI scale once, when the window is shown (`size(480, 240)` at
+`setUiScale(1.5f)` opens a window of 720 x 360 pixels). A `setUiScale` after `show` grows the content, not the window:
+size it again with `setSize` below. `window.title(...)` changes the title later. The user
 resizes the window, and so can the code, with `Ewol.getContext().setSize(new Vector2f(w, h))` (pixels of the screen,
 `getSize()` reads it): the content is laid out again, so a widget that must follow the window says `grow()` or
 `stretch()` ([3](#3-layout)).
@@ -247,8 +249,10 @@ public final class Layout {
 - **Nothing propagates up**: a `Column` that holds a growing list does not grow itself; give it `grow()` too
   where it must take the free room.
 - **Sizes** are floats in logical pixels: `minSize(w, h)`, `minWidth`, `maxWidth`, `width(w)` (fixed), `height(h)`,
-  `widthPercent(p)` (a percent of the slot the parent gives, never of the window). Containers have `gap` and
-  `padding`. `Ewol.setUiScale(1.5f)` scales every size of the application and of the theme, fonts included.
+  `widthPercent(p)` (a percent of the slot the parent gives, never of the window). In a `Stack` the slot of each
+  child is the whole stack: `widthPercent(50)` there is half of the stack. Containers
+  have `gap` and `padding`. `Ewol.setUiScale(1.5f)` scales every size of the application and of the theme, fonts
+  included.
 - **A widget without room**: run with `-ea` (or `-Dewol.debug=true`) and a widget laid out at 0x0 logs a warning with
   the line that built it; a test with `HeadlessUi` ([17](#17-testing-without-a-screen)) fails on a widget that the
   layout cuts.
@@ -501,10 +505,15 @@ public final class Lists {
 				.placeholder("No city matches")
 				.onSelect(city -> status.setText(city.name() + " is in " + city.country()))
 				.onActivate(city -> status.setText("Opened " + city.name()));    // double click or Enter
-		// a filter: the list shows a new list of items, the selection follows its item
-		final TextField filter = TextField.create().placeholder("Filter").stretch()
-				.onChange(text -> cities.setItems(CITIES.stream()
-						.filter(city -> city.name().toLowerCase().contains(text.toLowerCase())).toList()));
+		// a filter: the list shows a new list of items, the selection follows its item; a setter never fires onSelect,
+		// so the code that takes the selected item out says it itself
+		final TextField filter = TextField.create().placeholder("Filter").stretch().onChange(text -> {
+			final City before = cities.getSelectedItem();
+			cities.setItems(CITIES.stream().filter(city -> city.name().toLowerCase().contains(text.toLowerCase())).toList());
+			if (before != null && cities.getSelectedItem() == null) {
+				status.setText("Select a city");
+			}
+		});
 		// a tree: a model of nodes (data, label); a change of the model redraws the view
 		final TreeNode<City> root = new TreeNode<>(null, "Cities");
 		for (final String country : List.of("France", "Germany", "Italy")) {
@@ -529,6 +538,11 @@ public final class Lists {
   The arrows, Home/End and Page Up/Down move the selection; Enter or a double click activates.
 - `TreeView<T>`: a model of `TreeNode<T>` (data, label, leaf); `expandAll()`, `showRoot(false)`. Changing the model
   (`addChild`, `setExpanded`) redraws the view. `column(...)` turns it into a tree table (see REFERENCE.md).
+- **The selection and its events.** `onSelect` and `onActivate` report what the user did, never what the code did,
+  as everywhere in ewol: `setSelectedIndex`, `setSelectedItem`, `TreeView.setSelectedNode`, `Select.setSelectedIndex`
+  and `RadioGroup.setSelectedIndex` fire nothing. `setItems` keeps the selected item if the new list holds it (its
+  row may move), else selects nothing, silently: no `onSelect(null)`. The code that changes the items reads
+  `getSelectedItem()` after, as the filter above does, and updates what showed the old selection.
 
 ## 8. Dialogs, file chooser, toasts
 
@@ -873,15 +887,18 @@ bothered by motion); `HeadlessUi` starts with the animations off, so that a test
 keys and how each value moves are in [THEMES.md](THEMES.md#motion-and-sound).
 
 **Theme packs.** A look of its own (a game, a brand) is a folder: `theme.json` and its files (images, SVG fonts,
-sounds), each named relative to it (`url(images/frame.png)`), or a `.zip` of the same tree. `ThemeManager.load(path)`
-reads it and switches in one call; `"extends"` takes a stock theme (`"dark"`) or another pack (`"../wood"`), whose
-files stay its own. A theme never stops the program: a wrong key or value is logged with its fix and dropped, and
-`theme.validate()` (or `ThemeManager.validate(path)`, without switching) lists them, missing files included.
+sounds), each named relative to it (`url(images/frame.png)`). **The way to ship one is in the resources, so in the
+jar**: put it under `myapp/data/theme/medieval/`, call `Uri.setApplication(Main.class, "myapp/")` once, and load
+`new Uri("DATA", "theme/medieval")`. Its files become `DATA:` URIs read from the jar like the `theme.json`; never
+turn a resource into a `Path` (`Path.of(getResource(...).toURI())` fails inside a jar). A pack the user drops on the
+disk (a mod) is read with `ThemeManager.load(Path)`: a folder or a `.zip` of it. `ThemeManager.load(...)` reads it
+and switches in one call; `"extends"` takes a stock theme (`"dark"`) or another pack (`"../wood"`), whose files stay
+its own. A theme never stops the program: a wrong key or value is logged with its fix and dropped, and
+`theme.validate()` (or `ThemeManager.validate(...)`, without switching) lists them, missing files included.
 
 <!-- example: ThemePack.java -->
 ```java
-import java.nio.file.Path;
-
+import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -891,10 +908,11 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Window;
 
 public final class ThemePack {
-	// themes/medieval/theme.json and its files (images/, fonts/, sounds/), or themes/medieval.zip of the same tree
-	static Path packs = Path.of("themes");
+	// in the resources, so in the jar: guide/data/theme/medieval/theme.json and its files (images/, fonts/, sounds/)
+	static final Uri MEDIEVAL = new Uri("DATA", "theme/medieval");
 
 	public static void main(final String[] args) {
+		Uri.setApplication(ThemePack.class, "guide/");                // DATA: is guide/data/ in the resources
 		Ewol.run(args, app -> app.show(window()));
 	}
 
@@ -903,7 +921,7 @@ public final class ThemePack {
 		return Window.create("Theme packs").size(480, 240).content(Column.of(
 				Label.title("A game"),
 				Button.create("Medieval", () -> {
-					final Theme theme = ThemeManager.load(packs.resolve("medieval"));   // every widget restyles itself
+					final Theme theme = ThemeManager.load(MEDIEVAL);      // every widget restyles itself
 					// what was wrong, each with its fix: "Button 'border-radus': unknown key, did you mean ...?"
 					problems.setText(String.join("\n", theme.validate()));
 				}),
@@ -1005,6 +1023,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Window;
 
 public final class Translations {
@@ -1016,18 +1035,33 @@ public final class Translations {
 	}
 
 	static Window window() {
-		return Window.create(ETranslate.tr("guide.title")).size(400, 200).content(Column.of(
-				Label.create("_T{guide.hello}"),                          // a label translates its _T{key} markers
-				Button.create(ETranslate.tr("guide.quit"), () -> Ewol.getContext().exit(0))
+		final int files = 3;
+		// a text with arguments or a count comes from tr / trn: the code writes it again when the language changes
+		final Label count = Label.create(ETranslate.trn("guide.files", files));
+		ETranslate.onLanguageChange(count, (label, language) -> label.setText(ETranslate.trn("guide.files", files)));
+		final Window window = Window.create(ETranslate.tr("guide.title")).size(400, 220).content(Column.of(
+				Label.create("_T{guide.hello}"),             // a _T{key} marker follows the language by itself
+				count,
+				Button.create("_T{guide.quit}", () -> Ewol.getContext().exit(0)),
+				Row.of(Button.create("English", () -> ETranslate.setLanguage("EN")),
+						Button.create("Français", () -> ETranslate.setLanguage("FR"))).gap(8)
 		).gap(8).padding(12));
+		// the owner is held weakly and given back: the listener captures no widget
+		ETranslate.onLanguageChange(window, (self, language) -> self.title(ETranslate.tr("guide.title")));
+		return window;
 	}
 }
 ```
 
-- `ETranslate.tr(key, args...)` gives the text of a key (`{0}`, `{1}` are its arguments); a `Label` translates the
-  `_T{key}` markers of its text, and so does a tooltip.
-- The language: `ETranslate.setLanguage("fr")`, else `-Dewol.lang=fr`, else the one of the machine, else English. A
-  key missing in a language comes from English. Details in [I18N.md](I18N.md).
+- **A plain text: the `_T{key}` marker.** A `Label` (a button's text included) and a tooltip translate the markers
+  of their text, and a label translates them again at each change of language: the window follows by itself, laid
+  out again. A marker takes no argument.
+- **A text with arguments or a count: `tr` / `trn`.** `ETranslate.tr(key, args...)` (`{0}`, `{1}` are its
+  arguments) and `trn(key, count)` (`key.one` / `key.other`) give a string, which the widget keeps: write it again in
+  `ETranslate.onLanguageChange(widget, (w, language) -> w.setText(...))`, the owner given back to the listener
+  (held weakly: the listener goes with the widget). The title of a window is such a text.
+- The language: `ETranslate.setLanguage("fr")` (live, from a menu), else `-Dewol.lang=fr`, else the one of the
+  machine, else English. A key missing in a language comes from English. Details in [I18N.md](I18N.md).
 
 ## 16. Your own widget
 
@@ -1338,8 +1372,10 @@ class DialogsTest {
 ```
 
 - `HeadlessUi.show(MyApp::window)` builds, shows and lays out the window, and fails when the layout cuts a widget
-  (smaller than its content, out of its container or of the window), naming the line that built it. A test that
-  builds widgets itself calls `HeadlessUi.start()` first.
+  (smaller than its content, out of its container or of the window), naming the line that built it. Its sizes are
+  pixels of the screen; its last line gives the window and what its content needs in pixels and in logical pixels,
+  with the UI scale (`The window is 180x120 px (120x80 logical) at UI scale 1.5; its content needs ...`), and the
+  logical `Window.size` that would hold it. A test that builds widgets itself calls `HeadlessUi.start()` first.
 - `hover(widget)` rests the pointer on a widget (`waitFor` lets the delay of its tooltip or popover pass).
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the

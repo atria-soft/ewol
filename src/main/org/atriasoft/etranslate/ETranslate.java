@@ -4,13 +4,17 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.JsonHelper;
+import org.atriasoft.ewol.internal.OwnerListeners;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,7 +35,9 @@ import org.slf4j.LoggerFactory;
  * <li>{@link #trn(String, long, Object...)} chooses between {@code key.one} and {@code key.other} by the
  * count (also {@code {0}}).</li>
  * <li>{@link #get(String)} replaces the markers {@code _T{key}} inside a text: a {@code Label} does it for its
- * value, a tooltip when it is shown.</li>
+ * value, again at each change of the language, a tooltip when it is shown.</li>
+ * <li>{@link #onLanguageChange} tells the application the language changed, to rebuild the texts it made with
+ * {@code tr} or {@code trn}.</li>
  * </ul>
  *
  * <p>The language is, in this order: the one the application set with {@link #setLanguage(String)}, the system
@@ -61,6 +67,10 @@ public class ETranslate {
 	/** The language the loaded texts are in: the language asked for, or the default one when no file has it. */
 	private static String globalLanguageLoaded = "EN";
 	private static int globalRevision = 0;
+	/** The listeners of {@link #onLanguageChange}. */
+	private static final OwnerListeners<String> LANGUAGE_LISTENERS = new OwnerListeners<>("ETranslate.onLanguageChange");
+	/** The listeners of {@link #onTextsChange}. */
+	private static final OwnerListeners<String> TEXTS_LISTENERS = new OwnerListeners<>("ETranslate.onTextsChange");
 
 	static {
 		// the translations of ewol: available without any context (a test, a tool)
@@ -74,7 +84,7 @@ public class ETranslate {
 	 * @param uri ETK generic uri of the folder (DATA:... , TRANSLATE:... or FILE:...), the files are named
 	 *            {@code <LANG>.json} in it
 	 */
-	public static synchronized void addPath(final String lib, final Uri uri) {
+	public static void addPath(final String lib, final Uri uri) {
 		ETranslate.addPath(lib, uri, false);
 	}
 
@@ -84,25 +94,45 @@ public class ETranslate {
 	 * @param uri ETK generic uri of the folder, the files are named {@code <LANG>.json} in it
 	 * @param major This path is the major path (the last loaded, the one which overloads all)
 	 */
-	public static synchronized void addPath(final String lib, final Uri uri, final boolean major) {
-		ETranslate.globalListPath.put(lib, uri);
-		if (major) {
-			ETranslate.globalMajor = lib;
-			LOGGER.info("Change major translation : '{}'", ETranslate.globalMajor);
-		}
-		ETranslate.globalTranslateLoaded = false;
-		ETranslate.globalTranslate.clear();
+	public static void addPath(final String lib, final Uri uri, final boolean major) {
+		changePaths(() -> {
+			ETranslate.globalListPath.put(lib, uri);
+			if (major) {
+				ETranslate.globalMajor = lib;
+				LOGGER.info("Change major translation : '{}'", ETranslate.globalMajor);
+			}
+			return true;
+		});
 	}
 
 	/**
 	 * Forget the translations of a library or of the application.
 	 * @param lib Name given to {@link #addPath(String, Uri)}
 	 */
-	public static synchronized void removePath(final String lib) {
-		if (ETranslate.globalListPath.remove(lib) != null) {
+	public static void removePath(final String lib) {
+		changePaths(() -> ETranslate.globalListPath.remove(lib) != null);
+	}
+
+	/**
+	 * Change the paths and drop the texts read; when texts had been read, tell the {@link #onTextsChange} listeners
+	 * (outside the lock), since the shown texts may change.
+	 * @param change what changes the paths, run under the lock of this class; true when it changed something
+	 */
+	private static void changePaths(final BooleanSupplier change) {
+		final String language;
+		synchronized (ETranslate.class) {
+			final boolean wasLoaded = ETranslate.globalTranslateLoaded;
+			if (!change.getAsBoolean()) {
+				return;
+			}
 			ETranslate.globalTranslateLoaded = false;
 			ETranslate.globalTranslate.clear();
+			if (!wasLoaded) {
+				return;
+			}
+			language = ETranslate.globalLanguage;
 		}
+		TEXTS_LISTENERS.emit(language);
 	}
 
 	/**
@@ -332,6 +362,64 @@ public class ETranslate {
 		LOGGER.info("Change language translation: '{}'", lang);
 	}
 
+	/**
+	 * Listen to the changes of the language ({@link #setLanguage(String)}, {@link #setLanguageDefault(String)}) for as
+	 * long as {@code owner} lives: the owner is held weakly and given back to the listener, which must not capture it.
+	 * A label whose text holds {@code _T{key}} markers needs nothing: ewol lays the window out again and the label
+	 * translates its markers anew. The listener rebuilds what the code wrote with {@link #tr} or {@link #trn} (a text
+	 * with arguments, a count, a title):
+	 *
+	 * <pre>{@code
+	 * ETranslate.onLanguageChange(this, (self, language) -> self.status.setText(ETranslate.trn("myapp.items", self.count)));
+	 * }</pre>
+	 *
+	 * It is called on the thread that changed the language, after the change (so {@link #tr} gives the new texts), not
+	 * for the first detection of the language. Change the language on the UI thread (a menu, a button): the listener
+	 * may then touch the widgets.
+	 * @param owner the object the listener works for, held weakly (not null)
+	 * @param listener called with the owner and the new language, upper-case ("FR") (not null)
+	 * @param <O> the type of the owner
+	 * @return the subscription that removes the listener before its owner goes
+	 */
+	public static <O> Subscription onLanguageChange(final O owner, final BiConsumer<? super O, ? super String> listener) {
+		return LANGUAGE_LISTENERS.add(owner, listener);
+	}
+
+	/**
+	 * Tell the listeners when a change of the language state changed the language or the default one (the first
+	 * detection, from no language, is no change).
+	 * @param change what changes the state, run under the lock of this class
+	 */
+	private static void changeLanguage(final Runnable change) {
+		final String language;
+		synchronized (ETranslate.class) {
+			final String before = ETranslate.globalLanguage;
+			final String defaultBefore = ETranslate.globalLanguageDefault;
+			change.run();
+			if (before.isEmpty() || (before.equals(ETranslate.globalLanguage)
+					&& defaultBefore.equals(ETranslate.globalLanguageDefault))) {
+				return;
+			}
+			language = ETranslate.globalLanguage;
+		}
+		LANGUAGE_LISTENERS.emit(language);
+		TEXTS_LISTENERS.emit(language);
+	}
+
+	/**
+	 * Listen to every change of the texts for as long as {@code owner} lives: a change of the language (after the
+	 * {@link #onLanguageChange} listeners), and a path added or removed ({@link #addPath}, {@link #removePath}) once
+	 * texts were read. Ewol lays the window out again on it, so that the labels take the width of their new texts. The
+	 * owner is held weakly and given back to the listener, which must not capture it.
+	 * @param owner the object the listener works for, held weakly (not null)
+	 * @param listener called with the owner and the language, upper-case ("FR") (not null)
+	 * @param <O> the type of the owner
+	 * @return the subscription that removes the listener before its owner goes
+	 */
+	public static <O> Subscription onTextsChange(final O owner, final BiConsumer<? super O, ? super String> listener) {
+		return TEXTS_LISTENERS.add(owner, listener);
+	}
+
 	/** @return true when the file exists (even if it can not be read) */
 	private static boolean loadTranslationFile(final Uri uri) {
 		if (!uri.exist()) {
@@ -394,15 +482,17 @@ public class ETranslate {
 	 * @param lang Language to load : ("EN" for english, "FR" for french, "DE" for German, "ES" for spanish
 	 *            ...), in upper or lower case
 	 */
-	public static synchronized void setLanguage(final String lang) {
+	public static void setLanguage(final String lang) {
 		final String normalized = normalizeLanguage(lang);
-		if (normalized.isEmpty()) {
-			ETranslate.globalLanguageForced = false;
-			autoDetectLanguage();
-			return;
-		}
-		ETranslate.globalLanguageForced = true;
-		applyLanguage(normalized);
+		changeLanguage(() -> {
+			if (normalized.isEmpty()) {
+				ETranslate.globalLanguageForced = false;
+				autoDetectLanguage();
+				return;
+			}
+			ETranslate.globalLanguageForced = true;
+			applyLanguage(normalized);
+		});
 	}
 
 	/**
@@ -411,15 +501,17 @@ public class ETranslate {
 	 * @param lang Language to load : ("EN" for english, "FR" for french, "DE"
 	 *            for German, "ES" for spanish ...)
 	 */
-	public static synchronized void setLanguageDefault(final String lang) {
+	public static void setLanguageDefault(final String lang) {
 		final String normalized = normalizeLanguage(lang);
-		if (normalized.isEmpty() || ETranslate.globalLanguageDefault.equals(normalized)) {
-			return;
-		}
-		LOGGER.info("Change default language translation : '{}'", normalized);
-		ETranslate.globalLanguageDefault = normalized;
-		ETranslate.globalTranslateLoaded = false;
-		ETranslate.globalTranslate.clear();
+		changeLanguage(() -> {
+			if (normalized.isEmpty() || ETranslate.globalLanguageDefault.equals(normalized)) {
+				return;
+			}
+			LOGGER.info("Change default language translation : '{}'", normalized);
+			ETranslate.globalLanguageDefault = normalized;
+			ETranslate.globalTranslateLoaded = false;
+			ETranslate.globalTranslate.clear();
+		});
 	}
 
 	private ETranslate() {}

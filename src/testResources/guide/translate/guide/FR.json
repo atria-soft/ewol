@@ -1,5 +1,7 @@
 {
 	"guide.title": "Traductions",
 	"guide.hello": "Bonjour",
-	"guide.quit": "Quitter"
+	"guide.quit": "Quitter",
+	"guide.files.one": "{0} fichier",
+	"guide.files.other": "{0} fichiers"
 }

@@ -32,6 +32,8 @@ public class SvgLabel extends Widget {
 	public static final WidgetEvent<Void> CLICK = WidgetEvent.of(SvgLabel.class, "CLICK");
 	private CompositingText text = new CompositingText();
 	private String value = "";
+	/** The revision of the translations {@link #value} was translated with, -1 for none. */
+	private int translatedRevision = -1;
 
 	public SvgLabel() {
 		this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/Label.json", "ewol")));
@@ -60,6 +62,13 @@ public class SvgLabel extends Widget {
 
 	@Override
 	protected void measure() {
+		// a new language: the _T{key} markers are translated again (as a Label does)
+		if (this.propertyAutoTranslate && this.propertyValue.contains("_T{")
+				&& this.translatedRevision != ETranslate.getRevision()) {
+			this.value = ETranslate.get(this.propertyValue);
+			this.translatedRevision = ETranslate.getRevision();
+			requestRedraw();
+		}
 		final Vector2f tmpMax = getAskedMaxSize();
 		final Vector2f tmpMin = getAskedMinSize();
 		LOGGER.debug("[{}] {{}} tmpMax: {}", getUid(), getClass().getCanonicalName(), tmpMax);

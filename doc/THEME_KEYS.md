@@ -5,6 +5,57 @@ How the values are written: [THEMES.md](THEMES.md). A key not listed here is rep
 
 The default is the value of the `light` theme, as written, in the first style that sets it (the number of other styles that set it in brackets); `-` when only a widget's own fallback gives it.
 
+## Palette
+
+The colors of the stock themes (`light`, `dark`), as each one writes them. A theme pack recolors ewol by setting these names; a color of the application (a game view, a team) is a name it adds to its own palette. None is meant for a 3D scene: a game view's placeholder takes `background`.
+
+| Name | Role | light | dark |
+|------|------|------|------|
+| `background` | the window, behind everything (a game view's placeholder too) | `#F4F5F7` | `#111318` |
+| `surface` | cards, panels, controls: what the text is written on | `#FFFFFF` | `#1A1D23` |
+| `surfaceRaised` | what floats over the surface: menus, popups, toasts, dialogs | `@surface` | `mix(@surface, @text, 0.045)` |
+| `surfaceVariant` | quiet fills: secondary buttons, table headers, badges, disabled tracks | `#EEF0F3` | `#262A32` |
+| `border` | the frame of a surface: cards, separators | `#DFE3E8` | `#2E333B` |
+| `borderControl` | the frame of a button | `mix(@border, @text, 0.09)` | `mix(@border, @text, 0.09)` |
+| `borderStrong` | the frame of an entry, a select, a tick, a radio (3:1 on `surface`) | `#8C95A1` | `#6B7480` |
+| `text` | the text | `#1C2128` | `#E8EAED` |
+| `textMuted` | secondary text: hints, captions, placeholders | `#5B6470` | `#A3ABB6` |
+| `textDisabled` | the text of a disabled widget | `#A1A8B2` | `#5E6571` |
+| `primary` | the one accent, as a fill (primary button, slider, tick) | `#2563EB` | `#2563EB` |
+| `onPrimary` | the text on `primary` | `#FFFFFF` | `#FFFFFF` |
+| `primaryText` | the accent written on the surfaces (flat buttons, links) | `@primary` | `#7AB0FF` |
+| `danger` | a destructive action, as a fill | `#DC2626` | `#DC2626` |
+| `onDanger` | the text on `danger` | `#FFFFFF` | `#FFFFFF` |
+| `dangerText` | the danger color written on the surfaces (an error message) | `#B91C1C` | `#F87171` |
+| `success` | a success, as a fill (a toast) | `#15803D` | `#15803D` |
+| `onSuccess` | the text on `success` | `#FFFFFF` | `#FFFFFF` |
+| `warning` | a warning, as a fill | `#B45309` | `#B45309` |
+| `onWarning` | the text on `warning` | `#FFFFFF` | `#FFFFFF` |
+| `info` | an information, as a fill | `#2563EB` | `#2563EB` |
+| `onInfo` | the text on `info` | `#FFFFFF` | `#FFFFFF` |
+| `focus` | the focus ring | `#2563EB` | `#60A5FA` |
+| `hover` | the veil of a hovered row or flat button | `alpha(@text, 0.05)` | `alpha(@text, 0.07)` |
+| `pressed` | the veil of a pressed row or flat button | `alpha(@text, 0.10)` | `alpha(@text, 0.12)` |
+| `shade` | what solid fills darken toward when hovered or pressed | `#000000` | `#000000` |
+| `selection` | a selected row, a checked flat button | `alpha(@primary, 0.12)` | `alpha(@primary, 0.24)` |
+| `selectionStrong` | a selected row of the focused list, the selected text | `alpha(@primary, 0.24)` | `alpha(@primary, 0.45)` |
+| `disabled` | the fill of a disabled control | `#F1F3F5` | `#1E2127` |
+| `overlay` | the veil behind a dialog | `alpha(#0F172A, 0.40)` | `alpha(#000000, 0.60)` |
+| `shadow` | the shadow of the raised surfaces | `alpha(#0F172A, 0.16)` | `alpha(#000000, 0.45)` |
+| `scrollbarThumb` | the thumb of a scroll bar | `#C5CAD1` | `#454B55` |
+| `scrollbarThumbHover` | the thumb of a scroll bar under the pointer | `#9AA2AD` | `#6B7480` |
+| `tooltip` | the card of a tooltip (inverted: dark in light) | `#1F2937` | `#E8EAED` |
+| `onTooltip` | the text of a tooltip | `#F9FAFB` | `#111318` |
+| `folder` | the folder icon of the file chooser | `#D9A21B` | `#D9A21B` |
+| `checkerLight` | the light squares under a transparent color | `#FFFFFF` | `#5A606A` |
+| `checkerDark` | the dark squares under a transparent color | `#CDD1D7` | `#3B4048` |
+| `fileImage` | the icon of an image file | `#16A34A` | `#4ADE80` |
+| `fileCode` | the icon of a source file | `#7C3AED` | `#A78BFA` |
+| `fileDocument` | the icon of a document | `#2563EB` | `#60A5FA` |
+| `fileArchive` | the icon of an archive | `#C2410C` | `#FB923C` |
+| `fileAudio` | the icon of a sound file | `#DB2777` | `#F472B6` |
+| `fileVideo` | the icon of a video file | `#DC2626` | `#F87171` |
+
 ## Every box
 
 Read by `Box` and every box (`Button`, `TextField`, `Select`, `CheckMark`, `Section`, `Dialog.*`, `*.frame`, `Toast`, `Tooltip`...).

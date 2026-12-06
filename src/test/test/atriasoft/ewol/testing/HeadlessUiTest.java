@@ -86,6 +86,24 @@ class HeadlessUiTest {
 	}
 
 	@Test
+	void aCutAtAUiScaleNamesTheWindowTheContentAndTheScale() {
+		HeadlessUi.start();
+		Ewol.setUiScale(1.5f);
+		try {
+			final AssertionError error = assertThrows(AssertionError.class, () -> HeadlessUi.show(() -> Window
+					.create("Cut").size(120, 80).content(Row.of(Label.create("A text far too long for the window")))));
+			final String message = error.getMessage();
+			// Window.size is in logical pixels, multiplied by the scale when the window is shown
+			assertTrue(message.contains("The window is 180x120 px (120x80 logical) at UI scale 1.5; its content needs "),
+					message);
+			assertTrue(message.contains("The window is too small: Window.size(w, h) is in logical pixels"), message);
+			assertTrue(message.contains("give it at least 243x80,"), "the logical size the label needs: " + message);
+		} finally {
+			HeadlessUi.reset();
+		}
+	}
+
+	@Test
 	void typedTextGoesToTheFocusedFieldAndEnterSubmitsIt() {
 		final StringBuilder submitted = new StringBuilder();
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Type").size(300, 200)

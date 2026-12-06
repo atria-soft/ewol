@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +21,9 @@ import java.util.regex.Pattern;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,6 +79,90 @@ class ETranslateTest {
 		assertEquals("Ouvrir", ETranslate.tr("ewol.filechooser.button.open"));
 		ETranslate.setLanguage("EN");
 		assertEquals("Cancel", ETranslate.tr("ewol.common.cancel"));
+	}
+
+	@Test
+	void aLanguageListenerHearsEachRealChangeUntilItIsRemoved() {
+		ETranslate.setLanguage("EN");
+		final List<String> heard = new ArrayList<>();
+		final Object owner = new Object();
+		final Subscription subscription = ETranslate.onLanguageChange(owner, (self, language) -> {
+			// called after the change: the texts are the new ones
+			heard.add(language + ":" + ETranslate.tr("ewol.common.cancel"));
+		});
+		ETranslate.setLanguage("en");                        // the same language: no change
+		ETranslate.setLanguage("FR");
+		ETranslate.setLanguage("fr_FR");
+		assertEquals(List.of("FR:Annuler"), heard);
+		subscription.unsubscribe();
+		ETranslate.setLanguage("EN");
+		assertEquals(List.of("FR:Annuler"), heard, "removed: no call");
+	}
+
+	@Test
+	void aThrowingListenerBreaksNeitherTheChangeNorTheNextListeners() {
+		ETranslate.setLanguage("EN");
+		final List<String> heard = new ArrayList<>();
+		final Object owner = new Object();
+		final Subscription failing = ETranslate.onLanguageChange(owner, (self, language) -> {
+			throw new IllegalStateException("a listener of the application fails");
+		});
+		final Subscription next = ETranslate.onLanguageChange(owner, (self, language) -> heard.add(language));
+		try {
+			ETranslate.setLanguage("FR");
+			assertEquals("FR", ETranslate.getLanguage(), "the change is done");
+			assertEquals(List.of("FR"), heard, "the listener after the one that threw still hears it");
+		} finally {
+			failing.unsubscribe();
+			next.unsubscribe();
+		}
+	}
+
+	@Test
+	void aMarkedLabelReadBeforeTheLayoutTakesTheWidthOfItsNewText() {
+		ETranslate.setLanguage("EN");
+		final Label label = Label.create("_T{ewol.common.cancel}");
+		WidgetInternals.measure(label);
+		final float english = label.getMeasuredMinSize().x();
+		ETranslate.setLanguage("FR");
+		assertEquals("Annuler", label.getDisplayedText(), "read before any layout");
+		WidgetInternals.measure(label);
+		assertTrue(label.getMeasuredMinSize().x() > english, "the layout after the read measures the new, longer text");
+	}
+
+	@Test
+	void aPathAddedOrRemovedOnceTextsWereReadTellsTheTextsListeners(@TempDir final Path dir) throws IOException {
+		writeBundle(dir, "EN", "{ \"test.hello\": \"Hello\" }");
+		ETranslate.setLanguage("EN");
+		final List<String> heard = new ArrayList<>();
+		final Object owner = new Object();
+		final Subscription subscription = ETranslate.onTextsChange(owner, (self, language) -> heard.add(language));
+		try {
+			ETranslate.tr("ewol.common.cancel");
+			ETranslate.addPath("test", new Uri("FILE", dir.toString()));
+			assertEquals(List.of("EN"), heard, "a path added once texts were read: the shown texts may change");
+			assertEquals("Hello", ETranslate.tr("test.hello"));
+			ETranslate.removePath("test");
+			ETranslate.removePath("test");
+			assertEquals(List.of("EN", "EN"), heard, "removed once: one call, a path already gone changes nothing");
+			ETranslate.setLanguage("FR");
+			assertEquals(List.of("EN", "EN", "FR"), heard, "a language is a change of the texts too");
+		} finally {
+			subscription.unsubscribe();
+		}
+	}
+
+	@Test
+	void aMarkedLabelFollowsTheLanguage() {
+		ETranslate.setLanguage("EN");
+		final Label label = Label.create("_T{ewol.common.cancel} / _T{ewol.common.ok}");
+		final Label fixed = Label.create("_T{ewol.common.cancel}").autoTranslate(false);
+		assertEquals("Cancel / OK", label.getDisplayedText());
+		ETranslate.setLanguage("FR");
+		assertEquals("Annuler / OK", label.getDisplayedText());
+		assertEquals("_T{ewol.common.cancel}", fixed.getDisplayedText(), "autoTranslate(false): the text as it is");
+		ETranslate.setLanguage("EN");
+		assertEquals("Cancel / OK", label.getDisplayedText());
 	}
 
 	@Test

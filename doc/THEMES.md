@@ -151,6 +151,13 @@ Values: `#RGB[A]`/`#RRGGBB[AA]`, a color name, `transparent`; `@name` (palette, 
 `n` or `[topLeft, topRight, bottomRight, bottomLeft]`. Comments and trailing commas are allowed. A theme
 that `extends` another keeps its styles, so a palette alone makes a new theme (`dark.json`).
 
+**A style of the same name merges, it does not replace** (the CSS cascade): `"Button": { "text-color": "#123" }` in
+a theme that extends `light` changes the text color of `Button` and keeps every other key of light's `Button`, in the
+base and in each state (a `"hover"` block adds to light's `hover` block key by key). A key can be changed, not
+removed: to drop a look, set the key to its neutral value (`"background": "transparent"`, `"border-width": 0`). A
+style's own `"extends"` in the new theme wins over the old one. The same rule holds for the styles an application adds
+with `ThemeManager.defineStyle` over a style of the theme.
+
 ### Gradients, glows, offset shadows
 
 The `background` and the `border-color` of a box take a gradient, written as in CSS:
@@ -381,8 +388,14 @@ medieval/
   images/  fonts/  sounds/
 ```
 
-- `ThemeManager.load(Path)` (a folder, a `.zip`, or the `.json` itself) or `ThemeManager.load(Uri)`
-  (`DATA:theme/medieval`, a folder in the jar) reads it and switches in one call; every widget restyles itself.
+- **A pack shipped with the application lives in the resources** (so in the jar): `myapp/data/theme/medieval/`,
+  `Uri.setApplication(Main.class, "myapp/")` once at start, then `ThemeManager.load(new Uri("DATA",
+  "theme/medieval"))`. Its files become `DATA:theme/medieval/...` URIs, read from the jar through the same
+  application class (tested with a pack in a jar on a class loader of its own, `ThemePackTest`). A `DATA:` pack that
+  is not found says to call `Uri.setApplication`. Never turn a resource into a `Path`: it fails inside a jar.
+- A pack on the disk (a mod the user drops, a pack being drawn) is read with `ThemeManager.load(Path)`: a folder, a
+  `.zip`, or the `.json` itself. A zip is read from the disk only (`FILE:`), never from the jar.
+- Either call reads the pack and switches in one call; every widget restyles itself.
 - In a pack, a bare `url(path)` and a bare icon path are relative to the folder of `theme.json`; a leading `/` is
   the root of the pack, `..` goes up; a path with a group (`DATA:`, `THEME:`) is read as is. The styles an
   application adds keep their own paths in `DATA`.
@@ -466,6 +479,10 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
   (an error message). A theme that extends a built-in one and
   changes `surface` or `border` gets its popups and control frames in tune.
   Every text color reaches WCAG AA on the surface it is written on (`ThemeTest` checks it).
+  Every color of the palette, its role and its light and dark values: [THEME_KEYS.md](THEME_KEYS.md#palette)
+  (generated from `ThemeKeys.paletteRoles()`). There is no color for a 3D scene or a game view: its placeholder
+  (before the first frame) takes `background`; a color of the application is an entry it adds to its own palette
+  (`"palette": { "sceneSky": "#20304A" }`, then `ThemeManager.get().color("sceneSky")` or `@sceneSky` in a style).
 - **States.** Hover and pressed darken (or lighten in dark) the background a little and the border more;
   checked is a tint of the accent; the focus ring of a button is inside its frame, the one of an entry or a
   select outside (`outline-offset` 2, in its `margin`), so that the frame keeps its color.

@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -790,22 +791,67 @@ public final class HeadlessUi {
 	/**
 	 * Check the layout of the window and of its pop-ups: every widget shown got the room it needs and lies inside its
 	 * container and the window, where it is not cut ({@link #show(Window)} checks it; call it again after a change of
-	 * the screen). The content of a scroll view may go past it: it scrolls.
+	 * the screen). The content of a scroll view may go past it: it scrolls. The sizes of the message are pixels of the
+	 * screen; its last line gives the size of the window and the size its content needs, in pixels and in logical
+	 * pixels, with the UI scale ({@code Window.size} is in logical pixels).
 	 * @return this driver
 	 * @throws AssertionError when a widget is laid out smaller than its least size, or sticks out of its container
 	 */
 	public HeadlessUi checkLayout() {
 		final List<String> problems = new ArrayList<>();
 		final Vector2f windowSize = this.window.getSize();
+		float neededX = 0;
+		float neededY = 0;
 		for (final Widget layer : WidgetInternals.treeChildren(this.window)) {
 			checkLayout(layer, Vector2f.ZERO, windowSize, "the window", problems);
+			if (layer != null && layer.isVisible()) {
+				neededX = Math.max(neededX, layer.getMeasuredMinSize().x());
+				neededY = Math.max(neededY, layer.getMeasuredMinSize().y());
+			}
 		}
 		if (!problems.isEmpty()) {
 			throw new AssertionError("HeadlessUi: the layout cuts these widgets (grow(), stretch(), a size on them or "
 					+ "on their container, a scroll view, or a larger window, would give them room):\n  "
-					+ String.join("\n  ", problems));
+					+ String.join("\n  ", problems) + "\n" + windowLine(windowSize, new Vector2f(neededX, neededY)));
 		}
 		return this;
+	}
+
+	/**
+	 * The size of the window against what its content needs, in pixels and in logical pixels, with the UI scale: the
+	 * sizes of the messages are pixels of the screen, the sizes of the code logical pixels.
+	 * @param windowSize the size of the window, in pixels
+	 * @param needed the least size of its content, in pixels
+	 * @return the line of the message
+	 */
+	static String windowLine(final Vector2f windowSize, final Vector2f needed) {
+		final float scale = Ewol.getUiScale();
+		final StringBuilder out = new StringBuilder("The window is ").append(pixels(windowSize, scale))
+				.append(" at UI scale ").append(number(scale)).append("; its content needs ")
+				.append(pixels(needed, scale)).append('.');
+		if (needed.x() > windowSize.x() + 1.0f || needed.y() > windowSize.y() + 1.0f) {
+			out.append(" The window is too small: Window.size(w, h) is in logical pixels, multiplied by the UI scale"
+					+ " when the window is shown; give it at least ")
+					.append(number((float) Math.ceil(Math.max(needed.x(), windowSize.x()) / scale))).append('x')
+					.append(number((float) Math.ceil(Math.max(needed.y(), windowSize.y()) / scale)))
+					.append(", call Ewol.setUiScale before show, or put the content in a ScrollView.");
+		}
+		return out.toString();
+	}
+
+	private static String pixels(final Vector2f size, final float scale) {
+		final String inPixels = number(size.x()) + "x" + number(size.y()) + " px";
+		if (scale == 1.0f) {
+			return inPixels;
+		}
+		return inPixels + " (" + number(size.x() / scale) + "x" + number(size.y() / scale) + " logical)";
+	}
+
+	private static String number(final float value) {
+		if (value == Math.rint(value)) {
+			return String.valueOf((long) value);
+		}
+		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
 	/**

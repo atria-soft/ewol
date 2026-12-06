@@ -38,4 +38,15 @@ class StackTest {
 		assertEquals(new Vector2f(290, 190), corner.getOrigin(), "at the top right: the y axis goes up");
 		assertEquals(0.0f, layer.getGrow(), "a child that grows does not make the layer grow");
 	}
+
+	@Test
+	void aPercentIsOfTheStackNotOfTheWindow() {
+		final Spacer half = Spacer.create().minSize(10, 10).widthPercent(50);
+		final Stack layer = Stack.create().add(half);
+		WidgetInternals.measure(layer);
+		WidgetInternals.setOrigin(layer, Vector2f.ZERO);
+		WidgetInternals.setSize(layer, new Vector2f(300, 200));
+		WidgetInternals.onLayout(layer);
+		assertEquals(150.0f, half.getSize().x(), DELTA, "half of the stack (300), the slot of each child");
+	}
 }

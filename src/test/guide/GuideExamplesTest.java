@@ -42,6 +42,8 @@ import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.GaleContext;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -61,6 +63,21 @@ class GuideExamplesTest {
 	private static final Pattern FENCE = Pattern.compile("```java\\n");
 	/** The files of this folder that are no example of the guide. */
 	private static final List<String> NOT_IN_GUIDE = List.of("GuideExamplesTest.java", "ReferenceTest.java");
+
+	/** The application of the resources before a test: an example that sets its own gives it back after. */
+	private Class<?> savedApplication;
+	private String savedApplicationBase;
+
+	@BeforeEach
+	void rememberTheApplication() {
+		this.savedApplication = Uri.getApplicationClass();
+		this.savedApplicationBase = Uri.getApplicationBasePath();
+	}
+
+	@AfterEach
+	void restoreTheApplication() {
+		Uri.setApplication(this.savedApplication, this.savedApplicationBase);
+	}
 
 	@AfterAll
 	static void restore() {
@@ -214,6 +231,7 @@ class GuideExamplesTest {
 		ui.type("o");
 		assertEquals(List.of("Rome"), cities.getItems().stream().map(Lists.City::name).toList());
 		assertEquals(-1, cities.getSelectedIndex(), "Hamburg is not in the list: nothing is selected");
+		ui.find(Label.class, label -> label.getText().equals("Select a city"));
 	}
 
 	@Test
@@ -370,17 +388,16 @@ class GuideExamplesTest {
 
 	@Test
 	void themePack() {
-		final Path packs = ThemePack.packs;
-		ThemePack.packs = Path.of("samples/src/resources/test-ewol/data/theme");
+		Uri.setApplication(ThemePack.class, "guide/");
 		try {
 			final HeadlessUi ui = HeadlessUi.show(ThemePack::window);
 			ui.click(ui.button("Medieval"));
 			assertEquals("medieval", ThemeManager.getBase().getName());
 			assertTrue(ThemeManager.getBase().validate().isEmpty(), "the pack is clean");
+			assertEquals("DATA", ThemeManager.getBase().getFolder().getGroup(), "its files are resources, not files on the disk");
 			ui.click(ui.button("Light"));
 			assertEquals(Theme.LIGHT, ThemeManager.getBase().getName());
 		} finally {
-			ThemePack.packs = packs;
 			ThemeManager.set(Theme.LIGHT);
 		}
 	}
@@ -439,15 +456,24 @@ class GuideExamplesTest {
 		final HeadlessUi ui = HeadlessUi.show(window);
 		ui.button("Quit");                                  // throws when the button does not read the translation of guide.quit
 		// getText() is what the code gave (the marker), getDisplayedText() what the user reads
-		assertEquals(List.of("Hello", "Quit"), ui.findAll(Label.class).stream().map(Label::getDisplayedText).toList());
+		assertEquals(List.of("Hello", "3 files", "Quit"),
+				ui.findAll(Label.class).stream().map(Label::getDisplayedText).toList().subList(0, 3));
 		assertEquals("_T{guide.hello}", ui.findAll(Label.class).get(0).getText());
-		// another language: the label translates its marker again
-		ETranslate.setLanguage("FR");
-		final Window french = Translations.window();
-		assertEquals("Traductions", french.getTitle());
-		final HeadlessUi uiFr = HeadlessUi.show(french);
-		uiFr.button("Quitter");
-		assertEquals(List.of("Bonjour", "Quitter"), uiFr.findAll(Label.class).stream().map(Label::getDisplayedText).toList());
+		final float englishWidth = ui.findAll(Label.class).get(0).getSize().x();
+		// the language changes on the live window: the markers follow by themselves, the listeners write the rest
+		ui.click(ui.button("Français"));
+		assertEquals("FR", ETranslate.getLanguage());
+		assertEquals("Traductions", window.getTitle());
+		assertEquals(List.of("Bonjour", "3 fichiers", "Quitter"),
+				ui.findAll(Label.class).stream().map(Label::getDisplayedText).toList().subList(0, 3));
+		ui.button("Quitter");
+		assertTrue(ui.findAll(Label.class).get(0).getSize().x() > englishWidth, "laid out again: Bonjour is wider than Hello");
+		ui.checkLayout();
+		// and back
+		ui.click(ui.button("English"));
+		assertEquals("Translations", window.getTitle());
+		assertEquals(List.of("Hello", "3 files", "Quit"),
+				ui.findAll(Label.class).stream().map(Label::getDisplayedText).toList().subList(0, 3));
 	}
 
 	@Test
