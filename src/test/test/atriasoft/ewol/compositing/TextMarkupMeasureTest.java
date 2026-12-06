@@ -25,6 +25,9 @@ import test.atriasoft.ewol.EwolTestContext;
  * word is never clipped.
  */
 class TextMarkupMeasureTest {
+	/** The font these measures are made with (its bold is drawn from its regular face), named: not the one of the configuration. */
+	private static final String FONT = "FreeSherif";
+	private static final int FONT_SIZE = 12;
 
 	/** Tells where the glyphs were drawn. */
 	private static final class DrawnText extends CompositingText {
@@ -74,7 +77,7 @@ class TextMarkupMeasureTest {
 	/** Draw as Label.onRegenerateDisplay does in a label of its minimum size. */
 	private static DrawnText drawAtItsMeasure(final String markup) {
 		final DrawnText text = new DrawnText();
-		text.setFont("", 0);
+		text.setFont(FONT, FONT_SIZE);
 		final Vector2f size = measure(text, markup);
 		text.clear();
 		text.reset();
@@ -101,7 +104,7 @@ class TextMarkupMeasureTest {
 	@Test
 	void aTagAddsNoSpace() {
 		final CompositingText text = new CompositingText();
-		text.setFont("", 0);
+		text.setFont(FONT, FONT_SIZE);
 		final float bold = measure(text, "<b>bold</b>").x();
 		final float regular = measure(text, "bold").x();
 		Assumptions.assumeTrue(bold == regular, "the font of the tests has no bold face");

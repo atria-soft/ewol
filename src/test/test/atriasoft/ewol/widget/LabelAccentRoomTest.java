@@ -9,6 +9,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import test.atriasoft.ewol.EwolTestContext;
@@ -34,10 +35,20 @@ class LabelAccentRoomTest {
 		EwolTestContext.init();
 	}
 
+	/** The font of the configuration before the test: the tests after this one measure with it. */
+	private String fontName;
+	private int fontSize;
+
+	@BeforeEach
+	void keepTheDefaults() {
+		this.fontName = Configs.getConfigFonts().getName();
+		this.fontSize = Configs.getConfigFonts().getSize();
+	}
+
 	@AfterEach
 	void backToTheDefaults() {
 		Ewol.setUiScale(1.0f);
-		Configs.getConfigFonts().set("FreeSherif", 12);
+		Configs.getConfigFonts().set(this.fontName, this.fontSize);
 	}
 
 	private static CompositingText textIn(final String font, final int size) {

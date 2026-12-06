@@ -4,7 +4,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import org.atriasoft.etk.Configs;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.testing.HeadlessUi;
@@ -60,8 +59,6 @@ public class EwolTestContext {
 			return;
 		}
 		HeadlessUi.start();
-		// Configure a default font for widgets that need text rendering
-		Configs.getConfigFonts().set("FreeSherif", 12);
 		initialized = true;
 	}
 }
