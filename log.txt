@@ -435,3 +435,12 @@ Button 5 times); the opt-ins of lists, menus, slider, split pane, tree, file lis
 their Enter/Space/Escape/Backspace act once per real press). TextField submit and TextArea Ctrl+Enter ignore event.repeat().
 Why: editing and navigation want the repeat, activation must happen once per press (and RadialMenu C7 ends its hold on the up).
 Residue: shortcuts (window onEventShortCut, a widget's own) still run on repeats, as before. KeyRepeatTest covers it.
+2026-12-06 blur (branch blur, worktree .worktrees/ewol-blur): blurred backdrop behind a pop-up with a veil, case A (no gale change).
+Style key backdrop-blur (logical px, gaussian sigma; 0 = plain veil), 8 on Dialog and Drawer.veil in light.json (dark/medieval inherit).
+Window.systemDraw, for the top Popup with a blur only: a render-API pass ewol.backdrop into an RGBA8 texture of the window size, the
+layers under the popup drawn into it, LINEAR blit to 1/4, readback (immediate under GL), CPU gaussian (BackdropBlur, sigma/4); the image
+is a CompositingImage drawn in Popup.onDrawBox under the veil, skipped the first frame (texture uploaded at the next updateContext).
+Recapture: new target, resize, theme generation, blur value, or content regenerated under the popup (throttled 300 ms, Widget
+regenerations counter). Not OpenGL (tests, NONE) = plain veil. A capture that throws (ege 3D view opening its own pass) = sticky
+refused flag, one WARN, plain veil. Tests DialogBackdropTest (fake BackdropRenderer). Decisions: plan, "blur" rows.
+2026-12-06 blur review fixes: first image only waits a frame (a recapture over a sent texture draws at once); resize/origin changes debounced (300 ms stable, last image restretched meanwhile); blur 0 or no longer on top drops the image; refused only on render-API failure (a widget exception under the dialog is logged, no image, retried); 2-step 2x downsample (box 4x4); Window.releaseBackdrop called by EwolContext on replace/destroy. Known limit: a continuous animation under the dialog (Spinner, indeterminate ProgressBar) recaptures about 3 times a second (Widget.regenerations counts it); a finer criterion (visible region size) is left for later.

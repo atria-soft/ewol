@@ -1,0 +1,203 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2011, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.widget;
+
+import java.awt.image.BufferedImage;
+import java.util.List;
+import java.util.Set;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.gale.Gale;
+import org.atriasoft.gale.backend3d.FacadeMode;
+import org.atriasoft.gale.context.GaleContext;
+import org.atriasoft.gale.render.ColorAttachment;
+import org.atriasoft.gale.render.Filter;
+import org.atriasoft.gale.render.Frame;
+import org.atriasoft.gale.render.GpuTexture;
+import org.atriasoft.gale.render.LoadOp;
+import org.atriasoft.gale.render.PixelData;
+import org.atriasoft.gale.render.PixelRect;
+import org.atriasoft.gale.render.ReadbackTicket;
+import org.atriasoft.gale.render.RenderApi;
+import org.atriasoft.gale.render.RenderDevice;
+import org.atriasoft.gale.render.RenderPassDesc;
+import org.atriasoft.gale.render.RenderPassEncoder;
+import org.atriasoft.gale.render.StoreOp;
+import org.atriasoft.gale.render.TextureDesc;
+import org.atriasoft.gale.render.TextureFormat;
+import org.atriasoft.gale.render.TextureKind;
+import org.atriasoft.gale.render.TextureUsage;
+import org.atriasoft.gale.render.TextureView;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * What makes the blurred image under a pop-up with a veil: the window drawn once under the pop-up, made small, then
+ * blurred. Null is the plain veil: no backend that can draw off screen, or a capture that failed.
+ */
+interface BackdropRenderer {
+	/** How much smaller than the window the image is, on each side. */
+	int DOWNSAMPLE = 4;
+
+	/**
+	 * Make the blurred image of what lies under a pop-up.
+	 * @param width the width of the window, in pixels of the screen
+	 * @param height the height of the window
+	 * @param sigma the spread of the blur, in pixels of the screen
+	 * @param clear the background of the window
+	 * @param drawUnder draws what lies under the pop-up, as the window draws it
+	 * @return the image, top row first, the size of the window divided by {@link #DOWNSAMPLE}; null for the plain veil
+	 */
+	BufferedImage capture(int width, int height, float sigma, Color clear, Runnable drawUnder);
+
+	/** Give back what the renderer keeps on the graphic card (no pop-up with a blur is left). */
+	void release();
+
+	/** No blur: the plain veil (no backend, the tests). */
+	BackdropRenderer PLAIN = new BackdropRenderer() {
+		@Override
+		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear,
+				final Runnable drawUnder) {
+			return null;
+		}
+
+		@Override
+		public void release() {}
+	};
+
+	/** The renderer of the window: the render API of gale when the window draws with OpenGL, else none. */
+	static BackdropRenderer gpu() {
+		return new Gpu();
+	}
+
+	/**
+	 * Through the render API of gale: the window drawn into a texture of its size, blitted to a quarter, read back and
+	 * blurred on the processor (the image is small and made once per opening). Only under OpenGL, where the widgets that
+	 * draw through the facade draw into the pass that is open.
+	 */
+	final class Gpu implements BackdropRenderer {
+		private static final Logger LOGGER = LoggerFactory.getLogger(BackdropRenderer.class);
+
+		private RenderDevice device = null;
+		private GpuTexture full = null;
+		private GpuTexture half = null;
+		private GpuTexture small = null;
+		/** The render API failed once (a widget under the pop-up opens a pass of its own: a 3D view): the plain veil from then on. */
+		private boolean refused = false;
+
+		@Override
+		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear,
+				final Runnable drawUnder) {
+			if (this.refused || width < DOWNSAMPLE || height < DOWNSAMPLE || FacadeMode.api() != RenderApi.OPENGL) {
+				return null;
+			}
+			final GaleContext context = Gale.getContext();
+			final RenderDevice current = context == null ? null : context.getRenderDevice();
+			final Frame frame = context == null ? null : context.getFrame();
+			if (current == null || frame == null) {
+				return null;
+			}
+			try {
+				return draw(current, frame, width, height, sigma, clear, drawUnder);
+			} catch (final Throwable ex) {
+				this.refused = true;
+				LOGGER.warn("The backdrop of a pop-up is not blurred: the window could not be drawn off screen ({}); the plain "
+						+ "veil is drawn from now on", ex.toString());
+				return null;
+			}
+		}
+
+		private BufferedImage draw(final RenderDevice current, final Frame frame, final int width, final int height,
+				final float sigma, final Color clear, final Runnable drawUnder) {
+			final int smallWidth = width / DOWNSAMPLE;
+			final int smallHeight = height / DOWNSAMPLE;
+			prepare(current, width, height, smallWidth, smallHeight);
+			final TextureView fullView = TextureView.of(this.full);
+			final TextureView smallView = TextureView.of(this.small);
+			final RenderPassDesc desc = new RenderPassDesc("ewol.backdrop",
+					List.of(new ColorAttachment(fullView, LoadOp.CLEAR, StoreOp.STORE, clear, null)), null,
+					new PixelRect(0, 0, width, height));
+			final RenderPassEncoder pass = frame.encoder().beginPass(desc);
+			boolean widgetFailed = false;
+			try {
+				drawUnder.run();
+			} catch (final Throwable ex) {
+				// a widget under the pop-up threw: its bug, not the renderer's; no image this time, asked again next time
+				widgetFailed = true;
+				LOGGER.warn("A widget under a pop-up threw while the window was drawn off screen for its blurred backdrop", ex);
+			} finally {
+				pass.close();
+			}
+			if (widgetFailed) {
+				return null;
+			}
+			// two steps of 2x: a box of 4x4 pixels (one LINEAR blit would read 2x2 of them and alias)
+			final PixelRect halfRect = new PixelRect(0, 0, width / 2, height / 2);
+			final TextureView halfView = TextureView.of(this.half);
+			frame.encoder().blit(fullView, new PixelRect(0, 0, width, height), halfView, halfRect, Filter.LINEAR);
+			frame.encoder().blit(halfView, halfRect, smallView, new PixelRect(0, 0, smallWidth, smallHeight), Filter.LINEAR);
+			final ReadbackTicket ticket = frame.encoder().readback(smallView, new PixelRect(0, 0, smallWidth, smallHeight));
+			if (!ticket.isReady()) {
+				return null;
+			}
+			final PixelData data = ticket.await();
+			final int[] argb = toArgb(data);
+			final int[] blurred = BackdropBlur.gaussian(argb, data.width(), data.height(), sigma / DOWNSAMPLE);
+			final BufferedImage image = new BufferedImage(data.width(), data.height(), BufferedImage.TYPE_INT_ARGB);
+			image.setRGB(0, 0, data.width(), data.height(), blurred, 0, data.width());
+			return image;
+		}
+
+		/** The textures of this size, made again when the size or the device changed. */
+		private void prepare(final RenderDevice current, final int width, final int height, final int smallWidth,
+				final int smallHeight) {
+			if (this.device == current && this.full != null && this.full.desc().width() == width
+					&& this.full.desc().height() == height) {
+				return;
+			}
+			release();
+			this.device = current;
+			this.full = current.createTexture(new TextureDesc("ewol.backdrop.full", TextureKind.TEXTURE_2D,
+					TextureFormat.RGBA8, width, height, 1, 1, 1, Set.of(TextureUsage.COLOR_TARGET, TextureUsage.TRANSFER_SRC)));
+			this.half = current.createTexture(new TextureDesc("ewol.backdrop.half", TextureKind.TEXTURE_2D,
+					TextureFormat.RGBA8, width / 2, height / 2, 1, 1, 1,
+					Set.of(TextureUsage.TRANSFER_DST, TextureUsage.TRANSFER_SRC)));
+			this.small = current.createTexture(new TextureDesc("ewol.backdrop.small", TextureKind.TEXTURE_2D,
+					TextureFormat.RGBA8, smallWidth, smallHeight, 1, 1, 1,
+					Set.of(TextureUsage.TRANSFER_DST, TextureUsage.TRANSFER_SRC)));
+		}
+
+		/** The pixels read back (RGBA, top row first), as opaque ARGB. */
+		private static int[] toArgb(final PixelData data) {
+			final byte[] bytes = data.data();
+			final int[] argb = new int[data.width() * data.height()];
+			for (int i = 0; i < argb.length; i++) {
+				final int at = i * 4;
+				argb[i] = 0xFF000000 | (bytes[at] & 0xFF) << 16 | (bytes[at + 1] & 0xFF) << 8 | bytes[at + 2] & 0xFF;
+			}
+			return argb;
+		}
+
+		@Override
+		public void release() {
+			if (this.device != null) {
+				if (this.full != null) {
+					this.device.destroyLater(this.full);
+				}
+				if (this.half != null) {
+					this.device.destroyLater(this.half);
+				}
+				if (this.small != null) {
+					this.device.destroyLater(this.small);
+				}
+			}
+			this.full = null;
+			this.half = null;
+			this.small = null;
+			this.device = null;
+		}
+	}
+}

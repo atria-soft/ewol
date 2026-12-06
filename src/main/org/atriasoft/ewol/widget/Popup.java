@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,7 @@ import java.util.function.Consumer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.CompositingImage;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -332,6 +334,97 @@ public class Popup extends Box implements Overlay {
 	/** The widget that is the visible frame: this pop-up, or the frame box of a {@link Dialog}. */
 	Widget frameWidget() {
 		return this;
+	}
+
+	// ========================================================================
+	// Backdrop: the window under the veil, blurred
+	// ========================================================================
+
+	/** The theme key (a number, in logical pixels, 0: none) of the blur of the window under the veil. */
+	public static final String BACKDROP_BLUR_KEY = "backdrop-blur";
+
+	/** The blurred window drawn under the veil, null when there is none. */
+	private CompositingImage backdropDraw = null;
+	/** The image was set in this frame: it reaches the graphic card at the next one, drawn from then on. */
+	private boolean backdropPending = false;
+	/** The graphic card has had a texture of the image: a new image replaces it with no frame of plain veil. */
+	private boolean backdropSent = false;
+
+	/**
+	 * The blur of the window under the veil: the {@code backdrop-blur} of the style, in pixels of the screen; 0 for a
+	 * pop-up that is its own frame (it has no veil to blur under).
+	 * @return the spread of the blur, 0 for none
+	 */
+	float backdropBlur() {
+		if (isOwnFrame()) {
+			return 0.0f;
+		}
+		return px(Math.max(0.0f, getStyle().number(BACKDROP_BLUR_KEY, StyleState.NORMAL, 0.0f)));
+	}
+
+	/**
+	 * Set the image drawn under the veil, stretched over the window; it fades with the veil when the pop-up opens or
+	 * closes.
+	 * @param image the blurred window, top row first; null to drop it (the plain veil)
+	 * @param windowSize the size of the window, in pixels of the screen
+	 */
+	void setBackdrop(final BufferedImage image, final Vector2f windowSize) {
+		if (image == null) {
+			if (this.backdropDraw != null) {
+				this.backdropDraw.release();
+				this.backdropDraw = null;
+			}
+			this.backdropPending = false;
+			this.backdropSent = false;
+			return;
+		}
+		if (this.backdropDraw == null || this.backdropDraw.isReleased()) {
+			this.backdropDraw = new CompositingImage();
+			this.backdropSent = false;
+		}
+		this.backdropDraw.setSource(image);
+		fitBackdrop(windowSize);
+		// only a first image waits a frame for the graphic card: a new one over a sent texture is drawn at once
+		this.backdropPending = !this.backdropSent;
+	}
+
+	/**
+	 * Stretch the image over the window and put it at the origin of the veil again (the window was resized: the image
+	 * stays, stretched, until a new one comes).
+	 * @param windowSize the size of the window, in pixels of the screen
+	 */
+	void fitBackdrop(final Vector2f windowSize) {
+		if (this.backdropDraw == null) {
+			return;
+		}
+		this.backdropDraw.clear();
+		this.backdropDraw.setPos(new Vector2f(-getOrigin().x(), -getOrigin().y()));
+		this.backdropDraw.print(windowSize);
+		this.backdropDraw.flush();
+	}
+
+	/** @return whether the image waits for the graphic card, the plain veil being drawn (the tests) */
+	boolean backdropWaits() {
+		return this.backdropPending;
+	}
+
+	/** @return whether an image is drawn under the veil (the tests) */
+	boolean hasBackdrop() {
+		return this.backdropDraw != null;
+	}
+
+	@Override
+	protected void onDrawBox() {
+		if (this.backdropDraw != null) {
+			if (this.backdropPending) {
+				// not on the graphic card before the next frame: the plain veil this once
+				this.backdropPending = false;
+				this.backdropSent = true;
+			} else {
+				this.backdropDraw.draw(true);
+			}
+		}
+		super.onDrawBox();
 	}
 
 	/**

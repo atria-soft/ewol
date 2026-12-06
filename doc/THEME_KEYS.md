@@ -166,6 +166,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `required-mark` | text | - | `" *"` | Form |
 | `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | - | `"bottom-right"` | Popup, Dialog |
 | `window-margin` | insets | - | `20` | Popup, Dialog |
+| `backdrop-blur` | number | `8` (Dialog) [+1] | `8, 0` | Dialog, Drawer.veil (a pop-up with a veil) |
 | `token-keyword` | color | `#6F42C1` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-type` | color | `#0E7490` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-constant` | color | `#9A3412` (CodeBlock) | `"#3B82F6"` | CodeBlock |

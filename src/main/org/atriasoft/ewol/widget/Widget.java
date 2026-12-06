@@ -1735,6 +1735,14 @@ public class Widget extends EwolObject {
 		Widget.pendingRingClip = null;
 	}
 
+	/** How many widgets built again what they draw, since the start (UI thread): the window sees what changed under a pop-up. */
+	private static long regenerations = 0;
+
+	/** @return how many widgets built again what they draw since the start */
+	static long regenerations() {
+		return Widget.regenerations;
+	}
+
 	/** @return the clip the focus ring noted last is drawn in, null when none is pending (for the tests) */
 	static DrawProperty pendingFocusRingClip() {
 		return Widget.pendingRingClip;
@@ -3204,6 +3212,9 @@ public class Widget extends EwolObject {
 		}
 		// built again: asked for, or a new theme (the hook consumes both)
 		final boolean rebuilt = this.needRegenerateDisplay || this.drawnThemeGeneration != ThemeManager.generation();
+		if (rebuilt) {
+			Widget.regenerations++;
+		}
 		onRegenerateDisplay();
 		if (rebuilt || this.focusRingBuilt != isFocusRingShown()) {
 			regenerateFocusRing();

@@ -144,6 +144,7 @@
 	"showcase.dialogs.help.7": "<b>À propos</b> : une alerte toute faite. <b>Charger</b> : un fil fait le travail, la barre le suit, une notification dit quand il finit.",
 	"showcase.dialogs.about": "À propos...",
 	"showcase.dialogs.help.8": "<b>Placement</b> : chaque bouton ouvre un dialogue placé autrement ; redimensionnez la fenêtre, il garde sa place.",
+	"showcase.dialogs.help.9": "Derrière un dialogue, la page est floutée puis assombrie : clé <b>backdrop-blur</b> du thème.",
 	"showcase.dialogs.place.section": "Placement d'un dialogue",
 	"showcase.dialogs.place.inside": "Redimensionnez la fenêtre : je garde ma place.",
 	"showcase.dialogs.place.centered": "Centré",

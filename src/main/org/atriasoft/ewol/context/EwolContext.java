@@ -303,6 +303,9 @@ public class EwolContext extends GaleApplication {
 		// no UI thread any more; the tasks and timers left would run for an interface that is gone
 		UiLoop.unbindUiThread();
 		// Remove current windows
+		if (this.windowsCurrent != null) {
+			this.windowsCurrent.releaseBackdrop();
+		}
 		this.windowsCurrent = null;
 		// clean all widget and sub widget with their resources:
 		this.objectManager.cleanInternalRemoved();
@@ -773,6 +776,10 @@ public class EwolContext extends GaleApplication {
 		// remove current focus :
 		this.widgetManager.focusSetDefault(null);
 		this.widgetManager.focusRelease();
+		// the window put away gives back its blurred backdrops
+		if (this.windowsCurrent != null && this.windowsCurrent != window) {
+			this.windowsCurrent.releaseBackdrop();
+		}
 		// set the new pointer as windows system
 		this.windowsCurrent = window;
 		// a key held over the previous window is not the new one's

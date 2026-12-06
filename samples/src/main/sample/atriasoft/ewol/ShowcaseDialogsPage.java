@@ -28,7 +28,7 @@ final class ShowcaseDialogsPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("dialogs", 8);
+		return helpKeys("dialogs", 9);
 	}
 
 	@Override

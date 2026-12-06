@@ -144,6 +144,7 @@
 	"showcase.dialogs.help.7": "<b>About</b>: a ready-made alert. <b>Load</b>: a thread does the work, the bar follows it, a toast says when it ends.",
 	"showcase.dialogs.about": "About...",
 	"showcase.dialogs.help.8": "<b>Placement</b>: each button opens a dialog placed another way; resize the window, it keeps its place.",
+	"showcase.dialogs.help.9": "Behind a dialog the page is blurred, then dimmed: key <b>backdrop-blur</b> of the theme.",
 	"showcase.dialogs.place.section": "Placement of a dialog",
 	"showcase.dialogs.place.inside": "Resize the window: I keep my place.",
 	"showcase.dialogs.place.centered": "Centered",

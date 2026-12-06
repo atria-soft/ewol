@@ -2377,6 +2377,15 @@ public final class DialogPlacements {
 }
 ```
 
+### The blurred backdrop
+
+Under a `Dialog` (and a `Drawer` in the `over` mode) the window is blurred, then dimmed by the veil: a frosted glass,
+as `backdrop-filter: blur()` in CSS. It is a style key, `backdrop-blur` (8 logical pixels in the built-in themes,
+0 for the plain veil), not a setting of the code: a theme or an application style changes it for every dialog
+(`doc/THEMES.md`, "Blurred backdrop"). It costs one capture of the window when the dialog opens, and one more when
+the window is resized or what is under the dialog changes (at most every 300 ms), never one per frame. Without
+OpenGL, and over a 3D view of ege, the veil stays plain.
+
 ### Keeping the focus in a container: `FocusScope`
 
 A dialog, a popup, a drawer over the content and a popover keep Tab inside themselves. `FocusScope` gives the same to

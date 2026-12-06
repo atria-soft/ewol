@@ -51,6 +51,8 @@ public class Window extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Window.class);
 
 	private final List<Widget> popUpWidgetList = new ArrayList<>();
+	/** The blurred window under the veil of the pop-up on top (a {@code backdrop-blur} in its style). */
+	private final Backdrop backdrop = new Backdrop(BackdropRenderer.gpu());
 	/** The {@link FocusScope}s that trap Tab now, the last activated last. */
 	private final List<FocusScope> focusScopes = new ArrayList<>();
 	/** The widget that had the focus when each pop-up was pushed: it gets it back when the last pop-up goes. */
@@ -248,6 +250,9 @@ public class Window extends Widget {
 
 	@Override
 	protected void onRegenerateDisplay() {
+		// what is built again under the pop-up with a blurred veil makes its image again (see Backdrop)
+		final Popup backdropTarget = Backdrop.targetOf(this.popUpWidgetList);
+		final long regenerations = Widget.regenerations();
 		if (this.subWidget != null) {
 			this.subWidget.systemRegenerateDisplay();
 		}
@@ -261,6 +266,9 @@ public class Window extends Widget {
 			getWidgetManager().markDrawingIsNeeded();
 		}
 		for (final Widget it : this.popUpWidgetList) {
+			if (it == backdropTarget && Widget.regenerations() != regenerations) {
+				this.backdrop.contentChanged();
+			}
 			if (it != null) {
 				it.systemRegenerateDisplay();
 			}
@@ -972,6 +980,19 @@ public class Window extends Widget {
 		return this.subWidget;
 	}
 	
+	/**
+	 * Give back what the window keeps on the graphic card for the blurred backdrop of its pop-ups. INTERNAL: the context
+	 * calls it when the window is replaced or destroyed.
+	 */
+	public void releaseBackdrop() {
+		this.backdrop.release();
+	}
+
+	/** @return the blurred window under the veil of the pop-up on top (the tests of the package) */
+	Backdrop getBackdrop() {
+		return this.backdrop;
+	}
+
 	void sysDraw() {
 		//LOGGER.trace("Draw on " + this.size);
 		// set the size of the open GL system
@@ -1000,12 +1021,41 @@ public class Window extends Widget {
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
 		super.systemDraw(displayProp);
-		// clear the screen with transparency ...
 		final Color colorBg = getStyle().color("background", getStyleState(), Color.GRAY);
+		// the window under a pop-up with a blurred veil, drawn off screen once when it opens (see Backdrop)
+		this.backdrop.update(this, this.popUpWidgetList, new Vector2f(displayProp.windowsSize().x(), displayProp.windowsSize().y()),
+				colorBg, popup -> {
+					drawLayers(displayProp, popup);
+					Widget.forgetPendingFocusRing();
+				});
+		// clear the screen with transparency ...
 		OpenGL.clearColor(colorBg);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_colorBuffer);
 		OpenGL.clear(OpenGL.ClearFlag.clearFlag_depthBuffer);
-		
+		drawLayers(displayProp, null);
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPUP, displayProp);
+		// third: display popovers (above popups)
+		this.popoverManager.onDraw(displayProp);
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPOVER, displayProp);
+		// fourth: display toast notifications (on top of everything)
+		if (this.notificationManager != null) {
+			this.notificationManager.onDraw(displayProp);
+		}
+		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.TOAST, displayProp);
+		// then the tooltip, over the toasts
+		this.tooltipManager.onDraw(displayProp);
+		// then the drag and drop: the mark of the target and the ghost under the pointer
+		this.dragManager.onDraw(displayProp);
+		// fifth: display widget inspector overlay (above everything)
+		this.widgetInspector.onDraw(displayProp);
+	}
+
+	/**
+	 * Draw the main widget, the floating panels and the pop-ups, each with its focus ring.
+	 * @param displayProp what the window draws with
+	 * @param stopAt the pop-up to stop at, not drawn (the window under it, for its blurred veil); null for every one
+	 */
+	private void drawLayers(final DrawProperty displayProp, final Widget stopAt) {
 		//LOGGER.warn(" WINDOWS draw on " + this.currentDrawId);
 		// a ring noted by a drawing outside a window (a widget drawn alone) is not this window's
 		Widget.forgetPendingFocusRing();
@@ -1030,25 +1080,13 @@ public class Window extends Widget {
 		}
 		// second display the pop-up
 		for (final Widget it : this.popUpWidgetList) {
+			if (it == stopAt) {
+				return;
+			}
 			if (it != null) {
 				OverlayMotion.draw(it, displayProp, it::systemDraw);
 			}
 		}
-		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPUP, displayProp);
-		// third: display popovers (above popups)
-		this.popoverManager.onDraw(displayProp);
-		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPOVER, displayProp);
-		// fourth: display toast notifications (on top of everything)
-		if (this.notificationManager != null) {
-			this.notificationManager.onDraw(displayProp);
-		}
-		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.TOAST, displayProp);
-		// then the tooltip, over the toasts
-		this.tooltipManager.onDraw(displayProp);
-		// then the drag and drop: the mark of the target and the ghost under the pointer
-		this.dragManager.onDraw(displayProp);
-		// fifth: display widget inspector overlay (above everything)
-		this.widgetInspector.onDraw(displayProp);
 	}
 
 	/**

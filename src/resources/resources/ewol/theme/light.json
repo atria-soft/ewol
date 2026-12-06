@@ -1689,8 +1689,10 @@
 
 		// ---- Dialogs and popovers ----
 		"Dialog": {
-			// The veil over the window, and the shadow of the dialog over it
+			// The veil over the window, the blur of the window under it (in pixels, 0: none), and the shadow of
+			// the dialog over it
 			"background": "@overlay",
+			"backdrop-blur": 8,
 			"shadow-color": "alpha(#000000, 0.22)",
 			"shadow-blur": 40,
 			"shadow-offset": 10,
@@ -1855,6 +1857,7 @@
 		// The dimmed window behind an open drawer (over mode); the panel slides, the veil stays
 		"Drawer.veil": {
 			"background": "@overlay",
+			"backdrop-blur": 8,
 			"slide-animation": "slide 220ms ease-out",
 			"close-animation": "none",
 		},

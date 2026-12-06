@@ -246,6 +246,7 @@ public final class ThemeKeys {
 		words(WIDGETS, "Popup, Dialog", "placement", "center", "top-left", "top", "top-right", "left", "right",
 				"bottom-left", "bottom", "bottom-right");
 		key(WIDGETS, "Popup, Dialog", "window-margin", Type.INSETS, "20");
+		key(WIDGETS, "Dialog, Drawer.veil (a pop-up with a veil)", "backdrop-blur", Type.NUMBER, "8, 0");
 		colors("CodeBlock", "token-keyword", "token-type", "token-constant", "token-string", "token-number", "token-comment",
 				"token-annotation", "token-operator", "token-punctuation", "highlight-color", "gutter-color", "gutter-line-color",
 				"line-number-color", "line-number-active-color", "title-text-color", "button-color", "button-done-color",

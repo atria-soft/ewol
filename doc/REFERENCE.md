@@ -69,7 +69,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new Window()`, `Window.create(String)` |
 | Properties | `content(Widget)`, `notificationManager(NotificationManager)`, `size(float, float)`, `tabFromNothing(boolean)`, `title(String)` |
 | Reads | `getContent()`: `Widget`, `getDragManager()`: `DragManager`, `getFloatingPanels()`: `List<FloatingPanel>`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
-| Actions | `clearContent()`, `closePopup(Widget)`: `boolean`, `closeTopPopup()`, `isPopup(Widget)`: `boolean`, `notifications()`: `NotificationManager`, `showPopup(Widget)` |
+| Actions | `clearContent()`, `closePopup(Widget)`: `boolean`, `closeTopPopup()`, `isPopup(Widget)`: `boolean`, `notifications()`: `NotificationManager`, `releaseBackdrop()`, `showPopup(Widget)` |
 
 ### Row
 
