@@ -98,7 +98,6 @@ public final class Resizable extends SingleContainer {
 		// the keys resize it (Tab reaches it, a click on an edge too)
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setKeyboardRepeat(true);
 	}
 
 	/**
@@ -111,7 +110,6 @@ public final class Resizable extends SingleContainer {
 		setMaxClickCount(1);
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setKeyboardRepeat(true);
 	}
 
 	/**

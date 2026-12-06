@@ -70,7 +70,6 @@ public final class MultiSelectList extends ScrollableWidget {
 		setFocusable(true);
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
 		setScrollingSize(this.rowHeight * 2);
-		setKeyboardRepeat(true);
 	}
 
 	// ========================================================================

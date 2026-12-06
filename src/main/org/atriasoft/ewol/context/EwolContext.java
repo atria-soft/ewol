@@ -365,6 +365,27 @@ public class EwolContext extends GaleApplication {
 		return focused != null && !isFunctionKey(type) && WidgetInternals.editsTextWith(focused, special, value, type);
 	}
 
+	/**
+	 * Whether the auto-repeat of a held key reaches the widget that has the focus (gale: one down, the repeats, one up;
+	 * a repeat is never a release). Editing and moving repeat, acting does not: a widget that asked for every repeat
+	 * ({@link Widget#getKeyboardRepeat()}: a game view), a key the widget edits a text with (Backspace, a letter, the
+	 * arrows of a field), or a key that moves (the arrows, Page Up, Page Down, Tab). Any other key acts once per real
+	 * press: Space or Enter on a button, the toggle of a check box, Escape.
+	 */
+	private static boolean takesRepeat(final Widget focused, final KeySpecial special, final Character value,
+			final KeyKeyboard type) {
+		return focused.getKeyboardRepeat() || isTextKey(focused, special, value, type) || isMoveKey(value, type);
+	}
+
+	/** The keys that move: the arrows, Page Up, Page Down, and Tab (it moves the focus). */
+	private static boolean isMoveKey(final Character value, final KeyKeyboard type) {
+		return switch (type) {
+			case LEFT, RIGHT, UP, DOWN, PAGE_UP, PAGE_DOWN -> true;
+			case CHARACTER -> value != null && value == '\t';
+			default -> false;
+		};
+	}
+
 	/** F1 to F12. */
 	private static boolean isFunctionKey(final KeyKeyboard type) {
 		return type.ordinal() >= KeyKeyboard.F1.ordinal() && type.ordinal() <= KeyKeyboard.F12.ordinal();
@@ -478,10 +499,8 @@ public class EwolContext extends GaleApplication {
 			}
 			return;
 		}
-		// check if the widget allow repeating key events.
-		// LOGGER.info("repeating test :" + repeat + " widget=" +
-		// tmpWidget.getKeyboardRepeat() + " state=" + isDown);
-		if (!repeat || (repeat && tmpWidget.getKeyboardRepeat())) {
+		// a held key: its repeats reach the widget only for editing and moving (takesRepeat)
+		if (!repeat || takesRepeat(tmpWidget, special, value, type)) {
 			// the shortcut of the widget, then of its containers (a text key of a field is no shortcut of them); a pop-up
 			// holds the keys: what is under it gets none
 			final boolean shortcutUsed = !(isDown && WidgetInternals.isUnderPopup(this.windowsCurrent, tmpWidget))

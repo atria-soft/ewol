@@ -570,6 +570,10 @@ public class TextField extends AbstractBox {
 					return false;
 				}
 				if (event.getChar() == '\n' || event.getChar() == '\r') {
+					if (event.repeat()) {
+						// a held Enter validates once: its repeats are taken (no default button pressed either)
+						return true;
+					}
 					// Enter validates the value as it is: a selected text is not replaced by it
 					this.enterConsumed = false;
 					emit(SUBMIT, this.propertyValue);

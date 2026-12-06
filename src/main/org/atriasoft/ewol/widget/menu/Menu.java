@@ -86,7 +86,6 @@ public final class Menu extends Widget implements Overlay {
 
 	public Menu() {
 		setFocusable(true);
-		setKeyboardRepeat(true);
 		setMaxClickCount(1);
 		// the layer of the menu is the whole window
 		setStretch(true);

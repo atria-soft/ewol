@@ -91,6 +91,8 @@ class FocusTraversalTest {
 		GameView(final boolean consume) {
 			this.consume = consume;
 			setFocusable(true);
+			// a game sees every repeat of a held key
+			setKeyboardRepeat(true);
 		}
 
 		@Override

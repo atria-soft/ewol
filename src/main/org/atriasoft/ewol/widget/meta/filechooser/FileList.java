@@ -138,7 +138,6 @@ public class FileList extends ScrollableWidget {
 		setTabStop(true);
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
 		setScrollingSize(60.0f);
-		setKeyboardRepeat(true);
 	}
 
 	// ========================================================================

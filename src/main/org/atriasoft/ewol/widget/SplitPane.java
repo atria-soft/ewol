@@ -69,7 +69,6 @@ public final class SplitPane extends Widget {
 		// the keys move the separator (Tab reaches it, a click on it too)
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setKeyboardRepeat(true);
 		// it shares out the room it has: like a list or a scroll view, it grows and stretches by default
 		this.propertyGrow = 1.0f;
 		this.propertyStretch = true;

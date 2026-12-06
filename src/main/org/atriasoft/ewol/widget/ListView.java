@@ -131,7 +131,6 @@ public final class ListView<T> extends ScrollableWidget {
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
 		setLimitScrolling(new Vector2f(1.0f, 1.0f));
-		setKeyboardRepeat(true);
 	}
 
 	// ========================================================================

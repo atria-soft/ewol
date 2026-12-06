@@ -427,3 +427,11 @@ column reorder, multi-level headers; a sort arrow in a narrow header sits close 
 its columns and refuses a row given twice; TreeView lead after a toggle, atomic setSelectedNodes/addChildren, 3 px threshold on a column border press,
 fitColumn with indent and chevron, sort arrow before the text of a right-aligned column (keys sort-arrow-size/gap); StatusBar grip resizes the window
 (EwolContext.setSize); geometry of Toolbar gap/separator and of the grip moved to theme keys (light.json, THEMES.md). Tests: TreeViewSelectionTest + new cases in Toolbar/Table/StatusBar tests.
+2026-12-06 Held keys (gale fix of the same day: one down, repeats, one up; never a release in between). Gate decision
+(EwolContext.takesRepeat): a repeat reaches the focused widget only when it edits or moves: a key the widget edits a text with
+(Backspace, letters, field arrows, TextArea Enter), arrows, Page Up/Down, Tab (held Tab keeps moving the focus), or any key for a
+widget that set setKeyboardRepeat(true) (a game view). Widget default is now false (it was true, which let a held Enter click a
+Button 5 times); the opt-ins of lists, menus, slider, split pane, tree, file list are gone (their arrows repeat by the move rule,
+their Enter/Space/Escape/Backspace act once per real press). TextField submit and TextArea Ctrl+Enter ignore event.repeat().
+Why: editing and navigation want the repeat, activation must happen once per press (and RadialMenu C7 ends its hold on the up).
+Residue: shortcuts (window onEventShortCut, a widget's own) still run on repeats, as before. KeyRepeatTest covers it.

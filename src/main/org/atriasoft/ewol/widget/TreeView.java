@@ -205,7 +205,6 @@ public final class TreeView<T> extends ScrollableWidget {
 		this.limitScrolling = new Vector2f(1.0f, 1.0f);
 		setScrollingSize(80);
 		setMaxClickCount(2);
-		setKeyboardRepeat(true);
 	}
 
 	/** The width of one level of the tree in pixels of the screen: the style number "indent" (logical pixels). */

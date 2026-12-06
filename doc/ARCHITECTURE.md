@@ -205,6 +205,12 @@ the first.
   own for its ring (the window builds again only the widgets that ask; a color picker and a select showed no ring
   before). `FocusRingDrawTest` checks that each kind draws its ring on its layer, over a touching neighbour, that the
   parents' clips stay tight, that a scrolled view cuts it and that a game view draws none.
+- **A held key** comes from gale as one `down`, its `downRepeat`s, then one `up` at the real release (never a release
+  in between). The context forwards a repeat as a `down` with `repeat` set, to the focused widget only when it edits
+  or moves (`EwolContext.takesRepeat`): a key the widget edits a text with, an arrow, Page Up/Down, Tab, or any key
+  for a widget that asked for every repeat (`setKeyboardRepeat(true)`, a game view; off by default). Enter, Space and
+  Escape act once per real press (a button, a list, a menu); a submit on Enter ignores `event.repeat()`.
+  `KeyRepeatTest` checks it.
 
 ## Tests
 

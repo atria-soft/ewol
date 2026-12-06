@@ -529,6 +529,10 @@ public final class TextArea extends AbstractBox {
 					if (!hasListener(SUBMIT)) {
 						return false;
 					}
+					if (event.repeat()) {
+						// a held Ctrl+Enter sends once
+						return true;
+					}
 					emit(SUBMIT, this.model.getText());
 					return true;
 				}

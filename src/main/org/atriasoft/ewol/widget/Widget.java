@@ -74,8 +74,8 @@ public class Widget extends EwolObject {
 	private static final int MAX_DISPLAY_DEPTH = 256;
 	/** The climb of {@link #every} hit {@link #MAX_DISPLAY_DEPTH}: logged once for the whole application. */
 	private static boolean displayDepthLogged = false;
-	/** Keyboard repeat events enabled */
-	private boolean allowRepeatKeyboardEvent = true;
+	/** Every held key repeats (a game view); off, only the keys that edit or move do (see getKeyboardRepeat). */
+	private boolean allowRepeatKeyboardEvent = false;
 	/** The cursor the application gave the widget (null: the theme's, see {@link #getCursorAt(Vector2f)}). */
 	private Cursor propertyCursor = null;
 	private final CompositingDrawing drawDebugBorder = null;
@@ -1099,9 +1099,10 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the keyboard repeating event supporting.
-	 * @return true : the event can be repeated.
-	 * @return false : the event must not be repeated.
+	 * Whether the widget gets the auto-repeat of every held key (a {@code down} with {@code repeat}); off by default.
+	 * Without it, it gets the repeats of the keys that edit its text ({@link #editsTextWith}) and of the arrows, Page Up,
+	 * Page Down and Tab only: the other keys (Space, Enter, Escape on a button, a list or a menu) act once per real press.
+	 * @return true when every key held repeats
 	 */
 	public boolean getKeyboardRepeat() {
 		return this.allowRepeatKeyboardEvent;
@@ -2689,8 +2690,9 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * set the keyboard repeating event supporting.
-	 * @param state The repeating status (true: enable, false disable).
+	 * Let every held key repeat to this widget (a game view that wants each repeat), not only the keys that edit or
+	 * move (see {@link #getKeyboardRepeat()}).
+	 * @param state true: every key repeats
 	 */
 	protected void setKeyboardRepeat(final boolean state) {
 		this.allowRepeatKeyboardEvent = state;

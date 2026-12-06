@@ -60,7 +60,6 @@ public class AbstractCellList extends ScrollableWidget {
 		this.nbVisibleRaw = 0;
 		this.propertyCanFocus = true;
 		this.propertyTabStop = true;
-		setKeyboardRepeat(true);
 		this.limitScrolling = new Vector2f(1.0f, 0.5f);
 		addComposeElement("drawing", new CompositingGC());
 		addComposeElement("text", new CompositingText());
