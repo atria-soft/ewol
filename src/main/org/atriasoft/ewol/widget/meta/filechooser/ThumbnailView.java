@@ -82,7 +82,8 @@ final class ThumbnailView extends Widget {
 
 	@Override
 	protected void measure() {
-		this.minSize = px(this.boxSize);
+		// the height of the box; the width is what the frame gives (at least the big icon), the picture is fitted to it
+		this.minSize = px(new Vector2f(ICON_SIZE, this.boxSize.y()));
 	}
 
 	@Override
@@ -99,9 +100,11 @@ final class ThumbnailView extends Widget {
 		this.icon.clear();
 		if (this.shownImage != null && this.image != null) {
 			this.image.clear();
-			// the picture fits the box of the preview: it grows with it
-			final float width = px(this.shownImage.getWidth());
-			final float height = px(this.shownImage.getHeight());
+			// the picture keeps its proportions and fits the view: smaller when the view is narrower than it
+			final float fit = Math.min(1.0f, Math.min(this.size.x() / px(this.shownImage.getWidth()),
+					this.size.y() / px(this.shownImage.getHeight())));
+			final float width = px(this.shownImage.getWidth()) * fit;
+			final float height = px(this.shownImage.getHeight()) * fit;
 			this.image.setPos(new Vector2f(Math.round((this.size.x() - width) * 0.5f),
 					Math.round((this.size.y() - height) * 0.5f)));
 			this.image.print(new Vector2f(width, height));

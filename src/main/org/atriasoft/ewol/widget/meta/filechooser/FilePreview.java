@@ -96,7 +96,9 @@ public final class FilePreview extends AbstractBox {
 	public FilePreview(final FileList list) {
 		setStyleName("FileChooser.preview");
 		this.picture = new ThumbnailView(list, new Vector2f(THUMB_WIDTH, THUMB_HEIGHT));
-		this.picture.setAlign(Alignment.CENTER);
+		// the picture takes the width the frame gives it (the pane is 240 wide, the padding and the border of the
+		// frame are inside): a picture wider than that is drawn smaller, never over the edge of the pane
+		this.picture.setStretch(true);
 		final Box frame = new Box();
 		frame.setStyleName("FileChooser.thumbnail");
 		frame.setStretch(true);
@@ -109,7 +111,8 @@ public final class FilePreview extends AbstractBox {
 		this.dimensionsValue = new Label("");
 		this.dimensionsRow = row(ETranslate.tr("ewol.filechooser.preview.dimensions"), this.dimensionsValue);
 		this.modifiedValue = new Label("");
-		this.modifiedRow = row(ETranslate.tr("ewol.filechooser.preview.modified"), this.modifiedValue);
+		// the date written in full does not fit beside its label in a pane this narrow: it goes under it
+		this.modifiedRow = stackedRow(ETranslate.tr("ewol.filechooser.preview.modified"), this.modifiedValue);
 		this.containsValue = new Label("");
 		this.containsRow = row(ETranslate.tr("ewol.filechooser.preview.contains"), this.containsValue);
 		final Column details = Column.of(this.sizeRow, this.dimensionsRow, this.modifiedRow, this.containsRow).gap(6);
@@ -126,6 +129,13 @@ public final class FilePreview extends AbstractBox {
 	private static LinearLayout row(final String label, final Label value) {
 		value.setAlign(Alignment.RIGHT);
 		final Row out = Row.of(Label.muted(label), Spacer.flex(), value).gap(8);
+		out.setVisible(false);
+		return out;
+	}
+
+	private static LinearLayout stackedRow(final String label, final Label value) {
+		value.setAlign(Alignment.LEFT);
+		final Column out = Column.of(Label.muted(label), value).gap(2);
 		out.setVisible(false);
 		return out;
 	}
