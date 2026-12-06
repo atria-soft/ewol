@@ -532,7 +532,9 @@ public final class Inputs {
 | `Switch` | `isChecked()` | `onChange(Boolean)` |
 | `KeyField` | `getValue()`: `KeyChord` (null: none) | `onChange(KeyChord)` |
 | `Slider` | `getValue()`: double | `onChange(Double)` |
-| `ProgressBar` | `getProgress()`: 0..1 | none (the application sets it) |
+| `ProgressBar`, `ProgressCircle` | `getProgress()`: in `getMin()`..`getMax()` (0..1 by default) | none (the application sets it) |
+| `AngleSlider` | `getValue()`: degrees | `onChange(Double)` while dragging, `onChangeEnd(Double)` on release |
+| `Timer` | `getState()`, `getText()`, `getElapsed()`, `getRemaining()` | `onEnd` (a countdown at 0), `onTick(Duration)` |
 | `Spinner` | `isTurning()` | none (a busy sign) |
 | `Badge` | `getCount()`, `getText()` | none (the application sets it) |
 | `Chip` | `isChecked()` (selectable) | `onChange(Boolean)`, `onRemove` |
@@ -874,7 +876,8 @@ Four small widgets, each a few lines.
 
 - **`Spinner`**: a busy sign, an arc turning on a faint ring, with an optional text beside it
   (`Spinner.create("Loading…")`, a `_T{key}` is translated). It is for a wait whose end nobody knows; a `ProgressBar`
-  says how far a known job has gone (0 to 1, the application sets it) and has no indeterminate mode. The spinner turns
+  or a `ProgressCircle` says how far a known job has gone (the application sets it; both also have an indeterminate
+  mode, see "Progress, dials and timers" below). The spinner turns
   only while it is shown: a hidden, disposed or detached spinner, or one in a window that is closed, runs no timer. With
   the animations off (`ThemeManager.setAnimations(false)`, the reduced motion of a player) there is no timer at all and
   the ring keeps a still arc, readable as a busy sign. Animations turned on while the spinner is already shown start it
@@ -949,6 +952,91 @@ public final class SmallWidgets {
 				busy,
 				status
 		).gap(14).padding(14));
+	}
+}
+```
+
+### Progress, dials and timers
+
+`ProgressBar` (a line), `ProgressCircle` (a ring), `AngleSlider` (a dial) and `Timer` (a clock) share one habit: the
+look is the theme's (`ThemeKeys`, "Progress, dials and timers" in `THEMES.md`), a setter never emits, and what moves
+only moves while the widget is shown and the animations are on.
+
+- **`ProgressBar`**: `progress(v)` sets the value in `range(min, max)` (0 to 1 by default: the old calls keep their
+  meaning). `indeterminate(true)` shows a stripe sliding to and fro for a wait of unknown length; with the animations
+  off it is a still pattern, never a value. `label(ProgressLabel.INSIDE)` or `BESIDE` writes the value (a percentage;
+  `label(mode, formatter)` writes what the formatter returns). `size(ProgressSize.SMALL | MEDIUM | LARGE)` picks the
+  style `ProgressBar.small` or `.large` (thickness and text). The size and the style of the application do not
+  overwrite each other: `style("Upload").size(ProgressSize.LARGE)` takes the style `Upload.large` when the theme
+  defines it, else `ProgressBar.large`, whatever the order of the two calls. A bar with a label is at least as high as
+  its text; a bar thinner than the text (a height forced by the layout) writes it in `label-color`.
+- **`ProgressCircle`**: the same value and range, drawn as an arc growing clockwise from the top over a faint ring;
+  `showValue(true)` (or `showValue(formatter)`) writes it in the middle. `indeterminate(true)` turns an arc, still with
+  the animations off. It shares the keys of the `Spinner` (`size`, `stroke-width`, `arc-length`, `arc-color`,
+  `track-color`, `period`): the spinner is the busy sign with a text beside it, the circle is the one that can also
+  show a value.
+- **`AngleSlider`**: a dial with a handle on the ring and the value in the middle. The angle is in degrees clockwise
+  from the top. Dragging sets it, a click on the ring jumps to it, Left/Down and Right/Up move by `step` (1 degree
+  without a step), PageUp/PageDown by a twelfth of the span, Home and End to the ends. `range(min, max)` is 0 to 360
+  by default, and wraps (a turn past the end comes back to the start); a span under 360 is a gauge that stops at its
+  ends. `step(15)` snaps (the grid starts at the minimum; a `max` off the grid stays a value of its own, and on a
+  gauge the two ends are always reachable), a key goes the same distance both ways around the ends of a whole dial, `startAngle` and `direction(AngleDirection.COUNTERCLOCKWISE)` place the zero.
+  `onChange` fires while dragging, `onChangeEnd` on release; `setValue` emits nothing.
+- **`Timer`**: `Timer.countdown(Duration)` or `Timer.stopwatch()`, with `start()`, `pause()`, `resume()`, `reset()`.
+  `format(TimerFormat.MINUTES_SECONDS | HOURS_MINUTES_SECONDS | TENTHS)`, `buttons(true)` adds a start/pause button
+  and a reset button, `onEnd` fires once when a countdown reaches 0 and `onTick` at each step; an error thrown by a listener is logged and does not stop the timer. The time label
+  and the start/pause button keep the width of their widest text, so the digits and the text changing never move
+  what is next to them. `setDuration` on an ended countdown brings it back to idle, silently. The time is read from
+  a clock of nanoseconds, so it is exact whatever the frame rate; a test gives its own with `clock(LongSupplier)` and
+  calls `tick()`, without any sleep.
+
+<!-- example: ProgressAndDials.java -->
+```java
+import java.time.Duration;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.AngleSlider;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ProgressBar;
+import org.atriasoft.ewol.widget.ProgressCircle;
+import org.atriasoft.ewol.widget.ProgressLabel;
+import org.atriasoft.ewol.widget.ProgressSize;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Timer;
+import org.atriasoft.ewol.widget.TimerFormat;
+import org.atriasoft.ewol.widget.Window;
+
+public final class ProgressAndDials {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label heading = Label.create("Heading: 0°").id("heading");
+		// a dial: drag the handle, click the ring, arrows and Home/End; snapped to 15 degrees
+		final AngleSlider dial = AngleSlider.create().step(15).id("dial")
+				.onChange(angle -> heading.setText("Heading: " + Math.round(angle) + "°"));
+		// a bar with its value written in it, and one for a wait of unknown length
+		final ProgressBar download = ProgressBar.create().range(0, 200).progress(50)
+				.label(ProgressLabel.INSIDE).size(ProgressSize.LARGE).stretch().id("download");
+		final ProgressBar waiting = ProgressBar.create().indeterminate(true).stretch().id("waiting");
+		// a round one: the arc of a value, with the value in the middle
+		final ProgressCircle level = ProgressCircle.create().progress(0.4f).showValue(true).id("level");
+		final ProgressCircle busy = ProgressCircle.create().indeterminate(true).size(ProgressSize.SMALL);
+		// a countdown with its own buttons; onEnd fires once, when it reaches 0
+		final Label end = Label.muted("Running").id("end");
+		final Timer countdown = Timer.countdown(Duration.ofSeconds(90)).buttons(true).id("countdown")
+				.onEnd(() -> end.setText("Time is up"));
+		final Timer stopwatch = Timer.stopwatch().format(TimerFormat.TENTHS).id("stopwatch");
+		return Window.create("Progress and dials").size(520, 480).content(Column.of(
+				Row.of(dial, heading).gap(12),
+				download,
+				waiting,
+				Row.of(level, busy).gap(12),
+				Row.of(countdown, end).gap(12),
+				stopwatch
+		).gap(12).padding(14));
 	}
 }
 ```

@@ -55,6 +55,10 @@ import org.atriasoft.ewol.widget.PinInput;
 import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.SkeletonLoader;
+import org.atriasoft.ewol.widget.AngleSlider;
+import org.atriasoft.ewol.widget.ProgressBar;
+import org.atriasoft.ewol.widget.ProgressCircle;
+import org.atriasoft.ewol.widget.Timer;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TestAccess;
@@ -738,6 +742,28 @@ class GuideExamplesTest {
 		ui.click(ui.button("Inbox"));                        // the badge over the button lets the click through
 		assertFalse(unread.isVisible(), "hidden at zero");
 		assertTrue(ui.findById(Spinner.class, "busy").getText().startsWith("Loading"));
+		ui.checkLayout();
+	}
+
+	@Test
+	void progressAndDials() {
+		final HeadlessUi ui = HeadlessUi.show(ProgressAndDials::window);
+		final AngleSlider dial = ui.findById(AngleSlider.class, "dial");
+		final Label heading = ui.findById(Label.class, "heading");
+		dial.requestFocus();
+		ui.frame();
+		ui.press("right");
+		assertEquals(15.0, dial.getValue(), 1e-6, "an arrow moves by the step");
+		assertEquals("Heading: 15°", heading.getText());
+		dial.setValue(90);                                   // a setter never emits
+		assertEquals("Heading: 15°", heading.getText());
+		final ProgressBar download = ui.findById(ProgressBar.class, "download");
+		assertEquals("25%", download.getLabelText());
+		assertTrue(ui.findById(ProgressBar.class, "waiting").isIndeterminate());
+		assertEquals("40%", ui.findById(ProgressCircle.class, "level").getLabelText());
+		final Timer countdown = ui.findById(Timer.class, "countdown");
+		assertEquals("01:30", countdown.getText());
+		assertEquals("00:00.0", ui.findById(Timer.class, "stopwatch").getText());
 		ui.checkLayout();
 	}
 

@@ -390,8 +390,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new ProgressBar()`, `ProgressBar.create()` |
 | Value | `getProgress()`: `float` |
-| Properties | `borderColor(Color)`, `fillColor(Color)`, `progress(float)`, `trackColor(Color)` |
-| Reads | `getBorderColor()`: `Color`, `getFillColor()`: `Color`, `getProgress()`: `float`, `getTrackColor()`: `Color` |
+| Properties | `borderColor(Color)`, `fillColor(Color)`, `indeterminate(boolean)`, `label(ProgressLabel)`, `label(ProgressLabel, DoubleFunction<String>)`, `progress(float)`, `range(float, float)`, `setLabelFormat(DoubleFunction<String>)`, `setMax(float)`, `setMin(float)`, `setProgressSize(ProgressSize)`, `size(ProgressSize)`, `trackColor(Color)` |
+| Reads | `getBorderColor()`: `Color`, `getFillColor()`: `Color`, `getFraction()`: `float`, `getLabel()`: `ProgressLabel`, `getLabelText()`: `String`, `getMax()`: `float`, `getMin()`: `float`, `getProgress()`: `float`, `getProgressSize()`: `ProgressSize`, `getStripePosition()`: `float`, `getTrackColor()`: `Color`, `isAnimating()`: `boolean`, `isIndeterminate()`: `boolean` |
+
+### ProgressCircle
+
+`org.atriasoft.ewol.widget.ProgressCircle`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new ProgressCircle()`, `ProgressCircle.create()` |
+| Value | `getProgress()`: `float` |
+| Properties | `indeterminate(boolean)`, `progress(float)`, `range(float, float)`, `setLabelFormat(DoubleFunction<String>)`, `setProgressSize(ProgressSize)`, `showValue(DoubleFunction<String>)`, `showValue(boolean)`, `size(ProgressSize)` |
+| Reads | `getAngle()`: `float`, `getFraction()`: `float`, `getLabelText()`: `String`, `getMax()`: `float`, `getMin()`: `float`, `getProgress()`: `float`, `getProgressSize()`: `ProgressSize`, `getSweep()`: `float`, `isAnimating()`: `boolean`, `isIndeterminate()`: `boolean`, `isShowValue()`: `boolean` |
 
 ### Spinner
 
@@ -403,6 +414,32 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getText()`: `String` |
 | Properties | `text(String)` |
 | Reads | `getAngle()`: `float`, `getText()`: `String`, `isTurning()`: `boolean` |
+
+### AngleSlider
+
+`org.atriasoft.ewol.widget.AngleSlider`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new AngleSlider()`, `AngleSlider.create()` |
+| Value | `getValue()`: `double` |
+| Events | `onChange(Consumer<Double>)` (`AngleSlider.CHANGE`), `onChangeEnd(Consumer<Double>)` (`AngleSlider.CHANGE_END`) |
+| Properties | `direction(AngleDirection)`, `range(double, double)`, `showValue(boolean)`, `startAngle(double)`, `step(double)`, `value(double)`, `valueFormat(DoubleFunction<String>)` |
+| Reads | `getDirection()`: `AngleDirection`, `getMax()`: `double`, `getMin()`: `double`, `getStartAngle()`: `double`, `getStep()`: `double`, `getValue()`: `double`, `getValueText()`: `String`, `isDragging()`: `boolean`, `isShowValue()`: `boolean`, `isWrapping()`: `boolean` |
+| Actions | `compassAngleOf(double)`: `double`, `valueAt(double, double)`: `double` |
+
+### Timer
+
+`org.atriasoft.ewol.widget.Timer`, final, extends `CompoundWidget`
+
+| | |
+|---|---|
+| Build | `Timer.countdown(Duration)`, `Timer.stopwatch()` |
+| Value | `getText()`: `String` |
+| Events | `onEnd(Runnable)` (`Timer.END`), `onTick(Consumer<Duration>)` (`Timer.TICK`) |
+| Properties | `buttons(boolean)`, `clock(LongSupplier)`, `duration(Duration)`, `format(TimerFormat)` |
+| Reads | `getDuration()`: `Duration`, `getElapsed()`: `Duration`, `getFormat()`: `TimerFormat`, `getRemaining()`: `Duration`, `getState()`: `TimerState`, `getText()`: `String`, `isButtons()`: `boolean`, `isCountdown()`: `boolean`, `isRunning()`: `boolean` |
+| Actions | `pause()`, `reset()`, `resume()`, `start()`, `tick()` |
 
 ### Badge
 

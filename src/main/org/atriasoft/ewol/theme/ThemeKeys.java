@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -310,6 +310,25 @@ public final class ThemeKeys {
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");
 		key(WIDGETS, "ProgressBar, ColorPicker.strip", "bar-height", Type.NUMBER, "8");
+		key(WIDGETS, "ProgressBar", "stripe-width", Type.NUMBER, "0.3");
+		key(WIDGETS, "ProgressBar", "stripe-period", Type.NUMBER, "1400");
+		key(WIDGETS, "ProgressBar", "font-size", Type.NUMBER, "11");
+		key(WIDGETS, "ProgressBar", "label-gap", Type.NUMBER, "6");
+		key(WIDGETS, "ProgressBar", "label-padding", Type.NUMBER, "4");
+		key(WIDGETS, "ProgressBar", "dash-length", Type.NUMBER, "8");
+		key(WIDGETS, "ProgressCircle", "font-size", Type.NUMBER, "10");
+		colors("ProgressBar", "label-color", "label-fill-color");
+		key(WIDGETS, "ProgressCircle", "size", Type.NUMBER, "40");
+		key(WIDGETS, "ProgressCircle", "stroke-width", Type.NUMBER, "4");
+		key(WIDGETS, "ProgressCircle", "arc-length", Type.NUMBER, "100");
+		key(WIDGETS, "ProgressCircle", "period", Type.NUMBER, "1000");
+		colors("ProgressCircle", "arc-color", "track-color", "label-color");
+		key(WIDGETS, "AngleSlider", "size", Type.NUMBER, "96");
+		key(WIDGETS, "AngleSlider", "ring-width", Type.NUMBER, "6");
+		key(WIDGETS, "AngleSlider", "handle-size", Type.NUMBER, "18");
+		key(WIDGETS, "AngleSlider", "handle-border-width", Type.NUMBER, "2");
+		key(WIDGETS, "AngleSlider", "font-size", Type.NUMBER, "16");
+		colors("AngleSlider", "track-color", "arc-color", "handle-color", "handle-border-color", "label-color");
 		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock", "track", "thumb", "thumb-hover", "thumb-drag");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");

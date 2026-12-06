@@ -15,8 +15,10 @@ import org.atriasoft.gale.context.Cursor;
  * Row.of(Spinner.create("Loading…"), cancelButton).gap(8);
  * }</pre>
  *
- * <p>It is not a {@link ProgressBar}: a progress bar says how far a known job has gone (0 to 1, the application sets
- * it) and has no indeterminate mode. Use a spinner when the duration is unknown, a bar when it is known.</p>
+ * <p>It says busy, not how far: a {@link ProgressBar} or a {@link ProgressCircle} says how far a known job has gone
+ * (the application sets the value); both also have an indeterminate mode, a stripe or an arc that turns, when a spinner
+ * is too small a sign. {@link ProgressCircle} is the sized, ring-shaped cousin of this widget and uses the same keys of
+ * the theme for the arc.</p>
  *
  * <p>It turns only while it is shown: the timer ({@link Widget#every}) runs only while the spinner is in the displayed
  * window, so a hidden, disposed or detached spinner, or one in a window that is closed, costs nothing. With the

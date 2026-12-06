@@ -156,6 +156,17 @@
 			"star-color": "@gold",
 			"hover-color": "@goldLight",
 		},
+		// The round progress and the dial are gold too
+		"ProgressCircle": {
+			"arc-color": "@gold",
+			"track-color": "alpha(@gold, 0.25)",
+		},
+		"AngleSlider": {
+			"arc-color": "@gold",
+			"track-color": "alpha(@gold, 0.25)",
+			"handle-color": "@goldLight",
+			"handle-border-color": "@gold",
+		},
 		// The avatars take the colors of dyed cloth, the placeholders shimmer with a trace of gold
 		"Avatar": {
 			"text-color": "@onPrimary",

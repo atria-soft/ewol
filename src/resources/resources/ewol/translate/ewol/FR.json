@@ -163,5 +163,9 @@
 	"ewol.code.copy": "Copier",
 	"ewol.code.copied": "Copié",
 	"ewol.code.line-numbers": "Numéros de ligne",
-	"ewol.chart.empty": "Aucune donnée à afficher"
+	"ewol.chart.empty": "Aucune donnée à afficher",
+	"ewol.timer.start": "Démarrer",
+	"ewol.timer.pause": "Pause",
+	"ewol.timer.resume": "Reprendre",
+	"ewol.timer.reset": "Réinitialiser"
 }

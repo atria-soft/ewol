@@ -892,9 +892,87 @@
 			"fill-color": "@primary",
 			"border-color": "transparent",
 			"border-radius": 999,
+			// The moving stripe of an indeterminate bar: "stripe-width" is its share of the bar, "stripe-period" the
+			// milliseconds one crossing takes, there and back is twice that (a still bar draws a pattern of dashes of
+			// "dash-length" instead)
+			"stripe-width": 0.3,
+			"stripe-period": 1400,
+			"dash-length": 8,
+			// The value written in or beside the bar: "label-color" beside it or over the empty track,
+			// "label-fill-color" over the fill; "label-gap" is the space before a label beside the bar,
+			// "label-padding" the one around a label inside it
+			"font-size": 11,
+			"label-gap": 6,
+			"label-padding": 4,
+			"label-color": "@text",
+			"label-fill-color": "@onPrimary",
 			"states": {
-				"disabled": { "fill-color": "@textDisabled" },
+				"disabled": { "fill-color": "@textDisabled", "label-color": "@textDisabled" },
 			},
+		},
+		// The sizes of a bar (ProgressBar.size(ProgressSize...)): the thickness and the text
+		"ProgressBar.small": { "bar-height": 4, "font-size": 9 },
+		"ProgressBar.large": { "bar-height": 16, "font-size": 12 },
+		// A round progress: an arc from the top up to the value, or a spinning one when it is indeterminate; same keys as
+		// the Spinner. "size" is the square, "stroke-width" the thickness, "label-color" the text in the middle
+		"ProgressCircle": {
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"size": 40,
+			"stroke-width": 4,
+			"arc-length": 100,
+			"period": 1000,
+			"font-size": 10,
+			"arc-color": "@primary",
+			"track-color": "@border",
+			"label-color": "@text",
+			"states": {
+				"disabled": { "arc-color": "@textDisabled", "label-color": "@textDisabled" },
+			},
+		},
+		"ProgressCircle.small": { "size": 24, "stroke-width": 3, "font-size": 9 },
+		"ProgressCircle.large": { "size": 72, "stroke-width": 6, "font-size": 16 },
+		// A dial: a ring ("track-color"), the arc up to the value ("arc-color"), a handle on the ring and the value in
+		// the middle ("label-color"). "size" is the square, "ring-width" the thickness, "handle-size" the diameter,
+			// "handle-border-width" the frame of the handle
+		"AngleSlider": {
+			"background": "transparent",
+			"mouse-cursor": "pointer",
+			"border-width": 0,
+			"border-radius": 999,
+			"padding": 4,
+			"margin": 0,
+			"size": 96,
+			"ring-width": 6,
+			"handle-size": 18,
+			"handle-border-width": 2,
+			"font-size": 16,
+			"track-color": "@border",
+			"arc-color": "@primary",
+			"handle-color": "@surface",
+			"handle-border-color": "@primary",
+			"label-color": "@text",
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+				"disabled": { "arc-color": "@textDisabled", "handle-border-color": "@textDisabled", "label-color": "@textDisabled" },
+			},
+		},
+		// A time that runs: "Timer.time" is the text of the time (a Label), "Timer.ended" the same once a countdown is over;
+		// "gap" is the space before the buttons
+		"Timer": {
+			"gap": "@label-gap",
+		},
+		"Timer.time": {
+			"text-color": "@text",
+			"font-size": 28,
+			"font-bold": true,
+		},
+		"Timer.ended": {
+			"text-color": "@dangerText",
+			"font-size": 28,
+			"font-bold": true,
 		},
 		"ColorPicker": {
 			"background": "@surface",

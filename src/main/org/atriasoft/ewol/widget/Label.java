@@ -77,6 +77,10 @@ public class Label extends Widget {
 	private float measuredAlignmentStop = 0.0f;
 	private long measuredFontRevision = -1;
 	private Vector2f measuredSize = Vector2f.ZERO;
+	/** The texts the label keeps room for ({@link #setReservedTexts}), and the width of the widest at a font revision. */
+	private List<String> reservedTexts = List.of();
+	private long reservedRevision = -1;
+	private float reservedWidthCache = 0.0f;
 	// Room above the first line, in pixels of the screen: 3 logical px, more when the accents of the capitals
 	// rise higher (large fonts). It is set by measure.
 	private float accentRoom = 3.0f;
@@ -163,6 +167,10 @@ public class Label extends Widget {
 			this.measuredAlignmentStop = alignmentStop;
 			this.measuredFontRevision = fontRevision;
 			this.measuredSize = minSize;
+		}
+		final float reserved = reservedWidth(fontRevision);
+		if (reserved > minSize.x()) {
+			minSize = new Vector2f(reserved, minSize.y());
 		}
 		this.textCompose.flush();
 		// the room of the effects of the base around the text (a shadow, an outline): the box of the label does not cut
@@ -323,6 +331,38 @@ public class Label extends Widget {
 		return TextEffects.room(all);
 	}
 
+	/**
+	 * Keep the label at least as wide as the widest of some texts (plain, already translated), in the font it is drawn
+	 * with: a time or a button whose text changes does not move what is next to it. Used inside the package (Timer).
+	 * @param texts the texts it may show, none to reserve nothing
+	 * @return whether the reservation changed (the caller asks for the layout)
+	 */
+	boolean setReservedTexts(final String... texts) {
+		final List<String> next = List.of(texts);
+		if (next.equals(this.reservedTexts)) {
+			return false;
+		}
+		this.reservedTexts = next;
+		this.reservedRevision = -1;
+		return true;
+	}
+
+	/** The widest of the reserved texts, in the font of the label (measured again when the font changes). */
+	private float reservedWidth(final long fontRevision) {
+		if (this.reservedTexts.isEmpty()) {
+			return 0.0f;
+		}
+		if (this.reservedRevision != fontRevision) {
+			float widest = 0.0f;
+			for (final String text : this.reservedTexts) {
+				widest = Math.max(widest, this.textCompose.calculateSizeDecorated(decorate(TextBase.escapeMarkup(text))).x());
+			}
+			this.reservedRevision = fontRevision;
+			this.reservedWidthCache = widest;
+		}
+		return this.reservedWidthCache;
+	}
+
 	/** The text as drawn: the value (escaped when it is plain), in bold if the style's {@code font-bold} says so. */
 	private String getMarkup() {
 		final String markup;
@@ -334,6 +374,11 @@ public class Label extends Widget {
 		} else {
 			markup = TextBase.escapeMarkup(this.value);
 		}
+		return decorate(markup);
+	}
+
+	/** The markup in italics and in bold when the style says so. */
+	private String decorate(final String markup) {
 		String out = markup;
 		if (getInheritedTextStyle(Theme.FONT_STYLE_KEY, true) instanceof final Boolean italic && italic) {
 			out = "<i>" + out + "</i>";

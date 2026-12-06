@@ -325,3 +325,15 @@ numeric slots too; lines/areas clipped to the plot when xRange zooms (ChartScale
 them for low/high; clean/decimals no longer round a tiny step to 0 (decimals up to 15, relative test), py guards a flat axis;
 smooth = monotone cubic (ChartScale.smooth, no overshoot); crosshair resets when data shrinks; one fixed y limit builds the
 other on its correct side; ChartModel holds its listeners weakly; no PALETTE in code (theme series-0..7, grey fallback).
+
+2026-12-06 U14 (branch u14, worktree .worktrees/ewol-u14, not committed): AngleSlider (dial, compass degrees, wrap or gauge, step, keys),
+ProgressBar upgrade (range, indeterminate, labels, small/large; old behaviour kept), ProgressCircle (aligned with the Spinner keys), Timer
+(countdown or stopwatch, fake clock for the tests, optional buttons). Theme keys in ThemeKeys + light.json + medieval pack (gold for the circle and
+the dial), texts ewol.timer.* EN/FR, guide section "Progress, dials and timers" (example ProgressAndDials), Showcase page 24 "progress" (after charts).
+Captures in light/dark/medieval looked at (the medieval Timers section is out of the lab window: the Xvfb render is 800 px high, not seen there).
+Decisions: plan, U14 rows. Not done: Timer in Form, a ProgressBar as a CompoundWidget.
+
+2026-12-06 U14 review fixes (same branch): Timer logs a throwing listener and goes on, setDuration on ENDED -> IDLE silent, widths of the time and
+of the toggle reserved (Label.setReservedTexts); ProgressBar label height + thin-bar colour; size kept apart from style (ProgressSize.resolve);
+stripe-period = one crossing; AngleSlider wrap/grid/steps/ends; keys label-padding, dash-length, handle-border-width; circle font-size 10;
+Showcase page: Grid for the timers, " / 200 MB" in the Showcase json. Decisions: plan, "U14 review" row.
