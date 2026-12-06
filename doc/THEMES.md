@@ -509,7 +509,7 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `ScrollView`, `ScrollableWidget` (`Scrollbar`) | `track`, `thumb`, `thumb-hover`, `thumb-drag` |
 | `AbstractCellList`, `ListFileSystem` (no widget, the name of the legacy color file `color/ListFileSystem.json`) | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state; the legacy file reads the normal state) |
 | `ListView` | `background`, `border-color` (`@focus` in the `focused` state), `border-width`, `border-radius`, `padding` (between the frame and the rows), `text`, `placeholder-color`, `hover`, `selected` (stronger in the `focused` state), `selected-text`, `row-height` (30), `row-radius`, `font-size` (0: the system's), and the scrollbar keys of `ScrollableWidget` |
-| `TreeView` | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state), `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover` |
+| `TreeView` | `text`, `background1`, `background2`, `selected` (stronger in the `focused` state), `chevron`, `headerBg`, `headerText`, `headerSeparator` (`indentGuide` if none), `indentGuide`, `indentGuideHover`, `indent` (the width of one level, logical pixels, 20) |
 | `FileList` (the file chooser's list) | `background`, `text`, `text-muted`, `header-text`, `header-text-hover`, `header-line`, `hover`, `selected` (its `focused` state when the list has the focus), `row-height`, `header-height`, `border-radius` (of the hover and selection), `empty-icon`, `icon-folder`, `icon-file`, `icon-text`, `icon-image`, `icon-code`, `icon-document`, `icon-archive`, `icon-audio`, `icon-video` (palette `folder`, `fileImage`, `fileCode`, `fileDocument`, `fileArchive`, `fileAudio`, `fileVideo`) |
 | `SelectList` (the rows of a `Select`'s list, in the `SelectPopup.frame`) | `text`, `hover` (the highlighted row), `selected` and `selected-text` (the row of the current value), `check` (its check mark), `row-height` (32), `max-rows` (rows shown before it scrolls, 8), `border-radius` (of the rows), `font-size` (0: the system's), and the scrollbar keys of `ScrollableWidget` |
 | `PlacesList` (its sidebar) | `background`, `border-radius`, `text`, `title`, `icon`, `hover`, `selected`, `selected-text`, `row-height`, `row-radius` |
@@ -532,7 +532,8 @@ Other named styles: `Button.icon|primary|secondary|flat|danger`, `Label.muted|ti
 `Box`), `Select.arrow`,
 `SelectPopup.frame`, `NumberField.entry|down|up`, `Dialog` (the veil),
 `Dialog.frame|header|title|content|footer|close|error`, `Popover.frame`, `Tooltip|Tooltip.text`, `MenuBar.button`, `Menu.frame`,
-`FileChooser.tool|preview|thumbnail|previewName|error`.
+`FileChooser.tool|preview|thumbnail|previewName|error`, `FileChooser.tree` (the folder tree: a `TreeView`, `width`, its width in
+logical pixels when the chooser opens, and `indent`, 12: narrower levels so a deep path leaves room for the names).
 
 ### The built-in look
 

@@ -228,6 +228,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `headerSeparator` | color | - | `"#3B82F6"` | TreeView |
 | `indentGuide` | color | `@border` (TreeView) | `"#3B82F6"` | TreeView |
 | `indentGuideHover` | color | `@primary` (TreeView) | `"#3B82F6"` | TreeView |
+| `indent` | number | `20` (TreeView) [+1] | `20` | TreeView |
 | `text-muted` | color | `@textMuted` (FileList) [+1] | `"#3B82F6"` | FileList, PathBar |
 | `header-text` | color | `@textMuted` (FileList) | `"#3B82F6"` | FileList |
 | `header-text-hover` | color | `@text` (FileList) | `"#3B82F6"` | FileList |
@@ -245,6 +246,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `header-height` | number | `30` (FileList) | `28` | FileList |
 | `check` | color | `@primaryText` (SelectList) | `"#3B82F6"` | SelectList |
 | `max-rows` | number | `8` (SelectList) | `8` | SelectList |
+| `width` | number | `240` (FileChooser.tree) | `240` | FileChooser.tree |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `separator` | color | `mix(@textMuted, @surface, 0.3)` (PathBar) [+1] | `"#3B82F6"` | PathBar, SplitPane |

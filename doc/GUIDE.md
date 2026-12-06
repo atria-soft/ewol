@@ -1140,6 +1140,7 @@ public final class Dialogs {
 		final Button settings = Button.create("Settings", Dialogs::showSettings);
 		final Button open = Button.create("Open", () -> FileChooser.open()
 				.filter("Images", "*.png", "*.jpg")
+				.folderTree(true)                                   // the folders in a tree at the left, read when expanded
 				.onConfirm(path -> name.setText(path.getFileName().toString()))    // a java.nio.file.Path
 				.show());
 		return Window.create("Dialogs").size(640, 400).content(Column.of(
@@ -1166,7 +1167,11 @@ public final class Dialogs {
   `Dialog.create()` takes a `content(...)` and buttons: `primaryButton(text, action)` (Enter), `cancelButton()`
   (Escape), `button(text, action)`. A button closes the dialog after its action.
 - `FileChooser.open()`, `save()`, `openFolder()`: `onConfirm(Path)`, or `multiSelect(true)` and
-  `onConfirmAll(List<Path>)`.
+  `onConfirmAll(List<Path>)`. `folderTree(true)` (the example above) adds the folders in a tree at the left of the
+  list, in a split the user resizes: its roots are the home, the `bookmark(...)`s and the roots of the file system, a
+  folder is read when it is expanded, and the hidden ones follow `showHidden(...)`. The tree and the list follow each
+  other (a folder chosen in one is shown in the other); Left / Right collapse and expand, Tab goes from the tree to the
+  list. Its width at the opening is the `width` of the style `FileChooser.tree`.
 - `Toast.info(title, text)`, `warning(...)`, `error(...)`: `show()`; it goes by itself after a few seconds
   (`overrideTimeout(seconds)`).
 

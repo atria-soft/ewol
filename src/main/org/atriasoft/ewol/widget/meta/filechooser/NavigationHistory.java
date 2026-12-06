@@ -56,6 +56,28 @@ public final class NavigationHistory {
 		this.entries.set(this.index, folder);
 	}
 
+	/**
+	 * Change the current folder to another one, as a continuation of the same step (the arrows of the folder tree walk
+	 * through folders: a walk is one step). When the folder is the one before, the step is undone.
+	 * @param folder the folder
+	 * @return true when the folder is a step of its own, false when the step was undone (it is the previous folder)
+	 */
+	public boolean revise(final Path folder) {
+		if (this.index < 0) {
+			visit(folder);
+			return true;
+		}
+		if (this.index > 0 && this.entries.get(this.index - 1).equals(folder)) {
+			while (this.entries.size() > this.index) {
+				this.entries.remove(this.entries.size() - 1);
+			}
+			this.index--;
+			return false;
+		}
+		this.entries.set(this.index, folder);
+		return true;
+	}
+
 	public boolean canGoBack() {
 		return this.index > 0;
 	}

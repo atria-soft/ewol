@@ -843,6 +843,8 @@
 			"headerText": "@textMuted",
 			"indentGuide": "@border",
 			"indentGuideHover": "@primary",
+			// the width of one level of the tree, in logical pixels
+			"indent": 20,
 			"states": {
 				"focused": { "selected": "@selectionStrong", "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 0 },
 			},
@@ -936,6 +938,14 @@
 		},
 		"FileChooser.error": {
 			"text-color": "@danger",
+		},
+		// the folder tree at the left of the list (FileChooser.folderTree(true)): a TreeView, `width` is the width the
+		// split gives it when the chooser opens (the user drags it after); the levels are narrower than a TreeView's so a
+		// deep path (the home is often 4 or 5 folders down) leaves room for the names
+		"FileChooser.tree": {
+			"extends": "TreeView",
+			"width": 240,
+			"indent": 12,
 		},
 		// the message under the field of a prompt that refuses the text (Dialog.prompt(...).validator(...))
 		"Dialog.error": {

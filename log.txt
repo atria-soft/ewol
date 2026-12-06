@@ -234,3 +234,14 @@ both, tools/showcase.sh adds --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED (S
 StockIconsTest; GUIDE "Icon and name of the application" (WindowSettings example), THEMES (icon tint), REFERENCE regenerated.
 Review fixes: the SVG tint of Icon moved to a shared helper compositing.SvgTint (used by MenuItem too: #000, black, no fill on
 the root, stroke/stop-color; test SvgTintTest); tools/showcase.sh adds the --add-opens only under Linux.
+
+2026-12-06 — Lot U4 (folder tree of the FileChooser): `folderTree(true)`, off by default. `FolderTree` wraps a
+TreeView<Path> read on expand only (placeholder child = chevron), roots home / bookmarks / filesystem roots; hidden
+folders follow show-hidden, unreadable skipped, symlink loops are leaves. Both syncs are silent (no echo);
+TreeView.scrollToNode added. Split built lazily, first width from style FileChooser.tree. Also fixed the Open dialog
+right side (preview column overflowed its padding and was clipped: picture fitted to its frame, date row stacked).
+Decisions: plan, U4 rows. Files: FileChooser, FolderTree, FilePreview, ThumbnailView, TreeView, FolderTreeTest.
+
+2026-12-06 — Lot U4 review fixes: reveal keeps the folder row in view (scrollToNode(node, also)); refresh reuses nodes
+and cleans loaded/loops/realPaths; arrows in the tree read the disk and write the history once they stop (150 ms, one
+step per walk); TreeView style number "indent" (FileChooser.tree: 12) for deep paths. Decisions: plan, U4 rows.

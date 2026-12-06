@@ -283,12 +283,14 @@ public final class ThemeKeys {
 		key(WIDGETS, "ListView, FileList, SelectList, PlacesList", "row-height", Type.NUMBER, "30");
 		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
 		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover");
+		key(WIDGETS, "TreeView", "indent", Type.NUMBER, "20");
 		colors("FileList, PathBar", "text-muted");
 		colors("FileList", "header-text", "header-text-hover", "header-line", "empty-icon", "icon-folder", "icon-file",
 				"icon-text", "icon-image", "icon-code", "icon-document", "icon-archive", "icon-audio", "icon-video");
 		key(WIDGETS, "FileList", "header-height", Type.NUMBER, "28");
 		colors("SelectList", "check");
 		key(WIDGETS, "SelectList", "max-rows", Type.NUMBER, "8");
+		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");
 		colors("PlacesList", "title", "icon");
 		colors("PathBar", "separator");
 		key(WIDGETS, "PathBar, MenuItem", "height", Type.NUMBER, "28");

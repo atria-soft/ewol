@@ -161,7 +161,8 @@ the first.
   then Tab types a tab and the way out is Shift+Tab, or Escape then Tab), `NumberField`'s entry, `ColorField`, `Button`, the `CheckMark` of
   a `CheckBox`, the `SwitchMark` of a `Switch`, `KeyField`, a `RadioGroup` as one stop, a lone `RadioMark`, `Select`,
   `Slider`, `ColorPicker` and its controls,
-  `TreeView`, `ListView`, `AbstractCellList`, the `FileList` of `FileChooser`). Skipped: what is hidden, disabled or
+  `TreeView`, `ListView`, `AbstractCellList`, the `FileList` of `FileChooser` and, with `folderTree(true)`, its folder
+  tree, which comes first: the `SplitPane` of the chooser holds the tree, then the list). Skipped: what is hidden, disabled or
   destroyed, the step buttons of a `NumberField`, the close button of a `Dialog`, the buttons of a `MenuBar`. A widget
   of an application is no stop unless `tabStop(true)`: a game view keeps Tab.
 - **Scope**: the pop-up on top (a dialog is modal), else the content of the window; inside a popover, the popover

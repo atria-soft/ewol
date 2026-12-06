@@ -101,6 +101,10 @@ public final class TreeView<T> extends ScrollableWidget {
 	// Selection
 	// ========================
 	private TreeNode<T> selectedNode;
+	/** The node {@link #scrollToNode(TreeNode)} asked to show, until the view is drawn with a height. */
+	private TreeNode<T> scrollTarget;
+	private TreeNode<T> scrollAlso;
+	private boolean selectionFromKeyboard = false;
 
 	// ========================
 	// Color theming
@@ -140,6 +144,11 @@ public final class TreeView<T> extends ScrollableWidget {
 		setScrollingSize(80);
 		setMaxClickCount(2);
 		setKeyboardRepeat(true);
+	}
+
+	/** The width of one level of the tree in pixels of the screen: the style number "indent" (logical pixels). */
+	private float indentPx() {
+		return px(getStyle().number("indent", getStyleState(), INDENT_WIDTH));
 	}
 
 	/**
@@ -240,6 +249,71 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (this.selectedNode != node) {
 			this.selectedNode = node;
 			requestRedraw();
+		}
+	}
+
+	/**
+	 * Whether the selection that {@link #SELECT} announces now was moved by a key (arrows, Page Up/Down, Home, End), not
+	 * by a click: an application that does something heavy on a selection can wait for the arrows to stop. Only true
+	 * while the select event is being delivered.
+	 * @return true while a select event comes from the keyboard
+	 */
+	public boolean isSelectionFromKeyboard() {
+		return this.selectionFromKeyboard;
+	}
+
+	/**
+	 * Whether the row of a node is wholly inside the view now (as scrolled at the last drawing).
+	 * @param node a node of the tree
+	 * @return false when the node has no row (a node above it is collapsed) or its row is cut or out of view
+	 */
+	public boolean isNodeShown(final TreeNode<T> node) {
+		final int row = this.visibleRows.indexOf(node);
+		if (row < 0 || this.size.y() <= 0.0f) {
+			return false;
+		}
+		final float rowHeightNow = effectiveRowHeight();
+		final float view = this.size.y() - headerHeightNow(rowHeightNow);
+		final float top = row * rowHeightNow;
+		return top >= this.scrollOrigin.y() && top + rowHeightNow <= this.scrollOrigin.y() + view;
+	}
+
+	/**
+	 * Scroll the least that shows a node, from the code (nothing is emitted, the selection does not change). The nodes
+	 * above it must be expanded ({@link TreeNode#setExpanded(boolean)}), or it has no row. The scroll is made when the
+	 * view is drawn, so it holds before the first layout too.
+	 * @param node a node of the tree, null to cancel a scroll still waiting
+	 */
+	public void scrollToNode(final TreeNode<T> node) {
+		scrollToNode(node, null);
+	}
+
+	/**
+	 * Scroll the least that shows a node and, when they both fit, a second one (typically what the first holds). When
+	 * they do not fit together, the first node wins: it is always shown.
+	 * @param node a node of the tree, null to cancel a scroll still waiting
+	 * @param also a node to show with it if the view is high enough, null for none
+	 */
+	public void scrollToNode(final TreeNode<T> node, final TreeNode<T> also) {
+		this.scrollTarget = node;
+		this.scrollAlso = also;
+		requestRedraw();
+	}
+
+	/** Run the scroll asked by {@link #scrollToNode(TreeNode)} once the view has a height and its rows. */
+	private void applyScrollTarget() {
+		if (this.scrollTarget == null || this.size.y() <= 0.0f) {
+			return;
+		}
+		final int row = this.visibleRows.indexOf(this.scrollTarget);
+		final int alsoRow = this.scrollAlso == null ? -1 : this.visibleRows.indexOf(this.scrollAlso);
+		this.scrollTarget = null;
+		this.scrollAlso = null;
+		if (alsoRow >= 0) {
+			ensureRowVisible(alsoRow);
+		}
+		if (row >= 0) {
+			ensureRowVisible(row);
 		}
 	}
 
@@ -510,6 +584,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			totalWidth = this.size.x();
 		}
 		this.maxSize = new Vector2f(totalWidth, totalHeight);
+		applyScrollTarget();
 
 		// 5. Draw background
 		drawBackground();
@@ -647,7 +722,7 @@ public final class TreeView<T> extends ScrollableWidget {
 
 				if (colIndex == 0) {
 					// Tree column: indent + chevron + renderer
-					final float indent = depth * px(INDENT_WIDTH);
+					final float indent = depth * indentPx();
 					drawChevron(node, cellX + indent, startY);
 					final float contentX = cellX + indent
 							+ px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2;
@@ -778,7 +853,7 @@ public final class TreeView<T> extends ScrollableWidget {
 				continue;
 			}
 			// X position: center of the indent zone at depth d
-			final float guideX = (d + 0.5f) * px(INDENT_WIDTH)
+			final float guideX = (d + 0.5f) * indentPx()
 					- this.scrollOrigin.x();
 			if (guideX < -px(INDENT_GUIDE_WIDTH) || guideX > this.size.x()) {
 				continue;
@@ -912,7 +987,7 @@ public final class TreeView<T> extends ScrollableWidget {
 			}
 
 			// Check if click is in the chevron zone
-			final float chevronStartX = depth * px(INDENT_WIDTH);
+			final float chevronStartX = depth * indentPx();
 			final float chevronEndX = chevronStartX + px(CHEVRON_SIZE)
 					+ px(CHEVRON_MARGIN) * 2;
 
@@ -1114,7 +1189,12 @@ public final class TreeView<T> extends ScrollableWidget {
 
 	private void moveSelection(final int index) {
 		final int row = Math.max(0, Math.min(this.visibleRows.size() - 1, index));
-		selectNode(this.visibleRows.get(row));
+		this.selectionFromKeyboard = true;
+		try {
+			selectNode(this.visibleRows.get(row));
+		} finally {
+			this.selectionFromKeyboard = false;
+		}
 		ensureRowVisible(row);
 		requestRedraw();
 	}
@@ -1230,8 +1310,8 @@ public final class TreeView<T> extends ScrollableWidget {
 		int newHoveredDepth = -1;
 		int newParentRowIndex = -1;
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
-			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
+			final float guideX = (d + 0.5f) * indentPx();
+			if (Math.abs(contentPos.x() - guideX) <= indentPx() * 0.4f) {
 				if (shouldDrawGuideAtDepth(node, d, baseDepth)) {
 					newHoveredDepth = d;
 					newParentRowIndex = findGuideParentRowIndex(
@@ -1261,8 +1341,8 @@ public final class TreeView<T> extends ScrollableWidget {
 		final int baseDepth = this.showRoot ? 0 : 1;
 
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
-			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
+			final float guideX = (d + 0.5f) * indentPx();
+			if (Math.abs(contentPos.x() - guideX) <= indentPx() * 0.4f) {
 				if (!shouldDrawGuideAtDepth(clickedNode, d, baseDepth)) {
 					continue;
 				}
@@ -1321,8 +1401,8 @@ public final class TreeView<T> extends ScrollableWidget {
 			final int depth, final Vector2f contentPos) {
 		final int baseDepth = this.showRoot ? 0 : 1;
 		for (int d = 0; d < depth; d++) {
-			final float guideX = (d + 0.5f) * px(INDENT_WIDTH);
-			if (Math.abs(contentPos.x() - guideX) <= px(INDENT_WIDTH) * 0.4f) {
+			final float guideX = (d + 0.5f) * indentPx();
+			if (Math.abs(contentPos.x() - guideX) <= indentPx() * 0.4f) {
 				if (!shouldDrawGuideAtDepth(node, d, baseDepth)) {
 					continue;
 				}
@@ -1371,7 +1451,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		final float relativeY = viewportTop + this.scrollOrigin.y() - (index + 0.5f) * rowHeightNow;
 		final TreeNode<?> node = this.visibleRows.get(index);
 		final int depth = node.getDepth() - (this.showRoot ? 0 : 1);
-		final float textX = depth * px(INDENT_WIDTH) + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
+		final float textX = depth * indentPx() + px(CHEVRON_SIZE) + px(CHEVRON_MARGIN) * 2 + px(4.0f);
 		return new Vector2f(this.origin.x() + textX - this.scrollOrigin.x(), this.origin.y() + relativeY);
 	}
 

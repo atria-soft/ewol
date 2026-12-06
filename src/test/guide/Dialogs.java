@@ -33,6 +33,7 @@ public final class Dialogs {
 		final Button settings = Button.create("Settings", Dialogs::showSettings);
 		final Button open = Button.create("Open", () -> FileChooser.open()
 				.filter("Images", "*.png", "*.jpg")
+				.folderTree(true)                                   // the folders in a tree at the left, read when expanded
 				.onConfirm(path -> name.setText(path.getFileName().toString()))    // a java.nio.file.Path
 				.show());
 		return Window.create("Dialogs").size(640, 400).content(Column.of(

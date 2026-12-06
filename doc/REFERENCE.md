@@ -519,8 +519,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getSelectedNode()`: `TreeNode<T>` |
 | Events | `onActivate(Consumer<TreeNode<T>>)` (`TreeView.ACTIVATE`), `onCollapse(Consumer<TreeNode<T>>)` (`TreeView.COLLAPSE`), `onColumnAction(Consumer<TreeColumnAction<T>>)` (`TreeView.COLUMN_ACTION`), `onExpand(Consumer<TreeNode<T>>)` (`TreeView.EXPAND`), `onSelect(Consumer<TreeNode<T>>)` (`TreeView.SELECT`) |
 | Properties | `column(String, float, TreeCellRenderer)`, `rootNode(TreeNode<T>)`, `setSelectedNode(TreeNode<T>)`, `showHeaders(boolean)`, `showRoot(boolean)`, `stripedRows(boolean)` |
-| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
-| Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()` |
+| Reads | `getColumns()`: `List<TreeColumn>`, `getRootNode()`: `TreeNode<T>`, `getSelectedNode()`: `TreeNode<T>`, `isSelectionFromKeyboard()`: `boolean`, `isShowHeaders()`: `boolean`, `isShowRoot()`: `boolean`, `isStripedRows()`: `boolean` |
+| Actions | `addColumn(TreeColumn)`, `clearColumns()`, `collapseAll()`, `expandAll()`, `isNodeShown(TreeNode<T>)`: `boolean`, `scrollToNode(TreeNode<T>)`, `scrollToNode(TreeNode<T>, TreeNode<T>)` |
 
 ### Icon
 
@@ -612,8 +612,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new FileChooser()`, `FileChooser.create()`, `FileChooser.open()`, `FileChooser.openFolder()`, `FileChooser.save()` |
 | Events | `onConfirm(Consumer<Path>)` (`FileChooser.CONFIRM`), `onConfirmAll(Consumer<List<Path>>)` |
-| Properties | `bookmark(String, Path)`, `cancelLabel(String)`, `confirmLabel(String)`, `directoryOnly(boolean)`, `file(String)`, `filter(FileTypeFilter)`, `filter(String, String...)`, `filterExtension(String)`, `mode(FileChooser.Mode)`, `multiSelect(boolean)`, `path(Path)`, `path(String)`, `showHidden(boolean)`, `showPreview(boolean)` |
-| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getFile()`: `String`, `getFilterExtension()`: `String`, `getFullPath()`: `String`, `getMode()`: `FileChooser.Mode`, `getPath()`: `String`, `isDirectoryOnly()`: `boolean`, `isShowHidden()`: `boolean`, `isShowPreview()`: `boolean` |
+| Properties | `bookmark(String, Path)`, `cancelLabel(String)`, `confirmLabel(String)`, `directoryOnly(boolean)`, `file(String)`, `filter(FileTypeFilter)`, `filter(String, String...)`, `filterExtension(String)`, `folderTree(boolean)`, `mode(FileChooser.Mode)`, `multiSelect(boolean)`, `path(Path)`, `path(String)`, `showHidden(boolean)`, `showPreview(boolean)` |
+| Reads | `getCancelLabel()`: `String`, `getConfirmLabel()`: `String`, `getFile()`: `String`, `getFilterExtension()`: `String`, `getFullPath()`: `String`, `getMode()`: `FileChooser.Mode`, `getPath()`: `String`, `isDirectoryOnly()`: `boolean`, `isFolderTree()`: `boolean`, `isShowHidden()`: `boolean`, `isShowPreview()`: `boolean` |
 | Actions | `goBack()`, `goForward()`, `goUp()`, `validate()` |
 
 ### Menu

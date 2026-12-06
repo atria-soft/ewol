@@ -7,9 +7,11 @@ package org.atriasoft.ewol.widget.meta;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +20,7 @@ import java.util.function.Consumer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
@@ -31,7 +34,9 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.filechooser.ChooserChoice;
@@ -41,6 +46,7 @@ import org.atriasoft.ewol.widget.meta.filechooser.FileList;
 import org.atriasoft.ewol.widget.meta.filechooser.FileListModel.SortKey;
 import org.atriasoft.ewol.widget.meta.filechooser.FilePreview;
 import org.atriasoft.ewol.widget.meta.filechooser.FileTypeFilter;
+import org.atriasoft.ewol.widget.meta.filechooser.FolderTree;
 import org.atriasoft.ewol.widget.meta.filechooser.NavigationHistory;
 import org.atriasoft.ewol.widget.meta.filechooser.PathBar;
 import org.atriasoft.ewol.widget.meta.filechooser.PathCompletion;
@@ -72,6 +78,11 @@ import org.slf4j.LoggerFactory;
  * optional preview, and the type filters. Keyboard: arrows, Enter, Backspace or Alt+Up (parent),
  * Alt+Left/Right (history), letters (jump to a name), Ctrl+H (hidden files), Ctrl+F (search),
  * Escape (cancel).</p>
+ *
+ * <p>{@link #folderTree(boolean) folderTree(true)} adds a tree of the folders at the left of the list, in a split
+ * the user resizes: the home, the application's bookmarks and the roots of the file system, each folder read when it is
+ * expanded. Choosing a folder in the tree shows it in the list; going to a folder from the list (double click, path
+ * bar, Backspace, history) selects it in the tree. It is off by default.</p>
  *
  * <p>The legacy form ({@code new FileChooser()}, {@link #create()}) is an open dialog with a name
  * field: a typed name is taken as is, with the extension of {@link #filterExtension} added
@@ -109,6 +120,9 @@ public final class FileChooser extends Dialog {
 	public static final String TIP_NEW_FOLDER = "_T{ewol.filechooser.tip.newFolder}";
 	public static final String TIP_HIDDEN = "_T{ewol.filechooser.tip.hidden}";
 	public static final String TIP_PREVIEW = "_T{ewol.filechooser.tip.preview}";
+	public static final String TIP_TREE = "_T{ewol.filechooser.tip.tree}";
+	/** How long the arrows of the folder tree stay still before the list shows the folder they stopped on. */
+	private static final Duration TREE_SETTLE = Duration.ofMillis(150);
 
 	// ========================================================================
 	// Events
@@ -162,6 +176,24 @@ public final class FileChooser extends Dialog {
 	private final Label errorLabel;
 	private final Button cancelButton;
 	private final Button validateButton;
+	/** The tool bar over the body: the column the folder tree's split pane joins. */
+	private final Column main;
+	/** The list and the preview, alone in {@link #main} or the second side of {@link #split}. */
+	private final Row body;
+	/** The folder tree, null until {@link #setFolderTree} asked for it. */
+	private FolderTree tree = null;
+	private SplitPane split = null;
+	private boolean folderTreeShown = false;
+	/** The split between the tree and the body takes its width from the theme once the chooser is laid out. */
+	private boolean treeSized = false;
+	/** The folder shown is the one the user chose in the tree: the tree selects it, and does not expand it. */
+	private boolean fromTree = false;
+	/** The folder of the tree that the arrows stopped on, not shown yet (the arrows can go on), and the timer that shows it. */
+	private TreeNode<Path> pendingTree = null;
+	private Subscription treeTimer = null;
+	/** The history entry made by the arrows of the tree: the next stop of the arrows replaces it, a walk is one step. */
+	private Path walkEntry = null;
+	private boolean walking = false;
 
 	// ========================================================================
 	// Constructor
@@ -214,12 +246,12 @@ public final class FileChooser extends Dialog {
 		this.preview = new FilePreview(this.fileList);
 		this.preview.setVisible(rememberedShowPreview);
 		this.previewButton.setChecked(rememberedShowPreview);
-		final Row body = Row.of(this.fileList, this.preview).gap(12);
-		body.setGrow(1.0f);
+		this.body = Row.of(this.fileList, this.preview).gap(12);
+		this.body.setGrow(1.0f);
 
-		final Column main = Column.of(topBar, body).gap(10);
-		main.setGrow(1.0f);
-		final Row content = Row.of(this.places, main).gap(14);
+		this.main = Column.of(topBar, this.body).gap(10);
+		this.main.setGrow(1.0f);
+		final Row content = Row.of(this.places, this.main).gap(14);
 		// the chooser takes the room a growing content gets: 80 % of the window
 		content.setGrow(1.0f);
 		super.setContent(content);
@@ -440,6 +472,20 @@ public final class FileChooser extends Dialog {
 	}
 
 	/**
+	 * Show a tree of the folders at the left of the list, in a split the user resizes (off by default). Its roots are
+	 * the home, the {@link #bookmark(String, Path) bookmarks}, then the roots of the file system; a folder is read
+	 * when it is expanded. The tree and the list follow each other, without echo: choosing a folder in the tree shows
+	 * it in the list, going to a folder in the list selects it in the tree. The tree is a tab stop before the list;
+	 * it takes the hidden folders from {@link #showHidden(boolean)}.
+	 * @param folderTree show the folder tree
+	 * @return this
+	 */
+	public FileChooser folderTree(final boolean folderTree) {
+		setFolderTree(folderTree);
+		return this;
+	}
+
+	/**
 	 * Add a listener of {@link #CONFIRM} that takes the paths one by one: called with each path the user chose (once
 	 * for a single choice), before the {@link #CLOSE} listeners. It lives as long as the widget, with nothing to keep.
 	 * {@code onCancel(Runnable)} hears a closing without a choice. Unlike {@link #onConfirm(Runnable)}, which runs
@@ -564,7 +610,149 @@ public final class FileChooser extends Dialog {
 		rememberedShowHidden = show;
 		this.fileList.setShowHidden(show);
 		this.hiddenButton.setChecked(show);
+		if (this.tree != null) {
+			this.tree.setShowHidden(show);
+		}
 		updatePreview();
+	}
+
+	public boolean isFolderTree() {
+		return this.folderTreeShown;
+	}
+
+	public void setFolderTree(final boolean show) {
+		if (show == this.folderTreeShown) {
+			return;
+		}
+		this.folderTreeShown = show;
+		if (show) {
+			if (this.tree == null) {
+				createFolderTree();
+			}
+			this.main.remove(this.body);
+			this.split.setFirst(this.tree.getView());
+			this.split.setSecond(this.body);
+			this.main.add(this.split);
+			this.treeSized = false;
+			refreshTreeRoots();
+			if (this.folder != null) {
+				this.tree.reveal(this.folder, true, null);
+			}
+		} else {
+			this.main.remove(this.split);
+			this.split.setSecond(null);
+			this.split.setFirst(null);
+			this.main.add(this.body);
+		}
+	}
+
+	private void createFolderTree() {
+		this.tree = new FolderTree();
+		this.tree.setShowHidden(isShowHidden());
+		this.tree.getView().setTooltip(TIP_TREE);
+		this.tree.getView().onSelect(this::onTreeSelect);
+		this.tree.getView().onActivate(this::onTreeActivate);
+		this.split = SplitPane.horizontal().minSizes(120, 200).splitPosition(0.25f);
+		this.split.setGrow(1.0f);
+	}
+
+	/** The roots of the tree: the home, the bookmarks of the application, then the roots of the file system. */
+	private void refreshTreeRoots() {
+		final List<Place> roots = new ArrayList<>();
+		roots.add(new Place(ETranslate.tr("ewol.filechooser.place.home"), "home", this.home, Place.Section.PLACES));
+		for (final Place bookmark : this.bookmarks) {
+			if (Files.isDirectory(bookmark.path())) {
+				roots.add(bookmark);
+			}
+		}
+		for (final Path root : FileSystems.getDefault().getRootDirectories()) {
+			roots.add(new Place(PathCrumb.rootLabel(root), "computer", root, Place.Section.DEVICES));
+		}
+		this.tree.setRoots(roots);
+	}
+
+	/** The user chose a folder in the tree: the list shows it (the tree already shows it selected, it is not told). */
+	private void onTreeSelect(final TreeNode<Path> node) {
+		try {
+			if (this.tree.getView().isSelectionFromKeyboard()) {
+				// the arrows go through the folders: the disk is read, and the history written, once they stop
+				this.pendingTree = node;
+				stopTreeTimer();
+				this.treeTimer = every(TREE_SETTLE, this::settleTree);
+				return;
+			}
+			this.pendingTree = null;
+			stopTreeTimer();
+			showTreeFolder(node, false);
+		} catch (final Throwable ex) {
+			LOGGER.warn("FileChooser: cannot show the folder chosen in the tree", ex);
+		}
+	}
+
+	/** The arrows of the tree stopped: show the folder they stopped on. */
+	private void settleTree() {
+		try {
+			stopTreeTimer();
+			final TreeNode<Path> node = this.pendingTree;
+			this.pendingTree = null;
+			if (node != null) {
+				showTreeFolder(node, true);
+			}
+		} catch (final Throwable ex) {
+			LOGGER.warn("FileChooser: cannot show the folder the arrows stopped on", ex);
+		}
+	}
+
+	private void stopTreeTimer() {
+		if (this.treeTimer != null) {
+			this.treeTimer.unsubscribe();
+			this.treeTimer = null;
+		}
+	}
+
+	/**
+	 * Show the folder of a node of the tree in the list.
+	 * @param node the node
+	 * @param walk the arrows chose it: a walk through several folders is one step of the history, not one per folder
+	 */
+	private void showTreeFolder(final TreeNode<Path> node, final boolean walk) {
+		final Path path = node.getData();
+		if (path == null || path.equals(this.folder)) {
+			return;
+		}
+		this.fromTree = true;
+		try {
+			this.walking = walk;
+			if (walk && this.walkEntry != null && this.walkEntry.equals(this.history.current())) {
+				final boolean step = this.history.revise(path);
+				navigate(path, false, null);
+				this.walkEntry = step ? this.history.current() : null;
+			} else {
+				navigate(path, true, null);
+				this.walkEntry = walk ? this.history.current() : null;
+			}
+		} finally {
+			this.fromTree = false;
+			this.walking = false;
+		}
+	}
+
+	/** Enter, or a double click, on a folder without sub-folders: on to its files. */
+	private void onTreeActivate(final TreeNode<Path> node) {
+		try {
+			if (this.pendingTree != null) {
+				// Enter validates the folder the arrows stopped on, now
+				final TreeNode<Path> waiting = this.pendingTree;
+				this.pendingTree = null;
+				stopTreeTimer();
+				showTreeFolder(waiting, false);
+			}
+			if (!node.hasChildren()) {
+				this.fileList.requestFocus();
+			}
+		} catch (final Throwable ex) {
+			LOGGER.warn("FileChooser: cannot leave the tree", ex);
+		}
 	}
 
 	public boolean isShowPreview() {
@@ -711,6 +899,9 @@ public final class FileChooser extends Dialog {
 			}
 		}
 		this.places.setPlaces(all);
+		if (this.folderTreeShown) {
+			refreshTreeRoots();
+		}
 	}
 
 	/**
@@ -720,6 +911,12 @@ public final class FileChooser extends Dialog {
 	 * @param select the entry to select in it, null for none
 	 */
 	private void navigate(final Path target, final boolean record, final Path select) {
+		// any other way to a folder ends what the arrows of the tree were waiting for, and their walk in the history
+		this.pendingTree = null;
+		stopTreeTimer();
+		if (!this.walking) {
+			this.walkEntry = null;
+		}
 		final Path normalized = target.toAbsolutePath().normalize();
 		final DirectoryListing listing = DirectoryListing.read(normalized);
 		this.folder = normalized;
@@ -734,6 +931,10 @@ public final class FileChooser extends Dialog {
 		this.fileList.setListing(listing);
 		this.pathBar.setCrumbs(PathCrumb.split(normalized, this.home));
 		this.places.setCurrent(normalized);
+		if (this.folderTreeShown) {
+			// the folder chosen in the tree is only selected there; one reached from the list is also expanded
+			this.tree.reveal(normalized, !this.fromTree, listing);
+		}
 		this.backButton.setDisabled(!this.history.canGoBack());
 		this.forwardButton.setDisabled(!this.history.canGoForward());
 		this.upButton.setDisabled(normalized.getParent() == null);
@@ -1130,6 +1331,20 @@ public final class FileChooser extends Dialog {
 	protected void onLayout() {
 		ensureLoaded();
 		super.onLayout();
+		sizeTheTree();
+	}
+
+	/**
+	 * Give the split its first position: the width of the tree from the theme ({@code width} of the style
+	 * {@code FileChooser.tree}), once the split has a width. Later layouts keep what the user dragged.
+	 */
+	private void sizeTheTree() {
+		if (!this.folderTreeShown || this.treeSized || this.split.getSize().x() <= 0.0f) {
+			return;
+		}
+		this.treeSized = true;
+		final float width = px(this.tree.getView().getStyle().number("width", this.tree.getView().getStyleState(), 240.0f));
+		this.split.setSplitPosition(Math.max(0.1f, Math.min(0.5f, width / this.split.getSize().x())));
 	}
 
 	/**

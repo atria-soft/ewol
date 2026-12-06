@@ -52,6 +52,7 @@
 	"ewol.filechooser.tip.newFolder": "New folder",
 	"ewol.filechooser.tip.hidden": "Show hidden files",
 	"ewol.filechooser.tip.preview": "Show preview",
+	"ewol.filechooser.tip.tree": "Folders",
 	"ewol.filechooser.filter.all": "All files",
 	"ewol.filechooser.filter.extension": "{0} files",
 	"ewol.filechooser.section.places": "Places",

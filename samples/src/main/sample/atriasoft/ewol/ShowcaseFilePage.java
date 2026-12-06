@@ -18,7 +18,7 @@ final class ShowcaseFilePage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("files", 4);
+		return helpKeys("files", 5);
 	}
 
 	@Override
@@ -34,7 +34,10 @@ final class ShowcaseFilePage extends ShowcasePage {
 				.title(tr("showcase.files.save.title"))
 				.filter(tr("showcase.files.filter.text"), "*.txt", "*.md")
 				.file("notes.txt")));
-		sections.add(section(tr("showcase.files.section"), buttons(open, folder, save),
+		final Button tree = Button.create(tr("showcase.files.tree"), () -> show(result, FileChooser.open()
+				.title(tr("showcase.files.open.title"))
+				.folderTree(true)));
+		sections.add(section(tr("showcase.files.section"), buttons(open, folder, save, tree),
 				new Label(tr("showcase.files.result")), result));
 	}
 
