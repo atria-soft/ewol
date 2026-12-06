@@ -3,6 +3,7 @@ package org.atriasoft.ewol.widget.menu;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Utility class to parse shortcut strings into display tokens.
@@ -41,13 +42,14 @@ public final class ShortcutFormatter {
 	}
 
 	/**
-	 * Capitalize first letter, rest as-is for multi-char tokens,
-	 * uppercase everything for single-char tokens.
+	 * Capitalize first letter, rest in lower case for multi-char tokens,
+	 * uppercase everything for single-char tokens. In {@link Locale#ROOT}: a Turkish default locale must not turn
+	 * {@code i} into a dotted capital.
 	 */
 	private static String capitalize(final String token) {
 		if (token.length() == 1) {
-			return token.toUpperCase();
+			return token.toUpperCase(Locale.ROOT);
 		}
-		return Character.toUpperCase(token.charAt(0)) + token.substring(1).toLowerCase();
+		return token.substring(0, 1).toUpperCase(Locale.ROOT) + token.substring(1).toLowerCase(Locale.ROOT);
 	}
 }

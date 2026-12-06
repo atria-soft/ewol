@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.atriasoft.ewol.widget.menu.ShortcutFormatter;
 import org.junit.jupiter.api.Test;
@@ -105,5 +106,17 @@ class ShortcutFormatterTest {
 		final List<String> result = ShortcutFormatter.parse("F12");
 		assertEquals(1, result.size());
 		assertEquals("F12", result.get(0));
+	}
+
+	@Test
+	void theCaseIgnoresTheDefaultLocale() {
+		final Locale before = Locale.getDefault();
+		try {
+			Locale.setDefault(Locale.forLanguageTag("tr"));
+			assertEquals(List.of("Ctrl", "I"), ShortcutFormatter.parse("ctrl+i"), "no dotted capital I");
+			assertEquals(List.of("Insert"), ShortcutFormatter.parse("INSERT"), "no dotless small i");
+		} finally {
+			Locale.setDefault(before);
+		}
 	}
 }
