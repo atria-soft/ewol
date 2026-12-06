@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
+import org.atriasoft.ewol.compositing.BoxShape;
 import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.slf4j.Logger;
@@ -422,6 +423,9 @@ public final class Theme {
 
 	/** The typed value of a raw one (Color, Float, Boolean, String or a list of them). */
 	private Object resolve(final Object raw, final Object baseValue, final String styleName, final String key) {
+		if (SHAPE_KEY.equals(key) || CORNER_SHAPE_KEY.equals(key)) {
+			return resolveShape(raw, styleName, key);
+		}
 		if (raw instanceof final String text) {
 			return resolveText(text, baseValue, new HashSet<>(), styleName, key);
 		}
@@ -433,6 +437,42 @@ public final class Theme {
 			return Collections.unmodifiableList(out);
 		}
 		return raw;
+	}
+
+	/** The key of the shape of a box ({@link BoxShape#parse(String)}). */
+	public static final String SHAPE_KEY = "shape";
+	/** The key of the kind of the corners of a box ({@link BoxShape#parseCorners(String)}). */
+	public static final String CORNER_SHAPE_KEY = "corner-shape";
+
+	/**
+	 * The value of {@code shape} or {@code corner-shape}: a {@link BoxShape} (a shape already built is kept); a bad
+	 * one is logged with the reason and dropped.
+	 */
+	private Object resolveShape(final Object raw, final String styleName, final String key) {
+		if (raw == null || raw instanceof BoxShape) {
+			return raw;
+		}
+		String text = null;
+		if (raw instanceof final String value) {
+			text = value;
+		} else if (raw instanceof final List<?> list && CORNER_SHAPE_KEY.equals(key)) {
+			// corner-shape as a list of words: ["bevel", "round", "bevel", "round"]
+			final StringBuilder words = new StringBuilder();
+			for (final Object element : list) {
+				words.append(element).append(' ');
+			}
+			text = words.toString();
+		}
+		if (text == null || text.isBlank()) {
+			LOGGER.error("Theme '{}', {} '{}': a shape is a text, got '{}'", this.name, styleName, key, raw);
+			return null;
+		}
+		try {
+			return CORNER_SHAPE_KEY.equals(key) ? BoxShape.parseCorners(text) : BoxShape.parse(text);
+		} catch (final IllegalArgumentException ex) {
+			LOGGER.error("Theme '{}', {} '{}': {}", this.name, styleName, key, ex.getMessage());
+			return null;
+		}
 	}
 
 	private Object resolveText(final String raw, final Object baseValue, final Set<String> visiting,

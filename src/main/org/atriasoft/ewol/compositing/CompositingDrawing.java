@@ -1003,11 +1003,11 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	/** The largest distance, in pixels, between the arc of a corner and the chords that draw it. */
 	private static final float ARC_TOLERANCE = 0.05f;
 	/** The corners, counter-clockwise from the bottom right one: the angle where each arc starts. */
-	private static final float[] CORNER_ANGLE = { FMath.PI * 1.5f, 0.0f, FMath.PI * 0.5f, FMath.PI };
+	static final float[] CORNER_ANGLE = { FMath.PI * 1.5f, 0.0f, FMath.PI * 0.5f, FMath.PI };
 	/** The side of each corner along x: +1 right, -1 left. */
-	private static final float[] CORNER_SX = { 1.0f, 1.0f, -1.0f, -1.0f };
+	static final float[] CORNER_SX = { 1.0f, 1.0f, -1.0f, -1.0f };
 	/** The side of each corner along y: +1 top, -1 bottom. */
-	private static final float[] CORNER_SY = { -1.0f, 1.0f, 1.0f, -1.0f };
+	static final float[] CORNER_SY = { -1.0f, 1.0f, 1.0f, -1.0f };
 
 	/**
 	 * The contour of a rounded rectangle, counter-clockwise: for each point its place and the vector that moves it one
@@ -1039,7 +1039,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 
 	/** The chords of a quarter of a circle of this radius, for the arc to stay within {@link #ARC_TOLERANCE}. */
-	private static int arcSegments(final float radius) {
+	static int arcSegments(final float radius) {
 		if (radius < 0.5f) {
 			return 1;
 		}
@@ -1051,7 +1051,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 * The radii of the corners (bottom right, top right, top left, bottom left), shrunk all together as CSS does when
 	 * two of them do not fit along a side.
 	 */
-	private static float[] cornerRadii(final BorderRadius radius, final float width, final float height) {
+	static float[] cornerRadii(final BorderRadius radius, final float width, final float height) {
 		final float[] out = { Math.max(0.0f, radius.bottomRight()), Math.max(0.0f, radius.topRight()),
 				Math.max(0.0f, radius.topLeft()), Math.max(0.0f, radius.bottomLeft()) };
 		float scale = 1.0f;
@@ -1530,6 +1530,18 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		final int[] splits = needsSplit(gradient) ? edgeSplits(builtOuter) : null;
 		final Contour outer = splits != null ? refine(builtOuter, splits) : builtOuter;
 		final Contour inner = splits != null ? refine(builtInner, splits) : builtInner;
+		drawBand(outer, inner, color, gradient, x0, y0, x1, y1);
+	}
+
+	/**
+	 * The band between two contours of as many points, the inner one inside the outer one (point by point): its two
+	 * edges fade over one pixel, a part thinner than a pixel is a line of one pixel whose alpha is the width. A contour
+	 * with an opening ({@link Contour#gapStop}) gives an open band whose ends fade.
+	 * @param color the color, or the coverage of the gradient
+	 * @param gradient the gradient over the box x0,y0 .. x1,y1, null for the color
+	 */
+	private void drawBand(final Contour outer, final Contour inner, final Color color, final Gradient gradient,
+			final float x0, final float y0, final float x1, final float y1) {
 		final int count = outer.count;
 		// per point: the opaque edges of the band (a: outer side, b: inner side), the clear ones, and the color
 		final float[] ax = new float[count];
@@ -1609,6 +1621,229 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	private void capBand(final float ax, final float ay, final float bx, final float by, final float shift,
 			final Color color, final Color clear) {
 		quad(ax, ay, color, bx, by, color, bx + shift, by, clear, ax + shift, ay, clear);
+	}
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Shapes ({@link BoxShape}): a polygon, counter-clockwise, drawn as the rounded shapes are: a ramp of one pixel all
+	// along its edge (each point moved along its miter), its inside cut in triangles by ear clipping (a concave shape
+	// fills right), its border the band between it and the polygon moved inward by the border. A radial gradient cuts
+	// each triangle in smaller ones, every side in as many parts: no crack between neighbours.
+	// ------------------------------------------------------------------------------------------------------------
+
+	/** The longest miter of the edge of a fill or a border: a sharper point is blunted. */
+	private static final float MITER_LIMIT = 4.0f;
+	/** The longest miter of a shadow or a glow. */
+	private static final float SHADOW_MITER_LIMIT = 2.0f;
+	/** The most parts a side of a triangle of a shape is cut into, for a gradient that is not linear. */
+	private static final int SHAPE_MAX_SPLITS = 16;
+
+	private static Contour contourOf(final float[] xy, final float[] miters) {
+		final Contour out = new Contour(xy.length / 2);
+		for (int iii = 0; iii < xy.length / 2; iii++) {
+			out.add(xy[iii * 2], xy[iii * 2 + 1], miters[iii * 2], miters[iii * 2 + 1]);
+		}
+		return out;
+	}
+
+	/** The coordinate (0: x, 1: y) of the point at the ratio from point a to point b. */
+	private static float along(final float[] xy, final int a, final int b, final float ratio, final int axis) {
+		return xy[a * 2 + axis] + (xy[b * 2 + axis] - xy[a * 2 + axis]) * ratio;
+	}
+
+	/**
+	 * Fills a polygon ({@link BoxShape#outline}) with a color or a gradient.
+	 * @param outline x, y of each point, counter-clockwise
+	 * @param box the box of the gradient: x0, y0, x1, y1
+	 * @param plain the color (no gradient)
+	 * @param gradient the gradient over the box, null to fill with the color
+	 * @param antiAlias true for an edge that fades over one pixel, false for a hard edge (under an opaque border)
+	 */
+	protected void shapeFill(final float[] outline, final float[] box, final Color plain, final Gradient gradient,
+			final boolean antiAlias) {
+		final Color color = gradient != null ? FULL : plain;
+		final int count = outline.length / 2;
+		if (color.a() <= 0.0f || count < 3) {
+			return;
+		}
+		final float[] miters = ShapeGeometry.miters(outline, MITER_LIMIT);
+		final float half = antiAlias ? AA_HALF : 0.0f;
+		final float[] core = ShapeGeometry.grow(outline, miters, -half);
+		final float[] fringe = ShapeGeometry.grow(outline, miters, half);
+		final int[] triangles = ShapeGeometry.triangulate(outline);
+		int splits = 1;
+		if (needsSplit(gradient)) {
+			float longest = 0.0f;
+			for (int iii = 0; iii < triangles.length; iii++) {
+				final int a = triangles[iii];
+				final int b = triangles[iii % 3 == 2 ? iii - 2 : iii + 1];
+				longest = Math.max(longest, (float) Math.hypot(outline[b * 2] - outline[a * 2], outline[b * 2 + 1] - outline[a * 2 + 1]));
+			}
+			splits = Math.max(1, Math.min(SHAPE_MAX_SPLITS, (int) Math.ceil(longest / GRADIENT_STEP)));
+		}
+		final Color clear = withZeroAlpha(color);
+		beginPaint(gradient, box[0], box[1], box[2], box[3]);
+		try {
+			resetCount();
+			for (int iii = 0; iii + 2 < triangles.length; iii += 3) {
+				splitTriangle(core, triangles[iii], triangles[iii + 1], triangles[iii + 2], splits, color,
+						(box[0] + box[2]) * 0.5f, (box[1] + box[3]) * 0.5f);
+			}
+			if (half > 0.0f) {
+				for (int iii = 0; iii < count; iii++) {
+					final int next = (iii + 1) % count;
+					for (int part = 0; part < splits; part++) {
+						final float from = (float) part / splits;
+						final float to = (float) (part + 1) / splits;
+						quad(along(core, iii, next, from, 0), along(core, iii, next, from, 1), color, //
+								along(core, iii, next, to, 0), along(core, iii, next, to, 1), color, //
+								along(fringe, iii, next, to, 0), along(fringe, iii, next, to, 1), clear, //
+								along(fringe, iii, next, from, 0), along(fringe, iii, next, from, 1), clear);
+					}
+				}
+			}
+		} finally {
+			this.paint = null;
+		}
+	}
+
+	/**
+	 * The triangle a, b, c of the points, cut in splits × splits smaller ones (each side in splits equal parts), for a
+	 * radial gradient: the small one over its center is cut again at the center, where the position is not linear at
+	 * all (a cone), so that each piece has the center at a corner.
+	 */
+	private void splitTriangle(final float[] xy, final int a, final int b, final int c, final int splits, final Color color,
+			final float centerX, final float centerY) {
+		final float ax = xy[a * 2];
+		final float ay = xy[a * 2 + 1];
+		if (splits <= 1) {
+			triangle(ax, ay, color, xy[b * 2], xy[b * 2 + 1], color, xy[c * 2], xy[c * 2 + 1], color);
+			return;
+		}
+		final float ux = (xy[b * 2] - ax) / splits;
+		final float uy = (xy[b * 2 + 1] - ay) / splits;
+		final float vx = (xy[c * 2] - ax) / splits;
+		final float vy = (xy[c * 2 + 1] - ay) / splits;
+		for (int iii = 0; iii < splits; iii++) {
+			for (int jjj = 0; iii + jjj < splits; jjj++) {
+				final float px = ax + ux * iii + vx * jjj;
+				final float py = ay + uy * iii + vy * jjj;
+				centeredTriangle(px, py, px + ux, py + uy, px + vx, py + vy, color, centerX, centerY);
+				if (iii + jjj + 1 < splits) {
+					centeredTriangle(px + ux, py + uy, px + ux + vx, py + uy + vy, px + vx, py + vy, color, centerX, centerY);
+				}
+			}
+		}
+	}
+
+	/** A triangle of one color, in three around the center when it holds it, on a side too ({@link #splitTriangle}). */
+	private void centeredTriangle(final float ax, final float ay, final float bx, final float by, final float cx,
+			final float cy, final Color color, final float centerX, final float centerY) {
+		final float ab = (bx - ax) * (centerY - ay) - (by - ay) * (centerX - ax);
+		final float bc = (cx - bx) * (centerY - by) - (cy - by) * (centerX - bx);
+		final float ca = (ax - cx) * (centerY - cy) - (ay - cy) * (centerX - cx);
+		// inside or on a side (then one of the three is flat, and dropped)
+		final float near = 1.0e-3f;
+		if (ab > -near && bc > -near && ca > -near || ab < near && bc < near && ca < near) {
+			triangle(ax, ay, color, bx, by, color, centerX, centerY, color);
+			triangle(bx, by, color, cx, cy, color, centerX, centerY, color);
+			triangle(cx, cy, color, ax, ay, color, centerX, centerY, color);
+			return;
+		}
+		triangle(ax, ay, color, bx, by, color, cx, cy, color);
+	}
+
+	/**
+	 * The border of a polygon: the band between it and the polygon moved inward by the border
+	 * ({@link ShapeGeometry#inset}), of a color or a gradient.
+	 * @param outer the polygon, counter-clockwise
+	 * @param inner the polygon moved inward, as many points
+	 * @param box the box of the gradient: x0, y0, x1, y1
+	 * @param plain the color (no gradient)
+	 * @param gradient the gradient over the box, null for the color
+	 */
+	protected void shapeBand(final float[] outer, final float[] inner, final float[] box, final Color plain,
+			final Gradient gradient) {
+		final Color color = gradient != null ? FULL : plain;
+		if (color.a() <= 0.0f || outer.length < 6 || inner.length != outer.length) {
+			return;
+		}
+		final Contour builtOuter = contourOf(outer, ShapeGeometry.miters(outer, MITER_LIMIT));
+		final Contour builtInner = contourOf(inner, ShapeGeometry.miters(inner, MITER_LIMIT));
+		final int[] splits = needsSplit(gradient) ? edgeSplits(builtOuter) : null;
+		drawBand(splits != null ? refine(builtOuter, splits) : builtOuter, splits != null ? refine(builtInner, splits) : builtInner,
+				color, gradient, box[0], box[1], box[2], box[3]);
+	}
+
+	/**
+	 * A ring along a polygon, in the background color: the band from {@code offset} pixels out of it inward over the
+	 * width (the focus outline of a shaped box).
+	 * @param outline the polygon, counter-clockwise
+	 * @param offset how far out of the polygon the outer edge of the ring lies (0: on it)
+	 * @param width the width of the ring
+	 */
+	public void shapeRing(final float[] outline, final float offset, final float width) {
+		if (outline.length < 6 || width <= 0.0f || this.colorBg.a() <= 0.0f) {
+			return;
+		}
+		final float[] miters = ShapeGeometry.miters(outline, MITER_LIMIT);
+		drawBand(contourOf(ShapeGeometry.grow(outline, miters, offset), miters),
+				contourOf(ShapeGeometry.grow(outline, miters, offset - width), miters), this.colorBg, null, 0, 0, 0, 0);
+		internalSetColor(this.colorBg);
+	}
+
+	/**
+	 * The soft shadow of a polygon, as {@link #shadow(Vector2f, Vector2f, float, float, Color)} for a box: the polygon
+	 * grown by the spread, its edge fading to transparent over the blur, centered on it.
+	 * @param outline the polygon, counter-clockwise
+	 * @param spread how far the shadow grows out of the polygon (a glow), 0 for none
+	 * @param blur the width of the fading edge in pixels (0 for a hard shadow)
+	 * @param color the color of the core of the shadow
+	 */
+	public void shapeShadow(final float[] outline, final float spread, final float blur, final Color color) {
+		if (color == null || color.a() <= 0.0f || outline.length < 6) {
+			return;
+		}
+		float minX = Float.MAX_VALUE;
+		float minY = Float.MAX_VALUE;
+		float maxX = -Float.MAX_VALUE;
+		float maxY = -Float.MAX_VALUE;
+		for (int iii = 0; iii + 1 < outline.length; iii += 2) {
+			minX = Math.min(minX, outline[iii]);
+			maxX = Math.max(maxX, outline[iii]);
+			minY = Math.min(minY, outline[iii + 1]);
+			maxY = Math.max(maxY, outline[iii + 1]);
+		}
+		final float[] miters = ShapeGeometry.miters(outline, SHADOW_MITER_LIMIT);
+		final float half = Math.max(0.0f, blur) * 0.5f;
+		// the core: the polygon shrunk by half the blur (not so far that it turns inside out), opaque
+		final float core = Math.max(spread - half, -0.2f * Math.min(maxX - minX, maxY - minY));
+		final float[] coreRing = ShapeGeometry.grow(outline, miters, core);
+		final int[] triangles = ShapeGeometry.triangulate(outline);
+		resetCount();
+		for (final int index : triangles) {
+			shadowVertex(color, coreRing[index * 2], coreRing[index * 2 + 1]);
+		}
+		if (blur <= 0.0f) {
+			return;
+		}
+		final float far = spread + half;
+		final float middle = core + (far - core) * SHADOW_MID_STOP;
+		final Color middleColor = withAlpha(color, SHADOW_MID_ALPHA);
+		shapeShadowBand(outline, miters, core, middle, color, middleColor);
+		shapeShadowBand(outline, miters, middle, far, middleColor, withZeroAlpha(color));
+	}
+
+	private void shapeShadowBand(final float[] xy, final float[] miters, final float inner, final float outer,
+			final Color innerColor, final Color outerColor) {
+		final int count = xy.length / 2;
+		for (int iii = 0; iii < count; iii++) {
+			final int next = (iii + 1) % count;
+			shadowQuad(xy[iii * 2] + miters[iii * 2] * inner, xy[iii * 2 + 1] + miters[iii * 2 + 1] * inner,
+					xy[next * 2] + miters[next * 2] * inner, xy[next * 2 + 1] + miters[next * 2 + 1] * inner,
+					xy[next * 2] + miters[next * 2] * outer, xy[next * 2 + 1] + miters[next * 2 + 1] * outer,
+					xy[iii * 2] + miters[iii * 2] * outer, xy[iii * 2 + 1] + miters[iii * 2 + 1] * outer, innerColor,
+					outerColor);
+		}
 	}
 	
 	public void rectangleWidth(final float xxx, final float yyy) {

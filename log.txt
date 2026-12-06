@@ -26,3 +26,13 @@ its stops cut where the position, linear between the corners, reaches them. Glow
 The GPU mixes vertex colors straight: Gradient.getPaintStops() gives a transparent stop its neighbours' color and puts
 10 premultiplied stops between two stops of different colors and alphas. `to top right` follows the box as in CSS.
 Next: lot B (esoteric shapes).
+2026-12-06 phase 4 lot B (esoteric shapes) done: `corner-shape` (bevel, notch, scoop, squircle, square,
+round; 1 or 4 values, size = border-radius) and `shape` (presets, `polygon(...)`, `path('...')`), parsed by
+BoxShape (Theme.resolve: a broken value is logged and dropped). A non-plain shape is a CCW polygon contour
+(ShapeGeometry: ear clipping, miters, inset with edge collapse); CompositingGC.addShape fills it (fringe 1 px,
+gradients by n x n subdivision, a radial split around the center), draws the band, AbstractBox follows it for the
+hit test, shadow, glow and focus ring. Plain rounded rectangles keep their path. Left: concave offsets with a big
+spread can self-overlap (grow has no collapse), sharp tips blunted by the miter limits, SVG holes dropped, a legend
+Section and Dialog's shadow ignore the shape, radial gradients approximate (<= 0.08) within ~2 px of the center.
+After review: the shape keys ignore states (read in NORMAL like the radius: a hover-only shape would flicker the
+hit test); a polygon whose edges cross is refused; TextField's hover goes through isInside.

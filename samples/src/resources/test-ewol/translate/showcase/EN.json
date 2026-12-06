@@ -252,5 +252,18 @@
 	"showcase.shapes.frame": "Gradient frame",
 	"showcase.shapes.glow": "Glow",
 	"showcase.shapes.hover": "Hover me",
-	"showcase.shapes.help.4": "A theme writes a <b>background</b> or a <b>border-color</b> as CSS: <b>linear-gradient(to right, @a, @b 70%)</b>, <b>radial-gradient(@a, @b)</b>; <b>glow-color</b> and <b>glow-blur</b> light a box, <b>shadow-offset</b> takes <b>[x, y]</b>."
+	"showcase.shapes.help.4": "A theme writes a <b>background</b> or a <b>border-color</b> as CSS: <b>linear-gradient(to right, @a, @b 70%)</b>, <b>radial-gradient(@a, @b)</b>; <b>glow-color</b> and <b>glow-blur</b> light a box, <b>shadow-offset</b> takes <b>[x, y]</b>.",
+	"showcase.shapes.help.5": "<b>corner-shape</b> cuts the corners (<b>bevel</b>, <b>notch</b>, <b>scoop</b>, <b>squircle</b>, one value or four) at the size of <b>border-radius</b>; <b>shape</b> takes a preset (<b>hexagon</b>, <b>banner</b>, <b>arrow-right</b>...), <b>polygon(50% 0%, ...)</b> or <b>path('M ...')</b>. The pointer follows the contour.",
+	"showcase.shapes.esoteric": "Esoteric shapes",
+	"showcase.shapes.bevel": "Play",
+	"showcase.shapes.notch": "Notched panel",
+	"showcase.shapes.scoop": "Scooped",
+	"showcase.shapes.squircle": "Squircle",
+	"showcase.shapes.mixed": "Two kinds",
+	"showcase.shapes.hexagon": "Hexagon",
+	"showcase.shapes.banner": "Banner",
+	"showcase.shapes.arrow": "Next",
+	"showcase.shapes.chevron": "Step",
+	"showcase.shapes.star": "SVG path",
+	"showcase.shapes.polygon": "Polygon"
 }

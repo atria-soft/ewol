@@ -135,6 +135,8 @@ public final class Section extends AbstractBox {
 			super.regenerateDisplay();
 			return;
 		}
+		// The legend frame is a rectangle: no contour left from a card look
+		resetShape();
 		// Recompute positions exactly as Box does
 		final Insets localMargin = getMarginPx();
 		Vector2f renderSize = this.size;

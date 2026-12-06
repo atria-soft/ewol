@@ -127,6 +127,58 @@ public class CompositingGC extends CompositingDrawing {
 	}
 
 	/**
+	 * A box of a shape ({@link BoxShape}): filled, its border (a width per side) inside its contour, as
+	 * {@link #addRectangle(Vector2f, Vector2f, Insets, BorderRadius)} draws a rectangle; a plain shape (none, or round
+	 * corners) is that rectangle.
+	 * @param position the bottom left of the box
+	 * @param size the size of the box (the box of the gradients)
+	 * @param thickness the width of the border on each side
+	 * @param radius the radius of the corners (the size of a corner shape)
+	 * @param shape the shape, null for a rectangle
+	 * @param scale the pixels of the screen of one pixel of the shape (the UI scale)
+	 * @return the contour drawn ({@link BoxShape#outline}), null for a plain rectangle
+	 */
+	public float[] addShape(final Vector2f position, final Vector2f size, final Insets thickness, final BorderRadius radius,
+			final BoxShape shape, final float scale) {
+		if (shape == null || shape.isPlain()) {
+			addRectangle(position, size, thickness, radius);
+			return null;
+		}
+		final Vector2f stop = position.add(size);
+		final float[] box = { position.x(), position.y(), stop.x(), stop.y() };
+		final float[] outline = shape.outline(box[0], box[1], box[2], box[3], radius, scale);
+		addShape(outline, box, thickness);
+		return outline;
+	}
+
+	/**
+	 * A contour ({@link BoxShape#outline}) filled, its border (a width per side) inside it.
+	 * @param outline x, y of each point, counter-clockwise
+	 * @param box the box of the gradients: x0, y0, x1, y1
+	 * @param thickness the width of the border on each side
+	 */
+	public void addShape(final float[] outline, final float[] box, final Insets thickness) {
+		final boolean hasBorder = !thickness.isZero();
+		if (hasFill()) {
+			if (hidesFillEdge(hasBorder, thickness)) {
+				// a hard edge in the middle of the border, which hides it
+				shapeFill(ShapeGeometry.inset(outline, thickness.left() * 0.5f, thickness.right() * 0.5f,
+						thickness.bottom() * 0.5f, thickness.top() * 0.5f, SHAPE_INSET_LIMIT), box, this.color, this.fillGradient,
+						false);
+			} else {
+				shapeFill(outline, box, this.color, this.fillGradient, true);
+			}
+		}
+		if (hasBorder) {
+			shapeBand(outline, ShapeGeometry.inset(outline, thickness.left(), thickness.right(), thickness.bottom(),
+					thickness.top(), SHAPE_INSET_LIMIT), box, this.colorBg, this.strokeGradient);
+		}
+	}
+
+	/** The longest move of a point of a contour inside a border, in widths of the border (a sharp point is blunted). */
+	private static final float SHAPE_INSET_LIMIT = 4.0f;
+
+	/**
 	 * An opaque border of one pixel at least on every side hides the edge of the fill: the fill then stops, hard, in
 	 * the middle of the border, and the border fades over it on its inner side. Under a translucent, thinner or partial
 	 * border the whole fill shows, its edge fading too ({@link CompositingDrawing#borderHidesFillEdge}).

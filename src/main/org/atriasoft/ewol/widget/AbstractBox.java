@@ -11,10 +11,12 @@ import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.BoxShape;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.Gradient;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.Unset;
 
 /**
@@ -44,7 +46,34 @@ public abstract class AbstractBox extends CompoundWidget {
 		return value.x() > this.overPositionStart.x() //
 				&& value.y() > this.overPositionStart.y() //
 				&& value.x() < this.overPositionStop.x() //
-				&& value.y() < this.overPositionStop.y();
+				&& value.y() < this.overPositionStop.y()
+				&& (this.shapeOutline == null || BoxShape.contains(this.shapeOutline, value.x(), value.y()));
+	}
+
+	/** The contour of the frame when the style gives it a shape ({@link BoxShape#outline}), null for a rectangle. */
+	private float[] shapeOutline = null;
+
+	/**
+	 * The shape of the frame: the style's {@code shape}, else its {@code corner-shape}; null for a rectangle with round
+	 * corners. Read in the normal state whatever the current one (as the radius): a contour that changed under the
+	 * pointer would move the hit test, and hover would flicker.
+	 * @return the shape, null for none
+	 */
+	protected BoxShape getShape() {
+		final Style style = getStyle();
+		if (style.get(Theme.SHAPE_KEY, StyleState.NORMAL) instanceof final BoxShape shape && !shape.isPlain()) {
+			return shape;
+		}
+		if (style.get(Theme.CORNER_SHAPE_KEY, StyleState.NORMAL) instanceof final BoxShape corners
+				&& !corners.isPlain()) {
+			return corners;
+		}
+		return null;
+	}
+
+	/** Forgets the contour of the frame, for a subclass that draws its frame itself (a legend {@code Section}). */
+	protected void resetShape() {
+		this.shapeOutline = null;
 	}
 
 	/** A box without part yet: the constructor of the subclass gives it ({@link #setPart(Widget)}). */
@@ -388,13 +417,22 @@ public abstract class AbstractBox extends CompoundWidget {
 		// remove data of the previous composition:
 		this.vectorialDraw.clear();
 		final BorderRadius radius = getCornerRadiusPx();
+		final BoxShape shape = getShape();
+		this.shapeOutline = shape == null ? null
+				: shape.outline(this.overPositionStart.x(), this.overPositionStart.y(), this.overPositionStop.x(),
+						this.overPositionStop.y(), radius, px(1.0f));
 		drawShadow(radius);
 		this.vectorialDraw.setPaintFillColor(getBackground());
 		this.vectorialDraw.setPaintFillGradient(getBackgroundGradient());
 		this.vectorialDraw.setPaintStrokeColor(getBorderColor());
 		this.vectorialDraw.setPaintStrokeGradient(getBorderGradient());
-		this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart),
-				getBorderWidthPx(), radius);
+		if (this.shapeOutline != null) {
+			this.vectorialDraw.addShape(this.shapeOutline, new float[] { this.overPositionStart.x(),
+					this.overPositionStart.y(), this.overPositionStop.x(), this.overPositionStop.y() }, getBorderWidthPx());
+		} else {
+			this.vectorialDraw.addRectangle(this.overPositionStart, this.overPositionStop.less(this.overPositionStart),
+					getBorderWidthPx(), radius);
+		}
 		drawOutline(radius);
 		this.vectorialDraw.flush();
 	}
@@ -409,7 +447,7 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @param radius the corner radius of the box
 	 */
 	protected void drawShadow(final BorderRadius radius) {
-		drawShadowAndGlow(this.overPositionStart, this.overPositionStop, radius.getMax());
+		drawShadowAndGlow(this.overPositionStart, this.overPositionStop, radius.getMax(), this.shapeOutline);
 	}
 
 	/**
@@ -421,6 +459,11 @@ public abstract class AbstractBox extends CompoundWidget {
 	 * @return whether something was drawn
 	 */
 	protected boolean drawShadowAndGlow(final Vector2f start, final Vector2f stop, final float radius) {
+		return drawShadowAndGlow(start, stop, radius, null);
+	}
+
+	/** The shadow and the glow of a frame, along its contour when it has a shape (null: the rounded rectangle). */
+	private boolean drawShadowAndGlow(final Vector2f start, final Vector2f stop, final float radius, final float[] outline) {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		boolean drawn = false;
@@ -430,18 +473,36 @@ public abstract class AbstractBox extends CompoundWidget {
 			final Vector2f offset = shadowOffset(style.get("shadow-offset", state));
 			// y goes up: an offset down is a smaller y
 			final Vector2f move = new Vector2f(px(offset.x()), -px(offset.y()));
-			this.vectorialDraw.shadow(start.add(move), stop.add(move), radius, blur, color);
+			if (outline != null) {
+				this.vectorialDraw.shapeShadow(moved(outline, move), 0.0f, blur, color);
+			} else {
+				this.vectorialDraw.shadow(start.add(move), stop.add(move), radius, blur, color);
+			}
 			drawn = true;
 		}
 		final Color glow = style.color("glow-color", state);
 		if (glow != null && glow.a() > 0.0f) {
 			final float blur = px(style.number("glow-blur", state, 0.0f));
 			final float spread = px(style.number("glow-spread", state, 0.0f));
-			this.vectorialDraw.shadow(start.less(spread, spread), stop.add(spread, spread), radius + spread, blur,
-					glow);
+			if (outline != null) {
+				this.vectorialDraw.shapeShadow(outline, spread, blur, glow);
+			} else {
+				this.vectorialDraw.shadow(start.less(spread, spread), stop.add(spread, spread), radius + spread, blur,
+						glow);
+			}
 			drawn = true;
 		}
 		return drawn;
+	}
+
+	/** A contour moved by a vector. */
+	private static float[] moved(final float[] outline, final Vector2f move) {
+		final float[] out = outline.clone();
+		for (int iii = 0; iii + 1 < out.length; iii += 2) {
+			out[iii] += move.x();
+			out[iii + 1] += move.y();
+		}
+		return out;
 	}
 
 	/** The offset of a shadow: a number moves it down, a list {@code [x, y]} right and down. */
@@ -499,6 +560,11 @@ public abstract class AbstractBox extends CompoundWidget {
 			return;
 		}
 		final float offset = px(style.number("outline-offset", state, 0.0f));
+		if (this.shapeOutline != null) {
+			this.vectorialDraw.setPaintStrokeColor(color);
+			this.vectorialDraw.shapeRing(this.shapeOutline, offset, width);
+			return;
+		}
 		final BorderRadius ringRadius = ringRadius(radius, offset);
 		this.vectorialDraw.setPaintFillColor(Color.NONE);
 		this.vectorialDraw.setPaintStrokeColor(color);

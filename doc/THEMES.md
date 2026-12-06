@@ -154,6 +154,30 @@ The `background` and the `border-color` of a box take a gradient, written as in 
 `shadow-offset` is `y` (down) or `[x, y]` (right, down). Both are drawn in the `margin` of the box, like the shadow.
 The Showcase shows them all on its "Shapes and borders" page.
 
+### Shapes
+
+A box gets a shape other than the rounded rectangle from two keys. The shape gets the same fill, border, gradient,
+shadow, glow and focus ring, and the pointer only hits inside it:
+
+- `corner-shape`: the kind of the corners, `round` (the default), `bevel` (cut straight), `notch` (a square step),
+  `scoop` (a quarter circle cut in), `squircle` (a superellipse) or `square`; one value for the four corners, or four
+  (`"bevel round bevel round"` or a list), top left, top right, bottom right, bottom left as in CSS. The size of each
+  corner is its `border-radius`.
+- `shape`: the whole contour, which replaces `corner-shape`:
+  - a preset: `hexagon`, `octagon`, `diamond`, `arrow-right`, `arrow-left`, `chevron-right`, `chevron-left`, `banner`,
+    `ribbon`, or `none`;
+  - `polygon(x y, x y, ...)`: three points or more, in `%` of the box, in pixels (`12px`, or a plain number), or
+    `calc(100% - 20px)`; y goes down as in CSS; a leading `nonzero` or `evenodd` is accepted and ignored;
+  - `path('M ... Z')`: an SVG path (`M L H V C S Q T A Z`, absolute or relative), flattened, then stretched from its
+    bounds to the box; only its largest closed subpath is kept (no holes).
+
+The shape keys ignore states: they are read in the normal state (as `border-radius`), so a `shape` set in `hover`
+alone does nothing; a contour that changed under the pointer would move the hit test. A polygon whose edges cross
+is refused. A broken value is logged (`Theme 'name', style 'key': the reason`) and the box keeps its rounded rectangle.
+A concave shape is filled correctly; its sharp points are blunted by the miter limit of the border and the shadow.
+A shaped box costs nothing per frame: its contour is built when the display is rebuilt, and a plain rounded rectangle
+keeps its fast path. The Showcase shows them on its "Shapes and borders" page, section "Esoteric shapes".
+
 ## Style keys of the widgets
 
 | Style | Keys |
@@ -161,7 +185,7 @@ The Showcase shows them all on its "Shapes and borders" page.
 | `Window` | `background`, `text-color` |
 | `Label` (`Label.muted`, `Label.title`, `Label.heading`, `Label.error`) | `text-color`, `font-size`, `font-bold` (the others are read through the legacy color file) |
 | `CheckBox`, `RadioButton` | `gap` (pixels between the indicator and the text) |
-| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread` (`background` and `border-color` take a gradient) |
+| `Box` and every box (`Button*`, `TextField`, `Select`, `CheckMark`, `Section`, `ColorPicker`, `Dialog.*`, `*.frame`) | `background`, `border-color`, `border-width`, `border-radius`, `padding`, `margin`, `outline-color`, `outline-width`, `outline-offset`, `text-color`, `shadow-color`, `shadow-blur`, `shadow-offset`, `glow-color`, `glow-blur`, `glow-spread`, `shape`, `corner-shape` (`background` and `border-color` take a gradient; a legend `Section` and the shadow of `Dialog` ignore the shape) |
 | `TextField` | + `placeholder-color`, `cursor-color`, `selection-color`, `selection-text-color` |
 | `CheckMark` / `RadioMark` | + `check-color` / `ring-color`, `ring-fill`, `dot-color`; the `invalid` state (a `CheckBox` or a `RadioGroup` that `Form.error` marks) gives the border of the box, or the ring, the danger color |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |

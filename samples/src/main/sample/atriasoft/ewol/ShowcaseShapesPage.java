@@ -34,6 +34,22 @@ final class ShowcaseShapesPage extends ShowcasePage {
 	private static final String FILL_GLOW = "showcase.fill.glow";
 	private static final String FILL_SHADOW = "showcase.fill.shadow";
 	private static final String FILL_BUTTON = "showcase.fill.button";
+	/** Esoteric shapes: cut corners, presets, a polygon and an SVG path, each with a gradient and a border. */
+	private static final String SHAPE_TILE = "showcase.shape.tile";
+	private static final String SHAPE_NOTCH = "showcase.shape.notch";
+	private static final String SHAPE_SCOOP = "showcase.shape.scoop";
+	private static final String SHAPE_SQUIRCLE = "showcase.shape.squircle";
+	private static final String SHAPE_MIXED = "showcase.shape.mixed";
+	private static final String SHAPE_BANNER = "showcase.shape.banner";
+	private static final String SHAPE_STAR = "showcase.shape.star";
+	private static final String SHAPE_POLYGON = "showcase.shape.polygon";
+	/** Buttons of a shape: their gradient lightens on hover, and glows along the contour. */
+	private static final String SHAPE_BEVEL = "showcase.shape.bevel";
+	private static final String SHAPE_HEXAGON = "showcase.shape.hexagon";
+	private static final String SHAPE_ARROW = "showcase.shape.arrow";
+	private static final String SHAPE_CHEVRON = "showcase.shape.chevron";
+	/** A five pointed star, in the units of its own path: stretched to the box. */
+	private static final String STAR = "M 50 0 L 61 35 L 98 35 L 68 57 L 79 91 L 50 70 L 21 91 L 32 57 L 2 35 L 39 35 Z";
 	/** A Section drawn as an HTML fieldset: the title in the top line of the frame. */
 	private static final String LEGEND = "showcase.legend";
 	private static final float TILE_WIDTH = 96;
@@ -46,7 +62,7 @@ final class ShowcaseShapesPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("shapes", 4);
+		return helpKeys("shapes", 5);
 	}
 
 	@Override
@@ -77,6 +93,18 @@ final class ShowcaseShapesPage extends ShowcasePage {
 						tile(FILL_FRAME, tr("showcase.shapes.frame"), 4, 16)),
 				row(tile(FILL_GLOW, tr("showcase.shapes.glow"), 1, 12), tile(FILL_SHADOW, "[6, 6]", 1, 12),
 						fillButton())));
+		sections.add(section(tr("showcase.shapes.esoteric"),
+				row(shapeButton(SHAPE_BEVEL, tr("showcase.shapes.bevel")),
+						shapeButton(SHAPE_HEXAGON, tr("showcase.shapes.hexagon")),
+						shapeButton(SHAPE_ARROW, tr("showcase.shapes.arrow")),
+						shapeButton(SHAPE_CHEVRON, tr("showcase.shapes.chevron"))),
+				row(shapeTile(SHAPE_NOTCH, tr("showcase.shapes.notch"), 2, 14, 180, 96),
+						shapeTile(SHAPE_SCOOP, tr("showcase.shapes.scoop"), 2, 16, TILE_WIDTH, TILE_HEIGHT),
+						shapeTile(SHAPE_SQUIRCLE, tr("showcase.shapes.squircle"), 2, 28, TILE_WIDTH, TILE_HEIGHT),
+						shapeTile(SHAPE_MIXED, tr("showcase.shapes.mixed"), 2, 20, TILE_WIDTH, TILE_HEIGHT)),
+				row(shapeTile(SHAPE_BANNER, tr("showcase.shapes.banner"), 2, 0, 96, 120),
+						shapeTile(SHAPE_STAR, tr("showcase.shapes.star"), 2, 0, 150, 150),
+						shapeTile(SHAPE_POLYGON, tr("showcase.shapes.polygon"), 2, 0, 160, TILE_HEIGHT))));
 	}
 
 	/** A button whose gradient lightens on hover, and glows. */
@@ -85,6 +113,22 @@ final class ShowcaseShapesPage extends ShowcasePage {
 		button.setStyleName(FILL_BUTTON);
 		button.align(Alignment.CENTER);
 		return button;
+	}
+
+	/** A button of a shape: its style gives the shape, the gradient and the glow on hover. */
+	private static Button shapeButton(final String style, final String text) {
+		final Button button = Button.create(text);
+		button.setStyleName(style);
+		button.align(Alignment.CENTER);
+		return button;
+	}
+
+	/** A tile of a shape, a border width, the size of its corners and a size. */
+	private static Box shapeTile(final String style, final String text, final float border, final float radius,
+			final float width, final float height) {
+		final Box box = tile(style, text, border, radius);
+		box.minSize(width, height);
+		return box;
 	}
 
 	/** The styles of the tiles and of the legend: defined again on each build, the last definition wins. */
@@ -139,6 +183,55 @@ final class ShowcaseShapesPage extends ShowcasePage {
 				.set(StyleState.HOVER, "glow-color", "alpha(@primary, 0.9)")
 				.set(StyleState.HOVER, "glow-blur", 16)
 				.set(StyleState.HOVER, "glow-spread", 2));
+		ThemeManager.defineStyle(SHAPE_TILE, StyleDefinition.create()
+				.extend(TILE)
+				.set("background", "linear-gradient(@surfaceVariant, mix(@surfaceVariant, @primary, 0.35))")
+				.set("border-color", "@primary")
+				.set("margin", 6));
+		ThemeManager.defineStyle(SHAPE_NOTCH, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("corner-shape", "notch"));
+		ThemeManager.defineStyle(SHAPE_SCOOP, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("corner-shape", "scoop"));
+		ThemeManager.defineStyle(SHAPE_SQUIRCLE, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("corner-shape", "squircle"));
+		ThemeManager.defineStyle(SHAPE_MIXED, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("corner-shape", "bevel round bevel round"));
+		ThemeManager.defineStyle(SHAPE_BANNER, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("shape", "banner")
+				.set("background", "linear-gradient(mix(@surfaceVariant, @primary, 0.2), mix(@surfaceVariant, @primary, 0.55))"));
+		ThemeManager.defineStyle(SHAPE_STAR, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("shape", "path('" + STAR + "')")
+				.set("background", "radial-gradient(@surfaceVariant, mix(@surfaceVariant, @primary, 0.7))")
+				.set("shadow-color", "@shadow")
+				.set("shadow-blur", 8)
+				.set("shadow-offset", List.of(3, 3)));
+		ThemeManager.defineStyle(SHAPE_POLYGON, StyleDefinition.create()
+				.extend(SHAPE_TILE)
+				.set("shape", "polygon(0% 0%, calc(100% - 20px) 0%, 100% 50%, calc(100% - 20px) 100%, 0% 100%, 20px 50%)"));
+		ThemeManager.defineStyle(SHAPE_BEVEL, StyleDefinition.create()
+				.extend(FILL_BUTTON)
+				.set("corner-shape", "bevel")
+				.set("border-radius", 10)
+				.set("border-width", 2)
+				.set("border-color", "mix(@primary, #000000, 0.4)"));
+		ThemeManager.defineStyle(SHAPE_HEXAGON, StyleDefinition.create()
+				.extend(SHAPE_BEVEL)
+				.set("shape", "hexagon")
+				.set("padding", 10, 26));
+		ThemeManager.defineStyle(SHAPE_ARROW, StyleDefinition.create()
+				.extend(SHAPE_BEVEL)
+				.set("shape", "arrow-right")
+				.set("padding", 8, 32));
+		ThemeManager.defineStyle(SHAPE_CHEVRON, StyleDefinition.create()
+				.extend(SHAPE_BEVEL)
+				.set("shape", "chevron-right")
+				.set("padding", 8, 32));
 		ThemeManager.defineStyle(LEGEND, StyleDefinition.create()
 				.extend("Section")
 				.set("legend", true));

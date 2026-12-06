@@ -476,8 +476,7 @@ public class TextField extends AbstractBox {
 					changeStatusIn(GuiShapeMode.NORMAL);
 				} else {
 					LOGGER.trace("Detect Over: {} -> {}", this.overPositionStart, this.overPositionStop);
-					if (relPos.x() > this.overPositionStart.x() && relPos.y() > this.overPositionStart.y()
-							&& relPos.x() < this.overPositionStop.x() && relPos.y() < this.overPositionStop.y()) {
+					if (isInside(relPos)) {
 						changeStatusIn(GuiShapeMode.OVER);
 					} else {
 						changeStatusIn(GuiShapeMode.NORMAL);
