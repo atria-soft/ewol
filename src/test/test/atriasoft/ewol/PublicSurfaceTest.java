@@ -267,7 +267,7 @@ class PublicSurfaceTest {
 	 */
 	private static final Set<String> WIDGET_GIVERS = Set.of("Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
 			"CompoundWidget.getChildren", "Dialog.getContent", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
-			"FileChooser.getContent", "Form.getField", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
+			"FileChooser.getContent", "Form.getField", "Form.getValues", "Form.summary", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
 			"Menu.getHighlightedItem", "MultiContainer.getChildren", "Popover.getContent", "PromptDialog.getContent", "PromptDialog.getField",
 			"RadioButton.getContent", "RadioButton.getIndicator", "RadioGroup.getSelectedRadio", "SingleContainer.getChildren",
 			"SingleContainer.getContent", "SplitPane.getChildren", "SplitPane.getFirst", "SplitPane.getSecond",

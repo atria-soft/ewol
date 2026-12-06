@@ -227,6 +227,9 @@
 			"cursor-color": "@text",
 			"selection-color": "@selectionStrong",
 			"selection-text-color": "@text",
+			// a password: the dot shown for each character, and the side of the eye of a revealable one
+			"password-char": "•",
+			"reveal-size": 16,
 			"states": {
 				"hover": { "border-color": "mix(@base, @text, 0.35)" },
 				"focused": { "border-color": "@focus", "outline-color": "alpha(@focus, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
@@ -234,6 +237,11 @@
 				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 2 },
 				"disabled": { "background": "@disabled", "border-color": "@border", "text-color": "@textDisabled" },
 			},
+		},
+		// The eye of a revealable password: muted, as the placeholder
+		"TextField.reveal": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
 		},
 		// A text of several lines: the frame, the text and its states of an entry, the scrollbar of a list
 		// (it lies in the right padding, against the border)

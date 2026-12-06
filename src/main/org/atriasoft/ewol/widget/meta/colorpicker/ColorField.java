@@ -139,6 +139,18 @@ public final class ColorField extends TextField {
 	}
 
 	@Override
+	public ColorField revealable(final boolean revealable) {
+		super.revealable(revealable);
+		return this;
+	}
+
+	@Override
+	public ColorField revealed(final boolean revealed) {
+		super.revealed(revealed);
+		return this;
+	}
+
+	@Override
 	public ColorField maxLength(final int max) {
 		super.maxLength(max);
 		return this;

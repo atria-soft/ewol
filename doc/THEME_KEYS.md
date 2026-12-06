@@ -64,7 +64,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 |-----|------|---------|---------|---------|
 | `background` | color or gradient | `@background` (Window) [+47] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-color` | color or gradient | `@border` (Panel) [+36] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+42] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+43] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+36] | `[4, 8]` | every box |
 | `border-radius` | radius | `@radius-large` (Panel) [+43] | `[6, 6, 0, 0]` | every box |
 | `padding` | insets | `@panel-padding` (Panel) [+36] | `[6, 12]` | every box |
@@ -161,6 +161,9 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `selection-color` | color | `@selectionStrong` (TextField) | `"#3B82F6"` | TextField, TextArea |
 | `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField, TextArea |
 | `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip |
+| `password-char` | text | `•` (TextField) | `"•", "*"` | TextField |
+| `reveal-size` | number | `16` (TextField) | `16` | TextField |
+| `required-mark` | text | - | `" *"` | Form |
 | `check-color` | color | `@onPrimary` (CheckMark) | `"#3B82F6"` | CheckMark |
 | `ring-color` | color | `@borderStrong` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |

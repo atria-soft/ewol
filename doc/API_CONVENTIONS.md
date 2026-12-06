@@ -279,7 +279,9 @@ adds two users and deletes one through the dialog.
   align two forms, `padding`) with the common fluent; the label of a field at least twice as high as the label sits at
   the top of its row. `getRowCount()`, `getLabelText(row)` (the label stays the form's: a widget is in one place), `getField(row)` read it. A
   `CompoundWidget`: no `setContent` nor `content` (lot 7; they threw before). Labels are made by the form from the text; label-for (a click on the label
-  focuses the field) is not in lot 6.
+  focuses the field) is not in lot 6. Lot U2: `getValues()` gives the application's fields (keys of the map, row
+  order) with their values, and `summary()` the error summary, a widget of the form's that the application places
+  (one per form, made at the first call).
 - **Start.** `Ewol.run(String[] args, EwolApplication application)` is the one entry point: a lambda is the whole `main` of an
   application without lifecycle callbacks (`EwolApplication` is a `@FunctionalInterface`), an implementation is one with
   them; it calls `Ewol.init()` (which a second call ignores). `EwolApplication` keeps `onCreate` alone

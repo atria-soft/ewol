@@ -173,3 +173,13 @@ onAnimationsChange (listener asks a layout, no more "next layout" limit), no tim
 restarted, arc-length clamped 1..359 for the still arc too (SpinnerMark.arcLength).
 
 2026-12-06 — Demandes de l’utilisateur après essai de C1-C4 : lots U1-U8 (focus visible, formulaires, modales, thème système, arbre du sélecteur de fichiers, icônes, curseurs, glisser-déposer, multi-sélection) inscrits dans plans/2026-12-06-new-components.md, à faire avant C5-C7.
+2026-12-06 — Lot U2: secret field = TextField.password (dots from the theme key
+password-char, copy/cut refused even revealed, double click selects all) + revealable(true) eye part. Form state:
+required (theme required-mark), validate(field, rule) shown on leave then live, summary() widget, start values and
+isModified, submitButton/resetButton enabled while modified, onSubmit/onModifiedChange for the user only (load, save,
+reset, setters silent). Decisions in the plan's U2 rows; guide example Forms rewritten; Showcase "form" page: account section.
+2026-12-06 — U2 review fixed: TextField scrolls a long text (displayStartPosition in pixels, text clipped before the
+eye); Boolean rules run on false (only required counts false as empty); an error() on a checked field counts in
+isValid and goes at the user's next change; summary lines reused (a press on a line no longer loses the click) and
+re-made on a language change; load() checks every key and type before giving any; Form.recheck(field) for a rule
+reading another field (Showcase confirm); setPassword(false) resets revealed.

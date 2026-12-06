@@ -220,8 +220,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new TextField()`, `TextField.create()` |
 | Value | `getText()`: `String` |
 | Events | `onChange(Consumer<String>)` (`TextField.CHANGE`), `onSubmit(Consumer<String>)` (`TextField.SUBMIT`) |
-| Properties | `invalid(boolean)`, `maxLength(int)`, `password(boolean)`, `placeholder(String)`, `regex(String)`, `submitPassesToDialog(boolean)`, `text(String)` |
-| Reads | `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRegex()`: `String`, `getText()`: `String`, `isInvalid()`: `boolean`, `isPassword()`: `boolean`, `isSubmitPassesToDialog()`: `boolean` |
+| Properties | `invalid(boolean)`, `maxLength(int)`, `password(boolean)`, `placeholder(String)`, `regex(String)`, `revealable(boolean)`, `revealed(boolean)`, `submitPassesToDialog(boolean)`, `text(String)` |
+| Reads | `getDisplayedText()`: `String`, `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRegex()`: `String`, `getText()`: `String`, `isInvalid()`: `boolean`, `isPassword()`: `boolean`, `isRevealable()`: `boolean`, `isRevealed()`: `boolean`, `isSubmitPassesToDialog()`: `boolean` |
 | Actions | `consumeEnter()`, `copySelectionToClipBoard(ClipboardList)`, `removeSelected()`, `select(int, int)`, `selectAll()` |
 
 ### TextArea
@@ -417,9 +417,10 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Build | `new Form()`, `Form.create()` |
-| Properties | `columnWidth(int, float)`, `error(Widget, String)`, `gap(float)`, `gap(float, float)`, `padding(float)`, `row(String, Widget)`, `row(Widget)` |
-| Reads | `getRowCount()`: `int` |
-| Actions | `getField(int)`: `Widget`, `getLabelText(int)`: `String` |
+| Events | `onModifiedChange(Consumer<Boolean>)` (`Form.MODIFIED_CHANGE`), `onSubmit(Consumer<Map<Widget, Object>>)` (`Form.SUBMIT`) |
+| Properties | `columnWidth(int, float)`, `error(Widget, String)`, `gap(float)`, `gap(float, float)`, `load(Map<Widget, Object>)`, `padding(float)`, `recheck(Widget)`, `required(Widget)`, `resetButton(Button)`, `row(String, Widget)`, `row(Widget)`, `setRequired(Widget, boolean)`, `submitButton(Button)`, `validate(CheckBox, Function<Boolean, String>)`, `validate(NumberField, Function<Double, String>)`, `validate(RadioGroup<T>, Function<T, String>)`, `validate(Select<T>, Function<T, String>)`, `validate(Switch, Function<Boolean, String>)`, `validate(TextArea, Function<String, String>)`, `validate(TextField, Function<String, String>)` |
+| Reads | `getRowCount()`: `int`, `getValues()`: `Map<Widget, Object>`, `isModified()`: `boolean`, `isValid()`: `boolean` |
+| Actions | `check()`: `boolean`, `getField(int)`: `Widget`, `getLabelText(int)`: `String`, `isRequired(Widget)`: `boolean`, `reset()`, `save()`, `submit()`: `boolean`, `summary()`: `Widget` |
 
 ### ListView
 

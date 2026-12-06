@@ -234,6 +234,9 @@ public final class ThemeKeys {
 		colors("TextField, TextArea, ListView", "placeholder-color");
 		colors("TextField, TextArea", "selection-color", "selection-text-color");
 		colors("TextField, TextArea, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
+		key(WIDGETS, "TextField", "password-char", Type.PARSED, "\"•\", \"*\"");
+		key(WIDGETS, "TextField", "reveal-size", Type.NUMBER, "16");
+		key(WIDGETS, "Form", "required-mark", Type.PARSED, "\" *\"");
 		colors("CheckMark", "check-color");
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
 		colors("SwitchMark", "knob-color");

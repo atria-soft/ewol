@@ -789,12 +789,42 @@ public final class SmallWidgets {
 
 ## 6. Forms
 
-`Form` lines up labels and fields in two columns. A field the user must correct is marked with
-`form.error(field, "message")`: the field takes the danger color of the theme and the message shows under it,
-wrapped on the width of its field; `form.error(field, null)` clears both, and the message takes no room, so the rows
-stay evenly spaced. The application decides when, usually when the user submits. The fields that take the danger
-color are `TextField` (and `ColorField`), `NumberField`, `Select` (its frame), `CheckBox` (its box) and `RadioGroup`
-(the ring of each radio); another widget shows the message only.
+`Form` lines up labels and fields in two columns, and holds the state of an edit: what is required, the rules of the
+fields, whether the user modified them, and the buttons that save or cancel.
+
+- **Required**: `form.required(field)` puts the `required-mark` of the theme (" *") after the label; an empty field
+  (no text, nothing chosen, a box not checked; a `NumberField` never is) is in error, "Required" (translated).
+- **Rules**: `form.validate(field, value -> message or null)`, typed by the field (`String` for a text, `Double` for a
+  number, the value of a `Select` or a `RadioGroup`, `Boolean` for a box). When they run: nothing shows while the
+  user types a first time; the message shows when the focus leaves a field the user changed, then follows each
+  change of that field, live; a submit checks every field. The rules do not run on an empty text or choice (that is
+  `required`'s business), but they do run on a box not checked: a rule of a `CheckBox` or a `Switch` sees `false`
+  too (`ok -> ok ? null : "Accept the terms"`), only `required` counts `false` as empty. A rule that reads another
+  field (a confirmation of a password) is checked again when that field changes with
+  `password.onChange(text -> form.recheck(confirm))`.
+- **Messages**: the field takes the danger color of the theme and the message shows under it, wrapped on the width of
+  its field; a valid field takes no room for it, so the rows stay evenly spaced. `form.summary()` is a widget to
+  place (above the form): "Correct these fields:", then one line per message, which gives the focus to its field when
+  clicked; it hides while there is no error, and follows a change of language. `form.error(field, "message")` is
+  the application's own message (a value the server refused), `null` clears it; on a field with rules or required,
+  it goes at the next change of the user in that field, and `isValid()` is false while it shows.
+- **Modified**: the start values are the ones of the fields when their rows are added, then the last `load(values)`,
+  `save()` or submit. `isModified()` compares with them: a field typed back to its start value is not modified. A
+  field filled from the code after its `row` keeps its old start value: fill the fields first, or call `save()` (or
+  `load(values)`, which checks every field and value type before giving any) once the setup is done.
+- **Buttons**: `submitButton(save)` and `resetButton(cancel)` are enabled while the form is modified (not disabled by
+  an error: a press on Save shows the messages and puts the focus on the first field in error). Save checks the form;
+  valid, `onSubmit(values)` gets the values (field to value, in the order of the rows), then they become the start
+  values, unless a listener gave a field an `error`. Cancel brings the start values back and clears the messages.
+  `form.submit()` does what Save does (on Enter in a field).
+- **Events**, for the user only: `onModifiedChange(modified -> ...)` and `onSubmit` follow a change of a field, Save
+  and Cancel. `load`, `save()`, `reset()` and the setters of the fields from the code emit nothing, and the buttons
+  catch up at the next change of the user (call `save()` after setting the values from the code, or `load` them).
+
+The fields that take the danger color are `TextField` (and `ColorField`), `TextArea`, `NumberField`, `Select` (its
+frame), `CheckBox` (its box), `Switch` and `RadioGroup` (the ring of each radio); another widget shows the message
+only. A password (`password(true)`) shows one dot per character (the `password-char` of the theme), refuses copy and
+cut, and `revealable(true)` adds an eye that shows or hides the text.
 
 <!-- example: Forms.java -->
 ```java
@@ -819,32 +849,41 @@ public final class Forms {
 	}
 
 	static Window window() {
-		final TextField name = TextField.create().placeholder("Required").id("name");
+		final TextField name = TextField.create().id("name");
 		final TextField email = TextField.create().placeholder("name@example.com");
+		final TextField password = TextField.create().password(true).revealable(true);   // dots, and an eye
 		final Select<String> country = Select.create("France", "Germany", "Italy").value("France");
 		final RadioGroup<Contact> contact = RadioGroup.<Contact>horizontal()
 				.add(Contact.EMAIL, "E-mail").add(Contact.PHONE, "Phone").value(Contact.EMAIL);
 		final CheckBox newsletter = CheckBox.create("Send me the newsletter");
+		final Button save = Button.primary("Save");
+		final Button cancel = Button.create("Cancel");
 		final Label result = Label.muted("");
 		final Form form = Form.create()
 				.row("Name", name)
 				.row("E-mail", email)
+				.row("Password", password)
 				.row("Country", country)
 				.row("Contact by", contact)
-				.row(newsletter);                              // a widget alone: in the column of the fields
-		final Runnable save = () -> {
-			final boolean missing = name.getText().isBlank();
-			// the field turns red and the message shows under it; null clears both and the room of the message
-			form.error(name, missing ? "The name is required" : null);
-			if (!missing) {
-				result.setText(name.getText() + ", " + country.getValue() + ", by " + contact.getValue()
-						+ (newsletter.isChecked() ? ", newsletter" : ""));
+				.row(newsletter)                               // a widget alone: in the column of the fields
+				.required(name)                                // " *" after the label; "Required" when empty
+				.validate(email, text -> text.contains("@") ? null : "An e-mail address has an @")
+				.validate(password, text -> text.length() >= 8 ? null : "At least 8 characters")
+				.submitButton(save)                            // enabled while modified; checks, then submits
+				.resetButton(cancel);                          // enabled while modified; back to the start values
+		form.onSubmit(values -> {                             // a valid form; saved after the listeners
+			if (name.getText().equals("root")) {
+				form.error(name, "This name is taken");         // the application's own check: stays modified
+				return;
 			}
-		};
-		name.onSubmit(text -> save.run());                    // Enter in the field saves too
-		return Window.create("Form").size(480, 360).content(Column.of(
+			result.setText(values.get(name) + ", " + values.get(country) + ", by " + values.get(contact)
+					+ (newsletter.isChecked() ? ", newsletter" : ""));
+		});
+		name.onSubmit(text -> form.submit());                 // Enter in the field submits too
+		return Window.create("Form").size(520, 480).content(Column.of(
+				form.summary(),                                // the errors; a click on one focuses its field
 				form,
-				Row.of(Spacer.flex(), Button.primary("Save", save)).gap(8),
+				Row.of(Spacer.flex(), cancel, save).gap(8),
 				result
 		).gap(12).padding(12));
 	}
@@ -1702,16 +1741,20 @@ class FormsTest {
 		// built, shown at its size and laid out; it fails here if a widget gets no room or is cut
 		final HeadlessUi ui = HeadlessUi.show(Forms::window);
 		final TextField name = ui.findById(TextField.class, "name");  // its id(...) in Forms
-		ui.click(ui.button("Save"));
+		assertTrue(ui.button("Save").isDisabled());                   // nothing modified: nothing to save
+		ui.click(ui.findAll(TextField.class).get(1)).type("alice@example.com");
+		assertFalse(ui.button("Save").isDisabled());                  // modified: Save is enabled
+		ui.click(ui.button("Save"));                                  // checks: the name is required
 		assertTrue(name.isInvalid());
-		ui.find(Label.class, label -> label.getText().equals("The name is required"));   // throws when none is shown
-		ui.click(name).type("Alice").press("enter");                  // Enter in the field saves too
+		ui.find(Label.class, label -> label.getDisplayedText().equals("Name: Required"));   // the summary
+		ui.type("root").press("enter");                               // the focus went to the name; Enter submits
+		ui.find(Label.class, label -> label.getText().equals("This name is taken"));
+		ui.clear(name).type("Alice").press("enter");
 		assertFalse(name.isInvalid());
 		// the message is hidden once cleared: findAll gives the shown widgets only
-		assertTrue(ui.findAll(Label.class, label -> label.getText().equals("The name is required")).isEmpty());
+		assertTrue(ui.findAll(Label.class, label -> label.getText().equals("This name is taken")).isEmpty());
 		ui.find(Label.class, label -> label.getText().equals("Alice, France, by EMAIL"));
-		ui.clear(name).type("Bob").press("enter");                    // select all, Backspace: onChange runs as for a user
-		ui.find(Label.class, label -> label.getText().equals("Bob, France, by EMAIL"));
+		assertTrue(ui.button("Save").isDisabled());                   // saved: the values are the start ones
 	}
 }
 ```

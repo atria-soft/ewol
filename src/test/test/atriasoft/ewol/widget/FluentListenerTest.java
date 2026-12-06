@@ -35,6 +35,7 @@ import org.atriasoft.ewol.widget.CheckMark;
 import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Form;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
@@ -149,6 +150,7 @@ class FluentListenerTest {
 		widgets.add(Badge.create("1"));
 		widgets.add(Chip.create("c"));
 		widgets.add(Rating.create());
+		widgets.add(Form.create());
 		widgets.add(Select.<String>create());
 		widgets.add(SplitPane.create());
 		widgets.add(Section.create("s"));

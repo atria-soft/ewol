@@ -7,6 +7,7 @@ import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Form;
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
@@ -15,8 +16,9 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
 /**
- * A form: entry, number inputs, select, check box, radio group, slider, and a Submit that shows the values; then a
- * Form with a Select and a RadioGroup of enums.
+ * An account Form with its state (required fields, rules, the summary of the errors, a password with its eye, Save and
+ * Cancel); a form: entry, number inputs, select, check box, radio group, slider, and a Submit that shows the values;
+ * then a Form with a Select and a RadioGroup of enums.
  */
 final class ShowcaseFormPage extends ShowcasePage {
 	/** 30 items: the list scrolls, and the letters typed jump to a name. */
@@ -32,11 +34,12 @@ final class ShowcaseFormPage extends ShowcasePage {
 
 	@Override
 	String[] helpKeys() {
-		return helpKeys("form", 8);
+		return helpKeys("form", 11);
 	}
 
 	@Override
 	void fill(final List<Widget> sections) {
+		sections.add(accountSection());
 		final TextField name = TextField.create().placeholder(tr("showcase.form.name.placeholder"));
 		// 12.50, from -10.00 to 99.99, 0.25 per step.
 		final NumberField price = NumberField.create().decimals(2).range(-10.0, 99.99).value(12.5).increment(0.25);
@@ -85,6 +88,45 @@ final class ShowcaseFormPage extends ShowcasePage {
 				.row(tr("showcase.form2.role"), role).row(active).row(save);
 		form.maxWidth(560);
 		sections.add(section(tr("showcase.form2.section"), form));
+	}
+
+	/**
+	 * An account: required fields, rules shown when the user leaves a field then live, a password with its eye, the
+	 * summary of the errors, and Save and Cancel enabled while the form is modified.
+	 */
+	private static Widget accountSection() {
+		final TextField user = TextField.create().text("alice");
+		final TextField mail = TextField.create().placeholder(tr("showcase.form3.mail.placeholder"));
+		final TextField password = TextField.create().password(true).revealable(true).text("correct horse");
+		final TextField confirm = TextField.create().password(true).text("correct horse");
+		final NumberField age = NumberField.create().range(0, 150).value(30);
+		final Label state = Label.muted(tr("showcase.form3.saved"));
+		final Button cancel = Button.create(tr("showcase.form3.cancel"));
+		final Button save = Button.primary(tr("showcase.form3.save"));
+		final Form form = Form.create()
+				.row(tr("showcase.form3.user"), user)
+				.row(tr("showcase.form3.mail"), mail)
+				.row(tr("showcase.form3.password"), password)
+				.row(tr("showcase.form3.confirm"), confirm)
+				.row(tr("showcase.form3.age"), age)
+				.required(user)
+				.required(mail)
+				.required(password)
+				.required(confirm)
+				.validate(user, text -> text.length() >= 3 ? null : tr("showcase.form3.user.short"))
+				.validate(mail, text -> text.contains("@") ? null : tr("showcase.form3.mail.invalid"))
+				.validate(password, text -> text.length() >= 8 ? null : tr("showcase.form3.password.short"))
+				.validate(confirm, text -> text.equals(password.getText()) ? null : tr("showcase.form3.confirm.differs"))
+				.validate(age, value -> value >= 13 ? null : tr("showcase.form3.age.young"))
+				.submitButton(save)
+				.resetButton(cancel)
+				.onModifiedChange(modified -> state.setText(tr(modified ? "showcase.form3.modified" : "showcase.form3.saved")));
+		// the confirmation depends on the password: its message follows a change of the password too
+		password.onChange(text -> form.recheck(confirm));
+		form.onSubmit(values -> info(tr("showcase.form.submitted"),
+				tr("showcase.form3.values", user.getText(), mail.getText(), Math.round(age.getValue()))));
+		form.maxWidth(560);
+		return section(tr("showcase.form3.section"), form.summary(), form, row(save, cancel, state));
 	}
 
 	/** The quality of a Select of enum constants. */

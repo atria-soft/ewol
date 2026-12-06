@@ -128,5 +128,10 @@
 	"ewol.keyfield.capslock": "Verr. maj.",
 	"ewol.keyfield.numlock": "Verr. num.",
 	"ewol.keyfield.menu": "Menu",
-	"ewol.chip.remove": "Retirer"
+	"ewol.chip.remove": "Retirer",
+	"ewol.textfield.show": "Afficher le texte",
+	"ewol.textfield.hide": "Masquer le texte",
+	"ewol.form.required": "Obligatoire",
+	"ewol.form.summary.title": "Corrigez ces champs :",
+	"ewol.form.summary.entry": "{0} : {1}"
 }

@@ -5,7 +5,21 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.theme.StyleState;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A form: rows of a label and its field, from the top. The labels make a column as wide as the widest of them; the
@@ -23,6 +37,29 @@ import org.atriasoft.etk.math.Vector2f;
  *
  * <p>A field the user must correct is marked, and told, with {@link #error(Widget, String)}: the message shows under
  * the field, and takes no room while there is none.</p>
+ *
+ * <p>The form can also hold the state of an edit:</p>
+ * <pre>{@code
+ * final Form form = Form.create().row("Name", name).row("E-mail", email)
+ *         .required(name)                                              // " *" after the label, "Required" when empty
+ *         .validate(email, text -> text.contains("@") ? null : "No @") // shown once the user leaves the field
+ *         .submitButton(save).resetButton(cancel)                      // enabled while the form is modified
+ *         .onSubmit(values -> store(values));                          // a valid form; then saved
+ * column.add(form.summary(), form);                                    // the errors; a click focuses the field
+ * }</pre>
+ * <ul>
+ * <li><b>Start values</b>: the values of the fields when their rows are added, then the last {@link #load(Map)},
+ * {@link #save()} or submit. {@link #isModified()} compares with them: a field typed back to its start value is not
+ * modified. {@link #reset()} (the reset button) brings them back. A field the code fills after its {@code row} keeps
+ * the start value it had then: fill the fields before the rows, or call {@code save()} (or give the values with
+ * {@code load}) once the setup is done.</li>
+ * <li><b>Checks</b>: a required field, and the rules of {@code validate}, show their message when the user leaves a
+ * field changed, then live at each change, and on all the fields at a submit. The other fields keep the messages the
+ * application gives with {@link #error(Widget, String)}.</li>
+ * <li><b>Events</b>, for what the user did only: {@link #MODIFIED_CHANGE} (a change of a field, its reset button, a
+ * submit) and {@link #SUBMIT}. {@code load}, {@code save}, {@code reset} and the setters of the fields from the code
+ * emit nothing, and the buttons follow the setters at the next change of the user (or {@code save()}).</li>
+ * </ul>
  *
  * <p>12 pixels between the labels and the fields, 8 between the rows ({@code gap(column, row)} changes them);
  * {@code columnWidth(0, width)} gives the labels a width (two forms one above the other, aligned). A form stretches
@@ -114,9 +151,142 @@ public final class Form extends CompoundWidget {
 		}
 	}
 
+	/**
+	 * The user changed what the form holds compared with its start values (true), or brought it back to them, saved it
+	 * or reset it (false). For what the user did only: {@link #load(Map)}, {@link #save()}, {@link #reset()} and the
+	 * setters of the fields never emit.
+	 */
+	public static final WidgetEvent<Boolean> MODIFIED_CHANGE = WidgetEvent.of(Form.class, "MODIFIED_CHANGE");
+	/**
+	 * The user submitted a valid form (its submit button, or {@link #submit()} on Enter): the values of its fields, in
+	 * the order of the rows.
+	 */
+	public static final WidgetEvent<Map<Widget, Object>> SUBMIT = WidgetEvent.of(Form.class, "SUBMIT");
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(Form.class);
+	/** The mark after the label of a required field when the theme gives none ({@code required-mark}). */
+	private static final String DEFAULT_REQUIRED_MARK = " *";
+	/** The message of an empty required field. */
+	private static final String REQUIRED_MESSAGE = "_T{ewol.form.required}";
+
+	/** A row of the form: its field, its label, its message, and the state of its value. */
+	private static final class Entry {
+		final Widget field;
+		/** The label of the row, null for a widget alone. */
+		final Label label;
+		/** The text of the label as the application gave it (without the required mark). */
+		final String labelText;
+		/** The room of the error message, under the field. */
+		final Label message;
+		/** The rules of {@code validate}, in the order given: the first message wins. */
+		final List<Supplier<String>> rules = new ArrayList<>();
+		/** The value the form compares with ({@link #isModified()}), null for a widget that holds no value. */
+		Object start;
+		boolean required = false;
+		/** The user changed the field since the form was loaded, saved or reset. */
+		boolean changed = false;
+		/** The message of the rules shows: the field was left changed, or the user submitted. */
+		boolean shown = false;
+		/** The message shown is one of the application ({@link #error(Widget, String)}), not of the form's checks. */
+		boolean applicationError = false;
+
+		Entry(final Widget field, final Label label, final String labelText, final Label message) {
+			this.field = field;
+			this.label = label;
+			this.labelText = labelText;
+			this.message = message;
+			this.start = valueOf(field);
+		}
+
+		/** Whether the form checks the field by itself (required, or rules): else its message is the application's. */
+		boolean checked() {
+			return this.required || !this.rules.isEmpty();
+		}
+	}
+
+	/**
+	 * The summary of the errors: a title, then one line per message, which gives the focus to its field. The lines are
+	 * kept from one refresh to the next, their text and their field updated: a press on a line takes the focus out of
+	 * a field, which refreshes the summary, and the release still lands on the line pressed. Only the lines past the
+	 * count of the errors are added or taken away.
+	 */
+	private static final class ErrorSummary extends CompoundWidget {
+		private final Column lines = Column.create().gap(2.0f);
+		/** The lines under the title, one per field in error. */
+		private final List<Label> entryLines = new ArrayList<>();
+		/** The rows in error, in the order of the lines. */
+		private final List<Entry> errors = new ArrayList<>();
+		/** The revision of the translations the lines were made with: a new language makes them again. */
+		private int translationRevision = -1;
+
+		ErrorSummary() {
+			setPart(this.lines);
+			this.lines.add(Label.create("_T{ewol.form.summary.title}"));
+			setVisible(false);
+		}
+
+		void show(final List<Entry> errors) {
+			this.errors.clear();
+			this.errors.addAll(errors);
+			while (this.entryLines.size() < errors.size()) {
+				final int index = this.entryLines.size();
+				final Label line = Label.error("").onClick(() -> focusLine(index));
+				this.entryLines.add(line);
+				this.lines.add(line);
+			}
+			while (this.entryLines.size() > errors.size()) {
+				this.lines.remove(this.entryLines.remove(this.entryLines.size() - 1));
+			}
+			applyTexts();
+			setVisible(!errors.isEmpty());
+		}
+
+		/** The text of each line: "label: message" (the message alone for a widget without label), translated now. */
+		private void applyTexts() {
+			this.translationRevision = ETranslate.getRevision();
+			for (int iii = 0; iii < this.errors.size(); iii++) {
+				final Entry entry = this.errors.get(iii);
+				final String text = entry.labelText == null || entry.labelText.isEmpty() ? entry.message.getText()
+						: ETranslate.tr("ewol.form.summary.entry", entry.labelText, entry.message.getText());
+				final Label line = this.entryLines.get(iii);
+				if (!text.equals(line.getText())) {
+					line.setText(text);
+				}
+			}
+		}
+
+		/** A click on a line: its field gets the focus. */
+		private void focusLine(final int index) {
+			try {
+				if (index < this.errors.size()) {
+					this.errors.get(index).field.requestFocus();
+				}
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: the focus to the field of line {} failed", index, ex);
+			}
+		}
+
+		/** The language changed: the lines are made again in it (the title, a label, follows by itself). */
+		@Override
+		protected void measure() {
+			if (this.translationRevision != ETranslate.getRevision()) {
+				applyTexts();
+			}
+			super.measure();
+		}
+	}
+
 	private final FormGrid grid;
 	private float columnGap = COLUMN_GAP;
 	private float rowGap = ROW_GAP;
+	/** The rows, in order. */
+	private final List<Entry> entries = new ArrayList<>();
+	/** The summary of the errors, created when asked ({@link #summary()}). */
+	private ErrorSummary summary = null;
+	/** The buttons that follow the modified state. */
+	private final List<Button> stateButtons = new ArrayList<>();
+	/** The modified state the buttons and {@link #MODIFIED_CHANGE} last told. */
+	private boolean modifiedTold = false;
 
 	/**
 	 * An empty form: {@code Form.create().row("Name", name)}.
@@ -167,9 +337,12 @@ public final class Form extends CompoundWidget {
 			throw new IllegalArgumentException("Form.row(\"" + label + "\", null): give the field of the row");
 		}
 		final int row = 2 * getRowCount();
-		this.grid.put(Label.create(label), row, 0);
+		final Label title = Label.create(label);
+		final Label message = Label.error("");
+		this.grid.put(title, row, 0);
 		this.grid.put(field, row, 1);
-		this.grid.put(Label.error(""), row + 1, 1);
+		this.grid.put(message, row + 1, 1);
+		addEntry(new Entry(field, title, label, message));
 		applyGap();
 		return this;
 	}
@@ -186,9 +359,661 @@ public final class Form extends CompoundWidget {
 			throw new IllegalArgumentException("Form.row(null): give the widget of the row");
 		}
 		final int row = 2 * getRowCount();
+		final Label message = Label.error("");
 		this.grid.put(widget, row, 1);
-		this.grid.put(Label.error(""), row + 1, 1);
+		this.grid.put(message, row + 1, 1);
+		addEntry(new Entry(widget, null, null, message));
 		applyGap();
+		return this;
+	}
+
+	/** A new row: the form follows what the user does in its field (a change, the focus going out). */
+	private void addEntry(final Entry entry) {
+		this.entries.add(entry);
+		final Runnable changed = () -> {
+			try {
+				onUserChange(entry);
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: the change of {} failed", entry.field, ex);
+			}
+		};
+		final Widget field = entry.field;
+		if (field instanceof final TextField text) {
+			text.subscribe(TextField.CHANGE, value -> changed.run());
+		} else if (field instanceof final TextArea area) {
+			area.subscribe(TextArea.CHANGE, value -> changed.run());
+		} else if (field instanceof final NumberField number) {
+			number.subscribe(NumberField.CHANGE, value -> changed.run());
+		} else if (field instanceof final Select<?> select) {
+			select.subscribe(Select.CHANGE, value -> changed.run());
+		} else if (field instanceof final RadioGroup<?> group) {
+			group.subscribe(RadioGroup.CHANGE, value -> changed.run());
+		} else if (field instanceof final CheckBox check) {
+			check.subscribe(CheckBox.CHANGE, value -> changed.run());
+		} else if (field instanceof final Switch toggle) {
+			toggle.subscribe(Switch.CHANGE, value -> changed.run());
+		} else {
+			return;
+		}
+		field.subscribe(BLUR, () -> {
+			try {
+				onUserLeave(entry);
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: leaving {} failed", entry.field, ex);
+			}
+		});
+	}
+
+	/** The value of a field, null for a widget that holds none (compared with {@code Objects.equals}). */
+	private static Object valueOf(final Widget field) {
+		if (field instanceof final TextField text) {
+			return text.getText();
+		}
+		if (field instanceof final TextArea area) {
+			return area.getText();
+		}
+		if (field instanceof final NumberField number) {
+			return number.getValue();
+		}
+		if (field instanceof final Select<?> select) {
+			return select.getValue();
+		}
+		if (field instanceof final RadioGroup<?> group) {
+			return group.getValue();
+		}
+		if (field instanceof final CheckBox check) {
+			return check.isChecked();
+		}
+		if (field instanceof final Switch toggle) {
+			return toggle.isChecked();
+		}
+		return null;
+	}
+
+	/** Whether a field holds a value the form follows. */
+	private static boolean holdsValue(final Widget field) {
+		return field instanceof TextField || field instanceof TextArea || field instanceof NumberField
+				|| field instanceof Select || field instanceof RadioGroup || field instanceof CheckBox
+				|| field instanceof Switch;
+	}
+
+	/** Give a field a value, as a setter does (no event). */
+	@SuppressWarnings("unchecked")
+	private static void setValueOf(final Widget field, final Object value) {
+		if (field instanceof final TextField text) {
+			text.setText(value == null ? "" : value.toString());
+		} else if (field instanceof final TextArea area) {
+			area.setText(value == null ? "" : value.toString());
+		} else if (field instanceof final NumberField number) {
+			if (value instanceof final Number amount) {
+				number.setValue(amount.doubleValue());
+			}
+		} else if (field instanceof final Select<?> select) {
+			((Select<Object>) select).setValue(value);
+		} else if (field instanceof final RadioGroup<?> group) {
+			((RadioGroup<Object>) group).setValue(value);
+		} else if (field instanceof final CheckBox check) {
+			check.setChecked(Boolean.TRUE.equals(value));
+		} else if (field instanceof final Switch toggle) {
+			toggle.setChecked(Boolean.TRUE.equals(value));
+		}
+	}
+
+	/**
+	 * Check a value {@link #load(Map)} gives a field: the type {@link #getValues()} gives for it.
+	 * @throws IllegalArgumentException when the field holds no value, or the value has not its type
+	 */
+	private static void checkLoadValue(final Widget field, final Object value) {
+		final String wanted;
+		if (field instanceof TextField || field instanceof TextArea) {
+			wanted = value == null || value instanceof String ? null : "a String";
+		} else if (field instanceof NumberField) {
+			wanted = value instanceof Number ? null : "a Number";
+		} else if (field instanceof CheckBox || field instanceof Switch) {
+			wanted = value instanceof Boolean ? null : "a Boolean";
+		} else if (field instanceof Select || field instanceof RadioGroup) {
+			// the values of a choice are of the application's type (erased here): any value, null for none
+			wanted = null;
+		} else {
+			throw new IllegalArgumentException("Form.load: " + field + " holds no value");
+		}
+		if (wanted != null) {
+			throw new IllegalArgumentException("Form.load: " + field + " takes " + wanted + ", not "
+					+ (value == null ? "null" : value.getClass().getSimpleName() + " " + value));
+		}
+	}
+
+	/**
+	 * Whether a field is empty, for a required one: no text, nothing chosen, not checked; a number never is. An
+	 * unchecked box is empty for {@code required} only: its rules still run on it (see {@link #check(Entry)}).
+	 */
+	private static boolean isEmpty(final Widget field) {
+		final Object value = valueOf(field);
+		if (value == null) {
+			return holdsValue(field);
+		}
+		if (value instanceof final String text) {
+			return text.isBlank();
+		}
+		if (value instanceof final Boolean checked) {
+			return !checked;
+		}
+		return false;
+	}
+
+	/** The user changed a field: shown messages follow it live, the buttons follow the modified state. */
+	private void onUserChange(final Entry entry) {
+		entry.changed = true;
+		if (entry.checked() && (entry.shown || entry.applicationError)) {
+			// a message of the application goes at the first change of the user: the form's checks take it back
+			entry.applicationError = false;
+			showMessage(entry, entry.shown ? check(entry) : null);
+		}
+		tellModified(true);
+	}
+
+	/** The focus left a field the user changed: its rules show from now on. */
+	private void onUserLeave(final Entry entry) {
+		if (!entry.changed || !entry.checked() || entry.applicationError) {
+			return;
+		}
+		entry.shown = true;
+		showMessage(entry, check(entry));
+	}
+
+	/**
+	 * The message of a field the form checks: "required" when it is empty, else the first message of its rules. The
+	 * rules do not run on an empty text or an empty choice (that is the business of {@code required}), but they do on
+	 * an unchecked box: false is a value a rule can refuse.
+	 * @return the message, null when the field is valid
+	 */
+	private static String check(final Entry entry) {
+		if (isEmpty(entry.field)) {
+			if (entry.required) {
+				return REQUIRED_MESSAGE;
+			}
+			if (!(valueOf(entry.field) instanceof Boolean)) {
+				return null;
+			}
+		}
+		for (final Supplier<String> rule : entry.rules) {
+			String message = null;
+			try {
+				message = rule.get();
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: a rule of {} failed", entry.field, ex);
+			}
+			if (message != null && !message.isEmpty()) {
+				return message;
+			}
+		}
+		return null;
+	}
+
+	/** Show a message under a field (null: none), mark the field, refresh the summary. */
+	private void showMessage(final Entry entry, final String message) {
+		final String text = message == null ? "" : message;
+		entry.message.setText(text);
+		markInvalid(entry.field, !text.isEmpty());
+		refreshSummary();
+	}
+
+	private void refreshSummary() {
+		if (this.summary == null) {
+			return;
+		}
+		final List<Entry> errors = new ArrayList<>();
+		for (final Entry entry : this.entries) {
+			if (!entry.message.getText().isEmpty()) {
+				errors.add(entry);
+			}
+		}
+		this.summary.show(errors);
+	}
+
+	/** Tell the modified state to the buttons, and to the listeners for what the user did, when it changed. */
+	private void tellModified(final boolean user) {
+		final boolean modified = isModified();
+		if (modified == this.modifiedTold) {
+			return;
+		}
+		this.modifiedTold = modified;
+		for (final Button button : this.stateButtons) {
+			button.setDisabled(!modified);
+		}
+		if (user) {
+			emit(MODIFIED_CHANGE, modified);
+		}
+	}
+
+	/** @return the row of a field of this form */
+	private Entry entryOf(final Widget field, final String what) {
+		for (final Entry entry : this.entries) {
+			if (entry.field == field && field != null) {
+				return entry;
+			}
+		}
+		throw new IllegalArgumentException("Form." + what + "(" + field + ", ...): this widget is not a field of the "
+				+ "form; give the widget passed to row(label, field)");
+	}
+
+	/** The label of a required field ends with the mark of the theme. */
+	private void applyRequiredMark(final Entry entry) {
+		if (entry.label == null) {
+			return;
+		}
+		final String mark = getStyle().text("required-mark", StyleState.NORMAL, DEFAULT_REQUIRED_MARK);
+		final String text = entry.required ? entry.labelText + (mark == null ? "" : mark) : entry.labelText;
+		if (!text.equals(entry.label.getText())) {
+			entry.label.setText(text);
+		}
+	}
+
+	/** The mark of the required fields, read again after a theme switch. */
+	@Override
+	protected void measure() {
+		for (final Entry entry : this.entries) {
+			if (entry.required) {
+				applyRequiredMark(entry);
+			}
+		}
+		super.measure();
+	}
+
+	/**
+	 * Make a field required: its label ends with the {@code required-mark} of the theme (" *"), and it is in error
+	 * ("Required", translated) when it is empty: no text (blank), nothing chosen in a {@link Select} or a {@link
+	 * RadioGroup}, a {@link CheckBox} or a {@link Switch} not checked; a {@link NumberField} always holds a number.
+	 * The message shows as the ones of {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param required true for a required field
+	 * @throws IllegalArgumentException when the widget is no field of this form
+	 */
+	public void setRequired(final Widget field, final boolean required) {
+		final Entry entry = entryOf(field, "setRequired");
+		entry.required = required;
+		applyRequiredMark(entry);
+		if (entry.shown) {
+			showMessage(entry, check(entry));
+		}
+	}
+
+	/**
+	 * @param field a field of this form
+	 * @return whether the field is required
+	 * @throws IllegalArgumentException when the widget is no field of this form
+	 */
+	public boolean isRequired(final Widget field) {
+		return entryOf(field, "isRequired").required;
+	}
+
+	/**
+	 * Fluent {@link #setRequired(Widget, boolean)}: the field is required.
+	 * @param field a field of this form
+	 * @return this form for chaining
+	 */
+	public Form required(final Widget field) {
+		setRequired(field, true);
+		return this;
+	}
+
+	private Form addRule(final Widget field, final Supplier<String> rule) {
+		if (rule == null) {
+			throw new IllegalArgumentException("Form.validate(" + field + ", null): give the rule");
+		}
+		entryOf(field, "validate").rules.add(rule);
+		return this;
+	}
+
+	/**
+	 * A rule of a field: given the value, it returns the message to show, or null when the value is valid. A field can
+	 * have several rules: the first message wins. The form runs them by itself (the application calls no
+	 * {@link #error(Widget, String)} for them):
+	 * <ul>
+	 * <li>not while the user types a first time: the message shows when the focus leaves a field the user changed,</li>
+	 * <li>then at each change of that field, live, until the form is reset, saved or loaded,</li>
+	 * <li>on all the fields when the user submits ({@link #check()}).</li>
+	 * </ul>
+	 * <p>The rules do not run on an empty text, number or choice: such a field is in error only when it is required
+	 * ({@link #setRequired(Widget, boolean)}). They run on a {@link CheckBox} or a {@link Switch} checked or not: a rule
+	 * sees false too ({@code required} alone counts false as empty). A rule that throws is logged and counts as
+	 * valid.</p>
+	 * <pre>{@code
+	 * form.validate(email, text -> text.contains("@") ? null : "An e-mail address has an @");
+	 * }</pre>
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @return this form for chaining
+	 * @throws IllegalArgumentException when the widget is no field of this form, or the rule is null
+	 */
+	public Form validate(final TextField field, final Function<String, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.getText()));
+	}
+
+	/**
+	 * A rule of a text area: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @return this form for chaining
+	 */
+	public Form validate(final TextArea field, final Function<String, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.getText()));
+	}
+
+	/**
+	 * A rule of a number field: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @return this form for chaining
+	 */
+	public Form validate(final NumberField field, final Function<Double, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.getValue()));
+	}
+
+	/**
+	 * A rule of a select: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @param <T> the values of the select
+	 * @return this form for chaining
+	 */
+	public <T> Form validate(final Select<T> field, final Function<T, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.getValue()));
+	}
+
+	/**
+	 * A rule of a radio group: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @param <T> the values of the group
+	 * @return this form for chaining
+	 */
+	public <T> Form validate(final RadioGroup<T> field, final Function<T, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.getValue()));
+	}
+
+	/**
+	 * A rule of a check box: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @return this form for chaining
+	 */
+	public Form validate(final CheckBox field, final Function<Boolean, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.isChecked()));
+	}
+
+	/**
+	 * A rule of a switch: see {@link #validate(TextField, Function)}.
+	 * @param field a field of this form
+	 * @param rule the value, to the message or null
+	 * @return this form for chaining
+	 */
+	public Form validate(final Switch field, final Function<Boolean, String> rule) {
+		return addRule(field, rule == null ? null : () -> rule.apply(field.isChecked()));
+	}
+
+	/**
+	 * Check every field the form checks (required, rules) and show all their messages, as a submit does; the first
+	 * field in error gets the focus. The messages the application gave with {@link #error(Widget, String)} to the
+	 * other fields stay.
+	 * @return whether the form is valid: no message shows
+	 */
+	public boolean check() {
+		Entry first = null;
+		for (final Entry entry : this.entries) {
+			if (entry.checked()) {
+				entry.shown = true;
+				entry.applicationError = false;
+				final String message = check(entry);
+				entry.message.setText(message == null ? "" : message);
+				markInvalid(entry.field, message != null);
+			}
+			if (first == null && !entry.message.getText().isEmpty()) {
+				first = entry;
+			}
+		}
+		refreshSummary();
+		if (first != null) {
+			first.field.requestFocus();
+		}
+		return first == null;
+	}
+
+	/**
+	 * Check a field again whose rules read another field: the confirmation of a password, when the password changes.
+	 * Its message follows only when it already shows (the user left the field changed, or submitted): a field the
+	 * user did not touch yet shows nothing before its turn. A message of {@link #error(Widget, String)} stays.
+	 * <pre>{@code
+	 * password.onChange(text -> form.recheck(confirm));
+	 * }</pre>
+	 * @param field a field of this form
+	 * @return this form for chaining
+	 * @throws IllegalArgumentException when the widget is no field of this form
+	 */
+	public Form recheck(final Widget field) {
+		final Entry entry = entryOf(field, "recheck");
+		if (entry.checked() && entry.shown && !entry.applicationError) {
+			showMessage(entry, check(entry));
+		}
+		return this;
+	}
+
+	/**
+	 * @return whether the form is valid, without showing anything: every required field filled, every rule met, and no
+	 *         message of {@link #error(Widget, String)} showing (on a field the form checks, such a message holds
+	 *         until the user changes that field, or the form checks it again)
+	 */
+	public boolean isValid() {
+		for (final Entry entry : this.entries) {
+			final boolean invalid = entry.checked() ? entry.applicationError || check(entry) != null
+					: !entry.message.getText().isEmpty();
+			if (invalid) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * @return whether a field holds another value than its start value: the one it had when its row was added, or
+	 *         the last {@link #load(Map)} or {@link #save()}. A field the user brings back to it is no longer modified.
+	 *         It counts the setters of the fields too (the buttons follow at the next change of the user).
+	 */
+	public boolean isModified() {
+		for (final Entry entry : this.entries) {
+			if (holdsValue(entry.field) && !Objects.equals(entry.start, valueOf(entry.field))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The values of the fields, in the order of the rows: a {@link TextField} or a {@link TextArea} gives a
+	 * {@code String}, a {@link NumberField} a {@code Double}, a {@link Select} or a {@link RadioGroup} its value (null
+	 * when none is chosen), a {@link CheckBox} or a {@link Switch} a {@code Boolean}. The other widgets are not in it.
+	 * @return a new map, field to value
+	 */
+	public Map<Widget, Object> getValues() {
+		final Map<Widget, Object> out = new LinkedHashMap<>();
+		for (final Entry entry : this.entries) {
+			if (holdsValue(entry.field)) {
+				out.put(entry.field, valueOf(entry.field));
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * Give the fields their values (a record read from a file, a server) and make them the start values: the form is
+	 * not modified, its messages are cleared. A field not in the map keeps its value. No event: this is no change of
+	 * the user.
+	 * <p>Every key and value is checked before any is given: a wrong one throws and leaves all the fields as they
+	 * were.</p>
+	 * @param values field to value, as {@link #getValues()} gives them
+	 * @return this form for chaining
+	 * @throws IllegalArgumentException when a widget is no field of this form or holds no value, or a value has not
+	 *                                  the type of its field (see {@link #getValues()})
+	 */
+	public Form load(final Map<Widget, Object> values) {
+		for (final Map.Entry<Widget, Object> value : values.entrySet()) {
+			checkLoadValue(entryOf(value.getKey(), "load").field, value.getValue());
+		}
+		for (final Map.Entry<Widget, Object> value : values.entrySet()) {
+			setValueOf(value.getKey(), value.getValue());
+		}
+		save();
+		clearMessages();
+		return this;
+	}
+
+	/**
+	 * The current values become the start values: the form is not modified any more (what Save does once the values
+	 * are stored). No event.
+	 */
+	public void save() {
+		saveValues();
+		tellModified(false);
+	}
+
+	private void saveValues() {
+		for (final Entry entry : this.entries) {
+			entry.start = valueOf(entry.field);
+			entry.changed = false;
+		}
+	}
+
+	/**
+	 * The fields take back their start values, and the messages of the rules are cleared (what Cancel does). No event.
+	 */
+	public void reset() {
+		resetValues();
+		tellModified(false);
+	}
+
+	private void resetValues() {
+		for (final Entry entry : this.entries) {
+			if (holdsValue(entry.field)) {
+				setValueOf(entry.field, entry.start);
+			}
+			entry.changed = false;
+		}
+		clearMessages();
+	}
+
+	/** The messages of the fields the form checks are cleared, and shown no more until the user leaves a field. */
+	private void clearMessages() {
+		for (final Entry entry : this.entries) {
+			if (entry.checked()) {
+				entry.shown = false;
+				entry.applicationError = false;
+				entry.message.setText("");
+				markInvalid(entry.field, false);
+			}
+		}
+		refreshSummary();
+	}
+
+	/**
+	 * Submit, as the submit button does (call it on Enter in a field: {@code name.onSubmit(text -> form.submit())}):
+	 * {@link #check()} the form; when it is valid, {@link #SUBMIT} goes to the listeners with the values, then the form
+	 * is saved, unless a listener gave a field an error ({@link #error(Widget, String)}: the server refused a value).
+	 * When it is not valid, the messages and the summary show and the first field in error gets the focus.
+	 * @return whether the form was valid and submitted
+	 */
+	public boolean submit() {
+		if (!check()) {
+			return false;
+		}
+		emit(SUBMIT, getValues());
+		for (final Entry entry : this.entries) {
+			if (!entry.message.getText().isEmpty()) {
+				return false;
+			}
+		}
+		saveValues();
+		// a submit of the user: the listeners of the modified state hear that it is saved
+		tellModified(true);
+		return true;
+	}
+
+	/**
+	 * The button that submits the form ({@link #submit()}): it is enabled while the form is modified, so a Save
+	 * stays grey until there is something to save. It is not disabled by an error: a press shows the messages, the
+	 * summary, and puts the focus on the first field in error.
+	 * @param button the button (placed by the application, often under the form)
+	 * @return this form for chaining
+	 */
+	public Form submitButton(final Button button) {
+		button.onClick(() -> {
+			try {
+				submit();
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: the submit failed", ex);
+			}
+		});
+		followModified(button);
+		return this;
+	}
+
+	/**
+	 * The button that brings the start values back ({@link #reset()}: a Cancel): it is enabled while the form is
+	 * modified.
+	 * @param button the button (placed by the application)
+	 * @return this form for chaining
+	 */
+	public Form resetButton(final Button button) {
+		button.onClick(() -> {
+			try {
+				resetValues();
+				// a reset of the user: the listeners of the modified state hear it
+				tellModified(true);
+			} catch (final Throwable ex) {
+				LOGGER.error("Form: the reset failed", ex);
+			}
+		});
+		followModified(button);
+		return this;
+	}
+
+	private void followModified(final Button button) {
+		this.stateButtons.add(button);
+		button.setDisabled(!this.modifiedTold);
+	}
+
+	/**
+	 * The summary of the errors of this form, for the application to place (above the form, or by its buttons): a
+	 * title ("Correct these fields:"), then a line "label: message" for each field in error; a click on a line gives
+	 * the focus to its field. It shows only while a message shows. One summary per form: the same widget each call.
+	 * @return the summary widget
+	 */
+	public Widget summary() {
+		if (this.summary == null) {
+			this.summary = new ErrorSummary();
+			refreshSummary();
+		}
+		return this.summary;
+	}
+
+	/**
+	 * Add a listener of {@link #MODIFIED_CHANGE}: true when the user modified the form, false when it is back to its
+	 * start values (changed back, reset, submitted). It lives as long as the widget.
+	 * @param listener the listener (not null)
+	 * @return this form for chaining
+	 */
+	public Form onModifiedChange(final Consumer<Boolean> listener) {
+		subscribe(MODIFIED_CHANGE, listener);
+		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #SUBMIT}: the user submitted a valid form; the values of its fields, in the order of the
+	 * rows. A listener that gives a field an error ({@link #error(Widget, String)}) keeps the form modified.
+	 * @param listener the listener (not null)
+	 * @return this form for chaining
+	 */
+	public Form onSubmit(final Consumer<Map<Widget, Object>> listener) {
+		subscribe(SUBMIT, listener);
 		return this;
 	}
 
@@ -207,7 +1032,8 @@ public final class Form extends CompoundWidget {
 	 * @return the text of the label of the row, null for a row of a widget alone (or past the rows)
 	 */
 	public String getLabelText(final int row) {
-		return this.grid.getAt(2 * row, 0) instanceof final Label label ? label.getText() : null;
+		// the text the application gave: without the mark of a required field
+		return row >= 0 && row < this.entries.size() ? this.entries.get(row).labelText : null;
 	}
 
 	/**
@@ -220,13 +1046,17 @@ public final class Form extends CompoundWidget {
 
 	/**
 	 * Mark a field the user must correct, and say why: a {@link TextField} (a {@link
-	 * org.atriasoft.ewol.widget.meta.colorpicker.ColorField} too), a {@link NumberField}, a {@link Select}, a {@link
-	 * CheckBox} or a {@link RadioGroup} takes the danger color of the theme (the frame, the box, the rings), and the
-	 * message shows under the field in the danger color. Any other widget shows the message only. {@code null} or an empty message makes the field valid again: the
-	 * frame is back, and the message takes no room, so the rows keep their even spacing. The application decides when,
-	 * usually when the user submits.
+	 * org.atriasoft.ewol.widget.meta.colorpicker.ColorField} too), a {@link TextArea}, a {@link NumberField}, a {@link
+	 * Select}, a {@link CheckBox}, a {@link Switch} or a {@link RadioGroup} takes the danger color of the theme (the
+	 * frame, the box, the rings), and the message shows under the field in the danger color (and in the
+	 * {@link #summary()}). Any other widget shows the message only. {@code null} or an empty message makes the field
+	 * valid again: the frame is back, and the message takes no room, so the rows keep their even spacing.
+	 * <p>The application decides when, for what the form does not check by itself: a value the server refused, from a
+	 * listener of {@link #onSubmit(Consumer)} (the form then stays modified). On a field with rules or required, the
+	 * message holds until the user changes that field (the form's own checks take over), or the form checks it again
+	 * ({@link #check()}, a submit, a reset, a load); while it shows, {@link #isValid()} is false.</p>
 	 * <pre>{@code
-	 * form.error(name, name.getText().isBlank() ? "The name is required" : null);
+	 * form.error(name, "This name is taken");
 	 * }</pre>
 	 * @param field a field of this form (the widget given to {@code row})
 	 * @param message the message, null or "" for none
@@ -234,24 +1064,20 @@ public final class Form extends CompoundWidget {
 	 * @throws IllegalArgumentException when the widget is no field of this form
 	 */
 	public Form error(final Widget field, final String message) {
-		for (int row = 0; row < getRowCount(); row++) {
-			if (this.grid.getAt(2 * row, 1) == field && field != null) {
-				final String text = message == null ? "" : message;
-				if (this.grid.getAt(2 * row + 1, 1) instanceof final Label error) {
-					error.setText(text);
-				}
-				markInvalid(field, !text.isEmpty());
-				return this;
-			}
-		}
-		throw new IllegalArgumentException("Form.error(" + field + ", ...): this widget is not a field of the form; give "
-				+ "the widget passed to row(label, field)");
+		final Entry entry = entryOf(field, "error");
+		entry.applicationError = message != null && !message.isEmpty();
+		showMessage(entry, message);
+		return this;
 	}
 
 	/** The danger state of the theme on the fields that have one (the others show the message only). */
 	private static void markInvalid(final Widget field, final boolean invalid) {
 		if (field instanceof final TextField entry) {
 			entry.setInvalid(invalid);
+		} else if (field instanceof final TextArea area) {
+			area.setInvalid(invalid);
+		} else if (field instanceof final Switch toggle) {
+			toggle.setInvalid(invalid);
 		} else if (field instanceof final NumberField number) {
 			number.setInvalid(invalid);
 		} else if (field instanceof final Select<?> select) {

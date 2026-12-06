@@ -7,7 +7,6 @@ import java.util.regex.Pattern;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
@@ -35,6 +34,15 @@ import org.slf4j.LoggerFactory;
  * }</pre>
  * <p>{@link #password(boolean)} hides the text, {@link #maxLength(int)} limits it, {@link #regex(String)} filters what
  * is typed. The setters never emit.</p>
+ *
+ * <p>A password shows one dot per character (the {@code password-char} of the theme, "•" by default), never the text:
+ * the caret, the selection and a click work on the dots, a double click selects the whole text (no word of a password
+ * is told apart), and copy and cut do nothing (paste works). {@link #revealable(boolean)} adds an eye at the right of
+ * the field: a click shows the text in clear, a second hides it again ({@link #setRevealed(boolean)} from the code);
+ * its tooltip says what the click does. Copy and cut stay refused while the text shows.</p>
+ * <pre>{@code
+ * TextField.create().password(true).revealable(true).placeholder("Password");
+ * }</pre>
  */
 public class TextField extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextField.class);
@@ -61,16 +69,31 @@ public class TextField extends AbstractBox {
 	private int displayCursorPos = 0;
 	/// Selection position end (can be before or after cursor and == this.displayCursorPos chan no selection available
 	private int displayCursorPosSelection = 0;
-	/// offset in pixel of the display of the UString
-	private int displayStartPosition = 0;
-	/// offset in pixel of the display of the UString
-	private int displayCursorPositionPixel = 0;
+	/**
+	 * Where the text starts, in pixels from the left of the inside (0, or less once a text longer than the field
+	 * scrolled to keep the caret in sight).
+	 */
+	private float displayStartPosition = 0.0f;
+	/** The caret keeps this far from the sides of the field while the text scrolls, in logical pixels. */
+	private static final float SCROLL_MARGIN = 10.0f;
 	/// text display this.text
 	private final CompositingText text = new CompositingText();
-	/// text position can have change
-	private boolean needUpdateTextPos = true;
 	private int propertyMaxCharacter = Integer.MAX_VALUE; //!< number max of Character in the list
 	private boolean propertyPassword = false; //!< Disable display of the content of the entry
+	/** The style of the eye of a revealable password. */
+	private static final String REVEAL_STYLE = "TextField.reveal";
+	/** The dot of a password when the theme gives none ({@code password-char}). */
+	private static final String DEFAULT_PASSWORD_CHAR = "•";
+	/** The side of the eye when the theme gives none ({@code reveal-size}), in logical pixels. */
+	private static final float DEFAULT_REVEAL_SIZE = 16.0f;
+	/** Between the text and the eye when the theme gives none ({@code gap}), in logical pixels. */
+	private static final float DEFAULT_REVEAL_GAP = 4.0f;
+	/** A password field shows an eye that shows or hides the text. */
+	private boolean revealable = false;
+	/** The text of a password shows in clear (the user clicked the eye). */
+	private boolean revealed = false;
+	/** The eye: the part of the field while it is revealable, created the first time. */
+	private Icon reveal = null;
 	/** The text is no valid value: the frame takes the danger color of the theme (the {@code invalid} state). */
 	private boolean invalid = false;
 
@@ -192,7 +215,116 @@ public class TextField extends AbstractBox {
 
 	@Override
 	protected void measure() {
-		measure(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
+		final Icon eye = shownEye();
+		if (eye == null) {
+			measure(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
+			return;
+		}
+		applyRevealMetrics();
+		// the eye at the right of the text: its side and the gap are part of the inside
+		measure(new Vector2f(getNaturalTextWidth() + px(revealGap()) + px(eye.getIconSize()), this.text.getHeight()));
+	}
+
+	/** @return the eye when it shows (a revealable password), else null */
+	private Icon shownEye() {
+		return this.revealable && this.propertyPassword && this.reveal != null && this.subWidget == this.reveal
+				? this.reveal
+				: null;
+	}
+
+	/** The gap between the text and the eye, in logical pixels (the {@code gap} of the theme). */
+	private float revealGap() {
+		return getStyle().number("gap", StyleState.NORMAL, DEFAULT_REVEAL_GAP);
+	}
+
+	/** The side of the eye: the {@code reveal-size} of the theme, read again after a theme switch. */
+	private void applyRevealMetrics() {
+		final float size = getStyle().number("reveal-size", StyleState.NORMAL, DEFAULT_REVEAL_SIZE);
+		this.reveal.setIconSize(size);
+	}
+
+	/** The eye shows while the field is a revealable password: it is the part of the field then, and only then. */
+	private void updateReveal() {
+		final boolean shown = this.revealable && this.propertyPassword;
+		if (shown) {
+			if (this.reveal == null) {
+				this.reveal = Icon.create("eye").secondaryTint(Color.NONE);
+				this.reveal.setStyleName(REVEAL_STYLE);
+			}
+			updateRevealIcon();
+			setPart(this.reveal);
+		} else {
+			clearPart();
+		}
+		markToUpdateTextPosition();
+		requestRedraw();
+		requestLayout();
+	}
+
+	/** The eye says what a click does: it shows the text (eye) or hides it again (crossed eye). */
+	private void updateRevealIcon() {
+		if (this.reveal == null) {
+			return;
+		}
+		this.reveal.setIcon(this.revealed ? "eye-off" : "eye");
+		this.reveal.setTooltip(this.revealed ? "_T{ewol.textfield.hide}" : "_T{ewol.textfield.show}");
+	}
+
+	/** @return whether a point of the window is on the eye, shown */
+	private boolean overReveal(final Vector2f pos) {
+		final Icon eye = shownEye();
+		if (eye == null) {
+			return false;
+		}
+		final Vector2f origin = eye.getOrigin();
+		final Vector2f size = eye.getSize();
+		return pos.x() >= origin.x() && pos.x() <= origin.x() + size.x() && pos.y() >= origin.y()
+				&& pos.y() <= origin.y() + size.y();
+	}
+
+	/** The eye is the widget under the pointer over it (its tooltip shows), the field everywhere else. */
+	@Override
+	protected Widget getWidgetAtPos(final Vector2f pos) {
+		if (this.propertyHide) {
+			return null;
+		}
+		if (overReveal(pos)) {
+			return this.reveal;
+		}
+		return this;
+	}
+
+	/** The eye sits at the right of the inside of the field, centered in its height. */
+	@Override
+	protected void onLayout() {
+		super.onLayout();
+		final Icon eye = shownEye();
+		if (eye == null || this.propertyHide) {
+			return;
+		}
+		final float side = Math.round(px(eye.getIconSize()));
+		final float insideHeight = this.insidePositionStop.y() - this.insidePositionStart.y();
+		final Vector2f origin = new Vector2f(this.insidePositionStop.x() - side,
+				this.insidePositionStart.y() + Math.round((insideHeight - side) * 0.5f));
+		placeChild(eye, origin.add(this.offset), new Vector2f(side, side));
+	}
+
+	/**
+	 * The text as the field shows it: the text, or for a password one dot per character (the {@code password-char} of
+	 * the theme), unless its eye shows it; a position in it is the one in the text.
+	 * @return the text shown
+	 */
+	public String getDisplayedText() {
+		if (!this.propertyPassword || this.revealed) {
+			return this.propertyValue;
+		}
+		final String mark = getStyle().text("password-char", getStyleState(), DEFAULT_PASSWORD_CHAR);
+		final char dot = mark == null || mark.isEmpty() || Character.isSurrogate(mark.charAt(0))
+				? DEFAULT_PASSWORD_CHAR.charAt(0)
+				: mark.charAt(0);
+		final char[] dots = new char[this.propertyValue.length()];
+		Arrays.fill(dots, dot);
+		return new String(dots);
 	}
 
 	/** The natural width of the text of an entry, in logical pixels: about twenty characters. */
@@ -236,7 +368,8 @@ public class TextField extends AbstractBox {
 	 * @param clipboardID Selected clipboard
 	 */
 	public void copySelectionToClipBoard(final ClipboardList clipboardID) {
-		if (this.displayCursorPosSelection == this.displayCursorPos) {
+		// a password is never copied, not even to the selection of the middle button
+		if (this.propertyPassword || this.displayCursorPosSelection == this.displayCursorPos) {
 			// nothing to cut ...
 			return;
 		}
@@ -316,38 +449,7 @@ public class TextField extends AbstractBox {
 	 * informe the system thet the text change and the start position change
 	 */
 	protected void markToUpdateTextPosition() {
-		this.needUpdateTextPos = true;
-	}
-
-	private void onCallbackCopy() {
-		copySelectionToClipBoard(ClipboardList.CLIPBOARD_STD);
-	}
-
-	private void onCallbackCut() {
-		copySelectionToClipBoard(ClipboardList.CLIPBOARD_STD);
-		removeSelected();
-		emit(CHANGE, this.propertyValue);
-	}
-
-	private void onCallbackEntryClean() {
-		this.propertyValue = "";
-		this.displayStartPosition = 0;
-		this.displayCursorPos = 0;
-		this.displayCursorPosSelection = this.displayCursorPos;
-		requestRedraw();
-	}
-
-	private void onCallbackPaste() {
-		ClipBoard.request(ClipboardList.CLIPBOARD_STD);
-	}
-
-	private void onCallbackSelect(final boolean all) {
-		if (all) {
-			this.displayCursorPosSelection = 0;
-			this.displayCursorPos = this.propertyValue.length();
-		} else {
-			this.displayCursorPosSelection = this.displayCursorPos;
-		}
+		// the scroll follows the caret at each drawing (updateTextPosition)
 		requestRedraw();
 	}
 
@@ -575,6 +677,13 @@ public class TextField extends AbstractBox {
 			LOGGER.trace("Reject {}", relPos);
 			return false;
 		}
+		if (event.inputId() == 1 && overReveal(absolutePosition)) {
+			// the eye: a click shows or hides the text; the caret and the selection stay where they are
+			if (KeyStatus.pressSingle == event.status()) {
+				setRevealed(!this.revealed);
+			}
+			return true;
+		}
 		if (event.inputId() == 1) {
 			if (KeyStatus.pressSingle == event.status()) {
 				requestFocus(FocusCause.POINTER);
@@ -583,10 +692,16 @@ public class TextField extends AbstractBox {
 			}
 			if (KeyStatus.pressDouble == event.status()) {
 				requestFocus(FocusCause.POINTER);
-				// select the word (the letters of any language, the digits, '_'), as a text area does
-				final int at = Math.max(0, Math.min(this.displayCursorPos, this.propertyValue.length()));
-				this.displayCursorPosSelection = TextEditing.wordStart(this.propertyValue, at);
-				this.displayCursorPos = TextEditing.wordEnd(this.propertyValue, at);
+				if (this.propertyPassword) {
+					// a password has no words to tell apart (that would show where its spaces are): the whole text
+					this.displayCursorPosSelection = 0;
+					this.displayCursorPos = this.propertyValue.length();
+				} else {
+					// select the word (the letters of any language, the digits, '_'), as a text area does
+					final int at = Math.max(0, Math.min(this.displayCursorPos, this.propertyValue.length()));
+					this.displayCursorPosSelection = TextEditing.wordStart(this.propertyValue, at);
+					this.displayCursorPos = TextEditing.wordEnd(this.propertyValue, at);
+				}
 				// Copy to clipboard Middle ...
 				copySelectionToClipBoard(ClipboardList.CLIPBOARD_SELECTION);
 				requestRedraw();
@@ -644,6 +759,10 @@ public class TextField extends AbstractBox {
 	
 	@Override
 	protected void onRegenerateDisplay() {
+		// the eye of a revealable password (the part) first: it may need a redraw when the field does not
+		if (this.subWidget != null) {
+			this.subWidget.systemRegenerateDisplay();
+		}
 		if (!consumeRedraw()) {
 			return;
 		}
@@ -666,22 +785,23 @@ public class TextField extends AbstractBox {
 		this.text.setCursorColor(style.color("cursor-color", state, textColor));
 		this.text.setSelectionColor(style.color("selection-color", state, Color.OLIVE));
 		this.text.setSelectionTextColor(style.color("selection-text-color", state, textColor));
-		//this.text.setClippingWidth(this.insidePositionStart, this.insidePositionStop);
-		this.text.setPos(this.insidePositionStart.add(0, offsetCenter));
+		// the text runs in the inside of the frame, the eye of a revealable password apart: a longer text scrolls to keep
+		// the caret in sight and is cut at the sides
+		updateTextPosition();
+		final float textLeft = this.insidePositionStart.x();
+		this.text.setClipping(new Vector2f(textLeft, this.overPositionStart.y()),
+				new Vector2f(textLeft + textAreaWidth(), this.overPositionStop.y()));
+		this.text.setPos(this.insidePositionStart.add(this.displayStartPosition, offsetCenter));
 		if (this.displayCursorPosSelection != this.displayCursorPos) {
 			this.text.setCursorSelection(this.displayCursorPos, this.displayCursorPosSelection);
 		} else if (this.displayCursor) {
 			// the cursor shows where the typing goes: only in the entry that has the focus
 			this.text.setCursorPos(this.displayCursorPos);
 		}
-		final char[] valueToDisplay = this.propertyValue.toCharArray();
-		if (this.propertyPassword) {
-			Arrays.fill(valueToDisplay, '*');
-		}
-
-		//final Vector2f plop = new Vector2f(tmpOriginText.x() + this.displayStartPosition, tmpOriginText.y());
-		if (valueToDisplay.length != 0) {
-			this.text.print(new String(valueToDisplay));
+		// a password: one dot per character (never its text), so the caret and the selection fall on the dots
+		final String valueToDisplay = getDisplayedText();
+		if (!valueToDisplay.isEmpty()) {
+			this.text.print(valueToDisplay);
 		} else if (this.propertyTextWhenNothing != null) {
 			this.text.setDefaultColorFg(style.color("placeholder-color", state, textColor));
 			this.text.printDecorated(this.propertyTextWhenNothing);
@@ -773,12 +893,69 @@ public class TextField extends AbstractBox {
 		onChangePropertyMaxCharacter();
 	}
 
+	/**
+	 * Hide the text: one dot per character (the {@code password-char} of the theme), copy and cut refused, a double
+	 * click selects the whole text. The eye of {@link #setRevealable(boolean)} shows only on a password. A field that
+	 * stops being a password is no longer revealed: made a password again, it starts hidden.
+	 * @param propertyPassword true for a password
+	 */
 	public void setPassword(final boolean propertyPassword) {
 		if (this.propertyPassword == propertyPassword) {
 			return;
 		}
 		this.propertyPassword = propertyPassword;
+		if (!propertyPassword) {
+			this.revealed = false;
+		}
 		onChangePropertyPassword();
+		updateReveal();
+	}
+
+	/**
+	 * @return whether a password shows an eye that shows or hides its text
+	 */
+	public boolean isRevealable() {
+		return this.revealable;
+	}
+
+	/**
+	 * Show an eye at the right of a password: a click on it shows the text in clear, a second hides it again; its
+	 * tooltip says what a click does (translated: {@code ewol.textfield.show}, {@code ewol.textfield.hide}). The eye
+	 * shows only while the field is a password ({@link #setPassword(boolean)}); it is no tab stop. Its side is the
+	 * {@code reveal-size} of the {@code TextField} style, its color the {@code text-color} of {@code TextField.reveal}.
+	 * @param revealable true for the eye
+	 */
+	public void setRevealable(final boolean revealable) {
+		if (this.revealable == revealable) {
+			return;
+		}
+		this.revealable = revealable;
+		if (!revealable) {
+			this.revealed = false;
+		}
+		updateReveal();
+	}
+
+	/**
+	 * @return whether a password shows its text in clear (the user clicked the eye, or {@link #setRevealed(boolean)})
+	 */
+	public boolean isRevealed() {
+		return this.revealed;
+	}
+
+	/**
+	 * Show the text of a password in clear, or hide it again: what a click on the eye does. Copy and cut stay refused
+	 * while it shows. No event.
+	 * @param revealed true to show the text
+	 */
+	public void setRevealed(final boolean revealed) {
+		if (this.revealed == revealed) {
+			return;
+		}
+		this.revealed = revealed;
+		updateRevealIcon();
+		markToUpdateTextPosition();
+		requestRedraw();
 	}
 
 	public void setRegex(final String propertyRegex) {
@@ -824,34 +1001,21 @@ public class TextField extends AbstractBox {
 	}
 
 	protected void updateCursorPosition(final Vector2f pos, final boolean selection/*=false*/) {
-		final Padding padding = Padding.ZERO;
-
-		final Vector2f relPos = relativePosition(pos).less(this.overPositionStart);
-		// reject when outside ...
-
-		// try to find the new cursor position :
-		if (this.displayStartPosition > this.propertyValue.length()) {
-			this.displayStartPosition = this.propertyValue.length();
-		}
-		if (this.displayStartPosition < 0) {
-			LOGGER.error("wrong cursor position: {}/{}", this.displayStartPosition, this.propertyValue.length());
-			this.displayStartPosition = 0;
-		}
-		String tmpDisplay = this.propertyValue.substring(0, this.displayStartPosition);
-		final int displayHiddenSize = (int) this.text.calculateSize(tmpDisplay).x();
-		//LOGGER.debug("hidenSize : " + displayHiddenSize);
+		// the point in the text as drawn: from the left of the inside (the frame as last drawn), then the scroll
+		final float insideLeft = this.overPositionStart.x() + getBorderInsideAggregation().left();
+		final float textX = relativePosition(pos).x() - insideLeft - this.displayStartPosition;
+		// try to find the new cursor position (in the text as shown: the dots of a password):
+		final String shown = getDisplayedText();
 		int newCursorPosition = -1;
-		final int tmpTextOriginX = (int) padding.left();
-		for (int iii = 0; iii < this.propertyValue.length(); iii++) {
-			tmpDisplay = this.propertyValue.substring(0, iii);
-			final int tmpWidth = (int) (this.text.calculateSize(tmpDisplay).x() - displayHiddenSize);
-			if (tmpWidth >= relPos.x() - tmpTextOriginX) {
+		for (int iii = 0; iii < shown.length(); iii++) {
+			final float tmpWidth = this.text.calculateSize(shown.substring(0, iii)).x();
+			if (tmpWidth >= textX) {
 				newCursorPosition = iii;
 				break;
 			}
 		}
 		if (newCursorPosition == -1) {
-			newCursorPosition = this.propertyValue.length();
+			newCursorPosition = shown.length();
 		}
 		if (!selection) {
 			this.displayCursorPos = newCursorPosition;
@@ -868,40 +1032,41 @@ public class TextField extends AbstractBox {
 	}
 
 	/**
-	 * update the display position start  == > depending of the position of the Cursor and the size of the Data inside
-	 * @change this.displayStartPosition < ==  updated
+	 * The width the text has in the field: the inside of the frame, without the eye of a revealable password and the
+	 * gap before it.
+	 * @return the width, in pixels
+	 */
+	private float textAreaWidth() {
+		final Icon eye = shownEye();
+		final float eyeWidth = eye == null ? 0.0f : px(revealGap()) + Math.round(px(eye.getIconSize()));
+		return Math.max(0.0f, this.insidePositionStop.x() - this.insidePositionStart.x() - eyeWidth);
+	}
+
+	/**
+	 * Scroll the text so that the caret stays in sight: a text that fits starts at the left of the field; a longer one
+	 * moves only when the caret comes near a side ({@link #SCROLL_MARGIN}), and never leaves room after its end.
+	 * {@code displayStartPosition} is in pixels.
 	 */
 	protected void updateTextPosition() {
-		if (!this.needUpdateTextPos) {
+		final float width = textAreaWidth();
+		final String shown = getDisplayedText();
+		final float totalWidth = this.text.calculateSize(shown).x();
+		if (totalWidth <= width) {
+			this.displayStartPosition = 0.0f;
 			return;
 		}
-		final Padding padding = Padding.ZERO;
-
-		// the text runs over the whole width the layout gave
-		final int tmpSizeX = (int) this.size.x();
-		final int tmpUserSize = (int) (tmpSizeX - padding.x());
-		final int totalWidth = (int) this.text.calculateSize(this.propertyValue).x();
-		// all can not be set :
-		final String tmpDisplay = this.propertyValue.substring(0, this.displayCursorPos);
-		this.displayCursorPositionPixel = (int) this.text.calculateSize(tmpDisplay).x();
-		// Check if the data inside the display can be contain in the entry box
-		if (totalWidth < tmpUserSize) {
-			// all can be display :
-			this.displayStartPosition = 0;
-		} else {
-			// check if the Cursor is visible at 10px nearest the border :
-			final int tmp1 = this.displayCursorPositionPixel + this.displayStartPosition;
-			LOGGER.trace("cursorPos={}px maxSize={}px tmp1={}", this.displayCursorPositionPixel, tmpUserSize, tmp1);
-			if (tmp1 < 10) {
-				// set the cursor on the left
-				this.displayStartPosition = Math.min(-this.displayCursorPositionPixel + 10, 0);
-			} else if (tmp1 > tmpUserSize - 10) {
-				// set the cursor of the Right
-				this.displayStartPosition = Math.min(-this.displayCursorPositionPixel + tmpUserSize - 10, 0);
-			}
-			// else : the cursor is inside the display
-			//this.displayStartPosition = -totalWidth + tmpUserSize;
+		final int cursor = Math.max(0, Math.min(this.displayCursorPos, shown.length()));
+		final float cursorPixel = this.text.calculateSize(shown.substring(0, cursor)).x();
+		final float margin = Math.min(px(SCROLL_MARGIN), width / 3.0f);
+		final float onScreen = cursorPixel + this.displayStartPosition;
+		float start = this.displayStartPosition;
+		if (onScreen < margin) {
+			start = margin - cursorPixel;
+		} else if (onScreen > width - margin) {
+			start = width - margin - cursorPixel;
 		}
+		// never right of the start, never further than the end of the text (and the room of the caret)
+		this.displayStartPosition = Math.max(width - margin - totalWidth, Math.min(0.0f, start));
 	}
 
 	// ========================================================================
@@ -943,6 +1108,26 @@ public class TextField extends AbstractBox {
 	 */
 	public TextField password(final boolean password) {
 		setPassword(password);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setRevealable(boolean)}: an eye that shows or hides the text of a password.
+	 * @param revealable true for the eye
+	 * @return this entry for chaining
+	 */
+	public TextField revealable(final boolean revealable) {
+		setRevealable(revealable);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setRevealed(boolean)}.
+	 * @param revealed true to show the text of a password in clear
+	 * @return this entry for chaining
+	 */
+	public TextField revealed(final boolean revealed) {
+		setRevealed(revealed);
 		return this;
 	}
 
