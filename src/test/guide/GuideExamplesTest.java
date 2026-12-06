@@ -44,6 +44,8 @@ import org.atriasoft.ewol.widget.code.CodeBlock;
 import org.atriasoft.ewol.widget.Dialog;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.KeyField;
+import org.atriasoft.ewol.widget.FileUpload;
+import org.atriasoft.ewol.widget.FloatingPanel;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Drawer;
 import org.atriasoft.ewol.widget.Sidebar;
@@ -64,6 +66,7 @@ import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.Menu;
 import org.atriasoft.ewol.widget.meta.FileChooser;
@@ -80,6 +83,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The guide ({@code doc/GUIDE.md}) and its examples: each block of Java code of the guide is a file of this folder,
@@ -408,6 +412,40 @@ class GuideExamplesTest {
 		} finally {
 			ThemeManager.setAnimations(animations);
 		}
+	}
+
+	@Test
+	void uploads(@TempDir final Path folder) throws IOException {
+		final HeadlessUi ui = HeadlessUi.show(Uploads::window);
+		final FileUpload upload = ui.find(FileUpload.class);
+		final Label status = ui.find(Label.class, label -> "status".equals(label.getId()));
+		final Path photo = Files.write(folder.resolve("photo.png"), new byte[10]);
+		final Path notes = Files.write(folder.resolve("notes.txt"), new byte[10]);
+		final Widget zone = (Widget) upload.findById(FileUpload.ZONE_ID);
+		final Vector2f center = new Vector2f(zone.getOrigin().x() + zone.getSize().x() * 0.5f,
+				zone.getOrigin().y() + zone.getSize().y() * 0.5f);
+		ui.dropFiles(center, List.of(photo, notes));
+		assertEquals(List.of(photo), upload.getFiles());
+		assertEquals(FileUpload.Reason.TYPE, upload.getRejections().get(0).reason());
+		assertEquals("1 file(s) refused: TYPE", status.getText());
+		// a setter emits nothing
+		upload.setFiles(List.of());
+		assertEquals("1 file(s) refused: TYPE", status.getText());
+	}
+
+	@Test
+	void floatingPanels() {
+		final HeadlessUi ui = HeadlessUi.show(FloatingPanels::window);
+		final Label state = ui.find(Label.class, label -> "state".equals(label.getId()));
+		ui.click(ui.button("Show the panel"));
+		assertEquals(1, ui.getWindow().getFloatingPanels().size());
+		final FloatingPanel panel = ui.getWindow().getFloatingPanels().get(0);
+		ui.click((Widget) panel.findById(FloatingPanel.MINIMISE_ID));
+		assertTrue(panel.isMinimised());
+		assertEquals("Minimised", state.getText());
+		ui.click((Widget) panel.findById(FloatingPanel.CLOSE_ID));
+		assertTrue(ui.getWindow().getFloatingPanels().isEmpty());
+		assertEquals("The panel is closed", state.getText());
 	}
 
 	@Test

@@ -268,7 +268,7 @@ class PublicSurfaceTest {
 	private static final Set<String> WIDGET_GIVERS = Set.of("AvatarGroup.getMoreAvatar", "ButtonGroup.getButton", "Calendar.getDayWidget", "Calendar.getMonthWidget",
 			"Calendar.getYearWidget", "DateInput.getSegmentWidget", "InputGroup.getParts",
 			"SkeletonLoader.getContent", "SkeletonLoader.getPlaceholder", "Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
-			"CompoundWidget.getChildren", "Dialog.getContent", "Drawer.getContent", "Drawer.getPanel", "Drawer.hamburger", "Sidebar.findItem", "Sidebar.getContent", "Sidebar.getFooter", "Sidebar.getHeader", "Sidebar.trigger", "SidebarItem.getRow", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
+			"CompoundWidget.getChildren", "Dialog.getContent", "Drawer.getContent", "FloatingPanel.getContent", "Drawer.getPanel", "Drawer.hamburger", "Sidebar.findItem", "Sidebar.getContent", "Sidebar.getFooter", "Sidebar.getHeader", "Sidebar.trigger", "SidebarItem.getRow", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
 			"FileChooser.getContent", "Form.getField", "Form.getValues", "Form.summary", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
 			"Menu.getHighlightedItem", "MultiContainer.getChildren", "Popover.getContent", "PromptDialog.getContent", "PromptDialog.getField",
 			"RadioButton.getContent", "RadioButton.getIndicator", "RadioGroup.getSelectedRadio", "SingleContainer.getChildren",

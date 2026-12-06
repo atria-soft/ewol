@@ -124,6 +124,38 @@
 			"text-color": "@inkTitle",
 			"border-image": "none",
 		},
+		// A floating panel is a parchment too, its title in the dyed lettering of the dialogs
+		"FloatingPanel": {
+			"background": "transparent",
+			"border-image": "url(images/parchment.png) 20 fill / 20px stretch",
+			"border-width": 0,
+			"padding": 12,
+		},
+		"FloatingPanel.header": {
+			"background": "transparent",
+			"border-radius": 0,
+			"padding": [2, 4, 6, 4],
+		},
+		"FloatingPanel.header-inactive": {
+			"background": "transparent",
+		},
+		"FloatingPanel.title": {
+			"text-color": "@inkTitle",
+			"font-family": "url(fonts/MedievalSharp.svg), serif",
+			"font-size": 18,
+		},
+		"FloatingPanel.title-inactive": {
+			"text-color": "@ink",
+		},
+		"FloatingPanel.button": {
+			"text-color": "@inkTitle",
+			"border-image": "none",
+		},
+		"FloatingPanel.body": {
+			"text-color": "@ink",
+			"padding": [4, 4],
+		},
+		"FileUpload.remove": { "border-image": "none" },
 		"Popup": {
 			"open-animation": "fade scale(0.97) 90ms ease-out",
 			"close-animation": "fade 60ms ease-in",

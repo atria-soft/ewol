@@ -21,6 +21,10 @@ import org.atriasoft.ewol.widget.Window;
  * widgets are made, so a change of language builds the page again).
  */
 abstract class ShowcasePage {
+	/** Called when the page is left (another page is shown, or this one is built again): it takes down what it put above the page. */
+	void onLeave() {
+	}
+
 	/** The key of the title of the page in the sidebar. */
 	abstract String titleKey();
 

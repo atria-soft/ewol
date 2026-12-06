@@ -69,6 +69,11 @@ public class Window extends Widget {
 
 	private NotificationManager notificationManager = null;
 
+	/** The floating panels shown, the one in front last: a layer above the content, under the pop-ups. */
+	private final List<FloatingPanel> floatingPanels = new ArrayList<>();
+	/** The widget that had the focus when each panel took it: it gets it back when the panel goes. */
+	private final Map<FloatingPanel, WeakReference<Widget>> focusBeforePanel = new IdentityHashMap<>();
+
 	private final WidgetInspector widgetInspector = new WidgetInspector();
 
 	/**
@@ -96,6 +101,9 @@ public class Window extends Widget {
 		if (this.subWidget != null) {
 			this.subWidget.drawWidgetTree(level + 1);
 		}
+		for (final FloatingPanel it : this.floatingPanels) {
+			it.drawWidgetTree(level + 1);
+		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
 				it.drawWidgetTree(level + 1);
@@ -116,6 +124,12 @@ public class Window extends Widget {
 		// check direct subwidget
 		if (this.subWidget != null) {
 			tmpObject = this.subWidget.findById(objectName);
+			if (tmpObject != null) {
+				return tmpObject;
+			}
+		}
+		for (final FloatingPanel it : this.floatingPanels) {
+			tmpObject = it.findById(objectName);
 			if (tmpObject != null) {
 				return tmpObject;
 			}
@@ -175,6 +189,13 @@ public class Window extends Widget {
 			return this.popUpWidgetList.get(this.popUpWidgetList.size() - 1).getWidgetAtPos(pos);
 			// otherwise in the normal windows
 		}
+		// the floating panels are above the content: the one in front first
+		for (int index = this.floatingPanels.size() - 1; index >= 0; index--) {
+			final Widget panelWidget = this.floatingPanels.get(index).getWidgetAtPos(pos);
+			if (panelWidget != null) {
+				return panelWidget;
+			}
+		}
 		if (this.subWidget != null) {
 			return this.subWidget.getWidgetAtPos(pos);
 		}
@@ -191,6 +212,10 @@ public class Window extends Widget {
 			this.subWidget.measure();
 			final boolean fill = this.subWidget.fillsSlot();
 			this.subWidget.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, getChildAlign());
+		}
+		// a panel keeps its bounds, clamped inside the window (a window that shrank pushes them back in)
+		for (final FloatingPanel it : this.floatingPanels) {
+			it.layoutIn(this);
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
@@ -224,6 +249,15 @@ public class Window extends Widget {
 		if (this.subWidget != null) {
 			this.subWidget.systemRegenerateDisplay();
 		}
+		boolean panelMoves = false;
+		// a copy: a panel that ends its animation may be hidden from here
+		for (final FloatingPanel it : new ArrayList<>(this.floatingPanels)) {
+			panelMoves |= it.tick(this);
+			it.systemRegenerateDisplay();
+		}
+		if (panelMoves) {
+			getWidgetManager().markDrawingIsNeeded();
+		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
 				it.systemRegenerateDisplay();
@@ -249,12 +283,160 @@ public class Window extends Widget {
 		if (this.subWidget != null) {
 			out.add(this.subWidget);
 		}
+		out.addAll(this.floatingPanels);
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
 				out.add(it);
 			}
 		}
 		return out;
+	}
+
+	// ========================================================================
+	// Floating panels
+	// ========================================================================
+
+	/**
+	 * The floating panels shown in the window.
+	 * @return a copy of the list, the one in front last
+	 */
+	public List<FloatingPanel> getFloatingPanels() {
+		return List.copyOf(this.floatingPanels);
+	}
+
+	/** Whether a panel is shown in this window. */
+	boolean showsFloatingPanel(final FloatingPanel panel) {
+		return this.floatingPanels.contains(panel);
+	}
+
+	/** The panel in front is the active one: each panel is told whether it is. */
+	void refreshFloatingFronts() {
+		for (int index = 0; index < this.floatingPanels.size(); index++) {
+			this.floatingPanels.get(index).setFront(index == this.floatingPanels.size() - 1);
+		}
+	}
+
+	/**
+	 * Put a panel on the window, in front of the others (a panel already shown does not move). Internal: the public
+	 * way is {@link FloatingPanel#show(Window)}.
+	 * @param panel the panel
+	 */
+	void addFloatingPanel(final FloatingPanel panel) {
+		if (panel == null || this.floatingPanels.contains(panel)) {
+			return;
+		}
+		this.floatingPanels.add(panel);
+		panel.setParent(this);
+		refreshFloatingFronts();
+		onLayout();
+		requestRedraw();
+	}
+
+	/**
+	 * Take a panel off the window. The focus that was in it is released. Internal: the public way is
+	 * {@link FloatingPanel#close()}.
+	 * @param panel the panel
+	 * @return true when it was shown here
+	 */
+	boolean removeFloatingPanel(final FloatingPanel panel) {
+		if (panel == null || !this.floatingPanels.remove(panel)) {
+			return false;
+		}
+		final WeakReference<Widget> beforeRef = this.focusBeforePanel.remove(panel);
+		// a panel that remembered a focus inside this one: that focus goes with it, it gets what this one remembered
+		for (final Map.Entry<FloatingPanel, WeakReference<Widget>> entry : this.focusBeforePanel.entrySet()) {
+			final Widget remembered = entry.getValue().get();
+			if (remembered != null && isInside(remembered, panel)) {
+				entry.setValue(beforeRef != null ? beforeRef : new WeakReference<>(null));
+			}
+		}
+		final WidgetManager manager = getWidgetManager();
+		boolean focusInside = false;
+		for (Widget it = manager.focusGet(); it != null; it = it.getParentWidget()) {
+			if (it == panel) {
+				focusInside = true;
+				break;
+			}
+		}
+		panel.removeParent();
+		refreshFloatingFronts();
+		if (focusInside) {
+			manager.focusClear();
+			focusAfterPanelClosed(beforeRef == null ? null : beforeRef.get());
+		}
+		requestRedraw();
+		return true;
+	}
+
+	/**
+	 * The focus was in a panel that left: it goes back to the widget that had it when the panel took it, if that widget
+	 * is still shown and can take it (in the content or in another panel); else to the panel now in front; else to the
+	 * content. A pop-up on top is modal: it keeps the focus it has.
+	 * @param before the widget that had the focus before the panel, null for none
+	 */
+	private void focusAfterPanelClosed(final Widget before) {
+		if (!this.popUpWidgetList.isEmpty()) {
+			return;
+		}
+		final WidgetManager manager = getWidgetManager();
+		if (before != null && before.propertyCanFocus && !before.isDisabled() && isShownInContentOrPanel(before)) {
+			manager.focusKeepRestoring(before);
+			return;
+		}
+		if (!this.floatingPanels.isEmpty()) {
+			this.floatingPanels.get(this.floatingPanels.size() - 1).requestFocus(FocusCause.OTHER);
+			return;
+		}
+		if (this.subWidget != null) {
+			final List<Widget> stops = new ArrayList<>();
+			this.subWidget.collectTabStops(stops);
+			if (!stops.isEmpty()) {
+				manager.focusKeepRestoring(stops.get(0));
+			}
+		}
+	}
+
+	/** Whether a widget is shown and alive in the main widget, or in a panel of the window. */
+	private boolean isShownInContentOrPanel(final Widget widget) {
+		if (isInMainTree(widget)) {
+			return true;
+		}
+		for (final FloatingPanel panel : this.floatingPanels) {
+			if (isShownIn(widget, panel)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A panel takes the focus: remember the widget that has it now, to give it back when the panel leaves.
+	 * @param panel the panel
+	 * @param focused the widget that has the focus, null for none
+	 */
+	void rememberFocusBeforePanel(final FloatingPanel panel, final Widget focused) {
+		if (focused == null || focused == this || isInside(focused, panel)) {
+			return;
+		}
+		this.focusBeforePanel.put(panel, new WeakReference<>(focused));
+	}
+
+	/**
+	 * Put a panel in front of the others.
+	 * @param panel the panel
+	 * @return true when the order changed
+	 */
+	boolean raiseFloatingPanel(final FloatingPanel panel) {
+		final int index = this.floatingPanels.indexOf(panel);
+		if (index < 0 || index == this.floatingPanels.size() - 1) {
+			return false;
+		}
+		this.floatingPanels.remove(index);
+		this.floatingPanels.add(panel);
+		refreshFloatingFronts();
+		panel.requestRedrawTree();
+		requestRedraw();
+		return true;
 	}
 
 	/**
@@ -279,6 +461,10 @@ public class Window extends Widget {
 		}
 		if (!this.popUpWidgetList.isEmpty()) {
 			return this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+		}
+		if (!this.floatingPanels.isEmpty()) {
+			// the panels are not modal: Tab goes through the content, then through each panel
+			return this;
 		}
 		return this.subWidget;
 	}
@@ -667,6 +853,9 @@ public class Window extends Widget {
 			// a widget shown with showPopup, or an overlay that was closing already: the same way out (its sound)
 			removePopup(popup);
 		}
+		if (child instanceof final FloatingPanel panel) {
+			removeFloatingPanel(panel);
+		}
 		if (this.subWidget == child) {
 			LOGGER.trace("    Find it ... 2");
 			if (this.subWidget == null) {
@@ -779,6 +968,11 @@ public class Window extends Widget {
 		// the focus ring of the keyboard, over every widget of the layer (no sibling covers it); each overlay draws
 		// the ring of its widgets over itself (OverlayMotion.draw)
 		Widget.drawPendingFocusRing();
+		// the floating panels, above the content, the one in front last; each draws the ring of its own widgets
+		for (final FloatingPanel it : this.floatingPanels) {
+			it.systemDraw(displayProp);
+			Widget.drawPendingFocusRing();
+		}
 		// second display the pop-up
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {
@@ -960,6 +1154,9 @@ public class Window extends Widget {
 		super.requestRedrawTree();
 		if (this.subWidget != null) {
 			this.subWidget.requestRedrawTree();
+		}
+		for (final FloatingPanel it : this.floatingPanels) {
+			it.requestRedrawTree();
 		}
 		for (final Widget it : this.popUpWidgetList) {
 			if (it != null) {

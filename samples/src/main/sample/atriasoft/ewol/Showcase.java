@@ -45,7 +45,7 @@ public class Showcase extends Window {
 			  --lang=en|fr         start in this language
 			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
 			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
-			                       progress (or 1 to 24)
+			                       progress, windows (or 1 to 25)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --help               this help""";
 
@@ -105,7 +105,7 @@ public class Showcase extends Window {
 
 	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
 			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation", "code",
-			"dragdrop", "charts", "progress" };
+			"dragdrop", "charts", "progress", "windows" };
 
 	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
 			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
@@ -113,10 +113,12 @@ public class Showcase extends Window {
 			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
 			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
 			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage(),
-			new ShowcaseChartsPage(), new ShowcaseProgressPage());
+			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current = pageFromOption();
+	/** The page on screen, told when it is left. */
+	private ShowcasePage shown = null;
 
 	public Showcase() {
 		// A form: Tab from nothing goes to the first field.
@@ -204,7 +206,11 @@ public class Showcase extends Window {
 
 	/** Shows a page: it is built again each time, so it starts as new (the page before goes with its timers). */
 	private void select(final int index) {
+		if (this.shown != null) {
+			this.shown.onLeave();
+		}
 		this.current = index;
+		this.shown = this.pages.get(index);
 		for (int iii = 0; iii < this.sideButtons.size(); iii++) {
 			this.sideButtons.get(iii).checked(iii == index);
 		}

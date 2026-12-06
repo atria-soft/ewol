@@ -1776,6 +1776,113 @@ public final class DragAndDrop {
   `pointerUpWithCtrl(point)` drive a drag of the user, `isDragging()` tells.
 - **Not done:** dragging out to other programs (ewol takes drops from them, it gives none).
 
+## Uploads and floating panels
+
+### Uploads: `FileUpload`
+
+A drop zone with an icon, "Drop files here or" and a Browse button that opens the `FileChooser`. It takes files
+dropped from the file manager (`DragPayload.FILES`) and those the chooser confirms, keeps the ones that pass the
+filters and limits, and lists the others with a reason.
+
+<!-- example: Uploads.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.FileUpload;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class Uploads {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Nothing chosen yet").id("status");
+		// images and PDF files, 5 MB each, three at most: the others are listed with their reason
+		final FileUpload upload = FileUpload.create().accept("image/*", ".pdf").maxSize(5L * 1024 * 1024).maxFiles(3)
+				// the user's actions only, never a setter: the files kept, the file removed, the files refused
+				.onFilesAdded(files -> status.setText(files.size() + " file(s) added"))
+				.onFileRemoved(file -> status.setText(file.getFileName() + " removed"))
+				.onRejected(refused -> status.setText(refused.size() + " file(s) refused: " + refused.get(0).reason()));
+		return Window.create("Upload").size(640, 420).content(Column.of(upload, status).gap(12).padding(16));
+	}
+}
+```
+
+- **Options.** `multiple(false)` keeps one file (a new one replaces it), `accept(...)` names the types (an
+  extension `.pdf` or `*.pdf`, a type `image/png` or `image/*`), `maxSize(bytes)` and `maxFiles(n)` bound each file
+  and the number of files; 0 means no limit.
+- **Refused files.** The files that fail are not added: `getRejections()` and `onRejected(List<Rejection>)` give each
+  one with its `Reason` (`TYPE`, `SIZE`, `COUNT`) and a translated sentence; the zone lists them under the files.
+  While a drag hovers the zone only the kind is known (files or text): the final check is at the drop.
+- **The list.** Each file shows its name, its size and a remove button. The application can show a progress bar
+  under a file with `setProgress(path, fraction)` (a negative fraction hides it); the zone never uploads anything.
+  A long name is shortened in the middle (the whole name is in the tooltip) and a long refusal wraps, so the widget
+  keeps its width. A remove button that has the focus keeps it when a bar appears on another file; when its file
+  goes the focus moves to the next remove button, else to the zone.
+- **Single mode.** Choosing the file already kept does nothing (no event, its progress stays). `setMultiple(false)` with
+  several files keeps the first and says `onFileRemoved` for each of the others.
+- **Chooser filter.** The Browse chooser filters on the types of `accept(...)`; when one of them (an unusual type such
+  as `application/x-foo`, or `*/*`) cannot be written as extensions, the chooser shows every file.
+- **Events.** `onFilesAdded(List<Path>)`, `onFileRemoved(Path)` and `onRejected(...)` are the user's actions only.
+  `setFiles`, `removeFile`, `clear` and the other setters say nothing.
+- **Keyboard.** The zone is a tab stop: Enter or Space opens the chooser. `setDisabled(true)` greys it out and
+  refuses drops.
+
+### Floating panels: `FloatingPanel`
+
+A small tool window inside the window, above the content: a title bar that drags it, optional minimise, maximise
+and close buttons, resizable from its edges and corners (the `Resizable` logic). Several panels coexist; a click on
+one puts it in front and the focus goes into it. The panel is shown with `show(window)` and taken off with
+`close()` (nothing is emitted for it); the window keeps the shown ones in `getFloatingPanels()`.
+
+<!-- example: FloatingPanels.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.FloatingPanel;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+
+public final class FloatingPanels {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label state = Label.create("The panel is closed").id("state");
+		final Window window = Window.create("Floating panels").size(760, 480);
+		// a small tool window above the content: the title bar drags it, the edges resize it, a click raises it
+		final FloatingPanel tools = FloatingPanel.create("Tools")
+				.content(Column.of(Label.create("Brush"), Button.create("Clear")).gap(8).padding(8))
+				.bounds(40, 80, 260, 180)
+				// the user's actions only, never a setter: the new bounds, the close, the new state
+				.onMove(bounds -> state.setText("Moved to " + Math.round(bounds.x()) + ", " + Math.round(bounds.y())))
+				.onResize(bounds -> state.setText("Resized to " + Math.round(bounds.width()) + " x " + Math.round(bounds.height())))
+				.onMinimise(minimised -> state.setText(minimised ? "Minimised" : "Restored"))
+				.onClose(() -> state.setText("The panel is closed"));
+		return window.content(Column.of(Button.create("Show the panel", () -> tools.show(window)), state).gap(12).padding(16));
+	}
+}
+```
+
+- **Bounds.** `bounds(x, y, width, height)` and `getBounds()`, in logical pixels from the top left corner of the
+  window (y down). A width or height of 0 is the natural size of the content. The panel stays inside the window
+  when it is moved, resized, or when the window shrinks. `getBounds()` is the restored rectangle, also while the
+  panel is minimised or maximised.
+- **States.** Minimise collapses the panel to its title bar; maximise fills the window and restore brings back the
+  previous bounds. `minimised(b)` and `maximised(b)` set them silently. Both are animated only when
+  `ThemeManager.isAnimations()` is on and the user did it.
+- **Buttons.** `minimisable`, `maximisable`, `closable` and `resizable` (all true) show or hide each control.
+- **Events.** `onMove(Bounds)`, `onResize(Bounds)`, `onMinimise(Boolean)`, `onMaximise(Boolean)` and `onClose()`
+  tell what the user did, never what a setter did.
+- **Keyboard.** The panel is not modal: Escape does nothing. Ctrl+F4 closes the panel that has the focus (when it is
+  closable). The Tab key reaches the panels as soon as one is shown and no dialog or popover is open.
+- **Test.** The parts have the ids `FloatingPanel.HEADER_ID`, `MINIMISE_ID`, `MAXIMISE_ID` and `CLOSE_ID`
+  (`panel.findById(...)`).
+
 ## 8. Dialogs, file chooser, toasts
 
 Every overlay (`Dialog`, `Popup`, `Menu`, `Popover`, `Toast`) works the same: `show()` puts it over the window,

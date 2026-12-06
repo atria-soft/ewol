@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -266,6 +266,7 @@ public final class ThemeKeys {
 		colors("Spinner", "arc-color", "track-color");
 		key(WIDGETS, "Chip", "close-size", Type.NUMBER, "14");
 		key(WIDGETS, "Drawer", "size", Type.NUMBER, "320");
+		key(WIDGETS, "FloatingPanel", "animation-duration", Type.NUMBER, "160");
 		key(WIDGETS, "Sidebar", "width", Type.NUMBER, "256");
 		key(WIDGETS, "Sidebar", "rail-width", Type.NUMBER, "56");
 		key(WIDGETS, "Sidebar.floating", "rail-width", Type.NUMBER, "72");

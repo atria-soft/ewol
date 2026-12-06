@@ -63,6 +63,8 @@ import org.atriasoft.ewol.widget.PromptDialog;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Rating;
+import org.atriasoft.ewol.widget.FileUpload;
+import org.atriasoft.ewol.widget.FloatingPanel;
 import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.ScrollView;
@@ -131,7 +133,7 @@ class ReferenceTest {
 			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ProgressCircle.class, Spinner.class, AngleSlider.class, Timer.class, Badge.class, Chip.class, CodeBlock.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, Chart.class, ColorPicker.class, Select.class, MultiSelect.class, Form.class, ListView.class,
 			TreeView.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
-			Popover.class, PopoverTrigger.class, Toast.class);
+			Popover.class, PopoverTrigger.class, Toast.class, FileUpload.class, FloatingPanel.class);
 	/** The public widget classes that are no widget of an application: the bases above, and parts of others. */
 	private static final List<String> NOT_LISTED = List.of("Widget", "AbstractBox", "SingleContainer",
 			"MultiContainer", "LinearLayout", "CompoundWidget", "ScrollableWidget", "AbstractCellList", "CheckMark",

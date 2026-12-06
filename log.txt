@@ -337,3 +337,19 @@ Decisions: plan, U14 rows. Not done: Timer in Form, a ProgressBar as a CompoundW
 of the toggle reserved (Label.setReservedTexts); ProgressBar label height + thin-bar colour; size kept apart from style (ProgressSize.resolve);
 stripe-period = one crossing; AngleSlider wrap/grid/steps/ends; keys label-padding, dash-length, handle-border-width; circle font-size 10;
 Showcase page: Grid for the timers, " / 200 MB" in the Showcase json. Decisions: plan, "U14 review" row.
+
+2026-12-06 U16 (branch u16, worktree .worktrees/ewol-u16, rebased on origin/develop after U14): FileUpload and FloatingPanel.
+FloatingPanel = a new layer of Window (list of panels, last = front), not a Popup/Popover/Overlay; events on user actions
+only; resize by Resizable; bounds logical px top-left y down. FileUpload = focusable zone + FileChooser + U7 FILES drop.
+Decisions: plan, rows U16. Showcase page 25 "windows". Pitfalls met: a container whose Column has gaps returns null from
+getWidgetAtPos (the zone returns itself); a Box in a Column needs setStretch(true) to fill the width; `hide` is a banned
+public name (the API is show/close). Not done: panel snapping, FileUpload drag out, real upload (the application does it).
+
+2026-12-06 U16 review fixes: Window remembers per panel the widget focused before it (weak ref) and gives the focus back on
+close, else the front panel, else the first tab stop of the content. FileUpload keeps one RowParts per file (a bar is added
+or removed alone, the focus stays); user removal focuses the next remove button, else the zone; names are elided to 32
+chars (tooltip = whole name), rejections wrap on the zone width; a mime not covered by the extension table (or */*) gives
+no chooser filter; single mode ignores the file already kept; setMultiple(false) keeps the first and emits FILE_REMOVED.
+Texts: tooltips are _T{} markers; hint and refusals are rebuilt when ETranslate revision changes. Showcase: help lines
+of the windows page are split into short lines (8 help keys; a markup Label does not wrap, it clips), and
+ShowcasePage.onLeave() closes the demo panels of the windows page.

@@ -29,7 +29,7 @@ class StockIconsTest {
 	private static final Path FOLDER = Path.of("src/resources/resources/ewol/theme/icon");
 	/** The icons the Showcase and the samples draw that were redrawn from the Material icons (lot U5). */
 	private static final List<String> MATERIAL = List.of("add", "calendar", "delete", "edit", "file-open", "menu", "save", "search",
-			"settings", "volume");
+			"settings", "upload", "volume", "window-maximize", "window-restore");
 
 	private static String read(final String name) throws IOException {
 		try (InputStream in = Ewol.class.getResourceAsStream("/resources/ewol/theme/icon/" + name + ".svg")) {

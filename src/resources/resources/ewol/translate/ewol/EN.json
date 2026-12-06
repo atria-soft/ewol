@@ -167,5 +167,20 @@
 	"ewol.timer.start": "Start",
 	"ewol.timer.pause": "Pause",
 	"ewol.timer.resume": "Resume",
-	"ewol.timer.reset": "Reset"
+	"ewol.timer.reset": "Reset",
+	"ewol.fileupload.drop": "Drop files here or",
+	"ewol.fileupload.drop.single": "Drop a file here or",
+	"ewol.fileupload.browse": "Browse",
+	"ewol.fileupload.filter": "Accepted files",
+	"ewol.fileupload.remove": "Remove",
+	"ewol.fileupload.hint.types": "Accepted: {0}",
+	"ewol.fileupload.hint.size": "up to {0} each",
+	"ewol.fileupload.hint.count": "at most {0} files",
+	"ewol.fileupload.reject.type": "{0}: this type of file is not accepted",
+	"ewol.fileupload.reject.size": "{0}: larger than {1}",
+	"ewol.fileupload.reject.count": "{0}: no more than {1} files",
+	"ewol.floatingpanel.minimise": "Minimise",
+	"ewol.floatingpanel.maximise": "Maximise",
+	"ewol.floatingpanel.restore": "Restore",
+	"ewol.floatingpanel.close": "Close"
 }

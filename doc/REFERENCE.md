@@ -68,7 +68,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Window()`, `Window.create(String)` |
 | Properties | `content(Widget)`, `notificationManager(NotificationManager)`, `size(float, float)`, `tabFromNothing(boolean)`, `title(String)` |
-| Reads | `getContent()`: `Widget`, `getDragManager()`: `DragManager`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
+| Reads | `getContent()`: `Widget`, `getDragManager()`: `DragManager`, `getFloatingPanels()`: `List<FloatingPanel>`, `getPopoverManager()`: `PopoverManager`, `getPopupCount()`: `int`, `getTitle()`: `String`, `getTooltipManager()`: `TooltipManager`, `getWidgetInspector()`: `WidgetInspector`, `isTabFromNothing()`: `boolean` |
 | Actions | `clearContent()`, `closePopup(Widget)`: `boolean`, `closeTopPopup()`, `isPopup(Widget)`: `boolean`, `notifications()`: `NotificationManager`, `showPopup(Widget)` |
 
 ### Row
@@ -863,8 +863,32 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getDescription()`: `String`, `getOverridePosition()`: `Alignment`, `getOverrideTimeout()`: `Float`, `getOverrideWidth()`: `Float`, `getTitle()`: `String`, `getType()`: `ToastType`, `isShowing()`: `boolean` |
 | Actions | `close()`, `close(CloseResult)`, `show()`: `Toast`, `show(Window)`: `Toast` |
 
+### FileUpload
+
+`org.atriasoft.ewol.widget.FileUpload`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new FileUpload()`, `FileUpload.create()` |
+| Events | `onFileRemoved(Consumer<Path>)` (`FileUpload.FILE_REMOVED`), `onFilesAdded(Consumer<List<Path>>)` (`FileUpload.FILES_ADDED`), `onRejected(Consumer<List<FileUpload.Rejection>>)` (`FileUpload.REJECTED`) |
+| Properties | `accept(String...)`, `files(Collection<Path>)`, `maxFiles(int)`, `maxSize(long)`, `multiple(boolean)`, `setAccept(List<String>)`, `setProgress(Path, float)` |
+| Reads | `getAccept()`: `List<String>`, `getFiles()`: `List<Path>`, `getMaxFiles()`: `int`, `getMaxSize()`: `long`, `getRejections()`: `List<FileUpload.Rejection>`, `isMultiple()`: `boolean` |
+| Actions | `browse()`, `clear()`, `getProgress(Path)`: `float`, `removeFile(Path)`: `boolean` |
+
+### FloatingPanel
+
+`org.atriasoft.ewol.widget.FloatingPanel`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new FloatingPanel()`, `FloatingPanel.create()`, `FloatingPanel.create(String)` |
+| Events | `onClose(Runnable)` (`FloatingPanel.CLOSE`), `onMaximise(Consumer<Boolean>)` (`FloatingPanel.MAXIMISE`), `onMinimise(Consumer<Boolean>)` (`FloatingPanel.MINIMISE`), `onMove(Consumer<FloatingPanel.Bounds>)` (`FloatingPanel.MOVE`), `onResize(Consumer<FloatingPanel.Bounds>)` (`FloatingPanel.RESIZE`) |
+| Properties | `bounds(float, float, float, float)`, `closable(boolean)`, `content(Widget)`, `maximisable(boolean)`, `maximised(boolean)`, `minimisable(boolean)`, `minimised(boolean)`, `resizable(boolean)`, `setBounds(FloatingPanel.Bounds)`, `title(String)` |
+| Reads | `getBounds()`: `FloatingPanel.Bounds`, `getContent()`: `Widget`, `getTitle()`: `String`, `isClosable()`: `boolean`, `isFront()`: `boolean`, `isMaximisable()`: `boolean`, `isMaximised()`: `boolean`, `isMinimisable()`: `boolean`, `isMinimised()`: `boolean`, `isResizable()`: `boolean`, `isShowing()`: `boolean` |
+| Actions | `close()`, `show()`, `show(Window)`, `toFront()` |
+
 ## Icons of the theme
 
 `Icon.create(name)`, `Button.icon(name, action)`, `Menu.item(text, icon, ...)`, `Section.icon(name)`:
 
-`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `calendar`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `videos`, `view-sidebar`, `volume`
+`account`, `add`, `alert`, `alert-circle`, `arrow-back`, `arrow-drop-down`, `arrow-drop-up`, `arrow-forward`, `arrow-upward`, `bookmark`, `calendar`, `cancel`, `check`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `close`, `cloud`, `computer`, `delete`, `desktop`, `documents`, `download`, `drive`, `edit`, `eye`, `eye-off`, `file`, `file-archive`, `file-audio`, `file-code`, `file-document`, `file-image`, `file-open`, `file-text`, `file-video`, `folder`, `folder-new`, `folder-open`, `history`, `home`, `information`, `lock`, `menu`, `minus`, `music`, `open-in-app`, `pencil`, `pictures`, `plus`, `save`, `search`, `search-off`, `settings`, `upload`, `videos`, `view-sidebar`, `volume`, `window-maximize`, `window-restore`

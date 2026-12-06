@@ -1399,6 +1399,108 @@
 				"hover": { "text-color": "@text" },
 			},
 		},
+		// A floating panel: a small tool window over the content. The frame is a raised surface (its margin holds the
+		// shadow); "animation-duration" (ms) is the time a minimise or a maximise takes, none when the theme turns the
+		// animations off.
+		"FloatingPanel": {
+			"extends": "Box",
+			"background": "@surfaceRaised",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"border-radius": "@radius-medium",
+			"padding": 0,
+			"margin": [4, 8, 12, 8],
+			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
+			"animation-duration": 160,
+		},
+		// The title bar: tinted in the accent while the panel is the one in front, a quiet fill else; the pointer is
+		// a four-way arrow over it (the bar is what the user drags)
+		"FloatingPanel.header": {
+			"extends": "Box",
+			"background": "@selection",
+			"border-radius": ["@radius-medium", "@radius-medium", 0, 0],
+			"padding": [8, 8, 6, 12],
+			"text-color": "@text",
+			"mouse-cursor": "move",
+		},
+		"FloatingPanel.header-inactive": {
+			"extends": "FloatingPanel.header",
+			"background": "@surfaceVariant",
+		},
+		"FloatingPanel.title": {
+			"extends": "Widget",
+			"text-color": "@text",
+			"font-size": 13,
+			"font-bold": true,
+		},
+		"FloatingPanel.title-inactive": {
+			"extends": "FloatingPanel.title",
+			"text-color": "@textMuted",
+		},
+		"FloatingPanel.button": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"padding": 4,
+			"border-radius": "@radius-small",
+			"states": {
+				"hover": { "text-color": "@text" },
+			},
+		},
+		"FloatingPanel.body": {
+			"extends": "Box",
+			"background": "transparent",
+			"padding": [8, 12],
+			"text-color": "@text",
+		},
+		// An upload zone: the drop zone (a frame that turns to the accent under the pointer or the keyboard, to the
+		// ok color while a drag that can drop hovers, to the danger color for one that cannot), the list of the files
+		// chosen, and the files refused. "gap" is the room between them.
+		"FileUpload": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"gap": 8,
+		},
+		"FileUpload.zone": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@borderStrong",
+			"border-width": 2,
+			"border-radius": "@radius-medium",
+			"padding": [16, 16],
+			"text-color": "@text",
+			"mouse-cursor": "pointer",
+			"states": {
+				"hover": { "border-color": "@primary" },
+				"focused": { "border-color": "@primary", "background": "@selection" },
+				"drop-ok": { "border-color": "@success", "background": "alpha(@success, 0.08)" },
+				"drop-refused": { "border-color": "@danger", "background": "alpha(@danger, 0.08)" },
+				"disabled": { "border-color": "@border", "background": "@disabled", "text-color": "@textDisabled" },
+			},
+		},
+		"FileUpload.row": {
+			"extends": "Box",
+			"background": "@surface",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": [6, 6, 6, 12],
+			"text-color": "@text",
+			"gap": 8,
+		},
+		"FileUpload.remove": {
+			"extends": "Button.flat",
+			"text-color": "@textMuted",
+			"padding": 4,
+			"border-radius": "@radius-small",
+			"states": {
+				"hover": { "text-color": "@text" },
+			},
+		},
 		// A drawer: "size" is the length of the panel (logical pixels), "slide-animation" the slide of the push mode
 		"Drawer": {
 			"size": 320,

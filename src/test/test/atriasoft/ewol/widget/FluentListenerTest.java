@@ -70,6 +70,8 @@ import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Spinner;
+import org.atriasoft.ewol.widget.FileUpload;
+import org.atriasoft.ewol.widget.FloatingPanel;
 import org.atriasoft.ewol.widget.Resizable;
 import org.atriasoft.ewol.widget.SplitPane;
 import org.atriasoft.ewol.widget.SvgLabel;
@@ -197,6 +199,8 @@ class FluentListenerTest {
 		widgets.add(MultiSelect.<String>create());
 		widgets.add(SplitPane.create());
 		widgets.add(Resizable.create());
+		widgets.add(FileUpload.create());
+		widgets.add(FloatingPanel.create());
 		widgets.add(Section.create("s"));
 		widgets.add(TabView.create());
 		widgets.add(Carousel.create());
