@@ -9,8 +9,8 @@
 # What passes, for each scene: the run ends with the status 0 and the two draws of the run are the same, 0 message of the validation layer,
 # the alpha of the picture is 255 everywhere (decision Q-R4-17), and the picture differs from the OpenGL reference by at most VK_PIXELS pixels
 # (a pixel differs when a channel differs at all) and VK_LEVELS levels. Measured on lavapipe against llvmpipe: 12 scenes at 0 px, 8 at 9 px or less
-# (1 level: the edges of the text), buttons_medieval 138 px (19 levels), drag_ghost 126 px (5 levels), theme_images 256 px (168 levels: one-pixel
-# lines at the joins of textures sampled by the nearest texel, which fall a texel apart on lavapipe); the bounds below sit just above them.
+# (1 level: the edges of the text), and three scenes whose differences are single rows and columns, bounded region by region below
+# (buttons_medieval 138 px, drag_ghost 126 px, theme_images 256 px: the causes are stated there).
 # billboard_text is the scene of the editors' path of the facade (OpenGL.push), which a Vulkan window refuses: it is not played here.
 # Needs a build of the module with its test classes (mvn -o test-compile), ImageMagick 7 (magick), lavapipe and the Khronos validation layer.
 # Exit status: 0 when everything passed, 1 otherwise, 2 for a missing tool.
@@ -19,7 +19,7 @@
 #   OUTDIR=DIR        where the pictures and the logs go (default target/ui-reference-vulkan)
 #   GALE_VK_ICD=FILE  the lavapipe ICD file (default /usr/share/vulkan/icd.d/lvp_icd.json)
 #   UI_TIMEOUT=S      seconds a scene may take before it is killed (default 120)
-#   VK_PIXELS=N, VK_LEVELS=N   the default bounds against the reference (12 and 1)
+#   VK_PIXELS=N, VK_LEVELS=N   the default bounds against the reference (12 and 1), and for the rest of a scene with regions: its own (0 and 0)
 set -u
 cd "$(dirname "$0")/.." || exit 2
 ROOT=$(pwd)
@@ -59,14 +59,57 @@ export LP_NUM_THREADS=${LP_NUM_THREADS:-4}
 
 VK_PIXELS=${VK_PIXELS:-12}
 VK_LEVELS=${VK_LEVELS:-1}
-# the scenes that differ more, "PIXELS LEVELS" (see the measures above)
-bounds() {
-	case $1 in
-		buttons_medieval) echo "170 25" ;;
-		drag_ghost) echo "160 8" ;;
-		theme_images) echo "300 180" ;;
-		*) echo "$VK_PIXELS $VK_LEVELS" ;;
-	esac
+# The scenes that differ from OpenGL somewhere, region by region. REGIONS_scene is "NAME|X,Y,W,H/X,Y,W,H|PIXELS|LEVELS;..." (pixels of the
+# picture, origin at the top left: at most PIXELS pixels of the rectangles differ, by at most LEVELS levels); REST_scene is "PIXELS LEVELS",
+# what is allowed everywhere else (default VK_PIXELS VK_LEVELS: the edges of the text). Measured on lavapipe against llvmpipe (lot R4.2g):
+# - buttons_medieval, a single row of pixels (y = 240, x from 212 to 372, in 9 runs of 7 to 26 pixels: 135 pixels, up to 19 levels), and 3
+#   isolated pixels at 1 level (296, 228), (541, 163) and (541, 168). The row is the line where the frame of a themed button is cut, at a
+#   pixel row the two drivers sample on either side of a texel tie (most likely, as for the seam of theme_images: the measure shows rows
+#   and columns of one pixel and nothing else, which a layout or a lost draw would not give);
+# - drag_ghost, two rows (y = 183 and y = 214, x from 91 to 153: 63 pixels each, 5 levels), the top and the bottom edge of the ghost of the
+#   dragged item, in the same way (most likely: one pixel row, 5 levels of its translucency);
+# - theme_images, the joins of textures sampled by the nearest texel: one-pixel lines (columns x = 435 to 500, rows y = 97, 110, 159, 280 and the
+#   dotted column x = 407) that fall a texel apart on lavapipe at 2.5 times the size of the image (256 pixels, up to 168 levels). The seam is
+#   masked below; outside of the masks the three scenes are identical to OpenGL, to the pixel (0, 0): a missing draw or a moved widget would
+#   show there.
+REGIONS_buttons_medieval="row|200,239,180,3|140|19;dots|290,226,10,5/538,160,8,12|4|1"
+REST_buttons_medieval="0 0"
+REGIONS_drag_ghost="top|88,181,70,5/88,212,70,5|130|5"
+REST_drag_ghost="0 0"
+REGIONS_theme_images="seam|434,66,18,37/479,66,23,30/380,96,32,27/332,279,38,3/220,279,94,3/406,183,3,94/589,158,33,3/380,158,10,3|265|170"
+REST_theme_images="0 0"
+
+# rects X,Y,W,H/X,Y,W,H ... -> the "-draw" arguments that paint them black, and the rectangles one per line
+black_out() {
+	local rect x y w h args=()
+	for rect in ${1//\// }; do
+		IFS=, read -r x y w h <<< "$rect"
+		args+=(-draw "rectangle $x,$y $((x + w - 1)),$((y + h - 1))")
+	done
+	printf '%s\0' "${args[@]}"
+}
+
+# region_diff REFERENCE PICTURE RECTS: "COUNT LEVELS" inside the rectangles (the sum of the counts, the largest level)
+region_diff() {
+	local rect x y w h count=0 levels=0 c l
+	for rect in ${3//\// }; do
+		IFS=, read -r x y w h <<< "$rect"
+		magick "$1" -alpha off -crop "${w}x${h}+${x}+${y}" +repage "$OUT/.a.png"
+		magick "$2" -alpha off -crop "${w}x${h}+${x}+${y}" +repage "$OUT/.b.png"
+		read -r c l <<< "$(differ "$OUT/.a.png" "$OUT/.b.png")"
+		count=$((count + c))
+		[ "$l" -gt "$levels" ] && levels=$l
+	done
+	echo "$count $levels"
+}
+
+# rest_diff REFERENCE PICTURE RECTS: "COUNT LEVELS" outside the rectangles (painted black in both)
+rest_diff() {
+	local args=()
+	while IFS= read -r -d '' a; do args+=("$a"); done < <(black_out "$3")
+	magick "$1" -alpha off -fill black "${args[@]}" "$OUT/.a.png"
+	magick "$2" -alpha off -fill black "${args[@]}" "$OUT/.b.png"
+	differ "$OUT/.a.png" "$OUT/.b.png"
 }
 
 RUN_PID=
@@ -130,12 +173,41 @@ for scene in "${SCENES[@]}"; do
 		fail "$scene: $not pixels with an alpha under 255"
 		continue
 	fi
-	read -r count levels <<< "$(differ "$REF_DIR/$scene.png" "$file")"
-	read -r max_pixels max_levels <<< "$(bounds "$scene")"
-	if [ "$count" != "?" ] && [ "$count" -le "$max_pixels" ] && [ "$levels" -le "$max_levels" ]; then
-		echo "PASS     $scene: 0 validation message, alpha 255, $count pixels differ from OpenGL (at most $max_pixels), the largest by $levels levels (at most $max_levels)"
+	regions_var=REGIONS_$scene
+	rest_var=REST_$scene
+	read -r max_pixels max_levels <<< "${!rest_var:-$VK_PIXELS $VK_LEVELS}"
+	if [ -z "${!regions_var:-}" ]; then
+		read -r count levels <<< "$(differ "$REF_DIR/$scene.png" "$file")"
+		if [ "$count" != "?" ] && [ "$count" -le "$max_pixels" ] && [ "$levels" -le "$max_levels" ]; then
+			echo "PASS     $scene: 0 validation message, alpha 255, $count pixels differ from OpenGL (at most $max_pixels), the largest by $levels levels (at most $max_levels)"
+		else
+			fail "$scene: $count pixels differ from OpenGL (at most $max_pixels), the largest by $levels levels (at most $max_levels)"
+		fi
+		continue
+	fi
+	# region by region: each region within its own bound, and what is outside all of them within the bound of the rest
+	summary=
+	all=
+	ok=1
+	IFS=';' read -r -a regions <<< "${!regions_var}"
+	for region in "${regions[@]}"; do
+		IFS='|' read -r name rects r_pixels r_levels <<< "$region"
+		all="$all${all:+/}$rects"
+		read -r count levels <<< "$(region_diff "$REF_DIR/$scene.png" "$file" "$rects")"
+		summary="$summary $name $count px (at most $r_pixels), $levels levels (at most $r_levels);"
+		if [ "$count" = "?" ] || [ "$count" -gt "$r_pixels" ] || [ "$levels" -gt "$r_levels" ]; then
+			ok=0
+		fi
+	done
+	read -r count levels <<< "$(rest_diff "$REF_DIR/$scene.png" "$file" "$all")"
+	summary="$summary the rest $count px (at most $max_pixels), $levels levels (at most $max_levels)"
+	if [ "$count" = "?" ] || [ "$count" -gt "$max_pixels" ] || [ "$levels" -gt "$max_levels" ]; then
+		ok=0
+	fi
+	if [ "$ok" = 1 ]; then
+		echo "PASS     $scene: 0 validation message, alpha 255, region by region:$summary"
 	else
-		fail "$scene: $count pixels differ from OpenGL (at most $max_pixels), the largest by $levels levels (at most $max_levels)"
+		fail "$scene: region by region:$summary"
 	fi
 done
 exit "$FAILED"
