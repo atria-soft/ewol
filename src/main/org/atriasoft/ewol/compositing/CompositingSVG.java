@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -19,18 +20,21 @@ import javax.imageio.stream.ImageInputStream;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
-import org.atriasoft.gale.backend3d.OpenGL;
-import org.atriasoft.gale.backend3d.OpenGL.RenderMode;
-import org.atriasoft.gale.resource.ResourceProgram;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.render.UiImages;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.resource.ResourceTexture2;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * An SVG rasterised into a texture and drawn as a quad, or a part of it, tinted by a colour. Drawn through gale's render API by
+ * {@link UiImages} (the native program {@code textured3DNative}, lot R4.2d of gale/doc/RENDER_R4_EWOL.md), from the vertices kept by the
+ * compositing ({@link UiVertices}).
+ */
 public class CompositingSVG extends Compositing {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompositingSVG.class);
 	public static final int NB_VBO = 3;
@@ -42,15 +46,11 @@ public class CompositingSVG extends Compositing {
 	private float angle = 0; //!< Angle to set at the axes
 	private Color color = new Color(1, 1, 1); //!< The text foreground color
 	private String svgData;
-	protected int oGLMatrixProjection = -1; //!< openGL id on the element (Projection matrix)
-	protected int oGLMatrixTransformation = -1; //!< openGL id on the element (transformation matrix)
-	protected int oGLMatrixView = -1; //!< openGL id on the element (view matrix)
-	private ResourceProgram oGLprogram = null; //!< pointer on the opengl display program
 	private Vector3f position = Vector3f.ZERO; //!< The current position to draw
 	private Vector2i requestSize = new Vector2i(2, 2);
 	
 	private ResourceTexture2 resource = null; //!< texture resources
-	private ResourceVirtualArrayObject vbo = null;
+	private final UiVertices vertices = own(UiVertices.create("[VBO] of " + getClass().getCanonicalName()));
 	
 	private Color[] vboDataColors = null;
 	private Vector3f[] vboDataCoords = null;
@@ -64,16 +64,7 @@ public class CompositingSVG extends Compositing {
 	
 	public CompositingSVG(final String data, final int size) {
 		this.svgData = data;
-		// Create the VBO:
-		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
-		if (this.vbo == null) {
-			LOGGER.error("can not instanciate VBO ...");
-			return;
-		}
-		// TO facilitate some debugs we add a name of the VBO:
-		this.vbo.setName("[VBO] of " + this.getClass().getCanonicalName());
 		setSource(this.svgData, size);
-		loadProgram();
 	}
 	
 	/**
@@ -84,7 +75,7 @@ public class CompositingSVG extends Compositing {
 		// call upper class
 		super.clear();
 		// reset Buffer :
-		this.vbo.clear();
+		this.vertices.clear();
 		// reset temporal variables :
 		this.position = Vector3f.ZERO;
 		this.color = Color.WHITE;
@@ -92,63 +83,27 @@ public class CompositingSVG extends Compositing {
 	}
 	
 	/**
-	 * draw All the registered text in the current element on openGL
-	 * @param disableDepthTest disable the Depth test for display
+	 * draw the registered quad in the pass of the window (or of the off-screen target of the veil): nothing before the texture is sent
+	 * @param disableDepthTest not used: ewol never draws with depth
 	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		if (isReleased()) {
+		if (isReleased() || this.resource == null || this.vertices.count() <= 0) {
 			return;
 		}
-		/*
-		if (this.VBO.bufferSize(this.vboIdCoord) <= 0) {
-			//LOGGER.warn("Nothink to draw...");
-			return;
-		}
-		*/
-		if (this.resource == null) {
-			return;
-		}
-		if (this.oGLprogram == null) {
-			LOGGER.error("No shader ...");
-			return;
-		}
-		//LOGGER.warn("Display image : " + this.VBO.bufferSize(this.vboIdCoord));
-		if (disableDepthTest) {
-			OpenGL.disable(OpenGL.Flag.flag_depthTest);
-		} else {
-			OpenGL.enable(OpenGL.Flag.flag_depthTest);
-		}
-		// set Matrix : translation/positionMatrix
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
-		this.oGLprogram.use();
-		applyOpacity(this.oGLprogram);
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		this.vbo.bindForRendering();
-		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
-		// TextureID
-		this.resource.bindForRendering(0);
-		if (this.vbo.getVertexCount() > 0) {
-			this.vbo.renderArrays(RenderMode.TRIANGLE);
-		}
-		this.vbo.unBindForRendering();
-		this.oGLprogram.unUse();
-		OpenGL.disable(OpenGL.Flag.flag_blend);
+		UiImages.instance().draw(this.vertices, this.resource.getTexture(), this.resource.samplerDesc(), this.matrixApply, OverlayMotion.opacity());
 	}
-	
+
 	@Override
 	public void flush() {
 		if (this.vboDataCoords == null) {
 			return;
 		}
-		this.vbo.setPosition(this.vboDataCoords);
-		this.vbo.setTextureCoordinate(this.vboDataCoordsTex);
-		this.vbo.setColors(this.vboDataColors);
-		this.vbo.setVertexCount(this.vboDataCoords.length);
-		this.vbo.flush();
+		this.vertices.set(UiVertices.POSITIONS, VertexFloats.positions(List.of(this.vboDataCoords)));
+		this.vertices.set(UiVertices.TEXTURE_COORDINATES, VertexFloats.coordinates(List.of(this.vboDataCoordsTex)));
+		this.vertices.set(UiVertices.COLORS, VertexFloats.colors(List.of(this.vboDataColors)));
+		this.vertices.setCount(this.vboDataCoords.length);
+		this.vertices.flush();
 	}
 	
 	/**
@@ -176,20 +131,6 @@ public class CompositingSVG extends Compositing {
 	 */
 	public boolean hasSources() {
 		return this.resource != null;
-	}
-	
-	/**
-	 * load the openGL program and get all the ID needed
-	 */
-	private void loadProgram() {
-		// get the shader resource:
-		this.oGLprogram = own(ResourceProgram.create(new Uri("DATA", "textured3D.vert", "ewol"),
-				new Uri("DATA", "textured3D.frag", "ewol")));
-		if (this.oGLprogram != null) {
-			this.oGLMatrixTransformation = this.oGLprogram.getUniform("in_matrixTransformation");
-			this.oGLMatrixProjection = this.oGLprogram.getUniform("in_matrixProjection");
-			this.oGLMatrixView = this.oGLprogram.getUniform("in_matrixView");
-		}
 	}
 	
 	public void print(final Vector2f size) {

@@ -18,8 +18,15 @@ import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.compositing.CompositingIcons;
+import org.atriasoft.ewol.compositing.CompositingImage;
+import org.atriasoft.ewol.compositing.CompositingSVG;
+import org.atriasoft.ewol.compositing.CompositingTextured;
+import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.render.UiFrame;
+import org.atriasoft.etk.Uri;
 import org.atriasoft.gale.render.PixelRect;
+import org.atriasoft.gale.render.Wrap;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.GaleApplication;
 import org.atriasoft.gale.context.GaleContext;
@@ -46,15 +53,17 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
 
 /**
- * Not a unit test: the shapes of ewol drawn through the render API in a gale application without ewol's window (lot R4.2c of
+ * Not a unit test: the shapes (lot R4.2c) and the images (lot R4.2d: an image with transparent bands, a theme image sampled by the nearest
+ * texel and tiled, icons, an SVG) of ewol drawn through the render API in a gale application without ewol's window (lot R4.2c of
  * gale/doc/RENDER_R4_EWOL.md, {@code tools/ui-shapes-check.sh}): on the backend and the window the properties choose (OpenGL in an AWT
  * window under Xvfb by default; Vulkan without a window: {@code -Dgale.backend=vulkan -Dgale.window=headless}, on lavapipe). Until the text
  * and the images of ewol draw through the render API (lots R4.2d to R4.2f) a whole window of ewol cannot run on Vulkan, which raises on the
- * facade; this is the cheap check of the shapes alone: the frame of {@link UiFrame}, the window pass in segments (one is interrupted by a
+ * facade; this is the cheap check of the shapes and the images alone: the frame of {@link UiFrame}, the window pass in segments (one is interrupted by a
  * pass of another owner and reopened with load by the next shape), the scopes (viewport, scissor, projection, camera), translucent
  * shapes over a background (the blend of the window), the vertices kept from one frame to the next, then on the second frame the
  * overlay regenerated with more vertices (a DYNAMIC buffer written again while the frames before it are in flight, and a bigger buffer
- * made), and the shapes drawn into an off-screen target (the {@code ewol.shape.offscreen} pipeline). Arguments: the PNG to write; the
+ * made), and the shapes and the image drawn into an off-screen target (the {@code ewol.shape.offscreen} and {@code ewol.image.offscreen}
+ * pipelines). Arguments: the PNG to write; the
  * others go to {@code Gale.run}. Prints {@code ui-shapes-run: PASS} and ends with 0 when the picture was written.
  */
 public final class UiShapesRun extends GaleApplication {
@@ -69,6 +78,10 @@ public final class UiShapesRun extends GaleApplication {
 	private final AtomicReference<PixelData> window = new AtomicReference<>();
 	private CompositingGC panel;
 	private CompositingGC overlay;
+	private CompositingImage bands;
+	private CompositingTextured tile;
+	private CompositingIcons icons;
+	private CompositingSVG svg;
 	private GpuTexture side;
 	private int drawn = 0;
 	private RuntimeException failure = null;
@@ -168,6 +181,61 @@ public final class UiShapesRun extends GaleApplication {
 		this.overlay.setPaintFillColor(new Color(1.0f, 1.0f, 1.0f, 0.8f));
 		this.overlay.addEllipse(new Vector2f(70, 60), new Vector2f(50, 30));
 		this.overlay.flush();
+		// the images: a picture with transparent bands (linear), a tile of four texels repeated and sampled by the nearest one (a theme
+		// image), two icons of the atlas, an SVG
+		this.bands = new CompositingImage();
+		this.bands.setSource(bands());
+		this.bands.setPos(new Vector2f(4, 56));
+		this.bands.print(new Vector2f(60, 40));
+		this.bands.flush();
+		final Path tileFile = this.output.toAbsolutePath().resolveSibling(this.output.getFileName() + ".tile.png");
+		try {
+			Files.createDirectories(tileFile.getParent());
+			ImageIO.write(tilePicture(), "png", tileFile.toFile());
+		} catch (final IOException ex) {
+			throw new IllegalStateException(ex);
+		}
+		this.tile = new CompositingTextured();
+		if (this.tile.setImage(new Uri("FILE", tileFile.toString()), true, Wrap.REPEAT, Wrap.REPEAT) == null) {
+			throw new IllegalStateException("the tile was not read: " + tileFile);
+		}
+		this.tile.setPaintFillColor(Color.WHITE);
+		this.tile.addImageFill(new Vector2f(70, 4), new Vector2f(50, 40), new Insets(0, 0, 0, 0), new BorderRadius(6), null, false,
+				new float[] { 70, 44, 16, 16 }, 1.0f);
+		this.tile.flush();
+		this.icons = new CompositingIcons();
+		this.icons.setAtlas(IconAtlas.get(18, List.of("home", "settings")));
+		this.icons.print("home", new Vector2f(6, 4), Color.BLACK);
+		this.icons.print("settings", new Vector2f(28, 4), new Color(0.8f, 0.1f, 0.1f, 1.0f));
+		this.icons.flush();
+		this.svg = new CompositingSVG("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><circle cx=\"12\" cy=\"12\" r=\"10\" "
+				+ "fill=\"#e0a020\"/><rect x=\"6\" y=\"10\" width=\"12\" height=\"4\" fill=\"#203080\"/></svg>", 24);
+		this.svg.setPos(new Vector2f(50, 4));
+		this.svg.setColor(new Color(1.0f, 1.0f, 1.0f, 0.85f));
+		this.svg.print(new Vector2f(24, 24));
+		this.svg.flush();
+	}
+
+	/** A picture with transparent bands over coloured ones. */
+	private static BufferedImage bands() {
+		final BufferedImage image = new BufferedImage(24, 16, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < 16; y++) {
+			for (int x = 0; x < 24; x++) {
+				final int alpha = x / 4 % 2 == 0 ? 0xFF : 0x50;
+				image.setRGB(x, y, alpha << 24 | (y < 8 ? 0xD03030 : 0x3050D0));
+			}
+		}
+		return image;
+	}
+
+	/** Four texels of four colours: sampled by the nearest one and tiled, each stays a square. */
+	private static BufferedImage tilePicture() {
+		final BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
+		image.setRGB(0, 0, 0xFFE04040);
+		image.setRGB(1, 0, 0xFF40E040);
+		image.setRGB(0, 1, 0xFF4040E0);
+		image.setRGB(1, 1, 0xFFE0E040);
+		return image;
 	}
 
 	/** The overlay again, with more vertices than the buffers hold: made again, bigger. */
@@ -224,13 +292,20 @@ public final class UiShapesRun extends GaleApplication {
 				this.panel.draw();
 				scope(200, 100, 200, 160);
 				this.panel.draw();
+				// the images, in a widget at the bottom right of the window: their own pipeline, a set for each texture
+				scope(200, 0, 120, 100);
+				this.bands.draw();
+				this.tile.draw();
+				this.icons.draw();
+				this.svg.draw();
 				// a pass of another owner (a 3D view, thumbnails): the window pass ends by itself
 				final RenderPassEncoder foreign = frame.encoder().beginPass(new RenderPassDesc("foreign",
 						List.of(new ColorAttachment(TextureView.of(this.side), LoadOp.CLEAR, StoreOp.STORE, Color.BLACK, null)), null, null));
-				// the shapes into an off-screen target: their pipeline with the plain ALPHA
+				// the shapes and an image into an off-screen target: their pipelines with the plain ALPHA
 				ui.into(foreign, new PixelRect(0, 0, 16, 16), () -> {
 					scope(0, 0, 16, 16);
 					this.overlay.draw();
+					this.bands.draw();
 				});
 				foreign.close();
 				// the next widget reopens the window pass, with load: what the first segment drew stays

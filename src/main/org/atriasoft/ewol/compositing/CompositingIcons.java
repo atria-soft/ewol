@@ -10,14 +10,12 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
-import org.atriasoft.gale.backend3d.OpenGL;
-import org.atriasoft.gale.backend3d.OpenGL.RenderMode;
-import org.atriasoft.gale.resource.ResourceProgram;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.render.UiImages;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.resource.ResourceTexture2;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 
 /**
  * Many small icons in one layer: each {@link #print} adds a quad of an {@link IconAtlas}, tinted
@@ -31,13 +29,11 @@ import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
  * icons.flush();
  * // in onDraw(): icons.draw();
  * }</pre>
+ * Drawn through gale's render API by {@link UiImages} (the native program {@code textured3DNative}, lot R4.2d of
+ * gale/doc/RENDER_R4_EWOL.md), from the vertices kept by the layer ({@link UiVertices}).
  */
 public class CompositingIcons extends Compositing {
-	private final ResourceVirtualArrayObject vbo;
-	private final ResourceProgram program;
-	private int uniformProjection = -1;
-	private int uniformTransformation = -1;
-	private int uniformView = -1;
+	private final UiVertices vertices;
 	private ResourceTexture2 texture = null;
 	private IconAtlas atlas = null;
 	private final List<Vector3f> coords = new ArrayList<>();
@@ -45,15 +41,7 @@ public class CompositingIcons extends Compositing {
 	private final List<Color> colors = new ArrayList<>();
 
 	public CompositingIcons() {
-		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
-		this.vbo.setName("[VBO] of " + getClass().getCanonicalName());
-		this.program = own(ResourceProgram.create(new Uri("DATA", "textured3D.vert", "ewol"),
-				new Uri("DATA", "textured3D.frag", "ewol")));
-		if (this.program != null) {
-			this.uniformTransformation = this.program.getUniform("in_matrixTransformation");
-			this.uniformProjection = this.program.getUniform("in_matrixProjection");
-			this.uniformView = this.program.getUniform("in_matrixView");
-		}
+		this.vertices = own(UiVertices.create("[VBO] of " + getClass().getCanonicalName()));
 	}
 
 	/**
@@ -135,38 +123,22 @@ public class CompositingIcons extends Compositing {
 
 	@Override
 	public void flush() {
-		this.vbo.setPosition(this.coords.toArray(new Vector3f[0]));
-		this.vbo.setTextureCoordinate(this.textureCoords.toArray(new Vector2f[0]));
-		this.vbo.setColors(this.colors.toArray(new Color[0]));
-		this.vbo.setVertexCount(this.coords.size());
-		this.vbo.flush();
+		this.vertices.set(UiVertices.POSITIONS, VertexFloats.positions(this.coords));
+		this.vertices.set(UiVertices.TEXTURE_COORDINATES, VertexFloats.coordinates(this.textureCoords));
+		this.vertices.set(UiVertices.COLORS, VertexFloats.colors(this.colors));
+		this.vertices.setCount(this.coords.size());
+		this.vertices.flush();
 	}
 
+	/**
+	 * draw the registered icons in the pass of the window (or of the off-screen target of the veil): nothing before the atlas is sent
+	 * @param disableDepthTest not used: ewol never draws with depth
+	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		if (isReleased() || this.texture == null || this.program == null || this.coords.isEmpty()) {
+		if (isReleased() || this.texture == null || this.coords.isEmpty() || this.vertices.count() <= 0) {
 			return;
 		}
-		if (disableDepthTest) {
-			OpenGL.disable(OpenGL.Flag.flag_depthTest);
-		} else {
-			OpenGL.enable(OpenGL.Flag.flag_depthTest);
-		}
-		final Matrix4f projection = OpenGL.getMatrix();
-		final Matrix4f camera = OpenGL.getCameraMatrix();
-		this.program.use();
-		applyOpacity(this.program);
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		this.vbo.bindForRendering();
-		this.program.uniformMatrix(this.uniformProjection, projection);
-		this.program.uniformMatrix(this.uniformTransformation, this.matrixApply);
-		this.program.uniformMatrix(this.uniformView, camera);
-		this.texture.bindForRendering(0);
-		if (this.vbo.getVertexCount() > 0) {
-			this.vbo.renderArrays(RenderMode.TRIANGLE);
-		}
-		this.vbo.unBindForRendering();
-		this.program.unUse();
-		OpenGL.disable(OpenGL.Flag.flag_blend);
+		UiImages.instance().draw(this.vertices, this.texture.getTexture(), this.texture.samplerDesc(), this.matrixApply, OverlayMotion.opacity());
 	}
 }

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# The shapes of ewol on the Vulkan device, the cheap check of lot R4.2c of gale/doc/RENDER_R4_EWOL.md: a window of ewol cannot run on Vulkan
-# before lot R4.2f (its texts and images still draw through the OpenGL facade, which raises there), but its shapes already draw through the
-# render API. UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws translucent rounded
-# boxes, a circle, a line and an ellipse through UiFrame and CompositingGC: the first widget, a second one that the window clips, then
-# a pass of another owner that interrupts the window pass, and a last widget that reopens it with load. Three frames, the window is captured.
+# The shapes and the images of ewol on the Vulkan device, the cheap check of lots R4.2c and R4.2d of gale/doc/RENDER_R4_EWOL.md: a window of
+# ewol cannot run on Vulkan before lot R4.2f (its texts still draw through the OpenGL facade, which raises there), but its shapes and its images
+# already draw through the render API. UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws
+# translucent rounded boxes, a circle, a line and an ellipse through UiFrame and CompositingGC, and the images (a picture with transparent
+# bands, a theme image tiled and sampled by the nearest texel, icons, an SVG): the first widget, a second one that the window clips, the
+# images in a third, then a pass of another owner (into which the shapes and an image are drawn once, the off-screen pipelines) that
+# interrupts the window pass, and a last widget that reopens it with load. Three frames: on the second the overlay is regenerated with more
+# vertices (a DYNAMIC buffer written while the frame before is in flight, and a bigger buffer made), the window is captured.
 #
 #   tools/ui-shapes-check.sh            OpenGL (llvmpipe, its own Xvfb), then Vulkan (lavapipe, no window, no X) four times
 #
@@ -37,7 +40,7 @@ if [ ! -f target/ui-shapes-cp.txt ] || [ pom.xml -nt target/ui-shapes-cp.txt ]; 
 	MAVEN_OPTS="${MAVEN_OPTS:--Xmx512m}" /usr/bin/mvn -o -q dependency:build-classpath -Dmdep.outputFile=target/ui-shapes-cp.txt \
 		-Dmdep.includeScope=test ${MAVEN_ARGS:-} || { echo "ui-shapes-check: the classpath could not be written" >&2; exit 2; }
 fi
-# bounds measured on lavapipe (gale/doc/RENDER_R4_EWOL.md section 10, R4.2c): 1 sample against OpenGL 0 pixel, 4 samples against 1: 366 pixels, 12 levels
+# bounds measured on lavapipe (gale/doc/RENDER_R4_EWOL.md section 10, R4.2c and R4.2d): 1 sample against OpenGL 0 pixel, 4 samples against 1: see section 10
 VK_EDGE_PIXELS=${VK_EDGE_PIXELS:-0}
 VK_EDGE_LEVELS=${VK_EDGE_LEVELS:-0}
 VK_4_SAMPLES_PIXELS=${VK_4_SAMPLES_PIXELS:-500}

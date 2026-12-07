@@ -6,21 +6,27 @@
 package org.atriasoft.ewol.compositing;
 
 import java.awt.image.BufferedImage;
+import java.util.List;
+
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
-import org.atriasoft.gale.backend3d.OpenGL;
-import org.atriasoft.gale.backend3d.OpenGL.RenderMode;
-import org.atriasoft.gale.resource.ResourceProgram;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.render.UiImages;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.resource.ResourceTexture2;
 import org.atriasoft.gale.resource.ResourceTextureFile;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * An image (a file, a picture of the program) drawn as a quad, or a part of it. Drawn through gale's render API by {@link UiImages}
+ * (the native program {@code textured3DNative}, lot R4.2d of gale/doc/RENDER_R4_EWOL.md), from the vertices kept by the compositing
+ * ({@link UiVertices}); the texture is the one of the resource, sampled as the resource describes.
+ */
 public class CompositingImage extends Compositing {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompositingImage.class);
 	public static final int NB_VBO = 3;
@@ -32,16 +38,12 @@ public class CompositingImage extends Compositing {
 	private float angle = 0; //!< Angle to set at the axes
 	private Color color = new Color(1, 1, 1); //!< The text foreground color
 	private Uri filename;
-	protected int oGLMatrixProjection = -1; //!< openGL id on the element (Projection matrix)
-	protected int oGLMatrixTransformation = -1; //!< openGL id on the element (transformation matrix)
-	protected int oGLMatrixView = -1; //!< openGL id on the element (view matrix)
-	private ResourceProgram oGLprogram = null; //!< pointer on the opengl display program
 	private Vector3f position = Vector3f.ZERO; //!< The current position to draw
 	private Vector2i requestSize = new Vector2i(2, 2);
 
 	private ResourceTextureFile resource = null; //!< texture resources
 	private ResourceTexture2 resourceImage = null; //!< texture resources
-	private ResourceVirtualArrayObject vbo = null;
+	private final UiVertices vertices = own(UiVertices.create("[VBO] of ewol::compositing::Image"));
 
 	private Color[] vboDataColors = null;
 	private Vector3f[] vboDataCoords = null;
@@ -58,16 +60,7 @@ public class CompositingImage extends Compositing {
 	 */
 	public CompositingImage(final Uri uri, final int size) {
 		this.filename = uri;
-		// Create the VBO:
-		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
-		if (this.vbo == null) {
-			LOGGER.error("can not instanciate VBO ...");
-			return;
-		}
-		// TO facilitate some debugs we add a name of the VBO:
-		this.vbo.setName("[VBO] of ewol::compositing::Image");
 		setSource(uri, size);
-		loadProgram();
 	}
 
 	/**
@@ -78,7 +71,7 @@ public class CompositingImage extends Compositing {
 		// call upper class
 		super.clear();
 		// reset Buffer :
-		this.vbo.clear();
+		this.vertices.clear();
 		// reset temporal variables :
 		this.position = Vector3f.ZERO;
 		this.color = Color.WHITE;
@@ -86,64 +79,37 @@ public class CompositingImage extends Compositing {
 	}
 
 	/**
-	 * draw All the registered text in the current element on openGL
-	 * @param disableDepthTest disable the Depth test for display
+	 * draw the registered quad in the pass of the window (or of the off-screen target of the veil): nothing before the texture is sent
+	 * @param disableDepthTest not used: ewol never draws with depth
 	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		if (isReleased()) {
-			return;
+		final ResourceTexture2 texture = textureToDraw();
+		if (texture != null) {
+			UiImages.instance().draw(this.vertices, texture.getTexture(), texture.samplerDesc(), this.matrixApply, OverlayMotion.opacity());
 		}
-		/*
-		if (this.VBO.bufferSize(this.vboIdCoord) <= 0) {
-			//LOGGER.warn("Nothink to draw...");
-			return;
+	}
+
+	/**
+	 * Draw the registered quad with a projection and a camera of its own, not the scope of the widget (an image under a perspective): into
+	 * the pass of the 3D view that is drawing when there is one, else into the pass of the window ({@link UiImages}).
+	 * @param projection the projection, as the facade holds it
+	 * @param camera the camera matrix
+	 */
+	public void draw(final Matrix4f projection, final Matrix4f camera) {
+		final ResourceTexture2 texture = textureToDraw();
+		if (texture != null) {
+			UiImages.instance().draw(this.vertices, texture.getTexture(), texture.samplerDesc(), this.matrixApply, OverlayMotion.opacity(),
+					projection, camera);
 		}
-		*/
-		if (this.resource == null && this.resourceImage == null) {
-			// this is a normale case ... the user can choice to have no image ...
-			return;
+	}
+
+	/** The texture of the quad, null when there is nothing to draw: released, no quad registered, or no image (a normal case). */
+	private ResourceTexture2 textureToDraw() {
+		if (isReleased() || this.vertices.count() <= 0) {
+			return null;
 		}
-		if (this.oGLprogram == null) {
-			LOGGER.error("No shader ...");
-			return;
-		}
-		//LOGGER.warn("Display image : " + this.VBO.bufferSize(this.vboIdCoord));
-		if (disableDepthTest) {
-			OpenGL.disable(OpenGL.Flag.flag_depthTest);
-		} else {
-			OpenGL.enable(OpenGL.Flag.flag_depthTest);
-		}
-		// The transparent parts of an image must show what is behind them: the blending is the one of the widgets drawn
-		// before (a button, a text or an icon switch it off when they end), so this draw asks for it and puts it back.
-		final boolean wasBlending = OpenGL.isEnabled(OpenGL.Flag.flag_blend);
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		OpenGL.blendFuncAuto();
-		// set Matrix : translation/positionMatrix
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
-		this.oGLprogram.use();
-		applyOpacity(this.oGLprogram);
-		this.vbo.bindForRendering();
-		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
-		// TextureID
-		if (this.resourceImage != null) {
-			this.resourceImage.bindForRendering(0);
-		} else if (this.resource != null) {
-			this.resource.bindForRendering(0);
-		} else {
-			LOGGER.error("FONT type error Request normal and display distance field ...");
-		}
-		if (this.vbo.getVertexCount() > 0) {
-			this.vbo.renderArrays(RenderMode.TRIANGLE);
-		}
-		this.vbo.unBindForRendering();
-		this.oGLprogram.unUse();
-		if (!wasBlending) {
-			OpenGL.disable(OpenGL.Flag.flag_blend);
-		}
+		return this.resourceImage != null ? this.resourceImage : this.resource;
 	}
 
 	@Override
@@ -151,11 +117,11 @@ public class CompositingImage extends Compositing {
 		if (this.vboDataCoords == null) {
 			return;
 		}
-		this.vbo.setPosition(this.vboDataCoords);
-		this.vbo.setTextureCoordinate(this.vboDataCoordsTex);
-		this.vbo.setColors(this.vboDataColors);
-		this.vbo.setVertexCount(this.vboDataCoords.length);
-		this.vbo.flush();
+		this.vertices.set(UiVertices.POSITIONS, VertexFloats.positions(List.of(this.vboDataCoords)));
+		this.vertices.set(UiVertices.TEXTURE_COORDINATES, VertexFloats.coordinates(List.of(this.vboDataCoordsTex)));
+		this.vertices.set(UiVertices.COLORS, VertexFloats.colors(List.of(this.vboDataColors)));
+		this.vertices.setCount(this.vboDataCoords.length);
+		this.vertices.flush();
 	}
 
 	/**
@@ -186,20 +152,6 @@ public class CompositingImage extends Compositing {
 	 */
 	public boolean hasSources() {
 		return this.resource != null;
-	}
-
-	/**
-	 * load the openGL program and get all the ID needed
-	 */
-	private void loadProgram() {
-		// get the shader resource:
-		this.oGLprogram = own(ResourceProgram.create(new Uri("DATA", "textured3D.vert", "ewol"),
-				new Uri("DATA", "textured3D.frag", "ewol")));
-		if (this.oGLprogram != null) {
-			this.oGLMatrixTransformation = this.oGLprogram.getUniform("in_matrixTransformation");
-			this.oGLMatrixProjection = this.oGLprogram.getUniform("in_matrixProjection");
-			this.oGLMatrixView = this.oGLprogram.getUniform("in_matrixView");
-		}
 	}
 
 	public void print(final Vector2f size) {
