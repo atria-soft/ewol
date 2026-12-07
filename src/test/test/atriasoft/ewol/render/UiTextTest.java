@@ -47,7 +47,9 @@ import org.atriasoft.gale.render.TextureKind;
 import org.atriasoft.gale.render.TextureUsage;
 import org.atriasoft.gale.render.TextureView;
 import org.atriasoft.gale.render.Topology;
+import org.atriasoft.gale.render.ShaderProgram;
 import org.atriasoft.gale.render.UniformData;
+import org.atriasoft.gale.render.UniformRef;
 import org.atriasoft.gale.render.VertexFormat;
 import org.atriasoft.gale.render.nil.NullDevice;
 import org.junit.jupiter.api.AfterEach;
@@ -331,9 +333,9 @@ class UiTextTest {
 		assertEquals(0, texts.sets().builds());
 		// the block of the last pass: the text itself (kind 0), no offset, no outline
 		final UniformData draw = texts.effectDrawData();
-		final var program = texts.effectProgram();
+		final ShaderProgram program = texts.effectProgram();
 		assertNotNull(draw);
-		final var kind = program.uniform("u_kind");
+		final UniformRef kind = program.uniform("u_kind");
 		assertEquals(0, draw.data().get(java.lang.foreign.ValueLayout.JAVA_INT, kind.offset()), "the last pass is the text itself");
 		assertTrue(draw.version() >= 4, "a block of parameters for each pass: " + draw.version());
 		assertNotNull(texts.pipelineState(true, false, false));
