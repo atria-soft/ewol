@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.context.GaleContext;
@@ -123,7 +124,13 @@ interface BackdropRenderer {
 			final RenderPassEncoder pass = frame.encoder().beginPass(desc);
 			boolean widgetFailed = false;
 			try {
-				drawUnder.run();
+				// the widgets under the pop-up draw into this pass: the compositings of the render API record there, not in the window's
+				final UiFrame ui = UiFrame.current();
+				if (ui == null) {
+					drawUnder.run();
+				} else {
+					ui.into(pass, new PixelRect(0, 0, width, height), drawUnder);
+				}
 			} catch (final Throwable ex) {
 				// a widget under the pop-up threw: its bug, not the renderer's; no image this time, asked again next time
 				widgetFailed = true;

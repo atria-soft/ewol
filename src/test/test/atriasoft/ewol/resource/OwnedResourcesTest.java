@@ -3,6 +3,7 @@ package test.atriasoft.ewol.resource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,8 +14,8 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.resource.Resource;
-import org.atriasoft.gale.resource.ResourceProgram;
 import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -39,12 +40,8 @@ class OwnedResourcesTest {
 
 	/** A shapes layer showing its resources. */
 	private static final class ShapesProbe extends CompositingGC {
-		ResourceVirtualArrayObject vertexArray() {
-			return this.vbo;
-		}
-
-		ResourceProgram program() {
-			return this.oGLprogram;
+		UiVertices vertices() {
+			return this.vertices;
 		}
 	}
 
@@ -123,20 +120,18 @@ class OwnedResourcesTest {
 	}
 
 	@Test
-	void aShapesLayerReleasesItsVertexArrayAndItsProgramReference() {
+	void aShapesLayerReleasesItsVertices() {
 		final ShapesProbe keeper = new ShapesProbe();
 		final ShapesProbe layer = new ShapesProbe();
-		final ResourceProgram program = layer.program();
-		assertSame(keeper.program(), program, "the program is shared");
-		final int users = program.getCount();
+		assertNotSame(keeper.vertices(), layer.vertices(), "the vertices are the layer's own");
 		layer.release();
 		assertTrue(layer.isReleased());
-		assertTrue(layer.vertexArray().isReleased());
-		assertEquals(users - 1, program.getCount());
-		assertFalse(program.isReleased());
+		assertTrue(layer.vertices().isReleased());
+		assertFalse(keeper.vertices().isReleased());
 		layer.release();
-		assertEquals(users - 1, program.getCount(), "a second release does nothing");
+		assertTrue(layer.vertices().isReleased(), "a second release does nothing");
 		keeper.release();
+		assertTrue(keeper.vertices().isReleased());
 	}
 
 	@Test

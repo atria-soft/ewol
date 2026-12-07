@@ -21,6 +21,11 @@
 			</roles>
 		</developer>
 	</developers>
+	<properties>
+		<!-- The shader tools of the shader-build execution (mvn -Dgale.glslc=/path/glslc -Dgale.spirvcross=/path/spirv-cross) -->
+		<gale.glslc>glslc</gale.glslc>
+		<gale.spirvcross>spirv-cross</gale.spirvcross>
+	</properties>
 	<dependencies>
 		<dependency>
 			<groupId>org.atriasoft</groupId>
@@ -83,6 +88,69 @@
 					<source>25</source>
 					<target>25</target>
 				</configuration>
+			</plugin>
+			<!-- The native shaders (#version 450): the shader-build execution makes SPIR-V, reflection and GL source next to the
+				source in target/classes, at the compile phase after the compiler plugin, as ege's and dementia's poms do
+				(gale/doc/RENDER_API.md section 5.2). It needs glslc and spirv-cross. Unlike theirs it does not follow
+				-Dexec.skip (the explicit <skip>false</skip> wins over the property): without its programs ewol has no interface at
+				all (decision Q-R4-18 of gale/doc/RENDER_R4_EWOL.md). The shader-check execution, at validate, checks the tools
+				first and fails before the compilation, naming the missing tool. -->
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>exec-maven-plugin</artifactId>
+				<version>3.6.3</version>
+				<executions>
+					<execution>
+						<id>shader-check</id>
+						<phase>validate</phase>
+						<goals>
+							<goal>java</goal>
+						</goals>
+						<configuration>
+							<skip>false</skip>
+							<mainClass>org.atriasoft.gale.render.shader.ShaderCheck</mainClass>
+							<classpathScope>compile</classpathScope>
+							<arguments>
+								<argument>--sources</argument>
+								<argument>${project.basedir}/src/resources</argument>
+							</arguments>
+							<systemProperties>
+								<systemProperty>
+									<key>gale.glslc</key>
+									<value>${gale.glslc}</value>
+								</systemProperty>
+								<systemProperty>
+									<key>gale.spirvcross</key>
+									<value>${gale.spirvcross}</value>
+								</systemProperty>
+							</systemProperties>
+						</configuration>
+					</execution>
+					<execution>
+						<id>shader-build</id>
+						<phase>compile</phase>
+						<goals>
+							<goal>exec</goal>
+						</goals>
+						<configuration>
+							<skip>false</skip>
+							<executable>${java.home}/bin/java</executable>
+							<classpathScope>compile</classpathScope>
+							<arguments>
+								<argument>-Xmx256m</argument>
+								<argument>-Dgale.glslc=${gale.glslc}</argument>
+								<argument>-Dgale.spirvcross=${gale.spirvcross}</argument>
+								<argument>-classpath</argument>
+								<classpath />
+								<argument>org.atriasoft.gale.render.shader.ShaderBuild</argument>
+								<argument>--sources</argument>
+								<argument>${project.basedir}/src/resources</argument>
+								<argument>--out</argument>
+								<argument>${project.build.outputDirectory}</argument>
+							</arguments>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<!-- Create the source bundle -->
 			<plugin>

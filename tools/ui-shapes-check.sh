@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# The shapes of ewol on the Vulkan device, the cheap check of lot R4.2c of gale/doc/RENDER_R4_EWOL.md: a window of ewol cannot run on Vulkan
+# before lot R4.2f (its texts and images still draw through the OpenGL facade, which raises there), but its shapes already draw through the
+# render API. UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws translucent rounded
+# boxes, a circle, a line and an ellipse through UiFrame and CompositingGC: the first widget, a second one that the window clips, then
+# a pass of another owner that interrupts the window pass, and a last widget that reopens it with load. Three frames, the window is captured.
+#
+#   tools/ui-shapes-check.sh            OpenGL (llvmpipe, its own Xvfb), then Vulkan (lavapipe, no window, no X) four times
+#
+# What passes. OpenGL: two runs give the same picture to the pixel, and the alpha of the window is 255 everywhere. Vulkan on lavapipe
+# only (VK_DRIVER_FILES, implicit layers off: never a real GPU, as gale's tools/render-api-check.sh --backend vulkan), with a window of
+# 1 sample (-Dgale.vk.windowSamples=1: the window of Xvfb has 1) under -Dgale.debug=true (the validation layer with its synchronization
+# validation: 0 message from the instance to its destruction) then without: the two pictures are equal to the pixel, and the alpha of the
+# window is 255 everywhere (decision Q-R4-17: ONE, ONE_MINUS_SRC_ALPHA on the alpha of the window). Then with the default 4 samples
+# (-Dgale.vk.windowSamples=4): the pass of the window is loaded and stored by each segment, the picture is the 1-sample one within
+# the edges of the shapes (VK_4_SAMPLES_*). The 1-sample Vulkan picture is compared with the OpenGL one: a pixel differs when a channel
+# differs at all, and none does by default (VK_EDGE_PIXELS, VK_EDGE_LEVELS: the arithmetic of the vertex and of the blend is the same).
+# Needs a build of the module with its test classes (mvn -o test-compile), Xvfb, ImageMagick 7 (magick), lavapipe and the Khronos validation layer.
+# Exit status: 0 when everything passed, 1 otherwise, 2 for a missing tool.
+#
+# Environment:
+#   OUTDIR=DIR        where the pictures and the logs go (default target/ui-shapes-check)
+#   GALE_VK_ICD=FILE  the lavapipe ICD file (default /usr/share/vulkan/icd.d/lvp_icd.json)
+#   SHAPES_TIMEOUT=S  seconds a run may take before it is killed (default 120)
+set -u
+cd "$(dirname "$0")/.." || exit 2
+[ -n "${JAVA_HOME:-}" ] || . ../.island/manifest/java-home.sh
+command -v Xvfb > /dev/null || { echo "ui-shapes-check: 'Xvfb' is not installed" >&2; exit 2; }
+command -v magick > /dev/null || { echo "ui-shapes-check: ImageMagick 7 ('magick') is not installed" >&2; exit 2; }
+LAVAPIPE=${GALE_VK_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}
+[ -f "$LAVAPIPE" ] || { echo "ui-shapes-check: $LAVAPIPE is missing (package vulkan-swrast)" >&2; exit 2; }
+[[ "$(basename "$LAVAPIPE")" == lvp_icd* ]] || { echo "ui-shapes-check: $LAVAPIPE is not lavapipe's ICD: never a real GPU" >&2; exit 2; }
+[ -f /usr/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json ] \
+	|| { echo "ui-shapes-check: the validation layer is missing (package vulkan-validation-layers)" >&2; exit 2; }
+[ -d target/test-classes/test/atriasoft/ewol/render ] || { echo "ui-shapes-check: the test classes are not built (mvn -o test-compile)" >&2; exit 2; }
+if [ ! -f target/ui-shapes-cp.txt ] || [ pom.xml -nt target/ui-shapes-cp.txt ]; then
+	MAVEN_OPTS="${MAVEN_OPTS:--Xmx512m}" /usr/bin/mvn -o -q dependency:build-classpath -Dmdep.outputFile=target/ui-shapes-cp.txt \
+		-Dmdep.includeScope=test ${MAVEN_ARGS:-} || { echo "ui-shapes-check: the classpath could not be written" >&2; exit 2; }
+fi
+# bounds measured on lavapipe (gale/doc/RENDER_R4_EWOL.md section 10, R4.2c): 1 sample against OpenGL 0 pixel, 4 samples against 1: 366 pixels, 12 levels
+VK_EDGE_PIXELS=${VK_EDGE_PIXELS:-0}
+VK_EDGE_LEVELS=${VK_EDGE_LEVELS:-0}
+VK_4_SAMPLES_PIXELS=${VK_4_SAMPLES_PIXELS:-500}
+VK_4_SAMPLES_LEVELS=${VK_4_SAMPLES_LEVELS:-20}
+TIMEOUT=${SHAPES_TIMEOUT:-120}
+OUT=${OUTDIR:-target/ui-shapes-check}
+rm -rf "$OUT"
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+JAVA=$JAVA_HOME/bin/java
+export LC_ALL=C.UTF-8 LANG=C.UTF-8 TZ=UTC
+unset LANGUAGE GDK_SCALE GDK_DPI_SCALE J2D_UISCALE JAVA_TOOL_OPTIONS _JAVA_OPTIONS JDK_JAVA_OPTIONS
+
+XVFB_PID=
+DISPLAY_FILE=
+RUN_PID=
+cleanup() {
+	trap - EXIT INT TERM HUP
+	if [ -n "$RUN_PID" ]; then
+		kill -- "-$RUN_PID" 2> /dev/null
+		sleep 1
+		kill -9 -- "-$RUN_PID" 2> /dev/null
+	fi
+	[ -z "$XVFB_PID" ] || kill "$XVFB_PID" 2> /dev/null
+	[ -z "$DISPLAY_FILE" ] || rm -f "$DISPLAY_FILE"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+
+FAILED=0
+fail() {
+	echo "FAIL     $*"
+	FAILED=1
+}
+
+# run NAME FILE JAVA_OPTION...: draws the picture into FILE; 0 when it was drawn by llvmpipe or lavapipe without an error
+run() {
+	local name=$1 file=$2 log="$OUT/$1.log"
+	shift 2
+	rm -f "$file"
+	setsid timeout -k 5 "$TIMEOUT" "$JAVA" -Xmx1g --enable-native-access=ALL-UNNAMED -Duser.home="$OUT/home" -Duser.language=en -Duser.country=US \
+		-Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.java2d.uiScale=1 "$@" \
+		-cp "target/test-classes:target/classes:$(cat target/ui-shapes-cp.txt)" test.atriasoft.ewol.render.UiShapesRun "$file" > "$log" 2>&1 &
+	RUN_PID=$!
+	wait "$RUN_PID"
+	local status=$?
+	kill -- "-$RUN_PID" 2> /dev/null
+	RUN_PID=
+	if [ "$status" -ne 0 ] || [ ! -s "$file" ]; then
+		fail "$name: the run ended with the status $status (see $log)"
+		return 1
+	fi
+	if ! grep -q "^ui-shapes-run: \(GL_RENDERER\|VK_DEVICE\)=.*llvmpipe" "$log"; then
+		fail "$name: not drawn by llvmpipe or lavapipe ($(grep -m1 'ui-shapes-run: .*=' "$log" || echo 'no device line'))"
+		return 1
+	fi
+	if grep -q "Exception\|Error:\|ERROR" "$log"; then
+		fail "$name: errors in $log: $(grep -m1 'Exception\|Error:\|ERROR' "$log" | cut -c1-200)"
+		return 1
+	fi
+	return 0
+}
+
+# differ A B: prints "COUNT LEVELS": the pixels of which a channel differs at all, and the largest difference of a channel in levels of 8 bits
+differ() {
+	local out
+	out=$(magick \( "$1" -colorspace sRGB -alpha set -separate +append \) \( "$2" -colorspace sRGB -alpha set -separate +append \) \
+		-compose difference -composite -crop 4x1@ +repage -evaluate-sequence max -precision 16 \
+		-format 'levels=%[fx:round(maxima*255)]\n' -write info: -threshold 0 -format 'count=%[fx:round(mean*w*h)]\n' info: 2>&1) || { echo "? ?"; return 1; }
+	echo "$(sed -n 's/^count=//p' <<< "$out") $(sed -n 's/^levels=//p' <<< "$out")"
+}
+
+# the pixels whose alpha is under 255
+notopaque() {
+	magick "$1" -alpha extract -threshold 99.9% -negate -format '%[fx:round(mean*w*h)]' info:
+}
+
+# --- OpenGL: llvmpipe in its own Xvfb ------------------------------------------------------------------------------------------------
+DISPLAY_FILE=$(mktemp)
+Xvfb -displayfd 3 -screen 0 "1280x720x24" -ac +extension GLX +render -noreset 3> "$DISPLAY_FILE" 2> "$OUT/xvfb.log" &
+XVFB_PID=$!
+for _ in $(seq 50); do
+	[ -s "$DISPLAY_FILE" ] && break
+	sleep 0.1
+done
+[ -s "$DISPLAY_FILE" ] || { echo "ui-shapes-check: Xvfb did not start (see $OUT/xvfb.log)" >&2; exit 2; }
+export DISPLAY=":$(cat "$DISPLAY_FILE")"
+unset WAYLAND_DISPLAY XMODIFIERS GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=${LP_NUM_THREADS:-4}
+mkdir -p "$OUT/xdg" && chmod 700 "$OUT/xdg" && XDG_RUNTIME_DIR=$(cd "$OUT/xdg" && pwd) && export XDG_RUNTIME_DIR
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/nobus" NO_AT_BRIDGE=1
+if run gl1 "$OUT/gl1.png" && run gl2 "$OUT/gl2.png"; then
+	read -r count levels <<< "$(differ "$OUT/gl1.png" "$OUT/gl2.png")"
+	if [ "$count" = 0 ]; then
+		echo "PASS     opengl: two runs, 0 pixel differs"
+	else
+		fail "opengl: the two runs differ ($count pixels, $levels levels)"
+	fi
+	not=$(notopaque "$OUT/gl1.png")
+	if [ "$not" = 0 ]; then
+		echo "PASS     opengl: the alpha of the window is 255 everywhere"
+	else
+		fail "opengl: $not pixels with an alpha under 255"
+	fi
+fi
+kill "$XVFB_PID" 2> /dev/null
+XVFB_PID=
+
+# --- Vulkan: lavapipe only, no X, the window is the device's own image ------------------------------------------------------------------
+unset DISPLAY WAYLAND_DISPLAY VK_ICD_FILENAMES VK_ADD_DRIVER_FILES VK_INSTANCE_LAYERS VK_LOADER_LAYERS_ENABLE GALE_VK_ALLOW_GPU
+export VK_DRIVER_FILES="$LAVAPIPE"
+export VK_LOADER_LAYERS_DISABLE='~implicit~'
+export VK_KHRONOS_VALIDATION_VALIDATE_SYNC=true
+export LP_NUM_THREADS=${LP_NUM_THREADS:-4}
+# vulkan SAMPLES DEBUG: the picture goes to vulkan-sSAMPLES-DEBUG.png
+vulkan() {
+	run "vulkan-s$1-$2" "$OUT/vulkan-s$1-$2.png" -Dgale.debug="$2" -Dgale.backend=vulkan -Dgale.window=headless -Dgale.vk.device=cpu \
+		-Dgale.vk.windowSamples="$1" -Dgale.vk.pipelineCache=off
+}
+if [ -s "$OUT/gl1.png" ]; then
+	if vulkan 1 true; then
+		grep -q '^validation: 0 message' "$OUT/vulkan-s1-true.log" && echo "PASS     vulkan: 0 validation message (synchronization included)" \
+			|| fail "vulkan: the validation layer is not reported clean (see $OUT/vulkan-s1-true.log)"
+	fi
+	if vulkan 1 false && [ -s "$OUT/vulkan-s1-true.png" ]; then
+		read -r count levels <<< "$(differ "$OUT/vulkan-s1-true.png" "$OUT/vulkan-s1-false.png")"
+		[ "$count" = 0 ] && echo "PASS     vulkan: debug and not draw the same picture, 0 pixel differs" \
+			|| fail "vulkan: debug and not differ ($count pixels, $levels levels)"
+	fi
+	if [ -s "$OUT/vulkan-s1-false.png" ]; then
+		not=$(notopaque "$OUT/vulkan-s1-false.png")
+		[ "$not" = 0 ] && echo "PASS     vulkan: the alpha of the window is 255 everywhere (ONE, ONE_MINUS_SRC_ALPHA on the alpha)" \
+			|| fail "vulkan: $not pixels with an alpha under 255"
+		read -r count levels <<< "$(differ "$OUT/gl1.png" "$OUT/vulkan-s1-false.png")"
+		if [ "$count" != "?" ] && [ "$count" -le "$VK_EDGE_PIXELS" ] && [ "$levels" -le "$VK_EDGE_LEVELS" ]; then
+			echo "PASS     vulkan against opengl: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
+		else
+			fail "vulkan against opengl: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
+		fi
+	fi
+	if vulkan 4 true && vulkan 4 false && [ -s "$OUT/vulkan-s1-false.png" ]; then
+		grep -q '^validation: 0 message' "$OUT/vulkan-s4-true.log" && echo "PASS     vulkan, 4 samples: 0 validation message" \
+			|| fail "vulkan, 4 samples: the validation layer is not reported clean (see $OUT/vulkan-s4-true.log)"
+		read -r count levels <<< "$(differ "$OUT/vulkan-s4-true.png" "$OUT/vulkan-s4-false.png")"
+		[ "$count" = 0 ] && echo "PASS     vulkan, 4 samples: debug and not draw the same picture, 0 pixel differs" \
+			|| fail "vulkan, 4 samples: debug and not differ ($count pixels, $levels levels)"
+		read -r count levels <<< "$(differ "$OUT/vulkan-s1-false.png" "$OUT/vulkan-s4-false.png")"
+		if [ "$count" != "?" ] && [ "$count" -le "$VK_4_SAMPLES_PIXELS" ] && [ "$levels" -le "$VK_4_SAMPLES_LEVELS" ]; then
+			echo "PASS     vulkan, 4 samples against 1: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
+		else
+			fail "vulkan, 4 samples against 1: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
+		fi
+	fi
+fi
+exit "$FAILED"

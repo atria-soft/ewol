@@ -20,6 +20,7 @@ import org.atriasoft.gale.render.DepthResolve;
 import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.LoadOp;
 import org.atriasoft.gale.render.PixelRect;
+import org.atriasoft.gale.render.RenderDevice;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.StoreOp;
@@ -48,12 +49,18 @@ public final class UiFrame {
 	private static UiFrame current = null;
 
 	private final Frame frame;
+	private final RenderDevice device;
 	private final PixelRect area;
 	private final Deque<Matrix4f> projections = new ArrayDeque<>();
 	private Matrix4f projection = Matrix4f.IDENTITY;
 	private Matrix4f camera = Matrix4f.IDENTITY;
 	private PixelRect viewport = null;
 	private PixelRect scissor = null;
+	/** The projection of the scope converted to the depth range [0, 1] of the render API, null until it is asked for. */
+	private Matrix4f clipProjection = null;
+	/** The pass of an off-screen target the widgets draw into for a while (the blurred veil), null for the window; see {@link #into}. */
+	private RenderPassEncoder foreign = null;
+	private PixelRect foreignArea = null;
 	/** The viewport and the scissor the open segment has (what was posed on it last), null when no segment is open. */
 	private PixelRect passViewport = null;
 	private PixelRect passScissor = null;
@@ -63,8 +70,9 @@ public final class UiFrame {
 	private int segments = 0;
 	private int interruptions = 0;
 
-	private UiFrame(final Frame frame) {
+	private UiFrame(final Frame frame, final RenderDevice device) {
 		this.frame = frame;
+		this.device = device;
 		if (frame == null) {
 			this.area = null;
 		} else {
@@ -80,11 +88,22 @@ public final class UiFrame {
 	 * @return the new current frame
 	 */
 	public static UiFrame begin(final Frame frame) {
+		return UiFrame.begin(frame, null);
+	}
+
+	/**
+	 * Start the drawing of a frame, with the device its compositings make their pipelines on (lot R4.2c): it becomes the current one.
+	 * Ends the frame that was not ended (an exception on its way).
+	 * @param frame the frame of the render device (its window is drawn into), null when there is none
+	 * @param device the render device of the frame, null for none: the compositings ported to the render API then draw nothing
+	 * @return the new current frame
+	 */
+	public static UiFrame begin(final Frame frame, final RenderDevice device) {
 		final UiFrame old = UiFrame.current;
 		if (old != null) {
 			old.end();
 		}
-		final UiFrame made = new UiFrame(frame);
+		final UiFrame made = new UiFrame(frame, device);
 		UiFrame.current = made;
 		return made;
 	}
@@ -95,6 +114,14 @@ public final class UiFrame {
 	 */
 	public static UiFrame current() {
 		return UiFrame.current;
+	}
+
+	/**
+	 * The render device of the frame, where a compositing makes its program and its pipelines.
+	 * @return the device, null when the frame was begun without one
+	 */
+	public RenderDevice device() {
+		return this.device;
 	}
 
 	/**
@@ -181,15 +208,20 @@ public final class UiFrame {
 	 * drawn in it, as nothing was with the facade's empty viewport.
 	 */
 	private void posePassScope() {
-		if (this.pass == null || this.viewport == null) {
+		final RenderPassEncoder target = this.foreign != null ? this.foreign : this.pass;
+		if (target == null || this.viewport == null) {
 			return;
 		}
 		if (this.viewport.width() > 0 && this.viewport.height() > 0) {
-			this.pass.setViewport(this.viewport);
-			this.passViewport = this.viewport;
+			target.setViewport(this.viewport);
+			if (this.foreign == null) {
+				this.passViewport = this.viewport;
+			}
 		}
-		this.pass.setScissor(this.scissor);
-		this.passScissor = this.scissor;
+		target.setScissor(this.scissor);
+		if (this.foreign == null) {
+			this.passScissor = this.scissor;
+		}
 	}
 
 	/** Open the segment that follows an interruption, when the window pass has started and none is open. */
@@ -211,6 +243,64 @@ public final class UiFrame {
 		}
 		ensurePass();
 		return this.pass;
+	}
+
+	/**
+	 * The pass the compositings ported to the render API draw into, ready: the pass of the off-screen target when one is stacked
+	 * ({@link #into}), else the window pass, reopened with load, with the viewport and the scissor of the scope, when another pass or a
+	 * copy interrupted it. Never keep it past the draw.
+	 * @return the pass, null when there is nowhere to draw: no device frame (a widget drawn alone, a test), or the window has not been
+	 *         cleared yet (a widget drawn before it, outside any off-screen target)
+	 */
+	public RenderPassEncoder drawPass() {
+		if (this.foreign != null) {
+			return this.foreign;
+		}
+		if (this.frame == null || !this.started) {
+			return null;
+		}
+		ensurePass();
+		return this.pass;
+	}
+
+	/**
+	 * Tell whether what is drawn now goes to the window, not to an off-screen target: the window has an alpha channel under Vulkan that
+	 * what is blended into it keeps at the opacity of the background ({@code ONE, ONE_MINUS_SRC_ALPHA}), an off-screen target keeps
+	 * the plain {@code ALPHA} (decision Q-R4-17 of gale/doc/RENDER_R4_EWOL.md).
+	 * @return true for the window
+	 */
+	public boolean isWindowTarget() {
+		return this.foreign == null;
+	}
+
+	/**
+	 * Draw into an off-screen pass for the time of {@code work}: the widgets set their viewport and scissor on it (the scissor inside
+	 * {@code area}) and the compositings ported to the render API record into it, not into the window pass, which is left as it is. The
+	 * pass is the caller's: opened before, closed after. The scope (viewport, scissor) of the window is given back at the end.
+	 * @param pass the open pass of the off-screen target
+	 * @param area the rectangle of the pass (its whole area)
+	 * @param work what is drawn
+	 */
+	public void into(final RenderPassEncoder pass, final PixelRect area, final Runnable work) {
+		final RenderPassEncoder outerPass = this.foreign;
+		final PixelRect outerArea = this.foreignArea;
+		final PixelRect outerViewport = this.viewport;
+		final PixelRect outerScissor = this.scissor;
+		this.foreign = pass;
+		this.foreignArea = area;
+		this.viewport = area;
+		this.scissor = area;
+		try {
+			work.run();
+		} finally {
+			this.foreign = outerPass;
+			this.foreignArea = outerArea;
+			this.viewport = outerViewport;
+			this.scissor = outerScissor;
+			if (this.foreign != null || this.pass != null) {
+				posePassScope();
+			}
+		}
 	}
 
 	/** End the open segment by hand (a widget that is going to open a pass of its own may; it is not required). */
@@ -310,8 +400,11 @@ public final class UiFrame {
 
 	private void setViewport(final int x, final int y, final int width, final int height) {
 		this.viewport = new PixelRect(x, y, width, height);
-		this.scissor = this.area == null ? null : UiFrame.intersect(this.viewport, this.area);
-		ensurePass();
+		final PixelRect inside = this.foreign != null ? this.foreignArea : this.area;
+		this.scissor = inside == null ? null : UiFrame.intersect(this.viewport, inside);
+		if (this.foreign == null) {
+			ensurePass();
+		}
 		posePassScope();
 	}
 
@@ -359,6 +452,17 @@ public final class UiFrame {
 		return this.camera;
 	}
 
+	/**
+	 * The projection of the scope for the render API: {@link ClipSpace#zeroToOne} of {@link #projection()}, made once for each projection.
+	 * @return the matrix
+	 */
+	public Matrix4f clipProjection() {
+		if (this.clipProjection == null) {
+			this.clipProjection = ClipSpace.zeroToOne(this.projection);
+		}
+		return this.clipProjection;
+	}
+
 	/** Open a scope: what is set next ({@link #projection(Matrix4f)}) is given back by {@link #pop()}. */
 	public static void push() {
 		final UiFrame ui = UiFrame.current;
@@ -375,6 +479,7 @@ public final class UiFrame {
 		final UiFrame ui = UiFrame.current;
 		if (ui != null) {
 			ui.projection = ui.projections.isEmpty() ? Matrix4f.IDENTITY : ui.projections.pop();
+			ui.clipProjection = null;
 			ui.camera = Matrix4f.IDENTITY;
 		}
 		if (UiFrame.bridged()) {
@@ -390,6 +495,7 @@ public final class UiFrame {
 		final UiFrame ui = UiFrame.current;
 		if (ui != null) {
 			ui.projection = matrix;
+			ui.clipProjection = null;
 		}
 		if (UiFrame.bridged()) {
 			OpenGL.setMatrix(matrix);
@@ -416,6 +522,7 @@ public final class UiFrame {
 		if (ui != null) {
 			ui.projections.clear();
 			ui.projection = Matrix4f.IDENTITY;
+			ui.clipProjection = null;
 			ui.camera = Matrix4f.IDENTITY;
 		}
 		if (UiFrame.bridged()) {

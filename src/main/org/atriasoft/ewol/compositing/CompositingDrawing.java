@@ -11,14 +11,13 @@ import java.util.List;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
-import org.atriasoft.gale.backend3d.OpenGL;
-import org.atriasoft.gale.resource.ResourceProgram;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.render.UiShapes;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,12 +36,6 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	protected Vector3f clippingPosStop = Vector3f.ZERO; // !< Clipping stop position
 	protected Color color = Color.BLACK; // !< The text foreground color
 	protected Color colorBg = Color.NONE; // !< The text background color
-	//private int oGLMatrix = -1; // !< openGL id on the element (transformation matrix)
-	//private int oGLMatrixPosition = -1; // !< position matrix
-	protected int oGLMatrixProjection = -1; //!< openGL id on the element (Projection matrix)
-	protected int oGLMatrixTransformation = -1; //!< openGL id on the element (transformation matrix)
-	protected int oGLMatrixView = -1; //!< openGL id on the element (view matrix)
-	protected ResourceProgram oGLprogram; // !< pointer on the opengl display program
 	protected final List<Color> outColors = new ArrayList<>();
 	protected final List<Vector3f> outTriangles = new ArrayList<>();
 	
@@ -55,23 +48,19 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	protected final Color[] tricolor = new Color[3]; // !< Register every the associated color foreground
 	
 	protected int triElement = 0; // !< special counter of the single dot generated
-	//protected ResourceVirtualBufferObject vbo;
-	protected ResourceVirtualArrayObject vbo;
+	/** The vertices drawn, kept in buffers of the render device from one frame to the next (positions and colours). */
+	protected UiVertices vertices;
 	
 	// internal API for the generation abstraction of triangles
 	/**
 	 * Basic ructor
 	 */
 	public CompositingDrawing() {
-		loadProgram();
 		for (int iii = 0; iii < 3; iii++) {
 			this.triangle[iii] = this.position;
 			this.tricolor[iii] = this.color;
 		}
-		// Create the VBO:
-		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
-		// TO facilitate some debugs we add a name of the VBO:
-		this.vbo.setName("[VBO] of ewol::compositing::Area");
+		this.vertices = own(UiVertices.create("[VBO] of ewol::compositing::Area"));
 	}
 	
 	/**
@@ -335,7 +324,7 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		// call upper class
 		super.clear();
 		// reset Buffer :
-		this.vbo.clear();
+		this.vertices.clear();
 		this.outTriangles.clear();
 		this.outColors.clear();
 		
@@ -356,44 +345,42 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 	
 	/**
-	 * draw All the refistered text in the current element on openGL
+	 * Draw all the registered triangles of the current element, in the pass of the render API of the window (or of the off-screen target
+	 * the veil of a pop-up stacks), with the projection and the camera of the scope of the widget being drawn ({@code UiFrame}).
 	 */
 	@Override
 	public void draw(final boolean disableDepthTest) {
-		// Nothing added (an empty Spacer): a draw of -1 vertices is a GL_INVALID_VALUE.
-		if (isReleased() || this.vbo.getVertexCount() <= 0) {
+		// Nothing added (an empty Spacer), or released: nothing to draw
+		if (isReleased() || this.vertices.count() <= 0) {
 			return;
 		}
-		if (this.oGLprogram == null) {
-			LOGGER.error("No shader ...");
-			return;
-		}
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		OpenGL.blendFuncAuto();
-		// set Matrix : translation/positionMatrix
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
-		this.oGLprogram.use();
-		applyOpacity(this.oGLprogram);
-		this.vbo.bindForRendering();
-		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
-		// Request the draw of the elements:
-		this.vbo.renderArrays(OpenGL.RenderMode.TRIANGLE);
-		this.vbo.unBindForRendering();
-		this.oGLprogram.unUse();
-		OpenGL.disable(OpenGL.Flag.flag_blend);
+		UiShapes.instance().draw(this.vertices, this.matrixApply, OverlayMotion.opacity());
 	}
 	
 	@Override
 	public void flush() {
-		// push data on the VBO
-		this.vbo.setPosition(this.outTriangles.toArray(Vector3f[]::new));
-		this.vbo.setColors(this.outColors.toArray(Color[]::new));
-		this.vbo.setVertexCount(this.outTriangles.size());
+		// push data on the vertices: a stream of floats each, sent at the next update of the resources
+		final int count = this.outTriangles.size();
+		final float[] positions = new float[count * 3];
+		for (int iii = 0; iii < count; iii++) {
+			final Vector3f point = this.outTriangles.get(iii);
+			positions[iii * 3] = point.x();
+			positions[iii * 3 + 1] = point.y();
+			positions[iii * 3 + 2] = point.z();
+		}
+		final float[] colors = new float[count * 4];
+		for (int iii = 0; iii < count; iii++) {
+			final Color paint = this.outColors.get(iii);
+			colors[iii * 4] = paint.r();
+			colors[iii * 4 + 1] = paint.g();
+			colors[iii * 4 + 2] = paint.b();
+			colors[iii * 4 + 3] = paint.a();
+		}
+		this.vertices.set(UiVertices.POSITIONS, positions);
+		this.vertices.set(UiVertices.COLORS, colors);
+		this.vertices.setCount(count);
 		// Request GPU upload
-		this.vbo.flush();
+		this.vertices.flush();
 	}
 	
 	/**
@@ -521,25 +508,6 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		setPoint(new Vector3f(this.position.x() - offsetx, this.position.y() - offsety, dest.z()));
 		// update the system position :
 		this.position = dest;
-	}
-	
-	/**
-	 * load the openGL program and get all the ID needed
-	 */
-	private void loadProgram() {
-		// remove previous loading ... in case
-		unLoadProgram();
-		// oad the new ...
-		this.oGLprogram = own(ResourceProgram.create(new Uri("DATA", "color3.vert", "ewol"),
-				new Uri("DATA", "color3.frag", "ewol")));
-		// get the shader resource :
-		if (this.oGLprogram != null) {
-			//this.oGLPosition = this.oGLprogram.getAttribute("in_coord3d");
-			//this.oGLColor = this.oGLprogram.getAttribute("in_color");
-			this.oGLMatrixTransformation = this.oGLprogram.getUniform("in_matrixTransformation");
-			this.oGLMatrixProjection = this.oGLprogram.getUniform("in_matrixProjection");
-			this.oGLMatrixView = this.oGLprogram.getUniform("in_matrixView");
-		}
 	}
 	
 	public void rectangle(final float xxx, final float yyy) {
@@ -2018,12 +1986,5 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		}
 	}
 	
-	/**
-	 * Un-Load the openGL program and get all the ID needed
-	 */
-	private void unLoadProgram() {
-		releaseOwned(this.oGLprogram);
-		this.oGLprogram = null;
-	}
 	
 }

@@ -21,6 +21,7 @@ import org.atriasoft.ewol.resource.ResourceThemeImage;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.render.Wrap;
 import org.atriasoft.gale.resource.ResourceProgram;
+import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 
 /**
  * Triangles drawn with an image (one per layer): the fill of a box (its rectangle with round corners or its shape,
@@ -38,11 +39,19 @@ public class CompositingTextured extends CompositingGC {
 	 */
 	private final Map<String, ResourceThemeImage> keptImages = new HashMap<>();
 	private ResourceThemeImage image = null;
+	/**
+	 * The program and the vertex array of the images, drawn through the facade until lot R4.2d: the shapes of the base class draw
+	 * through the render API ({@code UiVertices}), this layer only has the image to draw with, so the base class's vertices go
+	 * unused here and these stay as they were.
+	 */
+	private final ResourceProgram oGLprogram;
+	private int oGLMatrixProjection = -1; //!< openGL id on the element (Projection matrix)
+	private int oGLMatrixTransformation = -1; //!< openGL id on the element (transformation matrix)
+	private int oGLMatrixView = -1; //!< openGL id on the element (view matrix)
+	private final ResourceVirtualArrayObject vbo;
 
 	/** A layer with no image yet ({@link #setImage}). */
 	public CompositingTextured() {
-		// the program of the textures in place of the one of the colors
-		releaseOwned(this.oGLprogram);
 		this.oGLprogram = own(ResourceProgram.create(new Uri("DATA", "textured3D.vert", "ewol"),
 				new Uri("DATA", "textured3D.frag", "ewol")));
 		if (this.oGLprogram != null) {
@@ -50,6 +59,7 @@ public class CompositingTextured extends CompositingGC {
 			this.oGLMatrixProjection = this.oGLprogram.getUniform("in_matrixProjection");
 			this.oGLMatrixView = this.oGLprogram.getUniform("in_matrixView");
 		}
+		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
 		this.vbo.setName("[VBO] of ewol::compositing::Textured");
 	}
 
@@ -102,6 +112,7 @@ public class CompositingTextured extends CompositingGC {
 	@Override
 	public void clear() {
 		super.clear();
+		this.vbo.clear();
 		this.outCoordinates.clear();
 	}
 
@@ -179,7 +190,11 @@ public class CompositingTextured extends CompositingGC {
 			this.outCoordinates.add(Vector2f.ZERO);
 		}
 		this.vbo.setTextureCoordinate(this.outCoordinates.toArray(Vector2f[]::new));
-		super.flush();
+		this.vbo.setPosition(this.outTriangles.toArray(Vector3f[]::new));
+		this.vbo.setColors(this.outColors.toArray(Color[]::new));
+		this.vbo.setVertexCount(this.outTriangles.size());
+		// the image draws these vertices, the base class's are not drawn: they are not sent
+		this.vbo.flush();
 	}
 
 	@Override

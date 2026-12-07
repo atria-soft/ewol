@@ -1004,7 +1004,8 @@ public class Window extends Widget {
 	void sysDraw() {
 		//LOGGER.trace("Draw on " + this.size);
 		final GaleContext galeContext = Gale.getContext();
-		final UiFrame ui = UiFrame.begin(galeContext == null ? null : galeContext.getFrame());
+		final UiFrame ui = UiFrame.begin(galeContext == null ? null : galeContext.getFrame(),
+				galeContext == null ? null : galeContext.getRenderDevice());
 		try {
 			drawFrame();
 		} finally {

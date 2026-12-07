@@ -52,13 +52,27 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
 - `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
   `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,
-  `getRendererId`): they can only go down (109 / 0 / 139 / 33 at lot R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
+  `getRendererId`): they can only go down (101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
   set their viewport and matrices through `UiFrame` (never `OpenGL.setViewPort`, `push`, `setMatrix` there); until the compositings
   are ported (R4.2c-f) `UiFrame` copies the scope into the deprecated facade (the bridge, counted by the ratchet). Under the null
   backend set `FacadeMode.set(RenderApi.NONE)` in a test that calls it.
+- The shapes (`CompositingDrawing` and its subclasses: boxes, gradients, nine-slices, strokes, the background of a text) draw through
+  gale's render API since lot R4.2c: `UiShapes` (`org.atriasoft.ewol.render`) records one draw into `UiFrame.drawPass()` (the open
+  segment of the window pass, or the off-screen pass of the blurred veil, `UiFrame.into`), with the native program `color3Native`
+  (`src/resources/resources/ewol/data/color3Native.{vert,frag}`: projection in [0, 1] (`ClipSpace`) and view in the Draw block, the
+  transformation and the opacity as push constants), one pipeline for the window (blend `SRC_ALPHA, ONE_MINUS_SRC_ALPHA` on the colour,
+  `ONE, ONE_MINUS_SRC_ALPHA` on the alpha) and one for an off-screen target (`ALPHA`). The vertices are the retained DYNAMIC buffers of
+  `UiVertices` (`org.atriasoft.ewol.resource`), written only when the compositing was flushed. The projection, the camera and the viewport
+  of the scope are `UiFrame`'s: a widget that sets its own (the 3D view of ege, an author widget that replaces `systemDrawWidget`) uses
+  `UiFrame.push`, `viewport`, `projection`, `camera`, `pop`, never `OpenGL.setViewPort` or `setMatrix`, or the compositings do not see them.
+  There is no facade fallback for the shapes and `color3` is gone. The pom builds the native shaders (`shader-check` at validate,
+  `shader-build` at compile: `glslc` and `spirv-cross` required, the build stops early naming the missing tool, and `-Dexec.skip` does not
+  skip them: without them ewol has no interface). The images and the texts still draw through the facade until lots R4.2d and R4.2e.
+  `tools/ui-shapes-check.sh` draws the shapes alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under Vulkan
+  (validation layer, 1 and 4 samples): the cheap Vulkan check until a whole window of ewol can run there (lot R4.2f).
 
 ## Tools (`tools/`)
 

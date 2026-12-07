@@ -10,10 +10,10 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.SingleContainer;
 import org.atriasoft.ewol.widget.Widget;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
@@ -256,12 +256,13 @@ final class AuthorWidgets {
 			final float inset = px(INSET);
 			this.viewOrigin = new Vector2f(limit.origin().x() + inset, limit.origin().y() + inset);
 			this.viewSize = view;
-			OpenGL.push();
-			OpenGL.setViewPort(this.viewOrigin, this.viewSize);
-			OpenGL.setMatrix(Matrix4f.createMatrixOrtho(-view.x() / 2, view.x() / 2, -view.y() / 2, view.y() / 2, -500, 500));
-			OpenGL.setCameraMatrix(Matrix4f.createMatrixTranslate(cameraTranslation(view.x(), view.y(), Vector2f.ZERO, 0, 0)));
+			// through the scope of ewol (UiFrame), which the compositings of the render API read: not the matrices of the facade
+			UiFrame.push();
+			UiFrame.viewport(this.viewOrigin.x(), this.viewOrigin.y(), this.viewSize.x(), this.viewSize.y());
+			UiFrame.projection(Matrix4f.createMatrixOrtho(-view.x() / 2, view.x() / 2, -view.y() / 2, view.y() / 2, -500, 500));
+			UiFrame.camera(Matrix4f.createMatrixTranslate(cameraTranslation(view.x(), view.y(), Vector2f.ZERO, 0, 0)));
 			this.painter.draw();
-			OpenGL.pop();
+			UiFrame.pop();
 		}
 
 		@Override
