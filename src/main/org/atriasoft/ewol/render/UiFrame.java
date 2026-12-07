@@ -10,6 +10,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Matrix4f;
@@ -56,6 +57,8 @@ public final class UiFrame {
 	private static UiFrame current = null;
 	/** The number of the frame being drawn: one more at each {@link #begin}. */
 	private static long frameNumber = 0;
+	/** The draws of a widget's scope skipped because a pass of another owner was open, for the whole process ({@link #skippedDrawCount()}). */
+	private static final AtomicLong SKIPPED = new AtomicLong();
 
 	private final Frame frame;
 	private final RenderDevice device;
@@ -133,6 +136,16 @@ public final class UiFrame {
 	 */
 	public static long frameNumber() {
 		return UiFrame.frameNumber;
+	}
+
+	/**
+	 * How many draws were skipped, since the start of the process, because a pass of another owner that nothing can interrupt was open (a
+	 * 3D view that is drawing) and the draw uses the scope of its widget, which is not the one of that view: the warning is given once,
+	 * this counts every one, for the tests and the probes.
+	 * @return the count
+	 */
+	public static long skippedDrawCount() {
+		return UiFrame.SKIPPED.get();
 	}
 
 	/**
@@ -294,6 +307,7 @@ public final class UiFrame {
 		}
 		if (isForeignOpen()) {
 			// the scope of a widget is not the one of a 3D view: not drawn there (see anyPass for the draws that bring their matrices)
+			UiFrame.SKIPPED.incrementAndGet();
 			UiFrame.warnOnce("a compositing of ewol draws with the scope of its widget while a pass of another owner is open: skipped");
 			return null;
 		}

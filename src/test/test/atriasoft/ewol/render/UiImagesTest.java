@@ -235,8 +235,12 @@ class UiImagesTest {
 			scope(0, 0, 100, 80);
 			try (RenderPassEncoder foreign = foreignPass(frame)) {
 				assertNotNull(foreign);
+				final long skipped = UiFrame.skippedDrawCount();
 				image.draw();
 				assertEquals(0, this.device.drawCalls(), "the scope of the widget is not the view's: skipped, not thrown");
+				assertEquals(skipped + 1, UiFrame.skippedDrawCount(), "and counted, the warning is given once for the process");
+				image.draw();
+				assertEquals(skipped + 2, UiFrame.skippedDrawCount());
 				assertEquals(1, ui.segments());
 				images.draw(quad, this.texture, sampler, Matrix4f.IDENTITY, 1.0f, perspective, camera);
 				assertEquals(1, this.device.drawCalls());
