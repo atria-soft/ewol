@@ -48,6 +48,8 @@ final class Backdrop {
 	private boolean contentChanged = false;
 	private long lastCapture = 0;
 	private int captures = 0;
+	/** A capture whose pixels come back at the end of its frame (Vulkan) was asked for: its image is taken in a later frame. */
+	private boolean awaiting = false;
 
 	Backdrop(final BackdropRenderer renderer) {
 		this.renderer = renderer;
@@ -89,10 +91,14 @@ final class Backdrop {
 		if (popup == null) {
 			this.target = new WeakReference<>(null);
 			this.contentChanged = false;
+			this.awaiting = false;
 			if (this.given.isEmpty()) {
 				this.renderer.release();
 			}
 			return;
+		}
+		if (this.awaiting) {
+			takeLateImage(window, popup);
 		}
 		final float blur = popup.backdropBlur();
 		final long now = this.clock.getAsLong();
@@ -135,7 +141,34 @@ final class Backdrop {
 		final BufferedImage image = this.renderer.capture((int) windowSize.x(), (int) windowSize.y(), blur, clear,
 				() -> under.draw(popup));
 		popup.setBackdrop(image, windowSize);
+		this.awaiting = image == null && this.renderer.isPending();
 		if (image != null) {
+			remember(popup);
+			// the image reaches the graphic card at the next frame
+			window.getWidgetManager().markDrawingIsNeeded();
+		} else if (this.awaiting) {
+			// the pixels are back at the end of this frame: one more to take them
+			window.getWidgetManager().markDrawingIsNeeded();
+		}
+	}
+
+	/**
+	 * The image of a capture whose pixels were not there at once (the readback of the render device ends with the frame): taken when they
+	 * are, for the pop-up it was made for, else one more frame is asked for.
+	 */
+	private void takeLateImage(final Window window, final Popup popup) {
+		final BufferedImage image = this.renderer.poll();
+		if (image == null) {
+			if (this.renderer.isPending()) {
+				window.getWidgetManager().markDrawingIsNeeded();
+			} else {
+				this.awaiting = false;
+			}
+			return;
+		}
+		this.awaiting = false;
+		if (this.target.get() == popup) {
+			popup.setBackdrop(image, this.size);
 			remember(popup);
 			// the image reaches the graphic card at the next frame
 			window.getWidgetManager().markDrawingIsNeeded();

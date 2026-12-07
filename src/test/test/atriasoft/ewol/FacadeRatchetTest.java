@@ -54,12 +54,12 @@ class FacadeRatchetTest {
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 4 (3 once the backdrop leaves the facade mode) at lot R4.2f (5 at R4.2e, 69 at R4.2d, 128 at R4.2c, 138 at R4.2b, 141 measured at
-	 * R4.2a): only imports of {@code gale.backend3d}, in three files, {@code FacadeHandOff} (2: {@code FacadeMode}, {@code OpenGL}),
-	 * {@code CompositingText} (1: {@code OpenGL}) and {@code BackdropRenderer} (1: {@code FacadeMode}), that the uses of {@code OpenGL.} above need. No program and no vertex array of the facade
+	 * Hidden legacy uses allowed (see the class comment): 3 at lot R4.2f (5 at R4.2e, 69 at R4.2d, 128 at R4.2c, 138 at R4.2b, 141 measured at
+	 * R4.2a): only imports of {@code gale.backend3d}, in two files, {@code FacadeHandOff} (2: {@code FacadeMode}, {@code OpenGL}) and
+	 * {@code CompositingText} (1: {@code OpenGL}), that the uses of {@code OpenGL.} above need. No program and no vertex array of the facade
 	 * is left.
 	 */
-	private static final int HIDDEN_CEILING = 4;
+	private static final int HIDDEN_CEILING = 3;
 	/**
 	 * Draw calls on the resources of gale allowed (see the class comment): 0 at lot R4.2e (12 at R4.2d, 30 at R4.2c, 33 measured at
 	 * R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2): {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and

@@ -55,6 +55,48 @@ class DialogBackdropTest {
 		public void release() {}
 	}
 
+	/** A renderer whose pixels come back late (Vulkan: at the end of the frame): no image at the capture, the image at the poll after it. */
+	private static final class Late implements BackdropRenderer {
+		int captures = 0;
+		int polls = 0;
+		private boolean pending = false;
+		private boolean ready = false;
+
+		@Override
+		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear, final Runnable drawUnder) {
+			this.captures++;
+			drawUnder.run();
+			this.pending = true;
+			this.ready = false;
+			return null;
+		}
+
+		@Override
+		public boolean isPending() {
+			return this.pending;
+		}
+
+		@Override
+		public BufferedImage poll() {
+			this.polls++;
+			if (!this.pending) {
+				return null;
+			}
+			if (!this.ready) {
+				// the first poll is in the frame of the capture, the readback is not over
+				this.ready = true;
+				return null;
+			}
+			this.pending = false;
+			return new BufferedImage(125, 100, BufferedImage.TYPE_INT_ARGB);
+		}
+
+		@Override
+		public void release() {
+			this.pending = false;
+		}
+	}
+
 	/** The time of the backdrop, moved by hand. */
 	private long now = 0;
 	private static RenderApi previousApi;
@@ -126,6 +168,44 @@ class DialogBackdropTest {
 		frame(ui);
 		frame(ui);
 		assertEquals(2, recorder.sizes.size(), "opened again: captured again");
+	}
+
+	@Test
+	void aCaptureWhosePixelsComeBackLateGivesItsImageInALaterFrame() {
+		final Late renderer = new Late();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
+		ui.getWindow().getBackdrop().setRenderer(renderer);
+		ui.getWindow().getBackdrop().setClock(() -> this.now);
+		final Dialog dialog = Dialog.create().title("Blur");
+		dialog.show(ui.getWindow());
+		frame(ui);
+		assertEquals(1, renderer.captures);
+		assertFalse(dialog.hasBackdrop(), "the plain veil while the pixels are not back");
+		for (int i = 0; i < 4; i++) {
+			frame(ui);
+		}
+		assertTrue(dialog.hasBackdrop(), "the image taken once the pixels are back");
+		assertEquals(1, renderer.captures, "one capture, the late image is not a reason to capture again");
+		dialog.close();
+		frame(ui);
+		frame(ui);
+		assertFalse(dialog.hasBackdrop(), "the image goes with the dialog");
+	}
+
+	@Test
+	void aLateImageOfAPopupThatClosedBeforeItCameIsDropped() {
+		final Late renderer = new Late();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
+		ui.getWindow().getBackdrop().setRenderer(renderer);
+		ui.getWindow().getBackdrop().setClock(() -> this.now);
+		final Dialog dialog = Dialog.create().title("Blur");
+		dialog.show(ui.getWindow());
+		frame(ui);
+		dialog.close();
+		for (int i = 0; i < 4; i++) {
+			frame(ui);
+		}
+		assertFalse(dialog.hasBackdrop());
 	}
 
 	@Test
@@ -286,8 +366,8 @@ class DialogBackdropTest {
 		ui.frame();
 		draw(ui);
 		assertFalse(dialog.hasBackdrop());
-		// under OpenGL, but without a render device (no screen): the plain veil, nothing drawn
-		final RenderApi api = FacadeMode.set(RenderApi.OPENGL);
+		// on every backend, without a render device (no screen): the plain veil, nothing drawn
+		final RenderApi api = FacadeMode.set(RenderApi.VULKAN);
 		try {
 			assertNull(BackdropRenderer.gpu().capture(500, 400, 8.0f, Color.WHITE, () -> {
 				throw new AssertionError("nothing is drawn without a render device");

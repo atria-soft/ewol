@@ -12,7 +12,6 @@ import java.util.Set;
 import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.gale.Gale;
-import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.Filter;
@@ -22,7 +21,6 @@ import org.atriasoft.gale.render.LoadOp;
 import org.atriasoft.gale.render.PixelData;
 import org.atriasoft.gale.render.PixelRect;
 import org.atriasoft.gale.render.ReadbackTicket;
-import org.atriasoft.gale.render.RenderApi;
 import org.atriasoft.gale.render.RenderDevice;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
@@ -37,7 +35,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * What makes the blurred image under a pop-up with a veil: the window drawn once under the pop-up, made small, then
- * blurred. Null is the plain veil: no backend that can draw off screen, or a capture that failed.
+ * blurred. Null is the plain veil: no device frame to draw off screen in, or a capture that failed.
  */
 interface BackdropRenderer {
 	/** How much smaller than the window the image is, on each side. */
@@ -50,9 +48,27 @@ interface BackdropRenderer {
 	 * @param sigma the spread of the blur, in pixels of the screen
 	 * @param clear the background of the window
 	 * @param drawUnder draws what lies under the pop-up, as the window draws it
-	 * @return the image, top row first, the size of the window divided by {@link #DOWNSAMPLE}; null for the plain veil
+	 * @return the image, top row first, the size of the window divided by {@link #DOWNSAMPLE}; null for the plain veil, or when the pixels
+	 *         are not there yet (the render device reads them back at the end of the frame, Vulkan): {@link #isPending()} then tells, and
+	 *         {@link #poll()} gives the image in a later frame
 	 */
 	BufferedImage capture(int width, int height, float sigma, Color clear, Runnable drawUnder);
+
+	/**
+	 * Tell if the last capture is waiting for its pixels (the render device gives them back at the end of the frame).
+	 * @return true when {@link #poll()} may give the image in a later frame
+	 */
+	default boolean isPending() {
+		return false;
+	}
+
+	/**
+	 * The image of the last capture, once its pixels are back.
+	 * @return the image, or null while the pixels are not there (or when no capture waits)
+	 */
+	default BufferedImage poll() {
+		return null;
+	}
 
 	/** Give back what the renderer keeps on the graphic card (no pop-up with a blur is left). */
 	void release();
@@ -69,15 +85,16 @@ interface BackdropRenderer {
 		public void release() {}
 	};
 
-	/** The renderer of the window: the render API of gale when the window draws with OpenGL, else none. */
+	/** The renderer of the window: the render API of gale, on every backend. */
 	static BackdropRenderer gpu() {
 		return new Gpu();
 	}
 
 	/**
 	 * Through the render API of gale: the window drawn into a texture of its size, blitted to a quarter, read back and
-	 * blurred on the processor (the image is small and made once per opening). Only under OpenGL, where the widgets that
-	 * draw through the facade draw into the pass that is open.
+	 * blurred on the processor (the image is small and made once per opening). On every backend since lot R4.2f: the widgets under
+	 * the pop-up draw into the pass of the off-screen target through the render API ({@link UiFrame#into}). The pixels of the readback
+	 * are there at once under OpenGL; under Vulkan only at the end of the frame, so the image comes in the frame after ({@link #poll()}).
 	 */
 	final class Gpu implements BackdropRenderer {
 		private static final Logger LOGGER = LoggerFactory.getLogger(BackdropRenderer.class);
@@ -88,11 +105,14 @@ interface BackdropRenderer {
 		private GpuTexture small = null;
 		/** The render API failed once (a widget under the pop-up opens a pass of its own: a 3D view): the plain veil from then on. */
 		private boolean refused = false;
+		/** The readback of the last capture when its pixels were not there at once, with the blur it asks for; null for none. */
+		private ReadbackTicket pending = null;
+		private float pendingSigma = 0.0f;
 
 		@Override
 		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear,
 				final Runnable drawUnder) {
-			if (this.refused || width < DOWNSAMPLE || height < DOWNSAMPLE || FacadeMode.api() != RenderApi.OPENGL) {
+			if (this.refused || width < DOWNSAMPLE || height < DOWNSAMPLE) {
 				return null;
 			}
 			final GaleContext context = Gale.getContext();
@@ -146,16 +166,46 @@ interface BackdropRenderer {
 			final TextureView halfView = TextureView.of(this.half);
 			frame.encoder().blit(fullView, new PixelRect(0, 0, width, height), halfView, halfRect, Filter.LINEAR);
 			frame.encoder().blit(halfView, halfRect, smallView, new PixelRect(0, 0, smallWidth, smallHeight), Filter.LINEAR);
+			// a capture still waiting is replaced by this one
+			this.pending = null;
 			final ReadbackTicket ticket = frame.encoder().readback(smallView, new PixelRect(0, 0, smallWidth, smallHeight));
 			if (!ticket.isReady()) {
+				// the pixels are there at the end of the frame (Vulkan): poll() gives the image in a later one
+				this.pending = ticket;
+				this.pendingSigma = sigma;
 				return null;
 			}
+			return blur(ticket, sigma);
+		}
+
+		private static BufferedImage blur(final ReadbackTicket ticket, final float sigma) {
 			final PixelData data = ticket.await();
 			final int[] argb = toArgb(data);
 			final int[] blurred = BackdropBlur.gaussian(argb, data.width(), data.height(), sigma / DOWNSAMPLE);
 			final BufferedImage image = new BufferedImage(data.width(), data.height(), BufferedImage.TYPE_INT_ARGB);
 			image.setRGB(0, 0, data.width(), data.height(), blurred, 0, data.width());
 			return image;
+		}
+
+		@Override
+		public boolean isPending() {
+			return this.pending != null;
+		}
+
+		@Override
+		public BufferedImage poll() {
+			final ReadbackTicket ticket = this.pending;
+			if (ticket == null || !ticket.isReady()) {
+				return null;
+			}
+			this.pending = null;
+			try {
+				return blur(ticket, this.pendingSigma);
+			} catch (final RuntimeException ex) {
+				// the readback failed: the plain veil, as a capture that failed
+				LOGGER.warn("The backdrop of a pop-up is not blurred: its pixels could not be read back ({})", ex.toString());
+				return null;
+			}
 		}
 
 		/** The textures of this size, made again when the size or the device changed. */
@@ -190,6 +240,7 @@ interface BackdropRenderer {
 
 		@Override
 		public void release() {
+			this.pending = null;
 			if (this.device != null) {
 				if (this.full != null) {
 					this.device.destroyLater(this.full);
