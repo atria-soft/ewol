@@ -21,6 +21,8 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingImage;
 import org.atriasoft.ewol.compositing.CompositingSVG;
+import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.compositing.CompositingTextured;
 import org.atriasoft.ewol.compositing.IconAtlas;
 import org.atriasoft.ewol.render.UiFrame;
@@ -63,7 +65,8 @@ import ch.qos.logback.core.AppenderBase;
  * shapes over a background (the blend of the window), the vertices kept from one frame to the next, then on the second frame the
  * overlay regenerated with more vertices (a DYNAMIC buffer written again while the frames before it are in flight, and a bigger buffer
  * made), and the shapes and the image drawn into an off-screen target (the {@code ewol.shape.offscreen} and {@code ewol.image.offscreen}
- * pipelines). Arguments: the PNG to write; the
+ * pipelines), the texts of lot R4.2e (plain, with the passes of their effects, a label under a perspective with the depth test, the
+ * atlas that grows on the second frame, the texts too into the off-screen target). Arguments: the PNG to write; the
  * others go to {@code Gale.run}. Prints {@code ui-shapes-run: PASS} and ends with 0 when the picture was written.
  */
 public final class UiShapesRun extends GaleApplication {
@@ -82,6 +85,10 @@ public final class UiShapesRun extends GaleApplication {
 	private CompositingTextured tile;
 	private CompositingIcons icons;
 	private CompositingSVG svg;
+	private CompositingText text;
+	private CompositingText glow;
+	private CompositingText label;
+	private Vector2f labelSize = Vector2f.ZERO;
 	private GpuTexture side;
 	private int drawn = 0;
 	private RuntimeException failure = null;
@@ -214,6 +221,41 @@ public final class UiShapesRun extends GaleApplication {
 		this.svg.setColor(new Color(1.0f, 1.0f, 1.0f, 0.85f));
 		this.svg.print(new Vector2f(24, 24));
 		this.svg.flush();
+		// the texts (lot R4.2e): a plain one with glyphs out of the first atlas, one with a shadow, a blurred one and an outline (the passes of the
+		// effects, their own atlas with room around the glyphs), and a label under a perspective, with the depth test, as the editors draw theirs
+		this.text = new CompositingText("FreeSherif", 14);
+		this.glow = new CompositingText();
+		this.glow.setFont("FreeSherif", 14, new TextEffects(List.of(new TextEffects.Shadow(1.0f, 1.0f, 2.0f, Color.BLACK),
+				new TextEffects.Shadow(2.0f, 2.0f, 0.0f, new Color(0.0f, 0.0f, 0.0f, 0.6f))), new TextEffects.Stroke(1.0f, new Color(0.7f, 0.1f, 0.1f, 1.0f))),
+				null);
+		this.label = new CompositingText("FreeSherif", 14);
+		buildTexts(false);
+	}
+
+	/** The texts, built (again) with their glyphs; {@code more} adds characters, and glyphs that make the atlas grow. */
+	private void buildTexts(final boolean more) {
+		if (more) {
+			// out of the atlas of the first glyphs (0x20 to 0x7E): the atlas doubles in height, its texture is made again at the next update
+			for (int code = 0x100; code < 0x480; code++) {
+				this.text.getGlyphPointer((char) code);
+			}
+		}
+		this.text.clear();
+		this.text.setColor(Color.WHITE);
+		this.text.setPos(new Vector2f(6, 22));
+		this.text.print(more ? "Text of ewol: \u00C9\u00E9\u00FF \u03A9\u03B2 \u0416\u0436 and more" : "Text of ewol: \u00C9\u00E9\u00FF");
+		this.text.flush();
+		this.glow.clear();
+		this.glow.setColor(new Color(1.0f, 0.9f, 0.4f, 1.0f));
+		this.glow.setPos(new Vector2f(6, 6));
+		this.glow.print(more ? "Shadow, blur and outline!" : "Shadow and outline");
+		this.glow.flush();
+		this.label.clear();
+		this.label.setColor(new Color(0.1f, 0.1f, 0.3f, 1.0f));
+		this.label.setPos(new Vector2f(0, 0));
+		this.label.print("Slope 30");
+		this.label.flush();
+		this.labelSize = this.label.calculateSize("Slope 30");
 	}
 
 	/** A picture with transparent bands over coloured ones. */
@@ -283,6 +325,7 @@ public final class UiShapesRun extends GaleApplication {
 				// the second frame: the overlay changes while the first one is in flight (a DYNAMIC buffer written again, then a bigger one);
 				// the update that sends it comes before the draws of the third frame
 				regenerateOverlay();
+				buildTexts(true);
 			}
 			final UiFrame ui = UiFrame.begin(frame, device);
 			try {
@@ -298,6 +341,19 @@ public final class UiShapesRun extends GaleApplication {
 				this.tile.draw();
 				this.icons.draw();
 				this.svg.draw();
+				// the texts, in a strip at the top of the window: plain, with its effects, and a label under a perspective with the depth test
+				scope(0, 160, 200, 40);
+				this.text.draw();
+				this.glow.draw();
+				scope(200, 100, 120, 100);
+				final Matrix4f perspective = Matrix4f.createMatrixPerspective((float) Math.toRadians(45.0), 1.2f, 0.1f, 100.0f);
+				final Matrix4f camera = Matrix4f.IDENTITY.rotate(new org.atriasoft.etk.math.Vector3f(1.0f, 0.0f, 0.0f), 0.25f)
+						.rotate(new org.atriasoft.etk.math.Vector3f(0.0f, 1.0f, 0.0f), -0.2f)
+						.translate(new org.atriasoft.etk.math.Vector3f(0.0f, -0.5f, -3.0f));
+				this.label.drawMatrix(perspective, camera, Matrix4f.createMatrixTranslate(new org.atriasoft.etk.math.Vector3f(-0.9f, 0.3f, 0.0f))
+						.multiply(Matrix4f.createMatrixScale(0.03f, 0.03f, 0.03f))
+						.multiply(Matrix4f.createMatrixTranslate(new org.atriasoft.etk.math.Vector3f(-this.labelSize.x() * 0.5f, -this.labelSize.y() * 0.5f, 0.0f))),
+						true);
 				// a pass of another owner (a 3D view, thumbnails): the window pass ends by itself
 				final RenderPassEncoder foreign = frame.encoder().beginPass(new RenderPassDesc("foreign",
 						List.of(new ColorAttachment(TextureView.of(this.side), LoadOp.CLEAR, StoreOp.STORE, Color.BLACK, null)), null, null));
@@ -306,6 +362,8 @@ public final class UiShapesRun extends GaleApplication {
 					scope(0, 0, 16, 16);
 					this.overlay.draw();
 					this.bands.draw();
+					this.text.draw();
+					this.glow.draw();
 				});
 				foreign.close();
 				// the next widget reopens the window pass, with load: what the first segment drew stays

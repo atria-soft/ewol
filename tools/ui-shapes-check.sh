@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The shapes and the images of ewol on the Vulkan device, the cheap check of lots R4.2c and R4.2d of gale/doc/RENDER_R4_EWOL.md: a window of
+# The shapes, the images and the texts of ewol on the Vulkan device, the cheap check of lots R4.2c, R4.2d and R4.2e of gale/doc/RENDER_R4_EWOL.md: a window of
 # ewol cannot run on Vulkan before lot R4.2f (its texts still draw through the OpenGL facade, which raises there), but its shapes and its images
 # already draw through the render API. UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws
 # translucent rounded boxes, a circle, a line and an ellipse through UiFrame and CompositingGC, and the images (a picture with transparent
 # bands, a theme image tiled and sampled by the nearest texel, icons, an SVG): the first widget, a second one that the window clips, the
 # images in a third, then a pass of another owner (into which the shapes and an image are drawn once, the off-screen pipelines) that
-# interrupts the window pass, and a last widget that reopens it with load. Three frames: on the second the overlay is regenerated with more
+# interrupts the window pass, and a last widget that reopens it with load. The texts (R4.2e): a plain one with glyphs out of the first atlas, one
+# with shadows and an outline (the passes of the effects), a label under a perspective with the depth test (as the editors draw theirs), and the
+# atlas that grows on the second frame; the texts and the effects are drawn into the off-screen target too. Three frames: on the second the overlay is regenerated with more
 # vertices (a DYNAMIC buffer written while the frame before is in flight, and a bigger buffer made), the window is captured.
 #
 #   tools/ui-shapes-check.sh            OpenGL (llvmpipe, its own Xvfb), then Vulkan (lavapipe, no window, no X) four times
@@ -45,6 +47,14 @@ VK_EDGE_PIXELS=${VK_EDGE_PIXELS:-0}
 VK_EDGE_LEVELS=${VK_EDGE_LEVELS:-0}
 VK_4_SAMPLES_PIXELS=${VK_4_SAMPLES_PIXELS:-500}
 VK_4_SAMPLES_LEVELS=${VK_4_SAMPLES_LEVELS:-20}
+# the label under a perspective (lot R4.2e, drawMatrix of the editors, a text minified and slanted in the box LABEL_BOX of the window, WxH+X+Y):
+# lavapipe and llvmpipe interpolate and filter its texture coordinates differently at the antialiased edge of the glyphs; measured on lavapipe:
+# 280 pixels by 68 levels against OpenGL, 366 by 51 levels between 4 samples and 1. Everywhere else the bounds above hold.
+LABEL_BOX=${LABEL_BOX:-120x100+200+0}
+VK_LABEL_PIXELS=${VK_LABEL_PIXELS:-320}
+VK_LABEL_LEVELS=${VK_LABEL_LEVELS:-75}
+VK_LABEL_4_SAMPLES_PIXELS=${VK_LABEL_4_SAMPLES_PIXELS:-420}
+VK_LABEL_4_SAMPLES_LEVELS=${VK_LABEL_4_SAMPLES_LEVELS:-60}
 TIMEOUT=${SHAPES_TIMEOUT:-120}
 OUT=${OUTDIR:-target/ui-shapes-check}
 rm -rf "$OUT"
@@ -113,6 +123,16 @@ differ() {
 	echo "$(sed -n 's/^count=//p' <<< "$out") $(sed -n 's/^levels=//p' <<< "$out")"
 }
 
+# without A B: the picture A with the box of the label painted black into B; within A B: the box of the label alone
+without() {
+	local geometry=${LABEL_BOX%%+*} offset=${LABEL_BOX#*+}
+	local width=${geometry%x*} height=${geometry#*x} x=${offset%%+*} y=${offset#*+}
+	magick "$1" -fill black -draw "rectangle $x,$y $((x + width - 1)),$((y + height - 1))" "$2"
+}
+within() {
+	magick "$1" -crop "$LABEL_BOX" +repage "$2"
+}
+
 # the pixels whose alpha is under 255
 notopaque() {
 	magick "$1" -alpha extract -threshold 99.9% -negate -format '%[fx:round(mean*w*h)]' info:
@@ -174,11 +194,19 @@ if [ -s "$OUT/gl1.png" ]; then
 		not=$(notopaque "$OUT/vulkan-s1-false.png")
 		[ "$not" = 0 ] && echo "PASS     vulkan: the alpha of the window is 255 everywhere (ONE, ONE_MINUS_SRC_ALPHA on the alpha)" \
 			|| fail "vulkan: $not pixels with an alpha under 255"
-		read -r count levels <<< "$(differ "$OUT/gl1.png" "$OUT/vulkan-s1-false.png")"
+		without "$OUT/gl1.png" "$OUT/gl1-out.png"; without "$OUT/vulkan-s1-false.png" "$OUT/vulkan-s1-false-out.png"
+		within "$OUT/gl1.png" "$OUT/gl1-in.png"; within "$OUT/vulkan-s1-false.png" "$OUT/vulkan-s1-false-in.png"
+		read -r count levels <<< "$(differ "$OUT/gl1-out.png" "$OUT/vulkan-s1-false-out.png")"
 		if [ "$count" != "?" ] && [ "$count" -le "$VK_EDGE_PIXELS" ] && [ "$levels" -le "$VK_EDGE_LEVELS" ]; then
-			echo "PASS     vulkan against opengl: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
+			echo "PASS     vulkan against opengl, all but the label: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
 		else
-			fail "vulkan against opengl: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
+			fail "vulkan against opengl, all but the label: $count pixels differ (at most $VK_EDGE_PIXELS), the largest by $levels levels (at most $VK_EDGE_LEVELS)"
+		fi
+		read -r count levels <<< "$(differ "$OUT/gl1-in.png" "$OUT/vulkan-s1-false-in.png")"
+		if [ "$count" != "?" ] && [ "$count" -le "$VK_LABEL_PIXELS" ] && [ "$levels" -le "$VK_LABEL_LEVELS" ]; then
+			echo "PASS     vulkan against opengl, the label under a perspective: $count pixels differ (at most $VK_LABEL_PIXELS), the largest by $levels levels (at most $VK_LABEL_LEVELS)"
+		else
+			fail "vulkan against opengl, the label under a perspective: $count pixels differ (at most $VK_LABEL_PIXELS), the largest by $levels levels (at most $VK_LABEL_LEVELS)"
 		fi
 	fi
 	if vulkan 4 true && vulkan 4 false && [ -s "$OUT/vulkan-s1-false.png" ]; then
@@ -187,11 +215,18 @@ if [ -s "$OUT/gl1.png" ]; then
 		read -r count levels <<< "$(differ "$OUT/vulkan-s4-true.png" "$OUT/vulkan-s4-false.png")"
 		[ "$count" = 0 ] && echo "PASS     vulkan, 4 samples: debug and not draw the same picture, 0 pixel differs" \
 			|| fail "vulkan, 4 samples: debug and not differ ($count pixels, $levels levels)"
-		read -r count levels <<< "$(differ "$OUT/vulkan-s1-false.png" "$OUT/vulkan-s4-false.png")"
+		without "$OUT/vulkan-s4-false.png" "$OUT/vulkan-s4-false-out.png"; within "$OUT/vulkan-s4-false.png" "$OUT/vulkan-s4-false-in.png"
+		read -r count levels <<< "$(differ "$OUT/vulkan-s1-false-out.png" "$OUT/vulkan-s4-false-out.png")"
 		if [ "$count" != "?" ] && [ "$count" -le "$VK_4_SAMPLES_PIXELS" ] && [ "$levels" -le "$VK_4_SAMPLES_LEVELS" ]; then
-			echo "PASS     vulkan, 4 samples against 1: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
+			echo "PASS     vulkan, 4 samples against 1, all but the label: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
 		else
-			fail "vulkan, 4 samples against 1: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
+			fail "vulkan, 4 samples against 1, all but the label: $count pixels differ (at most $VK_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_4_SAMPLES_LEVELS)"
+		fi
+		read -r count levels <<< "$(differ "$OUT/vulkan-s1-false-in.png" "$OUT/vulkan-s4-false-in.png")"
+		if [ "$count" != "?" ] && [ "$count" -le "$VK_LABEL_4_SAMPLES_PIXELS" ] && [ "$levels" -le "$VK_LABEL_4_SAMPLES_LEVELS" ]; then
+			echo "PASS     vulkan, 4 samples against 1, the label: $count pixels differ (at most $VK_LABEL_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_LABEL_4_SAMPLES_LEVELS)"
+		else
+			fail "vulkan, 4 samples against 1, the label: $count pixels differ (at most $VK_LABEL_4_SAMPLES_PIXELS), the largest by $levels levels (at most $VK_LABEL_4_SAMPLES_LEVELS)"
 		fi
 	fi
 fi
