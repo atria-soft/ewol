@@ -241,6 +241,9 @@ public class Showcase extends Window {
 			shortcut("ctrl+shift+d", this::writeDump);
 		}
 		build();
+		// the texts of the pages are written with tr: rebuilt at each change of language, the one of the menu and the
+		// one the desktop gives (ETranslate follows the session's locale.conf while the language menu says System)
+		ETranslate.onLanguageChange(this, (self, language) -> self.build());
 	}
 
 	private static int pageFromOption() {
@@ -321,12 +324,13 @@ public class Showcase extends Window {
 				ShowcasePage.tr("showcase.theme.light"), ShowcasePage.tr("showcase.theme.dark"),
 				ShowcasePage.tr("showcase.theme.medieval")).selectedIndex(themeIndex);
 		theme.onChange((index, text) -> applyTheme(index));
+		// System follows the language of the desktop (ETranslate.setLanguage(null)), the others hold theirs
 		final boolean french = "FR".equals(ETranslate.getLanguageLoaded());
-		final Select<String> lang = Select.create("English", "Français").selectedIndex(french ? 1 : 0);
-		lang.onChange((index, text) -> {
-			ETranslate.setLanguage(index == 1 ? "fr" : "en");
-			build();
-		});
+		final int langIndex = !ETranslate.isLanguageSet() ? 0 : french ? 2 : 1;
+		final Select<String> lang = Select.create(ShowcasePage.tr("showcase.theme.system"), "English", "Français")
+				.selectedIndex(langIndex);
+		// the language listener of the window rebuilds the pages
+		lang.onChange((index, text) -> ETranslate.setLanguage(index == 0 ? null : index == 2 ? "fr" : "en"));
 		return Row.of(new Label(ShowcasePage.tr("showcase.theme")), theme,
 				new Label(ShowcasePage.tr("showcase.language")), lang).gap(8);
 	}
