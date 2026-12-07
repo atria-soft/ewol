@@ -140,8 +140,14 @@ final class Backdrop {
 		this.captures++;
 		final BufferedImage image = this.renderer.capture((int) windowSize.x(), (int) windowSize.y(), blur, clear,
 				() -> under.draw(popup));
-		popup.setBackdrop(image, windowSize);
 		this.awaiting = image == null && this.renderer.isPending();
+		if (this.awaiting) {
+			// the pixels come back at the end of the frame: the image the pop-up has stays, stretched to the window, until the late
+			// image replaces it (a pop-up over an animation is captured every few hundred milliseconds: no frame of plain veil between)
+			popup.fitBackdrop(windowSize);
+		} else {
+			popup.setBackdrop(image, windowSize);
+		}
 		if (image != null) {
 			remember(popup);
 			// the image reaches the graphic card at the next frame

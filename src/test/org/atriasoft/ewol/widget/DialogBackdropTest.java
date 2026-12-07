@@ -193,6 +193,30 @@ class DialogBackdropTest {
 	}
 
 	@Test
+	void aRecaptureWhosePixelsComeBackLateKeepsTheImageItHas() {
+		final Late renderer = new Late();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
+		ui.getWindow().getBackdrop().setRenderer(renderer);
+		ui.getWindow().getBackdrop().setClock(() -> this.now);
+		final Dialog dialog = Dialog.create().title("Blur");
+		dialog.show(ui.getWindow());
+		for (int i = 0; i < 5; i++) {
+			frame(ui);
+		}
+		assertTrue(dialog.hasBackdrop(), "the first image came");
+		// the window is resized: captured again, the pixels late again
+		ui.resize(600, 300);
+		draw(ui);
+		this.now += Backdrop.CONTENT_DELAY_MILLIS;
+		for (int i = 0; i < 4; i++) {
+			frame(ui);
+			assertTrue(dialog.hasBackdrop(), "the image stays while the new one is on its way (frame " + i + ")");
+		}
+		assertEquals(2, renderer.captures, "the resize was captured again, once");
+		assertFalse(dialog.backdropWaits(), "the new image replaced the old one over a texture already sent");
+	}
+
+	@Test
 	void aLateImageOfAPopupThatClosedBeforeItCameIsDropped() {
 		final Late renderer = new Late();
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
