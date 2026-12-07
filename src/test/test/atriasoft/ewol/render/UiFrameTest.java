@@ -112,6 +112,18 @@ class UiFrameTest {
 	}
 
 	@Test
+	void theFrameNumberCountsTheFramesBegun() {
+		final long before = UiFrame.frameNumber();
+		try (Frame frame = this.device.beginFrame()) {
+			UiFrame.begin(frame).end();
+		}
+		try (Frame frame = this.device.beginFrame()) {
+			UiFrame.begin(frame).end();
+		}
+		assertEquals(before + 2, UiFrame.frameNumber());
+	}
+
+	@Test
 	void theFirstSegmentOpensEvenWhenAForeignPassComesFirst() {
 		try (Frame frame = this.device.beginFrame()) {
 			final UiFrame ui = UiFrame.begin(frame);

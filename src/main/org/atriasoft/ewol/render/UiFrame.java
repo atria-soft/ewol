@@ -54,6 +54,8 @@ public final class UiFrame {
 	/** The warnings given already, each once. */
 	private static final Set<String> warned = ConcurrentHashMap.newKeySet();
 	private static UiFrame current = null;
+	/** The number of the frame being drawn: one more at each {@link #begin}. */
+	private static long frameNumber = 0;
 
 	private final Frame frame;
 	private final RenderDevice device;
@@ -111,6 +113,7 @@ public final class UiFrame {
 			old.end();
 		}
 		final UiFrame made = new UiFrame(frame, device);
+		UiFrame.frameNumber++;
 		UiFrame.current = made;
 		return made;
 	}
@@ -121,6 +124,15 @@ public final class UiFrame {
 	 */
 	public static UiFrame current() {
 		return UiFrame.current;
+	}
+
+	/**
+	 * The number of the frame being drawn (or drawn last): one more each time a frame begins. The caches of ewol that live from one frame to
+	 * the next stamp their entries with it ({@link UiTextureSets}).
+	 * @return the number, 0 before the first frame
+	 */
+	public static long frameNumber() {
+		return UiFrame.frameNumber;
 	}
 
 	/**
