@@ -29,16 +29,6 @@ final class ShowcaseFormPage extends ShowcasePage {
 			"Tallinn", "Vienna", "Warsaw", "Zagreb" };
 
 	@Override
-	String titleKey() {
-		return "showcase.page.form";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("form", 12);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(accountSection());
 		final TextField name = TextField.create().placeholder(tr("showcase.form.name.placeholder"));

@@ -37,16 +37,6 @@ final class ShowcaseEditorPage extends ShowcasePage {
 	private Table<Entry> table;
 	private int created = 0;
 
-	@Override
-	String titleKey() {
-		return "showcase.page.editor";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("editor", 6);
-	}
-
 	private static List<Entry> generate() {
 		final Random random = new Random(42);
 		final Instant now = Instant.now();

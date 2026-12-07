@@ -38,16 +38,6 @@ final class ShowcaseImagesPage extends ShowcasePage {
 	private static final String STAR = "M 50 0 L 61 35 L 98 35 L 68 57 L 79 91 L 50 70 L 21 91 L 32 57 L 2 35 L 39 35 Z";
 
 	@Override
-	String titleKey() {
-		return "showcase.page.images";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("images", 4);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		defineStyles();
 		sections.add(section(tr("showcase.images.frames"),

@@ -17,16 +17,6 @@ import org.atriasoft.ewol.widget.menu.MenuBar;
 /** Lists and trees: a TreeView, a AbstractCellList, both driven by the keyboard, a MenuBar with menus, a ListView. */
 final class ShowcaseListsPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.lists";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("lists", 7);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label menuStatus = Label.muted(tr("showcase.lists.menu.none"));
 		final MenuBar bar = MenuBar.create()

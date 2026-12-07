@@ -31,16 +31,6 @@ final class ShowcaseChartsPage extends ShowcasePage {
 	private static final int LONG_COUNT = 2000;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.charts";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("charts", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(barsSection());
 		sections.add(linesSection());

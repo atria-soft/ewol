@@ -21,16 +21,6 @@ import org.atriasoft.ewol.widget.Widget;
  */
 final class ShowcaseProgressPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.progress";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("progress", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// Dials
 		final Label heading = Label.muted(tr("showcase.progress.dial.none"));

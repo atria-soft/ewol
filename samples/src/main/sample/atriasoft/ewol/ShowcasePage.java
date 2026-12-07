@@ -25,19 +25,25 @@ abstract class ShowcasePage {
 	void onLeave() {
 	}
 
-	/** The key of the title of the page in the sidebar. */
-	abstract String titleKey();
+	private String name;
 
-	/** The keys of the lines of the help: what to try, which keys. */
-	abstract String[] helpKeys();
+	/** Gives the page its name, the one of the list of {@link Showcase}: the texts of the page are named after it. */
+	final void bind(final String pageName) {
+		this.name = pageName;
+	}
 
-	/** The keys {@code showcase.NAME.help.1} to {@code .COUNT}. */
-	static String[] helpKeys(final String name, final int count) {
-		final String[] keys = new String[count];
-		for (int iii = 0; iii < count; iii++) {
-			keys[iii] = "showcase." + name + ".help." + (iii + 1);
+	/** The key of the title of the page in the sidebar: {@code showcase.page.NAME}. */
+	final String titleKey() {
+		return "showcase.page." + this.name;
+	}
+
+	/** The keys of the lines of the help: {@code showcase.NAME.help.1}, {@code .2}... up to the last one translated. */
+	final String[] helpKeys() {
+		final List<String> keys = new ArrayList<>();
+		while (ETranslate.has("showcase." + this.name + ".help." + (keys.size() + 1))) {
+			keys.add("showcase." + this.name + ".help." + (keys.size() + 1));
 		}
-		return keys;
+		return keys.toArray(new String[0]);
 	}
 
 	/** Adds the sections (cards) of the page. */

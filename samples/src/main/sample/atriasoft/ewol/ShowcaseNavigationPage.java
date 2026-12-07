@@ -33,16 +33,6 @@ final class ShowcaseNavigationPage extends ShowcasePage {
 	private static final float ALWAYS_NARROW = 100000.0f;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.navigation";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("navigation", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(sidebarSection());
 		sections.add(drawerSection());

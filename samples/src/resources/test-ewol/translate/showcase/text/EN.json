@@ -1,0 +1,21 @@
+{
+	"showcase.page.text": "Text in themes",
+	"showcase.text.help.1": "<b>font-family: url(my-font.svg), serif</b>: a font of the theme (an SVG font), then the fallbacks; <b>font-weight</b>, <b>font-style</b> as in CSS.",
+	"showcase.text.help.2": "<b>-webkit-text-stroke: 2px #000</b> outlines the letters; <b>text-shadow: 2px 2px 3px #000</b> adds shadows (an emboss is two).",
+	"showcase.text.help.3": "<b>text-color: linear-gradient(...)</b> paints the letters in a gradient (gold here); <b>letter-spacing</b> and <b>text-transform: uppercase</b> as in CSS.",
+	"showcase.text.help.4": "The font is MedievalSharp, under the SIL Open Font License 1.1. A text without effects is drawn as before, in one pass.",
+	"showcase.text.titles": "Game titles",
+	"showcase.text.game.text": "The Forgotten Keep",
+	"showcase.text.emboss.text": "Carved in stone",
+	"showcase.text.gradients": "Gradients",
+	"showcase.text.gold.text": "Gold of the King",
+	"showcase.text.gold.block.text": "From the accent to gold",
+	"showcase.text.buttons": "Buttons in the theme font",
+	"showcase.text.button.new": "New game",
+	"showcase.text.button.load": "Load",
+	"showcase.text.button.quit": "Quit",
+	"showcase.text.spacing": "Spacing, case, fallbacks",
+	"showcase.text.spaced.text": "Spaced capitals",
+	"showcase.text.shadowed.text": "A plain text with a soft shadow",
+	"showcase.text.fallback.text": "An unknown font falls back to monospace"
+}

@@ -56,16 +56,6 @@ final class ShowcaseShapesPage extends ShowcasePage {
 	private static final float TILE_HEIGHT = 64;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.shapes";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("shapes", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		defineStyles();
 		sections.add(section(tr("showcase.shapes.radius"),

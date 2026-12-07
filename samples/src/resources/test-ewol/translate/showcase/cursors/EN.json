@@ -1,0 +1,17 @@
+{
+	"showcase.page.cursors": "Mouse cursors",
+	"showcase.cursors.help.1": "The theme gives each widget its cursor: a <b>hand</b> over buttons, check boxes and sliders, an <b>I-beam</b> over text fields, the arrow elsewhere.",
+	"showcase.cursors.help.2": "A <b>disabled</b> widget shows the arrow. Hold the slider knob: the hand closes.",
+	"showcase.cursors.help.3": "Each tile of the second card shows one cursor shape: put the pointer over it.",
+	"showcase.cursors.help.4": "The last card changes the cursor with the place of the pointer: resize arrows along the edges, <b>move</b> inside.",
+	"showcase.cursors.help.5": "In code: <b>widget.cursor(Cursor.help)</b>, or the <b>mouse-cursor</b> key of a style. A drag keeps the cursor of the widget that holds it.",
+	"showcase.cursors.theme": "By widget (the theme)",
+	"showcase.cursors.field": "Text field",
+	"showcase.cursors.disabled": "Disabled",
+	"showcase.cursors.button": "Button",
+	"showcase.cursors.check": "Check box",
+	"showcase.cursors.label": "A label: the arrow",
+	"showcase.cursors.shapes": "Every shape",
+	"showcase.cursors.edges": "By position inside a widget",
+	"showcase.cursors.edgebox": "Edges: resize arrows. Inside: move."
+}

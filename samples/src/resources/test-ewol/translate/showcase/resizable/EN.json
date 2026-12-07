@@ -1,0 +1,20 @@
+{
+	"showcase.page.resizable": "Resizable boxes",
+	"showcase.resizable.help.1": "Drag the <b>right</b> or <b>bottom</b> edge of a box, or the corner between them: the cursor shows the direction.",
+	"showcase.resizable.help.2": "The box keeps its minimum and maximum size. The size line is written by the user's drag only.",
+	"showcase.resizable.help.3": "The second box has all four edges: the left and top edges grow the box the other way.",
+	"showcase.resizable.help.4": "The third box draws no grip: the edge band still works, and shows itself when the box has the focus.",
+	"showcase.resizable.help.5": "With the focus (Tab, or a click on an edge): the arrow keys resize by 16 px, <b>PageUp</b> / <b>PageDown</b> by ten steps.",
+	"showcase.resizable.help.6": "<b>Home</b> / <b>End</b> give the least and the largest size.",
+	"showcase.resizable.help.7": "The bar of a split pane takes the focus too: the arrow keys move it.",
+	"showcase.resizable.default": "The default: right and bottom edges",
+	"showcase.resizable.plain": "Drag my right or bottom edge",
+	"showcase.resizable.size": "{0} x {1}",
+	"showcase.resizable.edges": "Every edge, between 200x100 and 420x240",
+	"showcase.resizable.limits": "All four edges",
+	"showcase.resizable.invisible": "One edge, no grip drawn",
+	"showcase.resizable.quiet": "Hover my right edge",
+	"showcase.resizable.split": "The bar of a split pane (Tab, then the arrows)",
+	"showcase.resizable.first": "First pane",
+	"showcase.resizable.second": "Second pane"
+}

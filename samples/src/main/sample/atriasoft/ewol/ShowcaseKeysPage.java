@@ -19,16 +19,6 @@ final class ShowcaseKeysPage extends ShowcasePage {
 			{ "jump", "space" }, { "attack", "mouse-left" }, { "map", "ctrl+m" } };
 
 	@Override
-	String titleKey() {
-		return "showcase.page.keys";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("keys", 4);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label switched = Label.muted(tr("showcase.keys.events.none"));
 		final Switch music = Switch.create(tr("showcase.keys.music")).checked(true)

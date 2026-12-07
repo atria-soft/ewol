@@ -22,16 +22,6 @@ import org.atriasoft.ewol.widget.Widget;
  */
 final class ShowcaseDialogsPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.dialogs";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("dialogs", 9);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(section(tr("showcase.dialogs.section"),
 				buttons(Button.create(tr("showcase.dialogs.form"), ShowcaseDialogsPage::openForm),

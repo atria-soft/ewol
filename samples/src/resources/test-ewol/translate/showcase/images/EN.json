@@ -1,0 +1,21 @@
+{
+	"showcase.page.images": "Images in themes",
+	"showcase.images.help.1": "<b>border-image: url(wood-frame.png) 16 fill / 24px round</b>: cut at 16 image pixels, a frame 24 px wide, <b>fill</b> draws the middle.",
+	"showcase.images.help.2": "The sides <b>stretch</b>, <b>repeat</b> or tile by whole pieces (<b>round</b>); <b>image-rendering: pixelated</b> keeps pixel art sharp.",
+	"showcase.images.help.3": "<b>background-image</b> tiles inside the contour (round corners, <b>shape</b>); <b>background-size</b>, <b>-repeat</b>, <b>-position</b> as in CSS.",
+	"showcase.images.help.4": "Hover and press the stone buttons: <b>border-image-source</b> in a state. A theme gives its own icons in <b>\"icons\"</b>.",
+	"showcase.images.frames": "Frames cut in nine",
+	"showcase.images.wood": "Wood, round",
+	"showcase.images.pixelated": "Pixelated",
+	"showcase.images.smooth": "Smooth",
+	"showcase.images.parchment.title": "A quest",
+	"showcase.images.parchment.text": "Bring back the old key of the tower.",
+	"showcase.images.accept": "Accept",
+	"showcase.images.buttons": "Buttons of stone (hover, press)",
+	"showcase.images.open": "Open the gate",
+	"showcase.images.attack": "Attack",
+	"showcase.images.backgrounds": "Backgrounds that tile",
+	"showcase.images.round": "Round corners",
+	"showcase.images.hexagon": "Hexagon",
+	"showcase.images.placed": "Contain, centered"
+}

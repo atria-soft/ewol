@@ -14,16 +14,6 @@ import org.atriasoft.ewol.widget.Widget;
 /** The calendar (with forbidden days, with a range), the field that opens it and the field typed in segments. */
 final class ShowcaseDatesPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.dates";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("dates", 9);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label events = Label.muted(tr("showcase.dates.events.none"));
 

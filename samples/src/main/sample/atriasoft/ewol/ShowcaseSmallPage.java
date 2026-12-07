@@ -18,16 +18,6 @@ final class ShowcaseSmallPage extends ShowcasePage {
 	private static final String[] TAGS = { "Java", "Kotlin", "Rust", "Go" };
 
 	@Override
-	String titleKey() {
-		return "showcase.page.small";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("small", 4);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// Spinner
 		final Spinner busy = Spinner.create(tr("showcase.small.loading"));

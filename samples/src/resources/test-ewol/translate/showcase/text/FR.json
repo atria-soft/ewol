@@ -1,0 +1,21 @@
+{
+	"showcase.page.text": "Texte dans les thèmes",
+	"showcase.text.help.1": "<b>font-family: url(ma-police.svg), serif</b> : une police du thème (une police SVG), puis les replis ; <b>font-weight</b>, <b>font-style</b> comme en CSS.",
+	"showcase.text.help.2": "<b>-webkit-text-stroke: 2px #000</b> détoure les lettres ; <b>text-shadow: 2px 2px 3px #000</b> ajoute des ombres (un relief en a deux).",
+	"showcase.text.help.3": "<b>text-color: linear-gradient(...)</b> peint les lettres en dégradé (de l'or ici) ; <b>letter-spacing</b> et <b>text-transform: uppercase</b> comme en CSS.",
+	"showcase.text.help.4": "La police est MedievalSharp, sous licence SIL Open Font License 1.1. Un texte sans effet se dessine comme avant, en une passe.",
+	"showcase.text.titles": "Titres de jeu",
+	"showcase.text.game.text": "Le Donjon oublié",
+	"showcase.text.emboss.text": "Gravé dans la pierre",
+	"showcase.text.gradients": "Dégradés",
+	"showcase.text.gold.text": "L'or du Roi",
+	"showcase.text.gold.block.text": "De l'accent à l'or",
+	"showcase.text.buttons": "Boutons dans la police du thème",
+	"showcase.text.button.new": "Nouvelle partie",
+	"showcase.text.button.load": "Charger",
+	"showcase.text.button.quit": "Quitter",
+	"showcase.text.spacing": "Espacement, casse, replis",
+	"showcase.text.spaced.text": "Capitales espacées",
+	"showcase.text.shadowed.text": "Un texte simple avec une ombre douce",
+	"showcase.text.fallback.text": "Une police inconnue se replie sur monospace"
+}

@@ -1,0 +1,16 @@
+{
+	"showcase.page.color": "Color picker",
+	"showcase.color.help.1": "The button shows the color, a click opens the picker; the swatch follows it <b>live</b>.",
+	"showcase.color.help.2": "Drag in the square and the strips, use the arrows (<b>Shift</b>: x10), or type a hex code.",
+	"showcase.color.help.3": "<b>Cancel</b> or <b>Escape</b>: the swatch goes back to the color of before; <b>Enter</b> keeps it.",
+	"showcase.color.help.4": "The second button opens the dialog alone and tells how it ended.",
+	"showcase.color.help.5": "The <b>eyedropper</b> by the hex code picks any color on the screen (where the desktop allows it); <b>Escape</b> gives up.",
+	"showcase.color.section": "A color picker and its preview",
+	"showcase.color.pick": "Color:",
+	"showcase.color.popup": "The dialog alone",
+	"showcase.color.open": "Open the dialog...",
+	"showcase.color.events.none": "Nothing yet",
+	"showcase.color.events.live": "Live: {0}",
+	"showcase.color.events.validated": "Validated: {0}",
+	"showcase.color.events.canceled": "Canceled"
+}

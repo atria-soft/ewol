@@ -15,16 +15,6 @@ import org.atriasoft.ewol.widget.Widget;
  */
 final class ShowcaseResizablePage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.resizable";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("resizable", 7);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// the default: the right and bottom edges, the corner between them
 		final Label plainSize = Label.muted(tr("showcase.resizable.size", 300, 140));

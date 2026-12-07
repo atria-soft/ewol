@@ -28,16 +28,6 @@ final class ShowcaseTextPage extends ShowcasePage {
 	private static final String GAME_BUTTON = "showcase.text.button";
 
 	@Override
-	String titleKey() {
-		return "showcase.page.text";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("text", 4);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		defineStyles();
 		sections.add(section(tr("showcase.text.titles"),

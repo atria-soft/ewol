@@ -1,0 +1,20 @@
+{
+	"showcase.page.files": "Sélecteur de fichiers",
+	"showcase.files.help.1": "<b>Ouvrir</b> filtre par type et prend plusieurs fichiers : <b>Ctrl</b> / <b>Maj</b> + clic, ou <b>Maj</b> + flèches.",
+	"showcase.files.help.2": "Flèches, <b>Page préc.</b> / <b>Page suiv.</b>, lettres (saisie rapide) ; <b>Entrée</b> ouvre un dossier ou valide.",
+	"showcase.files.help.3": "<b>Retour arrière</b> remonte, <b>Ctrl+L</b> saisit un chemin, <b>Ctrl+F</b> cherche, <b>Ctrl+H</b> montre les cachés.",
+	"showcase.files.help.4": "<b>Enregistrer</b> propose notes.txt : choisissez un fichier existant pour voir « Remplacer ? ». Rien n'est écrit.",
+	"showcase.files.section": "Sélecteur de fichiers",
+	"showcase.files.help.5": "<b>Avec l'arbre des dossiers</b> : <b>Droite</b> / <b>Gauche</b> ouvrent et ferment un dossier, <b>Tab</b> passe de l'arbre à la liste ; glissez la barre entre les deux pour redimensionner.",
+	"showcase.files.tree": "Avec l'arbre des dossiers...",
+	"showcase.files.open": "Ouvrir des fichiers...",
+	"showcase.files.folder": "Ouvrir un dossier...",
+	"showcase.files.save": "Enregistrer sous...",
+	"showcase.files.open.title": "Ouvrir des fichiers",
+	"showcase.files.save.title": "Enregistrer les notes",
+	"showcase.files.filter.text": "Texte",
+	"showcase.files.filter.images": "Images",
+	"showcase.files.result": "Choisi :",
+	"showcase.files.nothing": "Rien de choisi pour l'instant",
+	"showcase.files.canceled": "Annulé"
+}

@@ -14,16 +14,6 @@ import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
 /** The color picker: a button that opens it, a preview that follows live, and the Cancel that restores. */
 final class ShowcaseColorPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.color";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("color", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Color start = Color.CORAL;
 		final Box swatch = new Box().background(start).border(1, Color.GRAY).cornerRadius(8);

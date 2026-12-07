@@ -57,16 +57,6 @@ final class ShowcaseCursorsPage extends ShowcasePage {
 	}
 
 	@Override
-	String titleKey() {
-		return "showcase.page.cursors";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("cursors", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final TextField field = TextField.create().placeholder(tr("showcase.cursors.field"));
 		field.minWidth(200);

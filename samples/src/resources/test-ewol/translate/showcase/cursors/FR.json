@@ -1,0 +1,17 @@
+{
+	"showcase.page.cursors": "Curseurs de souris",
+	"showcase.cursors.help.1": "Le thème donne à chaque widget son curseur : une <b>main</b> sur les boutons, cases à cocher et curseurs, un <b>I</b> sur les champs de texte, la flèche ailleurs.",
+	"showcase.cursors.help.2": "Un widget <b>désactivé</b> montre la flèche. Maintenez le bouton du curseur de réglage : la main se ferme.",
+	"showcase.cursors.help.3": "Chaque tuile de la deuxième carte montre une forme de curseur : placez le pointeur dessus.",
+	"showcase.cursors.help.4": "La dernière carte change le curseur selon la place du pointeur : flèches de redimensionnement le long des bords, <b>déplacement</b> au milieu.",
+	"showcase.cursors.help.5": "Dans le code : <b>widget.cursor(Cursor.help)</b>, ou la clé <b>mouse-cursor</b> d'un style. Un glisser garde le curseur du widget qui le tient.",
+	"showcase.cursors.theme": "Par widget (le thème)",
+	"showcase.cursors.field": "Champ de texte",
+	"showcase.cursors.disabled": "Désactivé",
+	"showcase.cursors.button": "Bouton",
+	"showcase.cursors.check": "Case à cocher",
+	"showcase.cursors.label": "Une étiquette : la flèche",
+	"showcase.cursors.shapes": "Toutes les formes",
+	"showcase.cursors.edges": "Selon la position dans un widget",
+	"showcase.cursors.edgebox": "Bords : flèches de redimensionnement. Au milieu : déplacer."
+}

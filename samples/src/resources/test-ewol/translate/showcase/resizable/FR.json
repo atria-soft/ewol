@@ -1,0 +1,20 @@
+{
+	"showcase.page.resizable": "Boîtes redimensionnables",
+	"showcase.resizable.help.1": "Faites glisser le bord <b>droit</b> ou <b>bas</b> d'une boîte, ou le coin entre les deux : le curseur montre la direction.",
+	"showcase.resizable.help.2": "La boîte garde sa taille minimale et maximale. La ligne de taille n'est écrite que par le glisser de l'utilisateur.",
+	"showcase.resizable.help.3": "La deuxième boîte a ses quatre bords : les bords gauche et haut agrandissent la boîte dans l'autre sens.",
+	"showcase.resizable.help.4": "La troisième boîte ne dessine pas de poignée : la bande du bord fonctionne, et s'affiche quand la boîte a le focus.",
+	"showcase.resizable.help.5": "Avec le focus (Tab, ou un clic sur un bord) : les flèches redimensionnent de 16 px, <b>PageHaut</b> / <b>PageBas</b> de dix pas.",
+	"showcase.resizable.help.6": "<b>Début</b> / <b>Fin</b> donnent la plus petite et la plus grande taille.",
+	"showcase.resizable.help.7": "La barre d'un volet séparé prend aussi le focus : les flèches la déplacent.",
+	"showcase.resizable.default": "Par défaut : bords droit et bas",
+	"showcase.resizable.plain": "Faites glisser mon bord droit ou bas",
+	"showcase.resizable.size": "{0} x {1}",
+	"showcase.resizable.edges": "Tous les bords, entre 200x100 et 420x240",
+	"showcase.resizable.limits": "Les quatre bords",
+	"showcase.resizable.invisible": "Un bord, pas de poignée dessinée",
+	"showcase.resizable.quiet": "Survolez mon bord droit",
+	"showcase.resizable.split": "La barre d'un volet séparé (Tab, puis les flèches)",
+	"showcase.resizable.first": "Premier volet",
+	"showcase.resizable.second": "Second volet"
+}

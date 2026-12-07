@@ -82,16 +82,6 @@ final class ShowcaseCodePage extends ShowcasePage {
 			""";
 
 	@Override
-	String titleKey() {
-		return "showcase.page.code";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("code", 4);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		CodeLanguages.register(RECIPE_LANGUAGE);
 		final CodeBlock java = CodeBlock.of(JAVA, "java").title("Counter.java").highlight(11, 12).maxLines(22);

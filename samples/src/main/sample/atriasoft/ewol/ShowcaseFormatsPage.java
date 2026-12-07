@@ -28,16 +28,6 @@ import org.atriasoft.ewol.widget.Widget;
  */
 final class ShowcaseFormatsPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.formats";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("formats", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// the samples and the focus scope side by side, so the page stays short
 		final Section samples = section(tr("showcase.formats.samples"), samples(),

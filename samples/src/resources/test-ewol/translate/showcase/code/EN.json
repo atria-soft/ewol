@@ -1,0 +1,15 @@
+{
+	"showcase.page.code": "Source code",
+	"showcase.code.help.1": "<b>CodeBlock</b>: read-only code coloured by its language; the line numbers are the gutter, Wrap cuts long lines.",
+	"showcase.code.help.2": "Select with the mouse or <b>Shift</b> and the arrows, <b>Ctrl+A</b> all, <b>Ctrl+C</b> copies; <b>Copy</b> shows on hover.",
+	"showcase.code.help.3": "Lines 11 and 12 of the Java sample are lit by <b>highlight(11, 12)</b>; the block scrolls sideways, or wraps.",
+	"showcase.code.help.4": "Your own language is a small JSON given to <b>CodeLanguages.register</b>: see the recipe at the bottom.",
+	"showcase.code.java": "Java, with a highlighted step",
+	"showcase.code.gutter": "Line numbers",
+	"showcase.code.wrap": "Wrap the long lines",
+	"showcase.code.nocopy": "Nothing copied yet: use the Copy button or Ctrl+C",
+	"showcase.code.copied": "Copied {0} characters",
+	"showcase.code.others": "Other languages",
+	"showcase.code.custom": "A language of the application",
+	"showcase.code.custom.note": "mix, bake, serve are keywords; flour, water, salt are types; -- starts a comment (all described in a JSON)."
+}

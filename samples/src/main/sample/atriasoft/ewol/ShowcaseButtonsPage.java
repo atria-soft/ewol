@@ -16,16 +16,6 @@ import org.atriasoft.ewol.widget.Widget;
 /** Buttons and theme: the variants, the states, the icon buttons, an image and icons, the Panel and Label styles. */
 final class ShowcaseButtonsPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.buttons";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("buttons", 3);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(section(tr("showcase.buttons.variants"),
 				variants(false),

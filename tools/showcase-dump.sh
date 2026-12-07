@@ -5,9 +5,7 @@
 #   ewol/tools/showcase-dump.sh [--no-build] --page=NAME|N [--theme=T] [--lang=L] [--size=1280x900] [--problems]
 #   ewol/tools/showcase-dump.sh [--no-build] --all [--ignore=FLAG[,FLAG]]
 #
-#   --page=NAME|N        the page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
-#                        pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
-#                        progress, windows, media, formats, steps, radial (or 1 to 29); default the first
+#   --page=NAME|N        the page, by name or number (the list is printed by --help); default the first
 #   --theme=light|dark|medieval   default light
 #   --lang=en|fr         default en
 #   --size=WxH           the size of the window, in logical pixels (default 1280x900)

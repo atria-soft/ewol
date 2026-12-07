@@ -12,16 +12,6 @@ import org.atriasoft.ewol.widget.meta.FileChooser;
 /** The file chooser: open (filters, several files), open a folder, save (with "Replace?"). */
 final class ShowcaseFilePage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.files";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("files", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label result = Label.muted(tr("showcase.files.nothing"));
 		final Button open = Button.create(tr("showcase.files.open"), () -> show(result, FileChooser.open()

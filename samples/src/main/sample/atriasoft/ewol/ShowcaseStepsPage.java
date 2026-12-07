@@ -22,16 +22,6 @@ final class ShowcaseStepsPage extends ShowcasePage {
 	private static final float CRUMB_MIN = 140.0f;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.steps";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("steps", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(accordionSection());
 		sections.add(breadcrumbSection());

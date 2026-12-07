@@ -28,16 +28,6 @@ final class ShowcaseMediaPage extends ShowcasePage {
 	private static final float PREVIEW_SIZE = 140.0f;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.media";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("media", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(cropperSection());
 		sections.add(signatureSection());

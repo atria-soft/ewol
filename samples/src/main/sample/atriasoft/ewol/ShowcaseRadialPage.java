@@ -30,16 +30,6 @@ final class ShowcaseRadialPage extends ShowcasePage {
 	}
 
 	@Override
-	String titleKey() {
-		return "showcase.page.radial";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("radial", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		this.rings.clear();
 		final Label status = Label.muted(tr("showcase.radial.none"));

@@ -22,16 +22,6 @@ import org.atriasoft.ewol.widget.Widget;
 /** Avatars, grouped buttons, fields with parts, a code in boxes and the placeholders of loading content. */
 final class ShowcaseMorePage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.more";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("more", 10);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// Avatars
 		final Avatar ada = Avatar.of("Ada Lovelace").status(AvatarStatus.ONLINE);

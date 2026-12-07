@@ -63,7 +63,7 @@ public final class ShowcaseDump {
 		final List<String> ignored = new ArrayList<>();
 		for (final String arg : args) {
 			if (arg.equals("--help") || arg.equals("-h")) {
-				System.out.println(USAGE);
+				System.out.println(USAGE + "\n\n" + Showcase.pageList());
 				System.exit(0);
 				return;
 			} else if (arg.startsWith("--page=")) {
@@ -117,7 +117,7 @@ public final class ShowcaseDump {
 		}
 		HeadlessUi.start();
 		Uri.setApplication(Showcase.class, "test-ewol/");
-		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
+		Showcase.addTranslations();
 		Configs.getConfigFonts().set("FreeSans", 12);
 		if (all) {
 			System.exit(exitCode(dumpAll(width, height, ignored)));

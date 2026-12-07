@@ -13,16 +13,6 @@ final class ShowcaseNotesPage extends ShowcasePage {
 	private static final int LOG_LINES = 500;
 
 	@Override
-	String titleKey() {
-		return "showcase.page.notes";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("notes", 7);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label counted = Label.muted(tr("showcase.notes.events.none"));
 		final TextArea journal = TextArea.create().id("journal").text(tr("showcase.notes.journal.text")).rows(7)

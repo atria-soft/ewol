@@ -20,16 +20,6 @@ import org.atriasoft.ewol.widget.meta.PopoverPosition;
  */
 final class ShowcasePagesPage extends ShowcasePage {
 	@Override
-	String titleKey() {
-		return "showcase.page.pages";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("pages", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Label chosen = Label.muted(tr("showcase.pages.events.none"));
 		final TabView settings = TabView.create()

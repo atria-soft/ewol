@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.logging.LogManager;
 
 import org.atriasoft.etk.Configs;
@@ -46,13 +47,25 @@ public class Showcase extends Window {
 			  --theme=system|light|dark|medieval   start in this theme (system: the light or dark preference of the desktop;
 			                       medieval: the theme pack DATA:theme/medieval)
 			  --lang=en|fr         start in this language
-			  --page=NAME|N        start on a page: buttons, form, dialogs, files, color, lists, popovers, shapes, images, text, motion,
-			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
-			                       progress, windows, media, formats, steps, radial, editor (or 1 to 30)
+			  --page=NAME|N        start on a page, by name or by number (the pages are listed after the options)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
 			  --dump=FILE          write the layout of the window as text in FILE after the first layout, and again at each
 			                       Ctrl+Shift+D (the same text as tools/showcase-dump.sh)
 			  --help               this help""";
+
+	/** The usage, and the pages with their numbers (read from the list of the pages). */
+	static String usage() {
+		return USAGE + "\n\n" + pageList();
+	}
+
+	/** @return the pages with their numbers, one by line, for the help of the tools */
+	static String pageList() {
+		final StringBuilder text = new StringBuilder("Pages (--page=NAME or --page=N):");
+		for (int iii = 0; iii < PAGES.size(); iii++) {
+			text.append("\n  ").append(iii + 1).append(' ').append(PAGES.get(iii).name());
+		}
+		return text.toString();
+	}
 
 	private static String optionTheme;
 	private static String optionLang;
@@ -72,7 +85,11 @@ public class Showcase extends Window {
 
 	/** @return the names of the pages, in the order of the sidebar */
 	static List<String> pageNames() {
-		return List.of(Showcase.PAGE_NAMES);
+		final List<String> names = new ArrayList<>();
+		for (final PageEntry entry : Showcase.PAGES) {
+			names.add(entry.name());
+		}
+		return names;
 	}
 
 	/**
@@ -80,12 +97,33 @@ public class Showcase extends Window {
 	 * @return the index of the page, from 0, or -1 when there is no such page
 	 */
 	static int pageIndex(final String option) {
-		for (int iii = 0; iii < Showcase.PAGE_NAMES.length; iii++) {
-			if (Showcase.PAGE_NAMES[iii].equalsIgnoreCase(option) || Integer.toString(iii + 1).equals(option)) {
+		for (int iii = 0; iii < Showcase.PAGES.size(); iii++) {
+			if (Showcase.PAGES.get(iii).name().equalsIgnoreCase(option) || Integer.toString(iii + 1).equals(option)) {
 				return iii;
 			}
 		}
 		return -1;
+	}
+
+	private static List<ShowcasePage> makePages() {
+		final List<ShowcasePage> made = new ArrayList<>();
+		for (final PageEntry entry : Showcase.PAGES) {
+			final ShowcasePage page = entry.factory().get();
+			page.bind(entry.name());
+			made.add(page);
+		}
+		return made;
+	}
+
+	/**
+	 * Tells ETranslate where the texts of the Showcase are: the folder {@code common} and one folder for each page
+	 * of the list, so a page added by one change adds a folder and edits no shared file.
+	 */
+	static void addTranslations() {
+		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase/common"));
+		for (final PageEntry entry : Showcase.PAGES) {
+			ETranslate.addPath("showcase." + entry.name(), new Uri("TRANSLATE", "showcase/" + entry.name()));
+		}
 	}
 
 	/** Starts the Showcase alone. */
@@ -103,17 +141,17 @@ public class Showcase extends Window {
 			} else if (arg.startsWith("--dump=")) {
 				Showcase.optionDump = arg.substring("--dump=".length());
 			} else if (arg.equals("--help") || arg.equals("-h")) {
-				System.out.println(Showcase.USAGE);
+				System.out.println(Showcase.usage());
 				return;
 			} else {
-				System.err.println("Showcase: unknown option: " + arg + "\n" + Showcase.USAGE);
+				System.err.println("Showcase: unknown option: " + arg + "\n" + Showcase.usage());
 				System.exit(2);
 				return;
 			}
 		}
 		Ewol.init();
 		Uri.setApplication(Showcase.class, "test-ewol/");
-		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase"));
+		Showcase.addTranslations();
 		// the window manager's view of the window: its class (taskbar grouping) and its icon
 		Ewol.setApplicationName("Showcase");
 		Ewol.setIcon(Uri.valueOf("DATA:showcase-icon.svg"));
@@ -138,18 +176,49 @@ public class Showcase extends Window {
 		});
 	}
 
-	private static final String[] PAGE_NAMES = { "buttons", "form", "dialogs", "files", "color", "lists", "popovers", "shapes",
-			"images", "text", "motion", "pages", "keys", "notes", "small", "more", "cursors", "resizable", "dates", "navigation", "code",
-			"dragdrop", "charts", "progress", "windows", "media", "formats", "steps", "radial", "editor" };
+	/** A page of the sidebar: its name and how to make it. */
+	private record PageEntry(String name, Supplier<ShowcasePage> factory) {
+	}
 
-	private final List<ShowcasePage> pages = List.of(new ShowcaseButtonsPage(), new ShowcaseFormPage(),
-			new ShowcaseDialogsPage(), new ShowcaseFilePage(), new ShowcaseColorPage(), new ShowcaseListsPage(),
-			new ShowcasePopoversPage(), new ShowcaseShapesPage(), new ShowcaseImagesPage(), new ShowcaseTextPage(),
-			new ShowcaseMotionPage(), new ShowcasePagesPage(), new ShowcaseKeysPage(), new ShowcaseNotesPage(),
-			new ShowcaseSmallPage(), new ShowcaseMorePage(), new ShowcaseCursorsPage(), new ShowcaseResizablePage(),
-			new ShowcaseDatesPage(), new ShowcaseNavigationPage(), new ShowcaseCodePage(), new ShowcaseDragDropPage(),
-			new ShowcaseChartsPage(), new ShowcaseProgressPage(), new ShowcaseWindowsPage(), new ShowcaseMediaPage(),
-			new ShowcaseFormatsPage(), new ShowcaseStepsPage(), new ShowcaseRadialPage(), new ShowcaseEditorPage());
+	/**
+	 * THE list of the pages, in the order of the sidebar: the only place that names them. The number of a page
+	 * ({@code --page=N}) is its rank here; the texts of a page are the keys {@code showcase.NAME.*} of the folder
+	 * {@code translate/showcase/NAME/} (title {@code showcase.page.NAME}, help {@code showcase.NAME.help.1...}).
+	 * To add a page: a line here, a {@code ShowcaseXxxPage} class, a folder of translations.
+	 */
+	private static final List<PageEntry> PAGES = List.of(
+			new PageEntry("buttons", ShowcaseButtonsPage::new),
+			new PageEntry("form", ShowcaseFormPage::new),
+			new PageEntry("dialogs", ShowcaseDialogsPage::new),
+			new PageEntry("files", ShowcaseFilePage::new),
+			new PageEntry("color", ShowcaseColorPage::new),
+			new PageEntry("lists", ShowcaseListsPage::new),
+			new PageEntry("popovers", ShowcasePopoversPage::new),
+			new PageEntry("shapes", ShowcaseShapesPage::new),
+			new PageEntry("images", ShowcaseImagesPage::new),
+			new PageEntry("text", ShowcaseTextPage::new),
+			new PageEntry("motion", ShowcaseMotionPage::new),
+			new PageEntry("pages", ShowcasePagesPage::new),
+			new PageEntry("keys", ShowcaseKeysPage::new),
+			new PageEntry("notes", ShowcaseNotesPage::new),
+			new PageEntry("small", ShowcaseSmallPage::new),
+			new PageEntry("more", ShowcaseMorePage::new),
+			new PageEntry("cursors", ShowcaseCursorsPage::new),
+			new PageEntry("resizable", ShowcaseResizablePage::new),
+			new PageEntry("dates", ShowcaseDatesPage::new),
+			new PageEntry("navigation", ShowcaseNavigationPage::new),
+			new PageEntry("code", ShowcaseCodePage::new),
+			new PageEntry("dragdrop", ShowcaseDragDropPage::new),
+			new PageEntry("charts", ShowcaseChartsPage::new),
+			new PageEntry("progress", ShowcaseProgressPage::new),
+			new PageEntry("windows", ShowcaseWindowsPage::new),
+			new PageEntry("media", ShowcaseMediaPage::new),
+			new PageEntry("formats", ShowcaseFormatsPage::new),
+			new PageEntry("steps", ShowcaseStepsPage::new),
+			new PageEntry("radial", ShowcaseRadialPage::new),
+			new PageEntry("editor", ShowcaseEditorPage::new));
+
+	private final List<ShowcasePage> pages = makePages();
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
 	private int current;

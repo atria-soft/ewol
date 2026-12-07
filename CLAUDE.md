@@ -44,6 +44,12 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - `python3 tools/gen-fluent.py`: generates the covariant fluent overrides at the end of each concrete widget; run it
   after adding a widget class or a fluent method to a base class (`FluentTypingTest` fails otherwise).
 - `tools/showcase-dump.sh [--all|--page=N --theme=T --lang=L --problems]`: the Showcase layout as text with problem flags (CUT, OUT, OVERLAP, TEXT, CONTRAST, FOCUS-HIDDEN), no screen; `HeadlessUi.dump()` does it for a test (GUIDE 17).
+- Adding a Showcase page: one line `new PageEntry("name", ShowcaseNamePage::new)` in `PAGES` of `Showcase.java` (the only
+  list: numbers, `--page`, help and titles come from it), the class `ShowcaseNamePage extends ShowcasePage` (no key to
+  declare: title `showcase.page.name`, help `showcase.name.help.1...`), and its texts in
+  `samples/src/resources/test-ewol/translate/showcase/name/EN.json` and `FR.json` (one folder per page, shared texts in
+  `common/`). `log.txt` merges as a union and `REFERENCE.md`/`THEME_KEYS.md` as binary (`.gitattributes`): on a conflict
+  take either side and run `guide`.
 - `migrate-layout`, `migrate-events`, `migrate-overlays`, `migrate-pieces`, `migrate-surface`, `migrate-text`: the migration tools of
   the API lots, for downstream code (`ege`, `dementia`, `eMapFactory`, `eMapFactoryZeroK`).
 

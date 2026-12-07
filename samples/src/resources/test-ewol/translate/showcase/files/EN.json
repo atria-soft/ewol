@@ -1,0 +1,20 @@
+{
+	"showcase.page.files": "File chooser",
+	"showcase.files.help.1": "<b>Open</b> filters by type and takes several files: <b>Ctrl</b> / <b>Shift</b> + click, or <b>Shift</b> + arrows.",
+	"showcase.files.help.2": "Arrows, <b>Page Up</b> / <b>Page Down</b>, letters (type-ahead); <b>Enter</b> opens a folder or validates.",
+	"showcase.files.help.3": "<b>Backspace</b> goes up, <b>Ctrl+L</b> types a path, <b>Ctrl+F</b> searches, <b>Ctrl+H</b> shows hidden files.",
+	"showcase.files.help.4": "<b>Save</b> proposes notes.txt: pick a file that exists to be asked \"Replace?\". Nothing is written.",
+	"showcase.files.help.5": "<b>With the folder tree</b>: <b>Right</b> / <b>Left</b> expand and collapse a folder, <b>Tab</b> goes from the tree to the list; drag the bar between them to resize.",
+	"showcase.files.tree": "With a folder tree...",
+	"showcase.files.section": "File chooser",
+	"showcase.files.open": "Open files...",
+	"showcase.files.folder": "Open a folder...",
+	"showcase.files.save": "Save as...",
+	"showcase.files.open.title": "Open files",
+	"showcase.files.save.title": "Save the notes",
+	"showcase.files.filter.text": "Text",
+	"showcase.files.filter.images": "Images",
+	"showcase.files.result": "Chosen:",
+	"showcase.files.nothing": "Nothing chosen yet",
+	"showcase.files.canceled": "Canceled"
+}

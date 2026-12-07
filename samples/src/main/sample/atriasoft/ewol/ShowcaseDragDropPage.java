@@ -22,16 +22,6 @@ final class ShowcaseDragDropPage extends ShowcasePage {
 	private static final String TASK = "showcase/task";
 
 	@Override
-	String titleKey() {
-		return "showcase.page.dragdrop";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("dragdrop", 6);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// a list the user reorders: a drag with a line, or Ctrl+Up / Ctrl+Down on the selected row
 		final Label reorderStatus = Label.muted(tr("showcase.dragdrop.none"));

@@ -30,16 +30,6 @@ final class ShowcaseWindowsPage extends ShowcasePage {
 	}
 
 	@Override
-	String titleKey() {
-		return "showcase.page.windows";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("windows", 8);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		// an upload zone: images and PDF files, 2 MB each, four at most; what is refused is listed with its reason
 		final Label uploadStatus = Label.muted(tr("showcase.windows.none"));

@@ -26,16 +26,6 @@ final class ShowcaseMotionPage extends ShowcasePage {
 	private static final String POPOVER = "showcase.motion.popover";
 
 	@Override
-	String titleKey() {
-		return "showcase.page.motion";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("motion", 5);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		defineStyles();
 		sections.add(section(tr("showcase.motion.states"),

@@ -459,4 +459,11 @@ ScrollableWidget true); childrenStack() is protected and overridable (PageStack:
 --ignore=FLAG[,FLAG]; Label facts read the shown text (no translate, no layout request); large text 3:1; OVERLAP once per pair. --all --ignore=CONTRAST: 0 problems;
 without it the calendar days of medieval stay under 4.5:1 (page problem, not fixed).
 Left for later: FOCUS-HIDDEN of a widget scrolled out, TEXT equal numbers, O(n2) overlap / checkLayout mask.
+
 2026-12-07 contrast: light.json only (dark and medieval inherit it): primaryText = mix(primary, text, 0.15) (checked flat button 4.4 -> 4.8), Calendar.week text textMuted, Calendar.day.other alpha(text, 0.65), Calendar.day.forbidden textMuted (were 2.4 to 3.3). Shapes tiles use a plain label (muted over a primary-tinted gradient). --all: 0 problems.
+
+2026-12-07 T2 (branch t2): fewer rebase conflicts between parallel lots. Showcase.PAGES (name + factory) is the only list of pages: numbers, --page,
+--help, titles (showcase.page.NAME) and help keys (showcase.NAME.help.1.. read until missing) derive from it; page classes declare no key.
+Translations: one folder per page under translate/showcase/NAME/ (EN.json, FR.json) + common/, each added with ETranslate.addPath (Showcase.addTranslations).
+.gitattributes: log.txt merge=union (append-only); REFERENCE.md and THEME_KEYS.md merge=binary + linguist-generated (a custom driver or merge=ours needs
+git config; binary needs none: on a double change our side is kept, flagged conflicted, no markers; take either side, run guide). Both carry a header line saying so.

@@ -17,16 +17,6 @@ import org.atriasoft.ewol.widget.notification.NotificationManager;
 final class ShowcasePopoversPage extends ShowcasePage {
 
 	@Override
-	String titleKey() {
-		return "showcase.page.popovers";
-	}
-
-	@Override
-	String[] helpKeys() {
-		return helpKeys("popovers", 7);
-	}
-
-	@Override
 	void fill(final List<Widget> sections) {
 		final Button disabled = Button.create(tr("showcase.popovers.disabled")).tooltip(tr("showcase.popovers.never"));
 		disabled.setDisabled(true);
