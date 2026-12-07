@@ -54,10 +54,11 @@ class FacadeRatchetTest {
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 69 at lot R4.2d (128 at R4.2c, 138 at R4.2b, 141 measured at R4.2a), in
-	 * {@code CompositingText} and {@code TextBase}: the imports of {@code gale.backend3d}, the mentions of {@code ResourceProgram},
-	 * {@code ResourceVirtualArrayObject}, {@code VertexArray} and {@code ResourceColored3DObject}, and the by-name calls on the two
-	 * programs left ({@code text}, {@code textEffect}: {@code color3} and {@code textured3D} are gone with the shapes and the images).
+	 * Hidden legacy uses allowed (see the class comment): 69 at lot R4.2d (128 at R4.2c, 138 at R4.2b, 141 measured at R4.2a): the imports of {@code gale.backend3d}, the mentions of {@code ResourceProgram}, {@code ResourceVirtualArrayObject}, {@code VertexArray}
+	 * and {@code ResourceColored3DObject}, and the by-name calls on the two programs left ({@code text}, {@code textEffect}: {@code color3}
+	 * and {@code textured3D} are gone with the shapes and the images). The 69 are in six files: {@code CompositingText} (51),
+	 * {@code TextBase} (11), {@code Compositing} (3: {@code applyOpacity}, which names a {@code ResourceProgram} and calls it by name), {@code UiFrame}
+	 * (2, the imports of the bridge), {@code BackdropRenderer} (1) and {@code Window} (1, their imports of {@code gale.backend3d}).
 	 */
 	private static final int HIDDEN_CEILING = 69;
 	/**

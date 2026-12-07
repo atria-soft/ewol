@@ -318,7 +318,11 @@ public final class UiFrame {
 	/**
 	 * The pass a draw that brings its own projection and camera goes into (the text of a 3D view, {@code drawMatrix}): the pass of
 	 * another owner when one is open and nothing can interrupt it (the pass of a 3D view that is drawing: the draw lands in it, with
-	 * its viewport and its scissor, as the facade's draws did), else what {@link #drawPass()} gives.
+	 * its viewport and its scissor, as the facade's draws did), else what {@link #drawPass()} gives. The draw is compatible with that pass
+	 * (same layout, same pipeline); its blend is the one of the window ({@link UiShapes#WINDOW_BLEND}): the render API does not tell what a
+	 * pass of another owner writes to, so an off-screen pass of another owner gets {@code ONE, ONE_MINUS_SRC_ALPHA} on the alpha where the
+	 * facade gave {@code SRC_ALPHA, ONE_MINUS_SRC_ALPHA}: only the alpha differs, not the colour. The owner of the pass rebinds its own
+	 * pipeline, sets and Draw block after a draw of ewol, and ewol never closes it.
 	 * @return the pass, null when there is nowhere to draw
 	 */
 	public RenderPassEncoder anyPass() {
