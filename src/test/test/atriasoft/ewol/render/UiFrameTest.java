@@ -139,6 +139,90 @@ class UiFrameTest {
 		assertEquals(before + 2, UiFrame.frameNumber());
 	}
 
+	/** The target of a veil, with a depth for the views, 64 x 48. */
+	private UiFrame.Offscreen backdrop() {
+		final GpuTexture color = this.device.createTexture(new TextureDesc("backdrop", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 64, 48, 1, 1, 1,
+				EnumSet.of(TextureUsage.COLOR_TARGET, TextureUsage.TRANSFER_SRC)));
+		final GpuTexture depth = this.device.createTexture(new TextureDesc("backdrop.depth", TextureKind.TEXTURE_2D, TextureFormat.DEPTH24, 64, 48, 1, 1,
+				1, EnumSet.of(TextureUsage.DEPTH_TARGET)));
+		return new UiFrame.Offscreen("ewol.backdrop", TextureView.of(color), TextureView.of(depth), 64, 48, BACKGROUND);
+	}
+
+	@Test
+	void aViewDrawingInAnOffscreenTargetInterruptsItAndTheNextDrawReopensIt() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			final UiFrame.Offscreen backdrop = backdrop();
+			final UiFrame.Target window = ui.target();
+			assertEquals(WIDTH, window.width(), "outside the target the views draw in the window");
+			ui.into(backdrop, () -> {
+				assertEquals(1, ui.offscreenSegments(), "the first segment is open");
+				assertFalse(ui.isWindowTarget());
+				final UiFrame.Target target = ui.target();
+				assertSame(backdrop.color(), target.color());
+				assertSame(backdrop.viewDepth(), target.depth(), "the views get the depth of the target, the pass of ewol has none");
+				assertEquals(64, target.width());
+				final RenderPassEncoder first = ui.drawPass();
+				assertNotNull(first);
+				// the pass of a 3D view on the same target: refused for a pass nothing can interrupt, here it ends the segment
+				try (RenderPassEncoder view = foreignPass(frame)) {
+					assertNotNull(view);
+					assertEquals(2, ui.interruptions(), "the window pass was interrupted by the target's pass, then the target's by the view");
+					assertNull(ui.drawPass(), "a draw with the scope of a widget is skipped while a view draws");
+					assertNotNull(ui.anyPass(), "a draw that brings its matrices goes into the pass of the view");
+				}
+				UiFrame.viewport(8, 8, 20, 20);
+				assertNotNull(ui.drawPass(), "the view is over: the segment reopens");
+				assertEquals(2, ui.offscreenSegments());
+				assertEquals(new PixelRect(8, 8, 20, 20), ui.viewport());
+			});
+			assertTrue(ui.isWindowTarget());
+			assertEquals(WIDTH, ui.target().width());
+			ui.end();
+		}
+		// the window segment, the target's two segments and the view
+		assertEquals(4, this.device.passCount());
+	}
+
+	@Test
+	void anOffscreenTargetEndsItsPassWhenTheWorkThrowsAndGivesBackTheScopeAndTheMatrices() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			UiFrame.viewport(1, 2, 30, 20);
+			final Matrix4f projection = Matrix4f.createMatrixScale(3.0f, 3.0f, 1.0f);
+			UiFrame.projection(projection);
+			assertThrows(IllegalStateException.class, () -> ui.into(backdrop(), () -> {
+				UiFrame.push();
+				UiFrame.projection(Matrix4f.createMatrixScale(9.0f, 9.0f, 1.0f));
+				throw new IllegalStateException("a widget under the pop-up");
+			}));
+			assertSame(projection, ui.projection(), "the projection stack of the widget that was drawing is back");
+			assertEquals(new PixelRect(1, 2, 30, 20), ui.viewport());
+			// the pass of the target is closed: a pass of another owner can open
+			try (RenderPassEncoder other = foreignPass(frame)) {
+				assertNotNull(other);
+			}
+			ui.end();
+		}
+	}
+
+	@Test
+	void theRectangleOfTheWidgetIsGivenBackAfterItsDrawing() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			assertNull(ui.widgetRect());
+			assertNull(UiFrame.widgetRect(10.7f, 20.2f, 100.9f, 50.5f));
+			assertEquals(new PixelRect(10, 20, 100, 50), ui.widgetRect(), "truncated to whole pixels as the viewport is");
+			final PixelRect outer = UiFrame.widgetRect(1, 2, 3, 4);
+			assertEquals(new PixelRect(10, 20, 100, 50), outer);
+			UiFrame.restoreWidgetRect(outer);
+			assertEquals(new PixelRect(10, 20, 100, 50), ui.widgetRect());
+			ui.end();
+		}
+	}
+
 	@Test
 	void theFirstSegmentOpensEvenWhenAForeignPassComesFirst() {
 		try (Frame frame = this.device.beginFrame()) {

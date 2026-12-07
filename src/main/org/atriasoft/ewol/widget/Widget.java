@@ -55,6 +55,7 @@ import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.render.PixelRect;
 import org.atriasoft.gale.resource.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -3237,6 +3238,8 @@ public class Widget extends EwolObject {
 		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-clip.size().x() / 2, clip.size().x() / 2,
 				-clip.size().y() / 2, clip.size().y() / 2, -500, 500);
 		UiFrame.push();
+		// the rectangle of the widget (not only its clip), for the 3D views that place themselves in the target
+		final PixelRect outerRect = UiFrame.widgetRect(this.origin.x(), this.origin.y(), this.size.x(), this.size.y());
 		try {
 			UiFrame.projection(tmpProjection);
 			UiFrame.camera(tmpScale.multiply(tmpTranslate));
@@ -3246,6 +3249,7 @@ public class Widget extends EwolObject {
 			}
 			drawer.run();
 		} finally {
+			UiFrame.restoreWidgetRect(outerRect);
 			// a widget that throws (under the veil of a pop-up, whose capture catches it) leaves the matrix stack balanced
 			UiFrame.pop();
 		}

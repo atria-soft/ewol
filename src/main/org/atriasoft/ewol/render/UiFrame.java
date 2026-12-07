@@ -24,6 +24,7 @@ import org.atriasoft.gale.render.RenderDevice;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.StoreOp;
+import org.atriasoft.gale.render.TextureView;
 import org.atriasoft.gale.render.WindowTarget;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,9 +68,19 @@ public final class UiFrame {
 	private PixelRect scissor = null;
 	/** The projection of the scope converted to the depth range [0, 1] of the render API, null until it is asked for. */
 	private Matrix4f clipProjection = null;
-	/** The pass of an off-screen target the widgets draw into for a while (the blurred veil), null for the window; see {@link #into}. */
+	/**
+	 * The pass of an off-screen target the widgets draw into for a while (the blurred veil), see {@link #into}: the open one, null when
+	 * none is open (the pass of the owner's own is closed, or this frame's segment was interrupted by a 3D view).
+	 */
 	private RenderPassEncoder foreign = null;
+	/** The area of the off-screen target while the widgets draw into one, null for the window. */
 	private PixelRect foreignArea = null;
+	/** The off-screen target that this frame opens and reopens the segments of, null for the window or for a pass the owner opened. */
+	private Offscreen offscreen = null;
+	/** The segments of the off-screen target opened by this frame, over all the targets of the frame. */
+	private int offscreenSegments = 0;
+	/** The rectangle of the widget being drawn (its whole extent, whatever its parents cut), null before a widget is drawn. */
+	private PixelRect widgetRect = null;
 	/** The viewport and the scissor the open segment has (what was posed on it last), null when no segment is open. */
 	private PixelRect passViewport = null;
 	private PixelRect passScissor = null;
@@ -78,6 +89,31 @@ public final class UiFrame {
 	private RenderPassEncoder pass = null;
 	private int segments = 0;
 	private int interruptions = 0;
+
+	/**
+	 * An off-screen target that the widgets draw into for a while ({@link #into(Offscreen, Runnable)}): the blurred window under a pop-up.
+	 * The frame opens its pass, reopens it with load after a 3D view or any other pass interrupted it, and closes it.
+	 * @param label the name of the pass
+	 * @param color the colour target, drawn into by the widgets (the compositings of ewol) and by the 3D views
+	 * @param viewDepth the depth the 3D views use in this target (the pass of ewol has none: its pipelines do not test the depth), null
+	 *        when the target has none, the views then draw without depth
+	 * @param width the width of the target
+	 * @param height the height of the target
+	 * @param clear the colour the target is cleared to when the first segment opens
+	 */
+	public record Offscreen(String label, TextureView color, TextureView viewDepth, int width, int height, Color clear) {
+	}
+
+	/**
+	 * What the 3D views draw into: the target of ewol's drawing at this point (the window, or the off-screen target of the veil), as the
+	 * views see it. Its depth is the window's, or the off-screen target's {@code viewDepth}.
+	 * @param color the colour
+	 * @param depth the depth, null for none
+	 * @param width the width of the target, in pixels
+	 * @param height the height of the target
+	 */
+	public record Target(TextureView color, TextureView depth, int width, int height) {
+	}
 
 	private UiFrame(final Frame frame, final RenderDevice device) {
 		this.frame = frame;
@@ -218,18 +254,18 @@ public final class UiFrame {
 	 * drawn in it, as nothing was with the facade's empty viewport.
 	 */
 	private void posePassScope() {
-		final RenderPassEncoder target = this.foreign != null ? this.foreign : this.pass;
+		final RenderPassEncoder target = this.foreignArea != null ? this.foreign : this.pass;
 		if (target == null || this.viewport == null) {
 			return;
 		}
 		if (this.viewport.width() > 0 && this.viewport.height() > 0) {
 			target.setViewport(this.viewport);
-			if (this.foreign == null) {
+			if (this.foreignArea == null) {
 				this.passViewport = this.viewport;
 			}
 		}
 		target.setScissor(this.scissor);
-		if (this.foreign == null) {
+		if (this.foreignArea == null) {
 			this.passScissor = this.scissor;
 		}
 	}
@@ -245,9 +281,10 @@ public final class UiFrame {
 		}
 	}
 
-	/** Whether a pass that is not ewol's is open: the window pass is not, so the pass open is another owner's. */
+	/** Whether a pass that is not ewol's is open: ewol's own pass (the window's, or the off-screen target's) is not, so the pass open is another owner's. */
 	private boolean isForeignOpen() {
-		return this.foreign == null && this.pass == null && this.frame.encoder().openPass() != null;
+		final boolean ownOpen = this.foreignArea != null ? this.foreign != null : this.pass != null;
+		return !ownOpen && this.frame.encoder().openPass() != null;
 	}
 
 	/**
@@ -277,10 +314,11 @@ public final class UiFrame {
 	 *         cleared yet (a widget drawn before it, outside any off-screen target)
 	 */
 	public RenderPassEncoder drawPass() {
-		if (this.foreign != null) {
+		if (this.foreignArea != null && this.offscreen == null) {
+			// a pass the owner opened (into(pass, area, work)): it is the only one there is
 			return this.foreign;
 		}
-		if (this.frame == null || !this.started) {
+		if (this.frame == null || (this.offscreen == null && !this.started)) {
 			return null;
 		}
 		if (isForeignOpen()) {
@@ -288,6 +326,10 @@ public final class UiFrame {
 			UiFrame.SKIPPED.incrementAndGet();
 			UiFrame.warnOnce("a compositing of ewol draws with the scope of its widget while a pass of another owner is open: skipped");
 			return null;
+		}
+		if (this.offscreen != null) {
+			ensureOffscreen();
+			return this.foreign;
 		}
 		ensurePass();
 		return this.pass;
@@ -304,7 +346,7 @@ public final class UiFrame {
 	 * @return the pass, null when there is nowhere to draw
 	 */
 	public RenderPassEncoder anyPass() {
-		if (this.foreign == null && this.frame != null && this.started && isForeignOpen()) {
+		if (this.frame != null && (this.started || this.offscreen != null) && isForeignOpen()) {
 			return this.frame.encoder().openPass();
 		}
 		return drawPass();
@@ -328,36 +370,185 @@ public final class UiFrame {
 	 * @return true for the window
 	 */
 	public boolean isWindowTarget() {
-		return this.foreign == null;
+		return this.foreignArea == null;
 	}
 
 	/**
 	 * Draw into an off-screen pass for the time of {@code work}: the widgets set their viewport and scissor on it (the scissor inside
 	 * {@code area}) and the compositings ported to the render API record into it, not into the window pass, which is left as it is. The
-	 * pass is the caller's: opened before, closed after. The scope (viewport, scissor) of the window is given back at the end.
+	 * pass is the caller's: opened before, closed after, and nothing can interrupt it for a 3D view (use
+	 * {@link #into(Offscreen, Runnable)} for that). The scope (viewport, scissor) of the window is given back at the end.
 	 * @param pass the open pass of the off-screen target
 	 * @param area the rectangle of the pass (its whole area)
 	 * @param work what is drawn
 	 */
 	public void into(final RenderPassEncoder pass, final PixelRect area, final Runnable work) {
-		final RenderPassEncoder outerPass = this.foreign;
-		final PixelRect outerArea = this.foreignArea;
-		final PixelRect outerViewport = this.viewport;
-		final PixelRect outerScissor = this.scissor;
+		final Saved outer = save();
 		this.foreign = pass;
 		this.foreignArea = area;
+		this.offscreen = null;
 		this.viewport = area;
 		this.scissor = area;
 		try {
 			work.run();
 		} finally {
-			this.foreign = outerPass;
-			this.foreignArea = outerArea;
-			this.viewport = outerViewport;
-			this.scissor = outerScissor;
-			if (this.foreign != null || this.pass != null) {
-				posePassScope();
+			restore(outer);
+		}
+	}
+
+	/**
+	 * Draw into an off-screen target for the time of {@code work}, as {@link #into(RenderPassEncoder, PixelRect, Runnable)} does, with
+	 * the pass of the target opened by this frame and <b>interruptible</b>: a 3D view that draws in it ({@code Ege3DSceneWidget}, which
+	 * opens a pass of its own on {@link #target()}) ends the segment by itself, the next draw of ewol reopens it with load, as the window
+	 * pass does. The first segment clears the target to its colour; the last one is closed when {@code work} ends, whatever way it
+	 * ends. Nothing is drawn when the frame has no device frame.
+	 * @param target the off-screen target
+	 * @param work what is drawn
+	 */
+	public void into(final Offscreen target, final Runnable work) {
+		final Saved outer = save();
+		this.foreign = null;
+		this.foreignArea = new PixelRect(0, 0, target.width(), target.height());
+		this.offscreen = target;
+		this.viewport = this.foreignArea;
+		this.scissor = this.foreignArea;
+		try {
+			if (this.frame != null) {
+				openOffscreenSegment(LoadOp.CLEAR);
 			}
+			work.run();
+		} finally {
+			final RenderPassEncoder open = this.foreign;
+			this.foreign = null;
+			if (open != null) {
+				open.close();
+			}
+			restore(outer);
+		}
+	}
+
+	/** What {@code into} puts back: the scope of the widget that was drawing, and the matrix stack of its frame. */
+	private record Saved(RenderPassEncoder foreign, PixelRect foreignArea, Offscreen offscreen, PixelRect viewport, PixelRect scissor,
+			Matrix4f projection, Matrix4f camera, Matrix4f clipProjection, Deque<Matrix4f> stack) {
+	}
+
+	private Saved save() {
+		return new Saved(this.foreign, this.foreignArea, this.offscreen, this.viewport, this.scissor, this.projection, this.camera,
+				this.clipProjection, new ArrayDeque<>(this.projections));
+	}
+
+	private void restore(final Saved outer) {
+		this.foreign = outer.foreign();
+		this.foreignArea = outer.foreignArea();
+		this.offscreen = outer.offscreen();
+		this.viewport = outer.viewport();
+		this.scissor = outer.scissor();
+		// a widget that threw under the target left its scopes pushed: the stack is the one of the widget that was drawing
+		this.projection = outer.projection();
+		this.camera = outer.camera();
+		this.clipProjection = outer.clipProjection();
+		this.projections.clear();
+		this.projections.addAll(outer.stack());
+		if (this.foreignArea != null ? this.foreign != null : this.pass != null) {
+			posePassScope();
+		}
+	}
+
+	/**
+	 * The segment of the off-screen target: opened (interrupting the window pass, which gale ends by itself), then reopened with load
+	 * after each interruption.
+	 */
+	private void openOffscreenSegment(final LoadOp load) {
+		final Offscreen target = this.offscreen;
+		final ColorAttachment colorAttachment = new ColorAttachment(target.color(), load, StoreOp.STORE, target.clear(), null);
+		this.offscreenSegments++;
+		this.foreign = this.frame.encoder().beginPass(new RenderPassDesc(target.label(), List.of(colorAttachment), null,
+				new PixelRect(0, 0, target.width(), target.height()), this::interruptedOffscreen));
+		posePassScope();
+	}
+
+	/** The owner of another pass (a 3D view) or a copy ended the pass of the off-screen target: the next scope reopens it. */
+	private void interruptedOffscreen() {
+		this.foreign = null;
+		this.interruptions++;
+	}
+
+	/** Reopen the segment of the off-screen target after an interruption, when no other pass is open. */
+	private void ensureOffscreen() {
+		if (this.offscreen != null && this.frame != null && this.foreign == null && this.frame.encoder().openPass() == null) {
+			openOffscreenSegment(LoadOp.LOAD);
+		}
+	}
+
+	/**
+	 * The target the 3D views draw into at this point: the window of the frame, or the off-screen target of the veil while the widgets
+	 * draw into one ({@link #into(Offscreen, Runnable)}); its depth is what the view's pass attaches.
+	 * @return the target, null without a device frame or inside a pass the owner opened itself
+	 *         ({@link #into(RenderPassEncoder, PixelRect, Runnable)}: ewol does not know its textures)
+	 */
+	public Target target() {
+		if (this.offscreen != null) {
+			return new Target(this.offscreen.color(), this.offscreen.viewDepth(), this.offscreen.width(), this.offscreen.height());
+		}
+		if (this.foreignArea != null || this.frame == null) {
+			return null;
+		}
+		final WindowTarget window = this.frame.window();
+		return new Target(window.color(), window.depth(), window.width(), window.height());
+	}
+
+	/**
+	 * How many segments of off-screen targets this frame opened.
+	 * @return the count
+	 */
+	public int offscreenSegments() {
+		return this.offscreenSegments;
+	}
+
+	/**
+	 * The rectangle of the widget being drawn, in pixels of the target (the origin at the bottom left): its whole extent (origin and
+	 * size truncated to whole pixels as the viewport of its scope is), whatever its parents cut. A 3D view takes its viewport there and
+	 * its clip from {@link #viewport()}.
+	 * @return the rectangle, null before a widget is drawn
+	 */
+	public PixelRect widgetRect() {
+		return this.widgetRect;
+	}
+
+	/**
+	 * The part of the widget that is visible: the clip its parents leave it, the scope's viewport.
+	 * @return the rectangle, null before any viewport was set
+	 */
+	public PixelRect clipRect() {
+		return this.viewport;
+	}
+
+	/**
+	 * Set the rectangle of the widget being drawn.
+	 * @param x left edge of the widget in the target
+	 * @param y bottom edge
+	 * @param width width
+	 * @param height height
+	 * @return the rectangle of the widget that was being drawn, to give back with {@link #restoreWidgetRect}; null without a frame
+	 */
+	public static PixelRect widgetRect(final float x, final float y, final float width, final float height) {
+		final UiFrame ui = UiFrame.current;
+		if (ui == null) {
+			return null;
+		}
+		final PixelRect before = ui.widgetRect;
+		ui.widgetRect = new PixelRect((int) x, (int) y, (int) width, (int) height);
+		return before;
+	}
+
+	/**
+	 * Give back the rectangle of the widget that was being drawn.
+	 * @param rect what {@link #widgetRect(float, float, float, float)} returned
+	 */
+	public static void restoreWidgetRect(final PixelRect rect) {
+		final UiFrame ui = UiFrame.current;
+		if (ui != null) {
+			ui.widgetRect = rect;
 		}
 	}
 
@@ -455,10 +646,12 @@ public final class UiFrame {
 
 	private void setViewport(final int x, final int y, final int width, final int height) {
 		this.viewport = new PixelRect(x, y, width, height);
-		final PixelRect inside = this.foreign != null ? this.foreignArea : this.area;
+		final PixelRect inside = this.foreignArea != null ? this.foreignArea : this.area;
 		this.scissor = inside == null ? null : UiFrame.intersect(this.viewport, inside);
-		if (this.foreign == null) {
+		if (this.foreignArea == null) {
 			ensurePass();
+		} else if (this.offscreen != null) {
+			ensureOffscreen();
 		}
 		posePassScope();
 	}
