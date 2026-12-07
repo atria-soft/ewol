@@ -386,6 +386,33 @@ class UiShapesTest {
 	}
 
 	@Test
+	void aCompositingFlushedAgainWithTheSameValuesIsNotUploadedAgainButOneThatChangedIs() {
+		final Painter painter = painter();
+		final UiVertices vertices = painter.vertices();
+		final int uploads = vertices.uploadCount();
+		final long sent = this.device.uploadedBytes();
+		// a widget that rebuilds its compositing at every frame, with the same content: gale updates the resources twice around a frame,
+		// and what the second one sends counts for the next frame: writing the buffer again would be refused
+		for (int iii = 0; iii < 3; iii++) {
+			painter.flush();
+			update();
+		}
+		assertEquals(uploads, vertices.uploadCount(), "the same values, no upload");
+		assertEquals(sent, this.device.uploadedBytes());
+		assertTrue(vertices.sentCount() > 0, "and it is still drawn");
+		try (Frame frame = this.device.beginFrame()) {
+			// the next frame: the buffer may be written again
+			assertNotNull(frame);
+		}
+		painter.clear();
+		painter.setPaintFillColor(Color.BLUE);
+		painter.addRectangle(Vector2f.ZERO, new Vector2f(5, 5));
+		painter.flush();
+		update();
+		assertTrue(vertices.uploadCount() > uploads, "other values are sent");
+	}
+
+	@Test
 	void anUploadThatThrowsIsTriedAgainAtTheNextUpdate() {
 		final Painter painter = painter();
 		final UiVertices vertices = painter.vertices();

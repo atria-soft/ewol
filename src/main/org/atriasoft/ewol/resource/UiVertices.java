@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.resource;
 
 import java.lang.foreign.MemorySegment;
+import java.util.Arrays;
 import java.util.EnumSet;
 
 import org.atriasoft.gale.render.BufferDesc;
@@ -22,7 +23,10 @@ import org.atriasoft.gale.resource.Resource;
  * {@link #POSITIONS} (3 floats), {@link #TEXTURE_COORDINATES} (2) and {@link #COLORS} (4). Most widgets do not change from one frame
  * to the next: the buffers are written again only when the compositing was flushed ({@link #flush()}), once, at the next update of the
  * resources, before the draws of the frame (gale's rule of the DYNAMIC buffers: at most one upload a frame, none after a draw has read
- * them). A buffer is made again, twice the size, only when the data no longer fits.
+ * them). A buffer is made again, twice the size, only when the data no longer fits. A stream flushed again with the very values its buffer
+ * holds is not uploaded again: a widget that rebuilds its compositing at every frame (the text of a 3D view) would otherwise write the
+ * buffer twice in one frame (gale updates the resources before the draws and again after the frame, and what the second one sends is
+ * counted for the next frame), which the rule of the DYNAMIC buffers refuses.
  * <p>
  * The data given ({@link #set}) is kept by the resource, as arrays of floats: they are not copied, the caller never writes them again.
  */
@@ -40,6 +44,9 @@ public final class UiVertices extends Resource {
 
 	private final float[][] data = new float[UiVertices.FLOATS.length][];
 	private final boolean[] changed = new boolean[UiVertices.FLOATS.length];
+	/** What each buffer holds (the array of the last upload, never written again), to leave alone a buffer given the same values. */
+	private final float[][] sent = new float[UiVertices.FLOATS.length][];
+	private final int[] sentValues = new int[UiVertices.FLOATS.length];
 	private final GpuBuffer[] buffers = new GpuBuffer[UiVertices.FLOATS.length];
 	/** The device that made the buffers, null before the first upload. */
 	private RenderDevice device = null;
@@ -190,8 +197,16 @@ public final class UiVertices extends Resource {
 				this.changed[slot] = false;
 				continue;
 			}
-			final MemorySegment content = MemorySegment.ofArray(floats).asSlice(0, bytes);
 			GpuBuffer buffer = this.buffers[slot];
+			final int values = (int) (bytes / Float.BYTES);
+			final float[] held = this.sent[slot];
+			if (buffer != null && !buffer.isDestroyed() && held != null && this.sentValues[slot] == values
+					&& Arrays.equals(held, 0, values, floats, 0, values)) {
+				// the buffer already holds these values
+				this.changed[slot] = false;
+				continue;
+			}
+			final MemorySegment content = MemorySegment.ofArray(floats).asSlice(0, bytes);
 			if (buffer == null || buffer.isDestroyed() || buffer.desc().size() < bytes) {
 				if (buffer != null && !buffer.isDestroyed()) {
 					current.destroyLater(buffer);
@@ -208,6 +223,8 @@ public final class UiVertices extends Resource {
 			current.upload(buffer, 0, content);
 			// the stream is sent only now: an upload that throws leaves it changed, so that the next update sends it again
 			this.changed[slot] = false;
+			this.sent[slot] = floats;
+			this.sentValues[slot] = values;
 			this.uploads++;
 		}
 		this.sentCount = this.count;
@@ -223,6 +240,7 @@ public final class UiVertices extends Resource {
 				this.device.destroyLater(buffer);
 			}
 			this.buffers[slot] = null;
+			this.sent[slot] = null;
 			this.changed[slot] = this.data[slot] != null;
 		}
 		this.device = null;
@@ -234,6 +252,7 @@ public final class UiVertices extends Resource {
 	public synchronized void removeContextToLate() {
 		for (int slot = 0; slot < this.buffers.length; slot++) {
 			this.buffers[slot] = null;
+			this.sent[slot] = null;
 			this.changed[slot] = this.data[slot] != null;
 		}
 		this.device = null;
@@ -254,6 +273,7 @@ public final class UiVertices extends Resource {
 				this.device.destroyLater(buffer);
 			}
 			this.buffers[slot] = null;
+			this.sent[slot] = null;
 			this.data[slot] = null;
 			this.changed[slot] = false;
 		}
