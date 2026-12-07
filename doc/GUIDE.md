@@ -1563,7 +1563,7 @@ back with `unGrabCursor()`; `getGrabStatus()` tells whether the widget holds it.
 - The window losing the focus (Alt+Tab) keeps the grab: gale suspends it, drops the motions meanwhile and gives it
   back with the window.
 - A test drives it with `pointerMove(new Vector2f(-40, 0))` after `grabCursor()`, and checks the aim with
-  `getGrabStatus()`; `delayGaleGrab(true)` and `applyGaleGrab()` of `HeadlessUi` play the frame gale waits.
+  `getGrabStatus()`; `delayGaleGrab(true)` and `applyGaleGrab()` of `HeadlessUi` play the frame gale waits, for the grab and for the release.
 
 ### Dates: calendar, date picker, date input
 
@@ -3332,7 +3332,9 @@ class DialogsTest {
 - `pointerMove(point)`, `pointerDown(point)`, `pointerDrag(point)`, `pointerUp(point)` and `drag(from, to)` drive the pointer by
   pixels (`widget.getOrigin()` and `getSize()` give them), as the user does with a drag; `cursor()` reads the mouse
   cursor the window shows. `delayGaleGrab(boolean)` and `applyGaleGrab()` play the frame gale takes to apply the pointer
-  grab of `grabCursor()` ([5](#the-grabbed-pointer-a-view-that-aims)); by default it is applied at once.
+  grab of `grabCursor()` ([5](#the-grabbed-pointer-a-view-that-aims)), release included (gale keeps serving offsets until
+  it takes it); by default both are applied at once. `galeGrabRequests()` lists what gale was asked (`true` grab,
+  `false` release).
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `selectMenuItem(text)` picks an item of the open menu. `clear(field)` empties a `TextField`

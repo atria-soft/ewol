@@ -86,35 +86,54 @@ public final class HeadlessUi {
 	/** The time between two frames of {@link #waitFor} and {@link #waitUntil}. */
 	private static final long FRAME_MILLIS = 16;
 
-	/** The context without a screen, made by the first {@link #show(Window)} when no context of ewol exists. */
+	/** The context without a screen, made by the first {@link #start()} when no context of ewol exists. */
 	private static final class HeadlessContext extends GaleContext {
-		private final EwolContext application;
-		/** Gale applies the grab of the pointer a frame after it was asked: simulated while true, see {@link #applyGaleGrab()}. */
+		/** Gale serves the requests of the grab a frame after they were made: held while true, see {@link #applyGaleGrab()}. */
 		private boolean galeGrabDelayed = false;
-		private boolean galeGrabApplied = false;
+		/** What gale's loop did with the requests it served: the pointer is grabbed from a request true to a request false. */
+		private boolean galeGrabbed = false;
+		/** The requests of grab gale served, in order (true: grab, false: release). */
+		private final List<Boolean> served = new ArrayList<>();
 
 		HeadlessContext(final EwolContext application) {
 			super(application, new String[0]);
-			this.application = application;
 		}
 
-		/** Gale has the pointer once ewol asked for it, at once, or (delayed) once {@link #apply()} served the request. */
+		/** The request of grab or release made to gale ({@code grabPointerEvents}), once its loop serves it. */
+		@Override
+		protected void grabPointerEventsThreadGUI(final boolean status, final Vector2f forcedPosition) {
+			this.galeGrabbed = status;
+			this.served.add(status);
+		}
+
+		/** Gale's own state: grabbed from the request served, not from what ewol thinks. */
 		@Override
 		public boolean isGrabPointerEvents() {
-			final boolean asked = this.application.inputEventIsGaleGrabAsked();
-			if (!asked) {
-				this.galeGrabApplied = false;
+			return this.galeGrabbed;
+		}
+
+		/** A request entered the queue of gale's loop: served at once, unless a test holds it back. */
+		@Override
+		protected void guiActionQueued() {
+			if (!this.galeGrabDelayed) {
+				processEventsGui();
 			}
-			return asked && (!this.galeGrabDelayed || this.galeGrabApplied);
 		}
 
 		void delay(final boolean delayed) {
 			this.galeGrabDelayed = delayed;
-			this.galeGrabApplied = false;
+			if (!delayed) {
+				processEventsGui();
+			}
 		}
 
+		/** The loop of gale serves what was queued: a grab and a release of the pointer. */
 		void apply() {
-			this.galeGrabApplied = true;
+			processEventsGui();
+		}
+
+		List<Boolean> served() {
+			return this.served;
 		}
 
 		@Override
@@ -221,24 +240,45 @@ public final class HeadlessUi {
 	/**
 	 * Make gale apply the grab of the pointer ({@code Widget.grabCursor}) later, as it does on a screen: it takes the
 	 * request from its queue a frame after, and the moves of the free pointer queued before it are served first, as
-	 * positions of the window. While delayed, the grab asked is not applied until {@link #applyGaleGrab()}; by default
-	 * it is applied at once. Each {@link #start()} puts it back to at once.
+	 * positions of the window. The release of the grab is queued the same way: gale keeps the pointer grabbed, and serves
+	 * its moves as offsets, until it takes the release. While delayed, a grab or a release asked is not applied until
+	 * {@link #applyGaleGrab()}; by default they are applied at once. Each {@link #start()} puts it back to at once.
 	 * @param delayed true to delay it
 	 * @return this driver
 	 */
 	public HeadlessUi delayGaleGrab(final boolean delayed) {
-		((HeadlessContext) Gale.getContext()).delay(delayed);
+		headlessContext("delayGaleGrab").delay(delayed);
 		return this;
 	}
 
 	/**
-	 * Gale serves the grab of the pointer asked while it was delayed ({@link #delayGaleGrab(boolean)}): the moves served
-	 * from now on are those of a grabbed pointer.
+	 * Gale serves the grab or the release of the pointer asked while it was delayed ({@link #delayGaleGrab(boolean)}):
+	 * the moves served from now on are those of a grabbed pointer, or of a free one after a release.
 	 * @return this driver
 	 */
 	public HeadlessUi applyGaleGrab() {
-		((HeadlessContext) Gale.getContext()).apply();
+		headlessContext("applyGaleGrab").apply();
 		return this;
+	}
+
+	/**
+	 * The requests of grab and release of the pointer that gale served so far, in order: {@code true} for a grab,
+	 * {@code false} for a release. A request still held back by {@link #delayGaleGrab(boolean)} is not in it.
+	 * @return a copy of the requests served
+	 */
+	public List<Boolean> galeGrabRequests() {
+		return new ArrayList<>(headlessContext("galeGrabRequests").served());
+	}
+
+	/** The context of gale as the headless one, with a clear message when a test runs on another context. */
+	private static HeadlessContext headlessContext(final String method) {
+		final GaleContext gale = Gale.getContext();
+		if (!(gale instanceof HeadlessContext)) {
+			throw new IllegalStateException("HeadlessUi." + method + ": the context of gale is "
+					+ (gale == null ? "null" : gale.getClass().getName())
+					+ ", not the headless one: the grab of the pointer can only be played when HeadlessUi started the context");
+		}
+		return (HeadlessContext) gale;
 	}
 
 	/**

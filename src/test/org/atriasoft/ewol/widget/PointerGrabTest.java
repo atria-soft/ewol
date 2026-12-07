@@ -206,4 +206,31 @@ class PointerGrabTest {
 		assertEquals(List.of(new Vector2f(-40, 0), overAim), aim.moves, "served after gale grabbed, they are offsets");
 		aim.unGrabCursor();
 	}
+
+	/** What ewol asked of gale itself: the requests gale served, not ewol's own idea of the grab. */
+	@Test
+	void ewolAsksGaleToGrabAndToReleaseThePointer() {
+		final Aim aim = new Aim();
+		final HeadlessUi ui = HeadlessUi.show(Window.create("grab").content(aim));
+		final int before = ui.galeGrabRequests().size();
+		aim.grabCursor();
+		aim.unGrabCursor();
+		assertEquals(List.of(true, false), ui.galeGrabRequests().subList(before, ui.galeGrabRequests().size()),
+				"gale got a grab, then a release (grabPointerEvents), once each");
+	}
+
+	/** Gale queues the release as it queues the grab: it serves offsets until it takes the release. */
+	@Test
+	void galeKeepsTheGrabUntilItServesTheRelease() {
+		final Aim aim = new Aim();
+		final HeadlessUi ui = HeadlessUi.show(Window.create("grab").content(aim));
+		aim.grabCursor();
+		assertTrue(galeGrabbed());
+		ui.delayGaleGrab(true);
+		aim.unGrabCursor();
+		assertFalse(aim.getGrabStatus());
+		assertTrue(galeGrabbed(), "ewol released, gale still serves the pointer as grabbed");
+		ui.applyGaleGrab();
+		assertFalse(galeGrabbed());
+	}
 }
