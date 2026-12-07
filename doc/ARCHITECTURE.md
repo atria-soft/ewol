@@ -101,6 +101,7 @@ NotificationManager).
 | `org.atriasoft.ewol.context` | `EwolApplication`, `EwolContext`, `InputManager` |
 | `org.atriasoft.ewol.object` | `EwolObject`, `ObjectManager` |
 | `org.atriasoft.ewol.event` | `WidgetEvent` (the events of the widgets), `Subscription`, `EventInput`, `EventEntry`, `EventShortCut`, `KeyChord` (the value of a `KeyField`), `EventTime` |
+| `org.atriasoft.ewol.render` | The draws through gale's render API: `UiFrame` (the window pass in segments and the scope of the widget being drawn: viewport, scissor, projection, camera; it writes nothing into the deprecated OpenGL facade), `UiShapes`, `UiImages`, `UiText` |
 | `org.atriasoft.ewol.compositing` | Rendering: `CompositingText`, `CompositingImage`, `CompositingSVG`, `CompositingGC`, `CompositingDrawing`, `CompositingIcons` |
 | `org.atriasoft.ewol.resource` | `ResourceColorFile`, `ResourceFontSvg`, `ResourceTexturedFont`, `OwnedResources` |
 | `org.atriasoft.ewol.theme` | `ThemeManager`, `Theme`, `Style`, `StyleDefinition`, `StyleState` |

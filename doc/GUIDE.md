@@ -2406,8 +2406,9 @@ Under a `Dialog` (and a `Drawer` in the `over` mode) the window is blurred, then
 as `backdrop-filter: blur()` in CSS. It is a style key, `backdrop-blur` (8 logical pixels in the built-in themes,
 0 for the plain veil), not a setting of the code: a theme or an application style changes it for every dialog
 (`doc/THEMES.md`, "Blurred backdrop"). It costs one capture of the window when the dialog opens, and one more when
-the window is resized or what is under the dialog changes (at most every 300 ms), never one per frame. Without
-OpenGL, and over a 3D view of ege, the veil stays plain.
+the window is resized or what is under the dialog changes (at most every 300 ms), never one per frame. It blurs
+on OpenGL and on Vulkan (on Vulkan the pixels of the capture come back at the end of the frame, so the blur shows one
+frame later). Over a 3D view of ege, the veil stays plain.
 
 ### Keeping the focus in a container: `FocusScope`
 
