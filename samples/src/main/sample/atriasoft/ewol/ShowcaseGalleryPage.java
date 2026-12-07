@@ -38,8 +38,9 @@ final class ShowcaseGalleryPage extends ShowcasePage {
 	private static final int WINDOW_DEFAULT_HEIGHT = 700;
 
 	private final List<GalleryEntry> entries = Gallery.entries();
-	private final Column list = Column.create().gap(2);
-	private final Column detail = Column.create().gap(8);
+	/** The widgets are made again by each {@link #fill}: a page is built anew each time it is shown. */
+	private Column list;
+	private Column detail;
 	private final Map<String, Button> buttons = new HashMap<>();
 	private String filter = "";
 	private String selected = "";
@@ -63,6 +64,9 @@ final class ShowcaseGalleryPage extends ShowcasePage {
 
 	@Override
 	void fill(final List<Widget> sections) {
+		this.list = Column.create().gap(2);
+		this.detail = Column.create().gap(8);
+		this.buttons.clear();
 		final TextField search = TextField.create().placeholder(tr("showcase.gallery.search")).text(this.filter)
 				.onChange(text -> {
 					this.filter = text;

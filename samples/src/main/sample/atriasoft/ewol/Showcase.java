@@ -83,6 +83,14 @@ public class Showcase extends Window {
 		Showcase.optionStartDir = dir;
 	}
 
+	/** @return a new page object of the list, bound to its name (for the tests) */
+	static ShowcasePage newPage(final int index) {
+		final PageEntry entry = Showcase.PAGES.get(index);
+		final ShowcasePage page = entry.factory().get();
+		page.bind(entry.name());
+		return page;
+	}
+
 	/** @return the names of the pages, in the order of the sidebar */
 	static List<String> pageNames() {
 		final List<String> names = new ArrayList<>();
@@ -351,7 +359,7 @@ public class Showcase extends Window {
 	}
 
 	/** Shows a page: it is built again each time, so it starts as new (the page before goes with its timers). */
-	private void select(final int index) {
+	void select(final int index) {
 		if (this.shown != null) {
 			this.shown.onLeave();
 		}

@@ -33,7 +33,8 @@ final class ShowcaseEditorPage extends ShowcasePage {
 	record Entry(String name, int kind, long size, Instant modified) {}
 
 	private final List<Entry> all = generate();
-	private final StatusBar status = StatusBar.create();
+	/** The widgets are made again by each {@link #fill}: a page is built anew each time it is shown. */
+	private StatusBar status;
 	private Table<Entry> table;
 	private int created = 0;
 
@@ -53,6 +54,7 @@ final class ShowcaseEditorPage extends ShowcasePage {
 
 	@Override
 	void fill(final List<Widget> sections) {
+		this.status = StatusBar.create();
 		this.table = Table.<Entry>create().multiSelect(true).rows(this.all).stretch().height(260)
 				.column(TableColumn.<Entry>of(tr("showcase.editor.col.name"), Entry::name).width(190)
 						.comparator(Comparator.comparing(Entry::name)))
