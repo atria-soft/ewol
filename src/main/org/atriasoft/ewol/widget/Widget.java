@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+import org.atriasoft.ewol.internal.LayoutFacts;
 import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.internal.WidgetInternals;
@@ -851,6 +852,11 @@ public class Widget extends EwolObject {
 		@Override
 		public Widget parentOf(final Widget widget) {
 			return widget.getParentObject() instanceof final Widget parent ? parent : null;
+		}
+
+		@Override
+		public LayoutFacts layoutFacts(final Widget widget) {
+			return widget.layoutFacts();
 		}
 
 		@Override
@@ -2028,6 +2034,56 @@ public class Widget extends EwolObject {
 	protected boolean hasThemeBackground(final int state) {
 		final Color background = getStyle().color("background", state);
 		return background != null && background.a() > 0.0f;
+	}
+
+	/**
+	 * What the layout dump ({@code LayoutDump}) needs to know of this widget (INTERNAL, through
+	 * {@code WidgetInternals.layoutFacts}): the background it draws, no text. A widget with a text overrides it with
+	 * {@link LayoutFacts#withText}.
+	 * @return the facts
+	 */
+	LayoutFacts layoutFacts() {
+		final int state = getStyleState();
+		Color background = getAppBackgroundColor();
+		if (background == null && hasThemeBackground(state)) {
+			background = getStyle().color("background", state);
+		}
+		// an image under the content (a background, a frame cut in nine): the color under it is not the background color
+		boolean imageBackground = false;
+		for (final String key : new String[] { "background-image", "border-image", "border-image-source" }) {
+			final Object image = getStyle().get(key, state);
+			imageBackground |= image != null && !"none".equals(image);
+		}
+		return new LayoutFacts(null, -1.0f, null, 0.0f, false, background, imageBackground, childrenStack(),
+				scrollsHorizontally(), scrollsVertically());
+	}
+
+	/**
+	 * Whether the children of this widget are meant to overlap, or to lie outside it on purpose (a stack, the layers of
+	 * a window, the pages of a carousel while they slide): the layout dump ({@code HeadlessUi.dump()}) then reports
+	 * neither {@code OVERLAP} between them nor {@code OUT} for them. A container of an application that layers its
+	 * children overrides it.
+	 * @return true for a container that stacks its children, false by default
+	 */
+	protected boolean childrenStack() {
+		return false;
+	}
+
+	/**
+	 * Whether this widget scrolls its content horizontally, so that the content may go past it on that axis: the layout
+	 * dump does not report {@code OUT} for it there. A scrolling container of an application overrides it.
+	 * @return true for a container that scrolls horizontally, false by default
+	 */
+	protected boolean scrollsHorizontally() {
+		return false;
+	}
+
+	/**
+	 * Whether this widget scrolls its content vertically (see {@link #scrollsHorizontally()}).
+	 * @return true for a container that scrolls vertically, false by default
+	 */
+	protected boolean scrollsVertically() {
+		return false;
 	}
 
 	// ========================================================================

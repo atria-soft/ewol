@@ -286,6 +286,12 @@ public class Window extends Widget {
 		}
 	}
 	
+	/** The layers of a window (the main widget, the floating panels, the pop-ups) lie over each other. */
+	@Override
+	protected boolean childrenStack() {
+		return true;
+	}
+
 	/** The main widget, then the pop-ups, the one on top last. */
 	@Override
 	public List<Widget> getChildren() {

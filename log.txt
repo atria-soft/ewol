@@ -445,3 +445,17 @@ regenerations counter). Not OpenGL (tests, NONE) = plain veil. A capture that th
 refused flag, one WARN, plain veil. Tests DialogBackdropTest (fake BackdropRenderer). Decisions: plan, "blur" rows.
 2026-12-06 blur review fixes: first image only waits a frame (a recapture over a sent texture draws at once); resize/origin changes debounced (300 ms stable, last image restretched meanwhile); blur 0 or no longer on top drops the image; refused only on render-API failure (a widget exception under the dialog is logged, no image, retried); 2-step 2x downsample (box 4x4); Window.releaseBackdrop called by EwolContext on replace/destroy. Known limit: a continuous animation under the dialog (Spinner, indeterminate ProgressBar) recaptures about 3 times a second (Widget.regenerations counts it); a finer criterion (visible region size) is left for later.
 2026-12-07 InputGroup ring on the ring layer (follow-up U1/U9): Widget.isFocusRingShown is overridable; InputGroup overrides it (focus inside or an invalid field), getStyleState (focused/invalid bits from the children) and onRegenerateFocusRing (one ring around the frame of the parts, via drawFocusRing). It redraws on a state change (systemRegenerateDisplay). Own CompositingGC and onDraw removed. Tests InputGroupTest (ring once, focus, invalid).
+
+
+2026-12-06 T1 (branch t1, worktree .worktrees/ewol-t1): text dump of the layout. LayoutDump (testing) + HeadlessUi.dump()/dumpProblems()/showUnchecked();
+checkLayout() now built on the same checks (path in the messages, fails on CUT and OUT only). Widget data the dump needs goes through one bridge
+(internal.LayoutFacts / WidgetInternals.layoutFacts), "children are meant to stack" is the package-private Widget.childrenStack() (Stack, Window,
+OverlapRow, DrawerLayout). tools/showcase-dump.sh + samples ShowcaseDump (headless, --all exits 1 on problems); Showcase --dump=FILE and Ctrl+Shift+D.
+First --all: 174 page/theme/language cases, only CONTRAST findings (checked flat button in light 4.4:1, dimmed calendar days, muted labels on shapes),
+not fixed. Tool false positives fixed: text with shadow/outline and frames cut in nine are not judged for contrast.
+
+2026-12-07 T1 review fixes: OUT tolerance 1 px (one constant); scroll containers judged per axis (hooks Widget.scrollsHorizontally/scrollsVertically, ScrollView and
+ScrollableWidget true); childrenStack() is protected and overridable (PageStack: while sliding); showcase-dump exits 1 on problems, 2 on a wrong option,
+--ignore=FLAG[,FLAG]; Label facts read the shown text (no translate, no layout request); large text 3:1; OVERLAP once per pair. --all --ignore=CONTRAST: 0 problems;
+without it the calendar days of medieval stay under 4.5:1 (page problem, not fixed).
+Left for later: FOCUS-HIDDEN of a widget scrolled out, TEXT equal numbers, O(n2) overlap / checkLayout mask.

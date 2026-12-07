@@ -15,6 +15,11 @@ final class OverlapRow extends MultiContainer {
 		super();
 	}
 
+	@Override
+	protected boolean childrenStack() {
+		return true;
+	}
+
 	/** @param overlap how much a child lies over the previous one, in pixels of the screen */
 	void setOverlap(final float overlap) {
 		if (this.overlap != overlap) {

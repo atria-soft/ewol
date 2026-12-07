@@ -1,5 +1,7 @@
 package sample.atriasoft.ewol;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.LogManager;
@@ -9,6 +11,7 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.testing.LayoutDump;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Alignment;
@@ -37,7 +40,7 @@ public class Showcase extends Window {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Showcase.class);
 	/** The name of the medieval theme pack, and its folder (theme.json, images/, fonts/, sounds/). */
 	private static final String MEDIEVAL = "medieval";
-	private static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
+	static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
 	private static final String USAGE = """
 			ewol Showcase options:
 			  --theme=system|light|dark|medieval   start in this theme (system: the light or dark preference of the desktop;
@@ -47,16 +50,42 @@ public class Showcase extends Window {
 			                       pages, keys, notes, small, more, cursors, resizable, dates, navigation, code, dragdrop, charts,
 			                       progress, windows, media, formats, steps, radial, editor (or 1 to 30)
 			  --start-dir=PATH     folder where the file chooser opens (default: the home folder)
+			  --dump=FILE          write the layout of the window as text in FILE after the first layout, and again at each
+			                       Ctrl+Shift+D (the same text as tools/showcase-dump.sh)
 			  --help               this help""";
 
 	private static String optionTheme;
 	private static String optionLang;
 	private static String optionPage;
 	private static String optionStartDir;
+	private static String optionDump;
 
 	/** The folder where the file chooser of the Showcase opens, or null for the home folder. */
 	static String startDir() {
 		return Showcase.optionStartDir;
+	}
+
+	/** @param dir the folder where the file chooser opens, null for the home folder */
+	static void setStartDir(final String dir) {
+		Showcase.optionStartDir = dir;
+	}
+
+	/** @return the names of the pages, in the order of the sidebar */
+	static List<String> pageNames() {
+		return List.of(Showcase.PAGE_NAMES);
+	}
+
+	/**
+	 * @param option a page name or its number from 1
+	 * @return the index of the page, from 0, or -1 when there is no such page
+	 */
+	static int pageIndex(final String option) {
+		for (int iii = 0; iii < Showcase.PAGE_NAMES.length; iii++) {
+			if (Showcase.PAGE_NAMES[iii].equalsIgnoreCase(option) || Integer.toString(iii + 1).equals(option)) {
+				return iii;
+			}
+		}
+		return -1;
 	}
 
 	/** Starts the Showcase alone. */
@@ -71,8 +100,14 @@ public class Showcase extends Window {
 				Showcase.optionPage = arg.substring("--page=".length());
 			} else if (arg.startsWith("--start-dir=")) {
 				Showcase.optionStartDir = arg.substring("--start-dir=".length());
-			} else {
+			} else if (arg.startsWith("--dump=")) {
+				Showcase.optionDump = arg.substring("--dump=".length());
+			} else if (arg.equals("--help") || arg.equals("-h")) {
 				System.out.println(Showcase.USAGE);
+				return;
+			} else {
+				System.err.println("Showcase: unknown option: " + arg + "\n" + Showcase.USAGE);
+				System.exit(2);
 				return;
 			}
 		}
@@ -117,27 +152,52 @@ public class Showcase extends Window {
 			new ShowcaseFormatsPage(), new ShowcaseStepsPage(), new ShowcaseRadialPage(), new ShowcaseEditorPage());
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
-	private int current = pageFromOption();
+	private int current;
 	/** The page on screen, told when it is left. */
 	private ShowcasePage shown = null;
 
+	/** The Showcase on the page of the {@code --page} option (the first one without it). */
 	public Showcase() {
+		this(pageFromOption());
+	}
+
+	/** @param page the page to start on, its index from 0 */
+	Showcase(final int page) {
+		this.current = page;
 		// A form: Tab from nothing goes to the first field.
 		tabFromNothing(true);
+		// the layout as text, to check the page without a screenshot: at each Ctrl+Shift+D when --dump is given
+		if (Showcase.optionDump != null) {
+			shortcut("ctrl+shift+d", this::writeDump);
+		}
 		build();
 	}
 
 	private static int pageFromOption() {
 		final String option = Showcase.optionPage;
-		if (option == null) {
-			return 0;
+		return option == null ? 0 : Math.max(0, pageIndex(option));
+	}
+
+	private boolean dumped = false;
+
+	@Override
+	protected void onLayout() {
+		super.onLayout();
+		// once after the first layout: the sizes are known then (a later change is dumped with Ctrl+Shift+D)
+		if (Showcase.optionDump != null && !this.dumped && this.size.x() > 0) {
+			this.dumped = true;
+			Ewol.runLater(this::writeDump);
 		}
-		for (int iii = 0; iii < Showcase.PAGE_NAMES.length; iii++) {
-			if (Showcase.PAGE_NAMES[iii].equalsIgnoreCase(option) || Integer.toString(iii + 1).equals(option)) {
-				return iii;
-			}
+	}
+
+	/** Writes the layout of the window as text in the file of {@code --dump}. */
+	private void writeDump() {
+		try {
+			Files.writeString(Path.of(Showcase.optionDump), LayoutDump.of(this) + "\n");
+			LOGGER.info("Layout written in {}", Showcase.optionDump);
+		} catch (final Throwable ex) {
+			LOGGER.error("Can not write the layout in {}", Showcase.optionDump, ex);
 		}
-		return 0;
 	}
 
 	/** Builds the whole window: the texts are translated at construction, so a language switch calls it again. */

@@ -33,7 +33,6 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.ScrollView;
-import org.atriasoft.ewol.widget.ScrollableWidget;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TextField;
@@ -158,6 +157,19 @@ public final class HeadlessUi {
 	 * @throws AssertionError when the layout cuts a widget (see {@link #checkLayout()})
 	 */
 	public static synchronized HeadlessUi show(final Window window) {
+		final HeadlessUi ui = showUnchecked(window);
+		ui.checkLayout();
+		return ui;
+	}
+
+	/**
+	 * Like {@link #show(Window)}, but the layout is not checked: a window with cut widgets is shown all the same, to look at
+	 * them with {@link #dump()} (the dump flags them: {@code CUT}, {@code OUT}...).
+	 * @param window the window to show (not null)
+	 * @return the driver of the window
+	 * @throws IllegalArgumentException for a null window
+	 */
+	public static synchronized HeadlessUi showUnchecked(final Window window) {
 		if (window == null) {
 			throw new IllegalArgumentException("HeadlessUi.show(null): give the window of the screen to test, "
 					+ "Window.create(\"Title\").content(...)");
@@ -173,7 +185,6 @@ public final class HeadlessUi {
 		context.resetIOEvent();
 		final HeadlessUi ui = new HeadlessUi(context, window);
 		ui.frame();
-		ui.checkLayout();
 		return ui;
 	}
 
@@ -1191,8 +1202,17 @@ public final class HeadlessUi {
 		final Vector2f windowSize = this.window.getSize();
 		float neededX = 0;
 		float neededY = 0;
+		// the cut and the widgets sticking out stop a test: the other flags of the dump (overlap, text, contrast) are
+		// reported by dump() and dumpProblems(), they are not always a defect of a page
+		// (what a cut or displaced widget holds is not told again: it follows its container)
+		final List<Widget> reported = new ArrayList<>();
+		for (final LayoutDump.Problem problem : LayoutDump.problems(this.window)) {
+			if ((problem.has("CUT") || problem.has("OUT")) && !insideOneOf(problem.widget(), reported)) {
+				problems.add(problem.message());
+				reported.add(problem.widget());
+			}
+		}
 		for (final Widget layer : WidgetInternals.treeChildren(this.window)) {
-			checkLayout(layer, Vector2f.ZERO, windowSize, "the window", problems);
 			if (layer != null && layer.isVisible()) {
 				neededX = Math.max(neededX, layer.getMeasuredMinSize().x());
 				neededY = Math.max(neededY, layer.getMeasuredMinSize().y());
@@ -1204,6 +1224,35 @@ public final class HeadlessUi {
 					+ String.join("\n  ", problems) + "\n" + windowLine(windowSize, new Vector2f(neededX, neededY)));
 		}
 		return this;
+	}
+
+	private static boolean insideOneOf(final Widget widget, final List<Widget> containers) {
+		for (Widget up = WidgetInternals.parentOf(widget); up != null; up = WidgetInternals.parentOf(up)) {
+			if (containers.contains(up)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The layout of the window and of its pop-ups as text, to check a page without a screenshot: one line per widget
+	 * shown with its place, its least size, its text and the flags of the problems of the layout (see
+	 * {@link LayoutDump} for the format and the flags). It does not fail: {@link #checkLayout()} does, for the cut and
+	 * the widgets that stick out.
+	 * @return the lines, the last one {@code N widgets, M problems}
+	 */
+	public String dump() {
+		return LayoutDump.of(this.window);
+	}
+
+	/**
+	 * The widgets of the window that have a problem of layout, one line each with its path ({@code Window > Column >
+	 * Label#id}) and its flags, then the summary line.
+	 * @return the lines, the last one {@code N widgets, M problems}
+	 */
+	public String dumpProblems() {
+		return LayoutDump.of(this.window, true, -1);
 	}
 
 	/**
@@ -1241,43 +1290,6 @@ public final class HeadlessUi {
 			return String.valueOf((long) value);
 		}
 		return String.format(Locale.ROOT, "%.1f", value);
-	}
-
-	/**
-	 * @param widget the widget to check
-	 * @param areaOrigin the origin of the area it must lie in (its container), null when it is scrolled
-	 * @param areaSize the size of that area
-	 * @param area what the area is, for the message
-	 * @param problems where the problems go
-	 */
-	private static void checkLayout(final Widget widget, final Vector2f areaOrigin, final Vector2f areaSize,
-			final String area, final List<String> problems) {
-		if (widget == null || !widget.isVisible()) {
-			return;
-		}
-		final Vector2f size = widget.getSize();
-		final Vector2f least = widget.getMeasuredMinSize();
-		// a pixel of rounding is no cut
-		if (size.x() + 1.0f < least.x() || size.y() + 1.0f < least.y()) {
-			problems.add(describe(widget) + " is " + size.x() + "x" + size.y() + ", it needs " + least.x() + "x"
-					+ least.y());
-			return;
-		}
-		final Vector2f origin = widget.getOrigin();
-		if (areaOrigin != null && size.x() > 0 && size.y() > 0 && (origin.x() + 1.0f < areaOrigin.x()
-				|| origin.y() + 1.0f < areaOrigin.y() || origin.x() + size.x() > areaOrigin.x() + areaSize.x() + 1.0f
-				|| origin.y() + size.y() > areaOrigin.y() + areaSize.y() + 1.0f)) {
-			problems.add(describe(widget) + " (" + size.x() + "x" + size.y() + " at " + origin.x() + "," + origin.y()
-					+ ") sticks out of " + area + " (" + areaSize.x() + "x" + areaSize.y() + " at " + areaOrigin.x() + ","
-					+ areaOrigin.y() + ")");
-			return;
-		}
-		// the content of a scroll view or of a list is scrolled: it may be larger than them (and its widgets are moved
-		// by the scroll, not their container: no area is checked inside)
-		final boolean scrolls = areaOrigin == null || widget instanceof ScrollView || widget instanceof ScrollableWidget;
-		for (final Widget child : WidgetInternals.treeChildren(widget)) {
-			checkLayout(child, scrolls ? null : origin, size, describe(widget), problems);
-		}
 	}
 
 	private static String describe(final Widget widget) {

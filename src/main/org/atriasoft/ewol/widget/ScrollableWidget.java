@@ -42,6 +42,17 @@ public class ScrollableWidget extends Widget {
 		this.propertyGrow = 1.0f;
 		this.propertyStretch = true;
 	}
+
+	/** A scrollable widget moves its content on both axes (in every mode: zoom included). */
+	@Override
+	protected boolean scrollsHorizontally() {
+		return true;
+	}
+
+	@Override
+	protected boolean scrollsVertically() {
+		return true;
+	}
 	/** The room between the thumb and the edges of its track. */
 	private static final float THUMB_INSET = 1.0f;
 

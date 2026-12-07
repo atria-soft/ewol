@@ -234,6 +234,12 @@ final class PageStack extends MultiContainer {
 		requestRedraw();
 	}
 
+	/** Two pages lie side by side while they slide: the incoming one is outside the view on purpose. */
+	@Override
+	protected boolean childrenStack() {
+		return isSliding();
+	}
+
 	/** @return true while two pages slide */
 	boolean isSliding() {
 		return this.leaving >= 0;

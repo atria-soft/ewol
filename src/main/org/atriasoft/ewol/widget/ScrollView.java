@@ -97,6 +97,17 @@ public class ScrollView extends SingleContainer {
 	// Properties
 	// ========================================================================
 
+	/** A scroll view scrolls its content on both axes (wheel, Shift + wheel), with or without scrollbars. */
+	@Override
+	protected boolean scrollsHorizontally() {
+		return true;
+	}
+
+	@Override
+	protected boolean scrollsVertically() {
+		return true;
+	}
+
 	public boolean isShowHorizontal() {
 		return this.propertyShowHorizontal;
 	}

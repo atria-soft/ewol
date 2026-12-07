@@ -27,6 +27,11 @@ final class DrawerLayout extends MultiContainer {
 	private Widget content = null;
 	private Widget panel = null;
 
+	@Override
+	protected boolean childrenStack() {
+		return true;
+	}
+
 	DrawerLayout(final Metrics metrics) {
 		this.metrics = metrics;
 		this.propertyStretch = true;

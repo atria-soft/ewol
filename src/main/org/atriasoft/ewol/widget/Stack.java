@@ -26,7 +26,12 @@ public class Stack extends MultiContainer {
 	public Stack() {
 		this.propertyStretch = true;
 	}
-	
+
+	@Override
+	protected boolean childrenStack() {
+		return true;
+	}
+
 	@Override
 	protected Widget getWidgetAtPos(final Vector2f pos) {
 		if (this.propertyHide) {

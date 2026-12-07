@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Configs;
@@ -22,6 +23,7 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.LayoutFacts;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.Unset;
@@ -46,6 +48,8 @@ import org.slf4j.LoggerFactory;
  */
 public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
+	/** A tag of the markup, taken out of the text the layout dump shows. */
+	private static final Pattern MARKUP_TAG = Pattern.compile("<[^>]*>");
 	/** The style of a quiet text (the muted text color). */
 	public static final String MUTED_STYLE = "Label.muted";
 	/** The key of the size of the text, inherited from the widgets around the label. */
@@ -383,7 +387,14 @@ public class Label extends Widget {
 		if (getInheritedTextStyle(Theme.FONT_STYLE_KEY, true) instanceof final Boolean italic && italic) {
 			out = "<i>" + out + "</i>";
 		}
-		// the label's own font-weight, else its own font-bold, else a font-weight of the widgets around it
+		if (isBoldStyle()) {
+			out = "<b>" + out + "</b>";
+		}
+		return out;
+	}
+
+	/** Whether the style draws the text in bold: the label's own font-weight, else its own font-bold, else a font-weight of the widgets around it. */
+	private boolean isBoldStyle() {
 		Object weight = getStyle().get(Theme.FONT_WEIGHT_KEY, StyleState.NORMAL);
 		if (weight == null) {
 			weight = getStyle().get("font-bold", StyleState.NORMAL);
@@ -391,10 +402,7 @@ public class Label extends Widget {
 		if (weight == null) {
 			weight = getInheritedTextStyle(Theme.FONT_WEIGHT_KEY, true);
 		}
-		if (weight instanceof final Boolean bold && bold) {
-			out = "<b>" + out + "</b>";
-		}
-		return out;
+		return weight instanceof final Boolean bold && bold;
 	}
 
 	/**
@@ -423,7 +431,20 @@ public class Label extends Widget {
 	public boolean isAutoTranslate() {
 		return this.propertyAutoTranslate;
 	}
-	
+
+	@Override
+	LayoutFacts layoutFacts() {
+		// the text already displayed (the value of the last measure): no re-translation, no layout asked by a dump
+		final String shown = this.value;
+		final String plain = this.propertyMarkup ? MARKUP_TAG.matcher(shown).replaceAll("") : shown;
+		// the color of a markup that sets one, a gradient, and a text with a shadow or an outline (drawn in other colors
+		// around it) are not one color against the background: unknown
+		final boolean oneColor = getInheritedTextGradient() == null && !(this.propertyMarkup && shown.contains("color="))
+				&& readTextEffects(false).isEmpty();
+		return super.layoutFacts().withText(plain, this.measuredSize.x(), oneColor ? getInheritedTextColor() : null,
+				getEffectiveFontSize(), isBoldStyle());
+	}
+
 	@Override
 	protected void onDraw() {
 		this.textCompose.draw();

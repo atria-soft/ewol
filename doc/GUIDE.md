@@ -3366,6 +3366,60 @@ To look at an interactive state (a dialog, an open menu, a toast), a test checks
 `xdotool` (a click, a key), and capture the screen with `import -window root state.png` (ImageMagick); or, from the
 code, ask gale for the frame with `FrameCapture.request(image -> ...)`, as `tools/author-render.sh` does.
 
+### Checking a layout in text
+
+`ui.dump()` gives the layout of the window shown as text, to check a page without a screenshot, and `ui.dumpProblems()`
+only the widgets that have a flag, each with its path:
+
+<!-- example: LayoutCheckTest.java -->
+```java
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.junit.jupiter.api.Test;
+
+class LayoutCheckTest {
+	@Test
+	void theSettingsWindowHasNoProblemOfLayout() {
+		final HeadlessUi ui = HeadlessUi.show(Dialogs::window);
+		// one line per widget: Class#name x,y wxh min wxh "text" .style [state] FLAGS
+		assertTrue(ui.dump().contains("\"Settings\""));
+		// only the widgets with a flag, each with its path, then "N widgets, M problems"
+		final String problems = ui.dumpProblems();
+		assertTrue(problems.endsWith(", 0 problems"), problems);
+	}
+}
+```
+
+One line per widget shown, indented by its depth: `Class#name  x,y wxh  min wxh  "text"  .styleClass [state]  FLAGS`.
+The numbers are integers in logical pixels (the screen's pixels divided by the UI scale), `y` grows upward as the
+layout does; `min wxh` is the least size the widget needs; the text is cut at 40 characters; a hidden widget is not
+listed, its parent says `(N hidden)`. The last line is `N widgets, M problems`. `LayoutDump.of(widget, problemsOnly,
+maxDepth)` does the same for any widget, with a deepest level to list; a fourth argument lists the flags to leave out.
+The text read is the one the labels display now (a language set since the last frame shows after it).
+
+| Flag | The widget... |
+|------|---------------|
+| `CUT` | is smaller than its least size on an axis (a pixel of rounding is no cut) |
+| `OUT(x,y,wxh)` | sticks out of its container (given) by more than 1 pixel; the content of a scroll view or a list is not checked on the axes they scroll, nor the children of a container that stacks them |
+| `OVERLAP(Class#name)` | overlaps a sibling shown before it (one report per pair, on the later one), except in a container meant to stack its children (`Stack`, the layers of a window) |
+| `TEXT(w>w)` | has a text, as measured, wider than itself (a widget capped by a maximum size: a smaller one is `CUT`) |
+| `CONTRAST(ratio)` | has a text color under 4.5:1 (3:1 for a large text: 18 points, or 14 points in bold) against the background below it, where both are known from the style (a disabled widget, a gradient or shadowed text, a background image are not judged) |
+| `FOCUS-HIDDEN` | has the keyboard focus and is hidden, or out of the window |
+
+`HeadlessUi.show` fails on `CUT` and `OUT` only, naming the path (`Window > Column > Row`) and the line that built the
+widget; the other flags are for the eye: an overlap or a pale text can be wanted, so they stop nothing.
+`HeadlessUi.showUnchecked(window)` shows a window without that failure, to dump a layout that is cut. For the
+Showcase, `ewol/tools/showcase-dump.sh --page=form --theme=dark --lang=fr [--size=1280x900] [--problems]` dumps a page
+without a window, and `--all` goes over every page in every theme and language and prints the problems. Both exit with
+1 when problems are left, 0 when none, 2 for a wrong option (usage on stderr); `--ignore=CONTRAST,OVERLAP` leaves
+those kinds out of the dump, the count and the exit code. `showcase.sh --dump=FILE` writes the dump of the real window
+after its first layout and at each Ctrl+Shift+D.
+
+A container of an application that layers its children (a HUD, an overlay) overrides `protected boolean
+childrenStack()` to return true: no `OVERLAP` between its children, no `OUT` for them. One that scrolls its content
+overrides `scrollsHorizontally()` / `scrollsVertically()`: no `OUT` for its content on that axis.
+
 ## 18. Pitfalls
 
 - A widget built before `Ewol.run` (in `main`, in a static field) throws: build the interface in the lambda of

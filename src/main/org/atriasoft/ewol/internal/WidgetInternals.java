@@ -92,6 +92,8 @@ public final class WidgetInternals {
 
 		Widget parentOf(Widget widget);
 
+		LayoutFacts layoutFacts(Widget widget);
+
 		void drawPendingFocusRing();
 	}
 
@@ -358,6 +360,15 @@ public final class WidgetInternals {
 	 */
 	public static Widget parentOf(final Widget widget) {
 		return get().parentOf(widget);
+	}
+
+	/**
+	 * What a widget tells the layout dump about itself: its text, its colors, whether its children may overlap.
+	 * @param widget the widget
+	 * @return the facts
+	 */
+	public static LayoutFacts layoutFacts(final Widget widget) {
+		return get().layoutFacts(widget);
 	}
 
 	/**
