@@ -18,13 +18,13 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Overlay;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
@@ -502,11 +502,11 @@ public final class Popover extends Widget implements Overlay {
 			final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(
 					-arrowClip.size().x() / 2, arrowClip.size().x() / 2,
 					-arrowClip.size().y() / 2, arrowClip.size().y() / 2, -500, 500);
-			OpenGL.push();
-			OpenGL.setMatrix(tmpProjection);
-			OpenGL.setCameraMatrix(tmpTranslate);
+			UiFrame.push();
+			UiFrame.projection(tmpProjection);
+			UiFrame.camera(tmpTranslate);
 			this.arrowDraw.draw(true);
-			OpenGL.pop();
+			UiFrame.pop();
 		}
 	}
 

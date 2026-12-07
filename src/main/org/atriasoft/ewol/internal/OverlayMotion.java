@@ -13,9 +13,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
-import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.theme.OpenAnimation;
 import org.atriasoft.ewol.theme.SoundPlayer;
 import org.atriasoft.ewol.theme.Style;
@@ -23,7 +23,6 @@ import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.OpenGL;
 
 /**
  * The opening and the closing of the overlays (pop-ups, dialogs, menus, popovers, toasts): their sound
@@ -165,13 +164,11 @@ public final class OverlayMotion {
 	 */
 	public static void setViewPort(final Widget widget, final Vector2i origin, final Vector2i size) {
 		if (widget == unscaled || scale == 1.0f && slideX == 0.0f && slideY == 0.0f) {
-			OpenGL.setViewPort(origin, size);
+			UiFrame.viewport(origin.x(), origin.y(), size.x(), size.y());
 			return;
 		}
-		OpenGL.setViewPort(
-				new Vector2f(centerX + (origin.x() - centerX) * scale + slideX,
-						centerY + (origin.y() - centerY) * scale + slideY),
-				new Vector2f(size.x() * scale, size.y() * scale));
+		UiFrame.viewport(centerX + (origin.x() - centerX) * scale + slideX, centerY + (origin.y() - centerY) * scale + slideY,
+				size.x() * scale, size.y() * scale);
 	}
 
 	/**

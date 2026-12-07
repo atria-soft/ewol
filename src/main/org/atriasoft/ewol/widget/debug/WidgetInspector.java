@@ -20,10 +20,10 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -226,21 +226,21 @@ public class WidgetInspector {
 		}
 		// Set up full-window viewport (same as Window does for itself)
 		final Vector2i winSize = new Vector2i((int) this.windowSize.x(), (int) this.windowSize.y());
-		OpenGL.setViewPort(Vector2f.ZERO, this.windowSize);
-		OpenGL.push();
+		UiFrame.viewport(0.0f, 0.0f, this.windowSize.x(), this.windowSize.y());
+		UiFrame.push();
 		final Matrix4f projection = Matrix4f.createMatrixOrtho(
 				-this.windowSize.x() / 2, this.windowSize.x() / 2,
 				-this.windowSize.y() / 2, this.windowSize.y() / 2,
 				-500, 500);
 		final Matrix4f translate = Matrix4f.createMatrixTranslate(
 				new Vector3f(-this.windowSize.x() / 2, -this.windowSize.y() / 2, -1.0f));
-		OpenGL.setMatrix(projection);
-		OpenGL.setCameraMatrix(translate);
+		UiFrame.projection(projection);
+		UiFrame.camera(translate);
 
 		this.highlightDraw.draw();
 		this.textDraw.draw(false);
 
-		OpenGL.pop();
+		UiFrame.pop();
 	}
 
 	// -- IDE integration --

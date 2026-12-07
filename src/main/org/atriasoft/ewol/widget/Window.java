@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.DrawProperty;
@@ -22,14 +21,17 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.widget.debug.WidgetInspector;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverManager;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
+import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -1001,9 +1003,17 @@ public class Window extends Widget {
 
 	void sysDraw() {
 		//LOGGER.trace("Draw on " + this.size);
-		// set the size of the open GL system
-		OpenGL.setViewPort(Vector2f.ZERO, this.size);
-		OpenGL.disable(OpenGL.Flag.flag_dither);
+		final GaleContext galeContext = Gale.getContext();
+		final UiFrame ui = UiFrame.begin(galeContext == null ? null : galeContext.getFrame());
+		try {
+			drawFrame();
+		} finally {
+			ui.end();
+		}
+	}
+
+	private void drawFrame() {
+		UiFrame.viewport(0.0f, 0.0f, this.size.x(), this.size.y());
 		//OpenGL.disable(OpenGL.Flag.flagblend);
 		OpenGL.disable(OpenGL.Flag.flag_stencilTest);
 		OpenGL.disable(OpenGL.Flag.flag_alphaTest);
@@ -1017,7 +1027,7 @@ public class Window extends Widget {
 		OpenGL.blendFuncAuto();
 		
 		// clear the matrix system :
-		OpenGL.setBasicMatrix(Matrix4f.IDENTITY);
+		UiFrame.resetMatrices();
 		final Vector2i tmpSize = new Vector2i((int) this.size.x(), (int) this.size.y());
 		final DrawProperty displayProp = new DrawProperty(tmpSize, Vector2i.ZERO, tmpSize);
 		systemDraw(displayProp);
@@ -1035,9 +1045,7 @@ public class Window extends Widget {
 					Widget.forgetPendingFocusRing();
 				});
 		// clear the screen with transparency ...
-		OpenGL.clearColor(colorBg);
-		OpenGL.clear(OpenGL.ClearFlag.clearFlag_colorBuffer);
-		OpenGL.clear(OpenGL.ClearFlag.clearFlag_depthBuffer);
+		UiFrame.clearWindow(colorBg);
 		drawLayers(displayProp, null);
 		OverlayMotion.drawGhosts(this, OverlayMotion.Layer.POPUP, displayProp);
 		// third: display popovers (above popups)

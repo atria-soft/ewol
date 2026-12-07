@@ -37,22 +37,23 @@ import org.junit.jupiter.api.Test;
 class FacadeRatchetTest {
 	private static final String SOURCE_FOLDER = "src/main";
 	/**
-	 * Uses of {@code OpenGL.} allowed: 132 measured at lot R4.2a (gale/doc/RENDER_R4_EWOL.md section 1.2), the state of the frame in
-	 * {@code Window} (31), the clip and the matrices of each widget in {@code Widget}, {@code OverlayMotion}, {@code ScrollableWidget},
-	 * {@code Popover} and {@code WidgetInspector} (21), and the six compositings that draw everything (80: {@code CompositingDrawing},
-	 * {@code CompositingText}, {@code CompositingImage}, {@code CompositingSVG}, {@code CompositingIcons}, {@code CompositingTextured}).
-	 * Debt to remove by lot R4.2 (b to f): each sub-lot lowers it with its code.
+	 * Uses of {@code OpenGL.} allowed: 109 at lot R4.2b (132 measured at R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2). The viewport, the
+	 * matrices and the clear of the window left {@code Window}, {@code Widget}, {@code OverlayMotion}, {@code ScrollableWidget},
+	 * {@code Popover} and {@code WidgetInspector} for {@code UiFrame}, which keeps the 6 calls of the bridge to the facade until lot R4.2f;
+	 * what remains is the flags and the blend of {@code Window} and the six compositings that draw everything (80:
+	 * {@code CompositingDrawing}, {@code CompositingText}, {@code CompositingImage}, {@code CompositingSVG}, {@code CompositingIcons},
+	 * {@code CompositingTextured}). Debt to remove by lot R4.2 (c to f): each sub-lot lowers it with its code.
 	 */
-	private static final int OPENGL_CEILING = 132;
+	private static final int OPENGL_CEILING = 109;
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 141 measured at lot R4.2a, in the same files plus {@code TextBase} (11), the
+	 * Hidden legacy uses allowed (see the class comment): 139 at lot R4.2b (141 measured at R4.2a), in the same files plus {@code TextBase} (11), the
 	 * imports of {@code gale.backend3d}, the mentions of {@code ResourceProgram}, {@code ResourceVirtualArrayObject}, {@code VertexArray}
 	 * and {@code ResourceColored3DObject}, and the by-name calls on the four programs ({@code color3}, {@code textured3D}, {@code text},
 	 * {@code textEffect}).
 	 */
-	private static final int HIDDEN_CEILING = 141;
+	private static final int HIDDEN_CEILING = 139;
 
 	/** An import statement: the names it brings in are not uses, only the code that follows is. */
 	private static final Pattern IMPORT = Pattern.compile("\\bimport\\s[^;]*;");

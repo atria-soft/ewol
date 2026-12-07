@@ -40,6 +40,7 @@ import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.CursorNames;
@@ -49,7 +50,6 @@ import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.meta.TooltipManager;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -3233,11 +3233,11 @@ public class Widget extends EwolObject {
 		final Matrix4f tmpScale = Matrix4f.createMatrixScale(this.zoom, this.zoom, 1.0f);
 		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-clip.size().x() / 2, clip.size().x() / 2,
 				-clip.size().y() / 2, clip.size().y() / 2, -500, 500);
-		OpenGL.push();
-		OpenGL.setMatrix(tmpProjection);
-		OpenGL.setCameraMatrix(tmpScale.multiply(tmpTranslate));
+		UiFrame.push();
+		UiFrame.projection(tmpProjection);
+		UiFrame.camera(tmpScale.multiply(tmpTranslate));
 		drawer.run();
-		OpenGL.pop();
+		UiFrame.pop();
 	}
 
 	/**
