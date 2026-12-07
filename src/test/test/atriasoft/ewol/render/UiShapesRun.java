@@ -19,6 +19,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.render.UiFrame;
+import org.atriasoft.gale.render.PixelRect;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.GaleApplication;
 import org.atriasoft.gale.context.GaleContext;
@@ -51,7 +52,9 @@ import ch.qos.logback.core.AppenderBase;
  * and the images of ewol draw through the render API (lots R4.2d to R4.2f) a whole window of ewol cannot run on Vulkan, which raises on the
  * facade; this is the cheap check of the shapes alone: the frame of {@link UiFrame}, the window pass in segments (one is interrupted by a
  * pass of another owner and reopened with load by the next shape), the scopes (viewport, scissor, projection, camera), translucent
- * shapes over a background (the blend of the window), the vertices kept from one frame to the next. Arguments: the PNG to write; the
+ * shapes over a background (the blend of the window), the vertices kept from one frame to the next, then on the second frame the
+ * overlay regenerated with more vertices (a DYNAMIC buffer written again while the frames before it are in flight, and a bigger buffer
+ * made), and the shapes drawn into an off-screen target (the {@code ewol.shape.offscreen} pipeline). Arguments: the PNG to write; the
  * others go to {@code Gale.run}. Prints {@code ui-shapes-run: PASS} and ends with 0 when the picture was written.
  */
 public final class UiShapesRun extends GaleApplication {
@@ -167,6 +170,20 @@ public final class UiShapesRun extends GaleApplication {
 		this.overlay.flush();
 	}
 
+	/** The overlay again, with more vertices than the buffers hold: made again, bigger. */
+	private void regenerateOverlay() {
+		this.overlay.clear();
+		this.overlay.setPaintFillColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
+		this.overlay.addRectangle(new Vector2f(0, 0), new Vector2f(140, 120));
+		this.overlay.setPaintFillColor(new Color(1.0f, 1.0f, 1.0f, 0.8f));
+		this.overlay.addEllipse(new Vector2f(70, 60), new Vector2f(50, 30));
+		for (int iii = 0; iii < 10; iii++) {
+			this.overlay.setPaintFillColor(new Color(0.1f * iii, 0.9f - 0.08f * iii, 0.5f, 0.7f));
+			this.overlay.addCircle(new Vector2f(14 + 12 * iii, 100), 5);
+		}
+		this.overlay.flush();
+	}
+
 	/** The scope of a widget: its viewport and its orthographic projection, the origin of the widget at its bottom left. */
 	private static void scope(final int x, final int y, final int width, final int height) {
 		UiFrame.viewport(x, y, width, height);
@@ -194,6 +211,11 @@ public final class UiShapesRun extends GaleApplication {
 				this.side = device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 16, 16, 1, 1, 1,
 						EnumSet.of(TextureUsage.COLOR_TARGET)));
 			}
+			if (this.drawn == 1) {
+				// the second frame: the overlay changes while the first one is in flight (a DYNAMIC buffer written again, then a bigger one);
+				// the update that sends it comes before the draws of the third frame
+				regenerateOverlay();
+			}
 			final UiFrame ui = UiFrame.begin(frame, device);
 			try {
 				UiFrame.clearWindow(UiShapesRun.BACKGROUND);
@@ -205,6 +227,11 @@ public final class UiShapesRun extends GaleApplication {
 				// a pass of another owner (a 3D view, thumbnails): the window pass ends by itself
 				final RenderPassEncoder foreign = frame.encoder().beginPass(new RenderPassDesc("foreign",
 						List.of(new ColorAttachment(TextureView.of(this.side), LoadOp.CLEAR, StoreOp.STORE, Color.BLACK, null)), null, null));
+				// the shapes into an off-screen target: their pipeline with the plain ALPHA
+				ui.into(foreign, new PixelRect(0, 0, 16, 16), () -> {
+					scope(0, 0, 16, 16);
+					this.overlay.draw();
+				});
 				foreign.close();
 				// the next widget reopens the window pass, with load: what the first segment drew stays
 				scope(100, 20, 140, 120);
