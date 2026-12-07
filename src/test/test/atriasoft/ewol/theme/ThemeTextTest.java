@@ -208,6 +208,44 @@ class ThemeTextTest {
 	}
 
 	@Test
+	void aFontNameNotRegisteredIsWarned() {
+		final ListAppender<ILoggingEvent> warnings = new ListAppender<>();
+		final Logger familyLogger = (Logger) LoggerFactory.getLogger(FontFamily.class);
+		final Logger textLogger = (Logger) LoggerFactory.getLogger(CompositingText.class);
+		warnings.start();
+		familyLogger.addAppender(warnings);
+		textLogger.addAppender(warnings);
+		try {
+			// a theme that names its font instead of giving its file (url(...)): the next font draws, the log says why
+			assertEquals("FreeSherif", FontFamily.parse("'ThemeTextTest Not Registered', serif", Uri::valueOf).pick());
+			assertTrue(warned(warnings, "'ThemeTextTest Not Registered'"), String.valueOf(warnings.list));
+			// a text asked for a font by a name nobody registered: the font of the configuration, said too
+			final CompositingText text = new CompositingText();
+			text.setFont("ThemeTextTest Never Registered", 14);
+			assertTrue(text.calculateSize("Hello").x() > 0.0f);
+			assertTrue(warned(warnings, "'ThemeTextTest Never Registered'"), String.valueOf(warnings.list));
+			// once per name, however many texts ask for it
+			final long count = warningCount(warnings);
+			new CompositingText().setFont("ThemeTextTest Never Registered", 15);
+			FontFamily.parse("'ThemeTextTest Not Registered', monospace", Uri::valueOf).pick();
+			assertEquals(count, warningCount(warnings));
+		} finally {
+			familyLogger.detachAppender(warnings);
+			textLogger.detachAppender(warnings);
+			warnings.stop();
+		}
+	}
+
+	private static long warningCount(final ListAppender<ILoggingEvent> appender) {
+		return appender.list.stream().filter(event -> event.getLevel() == Level.WARN).count();
+	}
+
+	private static boolean warned(final ListAppender<ILoggingEvent> appender, final String part) {
+		return appender.list.stream()
+				.anyMatch(event -> event.getLevel() == Level.WARN && event.getFormattedMessage().contains(part));
+	}
+
+	@Test
 	void fontFamilyPicksAgainWhenAFontIsRegistered() {
 		final FontFamily family = FontFamily.parse("'ThemeTextTest Later', monospace", Uri::valueOf);
 		assertEquals("FreeMono", family.pick());

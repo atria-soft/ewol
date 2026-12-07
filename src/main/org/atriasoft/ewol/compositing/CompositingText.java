@@ -8,6 +8,8 @@ package org.atriasoft.ewol.compositing;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.ConfigFont;
@@ -27,6 +29,8 @@ import org.slf4j.LoggerFactory;
 
 public class CompositingText extends TextBase {
 	private static final Logger LOGGER = LoggerFactory.getLogger(CompositingText.class);
+	/** The font names asked for that are not registered, each one warned once (the font of the configuration draws). */
+	private static final Set<String> UNKNOWN_FONTS = ConcurrentHashMap.newKeySet();
 	protected List<Color> colors = new ArrayList<>();
 	protected ResourceTexturedFont font; // !< Font resources
 	protected List<Vector3f> pointPositions = new ArrayList<>();
@@ -918,6 +922,9 @@ public class CompositingText extends TextBase {
 		ResourceTexturedFont loaded = null;
 		if (fonts.has(fontName)) {
 			loaded = createFont(fonts.getFontUri(fontName), fontSize, scale, pad);
+		} else if (UNKNOWN_FONTS.add(fontName)) {
+			LOGGER.warn("The font '{}' is not registered (Configs.getConfigFonts().add), the font of the configuration "
+					+ "'{}' is used", fontName, fonts.getName());
 		}
 		if (loaded == null && !fontName.equals(fonts.getName()) && fonts.has(fonts.getName())) {
 			// an unknown name (a font of a theme that is not registered) or a font refused: the font of the configuration

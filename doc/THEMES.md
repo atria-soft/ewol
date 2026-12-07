@@ -315,7 +315,7 @@ its shadow to the label inside.
 
 | Key | Values |
 |-----|--------|
-| `font-family` | A list tried in order: a registered font name (`FreeSans`, quoted or not), `url(path)` (an SVG font, resolved by `Theme.fileUri`), or a generic name: `sans-serif` (FreeSans), `serif`, `cursive`, `fantasy` (FreeSherif), `monospace` (FreeMono), `system-ui` (the configured font). A missing file is logged and skipped; nothing usable gives the configured font. |
+| `font-family` | A list tried in order: a registered font name (`FreeSans`, quoted or not), `url(path)` (an SVG font, resolved by `Theme.fileUri`), or a generic name: `sans-serif` (FreeSans), `serif`, `cursive`, `fantasy` (FreeSherif), `monospace` (FreeMono), `system-ui` (the configured font). A missing file is logged and skipped, a name that is not registered too (a warning, once per name); nothing usable gives the configured font. |
 | `font-weight` | `normal`, `bold`, `bolder`, `lighter`, or `100` to `1000` (600 and more is bold). Same as `font-bold`, which it overrides. |
 | `font-style` | `normal`, `italic`, `oblique` |
 | `letter-spacing` | `3px` (or `3`), `normal`: room after each letter, the last one too. It is in logical pixels and counts in the size. |

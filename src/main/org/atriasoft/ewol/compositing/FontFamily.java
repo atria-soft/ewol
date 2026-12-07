@@ -10,12 +10,16 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import org.atriasoft.etk.ConfigFont;
 import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * A {@code font-family} of CSS: fonts by order of preference, the first one that exists is used. An item is the name
@@ -24,6 +28,9 @@ import org.atriasoft.ewol.resource.ResourceTexturedFont;
  * {@code serif}, {@code monospace} (the fonts esvg ships), {@code system-ui} (the font of the configuration).
  */
 public final class FontFamily {
+	private static final Logger LOGGER = LoggerFactory.getLogger(FontFamily.class);
+	/** The names already told as not registered: each one is warned once, however many texts ask for it. */
+	private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 	/** The generic families of CSS and the font of each. */
 	private static final Map<String, String> GENERIC = Map.of("sans-serif", "FreeSans", "serif", "FreeSherif", "monospace",
 			"FreeMono", "cursive", "FreeSherif", "fantasy", "FreeSherif", "system-ui", "");
@@ -108,7 +115,8 @@ public final class FontFamily {
 	}
 
 	/**
-	 * The font to draw with: the first of the list that is registered, else "" (the font of the configuration).
+	 * The font to draw with: the first of the list that is registered, else "" (the font of the configuration). A name
+	 * that is not registered is skipped with a warning (once per name).
 	 * @return the name of a registered font, or ""
 	 */
 	public String pick() {
@@ -124,6 +132,11 @@ public final class FontFamily {
 			if (name.isEmpty() || fonts.has(name) && !ResourceTexturedFont.isUnusable(fonts.getFontUri(name))) {
 				out = name;
 				break;
+			}
+			// a font refused was told when it was loaded; a name nobody registered is told here, once
+			if (!fonts.has(name) && WARNED.add(name)) {
+				LOGGER.warn("The font '{}' of the font-family {} is not registered (Configs.getConfigFonts().add), the next "
+						+ "font is used", name, this.names);
 			}
 		}
 		this.picked = new Choice(revision, out);
