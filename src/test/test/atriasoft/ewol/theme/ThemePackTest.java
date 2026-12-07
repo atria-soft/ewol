@@ -23,12 +23,15 @@ import java.util.jar.JarOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.compositing.BorderImage;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -103,6 +106,37 @@ class ThemePackTest {
 		assertEquals(List.of(), theme.validate());
 		// the stock theme it extends is under it
 		assertNotNull(theme.color("primary"));
+	}
+
+	@Test
+	void theFontOfAPackDrawsTheTextsOfTheStylesThatNameIt() throws Exception {
+		// a pack whose buttons write in its own font (an SVG font of esvg, copied as the pack's file)
+		final Path pack = this.folder.resolve("scribe");
+		Files.createDirectories(pack.resolve("fonts"));
+		Files.write(pack.resolve("fonts/Scribe.svg"), Uri.getAllData(new Uri("FONTS", "FreeMono.svg", "esvg")));
+		write(pack.resolve("theme.json"), """
+				{
+					"name": "scribe",
+					"extends": "dark",
+					"styles": {
+						"Button": { "font-family": "url(fonts/Scribe.svg), serif" },
+						"Label.title": { "font-family": "url(fonts/Scribe.svg), serif" }
+					}
+				}""");
+		final Theme theme = ThemeManager.load(pack);
+		assertEquals(List.of(), theme.validate());
+		final String scribe = "url(" + new Uri("FILE", pack.resolve("fonts/Scribe.svg").toAbsolutePath().toString()) + ")";
+		// the label of a button inherits the font of the button's style, as in CSS
+		final Label inButton = new Label("Start");
+		final Button button = new Button();
+		button.setContent(inButton);
+		assertEquals(scribe, inButton.getEffectiveFontName());
+		// a title by its own style
+		final Label title = new Label("Title");
+		title.style("Label.title");
+		assertEquals(scribe, title.getEffectiveFontName());
+		// a plain label: the font of the configuration
+		assertEquals(Configs.getConfigFonts().getName(), new Label("Body").getEffectiveFontName());
 	}
 
 	@Test

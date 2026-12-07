@@ -299,7 +299,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`Label.CLICK`) |
 | Properties | `autoTranslate(boolean)`, `fontSize(float)`, `markup(String)`, `text(String)`, `textColor(Color)` |
-| Reads | `getDisplayedText()`: `String`, `getEffectiveFontSize()`: `float`, `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
+| Reads | `getDisplayedText()`: `String`, `getEffectiveFontName()`: `String`, `getEffectiveFontSize()`: `float`, `getFontSize()`: `float`, `getText()`: `String`, `getTextColor()`: `Color`, `isAutoTranslate()`: `boolean`, `isMarkup()`: `boolean` |
 
 ### Button
 

@@ -299,7 +299,8 @@ of that page come from `samples/src/resources/test-ewol/data/gen-theme-images.py
 
 A theme gives a text its font and its effects with the keys of CSS. They are inherited as in CSS: a label takes the
 value of the nearest widget, from itself up, whose style sets the key, so the style of a button gives its font and
-its shadow to the label inside.
+its shadow to the label inside. `Label.getEffectiveFontName()` names the font a label draws with (`url(its URI)` for a
+file of a theme, else the registered name, else the font of the configuration).
 
 ```json
 "Label.game": {

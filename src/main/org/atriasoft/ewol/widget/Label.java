@@ -261,6 +261,23 @@ public class Label extends Widget {
 	}
 
 	/**
+	 * The font the text is drawn with: the first registered font of the {@code font-family} of its style or of the
+	 * nearest widget around it that sets one (inherited, as in CSS), else the font of the configuration. A font file of
+	 * a theme ({@code url(fonts/Title.svg)}) is named {@code url(its URI)}.
+	 * @return the name of the font
+	 */
+	public String getEffectiveFontName() {
+		final String name = getFontNameToDraw();
+		return name.isEmpty() ? Configs.getConfigFonts().getName() : name;
+	}
+
+	/** The font of the inherited {@code font-family} the text is drawn with, "" for the font of the configuration. */
+	private String getFontNameToDraw() {
+		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
+		return family instanceof final FontFamily fonts ? fonts.pick() : "";
+	}
+
+	/**
 	 * The font size the text is drawn with: the one set on the label, else the {@code font-size} of the base of its style
 	 * or of the nearest widget around it that sets one (inherited, as in CSS), else 0 (the system default). It goes
 	 * through {@link CompositingText#setFont}, which changes the metrics revision the cached measure depends on.
@@ -284,9 +301,7 @@ public class Label extends Widget {
 	private void applyFont() {
 		// the font and the effects together, one load: the effects choose the atlas, with room for the effects of every
 		// state (a glow on hover does not load another atlas)
-		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
-		this.textCompose.setFont(family instanceof final FontFamily fonts ? fonts.pick() : "", getFontSizeToDraw(),
-				readTextEffects(false), readEffectRoom());
+		this.textCompose.setFont(getFontNameToDraw(), getFontSizeToDraw(), readTextEffects(false), readEffectRoom());
 		final Object spacing = getInheritedTextStyle(Theme.LETTER_SPACING_KEY, true);
 		this.textCompose.setLetterSpacing(spacing instanceof final Float value ? value : 0.0f);
 		final Object transform = getInheritedTextStyle(Theme.TEXT_TRANSFORM_KEY, true);
