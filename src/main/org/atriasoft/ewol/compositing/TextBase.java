@@ -9,15 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.util.Dynamic;
 import org.atriasoft.ewol.compositing.tools.TextDecoration;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.resource.font.GlyphProperty;
-import org.atriasoft.gale.resource.ResourceProgram;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,13 +44,6 @@ public abstract class TextBase extends Compositing {
 	protected FontMode mode = FontMode.REGULAR; // !< font display property : Regular/Bold/Italic/BoldItalic
 	protected int nbCharDisplayed = 0; // !< prevent some error in calculation size.
 	protected boolean needDisplay = true; // !< This just need the display and not the size rendering.
-	protected int oGLMatrixProjection = -1; //!< openGL id on the element (Projection matrix)
-	protected int oGLMatrixTransformation = -1; //!< openGL id on the element (transformation matrix)
-	protected int oGLMatrixView = -1; //!< openGL id on the element (view matrix)
-	protected ResourceProgram oGLprogram = null; // !< pointer on the opengl display program
-	protected int oGLtexID = -1; // !< openGL id on the element (texture ID)
-	protected int oGLtextHeight = -1; // !< openGL Id on the texture height
-	protected int oGLtextWidth = -1; // !< openGL Id on the texture width
 	protected Vector2f position = Vector2f.ZERO; // !< The current position to draw
 	protected Character previousCharcode = '\0'; // !< we remember the previous charcode to perform the kerning. @ref Kerning
 	protected int selectionStartPos = -100; // !< start position of the Selection (if == this.cursorPos ==> no
@@ -61,28 +52,15 @@ public abstract class TextBase extends Compositing {
 	protected float startTextPos = 0; // !< start position of the Alignment (when \n the text return at this
 	// position)
 	protected float stopTextPos = 0; // !< end of the alignment (when a string is too height it cut at the word
-	protected ResourceVirtualArrayObject vbo = null;
+	/** The vertices of the glyphs (positions, texture coordinates, colours), kept from one frame to the next by the render device ({@code UiText} draws them). */
+	protected UiVertices vertices = null;
 	protected CompositingDrawing vectorialDraw = new CompositingGC();
 
 	/**
 	 * generic constructor
 	 */
 	public TextBase() {
-		this(new Uri("DATA", "text.vert", "ewol"), new Uri("DATA", "text.frag", "ewol"));
-	}
-
-	public TextBase(final Uri vertexShader, final Uri fragmentShader) {
-		this(vertexShader, fragmentShader, true);
-	}
-
-	public TextBase(final Uri vertexShader, final Uri fragmentShader, final boolean loadProgram) {
-		if (loadProgram) {
-			loadProgram(vertexShader, fragmentShader);
-		}
-		// Create the VBO:
-		this.vbo = own(ResourceVirtualArrayObject.createDynamic());
-		// TO facilitate some debugs we add a name of the VBO:
-		this.vbo.setName("[VBO] of super.TextBase");
+		this.vertices = own(UiVertices.create("[VBO] of super.TextBase"));
 	}
 
 	/**
@@ -172,7 +150,7 @@ public abstract class TextBase extends Compositing {
 		// remove sub draw system
 		this.vectorialDraw.clear();
 		// reset Buffer:
-		this.vbo.clear();
+		this.vertices.clear();
 		// reset temporal variables:
 		reset();
 	}
@@ -482,26 +460,6 @@ public abstract class TextBase extends Compositing {
 		}
 		this.htmlCurrentLine = "";
 		this.htmlDecoration.clear();
-	}
-
-	/**
-	 * load the openGL program and get all the ID needed
-	 */
-	public void loadProgram(final Uri vertexShader, final Uri fragmentShader) {
-		final ResourceProgram old = this.oGLprogram;
-		this.oGLprogram = own(ResourceProgram.create(vertexShader, fragmentShader));
-		if (this.oGLprogram != null) {
-			this.oGLMatrixTransformation = this.oGLprogram.getUniform("in_matrixTransformation");
-			this.oGLMatrixProjection = this.oGLprogram.getUniform("in_matrixProjection");
-			this.oGLMatrixView = this.oGLprogram.getUniform("in_matrixView");
-			this.oGLtexID = this.oGLprogram.getUniform("in_texID");
-			this.oGLtextWidth = this.oGLprogram.getUniform("in_texWidth");
-			this.oGLtextHeight = this.oGLprogram.getUniform("in_texHeight");
-			releaseOwned(old);
-		} else {
-			LOGGER.error("Can not load the program => create previous one...");
-			this.oGLprogram = old;
-		}
 	}
 
 	/**

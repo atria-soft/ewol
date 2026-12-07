@@ -42,32 +42,31 @@ import org.junit.jupiter.api.Test;
 class FacadeRatchetTest {
 	private static final String SOURCE_FOLDER = "src/main";
 	/**
-	 * Uses of {@code OpenGL.} allowed: 60 at lot R4.2d (103 after the review of R4.2c, 101 at R4.2c, 109 at R4.2b, 132 measured at R4.2a,
-	 * gale/doc/RENDER_R4_EWOL.md section 1.2). The shapes ({@code CompositingDrawing}, R4.2c) and the images ({@code CompositingImage},
-	 * {@code CompositingSVG}, {@code CompositingIcons}, {@code CompositingTextured}, R4.2d: 43 uses) draw through the render API. The
-	 * viewport, the matrices and the clear of the window left {@code Window}, {@code Widget}, {@code OverlayMotion},
-	 * {@code ScrollableWidget}, {@code Popover} and {@code WidgetInspector} for {@code UiFrame}, which keeps 8 calls of the bridge to the
-	 * facade (6, and the 2 reads of the matrices that warn about a widget that sets them) until lot R4.2f; what remains is the flags and
-	 * the blend of {@code Window} and {@code CompositingText}. Debt to remove by lot R4.2 (e and f): each sub-lot lowers it with its code.
+	 * Uses of {@code OpenGL.} allowed: 33 at lot R4.2e (60 at R4.2d, 103 after the review of R4.2c, 101 at R4.2c, 109 at R4.2b, 132
+	 * measured at R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2). The shapes ({@code CompositingDrawing}, R4.2c), the images ({@code
+	 * CompositingImage}, {@code CompositingSVG}, {@code CompositingIcons}, {@code CompositingTextured}, R4.2d: 43 uses) and the texts
+	 * ({@code CompositingText}, R4.2e: 27 uses) draw through the render API. The 33 are in three files: {@code Window} (22: the flags and
+	 * the blend of the frame, to remove by lot R4.2f), {@code UiFrame} (9: the bridge to the facade, 8, and the reads of the matrices that
+	 * warn about a widget that sets them) and {@code CompositingText} (2: the reads of the projection and of the camera that the editors
+	 * set on the facade, {@code drawMatrix(Matrix4f, boolean)} of {@code BillboardText3D}; decision Q-R4-11, the editors stay as they are
+	 * until lot R4.6).
 	 */
-	private static final int OPENGL_CEILING = 60;
+	private static final int OPENGL_CEILING = 33;
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 69 at lot R4.2d (128 at R4.2c, 138 at R4.2b, 141 measured at R4.2a): the imports of {@code gale.backend3d}, the mentions of {@code ResourceProgram}, {@code ResourceVirtualArrayObject}, {@code VertexArray}
-	 * and {@code ResourceColored3DObject}, and the by-name calls on the two programs left ({@code text}, {@code textEffect}: {@code color3}
-	 * and {@code textured3D} are gone with the shapes and the images). The 69 are in six files: {@code CompositingText} (51),
-	 * {@code TextBase} (11), {@code Compositing} (3: {@code applyOpacity}, which names a {@code ResourceProgram} and calls it by name), {@code UiFrame}
-	 * (2, the imports of the bridge), {@code BackdropRenderer} (1) and {@code Window} (1, their imports of {@code gale.backend3d}).
+	 * Hidden legacy uses allowed (see the class comment): 5 at lot R4.2e (69 at R4.2d, 128 at R4.2c, 138 at R4.2b, 141 measured at
+	 * R4.2a): only imports of {@code gale.backend3d}, in four files, {@code UiFrame} (2), {@code CompositingText} (1), {@code BackdropRenderer}
+	 * (1) and {@code Window} (1), that the uses of {@code OpenGL.} above and the facade mode need. No program and no vertex array of the
+	 * facade is left: the last two programs ({@code text}, {@code textEffect}) are gone with the texts, and so is {@code applyOpacity}.
 	 */
-	private static final int HIDDEN_CEILING = 69;
+	private static final int HIDDEN_CEILING = 5;
 	/**
-	 * Draw calls on the resources of gale allowed (see the class comment): 12 at lot R4.2d (30 at R4.2c, 33 measured at R4.2a,
-	 * gale/doc/RENDER_R4_EWOL.md section 1.2, and still 33 at R4.2b), in the two compositings left ({@code CompositingText} and
-	 * {@code TextBase}): {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and {@code getRendererId}. The exact
-	 * count, not a margin: it goes down with the sub-lots that move a compositing to the render API.
+	 * Draw calls on the resources of gale allowed (see the class comment): 0 at lot R4.2e (12 at R4.2d, 30 at R4.2c, 33 measured at
+	 * R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2): {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and
+	 * {@code getRendererId} are no longer called in ewol, every compositing draws through the render API. The exact count, not a margin.
 	 */
-	private static final int DRAW_CALL_CEILING = 12;
+	private static final int DRAW_CALL_CEILING = 0;
 
 	/** An import statement: the names it brings in are not uses, only the code that follows is. */
 	private static final Pattern IMPORT = Pattern.compile("\\bimport\\s[^;]*;");

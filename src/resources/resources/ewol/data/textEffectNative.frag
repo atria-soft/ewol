@@ -1,36 +1,41 @@
-#version 400 core
-#ifdef GL_ES
-precision mediump float;
-precision mediump int;
-#endif
+#version 450
+#extension GL_EXT_terminate_invocation : require
 
-// One pass of a text with effects (textEffect.vert). The atlas holds the coverage of each glyph (one channel per
-// font mode) with empty room around it (the "pad" of the font): the outline and the blur read in that room.
-uniform sampler2D in_texID;
-uniform int in_texWidth;
-uniform int in_texHeight;
-// 0: the text (its vertex colors), 1: the outline, 2: a shadow
-uniform int u_kind;
-// the width of the outline, in texels (0 for none)
-uniform float u_dilate;
-// the deviation of the blur of a shadow, in texels (0 for a sharp shadow)
-uniform float u_sigma;
-// the empty room around each glyph, in texels: no sample goes farther
-uniform float u_reach;
-// the color of the outline or of the shadow
-uniform vec4 u_color;
-// the clipping of the text: x0, y0, x1, y1 (the quads are not cut on the CPU: a shadow is moved here)
-uniform vec4 u_clip;
-// the opacity of what is drawn (an overlay that fades in or out), 1 otherwise
-uniform float in_opacity;
+// Native twin of textEffect.frag: one pass of a text with effects. The atlas holds the coverage of each glyph (one channel per font
+// mode) with empty room around it (the "pad" of the font): the outline and the blur read in that room. The texture and its sampler are
+// set 1, the parameters of the pass the Draw block of set 2 (the same block as the vertex stage's), the opacity the push constants.
+// The size of the atlas is read from the texture (textureSize), not passed: it is the size of what is sampled, even on the frame an
+// atlas that grew is sent. The samples are taken at level 0 (textureLod: the atlas has no mipmaps, the filter is the same), which keeps
+// them out of the derivatives of the loops below. The clipping ends the invocation with terminateInvocation, not discard (the shader
+// build takes no discard: glslc turns it into a demote that spirv-cross cannot write back as GLSL).
+layout(set = 1, binding = 0) uniform sampler2D in_texID;
 
-varying vec2  io_texcoord;
-varying vec4  io_color;
-varying vec4  io_patern;
-varying vec2  io_place;
+layout(set = 2, binding = 0, std140) uniform Draw {
+	mat4 in_matrixProjection;
+	mat4 in_matrixView;
+	vec2 u_offset;
+	int u_kind;
+	float u_dilate;
+	float u_sigma;
+	float u_reach;
+	vec4 u_color;
+	vec4 u_clip;
+};
+
+layout(push_constant, std430) uniform Push {
+	mat4 in_matrixTransformation;
+	float in_opacity;
+};
+
+layout(location = 0) in vec4 io_color;
+layout(location = 1) in vec2 io_texcoord;
+layout(location = 2) in vec4 io_patern;
+layout(location = 3) in vec2 io_place;
+
+layout(location = 0) out vec4 out_Color;
 
 float coverage(vec2 uv) {
-	return dot(texture2D(in_texID, uv), io_patern);
+	return dot(textureLod(in_texID, uv, 0.0), io_patern);
 }
 
 // The coverage of the letters grown by a width: the most of it on rings around the point (16 directions).
@@ -82,20 +87,21 @@ float blurred(vec2 uv, vec2 texel, float width, float sigma) {
 
 void main(void) {
 	if (io_place.x < u_clip.x || io_place.y < u_clip.y || io_place.x > u_clip.z || io_place.y > u_clip.w) {
-		discard;
+		terminateInvocation;
 	}
 	if (u_kind == 0) {
-		gl_FragColor = io_color;
-		gl_FragColor.a = gl_FragColor.a * coverage(io_texcoord) * in_opacity;
+		out_Color = io_color;
+		out_Color.a = out_Color.a * coverage(io_texcoord) * in_opacity;
 		return;
 	}
-	vec2 texel = vec2(1.0 / float(in_texWidth), 1.0 / float(in_texHeight));
+	ivec2 size = textureSize(in_texID, 0);
+	vec2 texel = vec2(1.0 / float(size.x), 1.0 / float(size.y));
 	float alphaCoef;
 	if (u_kind == 1 || u_sigma <= 0.0) {
 		alphaCoef = grown(io_texcoord, texel, u_dilate);
 	} else {
 		alphaCoef = blurred(io_texcoord, texel, u_dilate, u_sigma);
 	}
-	gl_FragColor = u_color;
-	gl_FragColor.a = gl_FragColor.a * alphaCoef * in_opacity;
+	out_Color = u_color;
+	out_Color.a = out_Color.a * alphaCoef * in_opacity;
 }

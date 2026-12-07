@@ -2,10 +2,8 @@ package org.atriasoft.ewol.compositing;
 
 import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.gale.resource.Resource;
-import org.atriasoft.gale.resource.ResourceProgram;
 
 /** @file
  * @author Edouard DUPIN
@@ -45,16 +43,6 @@ public abstract class Compositing {
 	 */
 	public abstract void flush();
 	
-	/**
-	 * Give the opacity of what is drawn now (an overlay that fades in or out, 1 otherwise) to a program of ewol's
-	 * shaders ({@code in_opacity}): call it after {@code program.use()}, on every draw, as the value stays in the
-	 * program.
-	 * @param program the program in use
-	 */
-	protected static void applyOpacity(final ResourceProgram program) {
-		program.uniformFloat(program.getUniform("in_opacity"), OverlayMotion.opacity());
-	}
-
 	/**
 	 * Whether the resources of this layer were released: it draws nothing any more.
 	 * @return true once released.

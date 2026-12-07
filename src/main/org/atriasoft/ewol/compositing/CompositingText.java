@@ -19,11 +19,13 @@ import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.render.UiText;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.resource.font.GlyphProperty;
 import org.atriasoft.gale.backend3d.OpenGL;
-import org.atriasoft.gale.resource.ResourceProgram;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,7 +64,6 @@ public class CompositingText extends TextBase {
 	private boolean effectClipEnabled = false;
 	private Vector2f effectClipStart = Vector2f.ZERO;
 	private Vector2f effectClipStop = Vector2f.ZERO;
-	private int effectClip = -1;
 	/** The room added after each letter, in logical pixels. */
 	private float letterSpacing = 0.0f;
 	/** The case the letters are drawn in: 0 as written, 1 uppercase, -1 lowercase. */
@@ -73,20 +74,6 @@ public class CompositingText extends TextBase {
 	private float gradientY0 = 0.0f;
 	private float gradientX1 = 0.0f;
 	private float gradientY1 = 0.0f;
-	/** The program of the effects, loaded at the first text that has some. */
-	private ResourceProgram effectProgram = null;
-	private int effectMatrixProjection = -1;
-	private int effectMatrixTransformation = -1;
-	private int effectMatrixView = -1;
-	private int effectTexId = -1;
-	private int effectTexWidth = -1;
-	private int effectTexHeight = -1;
-	private int effectOffset = -1;
-	private int effectKind = -1;
-	private int effectDilate = -1;
-	private int effectSigma = -1;
-	private int effectReach = -1;
-	private int effectColor = -1;
 
 	public CompositingText() {
 		this("");
@@ -162,6 +149,11 @@ public class CompositingText extends TextBase {
 		this.effectClipEnabled = false;
 	}
 
+	/**
+	 * Draw the registered text (and its background) in the pass of the window, or of the off-screen target of the veil, with the
+	 * projection and the camera of the scope of the widget being drawn ({@code UiFrame}).
+	 * @param disableDepthTest not used: ewol never draws with depth
+	 */
 	@Override
 	public void drawDepth(final boolean disableDepthTest) {
 		if (isReleased()) {
@@ -170,120 +162,66 @@ public class CompositingText extends TextBase {
 		// draw BG in any case:
 		this.vectorialDraw.draw(disableDepthTest);
 
-		if (this.vbo.getVertexCount() <= 0 || this.font == null) {
-			// LOGGER.warn("Nothink to draw...");
-			return;
-		}
-		if (this.font == null) {
-			LOGGER.warn("no font...");
-			return;
-		}
-		if (this.oGLprogram == null) {
-			LOGGER.error("No shader ...");
+		if (this.vertices.count() <= 0 || this.font == null) {
 			return;
 		}
 		if (drawsEffects()) {
-			OpenGL.enable(OpenGL.Flag.flag_blend);
-			drawWithEffects(this.matrixApply);
-			OpenGL.disable(OpenGL.Flag.flag_blend);
+			UiText.instance().drawEffects(this.vertices, this.font.getTexture(), this.font.samplerDesc(), this.matrixApply, OverlayMotion.opacity(),
+					this.font.getPad(), effectClip(), effectPasses());
 			return;
 		}
-		// Enable blend for text rendering (text always needs alpha blending)
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		// set Matrix : translation/positionMatrix
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
-		this.oGLprogram.use();
-		applyOpacity(this.oGLprogram);
-		this.vbo.bindForRendering();
-		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, this.matrixApply);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
-		// Texture :
-		this.oGLprogram.setTexture0(this.oGLtexID, this.font.getRendererId());
-		this.oGLprogram.uniformInt(this.oGLtextWidth, this.font.getOpenGlSize().x());
-		this.oGLprogram.uniformInt(this.oGLtextHeight, this.font.getOpenGlSize().y());
-		// Request the draw of the elements:
-		if (this.vbo.getVertexCount() > 0) {
-			this.vbo.renderArrays(OpenGL.RenderMode.TRIANGLE);
-		}
-
-		this.vbo.unBindForRendering();
-		this.oGLprogram.unUse();
-		// Disable blend after text rendering
-		OpenGL.disable(OpenGL.Flag.flag_blend);
+		UiText.instance().draw(this.vertices, this.font.getTexture(), this.font.samplerDesc(), this.matrixApply, OverlayMotion.opacity());
 	}
 
+	/**
+	 * Draw the registered text (and its background) under the projection and the camera that the facade holds, with a transformation of
+	 * its own: a text in a 3D view, as the labels of the editors ({@code BillboardText3D}), which set those matrices on the facade while
+	 * they draw. The text goes into the pass of the 3D view that is open when there is one (it cannot be interrupted), else into the
+	 * pass of the window; this is the one path of ewol that still reads the facade, for them, until lot R4.6.
+	 * @param transformationMatrix the model matrix of the text
+	 * @param enableDepthTest true to test and write the depth
+	 */
 	@Override
 	public void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
+		drawMatrix(OpenGL.getMatrix(), OpenGL.getCameraMatrix(), transformationMatrix, enableDepthTest);
+	}
+
+	/**
+	 * Draw the registered text (and its background) in a 3D view, with the projection and the camera of that view given, not read from
+	 * the facade: the same as {@link #drawMatrix(Matrix4f, boolean)} for the code that does not set the facade's matrices.
+	 * @param projection the projection of the view, in [-1, 1] as the facade's
+	 * @param camera the camera matrix of the view
+	 * @param transformationMatrix the model matrix of the text
+	 * @param enableDepthTest true to test and write the depth (the pass must have a depth attachment)
+	 */
+	public void drawMatrix(final Matrix4f projection, final Matrix4f camera, final Matrix4f transformationMatrix, final boolean enableDepthTest) {
 		if (isReleased()) {
 			return;
 		}
+		// draw BG in any case, with the projection and the camera of the view:
+		this.vectorialDraw.draw(projection, camera);
 
-		// the projection and the camera of the 3D view: the text below and its background are drawn with them
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
-		// draw BG in any case:
-		this.vectorialDraw.draw(projMatrix, camMatrix);
-
-		if (this.vbo.getVertexCount() <= 0 || this.font == null) {
-			// TODO : set it back ...
-			// LOGGER.warn("Nothink to draw...");
+		if (this.vertices.count() <= 0 || this.font == null) {
 			return;
-		}
-		if (this.oGLprogram == null) {
-			LOGGER.error("No shader ...");
-			return;
-		}
-		// Enable blend for text rendering (text always needs alpha blending)
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		if (enableDepthTest) {
-			OpenGL.enable(OpenGL.Flag.flag_depthTest);
 		}
 		if (drawsEffects()) {
-			drawWithEffects(transformationMatrix);
-			if (enableDepthTest) {
-				OpenGL.disable(OpenGL.Flag.flag_depthTest);
-			}
-			OpenGL.disable(OpenGL.Flag.flag_blend);
+			UiText.instance().drawEffects(this.vertices, this.font.getTexture(), this.font.samplerDesc(), transformationMatrix, OverlayMotion.opacity(),
+					this.font.getPad(), effectClip(), effectPasses(), projection, camera, enableDepthTest);
 			return;
 		}
-		// set Matrix : translation/positionMatrix
-		this.oGLprogram.use();
-		applyOpacity(this.oGLprogram);
-		this.vbo.bindForRendering();
-		this.oGLprogram.uniformMatrix(this.oGLMatrixProjection, projMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixTransformation, transformationMatrix);
-		this.oGLprogram.uniformMatrix(this.oGLMatrixView, camMatrix);
-		// Texture:
-		this.oGLprogram.setTexture0(this.oGLtexID, this.font.getRendererId());
-		this.oGLprogram.uniformInt(this.oGLtextWidth, this.font.getOpenGlSize().x());
-		this.oGLprogram.uniformInt(this.oGLtextHeight, this.font.getOpenGlSize().y());
-		// Request the draw of the elements:
-		if (this.vbo.getVertexCount() > 0) {
-			this.vbo.renderArrays(OpenGL.RenderMode.TRIANGLE);
-		}
-
-		this.vbo.unBindForRendering();
-		this.oGLprogram.unUse();
-		if (enableDepthTest) {
-			OpenGL.disable(OpenGL.Flag.flag_depthTest);
-		}
-		// Disable blend after text rendering
-		OpenGL.disable(OpenGL.Flag.flag_blend);
+		UiText.instance().draw(this.vertices, this.font.getTexture(), this.font.samplerDesc(), transformationMatrix, OverlayMotion.opacity(), projection,
+				camera, enableDepthTest);
 	}
 
 	@Override
 	public void flush() {
 		super.flush();
-		// set texture coordonates :
-		this.vbo.setTextureCoordinate(this.texturePositions.toArray(Vector2f[]::new));
-		// set display positions :
-		this.vbo.setPosition(this.pointPositions.toArray(Vector3f[]::new));
-		// set the color
-		this.vbo.setColors(this.colors.toArray(Color[]::new));
-		this.vbo.setVertexCount(this.pointPositions.size());
-		this.vbo.flush();
+		// the streams of the vertices, sent at the next update of the resources
+		this.vertices.set(UiVertices.POSITIONS, VertexFloats.positions(this.pointPositions));
+		this.vertices.set(UiVertices.TEXTURE_COORDINATES, VertexFloats.coordinates(this.texturePositions));
+		this.vertices.set(UiVertices.COLORS, VertexFloats.colors(this.colors));
+		this.vertices.setCount(this.pointPositions.size());
+		this.vertices.flush();
 	}
 
 	/**
@@ -668,30 +606,22 @@ public class CompositingText extends TextBase {
 
 	/** Whether the next draw goes through the passes of the effects (a font with room around its glyphs is loaded). */
 	private boolean drawsEffects() {
-		return !this.effects.isEmpty() && this.effectProgram != null && this.font != null && this.font.getPad() > 0;
+		return !this.effects.isEmpty() && this.font != null && this.font.getPad() > 0;
 	}
 
-	/** The shadows (the last one first: CSS puts the first on top), the outline, then the text, from one VBO. */
-	private void drawWithEffects(final Matrix4f transformation) {
-		final ResourceProgram program = this.effectProgram;
-		final float scale = this.loadedScale;
-		program.use();
-		applyOpacity(program);
-		this.vbo.bindForRendering();
-		program.uniformMatrix(this.effectMatrixProjection, OpenGL.getMatrix());
-		program.uniformMatrix(this.effectMatrixTransformation, transformation);
-		program.uniformMatrix(this.effectMatrixView, OpenGL.getCameraMatrix());
-		program.setTexture0(this.effectTexId, this.font.getRendererId());
-		program.uniformInt(this.effectTexWidth, this.font.getOpenGlSize().x());
-		program.uniformInt(this.effectTexHeight, this.font.getOpenGlSize().y());
-		final int pad = this.font.getPad();
-		program.uniformFloat(this.effectReach, pad);
-		if (this.effectClipEnabled) {
-			program.uniformFloat(this.effectClip, this.effectClipStart.x(), this.effectClipStart.y(), this.effectClipStop.x(),
-					this.effectClipStop.y());
-		} else {
-			program.uniformFloat(this.effectClip, -1.0e9f, -1.0e9f, 1.0e9f, 1.0e9f);
+	/** The clipping of the passes of the effects (x0, y0, x1, y1), null when the text is not clipped by the shader. */
+	private float[] effectClip() {
+		if (!this.effectClipEnabled) {
+			return null;
 		}
+		return new float[] { this.effectClipStart.x(), this.effectClipStart.y(), this.effectClipStop.x(), this.effectClipStop.y() };
+	}
+
+	/** The passes of the effects: the shadows (the last one first: CSS puts the first on top), the outline, then the text, from one set of vertices. */
+	private List<UiText.EffectPass> effectPasses() {
+		final float scale = this.loadedScale;
+		final int pad = this.font.getPad();
+		final List<UiText.EffectPass> passes = new ArrayList<>();
 		final TextEffects.Stroke stroke = this.effects.getStroke();
 		// no wider than the room of the atlas: past it, the outline would read the next glyph
 		final float strokeWidth = this.effects.hasStroke() ? Math.min(stroke.width() * scale, pad - 1.0f) : 0.0f;
@@ -699,48 +629,14 @@ public class CompositingText extends TextBase {
 		for (int iii = shadows.size() - 1; iii >= 0; iii--) {
 			final TextEffects.Shadow shadow = shadows.get(iii);
 			// whole pixels: the glyphs stay on the texels of the atlas; y goes down in CSS, up here
-			drawPass(program, 2, Math.round(shadow.offsetX() * scale), -Math.round(shadow.offsetY() * scale), strokeWidth,
-					shadow.blur() * 0.5f * scale, shadow.color());
+			passes.add(new UiText.EffectPass(UiText.EffectPass.SHADOW, Math.round(shadow.offsetX() * scale), -Math.round(shadow.offsetY() * scale),
+					strokeWidth, shadow.blur() * 0.5f * scale, shadow.color()));
 		}
 		if (strokeWidth > 0.0f) {
-			drawPass(program, 1, 0.0f, 0.0f, strokeWidth, 0.0f, stroke.color());
+			passes.add(new UiText.EffectPass(UiText.EffectPass.OUTLINE, 0.0f, 0.0f, strokeWidth, 0.0f, stroke.color()));
 		}
-		drawPass(program, 0, 0.0f, 0.0f, 0.0f, 0.0f, null);
-		this.vbo.unBindForRendering();
-		program.unUse();
-	}
-
-	private void drawPass(final ResourceProgram program, final int kind, final float offsetX, final float offsetY,
-			final float dilate, final float sigma, final Color color) {
-		program.uniformInt(this.effectKind, kind);
-		program.uniformFloat(this.effectOffset, offsetX, offsetY);
-		program.uniformFloat(this.effectDilate, dilate);
-		program.uniformFloat(this.effectSigma, sigma);
-		program.uniformColor(this.effectColor, color != null ? color : this.defaultColorFg);
-		this.vbo.renderArrays(OpenGL.RenderMode.TRIANGLE);
-	}
-
-	/** Load the program of the effects (once, at the first text that has some). */
-	private void loadEffectProgram() {
-		this.effectProgram = own(ResourceProgram.create(new Uri("DATA", "textEffect.vert", "ewol"),
-				new Uri("DATA", "textEffect.frag", "ewol")));
-		if (this.effectProgram == null) {
-			LOGGER.error("Can not load the program of the text effects: the text is drawn without them");
-			return;
-		}
-		this.effectMatrixProjection = this.effectProgram.getUniform("in_matrixProjection");
-		this.effectMatrixTransformation = this.effectProgram.getUniform("in_matrixTransformation");
-		this.effectMatrixView = this.effectProgram.getUniform("in_matrixView");
-		this.effectTexId = this.effectProgram.getUniform("in_texID");
-		this.effectTexWidth = this.effectProgram.getUniform("in_texWidth");
-		this.effectTexHeight = this.effectProgram.getUniform("in_texHeight");
-		this.effectOffset = this.effectProgram.getUniform("u_offset");
-		this.effectKind = this.effectProgram.getUniform("u_kind");
-		this.effectDilate = this.effectProgram.getUniform("u_dilate");
-		this.effectSigma = this.effectProgram.getUniform("u_sigma");
-		this.effectReach = this.effectProgram.getUniform("u_reach");
-		this.effectColor = this.effectProgram.getUniform("u_color");
-		this.effectClip = this.effectProgram.getUniform("u_clip");
+		passes.add(new UiText.EffectPass(UiText.EffectPass.TEXT, 0.0f, 0.0f, 0.0f, 0.0f, this.defaultColorFg));
+		return passes;
 	}
 
 	/** How far a shadow moves the text, in pixels of the screen (its largest offset, rounded up). */
@@ -780,13 +676,10 @@ public class CompositingText extends TextBase {
 		}
 	}
 
-	/** Keep the effects (and load their program at the first ones), the font is not loaded. */
+	/** Keep the effects, the font is not loaded. */
 	private void storeEffects(final TextEffects effects, final TextEffects room) {
 		this.effects = effects == null ? TextEffects.NONE : effects;
 		this.effectRoom = room == null ? TextEffects.NONE : room;
-		if (!this.effects.isEmpty() && this.effectProgram == null) {
-			loadEffectProgram();
-		}
 	}
 
 	/**

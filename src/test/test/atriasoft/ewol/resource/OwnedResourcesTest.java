@@ -16,7 +16,6 @@ import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.resource.Resource;
-import org.atriasoft.gale.resource.ResourceVirtualArrayObject;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -47,8 +46,8 @@ class OwnedResourcesTest {
 
 	/** A text layer showing its resources. */
 	private static final class TextProbe extends CompositingText {
-		ResourceVirtualArrayObject vertexArray() {
-			return this.vbo;
+		UiVertices vertices() {
+			return this.vertices;
 		}
 
 		CompositingDrawing background() {
@@ -135,7 +134,7 @@ class OwnedResourcesTest {
 	}
 
 	@Test
-	void aTextLayerReleasesItsArraysAndItsFontReference() {
+	void aTextLayerReleasesItsVerticesAndItsFontReference() {
 		final TextProbe keeper = new TextProbe();
 		final TextProbe text = new TextProbe();
 		final ResourceTexturedFont font = text.font();
@@ -143,7 +142,7 @@ class OwnedResourcesTest {
 		assertSame(keeper.font(), font, "the font is shared and kept for each user");
 		final int users = font.getCount();
 		text.release();
-		assertTrue(text.vertexArray().isReleased());
+		assertTrue(text.vertices().isReleased());
 		assertTrue(text.background().isReleased());
 		assertEquals(users - 1, font.getCount());
 		assertFalse(font.isReleased());

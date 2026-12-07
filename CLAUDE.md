@@ -52,7 +52,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
 - `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
   `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,
-  `getRendererId`): they can only go down (60 / 0 / 69 / 12 at lot R4.2d, 101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
+  `getRendererId`): they can only go down (33 / 0 / 5 / 0 at lot R4.2e, 60 / 0 / 69 / 12 at lot R4.2d, 101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
@@ -83,7 +83,18 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `samplerDesc()` of the resource (the nearest texel and the wraps of a `ResourceThemeImage`). A texture not sent yet is not drawn.
   No facade fallback, `textured3D` is gone; ewol never draws with depth. `ResourceTexture2` never turns the culling on (its colour space
   is a constant `rgba`), so nothing changes there.
-  `tools/ui-shapes-check.sh` draws the shapes and the images alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under
+- The texts (`CompositingText`, `TextBase`, the effects of `TextEffects`, `drawMatrix`) draw through gale's render API since lot R4.2e:
+  `UiText` (`org.atriasoft.ewol.render`) records the draws with the native programs `textNative` (and `textEffectNative` for the
+  passes of the effects: shadows, outline, text), the pipelines `ewol.text`, `ewol.text.offscreen` (`ALPHA`), `ewol.text.depth` (the
+  depth test, `drawMatrix(.., true)` and `drawDepth`) and the same three for `ewol.textEffect`; the vertices of `TextBase` are streams
+  of `UiVertices`, which does not upload a stream again when its values did not change (a widget that rebuilds its text at every frame
+  with the same content writes nothing: gale allows one upload of a DYNAMIC buffer a frame). The atlas of the font is a
+  `ResourceTexturedFont` (a `ResourceTexture2`: LINEAR and CLAMP): its set is made once for each texture by `UiTextureSets`, and when the
+  atlas grows (its height doubles) the resource makes another texture, so another set is made and the old one goes back through
+  `destroyLater`. `drawMatrix(Matrix4f, boolean)`, which the editors call (eMapFactory, `BillboardText3D`; they stay as they are,
+  decision Q-R4-11), still reads the projection and the camera the editors set on the facade (the 2 `OpenGL.` uses of `CompositingText`)
+  and draws into the open foreign pass (`UiFrame.anyPass()`); the other draws are skipped there (`UiFrame.skippedDrawCount()`).
+  `tools/ui-shapes-check.sh` draws the shapes, the images and the texts alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under
   Vulkan (validation layer, 1 and 4 samples): the cheap Vulkan check until a whole window of ewol can run there (lot R4.2f).
 
 ## Tools (`tools/`)
