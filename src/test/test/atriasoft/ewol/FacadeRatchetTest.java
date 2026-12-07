@@ -33,6 +33,11 @@ import org.junit.jupiter.api.Test;
  * {@code uniformVector}, {@code uniformColor}, {@code setTexture*}, {@code getUniform}, {@code checkIdValidity}, {@code use},
  * {@code unUse}), with the patterns of ege's, dementia's, loader3d's and eMapRender's ratchets. Their goal is 0 with the end of lot
  * R4.2 (ewol draws its windows through the render API), as the other two.
+ * <p>
+ * A fourth counter counts the draw calls on the resources of gale that the three others do not see, because they go through a field
+ * of a resource and name nothing of the facade: {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and
+ * {@code getRendererId} (the OpenGL name of a texture). A compositing may thus move its draw to the render API only by taking them out.
+ * Its ceiling is the exact count: a call added or removed fails the test until the ceiling is told.
  */
 class FacadeRatchetTest {
 	private static final String SOURCE_FOLDER = "src/main";
@@ -54,6 +59,12 @@ class FacadeRatchetTest {
 	 * {@code textEffect}).
 	 */
 	private static final int HIDDEN_CEILING = 139;
+	/**
+	 * Draw calls on the resources of gale allowed (see the class comment): 33 measured at lot R4.2a (gale/doc/RENDER_R4_EWOL.md
+	 * section 1.2) and still 33 at lot R4.2b, in the six compositings: {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and
+	 * {@code getRendererId}. The exact count, not a margin: it goes down with the sub-lots that move a compositing to the render API.
+	 */
+	private static final int DRAW_CALL_CEILING = 33;
 
 	/** An import statement: the names it brings in are not uses, only the code that follows is. */
 	private static final Pattern IMPORT = Pattern.compile("\\bimport\\s[^;]*;");
@@ -80,6 +91,9 @@ class FacadeRatchetTest {
 	 */
 	private static final Pattern BY_NAME_UNIFORMS_OF_ACCESSOR = Pattern
 			.compile("\\.\\w*[Pp]rogram\\w*\\s*(?:\\(\\s*\\)\\s*)?\\." + BY_NAME + "\\s*\\(");
+
+	/** A draw call on a resource of gale: a bind, an unbind, the draw of a vertex array, the OpenGL name of a texture. */
+	private static final Pattern DRAW_CALL = Pattern.compile("(?<![\\w$])(?:bindForRendering|unBindForRendering|renderArrays|getRendererId)\\s*\\(");
 
 	/** A static import of anything of the facade or of GlInterop, nested types included, or of all of it. */
 	private static final Pattern STATIC_IMPORT = Pattern
@@ -178,6 +192,7 @@ class FacadeRatchetTest {
 		final Map<String, Integer> openGlUses = new TreeMap<>();
 		final Map<String, Integer> glInteropUses = new TreeMap<>();
 		final Map<String, Integer> hiddenUses = new TreeMap<>();
+		final Map<String, Integer> drawCalls = new TreeMap<>();
 		int files = 0;
 		try (Stream<Path> walk = Files.walk(root)) {
 			for (final Path file : walk.filter(path -> path.toString().endsWith(".java")).toList()) {
@@ -191,12 +206,14 @@ class FacadeRatchetTest {
 				openGlUses.merge(relative, FacadeRatchetTest.count(openGl, body), Integer::sum);
 				glInteropUses.merge(relative, FacadeRatchetTest.count(glInterop, body), Integer::sum);
 				hiddenUses.merge(relative, FacadeRatchetTest.hidden(code, body), Integer::sum);
+				drawCalls.merge(relative, FacadeRatchetTest.count(FacadeRatchetTest.DRAW_CALL, body), Integer::sum);
 			}
 		}
 		assertTrue(files > 280, "the scan must see the whole module, saw " + files + " files");
 		openGlUses.values().removeIf(count -> count == 0);
 		glInteropUses.values().removeIf(count -> count == 0);
 		hiddenUses.values().removeIf(count -> count == 0);
+		drawCalls.values().removeIf(count -> count == 0);
 		final List<String> errors = new ArrayList<>();
 		if (!staticImports.isEmpty()) {
 			errors.add("static import of OpenGL or GlInterop (it hides the uses from the count; write OpenGL.x): " + staticImports);
@@ -205,6 +222,8 @@ class FacadeRatchetTest {
 		FacadeRatchetTest.check("GlInterop.", FacadeRatchetTest.GL_INTEROP_CEILING, glInteropUses, errors);
 		FacadeRatchetTest.check("hidden legacy (backend3d imports, facade resources, by-name program calls)", FacadeRatchetTest.HIDDEN_CEILING,
 				hiddenUses, errors);
+		FacadeRatchetTest.check("draw calls on the resources of gale (bindForRendering, unBindForRendering, renderArrays, getRendererId)",
+				FacadeRatchetTest.DRAW_CALL_CEILING, drawCalls, errors);
 		assertTrue(errors.isEmpty(), String.join("\n", errors));
 	}
 
@@ -254,6 +273,16 @@ class FacadeRatchetTest {
 		assertEquals(4, FacadeRatchetTest.count(FacadeRatchetTest.FACADE_RESOURCES, body),
 				"the program, the debug drawer, the vertex array object and the vertex array as parameters, not the import");
 		assertEquals(22, FacadeRatchetTest.hidden(code, body));
+	}
+
+	@Test
+	void theDrawCallsOnTheResourcesAreFound() {
+		final String source = "class A { void f() { vbo.bindForRendering(); texture.bindForRendering (0); vbo.renderArrays(RenderMode.TRIANGLE);"
+				+ " font.getRendererId(); vbo.unBindForRendering(); a.getRendererIdOf(1); // vbo.renderArrays(x)\n"
+				+ " String s = \"renderArrays(\"; } }";
+		final String code = FacadeRatchetTest.code(source);
+		assertEquals(5, FacadeRatchetTest.count(FacadeRatchetTest.DRAW_CALL, FacadeRatchetTest.IMPORT.matcher(code).replaceAll(" ")),
+				"the four names, with a space before the parenthesis; not a longer name, a comment or a string");
 	}
 
 	@Test

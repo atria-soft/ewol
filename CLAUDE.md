@@ -48,7 +48,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   lot that must not move a pixel of text). Run it as `lourd -c tools/ui-reference.sh compare > out.log 2>&1`, after
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
 - `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
-  `src/main`: they can only go down (109 / 0 / 139 at lot R4.2b, 132 / 0 / 141 at R4.2a), lower the ceilings in the commit that removes them.
+  `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,
+  `getRendererId`): they can only go down (109 / 0 / 139 / 33 at lot R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
