@@ -13,7 +13,8 @@
 #   tools/ui-reference.sh selftest             checks the counts and the rule on synthetic pictures (ImageMagick alone)
 #
 # Without SCENE every scene is played (UI_SCENES narrows the list): buttons_light buttons_dark buttons_medieval form_light
-# form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author. A SCENE that is not one of them is refused before anything
+# form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author nested_scroll
+# layers_main layers_panel drag_ghost zoom theme_images billboard_text. A SCENE that is not one of them is refused before anything
 # is deleted or launched.
 #
 # What passes. A pixel differs when one of its channels (red, green, blue, alpha) differs at all (fuzz 0), each counts once, however
@@ -390,7 +391,7 @@ if [ "$MODE" = selftest ]; then
 	exit $?
 fi
 # The scenes of UiReferenceScenes: the only names that are ever launched, or used in a path.
-KNOWN_SCENES="buttons_light buttons_dark buttons_medieval form_light form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author"
+KNOWN_SCENES="buttons_light buttons_dark buttons_medieval form_light form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author nested_scroll layers_main layers_panel drag_ghost zoom theme_images billboard_text"
 SCENES=("$@")
 [ ${#SCENES[@]} -gt 0 ] || read -r -a SCENES <<< "${UI_SCENES:-$KNOWN_SCENES}"
 [ ${#SCENES[@]} -gt 0 ] || { echo "ui-reference: no scene to play" >&2; exit 2; }

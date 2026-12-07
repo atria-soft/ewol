@@ -39,9 +39,11 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
-- Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 17 fixed scenes
-  (`src/test/test/atriasoft/ewol/reference`: themes, text and its effects, images, clipping, overlays, a frozen opening
-  animation, the inspector, scale 1.5, the atlas that grows, the widgets of an author) in a window of 960x540 in its own Xvfb with
+- Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 24 fixed scenes
+  (`src/test/test/atriasoft/ewol/reference`: themes, text and its effects, images, clipping and nested clipping, overlays,
+  a frozen opening animation, the focus ring and the floating panels, the ghost of a drag and drop, widget zoom, theme
+  images by the nearest texel and tiled, the text of the compositing drawn under a perspective as the 3D editors do, the
+  inspector, scale 1.5, the atlas that grows, the widgets of an author) in a window of 960x540 in its own Xvfb with
   llvmpipe, and compares them with `tools/ui-reference/*.png` (committed): **0 pixel by default**. `UI_TEXT_EDGES=1`
   (lot R4.2e only, decision Q-R4-12 (c) of `gale/doc/RENDER_R4_EWOL.md`) tolerates the edges of the glyphs within bounds
   (the mask `tools/ui-reference/masks/`, `text-edges.txt`: the core of partial coverage up to 6 levels, its ring 2, a cap

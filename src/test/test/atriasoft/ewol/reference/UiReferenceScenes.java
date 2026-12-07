@@ -6,9 +6,12 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
+import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -20,6 +23,11 @@ import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.DragPayload;
+import org.atriasoft.ewol.widget.DragSource;
+import org.atriasoft.ewol.widget.DropTarget;
+import org.atriasoft.ewol.widget.FloatingPanel;
+import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
@@ -41,6 +49,7 @@ import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverPosition;
 import org.atriasoft.ewol.widget.notification.Toast;
+import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -58,7 +67,7 @@ final class UiReferenceScenes {
 	/** The scenes, in the order the script plays them. */
 	static final List<String> NAMES = List.of("buttons_light", "buttons_dark", "buttons_medieval", "form_light", "form_dark",
 			"form_medieval", "text", "images", "lists", "popovers", "dialogs", "motion", "tooltip", "inspector", "scale_150",
-			"glyph", "author");
+			"glyph", "author", "nested_scroll", "layers_main", "layers_panel", "drag_ghost", "zoom", "theme_images", "billboard_text");
 	/** The medieval theme pack of the test resources (a 9-slice image for the panels). */
 	private static final Uri MEDIEVAL = new Uri("DATA", "theme/medieval");
 	/** The clock of the animations of the scenes, in nanoseconds: only a scene that moves it moves it. */
@@ -128,6 +137,13 @@ final class UiReferenceScenes {
 		case "scale_150" -> new Scale150();
 		case "glyph" -> new Glyph();
 		case "author" -> new Author();
+		case "nested_scroll" -> new NestedScroll();
+		case "layers_main" -> new Layers(false);
+		case "layers_panel" -> new Layers(true);
+		case "drag_ghost" -> new DragGhost();
+		case "zoom" -> new Zoom();
+		case "theme_images" -> new ThemeImages();
+		case "billboard_text" -> new BillboardText();
 		default -> throw new IllegalArgumentException("unknown scene '" + name + "', scenes: " + NAMES);
 		};
 	}
@@ -561,6 +577,272 @@ final class UiReferenceScenes {
 		@Override
 		Widget content() {
 			return Stack.create().add(AuthorWidgetsGateway.row());
+		}
+	}
+
+	/** A scroll inside a scroll, the outer one cut in the middle of the inner one: the clip of the inner is cut by the clip of the outer. */
+	private static final class NestedScroll extends Scene {
+		private final ScrollView inner = ScrollView.create();
+		private final ScrollView outer = ScrollView.create();
+
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.set(Theme.LIGHT);
+		}
+
+		private static Widget rows(final String prefix, final int count) {
+			final Column column = Column.of().gap(4);
+			for (int iii = 1; iii <= count; iii++) {
+				column.add(Label.create(prefix + " row " + iii + ", a line long enough to be cut on the right by its view"));
+			}
+			return column;
+		}
+
+		@Override
+		Widget content() {
+			this.inner.content(Column.of(Label.heading("Inner scroll"), rows("Inner", 14)).gap(4)).width(300).height(110);
+			this.outer.content(Column.of(rows("Outer above", 4), Box.panel(this.inner), rows("Outer below", 8)).gap(8)).width(380).height(200);
+			return Column.of(Label.title("Nested scroll"), Row.of(this.outer, Label.muted("The inner view is cut by the outer one")).gap(12))
+					.gap(10).padding(16);
+		}
+
+		@Override
+		void step(final Window window, final int frame) {
+			if (frame == 4) {
+				// the inner one scrolled in its view, the outer one so that the inner view is cut by the top of the outer
+				this.inner.setScrollOffset(new Vector2f(0, 46));
+				this.outer.setScrollOffset(new Vector2f(0, 58));
+			}
+		}
+
+		@Override
+		int captureFrame() {
+			return 12;
+		}
+	}
+
+	/**
+	 * The focus ring of the keyboard and the floating panels of the window ({@code Window.drawLayers}): the ring of a widget of the
+	 * content, over its layer and under the panels, or the ring of a widget of the panel in front.
+	 */
+	private static final class Layers extends Scene {
+		private final boolean inPanel;
+		private final Button focused = Button.primary("Keyboard focus");
+		private final Button inside = Button.create("In the panel");
+
+		Layers(final boolean inPanel) {
+			this.inPanel = inPanel;
+		}
+
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.set(Theme.LIGHT);
+		}
+
+		@Override
+		Widget content() {
+			return Column.of(Label.title("Floating panels"), Row.of(Button.create("Before"), this.focused, Button.create("After")).gap(14),
+					Row.of(CheckBox.create("A check box").checked(true), Switch.create("A switch")).gap(14),
+					Box.panel(Column.of(Label.heading("A card under the panels"), Label.create("The ring of a widget is over its layer, under the panels."))
+							.gap(4))).gap(14).padding(16);
+		}
+
+		@Override
+		void step(final Window window, final int frame) {
+			if (frame == 3) {
+				FloatingPanel.create("Back panel").content(Column.of(Label.create("A panel behind"), Button.create("Behind")).gap(6).padding(8))
+						.bounds(250, 60, 300, 170).show(window);
+			}
+			if (frame == 4) {
+				FloatingPanel.create("Front panel").content(Column.of(Label.create("The panel in front"), this.inside, TextField.create().text("a field")
+						.width(200)).gap(6).padding(8)).bounds(180, 110, 300, 190).show(window);
+			}
+			if (frame == 8) {
+				(this.inPanel ? this.inside : this.focused).requestFocus(FocusCause.KEYBOARD);
+			}
+		}
+
+		@Override
+		int captureFrame() {
+			return 16;
+		}
+	}
+
+	/** The ghost of a drag and drop, faded ({@code OverlayMotion.drawFaded}), over a target that takes it and the mark of the target. */
+	private static final class DragGhost extends Scene {
+		private static final String KIND = "reference/card";
+		private final Label card = Label.create("The card to move");
+		private final Label target = Label.create("Drop the card here");
+		private final Label refuses = Label.create("Nothing is dropped here");
+
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.set(Theme.LIGHT);
+		}
+
+		@Override
+		Widget content() {
+			DragSource.of(this.card, DragPayload.of(KIND, "card", "A card")).label("A card");
+			DropTarget.of(this.target, KIND);
+			return Column.of(Label.title("Drag and drop"), Box.panel(this.card), Box.panel(this.target), Box.panel(this.refuses)).gap(18).padding(16);
+		}
+
+		private static Vector2f center(final Widget widget) {
+			return widget.getOrigin().add(widget.getSize().x() / 2.0f, widget.getSize().y() / 2.0f);
+		}
+
+		@Override
+		void step(final Window window, final int frame) {
+			final KeySpecial none = new KeySpecial();
+			if (frame == 4) {
+				window.getDragManager().onPointer(none, 1, center(this.card), KeyStatus.down);
+			}
+			if (frame == 5) {
+				window.getDragManager().onPointer(none, 1, center(this.card).add(20.0f, 10.0f), KeyStatus.move);
+			}
+			if (frame == 7) {
+				// over the target that takes the card: its mark; the ghost is below and right of the pointer
+				window.getDragManager().onPointer(none, 1, center(this.target).add(-30.0f, 0.0f), KeyStatus.move);
+			}
+		}
+
+		@Override
+		int captureFrame() {
+			return 14;
+		}
+	}
+
+	/** Widgets with a zoom other than 1: the matrix of the camera of a widget scales its own drawing, cut by its clip. */
+	private static final class Zoom extends Scene {
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.set(Theme.LIGHT);
+		}
+
+		private static <W extends Widget> W zoomed(final W widget, final float zoom) {
+			widget.setZoom(zoom);
+			return widget;
+		}
+
+		@Override
+		Widget content() {
+			return Column.of(Label.title("Zoom"),
+					Row.of(zoomed(Button.primary("Zoom 0.6"), 0.6f), zoomed(Button.create("Zoom 1.5"), 1.5f), zoomed(Button.create("Zoom 1"), 1.0f)).gap(20),
+					Row.of(zoomed(Label.create("Label at zoom 0.75"), 0.75f), zoomed(Label.create("Label at 2"), 2.0f)).gap(20),
+					Row.of(zoomed(Icon.create("home"), 2.0f), zoomed(Icon.create("settings").iconSize(32), 0.5f),
+							zoomed(Box.panel(Label.create("A card at 1.25")), 1.25f), zoomed(Switch.create("Switch at 0.8").checked(true), 0.8f)).gap(20))
+					.gap(18).padding(16);
+		}
+	}
+
+	/** The images of a theme sampled by the nearest texel and in repeat mode (the sampler of {@code ResourceThemeImage}), next to the smooth ones. */
+	private static final class ThemeImages extends Scene {
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.load(MEDIEVAL);
+			ThemeManager.defineStyle("Box.frame.smooth", StyleDefinition.create().set("border-image", "url(DATA:theme/medieval/images/wood-frame.png) 16 fill / 40px stretch")
+					.set("padding", 40.0f, 40.0f));
+			ThemeManager.defineStyle("Box.frame.nearest", StyleDefinition.create().set("border-image", "url(DATA:theme/medieval/images/wood-frame.png) 16 fill / 40px stretch")
+					.set("image-rendering", "pixelated").set("padding", 40.0f, 40.0f));
+			ThemeManager.defineStyle("Box.frame.repeat", StyleDefinition.create().set("border-image", "url(DATA:theme/medieval/images/wood-frame.png) 16 fill / 40px repeat")
+					.set("image-rendering", "pixelated").set("padding", 40.0f, 40.0f));
+			ThemeManager.defineStyle("Box.tile.smooth", StyleDefinition.create().set("background-image", "url(DATA:theme/medieval/images/wood-frame.png)")
+					.set("background-size", "28px 28px").set("background-repeat", "repeat"));
+			ThemeManager.defineStyle("Box.tile.nearest", StyleDefinition.create().set("background-image", "url(DATA:theme/medieval/images/wood-frame.png)")
+					.set("background-size", "28px 28px").set("background-repeat", "repeat").set("image-rendering", "pixelated"));
+			ThemeManager.defineStyle("Box.tile.once", StyleDefinition.create().set("background-image", "url(DATA:theme/medieval/images/wood-frame.png)")
+					.set("background-size", "28px 28px").set("background-repeat", "no-repeat").set("image-rendering", "pixelated"));
+		}
+
+		private static Widget card(final String style, final String text) {
+			return Box.panel(Label.create(text)).style(style).minSize(190, 100);
+		}
+
+		@Override
+		Widget content() {
+			return Column.of(Label.title("Theme images"),
+					Row.of(card("Box.frame.smooth", "Frame, smooth"), card("Box.frame.nearest", "Frame, nearest"), card("Box.frame.repeat", "Frame, repeat")).gap(12),
+					Row.of(card("Box.tile.smooth", "Tile, smooth"), card("Box.tile.nearest", "Tile, nearest"), card("Box.tile.once", "Once, nearest")).gap(12))
+					.gap(14).padding(16);
+		}
+	}
+
+	/** A widget that draws a text of the compositing the way the editors of 3D text do ({@code BillboardText3D}): {@code drawMatrix} under a perspective. */
+	private static final class BillboardWidget extends Widget {
+		private final CompositingText text = new CompositingText();
+		private final CompositingText far = new CompositingText();
+		private Vector2f textSize = Vector2f.ZERO;
+		private Vector2f farSize = Vector2f.ZERO;
+
+		BillboardWidget() {
+			minSize(360, 200);
+			this.text.setFontSize(16);
+			this.text.setColor(new Color(0.05f, 0.1f, 0.3f, 1.0f));
+			this.far.setFontSize(16);
+			this.far.setColor(new Color(0.6f, 0.1f, 0.05f, 1.0f));
+		}
+
+		@Override
+		protected void onRegenerateDisplay() {
+			this.text.clear();
+			this.text.setPos(new Vector2f(0.0f, 0.0f));
+			this.text.print("Slope 30");
+			this.text.flush();
+			this.textSize = this.text.calculateSize("Slope 30");
+			this.far.clear();
+			this.far.setPos(new Vector2f(0.0f, 0.0f));
+			this.far.print("Farther away 12");
+			this.far.flush();
+			this.farSize = this.far.calculateSize("Farther away 12");
+		}
+
+		/** The model matrix of a billboard, as {@code BillboardText3D.draw}: translate, the camera rotation undone, scale, centered (its signs aside). */
+		private static Matrix4f model(final Vector3f where, final float unitsPerPixel, final Vector2f size, final Matrix4f camera) {
+			final float[] m = camera.getTable();
+			// the rotation of the camera undone (its transpose), so that the quad faces the camera
+			final Matrix4f rotation = new Matrix4f(m[0], m[4], m[8], 0.0f, m[1], m[5], m[9], 0.0f, m[2], m[6], m[10], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+			return Matrix4f.createMatrixTranslate(where).multiply(rotation).multiply(Matrix4f.createMatrixScale(unitsPerPixel, unitsPerPixel, unitsPerPixel))
+					.multiply(Matrix4f.createMatrixTranslate(new Vector3f(-size.x() * 0.5f, -size.y() * 0.5f, 0.0f)));
+		}
+
+		@Override
+		protected void onDraw() {
+			final float width = getSize().x();
+			final float height = getSize().y();
+			OpenGL.push();
+			OpenGL.setMatrix(Matrix4f.createMatrixPerspective((float) Math.toRadians(45.0), width / height, 0.1f, 100.0f));
+			// the view matrix of the camera of ege (Camera.getConvertionMatrix): the angles, then the translation by the opposite of the position
+			final Matrix4f camera = Matrix4f.IDENTITY.rotate(new Vector3f(1.0f, 0.0f, 0.0f), 0.25f).rotate(new Vector3f(0.0f, 1.0f, 0.0f), -0.2f)
+					.translate(new Vector3f(0.0f, -1.0f, -6.0f));
+			OpenGL.setCameraMatrix(camera);
+			this.text.drawMatrix(model(new Vector3f(-0.8f, 0.4f, 0.0f), 0.03f, this.textSize, camera), true);
+			this.far.drawMatrix(model(new Vector3f(0.2f, -1.0f, -3.0f), 0.03f, this.farSize, camera), true);
+			OpenGL.pop();
+		}
+	}
+
+	/** Text drawn with {@code CompositingText.drawMatrix} under a perspective, as the 3D editors draw their labels. */
+	private static final class BillboardText extends Scene {
+		@Override
+		void prepare() {
+			ThemeManager.setAnimations(false);
+			ThemeManager.set(Theme.LIGHT);
+		}
+
+		@Override
+		Widget content() {
+			return Column.of(Label.title("Billboard text"), Row.of(Box.panel(new BillboardWidget()), Label.muted("The text of a 3D view")).gap(12))
+					.gap(14).padding(16);
+		}
+
+		@Override
+		int captureFrame() {
+			return 12;
 		}
 	}
 }
