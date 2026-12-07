@@ -15,6 +15,7 @@ import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.backend3d.FrameCapture;
@@ -25,13 +26,16 @@ import org.atriasoft.gale.resource.ResourceManager;
  * Not a unit test: draws one scene of the reference images of ewol ({@link UiReferenceScenes}) for real, in a window of 960x540
  * pixels of OpenGL, takes the picture of the window twice (three frames apart) and writes it as a PNG when the two are the same,
  * to the pixel. It opens a window: it only runs through {@code tools/ui-reference.sh}, which gives it its own virtual X server
- * (Xvfb), the software OpenGL of Mesa and no session bus. Arguments: the scene, the PNG to write, then {@code --atlas=binary} or
- * not. Ends with 0 when the picture is written, 1 when the two draws differ (the second is written beside, {@code .again.png})
+ * (Xvfb), the software OpenGL of Mesa and no session bus. Arguments: the scene, the PNG to write, then {@code --atlas=binary} and {@code --empty-backdrop}
+ * or not. Ends with 0 when the picture is written, 1 when the two draws differ (the second is written beside, {@code .again.png})
  * or no picture could be taken.
  * <p>
  * {@code --atlas=binary} draws the same scene with the atlas of the fonts turned into a black and white one (a texel of a
  * glyph is fully covered as soon as it is covered at all): the pixels that differ from the normal picture are the edges of the
  * glyphs, which is how the script derives the mask of the text edges, from the render itself (see {@code tools/ui-reference.sh}).
+ * {@code --empty-backdrop} (only for a scene whose pop-up blurs the window under its veil,
+ * {@link UiReferenceScenes.Scene#blursBackdrop()}) draws it with an empty window under the veil: the mask is made from two such pictures
+ * (normal atlas and binary atlas), so that the blurred text of the content, which is not an edge of a glyph, stays under the strict rule.
  */
 public final class UiReferenceApplication {
 	/** The width of the window, pixels. */
@@ -48,14 +52,18 @@ public final class UiReferenceApplication {
 		private final UiReferenceScenes.Scene scene;
 		private final Path file;
 		private final boolean binaryAtlas;
+		private final boolean emptyBackdrop;
+		private final Widget content;
 		private int frames = 0;
 		private BufferedImage first;
 
-		SceneWindow(final UiReferenceScenes.Scene scene, final Path file, final boolean binaryAtlas) {
+		SceneWindow(final UiReferenceScenes.Scene scene, final Path file, final boolean binaryAtlas, final boolean emptyBackdrop) {
 			this.scene = scene;
 			this.file = file;
 			this.binaryAtlas = binaryAtlas;
-			setContent(scene.content());
+			this.emptyBackdrop = emptyBackdrop;
+			this.content = scene.content();
+			setContent(this.content);
 			// the window draws when something changed: this one keeps drawing until the pictures are taken
 			every(Duration.ofMillis(50), this::requestRedrawTree);
 		}
@@ -63,6 +71,10 @@ public final class UiReferenceApplication {
 		@Override
 		protected void onRegenerateDisplay() {
 			this.frames++;
+			if (this.emptyBackdrop && this.frames == 2) {
+				// the window under the veil is empty (before the pop-up opens): the blur of the window carries no text into the picture
+				this.content.setVisible(false);
+			}
 			this.scene.step(this, this.frames);
 			super.onRegenerateDisplay();
 			if (this.binaryAtlas) {
@@ -84,6 +96,8 @@ public final class UiReferenceApplication {
 			try {
 				// the pictures are only reproducible on the software renderer of Mesa (llvmpipe): tools/ui-reference.sh reads this line
 				System.out.println("ui-reference-run: GL_RENDERER=" + Gale.getContext().getRenderDevice().capabilities().deviceName());
+				// the script reads this line: a scene that blurs the window under its veil has its mask made with an empty window
+				System.out.println("ui-reference-run: BLURS_BACKDROP=" + this.scene.blursBackdrop());
 				if (this.first == null) {
 					System.out.println("FAIL the first picture was not taken");
 				} else if (image.getWidth() != WIDTH || image.getHeight() != HEIGHT) {
@@ -167,18 +181,35 @@ public final class UiReferenceApplication {
 
 	public static void main(final String[] args) {
 		if (args.length < 2 || !UiReferenceScenes.NAMES.contains(args[0])) {
-			System.err.println("usage: UiReferenceApplication SCENE FILE.png [--atlas=binary] (scenes: " + UiReferenceScenes.NAMES + ")");
+			System.err.println("usage: UiReferenceApplication SCENE FILE.png [--atlas=binary] [--empty-backdrop] (scenes: " + UiReferenceScenes.NAMES + ")");
 			System.exit(2);
 		}
-		final boolean binary = args.length > 2 && "--atlas=binary".equals(args[2]);
+		boolean binary = false;
+		boolean emptyBackdrop = false;
+		for (int iii = 2; iii < args.length; iii++) {
+			if ("--atlas=binary".equals(args[iii])) {
+				binary = true;
+			} else if ("--empty-backdrop".equals(args[iii])) {
+				emptyBackdrop = true;
+			} else {
+				System.err.println("unknown option '" + args[iii] + "'");
+				System.exit(2);
+			}
+		}
+		final boolean binaryAtlas = binary;
+		final boolean emptyContent = emptyBackdrop;
 		final Path file = Path.of(args[1]);
 		Uri.setApplication(UiReferenceApplication.class, "guide/");
 		Ewol.init();
 		final int code = Ewol.run(new String[0], context -> {
 			context.setSize(new Vector2f(WIDTH, HEIGHT));
 			final UiReferenceScenes.Scene scene = UiReferenceScenes.named(args[0]);
+			if (emptyContent && !scene.blursBackdrop()) {
+				System.err.println("--empty-backdrop: the scene " + args[0] + " has no pop-up that blurs the window under its veil");
+				System.exit(2);
+			}
 			scene.prepare();
-			context.show(new SceneWindow(scene, file, binary));
+			context.show(new SceneWindow(scene, file, binaryAtlas, emptyContent));
 		});
 		// the AWT window runs its loop on its own thread and returns 0 at once: the pictures end the program through the exit of
 		// the context (the status of the process); a window that ran its loop here has returned its status

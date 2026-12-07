@@ -41,11 +41,12 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   the author widgets of the tests in a real OpenGL window and checks their pixels.
 - Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 17 fixed scenes
   (`src/test/test/atriasoft/ewol/reference`: themes, text and its effects, images, clipping, overlays, a frozen opening
-  animation, the inspector, scale 1.5, the atlas that grows, the widgets of an author) in a window of 960x540 in its own
-  Xvfb with llvmpipe, and compares them with `tools/ui-reference/*.png` (committed): 0 pixel, but on the edges of the glyphs
-  of a text (a mask derived from the render, `tools/ui-reference/masks/`), where at most the mask's pixels, each by at most
-  `UI_EDGE_LEVELS` (6) levels, may differ (decision Q-R4-12 (c) of `gale/doc/RENDER_R4_EWOL.md`; `UI_EDGE_LEVELS=0` for a
-  lot that must not move a pixel of text). Run it as `lourd -c tools/ui-reference.sh compare > out.log 2>&1`, after
+  animation, the inspector, scale 1.5, the atlas that grows, the widgets of an author) in a window of 960x540 in its own Xvfb with
+  llvmpipe, and compares them with `tools/ui-reference/*.png` (committed): **0 pixel by default**. `UI_TEXT_EDGES=1`
+  (lot R4.2e only, decision Q-R4-12 (c) of `gale/doc/RENDER_R4_EWOL.md`) tolerates the edges of the glyphs within bounds
+  (the mask `tools/ui-reference/masks/`, `text-edges.txt`: the core of partial coverage up to 6 levels, its ring 2, a cap
+  of pixels, a cap above 2 levels, a mean signed difference of 1 level at most); the inside of the strokes and the
+  backdrop under a veil stay at 0. Run it as `lourd -c tools/ui-reference.sh compare > out.log 2>&1`, after
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
 - `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
   `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,

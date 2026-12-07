@@ -1,19 +1,23 @@
-# The mask of the edges of the glyphs of each scene (masks/SCENE.png) and its number of white pixels: the most pixels of a scene
-# that tools/ui-reference.sh compare lets differ there, each by at most UI_EDGE_LEVELS (6) levels. Written by record.
-author 0
-buttons_dark 13610
-buttons_light 13610
-buttons_medieval 13610
-dialogs 47634
-form_dark 12382
-form_light 12382
-form_medieval 12382
-glyph 66652
-images 5219
-inspector 7774
-lists 11806
-motion 39826
-popovers 8185
-scale_150 11814
-text 31670
-tooltip 11483
+# The bounds of the tolerance of the edges of the text (UI_TEXT_EDGES=1, tools/ui-reference.sh), by scene: the mask (masks/SCENE.png) has CORE
+# pixels of partial coverage (each may differ by at most UI_EDGE_LEVELS levels, 6) and RING pixels around them (2 levels); at most CAP of
+# the pixels of the mask differ, at most OVER2 of them by more than 2 levels. Everything else, the inside of the strokes included, is 0
+# pixel. record writes CORE and RING from the render and keeps the CAP and OVER2 of a mask that did not change (measured, see
+# gale/doc/RENDER_R4_EWOL.md section 10), else 25 % and 10 % of the mask.
+# scene core ring cap over2
+author 0 0 0 0
+buttons_dark 7480 6130 3402 1361
+buttons_light 7480 6130 3402 1361
+buttons_medieval 7480 6130 3402 1361
+dialogs 4806 3255 2015 806
+form_dark 6028 6354 3095 1238
+form_light 6028 6354 3095 1238
+form_medieval 6028 6354 3095 1238
+glyph 32609 34043 16663 6665
+images 3164 2055 1304 521
+inspector 3956 3818 1943 777
+lists 5659 6147 2951 1180
+motion 4150 2020 1542 617
+popovers 4330 3855 2046 818
+scale_150 6317 5497 2953 1181
+text 18991 12679 7917 3167
+tooltip 5613 5870 2870 1148

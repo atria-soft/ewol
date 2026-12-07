@@ -88,6 +88,14 @@ final class UiReferenceScenes {
 		}
 
 		/**
+		 * @return true when the scene opens a pop-up that blurs the window under its veil (the mask of the text edges is made without the
+		 *         content of the window then, see {@link UiReferenceApplication})
+		 */
+		boolean blursBackdrop() {
+			return false;
+		}
+
+		/**
 		 * @return the frame at which the first picture is asked (the second comes 3 frames later)
 		 */
 		int captureFrame() {
@@ -375,6 +383,11 @@ final class UiReferenceScenes {
 		}
 
 		@Override
+		boolean blursBackdrop() {
+			return true;
+		}
+
+		@Override
 		int captureFrame() {
 			return 24;
 		}
@@ -407,6 +420,11 @@ final class UiReferenceScenes {
 			if (frame == 6) {
 				CLOCK.set(START + 75_000_000L);
 			}
+		}
+
+		@Override
+		boolean blursBackdrop() {
+			return true;
 		}
 
 		@Override
