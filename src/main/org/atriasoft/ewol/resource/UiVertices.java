@@ -184,10 +184,10 @@ public final class UiVertices extends Resource {
 			if (!this.changed[slot]) {
 				continue;
 			}
-			this.changed[slot] = false;
 			final float[] floats = this.data[slot];
 			final long bytes = floats == null ? 0 : (long) Math.min(floats.length, (long) this.count * UiVertices.FLOATS[slot]) * Float.BYTES;
 			if (bytes <= 0) {
+				this.changed[slot] = false;
 				continue;
 			}
 			final MemorySegment content = MemorySegment.ofArray(floats).asSlice(0, bytes);
@@ -206,6 +206,8 @@ public final class UiVertices extends Resource {
 				this.buffersMade++;
 			}
 			current.upload(buffer, 0, content);
+			// the stream is sent only now: an upload that throws leaves it changed, so that the next update sends it again
+			this.changed[slot] = false;
 			this.uploads++;
 		}
 		this.sentCount = this.count;

@@ -3,6 +3,7 @@ package test.atriasoft.ewol.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
@@ -40,6 +41,7 @@ import org.atriasoft.gale.render.TextureView;
 import org.atriasoft.gale.render.UniformData;
 import org.atriasoft.gale.render.nil.NullDevice;
 import org.junit.jupiter.api.AfterEach;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -282,6 +284,40 @@ class UiShapesTest {
 		update();
 		assertEquals(4, vertices.bufferCount());
 		assertTrue(vertices.sentCount() > 6 * 20);
+	}
+
+	@Test
+	void anUploadThatThrowsIsTriedAgainAtTheNextUpdate() {
+		final Painter painter = painter();
+		final UiVertices vertices = painter.vertices();
+		final int before = vertices.sentCount();
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			painter.draw();
+			// a DYNAMIC buffer is not written after a draw has read it in the same frame: the upload throws
+			painter.clear();
+			painter.setPaintFillColor(Color.BLUE);
+			painter.addRectangle(Vector2f.ZERO, new Vector2f(5, 5));
+			painter.addRectangle(new Vector2f(10, 0), new Vector2f(5, 5));
+			painter.flush();
+			assertThrows(RuntimeException.class, vertices::updateContext);
+			assertEquals(before, vertices.sentCount(), "nothing was sent");
+			ui.end();
+		}
+		// the next frame sends it: the streams that did not get there were still marked changed
+		update();
+		assertEquals(painter.vertices().count(), vertices.sentCount());
+		assertTrue(vertices.sentCount() > before);
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			painter.draw();
+			ui.end();
+		}
+		assertEquals(vertices.sentCount(), this.device.drawnVertexCount() - before, "the second draw has the new vertices");
 	}
 
 	@Test
