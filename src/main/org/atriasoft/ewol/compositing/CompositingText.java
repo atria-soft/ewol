@@ -220,8 +220,11 @@ public class CompositingText extends TextBase {
 			return;
 		}
 
+		// the projection and the camera of the 3D view: the text below and its background are drawn with them
+		final Matrix4f projMatrix = OpenGL.getMatrix();
+		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		// draw BG in any case:
-		this.vectorialDraw.draw();
+		this.vectorialDraw.draw(projMatrix, camMatrix);
 
 		if (this.vbo.getVertexCount() <= 0 || this.font == null) {
 			// TODO : set it back ...
@@ -246,8 +249,6 @@ public class CompositingText extends TextBase {
 			return;
 		}
 		// set Matrix : translation/positionMatrix
-		final Matrix4f projMatrix = OpenGL.getMatrix();
-		final Matrix4f camMatrix = OpenGL.getCameraMatrix();
 		this.oGLprogram.use();
 		applyOpacity(this.oGLprogram);
 		this.vbo.bindForRendering();

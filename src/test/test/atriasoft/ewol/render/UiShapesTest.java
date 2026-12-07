@@ -204,6 +204,73 @@ class UiShapesTest {
 	}
 
 	@Test
+	void aShapeWithTheScopeOfAWidgetIsSkippedWhileAPassOfAnotherOwnerIsOpen() {
+		final Painter painter = painter();
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				assertNotNull(foreign);
+				// gale refuses a pass inside a pass: nothing is opened, nothing is thrown, nothing is drawn with a scope that is not the view's
+				scope(10, 10, 60, 40);
+				painter.draw();
+				assertEquals(1, ui.segments());
+				assertNull(ui.drawPass());
+			}
+			painter.draw();
+			assertEquals(2, ui.segments(), "the next draw after the view reopens the window segment, with load");
+			ui.end();
+		}
+		assertEquals(1, this.device.drawCalls(), "only the one after the view");
+	}
+
+	@Test
+	void aShapeWithItsOwnMatricesIsDrawnIntoThePassOfTheViewThatIsOpen() {
+		final Painter painter = painter();
+		final Matrix4f perspective = Matrix4f.createMatrixPerspective((float) Math.toRadians(60), 1.25f, 0.1f, 100.0f);
+		final Matrix4f camera = Matrix4f.createMatrixTranslate(new Vector2f(0, -1));
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				painter.draw(perspective, camera);
+				assertEquals(1, ui.segments(), "the view's pass took the draw: the window segment was not reopened");
+				assertEquals(1, this.device.drawCalls());
+			}
+			ui.end();
+		}
+		assertEquals(2, this.device.passCount(), "the window segment and the view's pass, nothing else");
+		final UiShapes shapes = UiShapes.instance();
+		final UniformData expectedDraw = UniformData.forBinding(2, shapes.program().reflection().set(2).binding(0));
+		expectedDraw.set(shapes.program().uniform("in_matrixProjection"), ClipSpace.zeroToOne(perspective));
+		expectedDraw.set(shapes.program().uniform("in_matrixView"), camera);
+		assertEquals(-1, expectedDraw.data().mismatch(shapes.drawData().data()), "the Draw block is the projection of the view in [0, 1] then its camera");
+	}
+
+	@Test
+	void aShapeWithItsOwnMatricesInTheWindowPassUsesThemInsteadOfTheScope() {
+		final Painter painter = painter();
+		final Matrix4f projection = Matrix4f.createMatrixOrtho(-10, 10, -10, 10, -500, 500);
+		final Matrix4f camera = Matrix4f.createMatrixTranslate(new Vector2f(1, 2));
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(10, 10, 60, 40);
+			painter.draw(projection, camera);
+			assertEquals(1, ui.segments());
+			ui.end();
+		}
+		assertEquals(1, this.device.drawCalls());
+		final UiShapes shapes = UiShapes.instance();
+		final UniformData expectedDraw = UniformData.forBinding(2, shapes.program().reflection().set(2).binding(0));
+		expectedDraw.set(shapes.program().uniform("in_matrixProjection"), ClipSpace.zeroToOne(projection));
+		expectedDraw.set(shapes.program().uniform("in_matrixView"), camera);
+		assertEquals(-1, expectedDraw.data().mismatch(shapes.drawData().data()));
+	}
+
+	@Test
 	void theDrawBlockHoldsTheProjectionInZeroToOneAndTheCameraOfTheScope() {
 		final Painter painter = painter();
 		final Matrix4f projection = Matrix4f.createMatrixOrtho(-30, 30, -20, 20, -500, 500);

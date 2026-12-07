@@ -8,6 +8,8 @@ package org.atriasoft.ewol.render;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Matrix4f;
@@ -25,6 +27,8 @@ import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.StoreOp;
 import org.atriasoft.gale.render.WindowTarget;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * What ewol draws a frame with (lot R4.2, doc RENDER_R4_EWOL.md section 2): the window pass of gale in segments, and the scope of the
@@ -46,6 +50,9 @@ import org.atriasoft.gale.render.WindowTarget;
  * facade even when there is no current frame (a widget drawn alone, a test).
  */
 public final class UiFrame {
+	private static final Logger LOGGER = LoggerFactory.getLogger(UiFrame.class);
+	/** The warnings given already, each once. */
+	private static final Set<String> warned = ConcurrentHashMap.newKeySet();
 	private static UiFrame current = null;
 
 	private final Frame frame;
@@ -224,11 +231,20 @@ public final class UiFrame {
 		}
 	}
 
-	/** Open the segment that follows an interruption, when the window pass has started and none is open. */
+	/**
+	 * Open the segment that follows an interruption, when the window pass has started and none is open. Not while a pass of another
+	 * owner that nothing can interrupt is open (a 3D view that is drawing): gale refuses a pass inside a pass, so the segment waits
+	 * for the next scope after it.
+	 */
 	private void ensurePass() {
-		if (this.started && this.frame != null && this.pass == null) {
+		if (this.started && this.frame != null && this.pass == null && !isForeignOpen()) {
 			openSegment(LoadOp.LOAD);
 		}
+	}
+
+	/** Whether a pass that is not ewol's is open: the window pass is not, so the pass open is another owner's. */
+	private boolean isForeignOpen() {
+		return this.foreign == null && this.pass == null && this.frame.encoder().openPass() != null;
 	}
 
 	/**
@@ -259,8 +275,32 @@ public final class UiFrame {
 		if (this.frame == null || !this.started) {
 			return null;
 		}
+		if (isForeignOpen()) {
+			// the scope of a widget is not the one of a 3D view: not drawn there (see anyPass for the draws that bring their matrices)
+			UiFrame.warnOnce("a compositing of ewol draws with the scope of its widget while a pass of another owner is open: skipped");
+			return null;
+		}
 		ensurePass();
 		return this.pass;
+	}
+
+	/**
+	 * The pass a draw that brings its own projection and camera goes into (the text of a 3D view, {@code drawMatrix}): the pass of
+	 * another owner when one is open and nothing can interrupt it (the pass of a 3D view that is drawing: the draw lands in it, with
+	 * its viewport and its scissor, as the facade's draws did), else what {@link #drawPass()} gives.
+	 * @return the pass, null when there is nowhere to draw
+	 */
+	public RenderPassEncoder anyPass() {
+		if (this.foreign == null && this.frame != null && this.started && isForeignOpen()) {
+			return this.frame.encoder().openPass();
+		}
+		return drawPass();
+	}
+
+	private static void warnOnce(final String message) {
+		if (UiFrame.warned.add(message)) {
+			UiFrame.LOGGER.warn(message);
+		}
 	}
 
 	/**

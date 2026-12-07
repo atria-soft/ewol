@@ -357,6 +357,19 @@ public abstract class CompositingDrawing extends CompositingDraw {
 		UiShapes.instance().draw(this.vertices, this.matrixApply, OverlayMotion.opacity());
 	}
 	
+	/**
+	 * Draw the registered triangles with a projection and a camera of their own: the background of a text under a perspective
+	 * ({@code CompositingText.drawMatrix}), into the pass of the 3D view that is drawing when there is one.
+	 * @param projection the projection, as the facade holds it
+	 * @param camera the camera matrix
+	 */
+	public void draw(final Matrix4f projection, final Matrix4f camera) {
+		if (isReleased() || this.vertices.count() <= 0) {
+			return;
+		}
+		UiShapes.instance().draw(this.vertices, this.matrixApply, OverlayMotion.opacity(), projection, camera);
+	}
+
 	@Override
 	public void flush() {
 		// push data on the vertices: a stream of floats each, sent at the next update of the resources

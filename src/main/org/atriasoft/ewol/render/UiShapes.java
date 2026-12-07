@@ -105,7 +105,31 @@ public final class UiShapes {
 		if (ui == null || vertices.count() <= 0) {
 			return false;
 		}
-		final RenderPassEncoder pass = ui.drawPass();
+		return record(ui, ui.drawPass(), vertices, transform, opacity, ui.clipProjection(), ui.camera());
+	}
+
+	/**
+	 * Draw the triangles of a compositing with a projection and a camera of its own, not the scope's: the background of a text drawn
+	 * under a perspective ({@code CompositingText.drawMatrix}, the 3D editors). It goes into the pass of another owner when one is
+	 * open that nothing can interrupt (the pass of the 3D view that is drawing, {@link UiFrame#anyPass()}), else into the pass of the
+	 * frame.
+	 * @param vertices the vertices of the compositing
+	 * @param transform the transformation of the compositing
+	 * @param opacity the opacity of what is drawn
+	 * @param projection the projection, in [-1, 1] as the facade's (converted here to the depth range [0, 1])
+	 * @param camera the camera matrix
+	 * @return true when the draw was recorded
+	 */
+	public boolean draw(final UiVertices vertices, final Matrix4f transform, final float opacity, final Matrix4f projection, final Matrix4f camera) {
+		final UiFrame ui = UiFrame.current();
+		if (ui == null || vertices.count() <= 0) {
+			return false;
+		}
+		return record(ui, ui.anyPass(), vertices, transform, opacity, ClipSpace.zeroToOne(projection), camera);
+	}
+
+	private boolean record(final UiFrame ui, final RenderPassEncoder pass, final UiVertices vertices, final Matrix4f transform, final float opacity,
+			final Matrix4f clipProjection, final Matrix4f camera) {
 		if (pass == null || !ready(ui.device())) {
 			return false;
 		}
@@ -115,8 +139,8 @@ public final class UiShapes {
 			return false;
 		}
 		// the block of the scope: the same until the scope changes, a set to the same values costs nothing
-		this.draw.set(this.projectionRef, ui.clipProjection());
-		this.draw.set(this.viewRef, ui.camera());
+		this.draw.set(this.projectionRef, clipProjection);
+		this.draw.set(this.viewRef, camera);
 		this.push.set(this.transformRef, transform);
 		this.push.set(this.opacityRef, opacity);
 		pass.setPipeline(pipeline);
