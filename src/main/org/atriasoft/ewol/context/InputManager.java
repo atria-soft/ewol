@@ -148,8 +148,8 @@ class InputManager {
 	}
 
 	/**
-	 * The widget the pointer is locked for, as asked: null when none, or when it is gone (collected or destroyed: the
-	 * lock of gale is given back then).
+	 * The widget the pointer is locked for, as asked: null when none, or when it is gone (collected or destroyed).
+	 * It changes nothing: {@link #releaseGoneGrab()} gives the lock of gale back in that case.
 	 */
 	private Widget grabRequested() {
 		if (this.grabWidget == null) {
@@ -157,10 +157,19 @@ class InputManager {
 		}
 		final Widget widget = this.grabWidget.get();
 		if (widget == null || widget.isDisposed()) {
-			unGrabPointer();
 			return null;
 		}
 		return widget;
+	}
+
+	/**
+	 * Give the lock back, to gale too, when the widget that asked for it is gone (collected or destroyed). Called by
+	 * the paths of the events, on the UI thread; the getters ({@link #isGrabbedBy}, {@link #getGrabbedWidget}) only read.
+	 */
+	private void releaseGoneGrab() {
+		if (this.grabWidget != null && grabRequested() == null) {
+			unGrabPointer();
+		}
 	}
 
 	/**
@@ -173,9 +182,11 @@ class InputManager {
 	 * <p>This does not close the gap: gale decides "free or grabbed" for each motion when the motion happens (on the
 	 * AWT event thread), so one motion made after ewol posted the grab and before gale served it is still an absolute
 	 * position, yet it is served once the grab applies and reaches the widget as an offset. A widget that reads the
-	 * moves as deltas guards against that one stale position (see {@code Widget.grabCursor}).
+	 * moves as deltas guards against that one stale position (see {@code Widget.grabCursor}). It also releases the
+	 * lock of a widget that is gone ({@link #releaseGoneGrab()}), so it runs on the UI thread.
 	 */
 	private Widget grabbed() {
+		releaseGoneGrab();
 		final Widget widget = grabRequested();
 		if (widget == null) {
 			return null;
