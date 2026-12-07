@@ -50,6 +50,11 @@ final class Backdrop {
 	private int captures = 0;
 	/** A capture whose pixels come back at the end of its frame (Vulkan) was asked for: its image is taken in a later frame. */
 	private boolean awaiting = false;
+	/**
+	 * The pop-up whose capture was lost to a widget under it that threw: it keeps the plain veil as long as it lives, the window is not
+	 * drawn off screen again for it every few hundred milliseconds to fail the same way.
+	 */
+	private WeakReference<Popup> failed = new WeakReference<>(null);
 
 	Backdrop(final BackdropRenderer renderer) {
 		this.renderer = renderer;
@@ -97,6 +102,9 @@ final class Backdrop {
 			}
 			return;
 		}
+		if (popup == this.failed.get()) {
+			return;
+		}
 		if (this.awaiting) {
 			takeLateImage(window, popup);
 		}
@@ -140,6 +148,11 @@ final class Backdrop {
 		this.captures++;
 		final BufferedImage image = this.renderer.capture((int) windowSize.x(), (int) windowSize.y(), blur, clear,
 				() -> under.draw(popup));
+		if (image == null && this.renderer.widgetFailed()) {
+			this.failed = new WeakReference<>(popup);
+			popup.setBackdrop(null, windowSize);
+			return;
+		}
 		this.awaiting = image == null && this.renderer.isPending();
 		if (this.awaiting) {
 			// the pixels come back at the end of the frame: the image the pop-up has stays, stretched to the window, until the late

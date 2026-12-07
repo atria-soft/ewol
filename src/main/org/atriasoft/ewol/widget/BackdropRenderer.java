@@ -75,6 +75,15 @@ interface BackdropRenderer {
 		return null;
 	}
 
+	/**
+	 * Tell if the last capture gave no image because a widget under the pop-up threw while it was drawn: its bug, not the renderer's,
+	 * which will throw again at the next capture of the same window.
+	 * @return true when the last capture was lost to a widget that threw
+	 */
+	default boolean widgetFailed() {
+		return false;
+	}
+
 	/** Give back what the renderer keeps on the graphic card (no pop-up with a blur is left). */
 	void release();
 
@@ -108,6 +117,8 @@ interface BackdropRenderer {
 		private GpuTexture full = null;
 		private GpuTexture half = null;
 		private GpuTexture small = null;
+		/** The depth the 3D views use under the pop-up: the pass of ewol has none (its pipelines do not test the depth), a view's pass has. */
+		private GpuTexture depth = null;
 		/** The render API failed once (a widget under the pop-up opens a pass of its own: a 3D view): the plain veil from then on. */
 		private boolean refused = false;
 		/** The readback of the last capture when its pixels were not there at once, with the blur it asks for; null for none. */
@@ -117,6 +128,10 @@ interface BackdropRenderer {
 		private int pendingPolls = 0;
 		/** The readback that was given up was told already. */
 		private boolean gaveUp = false;
+		/** The last capture was lost to a widget under the pop-up that threw. */
+		private boolean widgetFailed = false;
+		/** The stack of a widget that threw was written already: the following ones are one line. */
+		private boolean stackWritten = false;
 
 		@Override
 		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear,
@@ -124,6 +139,7 @@ interface BackdropRenderer {
 			// a readback still waiting belongs to a capture that is replaced (or to a pop-up that closed): never given to this one, whatever
 			// way this call ends
 			this.pending = null;
+			this.widgetFailed = false;
 			if (this.refused || width < DOWNSAMPLE || height < DOWNSAMPLE) {
 				return null;
 			}
@@ -150,25 +166,21 @@ interface BackdropRenderer {
 			prepare(current, width, height, smallWidth, smallHeight);
 			final TextureView fullView = TextureView.of(this.full);
 			final TextureView smallView = TextureView.of(this.small);
-			final RenderPassDesc desc = new RenderPassDesc("ewol.backdrop",
-					List.of(new ColorAttachment(fullView, LoadOp.CLEAR, StoreOp.STORE, clear, null)), null,
-					new PixelRect(0, 0, width, height));
-			final RenderPassEncoder pass = frame.encoder().beginPass(desc);
 			boolean widgetFailed = false;
 			try {
-				// the widgets under the pop-up draw into this pass: the compositings of the render API record there, not in the window's
+				// the widgets under the pop-up draw into the target: the compositings of the render API record there, not in the window's;
+				// the frame opens its pass, which a 3D view interrupts when it opens its own on the same target (and reopens with load)
 				final UiFrame ui = UiFrame.current();
 				if (ui == null) {
-					drawUnder.run();
+					drawWithoutUi(frame, fullView, clear, width, height, drawUnder);
 				} else {
-					ui.into(pass, new PixelRect(0, 0, width, height), drawUnder);
+					ui.into(new UiFrame.Offscreen("ewol.backdrop", fullView, TextureView.of(this.depth), width, height, clear), drawUnder);
 				}
 			} catch (final Throwable ex) {
-				// a widget under the pop-up threw: its bug, not the renderer's; no image this time, asked again next time
+				// a widget under the pop-up threw: its bug, not the renderer's; no image this time
 				widgetFailed = true;
-				LOGGER.warn("A widget under a pop-up threw while the window was drawn off screen for its blurred backdrop", ex);
-			} finally {
-				pass.close();
+				this.widgetFailed = true;
+				failure(ex);
 			}
 			if (widgetFailed) {
 				return null;
@@ -185,6 +197,33 @@ interface BackdropRenderer {
 				return null;
 			}
 			return blur(ticket, sigma);
+		}
+
+		@Override
+		public boolean widgetFailed() {
+			return this.widgetFailed;
+		}
+
+		/** A widget under the pop-up threw: the whole trace the first time, the cause alone after (the window asks no more for this pop-up). */
+		private void failure(final Throwable ex) {
+			final String message = "A widget under a pop-up threw while the window was drawn off screen for its blurred backdrop: the veil "
+					+ "of this pop-up stays plain";
+			if (this.stackWritten) {
+				LOGGER.warn("{} ({})", message, ex.toString());
+			} else {
+				this.stackWritten = true;
+				LOGGER.warn(message, ex);
+			}
+		}
+
+		/** A frame of ewol is not current (a test): the pass of the target is this renderer's, nothing interrupts it. */
+		private static void drawWithoutUi(final Frame frame, final TextureView color, final Color clear, final int width, final int height,
+				final Runnable drawUnder) {
+			final RenderPassDesc desc = new RenderPassDesc("ewol.backdrop", List.of(new ColorAttachment(color, LoadOp.CLEAR, StoreOp.STORE, clear, null)),
+					null, new PixelRect(0, 0, width, height));
+			try (RenderPassEncoder pass = frame.encoder().beginPass(desc)) {
+				drawUnder.run();
+			}
 		}
 
 		private static BufferedImage blur(final ReadbackTicket ticket, final float sigma) {
@@ -254,6 +293,8 @@ interface BackdropRenderer {
 			this.small = current.createTexture(new TextureDesc("ewol.backdrop.small", TextureKind.TEXTURE_2D,
 					TextureFormat.RGBA8, smallWidth, smallHeight, 1, 1, 1,
 					Set.of(TextureUsage.TRANSFER_DST, TextureUsage.TRANSFER_SRC)));
+			this.depth = current.createTexture(new TextureDesc("ewol.backdrop.depth", TextureKind.TEXTURE_2D,
+					TextureFormat.DEPTH24, width, height, 1, 1, 1, Set.of(TextureUsage.DEPTH_TARGET)));
 		}
 
 		/** The pixels read back (RGBA, top row first), as opaque ARGB. */
@@ -280,10 +321,14 @@ interface BackdropRenderer {
 				if (this.small != null) {
 					this.device.destroyLater(this.small);
 				}
+				if (this.depth != null) {
+					this.device.destroyLater(this.depth);
+				}
 			}
 			this.full = null;
 			this.half = null;
 			this.small = null;
+			this.depth = null;
 			this.device = null;
 		}
 	}

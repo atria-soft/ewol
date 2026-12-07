@@ -55,6 +55,25 @@ class DialogBackdropTest {
 		public void release() {}
 	}
 
+	/** A renderer whose capture is lost every time to a widget under the pop-up that throws. */
+	private static final class Throwing implements BackdropRenderer {
+		int captures = 0;
+
+		@Override
+		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear, final Runnable drawUnder) {
+			this.captures++;
+			return null;
+		}
+
+		@Override
+		public boolean widgetFailed() {
+			return true;
+		}
+
+		@Override
+		public void release() {}
+	}
+
 	/** A renderer whose pixels come back late (Vulkan: at the end of the frame): no image at the capture, the image at the poll after it. */
 	private static final class Late implements BackdropRenderer {
 		int captures = 0;
@@ -214,6 +233,34 @@ class DialogBackdropTest {
 		}
 		assertEquals(2, renderer.captures, "the resize was captured again, once");
 		assertFalse(dialog.backdropWaits(), "the new image replaced the old one over a texture already sent");
+	}
+
+	@Test
+	void aPopupWhoseCaptureIsLostToAWidgetThatThrowsIsNotCapturedAgainWhileItLives() {
+		final Throwing renderer = new Throwing();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
+		ui.getWindow().getBackdrop().setRenderer(renderer);
+		ui.getWindow().getBackdrop().setClock(() -> this.now);
+		final Dialog dialog = Dialog.create().title("Blur");
+		dialog.show(ui.getWindow());
+		for (int i = 0; i < 4; i++) {
+			frame(ui);
+		}
+		assertEquals(1, renderer.captures, "one capture failed: the window is not drawn off screen again every few hundred milliseconds");
+		ui.resize(600, 300);
+		draw(ui);
+		this.now += Backdrop.CONTENT_DELAY_MILLIS;
+		frame(ui);
+		frame(ui);
+		assertEquals(1, renderer.captures, "not after a resize either");
+		assertFalse(dialog.hasBackdrop(), "the veil stays plain");
+		dialog.close();
+		frame(ui);
+		frame(ui);
+		Dialog.create().title("Another").show(ui.getWindow());
+		frame(ui);
+		frame(ui);
+		assertEquals(2, renderer.captures, "another pop-up has its chance");
 	}
 
 	@Test
