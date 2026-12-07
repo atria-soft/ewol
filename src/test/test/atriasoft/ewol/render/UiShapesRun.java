@@ -76,6 +76,12 @@ public final class UiShapesRun extends GaleApplication {
 	private static final Color BACKGROUND = new Color(0.20f, 0.35f, 0.55f, 1.0f);
 	/** Whether the run has no window ({@code -Dgale.window=headless}): {@code Gale.run} returns at its end. */
 	private static final boolean HEADLESS = "headless".equals(System.getProperty("gale.window"));
+	/**
+	 * Whether the label under a perspective is drawn with the depth test, as the editors draw theirs ({@code -Dui.shapes.labelDepth=false}
+	 * turns it off: tools/ui-shapes-check.sh draws it both ways, the difference is the signature of the depth test, which writes the depth
+	 * and so hides the glyph quads that overlap).
+	 */
+	private static final boolean LABEL_DEPTH = !"false".equals(System.getProperty("ui.shapes.labelDepth"));
 
 	private final Path output;
 	private final AtomicReference<PixelData> window = new AtomicReference<>();
@@ -353,7 +359,7 @@ public final class UiShapesRun extends GaleApplication {
 				this.label.drawMatrix(perspective, camera, Matrix4f.createMatrixTranslate(new org.atriasoft.etk.math.Vector3f(-0.9f, 0.3f, 0.0f))
 						.multiply(Matrix4f.createMatrixScale(0.03f, 0.03f, 0.03f))
 						.multiply(Matrix4f.createMatrixTranslate(new org.atriasoft.etk.math.Vector3f(-this.labelSize.x() * 0.5f, -this.labelSize.y() * 0.5f, 0.0f))),
-						true);
+						LABEL_DEPTH);
 				// a pass of another owner (a 3D view, thumbnails): the window pass ends by itself
 				final RenderPassEncoder foreign = frame.encoder().beginPass(new RenderPassDesc("foreign",
 						List.of(new ColorAttachment(TextureView.of(this.side), LoadOp.CLEAR, StoreOp.STORE, Color.BLACK, null)), null, null));
