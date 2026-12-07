@@ -39,6 +39,16 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
+- Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 17 fixed scenes
+  (`src/test/test/atriasoft/ewol/reference`: themes, text and its effects, images, clipping, overlays, a frozen opening
+  animation, the inspector, scale 1.5, the atlas that grows, the widgets of an author) in a window of 960x540 in its own
+  Xvfb with llvmpipe, and compares them with `tools/ui-reference/*.png` (committed): 0 pixel, but on the edges of the glyphs
+  of a text (a mask derived from the render, `tools/ui-reference/masks/`), where at most the mask's pixels, each by at most
+  `UI_EDGE_LEVELS` (6) levels, may differ (decision Q-R4-12 (c) of `gale/doc/RENDER_R4_EWOL.md`; `UI_EDGE_LEVELS=0` for a
+  lot that must not move a pixel of text). Run it as `lourd -c tools/ui-reference.sh compare > out.log 2>&1`, after
+  `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
+- `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
+  `src/main`: they can only go down (132 / 0 / 141 at lot R4.2a), lower the ceilings in the commit that removes them.
 
 ## Tools (`tools/`)
 
