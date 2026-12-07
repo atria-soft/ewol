@@ -26,7 +26,9 @@ import org.atriasoft.gale.resource.Resource;
  * them). A buffer is made again, twice the size, only when the data no longer fits. A stream flushed again with the very values its buffer
  * holds is not uploaded again: a widget that rebuilds its compositing at every frame (the text of a 3D view) would otherwise write the
  * buffer twice in one frame (gale updates the resources before the draws and again after the frame, and what the second one sends is
- * counted for the next frame), which the rule of the DYNAMIC buffers refuses.
+ * counted for the next frame), which the rule of the DYNAMIC buffers refuses. A stream whose values did change but whose buffer was already
+ * written, or drawn, in the current frame (a widget flushed twice in a frame with different values, an animated label) stays changed and
+ * is sent at the next update: the update returns false, the manager asks again, the draws of the frame keep what the buffers hold.
  * <p>
  * The data given ({@link #set}) is kept by the resource, as arrays of floats: they are not copied, the caller never writes them again.
  */
@@ -187,6 +189,7 @@ public final class UiVertices extends Resource {
 			removeContext();
 		}
 		this.device = current;
+		boolean deferred = false;
 		for (int slot = 0; slot < this.data.length; slot++) {
 			if (!this.changed[slot]) {
 				continue;
@@ -220,15 +223,35 @@ public final class UiVertices extends Resource {
 				this.buffers[slot] = buffer;
 				this.buffersMade++;
 			}
-			current.upload(buffer, 0, content);
+			try {
+				current.upload(buffer, 0, content);
+			} catch (final IllegalStateException ex) {
+				if (!UiVertices.isFrameRule(ex)) {
+					throw ex;
+				}
+				// the buffer was written (or drawn) already in this frame, as gale's DYNAMIC rule says: it is written at the next update, the
+				// one after the frame or the one of the frame that follows; the draws of this frame keep what the buffer holds
+				deferred = true;
+				continue;
+			}
 			// the stream is sent only now: an upload that throws leaves it changed, so that the next update sends it again
 			this.changed[slot] = false;
 			this.sent[slot] = floats;
 			this.sentValues[slot] = values;
 			this.uploads++;
 		}
+		if (deferred) {
+			// the vertices are not all there: the count of the draws is the one of the buffers as they are, and gale asks again at the next update
+			return false;
+		}
 		this.sentCount = this.count;
 		return true;
+	}
+
+	/** Whether the device refused an upload because of the rule of the DYNAMIC buffers: a write or a draw already made in this frame. */
+	private static boolean isFrameRule(final IllegalStateException ex) {
+		final String message = ex.getMessage();
+		return message != null && (message.contains("at most one upload per frame") || message.contains("already drawn in this frame"));
 	}
 
 	/** The buffers go back to the device, and everything is sent again at the next update (a context loss, a reload). */

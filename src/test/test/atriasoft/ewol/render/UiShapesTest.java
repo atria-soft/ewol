@@ -3,7 +3,7 @@ package test.atriasoft.ewol.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
@@ -381,7 +381,39 @@ class UiShapesTest {
 	}
 
 	@Test
-	void anUploadThatThrowsIsTriedAgainAtTheNextUpdate() {
+	void anAnimatedCompositingFlushedTwiceInAFrameWithOtherValuesIsSentAtTheNextUpdate() {
+		final Painter painter = painter();
+		final UiVertices vertices = painter.vertices();
+		final int before = vertices.sentCount();
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			// the update that precedes the draws writes the buffers (the first flush), a second flush with other values in the same frame
+			// would write them again: gale refuses, the resource waits for the next update
+			painter.clear();
+			painter.setPaintFillColor(Color.GREEN);
+			painter.addRectangle(Vector2f.ZERO, new Vector2f(6, 6));
+			painter.flush();
+			update();
+			painter.draw();
+			painter.clear();
+			painter.setPaintFillColor(Color.BLUE);
+			painter.addRectangle(Vector2f.ZERO, new Vector2f(5, 5));
+			painter.addRectangle(new Vector2f(10, 0), new Vector2f(5, 5));
+			painter.flush();
+			update();
+			assertEquals(before, vertices.sentCount(), "the draws of the frame keep what the buffers hold");
+			ui.end();
+		}
+		// the update after the frame sends them, nothing was thrown
+		update();
+		assertEquals(painter.vertices().count(), vertices.sentCount());
+		assertTrue(vertices.sentCount() > before);
+	}
+
+	@Test
+	void aBufferDrawnInTheFrameIsWrittenAtTheNextUpdate() {
 		final Painter painter = painter();
 		final UiVertices vertices = painter.vertices();
 		final int before = vertices.sentCount();
@@ -390,13 +422,13 @@ class UiShapesTest {
 			UiFrame.clearWindow(BACKGROUND);
 			scope(0, 0, 100, 80);
 			painter.draw();
-			// a DYNAMIC buffer is not written after a draw has read it in the same frame: the upload throws
+			// a DYNAMIC buffer is not written after a draw has read it in the same frame: the upload waits
 			painter.clear();
 			painter.setPaintFillColor(Color.BLUE);
 			painter.addRectangle(Vector2f.ZERO, new Vector2f(5, 5));
 			painter.addRectangle(new Vector2f(10, 0), new Vector2f(5, 5));
 			painter.flush();
-			assertThrows(RuntimeException.class, vertices::updateContext);
+			assertFalse(vertices.updateContext(), "asked again at the next update");
 			assertEquals(before, vertices.sentCount(), "nothing was sent");
 			ui.end();
 		}
