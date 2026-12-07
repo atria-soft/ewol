@@ -661,6 +661,8 @@ public class ScrollableWidget extends Widget {
 			final Matrix4f tmpMat = tmpProjection.multiply(tmpScale).multiply(tmpTranslate);
 			// set internal matrix system :
 			UiFrame.projection(tmpMat);
+			// the facade of a widget that still draws through it (not given by drawInClip: this mode draws outside it)
+			FacadeHandOff.give(this);
 			// Call the widget drawing methode
 			onDraw();
 		}
@@ -674,6 +676,8 @@ public class ScrollableWidget extends Widget {
 			final Matrix4f tmpMat = tmpProjection.multiply(tmpTranslate);
 			// set internal matrix system :
 			UiFrame.projection(tmpMat);
+			// the facade of a widget that still draws through it (not given by drawInClip: this mode draws outside it)
+			FacadeHandOff.give(this);
 			// Call the widget drawing methode
 			onDraw();
 		} else {

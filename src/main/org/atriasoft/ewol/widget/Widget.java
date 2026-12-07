@@ -1742,7 +1742,8 @@ public class Widget extends EwolObject {
 		if (widget == null || widget.focusRingLayer == null) {
 			return;
 		}
-		widget.drawInClip(clip, widget.focusRingLayer::draw);
+		// the ring is drawn by ewol, whatever the widget is: nothing for the facade
+		widget.drawInClip(clip, false, widget.focusRingLayer::draw);
 	}
 
 	/** Forget the focus ring noted, without drawing it. */
@@ -3207,7 +3208,7 @@ public class Widget extends EwolObject {
 		if (tmpSize.size().x() <= 0 || tmpSize.size().y() <= 0) {
 			return;
 		}
-		drawInClip(tmpSize, () -> {
+		drawInClip(tmpSize, true, () -> {
 			if (this.drawDebugBorder != null) {
 				this.drawDebugBorder.draw();
 			}
@@ -3218,9 +3219,11 @@ public class Widget extends EwolObject {
 	/**
 	 * Draw in the coordinates of the widget (0,0 on its origin, its scroll offset and zoom), in a clip of the window.
 	 * @param clip the part of the window drawn in, not empty
+	 * @param facade whether a widget that draws through the facade is given its scope there ({@link DrawsThroughFacade}): the widget
+	 *            itself, not the ring that ewol draws around it
 	 * @param drawer what draws
 	 */
-	private void drawInClip(final DrawProperty clip, final Runnable drawer) {
+	private void drawInClip(final DrawProperty clip, final boolean facade, final Runnable drawer) {
 		// (scaled around the center of an overlay that opens or closes)
 		OverlayMotion.setViewPort(this, clip.origin(), clip.size());
 		// the clip starts after the origin when the parents cut the widget (negative), before it for the clip of the
@@ -3236,8 +3239,10 @@ public class Widget extends EwolObject {
 		UiFrame.push();
 		UiFrame.projection(tmpProjection);
 		UiFrame.camera(tmpScale.multiply(tmpTranslate));
-		// the facade of the widgets that still draw through it, until lots R4.2g, R4.2h and R4.6
-		FacadeHandOff.give(this);
+		// the facade of the widgets that still draw through it, until lots R4.2h and R4.6
+		if (facade) {
+			FacadeHandOff.give(this);
+		}
 		drawer.run();
 		UiFrame.pop();
 	}

@@ -54,10 +54,22 @@ class FacadeHandOffTest {
 	}
 
 	@Test
-	void aWidgetIsDrawnOutsideEwolWhenItsOwnOnDrawIsNotEwols() {
+	void aWidgetIsGivenTheFacadeOnlyWhenItSaysItDrawsThroughIt() {
 		assertFalse(FacadeHandOff.wanted(new Button()), "a button of ewol");
-		assertTrue(FacadeHandOff.wanted(new ForeignDrawWidget()), "a widget with an onDraw of its own, outside ewol");
+		assertTrue(FacadeHandOff.wanted(new ForeignDrawWidget()), "a widget with the marker");
 		assertTrue(FacadeHandOff.wanted(new ForeignDrawWidget() {}), "a subclass of it that does not draw itself");
+		assertFalse(FacadeHandOff.wanted(new Widget() {
+			@Override
+			protected void onDraw() {
+				// an onDraw outside ewol that draws through the render API: the class name says nothing
+			}
+		}), "an onDraw outside ewol without the marker");
+		assertFalse(FacadeHandOff.wanted(new Popup() {
+			@Override
+			protected void onDrawBox() {
+				// the other way an application draws
+			}
+		}), "an override of onDrawBox without the marker");
 	}
 
 	@Test
