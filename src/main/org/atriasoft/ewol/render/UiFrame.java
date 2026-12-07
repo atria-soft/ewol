@@ -262,14 +262,19 @@ public final class UiFrame {
 	/**
 	 * The window pass, open: reopened with load, with the viewport and the scissor of the scope, when another pass or a copy
 	 * interrupted it. For a widget that draws by the render API only. Never keep the encoder past the draw of the widget.
-	 * @return the pass of the window
-	 * @throws IllegalStateException when the window pass has not started (before the window is cleared), or there is no device frame
+	 * @return the pass of the window, never null
+	 * @throws IllegalStateException when the window pass has not started (before the window is cleared), there is no device frame, or a
+	 *         pass of another owner that nothing can interrupt is open (a 3D view that is drawing: the window pass cannot be reopened
+	 *         inside it, and the scope of a widget is not the one of the view)
 	 */
 	public RenderPassEncoder pass() {
 		if (this.frame == null || !this.started) {
 			throw new IllegalStateException("the window pass of ewol has not started: it starts when the window is cleared");
 		}
 		ensurePass();
+		if (this.pass == null) {
+			throw new IllegalStateException("the window pass of ewol cannot be reopened: a pass of another owner that nothing can interrupt is open");
+		}
 		return this.pass;
 	}
 

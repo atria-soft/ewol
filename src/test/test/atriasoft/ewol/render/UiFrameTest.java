@@ -112,6 +112,22 @@ class UiFrameTest {
 	}
 
 	@Test
+	void passThrowsWhileAPassOfAnotherOwnerThatNothingCanInterruptIsOpen() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				assertNotNull(foreign);
+				final IllegalStateException thrown = assertThrows(IllegalStateException.class, ui::pass);
+				assertTrue(thrown.getMessage().contains("another owner"), thrown.getMessage());
+				assertEquals(1, ui.segments(), "and the window segment was not reopened inside the pass");
+			}
+			assertNotNull(ui.pass(), "once the pass of the other owner is over, the window pass reopens");
+			ui.end();
+		}
+	}
+
+	@Test
 	void theFrameNumberCountsTheFramesBegun() {
 		final long before = UiFrame.frameNumber();
 		try (Frame frame = this.device.beginFrame()) {
