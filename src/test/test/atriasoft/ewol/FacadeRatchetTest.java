@@ -53,12 +53,12 @@ class FacadeRatchetTest {
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 139 at lot R4.2b (141 measured at R4.2a), in the same files plus {@code TextBase} (11), the
+	 * Hidden legacy uses allowed (see the class comment): 138 at lot R4.2b (141 measured at R4.2a), in the same files plus {@code TextBase} (11), the
 	 * imports of {@code gale.backend3d}, the mentions of {@code ResourceProgram}, {@code ResourceVirtualArrayObject}, {@code VertexArray}
 	 * and {@code ResourceColored3DObject}, and the by-name calls on the four programs ({@code color3}, {@code textured3D}, {@code text},
 	 * {@code textEffect}).
 	 */
-	private static final int HIDDEN_CEILING = 139;
+	private static final int HIDDEN_CEILING = 138;
 	/**
 	 * Draw calls on the resources of gale allowed (see the class comment): 33 measured at lot R4.2a (gale/doc/RENDER_R4_EWOL.md
 	 * section 1.2) and still 33 at lot R4.2b, in the six compositings: {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and

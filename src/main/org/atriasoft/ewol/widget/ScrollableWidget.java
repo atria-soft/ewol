@@ -11,7 +11,6 @@ import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.render.UiFrame;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
