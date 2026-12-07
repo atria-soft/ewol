@@ -233,4 +233,27 @@ class PointerGrabTest {
 		ui.applyGaleGrab();
 		assertFalse(galeGrabbed());
 	}
+
+	/**
+	 * Between ewol's release and gale serving it, gale still sends offsets {@code (-dx, +dy)}: they are no position,
+	 * a widget near the origin must not hover on them.
+	 */
+	@Test
+	void theOffsetsServedBeforeGaleTakesTheReleaseAreNotHitTested() {
+		final Aim top = new Aim();
+		final Aim aim = new Aim();
+		top.minSize(100, 200);
+		aim.minSize(100, 200);
+		final HeadlessUi ui = HeadlessUi.show(Window.create("grab").content(Column.of(top, aim)));
+		final Vector2f overTop = top.getOrigin().add(top.getSize().multiply(0.5f));
+		aim.grabCursor();
+		ui.delayGaleGrab(true);
+		aim.unGrabCursor();
+		ui.pointerMove(overTop);
+		assertTrue(top.moves.isEmpty(), "gale still serves offsets: no hover on the widget at that point");
+		assertTrue(aim.moves.isEmpty());
+		ui.applyGaleGrab();
+		ui.pointerMove(overTop);
+		assertEquals(List.of(overTop), top.moves, "positions again once gale took the release");
+	}
 }

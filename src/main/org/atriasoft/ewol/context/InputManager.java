@@ -120,6 +120,15 @@ class InputManager {
 		}
 	}
 
+	/** @return true when ewol released the pointer and gale still serves it as grabbed (the release is queued) */
+	private boolean isGaleGrabReleasing() {
+		if (this.galeGrabAsked) {
+			return false;
+		}
+		final GaleContext gale = Gale.getContext();
+		return gale != null && gale.isGrabPointerEvents();
+	}
+
 	/** @return true from the request of gale's grab to the request of its release */
 	public boolean isGaleGrabAsked() {
 		return this.galeGrabAsked;
@@ -312,6 +321,11 @@ class InputManager {
 
 	// note if id<0  == > the it was finger event ...
 	public void motion(final KeyType type, final int pointerID, final Vector2f pos) {
+		if (type == KeyType.mouse && pointerID == 0 && isGaleGrabReleasing()) {
+			// ewol gave the pointer back and gale did not serve it yet: it still sends (-dx, +dy) offsets, that are no
+			// position to hit-test (a widget near the origin would see one frame of enter and leave)
+			return;
+		}
 		if (type == KeyType.mouse) {
 			// a drag moves with the pressed button's id: the cursor follows it too
 			this.lastMousePosition = pos;
