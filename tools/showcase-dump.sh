@@ -87,5 +87,5 @@ fi
 exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-1g}" --enable-native-access=ALL-UNNAMED \
 	-Djava.awt.headless=true -Dorchestra.backend=null -Dewol.lang=en \
 	-Dslf4j.internal.verbosity=WARN -Dlogback.configurationFile=showcase-logback.xml ${LAB_JAVA_OPTS:-} \
-	-cp "$CLASSES:$SAMPLES/src/resources:$ROOT/target/classes:$(cat "$CP_FILE")" \
+	-cp "$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.ShowcaseDump "--start-dir=$SAMPLES/src/resources" ${app_args[@]+"${app_args[@]}"}

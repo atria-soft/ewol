@@ -3454,4 +3454,8 @@ What ewol does not have, so that nobody looks for it:
 - **Full screen.** gale has `setFullScreen`, ewol does not wrap it: no call of `EwolContext`, so no example here.
 
 More: the widget-by-widget API in [REFERENCE.md](REFERENCE.md), the theme in [THEMES.md](THEMES.md), the
-translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a page per family of widgets.
+translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a page per family of widgets. Its
+**Gallery** page (`--page=gallery`) shows every public widget live beside the code that builds it, in a searchable list
+by family: the code shown is read from `samples/src/main/sample/atriasoft/ewol/gallery/`, between the
+`// gallery:begin NAME` and `// gallery:end` markers, so it is the code that runs. To add an entry, write a method of
+the family class there, with its markers, and a line in `entries()`.

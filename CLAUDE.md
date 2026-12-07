@@ -36,6 +36,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   is that file of `src/test/guide` word for word (`GuideExamplesTest` fails otherwise, and runs each example
   headless); a public widget missing from `doc/REFERENCE.md` fails `ReferenceTest`. Change the example file, then
   run with `-Dewol.guide.update=true`.
+- `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
 

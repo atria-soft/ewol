@@ -1,0 +1,147 @@
+package sample.atriasoft.ewol.gallery;
+
+import java.util.List;
+
+import org.atriasoft.ewol.widget.Accordion;
+import org.atriasoft.ewol.widget.Box;
+import org.atriasoft.ewol.widget.Breadcrumb;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Carousel;
+import org.atriasoft.ewol.widget.CheckBox;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Drawer;
+import org.atriasoft.ewol.widget.DrawerMode;
+import org.atriasoft.ewol.widget.DrawerSide;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Pagination;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Sidebar;
+import org.atriasoft.ewol.widget.SidebarGroup;
+import org.atriasoft.ewol.widget.SidebarItem;
+import org.atriasoft.ewol.widget.SidebarVariant;
+import org.atriasoft.ewol.widget.Stepper;
+import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.Widget;
+
+/** The gallery entries that move the user between places: tabs, slides, steps, pages, side panels. */
+public final class GalleryNavigation {
+	private GalleryNavigation() {
+	}
+
+	static List<GalleryEntry> entries() {
+		final GalleryFamily family = GalleryFamily.NAVIGATION;
+		final Class<?> source = GalleryNavigation.class;
+		return List.of(
+				new GalleryEntry("tabview", family, source, GalleryNavigation::tabView),
+				new GalleryEntry("carousel", family, source, GalleryNavigation::carousel),
+				new GalleryEntry("accordion", family, source, GalleryNavigation::accordion),
+				new GalleryEntry("breadcrumb", family, source, GalleryNavigation::breadcrumb),
+				new GalleryEntry("pagination", family, source, GalleryNavigation::pagination),
+				new GalleryEntry("stepper", family, source, GalleryNavigation::stepper),
+				new GalleryEntry("drawer", family, source, GalleryNavigation::drawer),
+				new GalleryEntry("sidebar", family, source, GalleryNavigation::sidebar));
+	}
+
+	static Widget tabView() {
+		// gallery:begin tabview
+		final Label status = Label.muted("Tab 0");
+		final TabView tabs = TabView.create()
+				.tab("Profile", Label.create("Your name, your picture."))
+				.tab("Security", Column.of(Label.create("Two-step login"), CheckBox.create("Enabled")).gap(6))
+				.tab("Billing", Label.create("Nothing to pay."))
+				.onChange(index -> status.setText("Tab " + index));
+		return Column.of(tabs, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget carousel() {
+		// gallery:begin carousel
+		final Label status = Label.muted("Slide 0");
+		final Carousel slides = Carousel.create().wrap(true)
+				.slide(Box.panel(Label.heading("Welcome")).minSize(260, 90))
+				.slide(Box.panel(Label.heading("Build with ewol")).minSize(260, 90))
+				.slide(Box.panel(Label.heading("Ship it")).minSize(260, 90))
+				.onChange(index -> status.setText("Slide " + index));
+		return Column.of(slides, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget accordion() {
+		// gallery:begin accordion
+		final Label status = Label.muted("Section 0 opened");
+		final Accordion faq = Accordion.create()
+				.section("Shipping", Label.create("Orders leave within two days."))
+				.section("Returns", "history", Label.create("Send it back within 30 days."))
+				.section("Warranty", Column.of(Label.create("Two years."), CheckBox.create("Remind me")))
+				.onToggle((index, open) -> status.setText("Section " + index + (open ? " opened" : " closed")));
+		faq.setOpen(0, true);
+		return Column.of(faq, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget breadcrumb() {
+		// gallery:begin breadcrumb
+		final Label status = Label.muted("Where do you want to go?");
+		final Breadcrumb path = Breadcrumb.create().onSelect(index -> status.setText("Go to item " + index));
+		path.setItems(List.of(Breadcrumb.Item.of("Home", "home"), Breadcrumb.Item.of("Shop"),
+				Breadcrumb.Item.of("Garden"), Breadcrumb.Item.of("Tools"), Breadcrumb.Item.of("Shovels")));
+		return Column.of(path, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget pagination() {
+		// gallery:begin pagination
+		final Label status = Label.muted("Page 5");
+		final Pagination pages = Pagination.create().pageCount(20).page(5).showFirstLast(true)
+				.pageSizes(List.of(10, 25, 50))
+				.onPageChange(page -> status.setText("Page " + page))
+				.onPageSize(size -> status.setText(size + " per page"));
+		return Column.of(pages, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget stepper() {
+		// gallery:begin stepper
+		final Label status = Label.muted("Use the buttons");
+		final Stepper wizard = Stepper.create()
+				.step("Account", "Who you are", "account")
+				.step("Address", "Where to send it")
+				.step("Payment")
+				.onStepSelect(index -> status.setText("Step " + (index + 1) + " chosen"));
+		final Row buttons = Row.of(Button.create("Back", wizard::previous), Button.create("Next", wizard::next)).gap(8);
+		return Column.of(wizard, buttons, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget drawer() {
+		// gallery:begin drawer
+		final Drawer drawer = new Drawer().side(DrawerSide.RIGHT).mode(DrawerMode.OVER).panelSize(200)
+				.panel(Column.of(Label.heading("Filters"), CheckBox.create("Only new")).gap(6).padding(8))
+				.content(Label.create("The page, dimmed when the drawer is open").stretch());
+		drawer.minSize(360, 160);
+		return Column.of(drawer.hamburger(), drawer).gap(8);
+		// gallery:end
+	}
+
+	static Widget sidebar() {
+		// gallery:begin sidebar
+		final Label page = Label.create("Home").stretch();
+		final Sidebar menu = new Sidebar()
+				.header(Label.heading("My app"))
+				.add(SidebarGroup.create("Platform").add(
+						SidebarItem.create("home", "Home").key("home"),
+						SidebarItem.create("folder", "Inbox").key("inbox").badge(12),
+						SidebarItem.create("folder", "Projects").add(
+								SidebarItem.create(null, "Atria").key("atria"),
+								SidebarItem.create(null, "Ewol").key("ewol"))))
+				.add(SidebarItem.create("settings", "Settings").key("settings"))
+				.variant(SidebarVariant.PLAIN)
+				.breakpoint(300)
+				.active("home");
+		menu.onSelect(key -> page.setText(key));
+		menu.setContent(Column.of(menu.trigger(), page).stretch());
+		menu.minSize(420, 260);
+		return menu;
+		// gallery:end
+	}
+}

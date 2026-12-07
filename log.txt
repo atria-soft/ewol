@@ -467,3 +467,14 @@ Left for later: FOCUS-HIDDEN of a widget scrolled out, TEXT equal numbers, O(n2)
 Translations: one folder per page under translate/showcase/NAME/ (EN.json, FR.json) + common/, each added with ETranslate.addPath (Showcase.addTranslations).
 .gitattributes: log.txt merge=union (append-only); REFERENCE.md and THEME_KEYS.md merge=binary + linguist-generated (a custom driver or merge=ours needs
 git config; binary needs none: on a double change our side is kept, flagged conflicted, no markers; take either side, run guide). Both carry a header line saying so.
+
+2026-12-07 G (branch gallery): Showcase page "gallery", 81 entries in 13 families (samples/.../gallery/, one class per family), live widget beside its code.
+The code is the sample method itself, read as a resource of its own .java between "// gallery:begin NAME" and "// gallery:end" (samples pom: extra resource
+src/main **/gallery/*.java; showcase.sh and showcase-dump.sh put samples/src/main in the class path). Left list: ScrollView height(520) (nested scroll views
+get ~100 px otherwise). samples got junit (src/test): GalleryTest = every entry builds, layout dump 0 problems alone and inside the page, markers = entries, EN/FR texts.
+Not covered by an entry: abstract/internal classes, Window, SidebarGroup/SidebarItem (inside the Sidebar entry).
+G review fixes: the list ScrollView no longer has height(520): its measured min height = window height - 240 (min 200), derived at layout. A missing source
+resource shows the translated "source not found" text and logs one warning (never cached empty); a gallery:begin without gallery:end throws in GallerySource
+(GalleryTest checks begin count == end count). Selected entry = SECONDARY button, "no result" line, build errors caught and shown. The shown code stays in
+English whatever the language (decision: code is code; said in help.2). How GalleryTest runs (not in the root suite, uses the ewol of ~/.m2): install ewol
+first (mvn -o -q install -DskipTests) then mvn -o -f samples/pom.xml test, with the -Xmx caps (also in CLAUDE.md).

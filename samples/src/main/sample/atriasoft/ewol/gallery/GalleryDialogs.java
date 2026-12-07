@@ -1,0 +1,145 @@
+package sample.atriasoft.ewol.gallery;
+
+import java.util.List;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Dialog;
+import org.atriasoft.ewol.widget.Form;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Popup;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
+import org.atriasoft.ewol.widget.meta.FileChooser;
+import org.atriasoft.ewol.widget.meta.Popover;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
+import org.atriasoft.ewol.widget.meta.PopoverTrigger;
+import org.atriasoft.ewol.widget.notification.Toast;
+
+/** The gallery entries that appear over the page: popups, dialogs, pickers, popovers, toasts. */
+public final class GalleryDialogs {
+	private GalleryDialogs() {
+	}
+
+	static List<GalleryEntry> entries() {
+		final GalleryFamily family = GalleryFamily.DIALOGS;
+		final Class<?> source = GalleryDialogs.class;
+		return List.of(
+				new GalleryEntry("popup", family, source, GalleryDialogs::popup),
+				new GalleryEntry("dialog", family, source, GalleryDialogs::dialog),
+				new GalleryEntry("promptdialog", family, source, GalleryDialogs::promptDialog),
+				new GalleryEntry("colorpickerdialog", family, source, GalleryDialogs::colorPickerDialog),
+				new GalleryEntry("filechooser", family, source, GalleryDialogs::fileChooser),
+				new GalleryEntry("popover", family, source, GalleryDialogs::popover),
+				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger),
+				new GalleryEntry("toast", family, source, GalleryDialogs::toast));
+	}
+
+	static Widget popup() {
+		// gallery:begin popup
+		final Popup popup = Popup.create();
+		popup.size(300, 150);
+		popup.content(Column.of(
+				Label.heading("A popup"),
+				Label.create("Click outside or press Escape to close it."),
+				Button.primary("Close", popup::close)).gap(8).padding(12));
+		return Button.create("Open the popup", popup::show);
+		// gallery:end
+	}
+
+	static Widget dialog() {
+		// gallery:begin dialog
+		final Label status = Label.muted("Open a dialog");
+		final Button about = Button.create("Alert", () -> Dialog.alert("About", "A dialog with one button.").show());
+		final Button delete = Button.danger("Confirm", () -> Dialog.confirm("Delete the map?", "This cannot be undone.")
+				.confirmButton("Delete", ButtonVariant.DANGER)
+				.onConfirm(() -> status.setText("Deleted"))
+				.onCancel(() -> status.setText("Kept"))
+				.show());
+		final Button settings = Button.create("Custom", () -> {
+			final TextField server = TextField.create().text("localhost");
+			Dialog.create()
+					.title("Settings")
+					.content(Form.create().row("Server", server))
+					.cancelButton()
+					.primaryButton("Save", () -> status.setText("Saved " + server.getText()))
+					.show();
+		});
+		return Column.of(Row.of(about, delete, settings).gap(8), status).gap(8);
+		// gallery:end
+	}
+
+	static Widget promptDialog() {
+		// gallery:begin promptdialog
+		final Label name = Label.create("valley");
+		final Button rename = Button.create("Rename", () -> Dialog.prompt("Rename", "New name")
+				.text(name.getText())
+				.validator(text -> text.isBlank() ? "Give a name" : null)
+				.onConfirm(text -> name.setText(text))
+				.show());
+		return Row.of(name, rename).gap(12);
+		// gallery:end
+	}
+
+	static Widget colorPickerDialog() {
+		// gallery:begin colorpickerdialog
+		final Label status = Label.muted("No color chosen");
+		final Button choose = Button.create("Choose a color", () -> ColorPickerDialog.create(Color.CORAL)
+				.onConfirm(color -> status.setText("Chosen " + color))
+				.show());
+		return Row.of(choose, status).gap(12);
+		// gallery:end
+	}
+
+	static Widget fileChooser() {
+		// gallery:begin filechooser
+		final Label status = Label.muted("No file chosen");
+		final Button open = Button.create("Open a picture", () -> FileChooser.open()
+				.filter("Images", "*.png", "*.jpg")
+				.folderTree(true)
+				.onConfirm(path -> status.setText(path.getFileName().toString()))
+				.show());
+		return Row.of(open, status).gap(12);
+		// gallery:end
+	}
+
+	static Widget popover() {
+		// gallery:begin popover
+		final Button more = Button.create("Details");
+		more.onClick(() -> Popover.create()
+				.content(Column.of(Label.heading("Details"), Label.create("Any widget fits in a popover.")).gap(4).padding(8))
+				.position(PopoverPosition.BOTTOM)
+				.anchor(more.getOrigin(), more.getSize())
+				.closeOnOutsideClick(true)
+				.show());
+		return more;
+		// gallery:end
+	}
+
+	static Widget popoverTrigger() {
+		// gallery:begin popovertrigger
+		final Label saved = Label.muted("Not saved");
+		final Button save = Button.icon("save", () -> saved.setText("Saved"))
+				.tooltip("Save the map (Ctrl+S)");
+		final PopoverTrigger help = PopoverTrigger.create(Label.create("What is a seed?"))
+				.position(PopoverPosition.RIGHT)
+				.popoverContent(() -> Column.of(
+						Label.heading("Seed"),
+						Label.create("The number the map is generated from.")).gap(4).padding(8));
+		return Row.of(save, saved, help).gap(16);
+		// gallery:end
+	}
+
+	static Widget toast() {
+		// gallery:begin toast
+		return Row.of(
+				Button.create("Info", () -> Toast.info("Saved", "The map is saved.").show()),
+				Button.create("Warning", () -> Toast.warning("Careful", "The disk is almost full.").show()),
+				Button.danger("Error", () -> Toast.error("Failed", "The map could not be saved.").show())).gap(8);
+		// gallery:end
+	}
+}

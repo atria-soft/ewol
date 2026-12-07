@@ -216,7 +216,8 @@ public class Showcase extends Window {
 			new PageEntry("formats", ShowcaseFormatsPage::new),
 			new PageEntry("steps", ShowcaseStepsPage::new),
 			new PageEntry("radial", ShowcaseRadialPage::new),
-			new PageEntry("editor", ShowcaseEditorPage::new));
+			new PageEntry("editor", ShowcaseEditorPage::new),
+			new PageEntry("gallery", ShowcaseGalleryPage::new));
 
 	private final List<ShowcasePage> pages = makePages();
 	private final List<Button> sideButtons = new ArrayList<>();

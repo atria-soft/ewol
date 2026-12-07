@@ -97,5 +97,5 @@ fi
 # shellcheck disable=SC2086
 exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-512m}" --enable-native-access=ALL-UNNAMED $OPENS \
 	-Dslf4j.internal.verbosity=WARN -Dlogback.configurationFile=showcase-logback.xml ${LAB_JAVA_OPTS:-} \
-	-cp "$CLASSES:$SAMPLES/src/resources:$ROOT/target/classes:$(cat "$CP_FILE")" \
+	-cp "$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.Showcase ${app_args[@]+"${app_args[@]}"}
