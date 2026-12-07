@@ -406,7 +406,10 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		if (hasChange) {
 			LOGGER.trace("All gliph added ====> request a redraw of all the GUI");
 			flush();
-			Ewol.getContext().forceRedrawAllAsync();
+			// a font drawn without a window of ewol (a gale application that draws texts through UiFrame) has no one to redraw
+			if (Ewol.getContext() != null) {
+				Ewol.getContext().forceRedrawAllAsync();
+			}
 		}
 		return hasChange;
 	}
