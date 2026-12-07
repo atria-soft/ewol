@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The shapes, the images and the texts of ewol on the Vulkan device, the cheap check of lots R4.2c, R4.2d and R4.2e of gale/doc/RENDER_R4_EWOL.md: a window of
-# ewol cannot run on Vulkan before lot R4.2f (its texts still draw through the OpenGL facade, which raises there), but its shapes and its images
-# already draw through the render API. UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws
+# The shapes, the images and the texts of ewol on the Vulkan device, the cheap check of lots R4.2c, R4.2d and R4.2e of gale/doc/RENDER_R4_EWOL.md (the
+# whole window of ewol runs on Vulkan since lot R4.2f: tools/ui-reference-vulkan.sh; this one stays for what a window does not see: the
+# pass of another owner, the off-screen pipelines, the label under a perspective and the bounds of the 4 samples). UiShapesRun (src/test/test/atriasoft/ewol/render, a gale application without a window of ewol) draws
 # translucent rounded boxes, a circle, a line and an ellipse through UiFrame and CompositingGC, and the images (a picture with transparent
 # bands, a theme image tiled and sampled by the nearest texel, icons, an SVG): the first widget, a second one that the window clips, the
 # images in a third, then a pass of another owner (into which the shapes and an image are drawn once, the off-screen pipelines) that
