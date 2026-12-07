@@ -30,7 +30,7 @@
 # reference folder (masks/SCENE.png, white = edge) and its pixel count is written in text-edges.txt: a mask that no longer has its
 # count fails. A scene without text has an empty mask, and the strict rule. The bounds are listed by every compare.
 #
-# Needs a build of the module with its test classes (mvn -o test-compile), Xvfb and ImageMagick 7 (magick).
+# Needs a build of the module with its test classes (mvn -o test-compile), Xvfb, ss (iproute2) and ImageMagick 7 (magick).
 # Exit status: 0 when every scene passed (or was recorded), 1 otherwise, 2 for a wrong use or a missing tool.
 #
 # Environment:
@@ -41,6 +41,10 @@
 #   UI_TIMEOUT=S      seconds a scene may take before it is killed (default 120)
 #   UI_HEAP           heap of the application (default 1g)
 #   MAVEN_ARGS        given to the Maven call that writes the classpath (target/ui-reference-cp.txt), once
+#   MAVEN_OPTS        the heap of that Maven call (-Xmx512m is added when it has none)
+# The pictures do not depend on the machine nor on the session: the locale (C.UTF-8) and the language of the JVM (en, US, UTC) are
+# fixed, GDK_SCALE, GDK_DPI_SCALE, J2D_UISCALE, JAVA_TOOL_OPTIONS, _JAVA_OPTIONS and JDK_JAVA_OPTIONS are cleared and the scale of
+# Java 2D is 1 (-Dsun.java2d.uiScale=1).
 # The application runs with an empty user folder (OUTDIR/home/SCENE), its own session of nothing: the X server is its own
 # (-displayfd, never :99 or :101, checked with ss), there is no session bus (an address to a socket that does not exist), no input
 # method, an empty runtime directory, and the software GL only.
@@ -51,7 +55,7 @@ MODE=${1:-}
 case "$MODE" in
 	record | compare | selftest) shift ;;
 	*)
-		sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,/^set -u$/{/^set -u$/!p}' "$0" | sed 's/^# \{0,1\}//'
 		exit 2
 		;;
 esac
@@ -293,6 +297,8 @@ for scene in "${SCENES[@]}"; do
 	fi
 done
 command -v Xvfb > /dev/null || { echo "ui-reference: 'Xvfb' is not installed" >&2; exit 2; }
+# the display is checked to be ours with ss: without it nothing says that the server is not somebody else's
+command -v ss > /dev/null || { echo "ui-reference: 'ss' (iproute2) is not installed: it proves that the X display is our own" >&2; exit 2; }
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
@@ -308,6 +314,10 @@ else
 	echo "ui-reference: no JAVA_HOME set, and .island/manifest/java-home.sh not found above $ROOT" >&2
 	exit 2
 fi
+# Nothing of the machine or of the session reaches a picture: the locale and the language of the JVM are fixed, the scale of the
+# screen is 1, and no option of the environment is added to the JVM (JAVA_TOOL_OPTIONS and the like).
+export LC_ALL=C.UTF-8 LANG=C.UTF-8 TZ=UTC
+unset LANGUAGE GDK_SCALE GDK_DPI_SCALE QT_SCALE_FACTOR QT_AUTO_SCREEN_SCALE_FACTOR J2D_UISCALE JAVA_TOOL_OPTIONS _JAVA_OPTIONS JDK_JAVA_OPTIONS
 if [ ! -d target/test-classes/test/atriasoft/ewol/reference ]; then
 	echo "ui-reference: the test classes are not built (mvn -o test-compile)" >&2
 	exit 2
@@ -315,7 +325,12 @@ fi
 CP_FILE=target/ui-reference-cp.txt
 if [ ! -f "$CP_FILE" ] || [ pom.xml -nt "$CP_FILE" ]; then
 	echo "ui-reference: writing the classpath ($CP_FILE)..." >&2
-	(MAVEN_OPTS="${MAVEN_OPTS:--Xmx512m}" /usr/bin/mvn -o -q dependency:build-classpath -Dmdep.outputFile="$CP_FILE" && touch "$CP_FILE") \
+	# a heap for Maven: its own ceiling is added when MAVEN_OPTS has none
+	case "${MAVEN_OPTS:-}" in
+		*-Xmx* | *MaxRAMPercentage*) ;;
+		*) export MAVEN_OPTS="${MAVEN_OPTS:-} -Xmx512m" ;;
+	esac
+	(/usr/bin/mvn -o -q dependency:build-classpath -Dmdep.outputFile="$CP_FILE" && touch "$CP_FILE") \
 		|| { echo "ui-reference: the classpath could not be written" >&2; exit 2; }
 fi
 REF_DIR=${REF_DIR:-tools/ui-reference}
@@ -355,7 +370,7 @@ case "$DISPLAY_NUMBER" in
 	99 | 101) echo "ui-reference: Xvfb took the display :$DISPLAY_NUMBER, which is not ours to use" >&2; exit 2 ;;
 esac
 # the display is ours: its socket is held by the Xvfb we started
-if command -v ss > /dev/null && ! ss -xlp 2> /dev/null | grep -F "/tmp/.X11-unix/X$DISPLAY_NUMBER " | grep -q "pid=$XVFB_PID,"; then
+if ! ss -xlp 2> /dev/null | grep -F "/tmp/.X11-unix/X$DISPLAY_NUMBER " | grep -q "pid=$XVFB_PID,"; then
 	echo "ui-reference: the socket of the display :$DISPLAY_NUMBER is not held by our Xvfb (pid $XVFB_PID)" >&2
 	exit 2
 fi
@@ -378,6 +393,7 @@ draw() {
 	rm -rf "$home" "$file"
 	mkdir -p "$home"
 	setsid timeout -k 5 "$TIMEOUT" "$JAVA" "-Xmx${UI_HEAP:-1g}" --enable-native-access=ALL-UNNAMED -Duser.home="$home" -Dewol.lang=en \
+		-Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.java2d.uiScale=1 \
 		-Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
 		-cp "target/test-classes:target/classes:$(cat "$CP_FILE")" \
 		test.atriasoft.ewol.reference.UiReferenceApplication "$scene" "$file" "$@" > "$log" 2>&1 &
@@ -421,7 +437,7 @@ set_edges() {
 	{
 		[ -f "$EDGES_FILE" ] && grep -v "^$scene " "$EDGES_FILE" | grep -v '^#'
 		echo "$scene $pixels"
-	} | sort -u > "$tmp.body"
+	} | LC_ALL=C sort -u > "$tmp.body"
 	{
 		echo "# The mask of the edges of the glyphs of each scene (masks/SCENE.png) and its number of white pixels: the most pixels of a scene"
 		echo "# that tools/ui-reference.sh compare lets differ there, each by at most UI_EDGE_LEVELS (6) levels. Written by record."
