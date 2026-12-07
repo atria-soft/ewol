@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -29,6 +30,7 @@ import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.render.UiImages;
 import org.atriasoft.ewol.render.UiShapes;
 import org.atriasoft.ewol.resource.ResourceThemeImage;
+import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.render.BindingKind;
@@ -79,6 +81,7 @@ class UiImagesTest {
 	private final NullDevice device = new NullDevice();
 	private RenderApi previousApi;
 	private GpuTexture side;
+	private GpuTexture texture;
 
 	@BeforeAll
 	static void setUpClass() {
@@ -92,6 +95,8 @@ class UiImagesTest {
 		Gale.getContext().setRenderDevice(this.device);
 		this.side = this.device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 32, 32, 1, 1, 1,
 				EnumSet.of(TextureUsage.COLOR_TARGET, TextureUsage.TRANSFER_SRC, TextureUsage.TRANSFER_DST)));
+		this.texture = this.device.createTexture(new TextureDesc("sampled", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 8, 8, 1, 1, 1,
+				EnumSet.of(TextureUsage.SAMPLED, TextureUsage.TRANSFER_DST)));
 		UiImages.instance().release();
 		UiShapes.instance().release();
 	}
@@ -112,6 +117,20 @@ class UiImagesTest {
 			}
 		}
 		return image;
+	}
+
+	/** A quad of two triangles, flushed and sent to the device, for the draws that bring their own matrices. */
+	private UiVertices quad() {
+		final UiVertices vertices = UiVertices.create("quad");
+		vertices.set(UiVertices.POSITIONS, new float[] { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0 });
+		vertices.set(UiVertices.TEXTURE_COORDINATES, new float[] { 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1 });
+		final float[] white = new float[6 * 4];
+		Arrays.fill(white, 1.0f);
+		vertices.set(UiVertices.COLORS, white);
+		vertices.setCount(6);
+		vertices.flush();
+		update();
+		return vertices;
 	}
 
 	/** An image of {@code width} x {@code height} texels, flushed and sent to the device. */
@@ -205,6 +224,8 @@ class UiImagesTest {
 	@Test
 	void anImageWithTheScopeIsSkippedWhileAPassOfAnotherOwnerIsOpenAndOneWithItsOwnMatricesLandsInIt() {
 		final CompositingImage image = image(8, 8);
+		final UiVertices quad = quad();
+		final SamplerDesc sampler = SamplerDesc.LINEAR_CLAMP;
 		final UiImages images = UiImages.instance();
 		final Matrix4f perspective = Matrix4f.createMatrixPerspective((float) Math.toRadians(60), 1.25f, 0.1f, 100.0f);
 		final Matrix4f camera = Matrix4f.createMatrixTranslate(new Vector2f(0, -1));
@@ -217,7 +238,7 @@ class UiImagesTest {
 				image.draw();
 				assertEquals(0, this.device.drawCalls(), "the scope of the widget is not the view's: skipped, not thrown");
 				assertEquals(1, ui.segments());
-				image.draw(perspective, camera);
+				images.draw(quad, this.texture, sampler, Matrix4f.IDENTITY, 1.0f, perspective, camera);
 				assertEquals(1, this.device.drawCalls());
 				assertEquals(1, ui.segments(), "the view's pass took the draw");
 			}

@@ -10,7 +10,6 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Uri;
-import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.etk.math.Vector3f;
@@ -87,20 +86,6 @@ public class CompositingImage extends Compositing {
 		final ResourceTexture2 texture = textureToDraw();
 		if (texture != null) {
 			UiImages.instance().draw(this.vertices, texture.getTexture(), texture.samplerDesc(), this.matrixApply, OverlayMotion.opacity());
-		}
-	}
-
-	/**
-	 * Draw the registered quad with a projection and a camera of its own, not the scope of the widget (an image under a perspective): into
-	 * the pass of the 3D view that is drawing when there is one, else into the pass of the window ({@link UiImages}).
-	 * @param projection the projection, as the facade holds it
-	 * @param camera the camera matrix
-	 */
-	public void draw(final Matrix4f projection, final Matrix4f camera) {
-		final ResourceTexture2 texture = textureToDraw();
-		if (texture != null) {
-			UiImages.instance().draw(this.vertices, texture.getTexture(), texture.samplerDesc(), this.matrixApply, OverlayMotion.opacity(),
-					projection, camera);
 		}
 	}
 
