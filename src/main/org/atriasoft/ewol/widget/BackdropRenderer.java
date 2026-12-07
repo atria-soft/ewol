@@ -40,6 +40,11 @@ import org.slf4j.LoggerFactory;
 interface BackdropRenderer {
 	/** How much smaller than the window the image is, on each side. */
 	int DOWNSAMPLE = 4;
+	/**
+	 * How many frames a readback may wait before it is given up: the device reads it back at the end of the frame that made it (two frames
+	 * in flight at most), so one that is not ready after this many was dropped (a frame that was never submitted) and never will be.
+	 */
+	int LATE_POLLS = 16;
 
 	/**
 	 * Make the blurred image of what lies under a pop-up.
@@ -108,10 +113,17 @@ interface BackdropRenderer {
 		/** The readback of the last capture when its pixels were not there at once, with the blur it asks for; null for none. */
 		private ReadbackTicket pending = null;
 		private float pendingSigma = 0.0f;
+		/** How many frames the pending readback has waited. */
+		private int pendingPolls = 0;
+		/** The readback that was given up was told already. */
+		private boolean gaveUp = false;
 
 		@Override
 		public BufferedImage capture(final int width, final int height, final float sigma, final Color clear,
 				final Runnable drawUnder) {
+			// a readback still waiting belongs to a capture that is replaced (or to a pop-up that closed): never given to this one, whatever
+			// way this call ends
+			this.pending = null;
 			if (this.refused || width < DOWNSAMPLE || height < DOWNSAMPLE) {
 				return null;
 			}
@@ -166,13 +178,10 @@ interface BackdropRenderer {
 			final TextureView halfView = TextureView.of(this.half);
 			frame.encoder().blit(fullView, new PixelRect(0, 0, width, height), halfView, halfRect, Filter.LINEAR);
 			frame.encoder().blit(halfView, halfRect, smallView, new PixelRect(0, 0, smallWidth, smallHeight), Filter.LINEAR);
-			// a capture still waiting is replaced by this one
-			this.pending = null;
 			final ReadbackTicket ticket = frame.encoder().readback(smallView, new PixelRect(0, 0, smallWidth, smallHeight));
 			if (!ticket.isReady()) {
 				// the pixels are there at the end of the frame (Vulkan): poll() gives the image in a later one
-				this.pending = ticket;
-				this.pendingSigma = sigma;
+				watch(ticket, sigma);
 				return null;
 			}
 			return blur(ticket, sigma);
@@ -187,6 +196,13 @@ interface BackdropRenderer {
 			return image;
 		}
 
+		/** Wait for the pixels of a readback that is not ready (the capture, the tests). */
+		void watch(final ReadbackTicket ticket, final float sigma) {
+			this.pending = ticket;
+			this.pendingSigma = sigma;
+			this.pendingPolls = 0;
+		}
+
 		@Override
 		public boolean isPending() {
 			return this.pending != null;
@@ -195,7 +211,20 @@ interface BackdropRenderer {
 		@Override
 		public BufferedImage poll() {
 			final ReadbackTicket ticket = this.pending;
-			if (ticket == null || !ticket.isReady()) {
+			if (ticket == null) {
+				return null;
+			}
+			if (!ticket.isReady()) {
+				this.pendingPolls++;
+				if (this.pendingPolls >= LATE_POLLS) {
+					// the device dropped it (a frame that was not submitted never reads back): the pop-up keeps the image it has
+					this.pending = null;
+					if (!this.gaveUp) {
+						this.gaveUp = true;
+						LOGGER.warn("The backdrop of a pop-up keeps its last image: the pixels of a capture did not come back in {} frames",
+								LATE_POLLS);
+					}
+				}
 				return null;
 			}
 			this.pending = null;
