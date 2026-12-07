@@ -239,7 +239,7 @@ final class ShowcaseShapesPage extends ShowcasePage {
 
 	/** A tile of a style, a border width and its radius (one value, or four: top left, top right, bottom right, bottom left). */
 	private static Box tile(final String style, final String text, final float border, final float... radius) {
-		final Label label = Label.muted(text);
+		final Label label = Label.create(text);
 		label.align(Alignment.CENTER);
 		final Box box = new Box().content(label);
 		box.setStyleName(style);

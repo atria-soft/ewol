@@ -23,7 +23,7 @@ The colors of the stock themes (`light`, `dark`), as each one writes them. A the
 | `textDisabled` | the text of a disabled widget | `#A1A8B2` | `#5E6571` |
 | `primary` | the one accent, as a fill (primary button, slider, tick) | `#2563EB` | `#2563EB` |
 | `onPrimary` | the text on `primary` | `#FFFFFF` | `#FFFFFF` |
-| `primaryText` | the accent written on the surfaces (flat buttons, links) | `@primary` | `#7AB0FF` |
+| `primaryText` | the accent written on the surfaces (flat buttons, links) | `mix(@primary, @text, 0.15)` | `#7AB0FF` |
 | `danger` | a destructive action, as a fill | `#DC2626` | `#DC2626` |
 | `onDanger` | the text on `danger` | `#FFFFFF` | `#FFFFFF` |
 | `dangerText` | the danger color written on the surfaces (an error message) | `#B91C1C` | `#F87171` |

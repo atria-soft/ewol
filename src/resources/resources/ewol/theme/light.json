@@ -31,7 +31,7 @@
 		"primary": "#2563EB",
 		"onPrimary": "#FFFFFF",
 		// The accent as text on the surfaces (flat buttons, links): >= 4.5:1 there
-		"primaryText": "@primary",
+		"primaryText": "mix(@primary, @text, 0.15)",
 		// Status colors, white on each >= 4.8:1
 		"danger": "#DC2626",
 		"onDanger": "#FFFFFF",
@@ -764,7 +764,7 @@
 			"extends": "Calendar.weekday",
 			"font-bold": false,
 			"font-size": 11,
-			"text-color": "@textDisabled",
+			"text-color": "@textMuted",
 			"cell-width": 28,
 			"cell-height": 36,
 		},
@@ -790,7 +790,7 @@
 			},
 		},
 		"Calendar.day.other": {
-			"text-color": "alpha(@text, 0.4)",
+			"text-color": "alpha(@text, 0.65)",
 		},
 		"Calendar.day.today": {
 			"border-color": "@primary",
@@ -815,7 +815,7 @@
 			},
 		},
 		"Calendar.day.forbidden": {
-			"text-color": "@textDisabled",
+			"text-color": "@textMuted",
 			"states": {
 				"hover": { "background": "transparent" },
 				"pressed": { "background": "transparent" },

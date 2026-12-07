@@ -459,3 +459,4 @@ ScrollableWidget true); childrenStack() is protected and overridable (PageStack:
 --ignore=FLAG[,FLAG]; Label facts read the shown text (no translate, no layout request); large text 3:1; OVERLAP once per pair. --all --ignore=CONTRAST: 0 problems;
 without it the calendar days of medieval stay under 4.5:1 (page problem, not fixed).
 Left for later: FOCUS-HIDDEN of a widget scrolled out, TEXT equal numbers, O(n2) overlap / checkLayout mask.
+2026-12-07 contrast: light.json only (dark and medieval inherit it): primaryText = mix(primary, text, 0.15) (checked flat button 4.4 -> 4.8), Calendar.week text textMuted, Calendar.day.other alpha(text, 0.65), Calendar.day.forbidden textMuted (were 2.4 to 3.3). Shapes tiles use a plain label (muted over a primary-tinted gradient). --all: 0 problems.
