@@ -14,8 +14,10 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Matrix4f;
+import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.gale.backend3d.FacadeMode;
+import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.GpuTexture;
@@ -177,6 +179,73 @@ class UiFrameTest {
 			}
 			assertDoesNotThrow(() -> UiFrame.viewport(30, 30, 20, 0));
 			assertTrue(ui.isPassOpen());
+			ui.end();
+		}
+	}
+
+	@Test
+	void anEmptyViewportGivesThePassAnEmptyScissorSoNothingIsDrawnInTheViewportOfTheScopeBefore() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			UiFrame.viewport(10, 10, 40, 30);
+			assertEquals(new PixelRect(10, 10, 40, 30), ui.passViewport());
+			assertEquals(new PixelRect(10, 10, 40, 30), ui.passScissor());
+			UiFrame.viewport(30, 30, 0, 20);
+			assertEquals(new PixelRect(10, 10, 40, 30), ui.passViewport(), "gale refuses an empty viewport: the pass keeps the one it has");
+			assertEquals(0, ui.passScissor().width() * ui.passScissor().height(), "the scissor draws nothing in it");
+			UiFrame.viewport(30, 30, 20, 0);
+			assertEquals(0, ui.passScissor().width() * ui.passScissor().height());
+			UiFrame.viewport(20, 20, 30, 30);
+			assertEquals(new PixelRect(20, 20, 30, 30), ui.passViewport());
+			assertEquals(new PixelRect(20, 20, 30, 30), ui.passScissor(), "the next scope gives its own scissor back");
+			ui.end();
+		}
+	}
+
+	@Test
+	void aSegmentReopenedForAnEmptyViewportDoesNotKeepTheScissorOfTheScopeBefore() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			UiFrame.viewport(10, 10, 40, 30);
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				assertNotNull(foreign);
+				assertNull(ui.passScissor(), "no segment is open: nothing is posed");
+			}
+			UiFrame.viewport(30, 30, 0, 20);
+			assertTrue(ui.isPassOpen(), "the empty scope reopens the segment");
+			assertEquals(new PixelRect(0, 0, WIDTH, HEIGHT), ui.passViewport(), "a new pass has the whole area as viewport, an empty one is not posed");
+			assertEquals(0, ui.passScissor().width() * ui.passScissor().height(), "and nothing of it can be drawn");
+			// the same through pass(): the scope was empty when the segment reopened
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				assertNotNull(foreign);
+			}
+			ui.pass();
+			assertEquals(0, ui.passScissor().width() * ui.passScissor().height());
+			ui.end();
+		}
+	}
+
+	@Test
+	void theFacadeHasTheViewportOfTheScopeWhenTheSegmentIsReopenedByPassAndWhenItIsInterrupted() {
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.clearWindow(BACKGROUND);
+			UiFrame.viewport(10, 12, 40, 30);
+			assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport());
+			// what the close of a pass does under OpenGL: the facade gets the viewport it had when the pass opened
+			OpenGL.setViewPort(new Vector2i(0, 0), new Vector2i(WIDTH, HEIGHT));
+			try (RenderPassEncoder foreign = foreignPass(frame)) {
+				assertNotNull(foreign);
+				assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport(),
+						"the interruption gives the facade the scope's viewport back");
+			}
+			// the opening of a pass leaves the facade at the viewport of the area
+			OpenGL.setViewPort(new Vector2i(0, 0), new Vector2i(WIDTH, HEIGHT));
+			assertNotNull(ui.pass());
+			assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport(),
+					"a pass reopened by pass(), not by a viewport, leaves the facade at the scope's viewport too");
 			ui.end();
 		}
 	}

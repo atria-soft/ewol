@@ -54,6 +54,9 @@ public final class UiFrame {
 	private Matrix4f camera = Matrix4f.IDENTITY;
 	private PixelRect viewport = null;
 	private PixelRect scissor = null;
+	/** The viewport and the scissor the open segment has (what was posed on it last), null when no segment is open. */
+	private PixelRect passViewport = null;
+	private PixelRect passScissor = null;
 	private Color background = null;
 	private boolean started = false;
 	private RenderPassEncoder pass = null;
@@ -145,28 +148,48 @@ public final class UiFrame {
 		final RenderPassDesc desc = new RenderPassDesc("ewol.window #" + this.segments, List.of(colorAttachment), depthAttachment, null,
 				this::interrupted);
 		this.pass = this.frame.encoder().beginPass(desc);
+		// a pass opens on its whole area, viewport and scissor
+		this.passViewport = this.area;
+		this.passScissor = this.area;
 		posePassScope();
+		// the opening of the pass leaves the facade the viewport of the area, then the one of the scope when the pass was given it: what
+		// a compositing that still draws through the facade sees is always the scope's, an empty one included
+		facadeViewport();
 	}
 
 	/** The owner of another pass (or a copy) ended the window pass: it is reopened by the next scope. */
 	private void interrupted() {
 		this.pass = null;
+		this.passViewport = null;
+		this.passScissor = null;
 		this.interruptions++;
+		// the pass gave the facade the viewport it had when the pass opened: it has the one of the scope, as it had through the
+		// foreign pass the facade's draws used to make beside ewol's
+		facadeViewport();
+	}
+
+	/** Give the facade the viewport of the scope (bridged only). */
+	private void facadeViewport() {
 		if (UiFrame.bridged() && this.viewport != null) {
-			// the pass gave the facade the viewport it had when the pass opened: it has the one of the scope, as it had through the
-			// foreign pass the facade's draws used to make beside ewol's
 			OpenGL.setViewPort(new Vector2i(this.viewport.x(), this.viewport.y()), new Vector2i(this.viewport.width(), this.viewport.height()));
 		}
 	}
 
-	/** The viewport and the scissor of the scope, on the pass that has just been opened or when the scope changes. */
+	/**
+	 * The viewport and the scissor of the scope, on the pass that has just been opened or when the scope changes. An empty viewport is
+	 * refused by gale (a viewport of 0 is not valid in Vulkan), so the pass keeps the one it has and gets an empty scissor: nothing is
+	 * drawn in it, as nothing was with the facade's empty viewport.
+	 */
 	private void posePassScope() {
-		if (this.pass == null || this.viewport == null || this.viewport.width() <= 0 || this.viewport.height() <= 0) {
-			// an empty viewport is refused by gale and draws nothing: the pass keeps the one it has
+		if (this.pass == null || this.viewport == null) {
 			return;
 		}
-		this.pass.setViewport(this.viewport);
+		if (this.viewport.width() > 0 && this.viewport.height() > 0) {
+			this.pass.setViewport(this.viewport);
+			this.passViewport = this.viewport;
+		}
 		this.pass.setScissor(this.scissor);
+		this.passScissor = this.scissor;
 	}
 
 	/** Open the segment that follows an interruption, when the window pass has started and none is open. */
@@ -195,6 +218,8 @@ public final class UiFrame {
 		final RenderPassEncoder open = this.pass;
 		if (open != null) {
 			this.pass = null;
+			this.passViewport = null;
+			this.passScissor = null;
 			open.close();
 		}
 	}
@@ -224,6 +249,22 @@ public final class UiFrame {
 	 */
 	public int interruptions() {
 		return this.interruptions;
+	}
+
+	/**
+	 * The scissor the open segment has: the scope's, or an empty one when the scope's viewport is empty.
+	 * @return the rectangle, null when no segment is open
+	 */
+	public PixelRect passScissor() {
+		return this.passScissor;
+	}
+
+	/**
+	 * The viewport the open segment has: the scope's, or the one it had before an empty one (gale refuses an empty viewport).
+	 * @return the rectangle, null when no segment is open
+	 */
+	public PixelRect passViewport() {
+		return this.passViewport;
 	}
 
 	/**
