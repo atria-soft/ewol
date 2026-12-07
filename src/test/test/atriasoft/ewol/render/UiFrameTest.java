@@ -52,7 +52,7 @@ class UiFrameTest {
 
 	@BeforeEach
 	void setUp() {
-		// the facade only tracks under the null backend: the bridge copies the scope into it without an OpenGL context
+		// the facade only tracks under the null backend: the test reads it without an OpenGL context
 		this.previousApi = FacadeMode.set(RenderApi.NONE);
 		this.device.setWindowSize(WIDTH, HEIGHT);
 		this.side = this.device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 32, 32, 1, 1, 1,
@@ -256,25 +256,36 @@ class UiFrameTest {
 	}
 
 	@Test
-	void theFacadeHasTheViewportOfTheScopeWhenTheSegmentIsReopenedByPassAndWhenItIsInterrupted() {
+	void theScopeNeverWritesTheFacade() {
+		final org.atriasoft.gale.backend3d.PixelRect sentinel = new org.atriasoft.gale.backend3d.PixelRect(1, 2, 3, 4);
+		final Matrix4f sentinelMatrix = Matrix4f.createMatrixScale(7.0f, 7.0f, 1.0f);
+		OpenGL.lock();
+		OpenGL.setViewPort(new Vector2i(1, 2), new Vector2i(3, 4));
+		OpenGL.push();
+		OpenGL.setMatrix(sentinelMatrix);
+		OpenGL.setCameraMatrix(sentinelMatrix);
 		try (Frame frame = this.device.beginFrame()) {
 			final UiFrame ui = UiFrame.begin(frame);
+			UiFrame.resetMatrices();
 			UiFrame.clearWindow(BACKGROUND);
 			UiFrame.viewport(10, 12, 40, 30);
-			assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport());
-			// what the close of a pass does under OpenGL: the facade gets the viewport it had when the pass opened
-			OpenGL.setViewPort(new Vector2i(0, 0), new Vector2i(WIDTH, HEIGHT));
+			UiFrame.push();
+			UiFrame.projection(Matrix4f.createMatrixScale(2.0f, 2.0f, 1.0f));
+			UiFrame.camera(Matrix4f.createMatrixScale(3.0f, 3.0f, 1.0f));
 			try (RenderPassEncoder foreign = foreignPass(frame)) {
 				assertNotNull(foreign);
-				assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport(),
-						"the interruption gives the facade the scope's viewport back");
 			}
-			// the opening of a pass leaves the facade at the viewport of the area
-			OpenGL.setViewPort(new Vector2i(0, 0), new Vector2i(WIDTH, HEIGHT));
-			assertNotNull(ui.pass());
-			assertEquals(new org.atriasoft.gale.backend3d.PixelRect(10, 12, 40, 30), OpenGL.getViewport(),
-					"a pass reopened by pass(), not by a viewport, leaves the facade at the scope's viewport too");
+			assertNotNull(ui.pass(), "a pass reopened by pass()");
+			UiFrame.viewport(20, 20, 10, 0);
+			UiFrame.pop();
 			ui.end();
+		}
+		try {
+			assertEquals(sentinel, OpenGL.getViewport(), "the viewport of the facade is the one it was given, by the scope, a reopened pass or an interruption");
+			assertSame(sentinelMatrix, OpenGL.getMatrix());
+			assertSame(sentinelMatrix, OpenGL.getCameraMatrix());
+		} finally {
+			OpenGL.pop();
 		}
 	}
 

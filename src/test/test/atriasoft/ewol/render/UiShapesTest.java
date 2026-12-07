@@ -40,13 +40,8 @@ import org.atriasoft.gale.render.TextureUsage;
 import org.atriasoft.gale.render.TextureView;
 import org.atriasoft.gale.render.UniformData;
 import org.atriasoft.gale.render.nil.NullDevice;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.junit.jupiter.api.AfterEach;
-import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -228,33 +223,6 @@ class UiShapesTest {
 			ui.end();
 		}
 		assertEquals(1, this.device.drawCalls(), "only the one after the view");
-	}
-
-	@Test
-	void aWidgetThatSetsTheMatricesOfTheFacadeItselfIsToldOnce() {
-		final Painter painter = painter();
-		UiFrame.resetWarnings();
-		final Logger logger = (Logger) LoggerFactory.getLogger(UiFrame.class);
-		final ListAppender<ILoggingEvent> events = new ListAppender<>();
-		events.start();
-		logger.addAppender(events);
-		try {
-			try (Frame frame = this.device.beginFrame()) {
-				final UiFrame ui = UiFrame.begin(frame, this.device);
-				UiFrame.clearWindow(BACKGROUND);
-				scope(0, 0, 100, 80);
-				painter.draw();
-				assertTrue(events.list.isEmpty(), "the scope is the facade's matrices: nothing to say");
-				// a widget that does not go through UiFrame
-				OpenGL.setMatrix(Matrix4f.createMatrixOrtho(-5, 5, -5, 5, -1, 1));
-				painter.draw();
-				painter.draw();
-				ui.end();
-			}
-		} finally {
-			logger.detachAppender(events);
-		}
-		assertEquals(1, events.list.stream().filter(event -> event.getFormattedMessage().contains("matrices of the facade")).count());
 	}
 
 	@Test

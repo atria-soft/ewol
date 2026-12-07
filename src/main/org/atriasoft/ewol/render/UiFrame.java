@@ -14,9 +14,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Matrix4f;
-import org.atriasoft.etk.math.Vector2i;
-import org.atriasoft.gale.backend3d.FacadeMode;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.DepthAttachment;
 import org.atriasoft.gale.render.DepthResolve;
@@ -43,12 +40,12 @@ import org.slf4j.LoggerFactory;
  * keeps the viewport inside the area of the pass (gale requires it; a viewport that leaves the window, or an animated overlay that
  * shrinks to nothing, never reaches gale as an empty or outside rectangle), its projection and its camera. The matrices are computed
  * where they always were; this class takes them.</li>
- * <li><b>The bridge.</b> As long as a compositing draws through the deprecated facade, the scope is copied into it (viewport,
- * matrix stack), and its draws land in the pass that is open (allowed under OpenGL). The bridge leaves with the last compositing
- * (lot R4.2f).</li>
+ * <li><b>No facade.</b> Since lot R4.2f nothing here writes the deprecated facade of gale: the compositings draw through the render API
+ * with this scope. A widget that still draws through the facade (the 3D views of ege, of dementia and of the editors, until lots R4.2g,
+ * R4.2h and R4.6) gets the scope from {@code FacadeHandOff} (package {@code widget}), when its widget is drawn.</li>
  * </ul>
- * One frame is current at a time ({@link #current()}), on the render thread only; the static entry points copy the scope into the
- * facade even when there is no current frame (a widget drawn alone, a test).
+ * One frame is current at a time ({@link #current()}), on the render thread only; the static entry points do nothing when there is
+ * no current frame (a widget drawn alone, a test).
  */
 public final class UiFrame {
 	private static final Logger LOGGER = LoggerFactory.getLogger(UiFrame.class);
@@ -95,8 +92,7 @@ public final class UiFrame {
 
 	/**
 	 * Start the drawing of a frame: it becomes the current one. Ends the frame that was not ended (an exception on its way).
-	 * @param frame the frame of the render device (its window is drawn into), null when there is none (nothing is recorded, the bridge
-	 *        still copies the scope into the facade)
+	 * @param frame the frame of the render device (its window is drawn into), null when there is none (nothing is recorded)
 	 * @return the new current frame
 	 */
 	public static UiFrame begin(final Frame frame) {
@@ -164,11 +160,6 @@ public final class UiFrame {
 		return this.frame != null;
 	}
 
-	/** The facade of gale takes the scope too, where it can run (OpenGL, and the null backend where it only tracks). */
-	private static boolean bridged() {
-		return FacadeMode.isUsable();
-	}
-
 	// ----------------------------------------------------------------------------------------------------------------------
 	// the window pass in segments
 	// ----------------------------------------------------------------------------------------------------------------------
@@ -211,9 +202,6 @@ public final class UiFrame {
 		this.passViewport = this.area;
 		this.passScissor = this.area;
 		posePassScope();
-		// the opening of the pass leaves the facade the viewport of the area, then the one of the scope when the pass was given it: what
-		// a compositing that still draws through the facade sees is always the scope's, an empty one included
-		facadeViewport();
 	}
 
 	/** The owner of another pass (or a copy) ended the window pass: it is reopened by the next scope. */
@@ -222,16 +210,6 @@ public final class UiFrame {
 		this.passViewport = null;
 		this.passScissor = null;
 		this.interruptions++;
-		// the pass gave the facade the viewport it had when the pass opened: it has the one of the scope, as it had through the
-		// foreign pass the facade's draws used to make beside ewol's
-		facadeViewport();
-	}
-
-	/** Give the facade the viewport of the scope (bridged only). */
-	private void facadeViewport() {
-		if (UiFrame.bridged() && this.viewport != null) {
-			OpenGL.setViewPort(new Vector2i(this.viewport.x(), this.viewport.y()), new Vector2i(this.viewport.width(), this.viewport.height()));
-		}
 	}
 
 	/**
@@ -330,24 +308,6 @@ public final class UiFrame {
 			return this.frame.encoder().openPass();
 		}
 		return drawPass();
-	}
-
-	/**
-	 * Warn, once, when a widget has set the projection or the camera of the deprecated facade itself ({@code OpenGL.setMatrix},
-	 * {@code setCameraMatrix}) and draws compositings: they draw with the scope ({@link #projection(Matrix4f)}, {@link #camera(Matrix4f)}),
-	 * not with the matrices of the facade, as the facade's compositings did (rule of the scope, lot R4.2c). Only where the facade runs and
-	 * keeps the scope (the bridge).
-	 */
-	void checkFacadeMatrices() {
-		if (UiFrame.bridged()) {
-			final Matrix4f facadeProjection = OpenGL.getMatrix();
-			final Matrix4f facadeCamera = OpenGL.getCameraMatrix();
-			if (facadeProjection != this.projection && !facadeProjection.equals(this.projection)
-					|| facadeCamera != this.camera && !facadeCamera.equals(this.camera)) {
-				UiFrame.warnOnce("a widget set the matrices of the facade (OpenGL.setMatrix, setCameraMatrix) and draws compositings: they draw with the scope of "
-						+ "UiFrame (UiFrame.projection, UiFrame.camera), not with the facade's matrices: the draw is not where the widget expects");
-			}
-		}
 	}
 
 	/** Give the warnings again, for the tests: each is given once for the life of the process otherwise. */
@@ -491,9 +451,6 @@ public final class UiFrame {
 		if (ui != null) {
 			ui.setViewport(x, y, width, height);
 		}
-		if (UiFrame.bridged()) {
-			OpenGL.setViewPort(new Vector2i(x, y), new Vector2i(width, height));
-		}
 	}
 
 	private void setViewport(final int x, final int y, final int width, final int height) {
@@ -567,9 +524,6 @@ public final class UiFrame {
 		if (ui != null) {
 			ui.projections.push(ui.projection);
 		}
-		if (UiFrame.bridged()) {
-			OpenGL.push();
-		}
 	}
 
 	/** Close the scope opened by {@link #push()}: its projection is given back, the camera is reset (as the facade's stack does). */
@@ -579,9 +533,6 @@ public final class UiFrame {
 			ui.projection = ui.projections.isEmpty() ? Matrix4f.IDENTITY : ui.projections.pop();
 			ui.clipProjection = null;
 			ui.camera = Matrix4f.IDENTITY;
-		}
-		if (UiFrame.bridged()) {
-			OpenGL.pop();
 		}
 	}
 
@@ -595,9 +546,6 @@ public final class UiFrame {
 			ui.projection = matrix;
 			ui.clipProjection = null;
 		}
-		if (UiFrame.bridged()) {
-			OpenGL.setMatrix(matrix);
-		}
 	}
 
 	/**
@@ -609,9 +557,6 @@ public final class UiFrame {
 		if (ui != null) {
 			ui.camera = matrix;
 		}
-		if (UiFrame.bridged()) {
-			OpenGL.setCameraMatrix(matrix);
-		}
 	}
 
 	/** Forget every scope: the matrix stack starts again from the identity (the start of a frame). */
@@ -622,9 +567,6 @@ public final class UiFrame {
 			ui.projection = Matrix4f.IDENTITY;
 			ui.clipProjection = null;
 			ui.camera = Matrix4f.IDENTITY;
-		}
-		if (UiFrame.bridged()) {
-			OpenGL.setBasicMatrix(Matrix4f.IDENTITY);
 		}
 	}
 }

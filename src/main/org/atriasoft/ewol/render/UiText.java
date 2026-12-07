@@ -237,7 +237,6 @@ public final class UiText {
 		if (ui == null || !drawable(vertices, atlas)) {
 			return false;
 		}
-		ui.checkFacadeMatrices();
 		return record(ui, ui.drawPass(), this.text, vertices, atlas, sampler, transform, opacity, ui.clipProjection(), ui.camera(), false, null, null,
 				0);
 	}
@@ -286,7 +285,6 @@ public final class UiText {
 		if (ui == null || !drawable(vertices, atlas)) {
 			return false;
 		}
-		ui.checkFacadeMatrices();
 		return record(ui, ui.drawPass(), this.effect, vertices, atlas, sampler, transform, opacity, ui.clipProjection(), ui.camera(), false, passes,
 				clip, reach);
 	}

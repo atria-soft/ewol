@@ -3236,6 +3236,8 @@ public class Widget extends EwolObject {
 		UiFrame.push();
 		UiFrame.projection(tmpProjection);
 		UiFrame.camera(tmpScale.multiply(tmpTranslate));
+		// the facade of the widgets that still draw through it, until lots R4.2g, R4.2h and R4.6
+		FacadeHandOff.give(this);
 		drawer.run();
 		UiFrame.pop();
 	}

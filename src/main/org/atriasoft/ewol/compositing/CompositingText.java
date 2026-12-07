@@ -177,12 +177,14 @@ public class CompositingText extends TextBase {
 	 * Draw the registered text (and its background) under the projection and the camera that the facade holds, with a transformation of
 	 * its own: a text in a 3D view, as the labels of the editors ({@code BillboardText3D}), which set those matrices on the facade while
 	 * they draw. The text goes into the pass of the 3D view that is open when there is one (it cannot be interrupted), else into the
-	 * pass of the window; this is the one path of ewol that still reads the facade, for them, until lot R4.6.
+	 * pass of the window; UNTIL LOT R4.6: this is the one path of ewol that still reads the facade, kept for the editors (decision Q-R4-11 of
+	 * gale/doc/RENDER_R4_EWOL.md: they are not touched before R4.6, which gives them {@code drawMatrix(projection, camera, ...)} below and removes this).
 	 * @param transformationMatrix the model matrix of the text
 	 * @param enableDepthTest true to test and write the depth
 	 */
 	@Override
 	public void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
+		// UNTIL LOT R4.6 (editors, Q-R4-11): the projection and the camera the editor set on the facade
 		drawMatrix(OpenGL.getMatrix(), OpenGL.getCameraMatrix(), transformationMatrix, enableDepthTest);
 	}
 

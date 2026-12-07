@@ -29,7 +29,6 @@ import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.notification.DefaultNotificationManager;
 import org.atriasoft.ewol.widget.notification.NotificationManager;
 import org.atriasoft.gale.Gale;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -1015,24 +1014,11 @@ public class Window extends Widget {
 
 	private void drawFrame() {
 		UiFrame.viewport(0.0f, 0.0f, this.size.x(), this.size.y());
-		//OpenGL.disable(OpenGL.Flag.flagblend);
-		OpenGL.disable(OpenGL.Flag.flag_stencilTest);
-		OpenGL.disable(OpenGL.Flag.flag_alphaTest);
-		OpenGL.disable(OpenGL.Flag.flag_fog);
-		OpenGL.disable(OpenGL.Flag.flag_texture2D);
-		OpenGL.disable(OpenGL.Flag.flag_depthTest);
-		OpenGL.disable(OpenGL.Flag.flag_cullFace);
-		
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		//OpenGL.enable(OpenGL.Flag.flag_cullFace);
-		OpenGL.blendFuncAuto();
-		
 		// clear the matrix system :
 		UiFrame.resetMatrices();
 		final Vector2i tmpSize = new Vector2i((int) this.size.x(), (int) this.size.y());
 		final DrawProperty displayProp = new DrawProperty(tmpSize, Vector2i.ZERO, tmpSize);
 		systemDraw(displayProp);
-		OpenGL.disable(OpenGL.Flag.flag_blend);
 	}
 	
 	@Override
@@ -1080,11 +1066,6 @@ public class Window extends Widget {
 			//LOGGER.debug("Draw Window");
 		}
 
-		// Restore OpenGL state for UI overlays (the main widget may have changed
-		// blend, depth test, etc. during 3D rendering)
-		OpenGL.enable(OpenGL.Flag.flag_blend);
-		OpenGL.blendFuncAuto();
-		OpenGL.disable(OpenGL.Flag.flag_depthTest);
 		// the focus ring of the keyboard, over every widget of the layer (no sibling covers it); each overlay draws
 		// the ring of its widgets over itself (OverlayMotion.draw)
 		Widget.drawPendingFocusRing();

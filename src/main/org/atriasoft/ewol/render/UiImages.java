@@ -111,7 +111,6 @@ public final class UiImages {
 		if (ui == null || texture == null || texture.isDestroyed() || vertices.count() <= 0) {
 			return false;
 		}
-		ui.checkFacadeMatrices();
 		return record(ui, ui.drawPass(), vertices, texture, sampler, transform, opacity, ui.clipProjection(), ui.camera());
 	}
 
