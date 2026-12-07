@@ -1230,15 +1230,20 @@ public class Widget extends EwolObject {
 	 * Grab the pointer for this widget, as a game that aims does: gale hides the pointer and hands each move as the
 	 * offset {@code (-dx, +dy)} (the {@code x} grows to the left, the {@code y} upward), and ewol sends every move and
 	 * every button to this widget, whatever its sign (an offset to the right is negative: it is no position of the
-	 * window, and no widget is under it). Nothing else of the window gets the pointer until the grab ends.
+	 * window, and no widget is under it). Once gale has applied the grab nothing else of the window gets the pointer until
+	 * the grab ends; until then the other widgets still hear it.
 	 * <p>The grab is the application's to take and to give back ({@link #unGrabCursor()}); ewol also gives it back when
 	 * the widget (or a container above it) is removed or disposed, when the window shown is replaced
 	 * ({@code EwolContext.show}) and when the widget loses the keyboard focus (an application that wants the pointer
 	 * back on its return grabs again from {@code onFocus}). The pointer stays grabbed while the window loses the
 	 * focus: gale suspends the grab and gives it back with the window, its motions meanwhile are dropped.
 	 * <p>Taking the grab asks gale for it at once, and gale applies it a frame later: the moves of the free pointer
-	 * still queued before it are positions, not offsets, so the widget hears none of them (a view that turns by the
-	 * moves it gets needs no guard of its own). It does nothing for a touch screen.
+	 * still queued before it are positions, not offsets, so the widget hears none of them. That is not enough: gale
+	 * decides "free or grabbed" for each motion when the motion happens (on the event thread of AWT), so one motion
+	 * made after ewol posted the grab and before gale served it is still an absolute position, and reaches the widget
+	 * as an offset. A widget that reads the moves it gets as deltas must guard against one stale absolute position
+	 * right after it took the grab (a jump larger than any real move, ignored once), as the aim of a game or a
+	 * 3D view does. It does nothing for a touch screen.
 	 */
 	public void grabCursor() {
 		EwolObject.getContext().inputEventGrabPointer(this);

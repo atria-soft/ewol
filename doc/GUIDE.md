@@ -1549,10 +1549,13 @@ back with `unGrabCursor()`; `getGrabStatus()` tells whether the widget holds it.
 
 - Grabbed, gale hides the pointer and hands each move as an offset `(-dx, +dy)`, not a position: a move to the right
   or up has a negative coordinate, out of the window, and still reaches the widget. The widget gets every move and
-  every button (no click is generated); nothing else of the window hears the pointer.
+  every button (no click is generated); once gale applied the grab, nothing else of the window hears the pointer.
 - `grabCursor()` asks gale for the grab itself (nothing to call on gale). Gale applies it a frame later: the moves of
-  the free pointer still queued before it are positions, not offsets, and the widget hears none of them (no guard of
-  your own against a jump of the aim when the grab starts).
+  the free pointer still queued before it are positions, not offsets, and the widget hears none of them. That is not
+  enough: gale decides "free or grabbed" for each motion on the event thread, when the motion happens, so one motion
+  made after `grabCursor()` and before gale served it is still an absolute position and reaches the widget as an
+  offset. A widget that reads the moves as deltas guards against one stale absolute position right after it took the
+  grab (a jump larger than any real move, ignored once), as a game's aim does.
 - ewol gives the grab back, and gale's, on its own when the widget (or a container above it) is removed or disposed,
   when the window shown is replaced (`show`), and when the widget loses the keyboard focus. It does not grab again when
   the focus comes back: the application decides, from `onFocus` for instance. A grab taken without the focus does not

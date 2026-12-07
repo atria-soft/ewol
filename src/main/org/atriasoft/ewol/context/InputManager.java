@@ -161,6 +161,10 @@ class InputManager {
 	 * pointer (the view would turn by a radian). The moves and the requests are served in turn by the same loop: those
 	 * served before gale grabbed are positions (the widget hears none of them, see {@link #motion}), those served
 	 * after are moves.
+	 * <p>This does not close the gap: gale decides "free or grabbed" for each motion when the motion happens (on the
+	 * AWT event thread), so one motion made after ewol posted the grab and before gale served it is still an absolute
+	 * position, yet it is served once the grab applies and reaches the widget as an offset. A widget that reads the
+	 * moves as deltas guards against that one stale position (see {@code Widget.grabCursor}).
 	 */
 	private Widget grabbed() {
 		final Widget widget = grabRequested();
