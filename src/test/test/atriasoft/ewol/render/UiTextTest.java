@@ -341,6 +341,26 @@ class UiTextTest {
 	}
 
 	@Test
+	void aShadowAndAnOutlineWithoutAColourTakeTheColourOfTheText() {
+		// text-shadow: 0 0 2px and -webkit-text-stroke: 2px give no colour (ThemeTextTest): the colour of the text, as the legacy code did
+		final Probe text = new Probe(14);
+		text.setTextEffects(new TextEffects(List.of(new TextEffects.Shadow(0.0f, 0.0f, 2.0f, null)), new TextEffects.Stroke(2.0f, null)));
+		text.setColor(Color.WHITE);
+		text.setPos(new Vector2f(2, 30));
+		text.print("Glow");
+		text.flush();
+		sendAtlas(text);
+		try (Frame frame = this.device.beginFrame()) {
+			final UiFrame ui = UiFrame.begin(frame, this.device);
+			UiFrame.clearWindow(BACKGROUND);
+			scope(0, 0, 100, 80);
+			text.draw();
+			ui.end();
+		}
+		assertEquals(3, this.device.drawCalls(), "the shadow, the outline and the text, no exception");
+	}
+
+	@Test
 	void theAtlasThatGrowsMakesAnotherTextureAndAnotherSetAndTheOldOnesGoBack() {
 		final Probe text = text("Growing");
 		final ResourceTexturedFont atlas = text.atlas();

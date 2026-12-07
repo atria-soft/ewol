@@ -620,6 +620,11 @@ public class CompositingText extends TextBase {
 	}
 
 	/** The passes of the effects: the shadows (the last one first: CSS puts the first on top), the outline, then the text, from one set of vertices. */
+	/** The colour of a shadow or of an outline: the colour of the text when the style gives none ({@code text-shadow: 0 0 2px}). */
+	private Color colorOrText(final Color color) {
+		return color != null ? color : this.defaultColorFg;
+	}
+
 	private List<UiText.EffectPass> effectPasses() {
 		final float scale = this.loadedScale;
 		final int pad = this.font.getPad();
@@ -632,10 +637,10 @@ public class CompositingText extends TextBase {
 			final TextEffects.Shadow shadow = shadows.get(iii);
 			// whole pixels: the glyphs stay on the texels of the atlas; y goes down in CSS, up here
 			passes.add(new UiText.EffectPass(UiText.EffectPass.SHADOW, Math.round(shadow.offsetX() * scale), -Math.round(shadow.offsetY() * scale),
-					strokeWidth, shadow.blur() * 0.5f * scale, shadow.color()));
+					strokeWidth, shadow.blur() * 0.5f * scale, colorOrText(shadow.color())));
 		}
 		if (strokeWidth > 0.0f) {
-			passes.add(new UiText.EffectPass(UiText.EffectPass.OUTLINE, 0.0f, 0.0f, strokeWidth, 0.0f, stroke.color()));
+			passes.add(new UiText.EffectPass(UiText.EffectPass.OUTLINE, 0.0f, 0.0f, strokeWidth, 0.0f, colorOrText(stroke.color())));
 		}
 		passes.add(new UiText.EffectPass(UiText.EffectPass.TEXT, 0.0f, 0.0f, 0.0f, 0.0f, this.defaultColorFg));
 		return passes;
