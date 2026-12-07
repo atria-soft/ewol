@@ -12,6 +12,7 @@ import java.util.EnumSet;
 import org.atriasoft.gale.render.BufferDesc;
 import org.atriasoft.gale.render.BufferUpdate;
 import org.atriasoft.gale.render.BufferUsage;
+import org.atriasoft.gale.render.FrameRuleException;
 import org.atriasoft.gale.render.GpuBuffer;
 import org.atriasoft.gale.render.RenderDevice;
 import org.atriasoft.gale.render.RenderPassEncoder;
@@ -225,10 +226,7 @@ public final class UiVertices extends Resource {
 			}
 			try {
 				current.upload(buffer, 0, content);
-			} catch (final IllegalStateException ex) {
-				if (!UiVertices.isFrameRule(ex)) {
-					throw ex;
-				}
+			} catch (final FrameRuleException ex) {
 				// the buffer was written (or drawn) already in this frame, as gale's DYNAMIC rule says: it is written at the next update, the
 				// one after the frame or the one of the frame that follows; the draws of this frame keep what the buffer holds
 				deferred = true;
@@ -246,12 +244,6 @@ public final class UiVertices extends Resource {
 		}
 		this.sentCount = this.count;
 		return true;
-	}
-
-	/** Whether the device refused an upload because of the rule of the DYNAMIC buffers: a write or a draw already made in this frame. */
-	private static boolean isFrameRule(final IllegalStateException ex) {
-		final String message = ex.getMessage();
-		return message != null && (message.contains("at most one upload per frame") || message.contains("already drawn in this frame"));
 	}
 
 	/** The buffers go back to the device, and everything is sent again at the next update (a context loss, a reload). */
