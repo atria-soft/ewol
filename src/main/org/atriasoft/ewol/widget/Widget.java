@@ -3237,14 +3237,18 @@ public class Widget extends EwolObject {
 		final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-clip.size().x() / 2, clip.size().x() / 2,
 				-clip.size().y() / 2, clip.size().y() / 2, -500, 500);
 		UiFrame.push();
-		UiFrame.projection(tmpProjection);
-		UiFrame.camera(tmpScale.multiply(tmpTranslate));
-		// the facade of the widgets that still draw through it, until lots R4.2h and R4.6
-		if (facade) {
-			FacadeHandOff.give(this);
+		try {
+			UiFrame.projection(tmpProjection);
+			UiFrame.camera(tmpScale.multiply(tmpTranslate));
+			// the facade of the widgets that still draw through it, until lots R4.2h and R4.6
+			if (facade) {
+				FacadeHandOff.give(this);
+			}
+			drawer.run();
+		} finally {
+			// a widget that throws (under the veil of a pop-up, whose capture catches it) leaves the matrix stack balanced
+			UiFrame.pop();
 		}
-		drawer.run();
-		UiFrame.pop();
 	}
 
 	/**
