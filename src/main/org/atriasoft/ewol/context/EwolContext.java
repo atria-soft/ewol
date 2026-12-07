@@ -212,6 +212,29 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
+	 * @param widget a widget
+	 * @return true when the pointer is grabbed for this widget
+	 */
+	public boolean inputEventIsGrabbedBy(final Widget widget) {
+		return this.input.isGrabbedBy(widget);
+	}
+
+	/**
+	 * @return true from the request of gale's pointer grab to the request of its release (gale applies it a frame
+	 *         later; {@code HeadlessUi} reads it to stand for gale)
+	 */
+	public boolean inputEventIsGaleGrabAsked() {
+		return this.input.isGaleGrabAsked();
+	}
+
+	/**
+	 * @return the widget the pointer is grabbed for, null when none
+	 */
+	public Widget inputEventGetGrabbedWidget() {
+		return this.input.getGrabbedWidget();
+	}
+
+	/**
 	 * This is to transfer the event from one widget to another one
 	 * @param source      the widget where the event came from
 	 * @param destination the widget where the event mitgh be generated now
@@ -773,6 +796,11 @@ public class EwolContext extends GaleApplication {
 	 */
 	private void replaceWindow(final Window window) {
 		LOGGER.info("set New windows");
+		// the pointer grabbed for a widget of the window put away is given back (the new window takes it again if it
+		// wants it, from its focus): its clicks must not go to a view nobody sees
+		if (this.windowsCurrent != window) {
+			this.input.unGrabPointer();
+		}
 		// remove current focus :
 		this.widgetManager.focusSetDefault(null);
 		this.widgetManager.focusRelease();

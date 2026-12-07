@@ -1542,6 +1542,26 @@ public final class Cursors {
 - A test reads it with `HeadlessUi.cursor()` after `pointerMove`, `pointerDown`, `pointerDrag` and `pointerUp` (or
   `drag(from, to)`), as in [17](#17-testing-without-a-screen).
 
+### The grabbed pointer: a view that aims
+
+A game view that turns with the mouse takes the pointer with `grabCursor()` (a public call of any widget) and gives it
+back with `unGrabCursor()`; `getGrabStatus()` tells whether the widget holds it.
+
+- Grabbed, gale hides the pointer and hands each move as an offset `(-dx, +dy)`, not a position: a move to the right
+  or up has a negative coordinate, out of the window, and still reaches the widget. The widget gets every move and
+  every button (no click is generated); nothing else of the window hears the pointer.
+- `grabCursor()` asks gale for the grab itself (nothing to call on gale). Gale applies it a frame later: the moves of
+  the free pointer still queued before it are positions, not offsets, and the widget hears none of them (no guard of
+  your own against a jump of the aim when the grab starts).
+- ewol gives the grab back, and gale's, on its own when the widget (or a container above it) is removed or disposed,
+  when the window shown is replaced (`show`), and when the widget loses the keyboard focus. It does not grab again when
+  the focus comes back: the application decides, from `onFocus` for instance. A grab taken without the focus does not
+  follow the focus of the other widgets.
+- The window losing the focus (Alt+Tab) keeps the grab: gale suspends it, drops the motions meanwhile and gives it
+  back with the window.
+- A test drives it with `pointerMove(new Vector2f(-40, 0))` after `grabCursor()`, and checks the aim with
+  `getGrabStatus()`; `delayGaleGrab(true)` and `applyGaleGrab()` of `HeadlessUi` play the frame gale waits.
+
 ### Dates: calendar, date picker, date input
 
 The dates: a calendar with rules, a range, a picker and a typed field.
@@ -3306,7 +3326,8 @@ class DialogsTest {
 - `hover(widget)` rests the pointer on a widget (`waitFor` lets the delay of its tooltip or popover pass).
 - `pointerMove(point)`, `pointerDown(point)`, `pointerDrag(point)`, `pointerUp(point)` and `drag(from, to)` drive the pointer by
   pixels (`widget.getOrigin()` and `getSize()` give them), as the user does with a drag; `cursor()` reads the mouse
-  cursor the window shows.
+  cursor the window shows. `delayGaleGrab(boolean)` and `applyGaleGrab()` play the frame gale takes to apply the pointer
+  grab of `grabCursor()` ([5](#the-grabbed-pointer-a-view-that-aims)); by default it is applied at once.
 - `click(widget)`, `doubleClick(widget)` go through the hit-test: they fail on a hidden widget or one under a
   dialog. `type(text)` goes to the focused widget, `press("enter")`, `press("ctrl+s")` to the shortcuts and the
   focused widget. `selectMenuItem(text)` picks an item of the open menu. `clear(field)` empties a `TextField`

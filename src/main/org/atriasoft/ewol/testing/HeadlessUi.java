@@ -51,6 +51,7 @@ import org.atriasoft.gale.context.ColorPickResult;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.DragStatus;
 import org.atriasoft.gale.context.DropData;
+import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
@@ -87,8 +88,33 @@ public final class HeadlessUi {
 
 	/** The context without a screen, made by the first {@link #show(Window)} when no context of ewol exists. */
 	private static final class HeadlessContext extends GaleContext {
+		private final EwolContext application;
+		/** Gale applies the grab of the pointer a frame after it was asked: simulated while true, see {@link #applyGaleGrab()}. */
+		private boolean galeGrabDelayed = false;
+		private boolean galeGrabApplied = false;
+
 		HeadlessContext(final EwolContext application) {
 			super(application, new String[0]);
+			this.application = application;
+		}
+
+		/** Gale has the pointer once ewol asked for it, at once, or (delayed) once {@link #apply()} served the request. */
+		@Override
+		public boolean isGrabPointerEvents() {
+			final boolean asked = this.application.inputEventIsGaleGrabAsked();
+			if (!asked) {
+				this.galeGrabApplied = false;
+			}
+			return asked && (!this.galeGrabDelayed || this.galeGrabApplied);
+		}
+
+		void delay(final boolean delayed) {
+			this.galeGrabDelayed = delayed;
+			this.galeGrabApplied = false;
+		}
+
+		void apply() {
+			this.galeGrabApplied = true;
 		}
 
 		@Override
@@ -130,6 +156,10 @@ public final class HeadlessUi {
 		// no screen to pick a color from, unless a test says so (supportScreenPick)
 		PICKER.reset();
 		ScreenPick.setOverride(PICKER);
+		// gale applies the grab of the pointer asked by a widget at once, unless a test delays it
+		if (Gale.getContext() instanceof HeadlessContext) {
+			((HeadlessContext) Gale.getContext()).delay(false);
+		}
 	}
 
 	/**
@@ -186,6 +216,29 @@ public final class HeadlessUi {
 		final HeadlessUi ui = new HeadlessUi(context, window);
 		ui.frame();
 		return ui;
+	}
+
+	/**
+	 * Make gale apply the grab of the pointer ({@code Widget.grabCursor}) later, as it does on a screen: it takes the
+	 * request from its queue a frame after, and the moves of the free pointer queued before it are served first, as
+	 * positions of the window. While delayed, the grab asked is not applied until {@link #applyGaleGrab()}; by default
+	 * it is applied at once. Each {@link #start()} puts it back to at once.
+	 * @param delayed true to delay it
+	 * @return this driver
+	 */
+	public HeadlessUi delayGaleGrab(final boolean delayed) {
+		((HeadlessContext) Gale.getContext()).delay(delayed);
+		return this;
+	}
+
+	/**
+	 * Gale serves the grab of the pointer asked while it was delayed ({@link #delayGaleGrab(boolean)}): the moves served
+	 * from now on are those of a grabbed pointer.
+	 * @return this driver
+	 */
+	public HeadlessUi applyGaleGrab() {
+		((HeadlessContext) Gale.getContext()).apply();
+		return this;
 	}
 
 	/**

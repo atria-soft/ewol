@@ -13,7 +13,9 @@ import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -43,6 +45,8 @@ class InputManager {
 
 	// special grab pointer mode :
 	private WeakReference<Widget> grabWidget = null; //!< widget that grab the current pointer.
+	/** True from the request of gale's grab to the request of its release: gale is asked once per grab, never twice. */
+	private boolean galeGrabAsked = false;
 	// Event grab for drag operations — suppresses leave/enter events during drag.
 	// Different from grabWidget which is for FPS-style cursor lock.
 	private WeakReference<Widget> eventGrabWidget = null;
@@ -96,7 +100,10 @@ class InputManager {
 	}
 
 	/**
-	 * This fonction lock the pointer properties to move in relative instead of absolute
+	 * Lock the pointer for a widget: it gets every move (as gale gives them while the pointer is grabbed: a position
+	 * {@code (-dx, +dy)}, whatever its sign) and every button, and gale hides the pointer. Gale is asked at once (its
+	 * grab is applied by its loop a little later, see {@link #grabbed()}). A widget takes the grab from the one that
+	 * holds it.
 	 * @param widget The widget that lock the pointer events
 	 */
 	public void grabPointer(final Widget widget) {
@@ -104,11 +111,64 @@ class InputManager {
 			return;
 		}
 		this.grabWidget = new WeakReference<>(widget);
-		/* TODO :
-		this.context.grabPointerEvents(true,   widget.getOrigin()
-		                                  + Vector2i(widget.getSize().x/2.0f,
-		                                          widget.getSize().y/2.0f) );
-		*/
+		if (!this.galeGrabAsked) {
+			final GaleContext gale = Gale.getContext();
+			if (gale != null) {
+				this.galeGrabAsked = true;
+				gale.grabPointerEvents(true, widget.getOrigin().add(widget.getSize().multiply(0.5f)));
+			}
+		}
+	}
+
+	/** @return true from the request of gale's grab to the request of its release */
+	public boolean isGaleGrabAsked() {
+		return this.galeGrabAsked;
+	}
+
+	/**
+	 * @param widget a widget
+	 * @return true when the pointer is locked for this widget (asked, whether gale applied it yet or not)
+	 */
+	public boolean isGrabbedBy(final Widget widget) {
+		return widget != null && grabRequested() == widget;
+	}
+
+	/** @return the widget the pointer is locked for (as asked, applied by gale or not), null when none */
+	public Widget getGrabbedWidget() {
+		return grabRequested();
+	}
+
+	/**
+	 * The widget the pointer is locked for, as asked: null when none, or when it is gone (collected or destroyed: the
+	 * lock of gale is given back then).
+	 */
+	private Widget grabRequested() {
+		if (this.grabWidget == null) {
+			return null;
+		}
+		final Widget widget = this.grabWidget.get();
+		if (widget == null || widget.isDisposed()) {
+			unGrabPointer();
+			return null;
+		}
+		return widget;
+	}
+
+	/**
+	 * The widget the pointer events go to because the pointer is locked, null when it is not. The lock counts once gale
+	 * applied it: gale takes the request from its queue, the moves of the free pointer that were queued before are
+	 * still to come, as positions of the window, and must not reach the widget as the {@code (-dx, +dy)} of a locked
+	 * pointer (the view would turn by a radian). The moves and the requests are served in turn by the same loop: those
+	 * served before gale grabbed are positions (the widget hears none of them, see {@link #motion}), those served
+	 * after are moves.
+	 */
+	private Widget grabbed() {
+		final Widget widget = grabRequested();
+		if (widget == null) {
+			return null;
+		}
+		final GaleContext gale = Gale.getContext();
+		return gale != null && gale.isGrabPointerEvents() ? widget : null;
 	}
 
 	/**
@@ -215,7 +275,7 @@ class InputManager {
 	 */
 	public void refreshCursor() {
 		final Vector2f pos = this.lastMousePosition;
-		if (pos == null || this.grabWidget != null && this.grabWidget.get() != null) {
+		if (pos == null || grabRequested() != null) {
 			// a grabbed pointer is hidden by the window: its shape shows again at the release, and the next event refreshes it
 			return;
 		}
@@ -275,12 +335,15 @@ class InputManager {
 		if (type == KeyType.mouse && pointerID == 0) {
 			// this event is all time on the good widget ... and manage the enter and leave ...
 			// NOTE : the "layer widget" force us to get the widget at the specific position all the time :
-			Widget tmpWidget = null;
-			if (this.grabWidget != null && this.grabWidget.get() != null) {
-				// grab all events ...
-				tmpWidget = this.grabWidget.get();
-			} else if (tmpWindows != null) {
+			// the widget that holds the pointer gets all the events ...
+			Widget tmpWidget = grabbed();
+			if (tmpWidget == null && tmpWindows != null) {
 				tmpWidget = WidgetInternals.getWidgetAtPos(tmpWindows, pos);
+				if (tmpWidget != null && tmpWidget == grabRequested()) {
+					// the pointer is asked for this widget and gale has not applied it yet: this is a position of the
+					// free pointer, queued before, that the widget would read as the offset of a grabbed one
+					return;
+				}
 			}
 			if (eventTable[pointerID].currentWidgetEvent != null
 					&& tmpWidget != widgetOf(eventTable[pointerID])
@@ -365,10 +428,8 @@ class InputManager {
 					eventTable[pointerID].destinationInputId, KeyStatus.move, pos);
 			if (type == KeyType.mouse) {
 				// a button held: hover still follows the pointer (as CSS :hover), the move went to the widget pressed
-				Widget under = null;
-				if (this.grabWidget != null && this.grabWidget.get() != null) {
-					under = this.grabWidget.get();
-				} else if (tmpWindows != null) {
+				Widget under = grabbed();
+				if (under == null && tmpWindows != null) {
 					under = WidgetInternals.getWidgetAtPos(tmpWindows, pos);
 				}
 				this.context.getWidgetManager().hoverPressedMove(currentWidget, under, pos);
@@ -473,7 +534,7 @@ class InputManager {
 				eventTable[pointerID].lastTimeEvent = currentTime;
 				// set the element inside ...
 				eventTable[pointerID].isInside = true;
-				Widget tmpWidget = this.grabWidget == null ? null : this.grabWidget.get();
+				Widget tmpWidget = grabbed();
 				LOGGER.trace("InputManager: DOWN event grabWidget={}", tmpWidget != null ? tmpWidget.getClass().getSimpleName() : "null");
 				// get destination widget :
 				if (tmpWindows != null) {
@@ -546,7 +607,7 @@ class InputManager {
 						nbClickMax = 5;
 					}
 					// in grab mode the single to quinte event are not generated ....
-					if ((this.grabWidget == null || this.grabWidget.get() == null || type != KeyType.mouse)
+					if ((grabbed() == null || type != KeyType.mouse)
 							&& eventTable[pointerID].nbClickEvent < nbClickMax) {
 						// generate event SINGLE :
 						eventTable[pointerID].nbClickEvent++;
@@ -619,12 +680,19 @@ class InputManager {
 	}
 
 	/**
-	 * This function un-lock the pointer properties to move in relative instead of absolute
+	 * Give the pointer back, to gale too: the moves are positions again, and the pointer shows. The lock is released the
+	 * same way whoever asked: the widget, or ewol when it leaves the tree, loses its focus or the window changes.
 	 */
 	public void unGrabPointer() {
 		this.grabWidget = null;
+		if (this.galeGrabAsked) {
+			this.galeGrabAsked = false;
+			final GaleContext gale = Gale.getContext();
+			if (gale != null) {
+				gale.grabPointerEvents(false, Vector2f.ZERO);
+			}
+		}
 		refreshCursor();
-		// TODO this.context.grabPointerEvents(false, Vector2f(0,0));
 	}
 
 }

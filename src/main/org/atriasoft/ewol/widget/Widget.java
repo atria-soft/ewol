@@ -80,7 +80,6 @@ public class Widget extends EwolObject {
 	/** The cursor the application gave the widget (null: the theme's, see {@link #getCursorAt(Vector2f)}). */
 	private Cursor propertyCursor = null;
 	private final CompositingDrawing drawDebugBorder = null;
-	private boolean grabCursor = false;
 	private boolean hasFocus = false;
 	/** The focus came from a click (kept when a menu or a dialog gives it back): see {@link #hidesFocusRingOnPointer()}. */
 	private boolean focusFromPointer = false;
@@ -1097,11 +1096,12 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * get the grabbing status of the cursor.
-	 * @return true if the cursor is currently grabbed
+	 * Whether the pointer is grabbed for this widget ({@link #grabCursor()}), whether gale applied the grab yet or not.
+	 * @return true while this widget holds the pointer
 	 */
 	public boolean getGrabStatus() {
-		return this.grabCursor;
+		final EwolContext context = EwolObject.getContext();
+		return context != null && context.inputEventIsGrabbedBy(this);
 	}
 
 	/**
@@ -1227,16 +1227,21 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-			 * Grab the cursor : This get all the movement of the mouse in PC mode, and generate an offset instead of a
-			 * position.
-			 * @note : the generation of the offset is due to the fact the cursor position is forced at the center of the widget.
-			 * @note This done nothing in "Finger" or "Stylet" mode.
-			 */
+	 * Grab the pointer for this widget, as a game that aims does: gale hides the pointer and hands each move as the
+	 * offset {@code (-dx, +dy)} (the {@code x} grows to the left, the {@code y} upward), and ewol sends every move and
+	 * every button to this widget, whatever its sign (an offset to the right is negative: it is no position of the
+	 * window, and no widget is under it). Nothing else of the window gets the pointer until the grab ends.
+	 * <p>The grab is the application's to take and to give back ({@link #unGrabCursor()}); ewol also gives it back when
+	 * the widget (or a container above it) is removed or disposed, when the window shown is replaced
+	 * ({@code EwolContext.show}) and when the widget loses the keyboard focus (an application that wants the pointer
+	 * back on its return grabs again from {@code onFocus}). The pointer stays grabbed while the window loses the
+	 * focus: gale suspends the grab and gives it back with the window, its motions meanwhile are dropped.
+	 * <p>Taking the grab asks gale for it at once, and gale applies it a frame later: the moves of the free pointer
+	 * still queued before it are positions, not offsets, so the widget hears none of them (a view that turns by the
+	 * moves it gets needs no guard of its own). It does nothing for a touch screen.
+	 */
 	public void grabCursor() {
-		if (!this.grabCursor) {
-			EwolObject.getContext().inputEventGrabPointer(this);
-			this.grabCursor = true;
-		}
+		EwolObject.getContext().inputEventGrabPointer(this);
 	}
 
 	/**
@@ -2279,6 +2284,7 @@ public class Widget extends EwolObject {
 
 	@Override
 	protected void onDispose() {
+		unGrabCursorWithin();
 		// after super: the window has taken the widget out first, and gave the focus to the one that had it before
 		super.onDispose();
 		scopesLeave();
@@ -2317,6 +2323,21 @@ public class Widget extends EwolObject {
 		return null;
 	}
 
+	/** A widget that goes takes with it the pointer grab it holds, or that a widget it holds has: it is given back. */
+	private void unGrabCursorWithin() {
+		final EwolContext context = EwolObject.getContext();
+		if (context == null) {
+			return;
+		}
+		int depth = 0;
+		for (Widget up = context.inputEventGetGrabbedWidget(); up != null && depth++ < 256; up = up.getParentWidget()) {
+			if (up == this) {
+				context.inputEventUnGrabPointer();
+				return;
+			}
+		}
+	}
+
 	/**
 	 * A widget that goes takes the focus with it when the focus is in it (itself or a widget it holds): nobody has
 	 * the focus afterwards, so the keys no longer reach a widget out of every window. The widgets left hear BLUR
@@ -2337,6 +2358,8 @@ public class Widget extends EwolObject {
 
 	@Override
 	protected void removeParent() {
+		// the pointer grabbed by this widget, or one it holds, goes back: nothing is left to hear it
+		unGrabCursorWithin();
 		// before the parent goes: the scopes ending with this widget find their way up. Only their state changes now;
 		// the focus goes back after the container is done (a blur listener must not run inside its loop)
 		scopesLeave();
@@ -2678,6 +2701,8 @@ public class Widget extends EwolObject {
 		if (this.propertyCanFocus) {
 			if (this.hasFocus) {
 				this.hasFocus = false;
+				// the grab of the pointer goes with the focus (the application grabs again when the focus comes back)
+				unGrabCursor();
 				// the focused state of the style (the ring) goes: every widget draws again, not only those that ask
 				requestRedraw();
 				onLostFocus();
@@ -3278,12 +3303,12 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Un-Grab the cursor (default mode cursor offset)
+	 * Give the pointer back ({@link #grabCursor()}): gale shows it and its moves are positions of the window again. Does
+	 * nothing when this widget does not hold the grab.
 	 */
 	public void unGrabCursor() {
-		if (this.grabCursor) {
+		if (getGrabStatus()) {
 			EwolObject.getContext().inputEventUnGrabPointer();
-			this.grabCursor = false;
 		}
 	}
 
