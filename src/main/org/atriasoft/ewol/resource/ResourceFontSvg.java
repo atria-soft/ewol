@@ -28,7 +28,8 @@ public class ResourceFontSvg extends Resource {
 	 * {@link #release()} once when it is not used any more.
 	 * @param uri File of the font.
 	 * @return the font.
-	 * @throws IllegalStateException if a resource of another type has this name.
+	 * @throws IllegalStateException if a resource of another type has this name, or the file is not an SVG font
+	 *         esvg can read.
 	 */
 	public static ResourceFontSvg create(final Uri uri) {
 		LOGGER.trace("KEEP: FontFreeType: {}", uri);
@@ -52,13 +53,11 @@ public class ResourceFontSvg extends Resource {
 		super(uri);
 		this.font = SvgFont.load(uri);
 		if (this.font == null) {
-			LOGGER.error(
-					"... the font file could be opened and read, but it appears ... that its font format is unsupported");
-		} else {
-			// all OK
-			LOGGER.debug("load font: '{}' glyph count = {}", uri, this.font.getNumGlyphs());
-			// display();
+			// esvg said why (no <font> in it, not XML): the half-built font leaves the cache, the caller refuses the file
+			abandonConstruction();
+			throw new IllegalStateException("the file '" + uri + "' is not an SVG font esvg can read");
 		}
+		LOGGER.debug("load font: '{}' glyph count = {}", uri, this.font.getNumGlyphs());
 	}
 	
 	@Override

@@ -351,8 +351,9 @@ Differences from CSS:
 - `font-size` is inherited, as in CSS: a label takes its own style's, else the nearest one of the widgets around it
   (the base of their styles).
 - **A broken font never stops the application:** a font whose lines come out more than 4 times its size (a wrong
-  `cap-height`) is logged once and refused; the next font of the `font-family`, else the font of the configuration,
-  draws the text. A font registered after the theme is read is picked at its next use.
+  `cap-height`), or a file that is not an SVG font esvg can read, is logged once and refused; the next font of the
+  `font-family`, else the font of the configuration, draws the text. A font registered after the theme is read is
+  picked at its next use.
 
 A text without effects is drawn as before, in one pass from its plain atlas. A text with effects loads the same font
 with empty room around each glyph (another atlas), then draws each shadow, the outline, then the text from the same

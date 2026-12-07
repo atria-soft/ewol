@@ -233,6 +233,12 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		}
 		// For missing variants, use the reference font with synthetic transformations
 		final ResourceFontSvg refFont = this.font[refMode.getValue()];
+		if (refFont == null) {
+			// a file that is not an SVG font (logged above): refused as a font with a wrong cap-height is, the text
+			// takes the next font of its font-family or the font of the configuration
+			markUnusable(fontBaseUri);
+			throw new IllegalStateException("the font '" + fontBaseUri + "' can not be read: it is not used");
+		}
 		for (int iiiFontId = 0; iiiFontId < 4; iiiFontId++) {
 			if (this.font[iiiFontId] == null && refFont != null) {
 				this.font[iiiFontId] = refFont;
