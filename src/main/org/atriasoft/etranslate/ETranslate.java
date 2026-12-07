@@ -1,9 +1,11 @@
 package org.atriasoft.etranslate;
 
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
@@ -12,6 +14,7 @@ import java.util.regex.Pattern;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import org.atriasoft.etk.Uri;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.JsonHelper;
 import org.atriasoft.ewol.internal.OwnerListeners;
@@ -42,9 +45,15 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The language is, in this order: the one the application set with {@link #setLanguage(String)}, the system
  * property {@code ewol.lang} ({@code -Dewol.lang=fr}), the language of the machine
- * ({@code Locale.getDefault()}), English. A key missing in the language comes from the default language
- * (English, {@link #setLanguageDefault(String)}); a key found nowhere is returned as it is, so the gap is
- * seen. The translations of ewol are the library {@code "ewol"}; an application adds its own folder with
+ * ({@code Locale.getDefault()}), English. On Linux, a running application (started by {@code Ewol.run}) also follows
+ * the language of the user's session: when the desktop rewrites {@code $XDG_CONFIG_HOME/locale.conf}
+ * ({@code ~/.config/locale.conf}), the language it names ({@code LC_ALL}, else {@code LC_MESSAGES}, else
+ * {@code LANG}) replaces the current one, on the UI thread, as a {@link #setLanguage(String)} would. A language set
+ * with {@code setLanguage} ({@link #isLanguageSet()}), the property {@code ewol.lang}, or
+ * {@code -Dewol.lang.follow=false} stops it;
+ * {@code setLanguage(null)} gives the language back to the session. A key missing in the language comes from the
+ * default language (English, {@link #setLanguageDefault(String)}); a key found nowhere is returned as it is, so the
+ * gap is seen. The translations of ewol are the library {@code "ewol"}; an application adds its own folder with
  * {@link #addPath(String, Uri)}, see {@code doc/I18N.md}.</p>
  *
  * <p>The files are named by the upper-case language code: {@code EN.json}, {@code FR.json}, {@code DE.json},
@@ -54,6 +63,8 @@ public class ETranslate {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ETranslate.class);
 	/** The system property that gives the language ({@code -Dewol.lang=fr}). */
 	public static final String LANGUAGE_PROPERTY = "ewol.lang";
+	/** The system property that stops the follow of the language of the session ({@code -Dewol.lang.follow=false}). */
+	public static final String FOLLOW_PROPERTY = "ewol.lang.follow";
 	/** The name of the translations of ewol. */
 	public static final String EWOL_LIBRARY = "ewol";
 	private static final Pattern MARKER = Pattern.compile("_T\\{([^}]*)\\}");
@@ -67,6 +78,10 @@ public class ETranslate {
 	/** The language the loaded texts are in: the language asked for, or the default one when no file has it. */
 	private static String globalLanguageLoaded = "EN";
 	private static int globalRevision = 0;
+	/** The watch of the language of the session, null when none runs. */
+	private static SessionLanguage globalSessionWatcher = null;
+	/** The language the session took while the application runs (its {@code locale.conf}), "" before any change. */
+	private static String globalSessionLanguage = "";
 	/** The listeners of {@link #onLanguageChange}. */
 	private static final OwnerListeners<String> LANGUAGE_LISTENERS = new OwnerListeners<>("ETranslate.onLanguageChange");
 	/** The listeners of {@link #onTextsChange}. */
@@ -136,7 +151,8 @@ public class ETranslate {
 	}
 
 	/**
-	 * Detect the language: the system property {@code ewol.lang}, else the language of the machine
+	 * Detect the language: the system property {@code ewol.lang}, else the language the session took while the
+	 * application runs ({@link #followSessionLanguage()}), else the language of the machine
 	 * ({@code Locale.getDefault()}), else English. Does nothing when the application chose a language with
 	 * {@link #setLanguage(String)}.
 	 */
@@ -146,6 +162,9 @@ public class ETranslate {
 		}
 		final String property = System.getProperty(LANGUAGE_PROPERTY);
 		String lang = normalizeLanguage(property);
+		if (lang.isEmpty()) {
+			lang = ETranslate.globalSessionLanguage;
+		}
 		if (lang.isEmpty()) {
 			lang = normalizeLanguage(Locale.getDefault().getLanguage());
 		}
@@ -328,7 +347,7 @@ public class ETranslate {
 	/**
 	 * "fr", "fr_FR", "fr-CA", "FRA", "C" or "" to the upper-case code of the language ("FR"), "" for none.
 	 */
-	private static String normalizeLanguage(final String value) {
+	static String normalizeLanguage(final String value) {
 		if (value == null) {
 			return "";
 		}
@@ -344,6 +363,79 @@ public class ETranslate {
 			return "";
 		}
 		return lang.toUpperCase(Locale.ROOT);
+	}
+
+	/**
+	 * Follow the language of the user's session while the application runs: on Linux, when the desktop rewrites
+	 * {@code $XDG_CONFIG_HOME/locale.conf} ({@code ~/.config/locale.conf}), the language it names replaces the current
+	 * one, on the UI thread. {@code Ewol.run} calls it. It does nothing off Linux, when the property {@code ewol.lang}
+	 * is set, when {@code -Dewol.lang.follow=false}, when the directory of the file does not exist, and when a watch
+	 * already runs. A language set with {@link #setLanguage(String)} is never replaced.
+	 */
+	public static synchronized void followSessionLanguage() {
+		final String os = System.getProperty("os.name", "");
+		if (!os.toLowerCase(Locale.ROOT).startsWith("linux")) {
+			return;
+		}
+		if (isSet(System.getProperty(LANGUAGE_PROPERTY)) || "false".equalsIgnoreCase(System.getProperty(FOLLOW_PROPERTY, "").strip())) {
+			return;
+		}
+		followSessionLanguage(SessionLanguage.defaultFile(), Ewol::runLater);
+	}
+
+	/**
+	 * Watch a {@code locale.conf}: the language it names is applied by {@code uiThread} (see
+	 * {@link #applySessionLanguage(String)}). Does nothing when a watch already runs.
+	 * @return true when a watch runs
+	 */
+	static synchronized boolean followSessionLanguage(final Path file, final Executor uiThread) {
+		if (ETranslate.globalSessionWatcher == null) {
+			ETranslate.globalSessionWatcher = SessionLanguage.start(file, uiThread);
+		}
+		return ETranslate.globalSessionWatcher != null;
+	}
+
+	/** Stop the watch of the language of the session and forget the language it read (the tests). */
+	static synchronized void stopFollowingSessionLanguage() {
+		if (ETranslate.globalSessionWatcher != null) {
+			ETranslate.globalSessionWatcher.stop();
+			ETranslate.globalSessionWatcher = null;
+		}
+		ETranslate.globalSessionLanguage = "";
+	}
+
+	/**
+	 * The session now has this language: take it, as {@link #setLanguage(String)} would (the listeners hear a real
+	 * change), unless the application set a language or the property {@code ewol.lang} is set.
+	 * @param language the upper-case code of the language, empty for none (English)
+	 */
+	static void applySessionLanguage(final String language) {
+		if (isSet(System.getProperty(LANGUAGE_PROPERTY))) {
+			return;
+		}
+		final String lang = language.isEmpty() ? "EN" : language;
+		getLanguage();
+		changeLanguage(() -> {
+			// kept even while the application holds a language: setLanguage(null) gives it back
+			ETranslate.globalSessionLanguage = lang;
+			if (!ETranslate.globalLanguageForced) {
+				LOGGER.debug("The language of the session is '{}'", lang);
+				applyLanguage(lang);
+			}
+		});
+	}
+
+	/**
+	 * Whether the application chose the language with {@link #setLanguage(String)}: then neither the language of the
+	 * machine nor the one of the session replaces it, until {@code setLanguage(null)}.
+	 * @return true when the application set the language
+	 */
+	public static synchronized boolean isLanguageSet() {
+		return ETranslate.globalLanguageForced;
+	}
+
+	private static boolean isSet(final String property) {
+		return property != null && !property.isBlank();
 	}
 
 	private static void detectIfNeeded() {

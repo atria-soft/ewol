@@ -195,6 +195,7 @@ public class Ewol {
 		}
 		init();
 		ETranslate.autoDetectLanguage();
+		ETranslate.followSessionLanguage();
 		final EwolContext context = new EwolContext(application);
 		return Gale.run(context, args);
 	}

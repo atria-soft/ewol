@@ -2919,7 +2919,9 @@ public final class Translations {
   and plain values are fine to capture). The
   title of a window is such a text.
 - The language: `ETranslate.setLanguage("fr")` (live, from a menu; `"fr"`, `"FR"`, `"fr_FR"` all work), else
-  `-Dewol.lang=fr`, else the one of the machine, else English. `ETranslate.getLanguageLoaded()` (and `getLanguage()`)
+  `-Dewol.lang=fr`, else the one of the machine, else English; on Linux a running application also follows the
+  language the user picks in the desktop (`~/.config/locale.conf`), unless it set its language, the property is set or
+  `-Dewol.lang.follow=false`. `ETranslate.getLanguageLoaded()` (and `getLanguage()`)
   returns it upper-case: `"FR"`, compare with `"FR".equals(...)`. A key missing in a language comes from English. Details in [I18N.md](I18N.md).
 
 ### Sizes, numbers, times and lists
