@@ -1608,7 +1608,7 @@ public class Widget extends EwolObject {
 	 * is set from it.
 	 * @return true when the focus ring (or the focus frame) shows
 	 */
-	protected final boolean isFocusRingShown() {
+	protected boolean isFocusRingShown() {
 		return this.hasFocus && !(this.focusFromPointer && hidesFocusRingOnPointer());
 	}
 

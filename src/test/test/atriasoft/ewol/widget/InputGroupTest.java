@@ -12,11 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
@@ -29,6 +32,8 @@ import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import test.atriasoft.ewol.SoftwareRaster;
 
 /** The input group: a field with prefix and suffix parts, one frame and one focus ring for the whole. */
 class InputGroupTest {
@@ -90,6 +95,56 @@ class InputGroupTest {
 		ui.click(ui.find(Button.class, button -> "Other".equals(button.getText())));
 		assertFalse(group.isFocusInside(), "the focus left the group");
 		ui.checkLayout();
+	}
+
+	/** The ring layer of a widget after a frame: empty (or never made) when it draws no ring. */
+	private static int ringSize(final HeadlessUi ui, final Widget widget) {
+		ui.frame();
+		try {
+			final Field field = Widget.class.getDeclaredField("focusRingLayer");
+			field.setAccessible(true);
+			final CompositingDrawing layer = (CompositingDrawing) field.get(widget);
+			return layer == null ? 0 : new SoftwareRaster(layer).size();
+		} catch (final ReflectiveOperationException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	@Test
+	void theGroupRingIsDrawnOnceThroughTheRingLayerWhenAChildHasTheFocus() {
+		final TextField field = TextField.create();
+		final InputGroup group = InputGroup.of(field).prefix("@");
+		final HeadlessUi ui = show(group);
+		assertEquals(0, ringSize(ui, group), "no ring without the focus");
+		ui.click(field);
+		assertTrue(ringSize(ui, group) > 0, "the group draws its ring on the ring layer");
+		assertEquals(0, ringSize(ui, field), "the field draws none of its own");
+		for (final Widget part : group.getParts()) {
+			assertEquals(0, ringSize(ui, part), "no part draws a ring of its own");
+		}
+		assertTrue((group.getStyleState() & StyleState.FOCUSED) != 0);
+		assertEquals(0, group.getStyleState() & StyleState.INVALID);
+		ui.click(ui.find(Button.class, button -> "Other".equals(button.getText())));
+		assertEquals(0, ringSize(ui, group), "the ring goes with the focus");
+	}
+
+	@Test
+	void anInvalidChildGivesTheInvalidRing() {
+		final TextField field = TextField.create();
+		final InputGroup group = InputGroup.of(field).prefix("@");
+		final HeadlessUi ui = show(group);
+		assertEquals(0, ringSize(ui, group));
+		field.setInvalid(true);
+		assertTrue(ringSize(ui, group) > 0, "the invalid ring shows without the focus");
+		assertEquals(0, ringSize(ui, field), "the field draws none of its own");
+		assertTrue((group.getStyleState() & StyleState.INVALID) != 0);
+		assertEquals(0, group.getStyleState() & StyleState.FOCUSED);
+		ui.click(field);
+		ui.frame();
+		assertTrue((group.getStyleState() & (StyleState.INVALID | StyleState.FOCUSED)) == (StyleState.INVALID | StyleState.FOCUSED));
+		field.setInvalid(false);
+		ui.click(ui.find(Button.class, button -> "Other".equals(button.getText())));
+		assertEquals(0, ringSize(ui, group), "valid and unfocused: no ring");
 	}
 
 	@Test
