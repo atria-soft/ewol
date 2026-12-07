@@ -105,6 +105,7 @@ public final class UiShapes {
 		if (ui == null || vertices.count() <= 0) {
 			return false;
 		}
+		ui.checkFacadeMatrices();
 		return record(ui, ui.drawPass(), vertices, transform, opacity, ui.clipProjection(), ui.camera());
 	}
 

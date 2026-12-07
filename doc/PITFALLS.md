@@ -76,7 +76,7 @@ Problems met while developing ewol, so that they are not met again. The pitfalls
 
 ### Rendering
 
-- **`systemDrawWidget()` sets `OpenGL.setViewPort()` OUTSIDE push/pop** — the viewport persists after the method returns. When drawing overlay widgets, use `displayProp.withLimit()` to clip to the widget zone (see `SelectPopup` pattern).
+- **The scope of a widget is `UiFrame`'s, not the facade's.** `Widget.drawInClip()` sets the projection and the camera of the widget inside `UiFrame.push()` / `pop()`, and `OverlayMotion.setViewPort()` sets the viewport (the clip, truncated to whole pixels, with its scissor) through `UiFrame.viewport` OUTSIDE push/pop: the viewport persists after the method returns, so clip overlays with `displayProp.withLimit()` (see the `SelectPopup` pattern). Never `OpenGL.setViewPort`, `setMatrix` or `setCameraMatrix`: the compositings ported to the render API (the shapes since lot R4.2c) read the scope of `UiFrame`, not the matrices of the facade. A widget that sets the facade's matrices itself and draws shapes misdraws; under the bridge to the facade ewol warns once.
 
 - **Layer order in `Window.systemDraw()`** (bottom to top): Main widget → Popup stack → Popover layer → Toast notifications → Tooltip. New overlay layers must be drawn in the correct order.
 

@@ -297,6 +297,29 @@ public final class UiFrame {
 		return drawPass();
 	}
 
+	/**
+	 * Warn, once, when a widget has set the projection or the camera of the deprecated facade itself ({@code OpenGL.setMatrix},
+	 * {@code setCameraMatrix}) and draws compositings: they draw with the scope ({@link #projection(Matrix4f)}, {@link #camera(Matrix4f)}),
+	 * not with the matrices of the facade, as the facade's compositings did (rule of the scope, lot R4.2c). Only where the facade runs and
+	 * keeps the scope (the bridge).
+	 */
+	void checkFacadeMatrices() {
+		if (UiFrame.bridged()) {
+			final Matrix4f facadeProjection = OpenGL.getMatrix();
+			final Matrix4f facadeCamera = OpenGL.getCameraMatrix();
+			if (facadeProjection != this.projection && !facadeProjection.equals(this.projection)
+					|| facadeCamera != this.camera && !facadeCamera.equals(this.camera)) {
+				UiFrame.warnOnce("a widget set the matrices of the facade (OpenGL.setMatrix, setCameraMatrix) and draws compositings: they draw with the scope of "
+						+ "UiFrame (UiFrame.projection, UiFrame.camera), not with the facade's matrices: the draw is not where the widget expects");
+			}
+		}
+	}
+
+	/** Give the warnings again, for the tests: each is given once for the life of the process otherwise. */
+	public static void resetWarnings() {
+		UiFrame.warned.clear();
+	}
+
 	private static void warnOnce(final String message) {
 		if (UiFrame.warned.add(message)) {
 			UiFrame.LOGGER.warn(message);
