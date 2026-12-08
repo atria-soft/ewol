@@ -34,6 +34,8 @@ import org.atriasoft.gale.GaleApplication;
 import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.DebugSetting;
+import org.atriasoft.gale.render.DepthAttachment;
+import org.atriasoft.gale.render.DepthResolve;
 import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.GpuTexture;
 import org.atriasoft.gale.render.LoadOp;
@@ -47,6 +49,7 @@ import org.atriasoft.gale.render.TextureFormat;
 import org.atriasoft.gale.render.TextureKind;
 import org.atriasoft.gale.render.TextureUsage;
 import org.atriasoft.gale.render.TextureView;
+import org.atriasoft.gale.render.WindowTarget;
 import org.slf4j.LoggerFactory;
 
 import ch.qos.logback.classic.Level;
@@ -82,6 +85,20 @@ public final class UiShapesRun extends GaleApplication {
 	 * are the same, the glyph quads that overlap no longer hide one another).
 	 */
 	private static final boolean LABEL_DEPTH = !"false".equals(System.getProperty("ui.shapes.labelDepth"));
+	/**
+	 * The depth of the occluder drawn before the label ({@code -Dui.shapes.labelOccluder=0.9}), NaN for none: the proof that the depth test of the
+	 * label acts. Before the label a pass on the window keeps the colour and clears the depth to this value over the left half of the label's box
+	 * ({@link #OCCLUDER_AREA}): the label is at about 0.967, behind it, so with the depth test (LEQUAL) it is hidden there and drawn on the right
+	 * half, and without the test ({@code labelDepth=false}) it is drawn on both halves, as without the occluder.
+	 */
+	private static final float LABEL_OCCLUDER = occluderDepth();
+	/** The left half of the box of the label (120x100 at the top right of the window, 200 pixels from the left), origin at the bottom left. */
+	private static final PixelRect OCCLUDER_AREA = new PixelRect(200, 100, 60, 100);
+
+	private static float occluderDepth() {
+		final String value = System.getProperty("ui.shapes.labelOccluder");
+		return value == null || value.isEmpty() ? Float.NaN : Float.parseFloat(value);
+	}
 
 	private final Path output;
 	private final AtomicReference<PixelData> window = new AtomicReference<>();
@@ -351,6 +368,16 @@ public final class UiShapesRun extends GaleApplication {
 				scope(0, 160, 200, 40);
 				this.text.draw();
 				this.glow.draw();
+				if (!Float.isNaN(UiShapesRun.LABEL_OCCLUDER)) {
+					// the occluder: a pass of another owner on the window that keeps its colour and clears its depth over a rectangle; the window pass
+					// of ewol ends by itself and the scope below reopens it with load, the depth stored by the occluder with it
+					final WindowTarget target = frame.window();
+					final RenderPassEncoder occluder = frame.encoder().beginPass(new RenderPassDesc("occluder",
+							List.of(new ColorAttachment(target.color(), LoadOp.LOAD, StoreOp.STORE, UiShapesRun.BACKGROUND, null)),
+							new DepthAttachment(target.depth(), LoadOp.CLEAR, StoreOp.STORE, UiShapesRun.LABEL_OCCLUDER, null, DepthResolve.ANY),
+							UiShapesRun.OCCLUDER_AREA));
+					occluder.close();
+				}
 				scope(200, 100, 120, 100);
 				final Matrix4f perspective = Matrix4f.createMatrixPerspective((float) Math.toRadians(45.0), 1.2f, 0.1f, 100.0f);
 				final Matrix4f camera = Matrix4f.IDENTITY.rotate(new org.atriasoft.etk.math.Vector3f(1.0f, 0.0f, 0.0f), 0.25f)

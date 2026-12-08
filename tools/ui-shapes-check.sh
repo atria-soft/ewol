@@ -20,6 +20,10 @@
 # (-Dgale.vk.windowSamples=4): the pass of the window is loaded and stored by each segment, the picture is the 1-sample one within
 # the edges of the shapes (VK_4_SAMPLES_*). The 1-sample Vulkan picture is compared with the OpenGL one: a pixel differs when a channel
 # differs at all, and none does by default (VK_EDGE_PIXELS, VK_EDGE_LEVELS: the arithmetic of the vertex and of the blend is the same).
+# The proof that the depth test of the label acts (Q-R4-20: LEQUAL, no write): an occluder (-Dui.shapes.labelOccluder=0.9), a pass on the window that
+# keeps the colour and clears the depth over the left half of the box of the label before it is drawn (the label is at about 0.967, behind). With the depth
+# test the label is gone from that half (839 pixels differ from the run without the occluder on OpenGL and on Vulkan, at least OCCLUDED_PIXELS asked),
+# the right half and all the rest are the same pixel for pixel, and without the depth test (-Dui.shapes.labelDepth=false) the occluder changes nothing.
 # Needs a build of the module with its test classes (mvn -o test-compile), Xvfb, ImageMagick 7 (magick), lavapipe and the Khronos validation layer.
 # Exit status: 0 when everything passed, 1 otherwise, 2 for a missing tool.
 #
@@ -57,6 +61,11 @@ VK_LABEL_PIXELS=${VK_LABEL_PIXELS:-300}
 VK_LABEL_LEVELS=${VK_LABEL_LEVELS:-3}
 VK_LABEL_4_SAMPLES_PIXELS=${VK_LABEL_4_SAMPLES_PIXELS:-385}
 VK_LABEL_4_SAMPLES_LEVELS=${VK_LABEL_4_SAMPLES_LEVELS:-14}
+# the occluder (ui.shapes.labelOccluder, the proof that the depth test of the label acts): a pass on the window that keeps the colour and clears the
+# depth to OCCLUDER_DEPTH over the left half of LABEL_BOX, drawn before the label (which is at about 0.967): with the depth test the label is hidden in
+# that half (at least OCCLUDED_PIXELS pixels differ from the run without the occluder) and drawn in the right half (0 pixel), without it nothing changes
+OCCLUDER_DEPTH=${OCCLUDER_DEPTH:-0.9}
+OCCLUDED_PIXELS=${OCCLUDED_PIXELS:-400}
 TIMEOUT=${SHAPES_TIMEOUT:-120}
 OUT=${OUTDIR:-target/ui-shapes-check}
 rm -rf "$OUT"
@@ -135,6 +144,42 @@ within() {
 	magick "$1" -crop "$LABEL_BOX" +repage "$2"
 }
 
+# the two halves of the box of the label (the occluder covers the left one)
+label_halves() {
+	local geometry=${LABEL_BOX%%+*} offset=${LABEL_BOX#*+}
+	local width=${geometry%x*} height=${geometry#*x} x=${offset%%+*} y=${offset#*+}
+	LEFT_BOX="$((width / 2))x${height}+${x}+${y}"
+	RIGHT_BOX="$((width - width / 2))x${height}+$((x + width / 2))+${y}"
+}
+label_halves
+half() {
+	magick "$2" -crop "$1" +repage "$3"
+}
+
+# occluder BACKEND PLAIN OCCLUDED NODEPTH NODEPTH_OCCLUDED: the pictures (names under OUT, without .png) of the run without the occluder, with it, and of the
+# same two runs without the depth test of the label
+occluder() {
+	local backend=$1 plain=$2 occluded=$3 nodepth=$4 nodepthocc=$5
+	half "$LEFT_BOX" "$OUT/$plain.png" "$OUT/$plain-left.png"; half "$LEFT_BOX" "$OUT/$occluded.png" "$OUT/$occluded-left.png"
+	half "$RIGHT_BOX" "$OUT/$plain.png" "$OUT/$plain-right.png"; half "$RIGHT_BOX" "$OUT/$occluded.png" "$OUT/$occluded-right.png"
+	read -r count levels <<< "$(differ "$OUT/$plain-left.png" "$OUT/$occluded-left.png")"
+	if [ "$count" != "?" ] && [ "$count" -ge "$OCCLUDED_PIXELS" ]; then
+		echo "PASS     $backend: the occluder (depth $OCCLUDER_DEPTH) hides the label in the left half of its box: $count pixels differ (at least $OCCLUDED_PIXELS)"
+	else
+		fail "$backend: the occluder does not hide the label in the left half of its box: $count pixels differ (at least $OCCLUDED_PIXELS): the depth test does not act"
+	fi
+	read -r count levels <<< "$(differ "$OUT/$plain-right.png" "$OUT/$occluded-right.png")"
+	[ "$count" = 0 ] && echo "PASS     $backend: the label is as it was in the right half of its box, 0 pixel differs" \
+		|| fail "$backend: the occluder changes $count pixels of the right half of the box of the label (the largest by $levels levels)"
+	without "$OUT/$plain.png" "$OUT/$plain-out.png"; without "$OUT/$occluded.png" "$OUT/$occluded-out.png"
+	read -r count levels <<< "$(differ "$OUT/$plain-out.png" "$OUT/$occluded-out.png")"
+	[ "$count" = 0 ] && echo "PASS     $backend: the occluder changes nothing outside the box of the label" \
+		|| fail "$backend: the occluder changes $count pixels outside the box of the label"
+	read -r count levels <<< "$(differ "$OUT/$nodepth.png" "$OUT/$nodepthocc.png")"
+	[ "$count" = 0 ] && echo "PASS     $backend: without the depth test the occluder changes nothing, 0 pixel differs" \
+		|| fail "$backend: without the depth test the occluder changes $count pixels (the largest by $levels levels)"
+}
+
 # the pixels whose alpha is under 255
 notopaque() {
 	magick "$1" -alpha extract -threshold 99.9% -negate -format '%[fx:round(mean*w*h)]' info:
@@ -180,6 +225,11 @@ if run gl1 "$OUT/gl1.png" && run gl2 "$OUT/gl2.png"; then
 		[ "$count" = 0 ] && echo "PASS     opengl: the depth test (LEQUAL, no write) leaves the label as it is without it: the quads of the glyphs do not hide one another" \
 			|| fail "opengl: the depth test of the label changes $count pixels of the label (the largest by $levels levels): the glyph quads hide one another again"
 	fi
+	# the occluder: with the depth test the label is hidden where the depth was cleared in front of it, without the test it is not
+	if [ -s "$OUT/gl-nodepth.png" ] && run gl-occluded "$OUT/gl-occluded.png" -Dui.shapes.labelOccluder="$OCCLUDER_DEPTH" \
+		&& run gl-nodepth-occluded "$OUT/gl-nodepth-occluded.png" -Dui.shapes.labelDepth=false -Dui.shapes.labelOccluder="$OCCLUDER_DEPTH"; then
+		occluder opengl gl1 gl-occluded gl-nodepth gl-nodepth-occluded
+	fi
 fi
 kill "$XVFB_PID" 2> /dev/null
 XVFB_PID=
@@ -223,6 +273,18 @@ if [ -s "$OUT/gl1.png" ]; then
 		else
 			fail "vulkan against opengl, the label under a perspective: $count pixels differ (at most $VK_LABEL_PIXELS), the largest by $levels levels (at most $VK_LABEL_LEVELS)"
 		fi
+	fi
+	# the occluder under Vulkan (1 sample): the same four pictures, the occluded run under the validation layer
+	if [ -s "$OUT/vulkan-s1-false.png" ] \
+		&& run vulkan-s1-nodepth "$OUT/vulkan-s1-nodepth.png" -Dgale.debug=false -Dgale.backend=vulkan -Dgale.window=headless -Dgale.vk.device=cpu \
+			-Dgale.vk.windowSamples=1 -Dgale.vk.pipelineCache=off -Dui.shapes.labelDepth=false \
+		&& run vulkan-s1-nodepth-occluded "$OUT/vulkan-s1-nodepth-occluded.png" -Dgale.debug=false -Dgale.backend=vulkan -Dgale.window=headless \
+			-Dgale.vk.device=cpu -Dgale.vk.windowSamples=1 -Dgale.vk.pipelineCache=off -Dui.shapes.labelDepth=false -Dui.shapes.labelOccluder="$OCCLUDER_DEPTH" \
+		&& run vulkan-s1-occluded "$OUT/vulkan-s1-occluded.png" -Dgale.debug=true -Dgale.backend=vulkan -Dgale.window=headless -Dgale.vk.device=cpu \
+			-Dgale.vk.windowSamples=1 -Dgale.vk.pipelineCache=off -Dui.shapes.labelOccluder="$OCCLUDER_DEPTH"; then
+		grep -q '^validation: 0 message' "$OUT/vulkan-s1-occluded.log" && echo "PASS     vulkan: 0 validation message with the occluder" \
+			|| fail "vulkan: the validation layer is not reported clean with the occluder (see $OUT/vulkan-s1-occluded.log)"
+		occluder vulkan vulkan-s1-false vulkan-s1-occluded vulkan-s1-nodepth vulkan-s1-nodepth-occluded
 	fi
 	if vulkan 4 true && vulkan 4 false && [ -s "$OUT/vulkan-s1-false.png" ]; then
 		grep -q '^validation: 0 message' "$OUT/vulkan-s4-true.log" && echo "PASS     vulkan, 4 samples: 0 validation message" \
