@@ -13,8 +13,9 @@ import org.atriasoft.gale.render.PixelRect;
 
 /**
  * What ewol still gives to the deprecated facade of gale, for the widgets that draw through it and say so ({@link DrawsThroughFacade}):
- * the 3D views of ege ({@code Ege3DSceneWidget}, {@code LabView}, and so the editors' {@code ApplScene} and {@code EgeScene}), of
- * dementia ({@code GameSceneWidget}). UNTIL LOTS R4.2h AND R4.6: dementia then takes its rectangle and its camera from {@link UiFrame}
+ * the 3D views of ege ({@code Ege3DSceneWidget}, and so the editors' {@code ApplScene} and {@code EgeScene}), of
+ * dementia ({@code GameSceneWidget}, {@code LabView}). The {@code LabView} of ege's lab kit does not implement it: it draws through the
+ * render API alone and is given nothing. UNTIL LOTS R4.2h AND R4.6: dementia then takes its rectangle and its camera from {@link UiFrame}
  * and the editors move to the render API, and this class goes with them (the facade of gale goes with R4.6).
  * <p>
  * Since lot R4.2f ewol's own widgets draw through the render API alone and write nothing into the facade: the viewport, the matrices
