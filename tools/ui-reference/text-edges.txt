@@ -5,7 +5,7 @@
 # gale/doc/RENDER_R4_EWOL.md section 10), else 25 % and 10 % of the mask.
 # scene core ring cap over2
 author 0 0 0 0
-billboard_text 10035 4435 3617 1447
+billboard_text 10163 4392 3638 1455
 buttons_dark 7480 6130 3402 1361
 buttons_light 7480 6130 3402 1361
 buttons_medieval 7480 6130 3402 1361
