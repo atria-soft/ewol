@@ -92,12 +92,12 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   atlas grows (its height doubles) the resource makes another texture, so another set is made and the old one goes back through
   `destroyLater`. `drawMatrix(projection, camera, model, depth)`, which the editors call (`BillboardText3D`, with the projection and the camera of the
   view), draws into the open foreign pass (`UiFrame.anyPass()`); the other draws are skipped there (`UiFrame.skippedDrawCount()`). That
-  method brings its own projection and camera and reads nothing of the facade (lot R4.6f). The depth of `ewol.text.depth` is LESS with
-  the write (the legacy behaviour the editors have): see the pitfall in `doc/PITFALLS.md`.
+  method brings its own projection and camera and reads nothing of the facade (lot R4.6f). The depth of `ewol.text.depth` is LEQUAL with
+  no write (Q-R4-20, lot R4.6f; it was LESS with the write): see the pitfall in `doc/PITFALLS.md`.
   `tools/ui-reference-vulkan.sh` plays the scenes of the reference images headless on lavapipe (validation layer, 0 message, alpha 255) and
   compares them with the OpenGL references within small bounds per scene (24 scenes, `billboard_text` included since lot R4.6f).
   `tools/ui-shapes-check.sh` draws the shapes, the images and the texts alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under
-  Vulkan (validation layer, 1 and 4 samples), and tells the depth test of the perspective label from its absence on OpenGL.
+  Vulkan (validation layer, 1 and 4 samples), and checks that the depth test of the perspective label (LEQUAL, no write) changes nothing of it on OpenGL.
 - The backdrop of a pop-up (`BackdropRenderer`, `Backdrop`) blurs on every backend since lot R4.2f (no test of the facade mode): the
   capture returns a `ReadbackTicket`; on OpenGL it is ready at once, on Vulkan at the end of the frame, and `Backdrop.update()` then takes the
   late image in a later frame (`awaiting`).

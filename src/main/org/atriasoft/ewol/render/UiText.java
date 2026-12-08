@@ -45,8 +45,9 @@ import org.slf4j.LoggerFactory;
  * <li>{@code ewol.text}, {@code ewol.textEffect}: no depth, the blend of the window ({@link UiShapes#WINDOW_BLEND});</li>
  * <li>{@code ewol.text.offscreen}, {@code ewol.textEffect.offscreen}: the same with {@code ALPHA} on the alpha too, for an off-screen
  * target (the blurred veil);</li>
- * <li>{@code ewol.text.depth}, {@code ewol.textEffect.depth}: the blend of the window, with the depth test ({@code LESS}) and write, for
- * a text that stands in a 3D view ({@code CompositingText.drawMatrix}, the labels of the editors).</li>
+ * <li>{@code ewol.text.depth}, {@code ewol.textEffect.depth}: the blend of the window, with the depth test ({@code LEQUAL}) and no write
+ * of the depth, for a text that stands in a 3D view ({@code CompositingText.drawMatrix}, the labels of the editors): the scene hides
+ * it, it hides nothing drawn after it, and the quads of its glyphs, which overlap at the joins, do not hide one another.</li>
  * </ul>
  * The set of the atlas is made once for each (texture, sampler) ({@link UiTextureSets}); an atlas that grows is another texture (the
  * resource makes it again), so the set of the old one is given back at the next miss ({@code destroyLater}) and the draws that follow
@@ -171,7 +172,7 @@ public final class UiText {
 			Pipeline found = this.pipelines[mode.ordinal()];
 			if (found == null) {
 				final BlendState blend = mode == Mode.OFFSCREEN ? BlendState.ALPHA : UiShapes.WINDOW_BLEND;
-				final DepthState depth = mode == Mode.DEPTH ? DepthState.LESS_WRITE : DepthState.OFF;
+				final DepthState depth = mode == Mode.DEPTH ? DepthState.LEQUAL_READ : DepthState.OFF;
 				final String suffix = mode == Mode.WINDOW ? "" : mode == Mode.OFFSCREEN ? ".offscreen" : ".depth";
 				found = this.device.pipeline(new PipelineState(this.program, UiImages.LAYOUT, Topology.TRIANGLES, RasterState.DEFAULT, depth, blend),
 						this.name + suffix);
@@ -252,7 +253,7 @@ public final class UiText {
 	 * @param opacity the opacity of what is drawn
 	 * @param projection the projection, in [-1, 1] as the facade's (converted here to the depth range [0, 1])
 	 * @param camera the camera matrix
-	 * @param depth true to test and write the depth ({@code LESS}): the pass must have a depth attachment; an off-screen target of the veil
+	 * @param depth true to test the depth, with no write ({@code LEQUAL}): the pass must have a depth attachment; an off-screen target of the veil
 	 *        has none and ignores it
 	 * @return true when the draw was recorded
 	 */
@@ -301,7 +302,7 @@ public final class UiText {
 	 * @param passes the passes, in the order they are drawn
 	 * @param projection the projection, in [-1, 1] as the facade's
 	 * @param camera the camera matrix
-	 * @param depth true to test and write the depth
+	 * @param depth true to test the depth (no write)
 	 * @return true when the draws were recorded
 	 */
 	public boolean drawEffects(final UiVertices vertices, final GpuTexture atlas, final SamplerDesc sampler, final Matrix4f transform,

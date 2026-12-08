@@ -78,8 +78,8 @@ public final class UiShapesRun extends GaleApplication {
 	private static final boolean HEADLESS = "headless".equals(System.getProperty("gale.window"));
 	/**
 	 * Whether the label under a perspective is drawn with the depth test, as the editors draw theirs ({@code -Dui.shapes.labelDepth=false}
-	 * turns it off: tools/ui-shapes-check.sh draws it both ways, the difference is the signature of the depth test, which writes the depth
-	 * and so hides the glyph quads that overlap).
+	 * turns it off: tools/ui-shapes-check.sh draws it both ways; since lot R4.6f the depth test is LEQUAL with no write and the two pictures
+	 * are the same, the glyph quads that overlap no longer hide one another).
 	 */
 	private static final boolean LABEL_DEPTH = !"false".equals(System.getProperty("ui.shapes.labelDepth"));
 

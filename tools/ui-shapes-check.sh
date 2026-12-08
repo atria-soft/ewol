@@ -48,23 +48,15 @@ VK_EDGE_LEVELS=${VK_EDGE_LEVELS:-0}
 VK_4_SAMPLES_PIXELS=${VK_4_SAMPLES_PIXELS:-500}
 VK_4_SAMPLES_LEVELS=${VK_4_SAMPLES_LEVELS:-20}
 # the label under a perspective (lot R4.2e, drawMatrix of the editors, a text magnified about twice and slanted in the box LABEL_BOX of the
-# window, WxH+X+Y), drawn with the depth test that the editors have (LESS with the write of the depth, which hides the glyph quads that
-# overlap each other: a pixel at a join of two glyphs is drawn by the first quad and refused to the second). Which pixels of the joins the
-# depth test hides is not the same on llvmpipe and on lavapipe (the depth of the two quads at a shared edge): that is the 68 levels, not a
-# filtering of the texture coordinates. Measured against OpenGL on lavapipe: with the depth test 280 pixels by 68 levels (4 samples against
-# 1: 366 by 51); with the depth test off (ui.shapes.labelDepth=false, the same run) 269 pixels by 2 levels (4 samples against 1: 329 by 12).
-# The bounds sit above the first and tell the second apart by their levels (a label whose depth no longer hides anything stays under 12
-# levels: the check "the depth test acts" below fails first). Everywhere else the bounds above hold.
+# window, WxH+X+Y), drawn with the depth test the editors have: LEQUAL with no write of the depth (Q-R4-20, lot R4.6f; it was LESS with the write,
+# which hid the glyph quads that overlap each other: a pixel at a join of two glyphs was drawn by the first quad and refused to the second, and
+# the two drivers did not refuse the same pixels: that was the 68 levels). Measured against OpenGL on lavapipe: 269 pixels by 2 levels (4 samples
+# against 1: 329 by 12), the same as with the depth test off (ui.shapes.labelDepth=false, the same run). Everywhere else the bounds above hold.
 LABEL_BOX=${LABEL_BOX:-120x100+200+0}
 VK_LABEL_PIXELS=${VK_LABEL_PIXELS:-300}
-VK_LABEL_LEVELS=${VK_LABEL_LEVELS:-70}
+VK_LABEL_LEVELS=${VK_LABEL_LEVELS:-3}
 VK_LABEL_4_SAMPLES_PIXELS=${VK_LABEL_4_SAMPLES_PIXELS:-385}
-VK_LABEL_4_SAMPLES_LEVELS=${VK_LABEL_4_SAMPLES_LEVELS:-55}
-# the depth test acts on the label: OpenGL with it and without it (same run, -Dui.shapes.labelDepth=false) differ inside the box only, by
-# DEPTH_MIN_PIXELS to DEPTH_MAX_PIXELS pixels (measured 11 on OpenGL, 14 on Vulkan) of at least DEPTH_MIN_LEVELS levels (38 and 68)
-DEPTH_MIN_PIXELS=${DEPTH_MIN_PIXELS:-3}
-DEPTH_MAX_PIXELS=${DEPTH_MAX_PIXELS:-40}
-DEPTH_MIN_LEVELS=${DEPTH_MIN_LEVELS:-20}
+VK_LABEL_4_SAMPLES_LEVELS=${VK_LABEL_4_SAMPLES_LEVELS:-14}
 TIMEOUT=${SHAPES_TIMEOUT:-120}
 OUT=${OUTDIR:-target/ui-shapes-check}
 rm -rf "$OUT"
@@ -175,19 +167,18 @@ if run gl1 "$OUT/gl1.png" && run gl2 "$OUT/gl2.png"; then
 	else
 		fail "opengl: $not pixels with an alpha under 255"
 	fi
-	# the depth test acts on the label: the same run without it differs inside the box of the label, and only there
+	# the depth test (LEQUAL, no write) changes nothing: the same run without it is the same picture, inside the box of the label too
 	if run gl-nodepth "$OUT/gl-nodepth.png" -Dui.shapes.labelDepth=false; then
 		without "$OUT/gl1.png" "$OUT/gl1-out.png"; without "$OUT/gl-nodepth.png" "$OUT/gl-nodepth-out.png"
 		within "$OUT/gl1.png" "$OUT/gl1-in.png"; within "$OUT/gl-nodepth.png" "$OUT/gl-nodepth-in.png"
 		read -r count levels <<< "$(differ "$OUT/gl1-out.png" "$OUT/gl-nodepth-out.png")"
 		[ "$count" = 0 ] && echo "PASS     opengl: the depth test of the label changes nothing outside the label" \
 			|| fail "opengl: the depth test of the label changes $count pixels outside the label"
+		# with LEQUAL and no write (Q-R4-20) the glyph quads that overlap at the joins no longer hide one another, and nothing is drawn in front of
+		# the label here: the label is the same with the depth test and without it, inside the box too
 		read -r count levels <<< "$(differ "$OUT/gl1-in.png" "$OUT/gl-nodepth-in.png")"
-		if [ "$count" != "?" ] && [ "$count" -ge "$DEPTH_MIN_PIXELS" ] && [ "$count" -le "$DEPTH_MAX_PIXELS" ] && [ "$levels" -ge "$DEPTH_MIN_LEVELS" ]; then
-			echo "PASS     opengl: the depth test acts on the label: $count pixels differ without it ($DEPTH_MIN_PIXELS to $DEPTH_MAX_PIXELS), the largest by $levels levels (at least $DEPTH_MIN_LEVELS)"
-		else
-			fail "opengl: the depth test of the label does not act as the editors' has it: $count pixels differ without it ($DEPTH_MIN_PIXELS to $DEPTH_MAX_PIXELS), the largest by $levels levels (at least $DEPTH_MIN_LEVELS)"
-		fi
+		[ "$count" = 0 ] && echo "PASS     opengl: the depth test (LEQUAL, no write) leaves the label as it is without it: the quads of the glyphs do not hide one another" \
+			|| fail "opengl: the depth test of the label changes $count pixels of the label (the largest by $levels levels): the glyph quads hide one another again"
 	fi
 fi
 kill "$XVFB_PID" 2> /dev/null

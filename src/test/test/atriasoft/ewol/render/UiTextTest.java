@@ -28,7 +28,6 @@ import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.render.BlendState;
 import org.atriasoft.gale.render.ColorAttachment;
-import org.atriasoft.gale.render.CompareFunc;
 import org.atriasoft.gale.render.CullMode;
 import org.atriasoft.gale.render.DepthState;
 import org.atriasoft.gale.render.Filter;
@@ -248,7 +247,7 @@ class UiTextTest {
 		}
 		final PipelineState depth = UiText.instance().pipelineState(false, false, true);
 		assertNotNull(depth, "the text of a 3D view has its own pipeline, with the depth test");
-		assertEquals(new DepthState(true, true, CompareFunc.LESS), depth.depth());
+		assertEquals(DepthState.LEQUAL_READ, depth.depth());
 		assertEquals(UiShapes.WINDOW_BLEND, depth.blend());
 		final UiText texts = UiText.instance();
 		final UniformData expected = UniformData.forBinding(2, texts.program().reflection().set(2).binding(0));

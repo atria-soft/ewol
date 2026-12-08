@@ -179,7 +179,7 @@ public class CompositingText extends TextBase {
 	 * @param projection the projection of the view, in [-1, 1]
 	 * @param camera the camera matrix of the view
 	 * @param transformationMatrix the model matrix of the text
-	 * @param enableDepthTest true to test and write the depth (the pass must have a depth attachment)
+	 * @param enableDepthTest true to test the depth, with no write (the pass must have a depth attachment)
 	 */
 	public void drawMatrix(final Matrix4f projection, final Matrix4f camera, final Matrix4f transformationMatrix, final boolean enableDepthTest) {
 		if (isReleased()) {
