@@ -13,7 +13,7 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.FrameCapture;
+import org.atriasoft.gale.render.FrameCapture;
 
 /**
  * The widgets of AuthorWidgets (an author widget that draws, its container, a replaced system drawing), drawn for real

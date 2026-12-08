@@ -14,16 +14,12 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Matrix4f;
-import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.render.UiFrame;
-import org.atriasoft.gale.backend3d.FacadeMode;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.GpuTexture;
 import org.atriasoft.gale.render.LoadOp;
 import org.atriasoft.gale.render.PixelRect;
-import org.atriasoft.gale.render.RenderApi;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.StoreOp;
@@ -33,7 +29,6 @@ import org.atriasoft.gale.render.TextureKind;
 import org.atriasoft.gale.render.TextureUsage;
 import org.atriasoft.gale.render.TextureView;
 import org.atriasoft.gale.render.nil.NullDevice;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,21 +42,13 @@ class UiFrameTest {
 	private static final int HEIGHT = 80;
 	private static final Color BACKGROUND = new Color(0.2f, 0.3f, 0.4f, 1.0f);
 	private final NullDevice device = new NullDevice();
-	private RenderApi previousApi;
 	private GpuTexture side;
 
 	@BeforeEach
 	void setUp() {
-		// the facade only tracks under the null backend: the test reads it without an OpenGL context
-		this.previousApi = FacadeMode.set(RenderApi.NONE);
 		this.device.setWindowSize(WIDTH, HEIGHT);
 		this.side = this.device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 32, 32, 1, 1, 1,
 				EnumSet.of(TextureUsage.COLOR_TARGET, TextureUsage.TRANSFER_SRC, TextureUsage.TRANSFER_DST)));
-	}
-
-	@AfterEach
-	void tearDown() {
-		FacadeMode.set(this.previousApi);
 	}
 
 	/** A pass of another owner, on an off-screen texture. */
@@ -336,40 +323,6 @@ class UiFrameTest {
 			ui.pass();
 			assertEquals(0, ui.passScissor().width() * ui.passScissor().height());
 			ui.end();
-		}
-	}
-
-	@Test
-	void theScopeNeverWritesTheFacade() {
-		final org.atriasoft.gale.backend3d.PixelRect sentinel = new org.atriasoft.gale.backend3d.PixelRect(1, 2, 3, 4);
-		final Matrix4f sentinelMatrix = Matrix4f.createMatrixScale(7.0f, 7.0f, 1.0f);
-		OpenGL.lock();
-		OpenGL.setViewPort(new Vector2i(1, 2), new Vector2i(3, 4));
-		OpenGL.push();
-		OpenGL.setMatrix(sentinelMatrix);
-		OpenGL.setCameraMatrix(sentinelMatrix);
-		try (Frame frame = this.device.beginFrame()) {
-			final UiFrame ui = UiFrame.begin(frame);
-			UiFrame.resetMatrices();
-			UiFrame.clearWindow(BACKGROUND);
-			UiFrame.viewport(10, 12, 40, 30);
-			UiFrame.push();
-			UiFrame.projection(Matrix4f.createMatrixScale(2.0f, 2.0f, 1.0f));
-			UiFrame.camera(Matrix4f.createMatrixScale(3.0f, 3.0f, 1.0f));
-			try (RenderPassEncoder foreign = foreignPass(frame)) {
-				assertNotNull(foreign);
-			}
-			assertNotNull(ui.pass(), "a pass reopened by pass()");
-			UiFrame.viewport(20, 20, 10, 0);
-			UiFrame.pop();
-			ui.end();
-		}
-		try {
-			assertEquals(sentinel, OpenGL.getViewport(), "the viewport of the facade is the one it was given, by the scope, a reopened pass or an interruption");
-			assertSame(sentinelMatrix, OpenGL.getMatrix());
-			assertSame(sentinelMatrix, OpenGL.getCameraMatrix());
-		} finally {
-			OpenGL.pop();
 		}
 	}
 

@@ -17,11 +17,7 @@ import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeKeys;
 import org.atriasoft.ewol.theme.ThemeManager;
-import org.atriasoft.gale.backend3d.FacadeMode;
-import org.atriasoft.gale.render.RenderApi;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -118,18 +114,6 @@ class DialogBackdropTest {
 
 	/** The time of the backdrop, moved by hand. */
 	private long now = 0;
-	private static RenderApi previousApi;
-
-	@BeforeAll
-	static void drawWithoutOpenGl() {
-		// the window is drawn without a screen: the facade calls nothing
-		previousApi = FacadeMode.set(RenderApi.NONE);
-	}
-
-	@AfterAll
-	static void restoreApi() {
-		FacadeMode.set(previousApi);
-	}
 
 	@AfterEach
 	void restore() {
@@ -460,15 +444,10 @@ class DialogBackdropTest {
 		ui.frame();
 		draw(ui);
 		assertFalse(dialog.hasBackdrop());
-		// on every backend, without a render device (no screen): the plain veil, nothing drawn
-		final RenderApi api = FacadeMode.set(RenderApi.VULKAN);
-		try {
-			assertNull(BackdropRenderer.gpu().capture(500, 400, 8.0f, Color.WHITE, () -> {
-				throw new AssertionError("nothing is drawn without a render device");
-			}));
-		} finally {
-			FacadeMode.set(api);
-		}
+		// without a render device (no screen): the plain veil, nothing drawn
+		assertNull(BackdropRenderer.gpu().capture(500, 400, 8.0f, Color.WHITE, () -> {
+			throw new AssertionError("nothing is drawn without a render device");
+		}));
 	}
 
 	@Test

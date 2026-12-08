@@ -18,7 +18,7 @@ import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.Gale;
-import org.atriasoft.gale.backend3d.FrameCapture;
+import org.atriasoft.gale.render.FrameCapture;
 import org.atriasoft.gale.resource.Resource;
 import org.atriasoft.gale.resource.ResourceManager;
 

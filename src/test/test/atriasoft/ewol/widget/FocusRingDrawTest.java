@@ -49,9 +49,6 @@ import org.atriasoft.ewol.widget.TreeNode;
 import org.atriasoft.ewol.widget.TreeView;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.FacadeMode;
-import org.atriasoft.gale.render.RenderApi;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -65,18 +62,10 @@ import test.atriasoft.ewol.SoftwareRaster;
  * window: the parents keep their clip to their size, no sibling covers the ring, and a scrolling view still cuts it.
  */
 class FocusRingDrawTest {
-	private static RenderApi previousApi;
 
 	@BeforeAll
 	static void setUpClass() {
 		HeadlessUi.start();
-		// the window is drawn by some tests: no OpenGL under the tests, the facade calls nothing
-		previousApi = FacadeMode.set(RenderApi.NONE);
-	}
-
-	@AfterAll
-	static void tearDownClass() {
-		FacadeMode.set(previousApi);
 	}
 
 	private static <W extends Widget> W inside(final Widget root, final Class<W> type) {

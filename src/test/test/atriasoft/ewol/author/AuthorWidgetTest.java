@@ -19,10 +19,7 @@ import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.key.KeyStatus;
-import org.atriasoft.gale.render.RenderApi;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -85,20 +82,10 @@ class AuthorWidgetTest {
 		}
 	}
 
-	private static RenderApi previousApi;
 
 	@BeforeAll
 	static void setUpClass() {
 		EwolTestContext.init();
-		// No window runs under the tests, so the OpenGL facade would call OpenGL itself (and abort the JVM, no context is
-		// current): it is told, as a window of the null backend does, to call nothing. This and WidgetInternals are the only
-		// things of the driving code that an author does not use.
-		previousApi = FacadeMode.set(RenderApi.NONE);
-	}
-
-	@AfterAll
-	static void tearDownClass() {
-		FacadeMode.set(previousApi);
 	}
 
 	@AfterEach

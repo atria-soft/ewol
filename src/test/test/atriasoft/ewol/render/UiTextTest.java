@@ -25,7 +25,6 @@ import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.gale.Gale;
-import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.render.BlendState;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.CullMode;
@@ -35,7 +34,6 @@ import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.GpuTexture;
 import org.atriasoft.gale.render.LoadOp;
 import org.atriasoft.gale.render.PipelineState;
-import org.atriasoft.gale.render.RenderApi;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.ResourceSet;
@@ -70,7 +68,6 @@ class UiTextTest {
 	private static final Color BACKGROUND = new Color(0.2f, 0.3f, 0.4f, 1.0f);
 	private static final String FONT = "FreeSherif";
 	private final NullDevice device = new NullDevice();
-	private RenderApi previousApi;
 	private GpuTexture side;
 
 	/** A text showing its vertices and its font. */
@@ -95,7 +92,6 @@ class UiTextTest {
 
 	@BeforeEach
 	void setUp() {
-		this.previousApi = FacadeMode.set(RenderApi.NONE);
 		this.device.setWindowSize(WIDTH, HEIGHT);
 		Gale.getContext().setRenderDevice(this.device);
 		this.side = this.device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 32, 32, 1, 1, 1,
@@ -107,7 +103,6 @@ class UiTextTest {
 	void tearDown() {
 		Gale.getContext().setRenderDevice(null);
 		release();
-		FacadeMode.set(this.previousApi);
 	}
 
 	private static void release() {

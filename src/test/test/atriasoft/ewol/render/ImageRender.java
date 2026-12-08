@@ -11,7 +11,7 @@ import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Window;
-import org.atriasoft.gale.backend3d.FrameCapture;
+import org.atriasoft.gale.render.FrameCapture;
 
 /**
  * A bitmap with transparent parts, drawn for real by OpenGL after widgets that draw text and boxes, then read back

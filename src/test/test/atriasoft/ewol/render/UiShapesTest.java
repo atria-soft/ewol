@@ -18,7 +18,6 @@ import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.render.UiShapes;
 import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.gale.Gale;
-import org.atriasoft.gale.backend3d.FacadeMode;
 import org.atriasoft.gale.render.BlendState;
 import org.atriasoft.gale.render.ColorAttachment;
 import org.atriasoft.gale.render.CullMode;
@@ -28,7 +27,6 @@ import org.atriasoft.gale.render.GpuTexture;
 import org.atriasoft.gale.render.LoadOp;
 import org.atriasoft.gale.render.PixelRect;
 import org.atriasoft.gale.render.PipelineState;
-import org.atriasoft.gale.render.RenderApi;
 import org.atriasoft.gale.render.RenderPassDesc;
 import org.atriasoft.gale.render.RenderPassEncoder;
 import org.atriasoft.gale.render.StoreOp;
@@ -58,7 +56,6 @@ class UiShapesTest {
 	private static final int HEIGHT = 80;
 	private static final Color BACKGROUND = new Color(0.2f, 0.3f, 0.4f, 1.0f);
 	private final NullDevice device = new NullDevice();
-	private RenderApi previousApi;
 	private GpuTexture side;
 
 	/** A layer showing its vertices. */
@@ -75,7 +72,6 @@ class UiShapesTest {
 
 	@BeforeEach
 	void setUp() {
-		this.previousApi = FacadeMode.set(RenderApi.NONE);
 		this.device.setWindowSize(WIDTH, HEIGHT);
 		Gale.getContext().setRenderDevice(this.device);
 		this.side = this.device.createTexture(new TextureDesc("side", TextureKind.TEXTURE_2D, TextureFormat.RGBA8, 32, 32, 1, 1, 1,
@@ -87,7 +83,6 @@ class UiShapesTest {
 	void tearDown() {
 		Gale.getContext().setRenderDevice(null);
 		UiShapes.instance().release();
-		FacadeMode.set(this.previousApi);
 	}
 
 	/** A painter with a rectangle, flushed and sent to the device. */
