@@ -172,6 +172,24 @@ public final class OverlayMotion {
 	}
 
 	/**
+	 * A rectangle of a widget drawn, moved the way {@link #setViewPort} moves a viewport: scaled around the center of the overlay that
+	 * opens or closes, slid with it. The rectangle of a widget for the 3D views follows the animation as the 2D drawing does.
+	 * @param widget the widget drawn
+	 * @param x left edge in the window
+	 * @param y bottom edge in the window
+	 * @param width width
+	 * @param height height
+	 * @return x, y, width and height as drawn now (the arguments when nothing moves)
+	 */
+	public static float[] moved(final Widget widget, final float x, final float y, final float width, final float height) {
+		if (widget == unscaled || scale == 1.0f && slideX == 0.0f && slideY == 0.0f) {
+			return new float[] { x, y, width, height };
+		}
+		return new float[] { centerX + (x - centerX) * scale + slideX, centerY + (y - centerY) * scale + slideY, width * scale,
+				height * scale };
+	}
+
+	/**
 	 * An overlay opens: its sound plays, and its animation starts (when the animations are on).
 	 * @param key the overlay (the widget, or the toast)
 	 * @param root the widget drawn for it, whose style gives the keys

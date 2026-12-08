@@ -14,6 +14,7 @@ import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
+import org.atriasoft.gale.render.PixelRect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -650,6 +651,8 @@ public class ScrollableWidget extends Widget {
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
 		UiFrame.push();
+		// the rectangle of the widget for the 3D views: the one of the viewport these two modes set (drawn outside drawInClip, not scaled)
+		final PixelRect outerRect = UiFrame.widgetRect(this.origin.x(), this.origin.y(), this.size.x(), this.size.y());
 		try {
 			if (this.scrollMode == ScrollMode.CENTER) {
 				// here we invert the reference of the standard openGl view because the reference in the common display is Top left and not bottom left
@@ -666,8 +669,7 @@ public class ScrollableWidget extends Widget {
 				FacadeHandOff.give(this);
 				// Call the widget drawing methode
 				onDraw();
-			}
-			if (this.scrollMode == ScrollMode.GAME) {
+			} else if (this.scrollMode == ScrollMode.GAME) {
 				// here we invert the reference of the standard openGl view because the reference in the common display is Top left and not bottom left
 				UiFrame.viewport(this.origin.x(), this.origin.y(), this.size.x(), this.size.y());
 				final Matrix4f tmpProjection = Matrix4f.createMatrixOrtho(-this.size.x() / 2, this.size.x() / 2,
@@ -685,6 +687,7 @@ public class ScrollableWidget extends Widget {
 				super.systemDraw(displayProp);
 			}
 		} finally {
+			UiFrame.restoreWidgetRect(outerRect);
 			UiFrame.pop();
 		}
 	}

@@ -3239,7 +3239,9 @@ public class Widget extends EwolObject {
 				-clip.size().y() / 2, clip.size().y() / 2, -500, 500);
 		UiFrame.push();
 		// the rectangle of the widget (not only its clip), for the 3D views that place themselves in the target
-		final PixelRect outerRect = UiFrame.widgetRect(this.origin.x(), this.origin.y(), this.size.x(), this.size.y());
+		// (scaled and slid like the viewport while a pop-up opens or closes)
+		final float[] moved = OverlayMotion.moved(this, this.origin.x(), this.origin.y(), this.size.x(), this.size.y());
+		final PixelRect outerRect = UiFrame.widgetRect(moved[0], moved[1], moved[2], moved[3]);
 		try {
 			UiFrame.projection(tmpProjection);
 			UiFrame.camera(tmpScale.multiply(tmpTranslate));
