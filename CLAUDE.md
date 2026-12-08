@@ -52,16 +52,13 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
 - `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
   `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,
-  `getRendererId`): they can only go down (10 / 0 / 3 / 0 at lot R4.2f, 33 / 0 / 5 / 0 at lot R4.2e, 60 / 0 / 69 / 12 at lot R4.2d, 101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
+  `getRendererId`): they can only go down (0 / 0 / 0 / 0 at lot R4.6f, 10 / 0 / 3 / 0 at lot R4.2f, 33 / 0 / 5 / 0 at lot R4.2e, 60 / 0 / 69 / 12 at lot R4.2d, 101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
   set their viewport and matrices through `UiFrame` (never `OpenGL.setViewPort`, `push`, `setMatrix` there). Since lot R4.2f `UiFrame`
-  writes nothing into the deprecated facade (the bridge is gone, and so are the facade writes of `Window`). The only facade left is
-  `widget.FacadeHandOff` (called by `Widget.drawInClip`): for a widget whose `onDraw` is declared outside ewol and that implements
-  `DrawsThroughFacade` (the 3D views of ege, the widgets of the editors; dementia's views no longer do, lot R4.2h) it gives the facade
-  the scope of the widget (viewport, projection, camera, blend on, depth test off) before the draw, until lot R4.6; the widgets of ewol never see it. Under the null backend set
-  `FacadeMode.set(RenderApi.NONE)` in a test that calls it.
+  writes nothing into the deprecated facade (the bridge is gone, and so are the facade writes of `Window`). Since lot R4.6f ewol names the facade nowhere: `FacadeHandOff` and the marker `DrawsThroughFacade` are gone (the editors and the 3D views of ege draw
+  through the render API, `ViewShapes` of ege), and so is `CompositingText.drawMatrix(Matrix4f, boolean)`.
 - The shapes (`CompositingDrawing` and its subclasses: boxes, gradients, nine-slices, strokes, the background of a text) draw through
   gale's render API since lot R4.2c: `UiShapes` (`org.atriasoft.ewol.render`) records one draw into `UiFrame.drawPass()` (the open
   segment of the window pass, or the off-screen pass of the blurred veil, `UiFrame.into`), with the native program `color3Native`
@@ -75,9 +72,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `shader-build` at compile: `glslc` and `spirv-cross` required, the build stops early naming the missing tool, and `-Dexec.skip` does not
   skip them: without them ewol has no interface).
   A shape drawn while a pass of another owner that nothing can interrupt is open (a 3D view that is drawing) is skipped with one warning
-  when it uses the scope of its widget; the background of `CompositingText.drawMatrix` brings the facade's projection and camera
-  (`CompositingDrawing.draw(projection, camera)`, `UiFrame.anyPass()`) and lands in that pass (gale's `CommandEncoder.openPass()`), as the
-  facade's draw did.
+  when it uses the scope of its widget; the background of `CompositingText.drawMatrix(projection, camera, model, depth)` brings its own projection and camera
+  (`CompositingDrawing.draw(projection, camera)`, `UiFrame.anyPass()`) and lands in that pass (gale's `CommandEncoder.openPass()`).
 - The images (`CompositingImage`, `CompositingSVG`, `CompositingIcons`, `CompositingTextured`: the image fill and the nine-slice frames of
   the theme) draw through gale's render API since lot R4.2d: `UiImages` (`org.atriasoft.ewol.render`) records one draw like `UiShapes`, with
   the native program `textured3DNative` (the texture and its sampler in set 1, the same Draw block and push constants), the pipelines
@@ -94,9 +90,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   with the same content writes nothing: gale allows one upload of a DYNAMIC buffer a frame). The atlas of the font is a
   `ResourceTexturedFont` (a `ResourceTexture2`: LINEAR and CLAMP): its set is made once for each texture by `UiTextureSets`, and when the
   atlas grows (its height doubles) the resource makes another texture, so another set is made and the old one goes back through
-  `destroyLater`. `drawMatrix(Matrix4f, boolean)`, which the editors call (eMapFactory, `BillboardText3D`; they stay as they are,
-  decision Q-R4-11), still reads the projection and the camera the editors set on the facade (the 2 `OpenGL.` uses of `CompositingText`)
-  and draws into the open foreign pass (`UiFrame.anyPass()`); the other draws are skipped there (`UiFrame.skippedDrawCount()`). That
+  `destroyLater`. `drawMatrix(projection, camera, model, depth)`, which the editors call (`BillboardText3D`, with the projection and the camera of the
+  view), draws into the open foreign pass (`UiFrame.anyPass()`); the other draws are skipped there (`UiFrame.skippedDrawCount()`). That
   method is marked "until lot R4.6" and holds the last 2 `OpenGL.` uses of `CompositingText`. The depth of `ewol.text.depth` is LESS with
   the write (the legacy behaviour the editors have): see the pitfall in `doc/PITFALLS.md`.
   `tools/ui-reference-vulkan.sh` plays the scenes of the reference images headless on lavapipe (validation layer, 0 message, alpha 255) and

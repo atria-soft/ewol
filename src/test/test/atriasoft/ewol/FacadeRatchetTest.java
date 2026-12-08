@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
  * the mentions of the facade's resources ({@code ResourceProgram}, {@code ResourceVirtualArrayObject}, {@code ResourceColored3DObject},
  * {@code VertexArray}), and the by-name API of {@code ResourceProgram} ({@code uniformMatrix}, {@code uniformFloat}, {@code uniformInt},
  * {@code uniformVector}, {@code uniformColor}, {@code setTexture*}, {@code getUniform}, {@code checkIdValidity}, {@code use},
- * {@code unUse}), with the patterns of ege's, dementia's, loader3d's and eMapRender's ratchets. Their goal is 0 with the end of lot
- * R4.6 (the editors draw through the render API, nothing of ewol reads or writes the facade), as the other two.
+ * {@code unUse}), with the patterns of ege's, dementia's, loader3d's and eMapRender's ratchets. Their goal was 0 with the end of lot
+ * R4.6 (the editors draw through the render API, nothing of ewol reads or writes the facade), as the other two: reached at lot R4.6f.
  * <p>
  * A fourth counter counts the draw calls on the resources of gale that the three others do not see, because they go through a field
  * of a resource and name nothing of the facade: {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and
@@ -42,24 +42,19 @@ import org.junit.jupiter.api.Test;
 class FacadeRatchetTest {
 	private static final String SOURCE_FOLDER = "src/main";
 	/**
-	 * Uses of {@code OpenGL.} allowed: 10 at lot R4.2f (33 at R4.2e, 60 at R4.2d, 103 after the review of R4.2c, 101 at R4.2c, 109 at R4.2b, 132
-	 * measured at R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2). No window, no widget and no compositing of ewol writes the facade any more;
-	 * what is left is kept for the modules that still draw through it, in two files, each marked "until": {@code FacadeHandOff} (8: the
-	 * viewport, the two matrices and the blend that a widget whose {@code onDraw} is not ewol's finds in the facade, the 3D views of ege, of
-	 * dementia and of the editors; until lots R4.2g, R4.2h and R4.6) and {@code CompositingText} (2: the reads of the projection and of the
-	 * camera that the editors set on the facade, {@code drawMatrix(Matrix4f, boolean)} of {@code BillboardText3D}; decision Q-R4-11, the
-	 * editors stay as they are until lot R4.6).
+	 * Uses of {@code OpenGL.} allowed: 0 at lot R4.6f (10 at lot R4.2f, 33 at R4.2e, 60 at R4.2d, 103 after the review of R4.2c, 101 at R4.2c, 109 at R4.2b, 132
+	 * measured at R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2). No window, no widget and no compositing of ewol writes or reads the facade:
+	 * {@code FacadeHandOff} (8) and {@code drawMatrix(Matrix4f, boolean)} of {@code CompositingText} (2) went with the editors and the
+	 * 3D views of ege, which draw through the render API (gale/doc/RENDER_R4_EDITORS.md).
 	 */
-	private static final int OPENGL_CEILING = 10;
+	private static final int OPENGL_CEILING = 0;
 	/** Uses of {@code GlInterop.} allowed: none (ewol never names it); it stays at 0. */
 	private static final int GL_INTEROP_CEILING = 0;
 	/**
-	 * Hidden legacy uses allowed (see the class comment): 3 at lot R4.2f (5 at R4.2e, 69 at R4.2d, 128 at R4.2c, 138 at R4.2b, 141 measured at
-	 * R4.2a): only imports of {@code gale.backend3d}, in two files, {@code FacadeHandOff} (2: {@code FacadeMode}, {@code OpenGL}) and
-	 * {@code CompositingText} (1: {@code OpenGL}), that the uses of {@code OpenGL.} above need. No program and no vertex array of the facade
-	 * is left.
+	 * Hidden legacy uses allowed (see the class comment): 0 at lot R4.6f (3 at lot R4.2f, 5 at R4.2e, 69 at R4.2d, 128 at R4.2c, 138 at R4.2b, 141 measured at
+	 * R4.2a): the imports of {@code gale.backend3d} of {@code FacadeHandOff} (2) and of {@code CompositingText} (1) are gone.
 	 */
-	private static final int HIDDEN_CEILING = 3;
+	private static final int HIDDEN_CEILING = 0;
 	/**
 	 * Draw calls on the resources of gale allowed (see the class comment): 0 at lot R4.2e (12 at R4.2d, 30 at R4.2c, 33 measured at
 	 * R4.2a, gale/doc/RENDER_R4_EWOL.md section 1.2): {@code bindForRendering}, {@code unBindForRendering}, {@code renderArrays} and

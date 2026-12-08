@@ -49,7 +49,6 @@ import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.Popover;
 import org.atriasoft.ewol.widget.meta.PopoverPosition;
 import org.atriasoft.ewol.widget.notification.Toast;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
 import org.atriasoft.gale.key.KeyType;
@@ -814,15 +813,12 @@ final class UiReferenceScenes {
 		protected void onDraw() {
 			final float width = getSize().x();
 			final float height = getSize().y();
-			OpenGL.push();
-			OpenGL.setMatrix(Matrix4f.createMatrixPerspective((float) Math.toRadians(45.0), width / height, 0.1f, 100.0f));
+			final Matrix4f perspective = Matrix4f.createMatrixPerspective((float) Math.toRadians(45.0), width / height, 0.1f, 100.0f);
 			// the view matrix of the camera of ege (Camera.getConvertionMatrix): the angles, then the translation by the opposite of the position
 			final Matrix4f camera = Matrix4f.IDENTITY.rotate(new Vector3f(1.0f, 0.0f, 0.0f), 0.25f).rotate(new Vector3f(0.0f, 1.0f, 0.0f), -0.2f)
 					.translate(new Vector3f(0.0f, -1.0f, -6.0f));
-			OpenGL.setCameraMatrix(camera);
-			this.text.drawMatrix(model(new Vector3f(-0.8f, 0.4f, 0.0f), 0.03f, this.textSize, camera), true);
-			this.far.drawMatrix(model(new Vector3f(0.2f, -1.0f, -3.0f), 0.03f, this.farSize, camera), true);
-			OpenGL.pop();
+			this.text.drawMatrix(perspective, camera, model(new Vector3f(-0.8f, 0.4f, 0.0f), 0.03f, this.textSize, camera), true);
+			this.far.drawMatrix(perspective, camera, model(new Vector3f(0.2f, -1.0f, -3.0f), 0.03f, this.farSize, camera), true);
 		}
 	}
 

@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.util.Dynamic;
 import org.atriasoft.ewol.compositing.tools.TextDecoration;
@@ -178,18 +177,10 @@ public abstract class TextBase extends Compositing {
 		drawDepth(disableDepthTest);
 	}
 
-	// ! @previous
-	public void draw(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
-		drawMatrix(transformationMatrix, enableDepthTest);
-	}
-
 	/**
 	 * draw All the refistered text in the current element on openGL
 	 */
 	public abstract void drawDepth(final boolean disableDepthTest);
-
-	// ! @previous
-	public abstract void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest);
 
 	/**
 	 * calculate the element number that is the first out the alignment

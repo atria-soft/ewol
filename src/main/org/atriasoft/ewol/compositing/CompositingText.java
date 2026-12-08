@@ -25,7 +25,6 @@ import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.resource.UiVertices;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.resource.font.GlyphProperty;
-import org.atriasoft.gale.backend3d.OpenGL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -174,24 +173,10 @@ public class CompositingText extends TextBase {
 	}
 
 	/**
-	 * Draw the registered text (and its background) under the projection and the camera that the facade holds, with a transformation of
-	 * its own: a text in a 3D view, as the labels of the editors ({@code BillboardText3D}), which set those matrices on the facade while
-	 * they draw. The text goes into the pass of the 3D view that is open when there is one (it cannot be interrupted), else into the
-	 * pass of the window; UNTIL LOT R4.6: this is the one path of ewol that still reads the facade, kept for the editors (decision Q-R4-11 of
-	 * gale/doc/RENDER_R4_EWOL.md: they are not touched before R4.6, which gives them {@code drawMatrix(projection, camera, ...)} below and removes this).
-	 * @param transformationMatrix the model matrix of the text
-	 * @param enableDepthTest true to test and write the depth
-	 */
-	@Override
-	public void drawMatrix(final Matrix4f transformationMatrix, final boolean enableDepthTest) {
-		// UNTIL LOT R4.6 (editors, Q-R4-11): the projection and the camera the editor set on the facade
-		drawMatrix(OpenGL.getMatrix(), OpenGL.getCameraMatrix(), transformationMatrix, enableDepthTest);
-	}
-
-	/**
-	 * Draw the registered text (and its background) in a 3D view, with the projection and the camera of that view given, not read from
-	 * the facade: the same as {@link #drawMatrix(Matrix4f, boolean)} for the code that does not set the facade's matrices.
-	 * @param projection the projection of the view, in [-1, 1] as the facade's
+	 * Draw the registered text (and its background) in a 3D view, with the projection and the camera of that view given: a text in a 3D
+	 * view, as the labels of the editors ({@code BillboardText3D}). The text goes into the pass of the 3D view that is open when there is
+	 * one (it cannot be interrupted), else into the pass of the window.
+	 * @param projection the projection of the view, in [-1, 1]
 	 * @param camera the camera matrix of the view
 	 * @param transformationMatrix the model matrix of the text
 	 * @param enableDepthTest true to test and write the depth (the pass must have a depth attachment)
