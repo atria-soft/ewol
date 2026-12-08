@@ -54,7 +54,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   qualified name, `OpenGL.`, `GlInterop.`, `FacadeMode`, the legacy resources `ResourceProgram`, `ResourceShader`, `ResourceTexture`,
   `ResourceVirtualBufferObject`, `ResourceColored3DObject`, `VertexArray`, and the draw calls `bindForRendering`, `unBindForRendering`,
   `renderArrays`, `getRendererId`) in `src/main` and `src/test`, comments and strings left out. It replaced the ratchet that counted the
-  uses down to 0 (R4.6f). A hit is a bug: draw through gale's render API (`RenderDevice`, `UiFrame`).
+  uses down to 0 (R4.6f). A hit is a bug: draw through gale's render API (`RenderDevice`, `UiFrame`). The same test bans LWJGL, which is gale's OpenGL backend's alone: `org.lwjgl` anywhere in the code (an import, or a call written in full), comments and strings left out; it replaced `LwjglImportRatchetTest`, which read only the `import` lines.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets

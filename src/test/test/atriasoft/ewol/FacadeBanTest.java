@@ -17,14 +17,17 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Ban on the facade that gale deleted (lot R4.6h of gale/doc/RENDER_R4_EDITORS.md): no source of the module, main or test, names it
- * again. It replaces the ratchet that counted its uses down to 0. Comments, strings and text blocks are left out, imports are not:
- * a fully qualified name is found as well as an import. A name found here means a class that gale no longer has (the code would
- * not compile either): the draws go through the render API, {@code org.atriasoft.gale.render.RenderDevice}.
+ * Ban on what gale deleted or keeps to itself (lot R4.6h of gale/doc/RENDER_R4_EDITORS.md): no source of the module, main or test,
+ * names the OpenGL facade again, nor LWJGL. The facade ban replaces the ratchet that counted its uses down to 0. The LWJGL ban
+ * replaces the one that only read the lines starting with {@code import org.lwjgl}: LWJGL belongs to gale's OpenGL backend alone, and
+ * a call such as {@code org.lwjgl.opengl.GL11.glEnable(...)} written in full desyncs the state cache of the device without any import.
+ * Comments, strings and text blocks are left out, imports are not: a fully qualified name is found as well as an import. A facade name
+ * found here means a class that gale no longer has (the code would not compile either): the draws go through the render API,
+ * {@code org.atriasoft.gale.render.RenderDevice}.
  */
 class FacadeBanTest {
 	/** The source folders scanned, relative to the module. */
-	private static final List<String> SOURCE_FOLDERS = List.of("src/main", "src/test");
+	private static final List<String> SOURCE_FOLDERS = List.of("src/main", "src/test", "samples/src/main", "samples/src/test");
 
 	/** Anything of the package of the facade, written as an import or as a qualified name. */
 	private static final Pattern BACKEND3D = Pattern.compile("org\\s*\\.\\s*atriasoft\\s*\\.\\s*gale\\s*\\.\\s*backend3d\\s*\\.");
@@ -35,6 +38,9 @@ class FacadeBanTest {
 			+ "ResourceColored3DObject|ResourceProgram|ResourceShader|ResourceTexture|ResourceVirtualBufferObject|VertexArray)(?![\\w$])");
 	/** The draw methods of the facade's resources. */
 	private static final Pattern DRAW_CALLS = Pattern.compile("\\.\\s*(?:bindForRendering|unBindForRendering|renderArrays|getRendererId|getGLID)\\s*\\(");
+
+	/** LWJGL, as an import, a static import or a qualified name (also {@code org.lwjglx}): gale's OpenGL backend alone names it. */
+	private static final Pattern LWJGL = Pattern.compile("org\\s*\\.\\s*lwjgl\\w*(?:\\s*\\.\\s*\\w+)*");
 
 	/**
 	 * The code of a Java source: its comments, strings, text blocks and characters each become a space.
@@ -85,7 +91,8 @@ class FacadeBanTest {
 	 */
 	static List<String> bans(final String code) {
 		final List<String> found = new ArrayList<>();
-		for (final Pattern pattern : List.of(FacadeBanTest.BACKEND3D, FacadeBanTest.FACADE_CALL, FacadeBanTest.FACADE_CLASSES, FacadeBanTest.DRAW_CALLS)) {
+		for (final Pattern pattern : List.of(FacadeBanTest.BACKEND3D, FacadeBanTest.FACADE_CALL, FacadeBanTest.FACADE_CLASSES, FacadeBanTest.DRAW_CALLS,
+				FacadeBanTest.LWJGL)) {
 			pattern.matcher(code).results().forEach(match -> found.add(match.group().replaceAll("\\s+", "")));
 		}
 		return found;
@@ -109,7 +116,8 @@ class FacadeBanTest {
 			}
 		}
 		assertTrue(files > 500, "the scan must see the whole module, saw " + files + " files");
-		assertTrue(errors.isEmpty(), "the facade of gale is gone, draw through the render API (org.atriasoft.gale.render.RenderDevice): " + errors);
+		assertTrue(errors.isEmpty(), "the facade of gale is gone and LWJGL is its OpenGL backend's alone, draw through the render API (org.atriasoft.gale.render.RenderDevice): "
+				+ errors);
 	}
 
 	@Test
@@ -133,6 +141,23 @@ class FacadeBanTest {
 		assertFalse(FacadeBanTest.bans("final ResourceColored3DObject o = null;").isEmpty());
 		assertFalse(FacadeBanTest.bans("texture.bindForRendering(0);").isEmpty());
 		assertFalse(FacadeBanTest.bans("FacadeMode.set(api);").isEmpty());
+	}
+
+	@Test
+	void aQualifiedLwjglNameIsFoundWithoutAnyImport() {
+		assertFalse(FacadeBanTest.bans(FacadeBanTest.code("org.lwjgl.opengl.GL11.glEnable(1);")).isEmpty());
+		assertFalse(FacadeBanTest.bans(FacadeBanTest.code("final int e = org .\n lwjgl.\n opengl.GL11C.glGetError();")).isEmpty());
+		assertFalse(FacadeBanTest.bans(FacadeBanTest.code("import static org.lwjgl.opengl.GL11C.GL_BLEND;")).isEmpty());
+		assertFalse(FacadeBanTest.bans(FacadeBanTest.code("import org.lwjgl.system.MemoryStack;")).isEmpty());
+		assertFalse(FacadeBanTest.bans(FacadeBanTest.code("final org.lwjglx.opengl.awt.AWTGLCanvas canvas = null;")).isEmpty());
+		assertEquals(List.of("org.lwjgl.opengl.GL11.glEnable"), FacadeBanTest.bans(FacadeBanTest.code("org . lwjgl.opengl.GL11 .glEnable(1);")));
+	}
+
+	@Test
+	void lwjglInACommentOrAStringIsNotBanned() {
+		final String source = "// org.lwjgl.opengl.GL11.glEnable(1)\n/* import org.lwjgl.system.Platform; */ final String s = \"org.lwjgl.openal.AL\";\n"
+				+ "final String t = \"\"\"\n org.lwjgl.opengl.GL \n\"\"\";";
+		assertEquals(List.of(), FacadeBanTest.bans(FacadeBanTest.code(source)));
 	}
 
 	@Test
