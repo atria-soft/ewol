@@ -51,7 +51,7 @@ final class Backdrop {
 	/** A capture whose pixels come back at the end of its frame (Vulkan) was asked for: its image is taken in a later frame. */
 	private boolean awaiting = false;
 	/**
-	 * The pop-up whose capture was lost to a widget under it that threw: it keeps the plain veil as long as it lives, the window is not
+	 * The pop-up whose capture was lost to a widget under it that threw: it keeps the plain veil until it is closed, the window is not
 	 * drawn off screen again for it every few hundred milliseconds to fail the same way.
 	 */
 	private WeakReference<Popup> failed = new WeakReference<>(null);
@@ -97,6 +97,8 @@ final class Backdrop {
 			this.target = new WeakReference<>(null);
 			this.contentChanged = false;
 			this.awaiting = false;
+			// no pop-up with a blur is left: a pop-up shown again later has its chance
+			this.failed = new WeakReference<>(null);
 			if (this.given.isEmpty()) {
 				this.renderer.release();
 			}
@@ -205,7 +207,15 @@ final class Backdrop {
 
 	/** Drop the image of the pop-ups closed, once they no longer fade out. */
 	private void dropClosed(final List<Widget> popups) {
-		if (this.given.isEmpty() || OverlayMotion.isRunning()) {
+		if (OverlayMotion.isRunning()) {
+			return;
+		}
+		final Popup lost = this.failed.get();
+		if (lost == null || !popups.contains(lost)) {
+			// the pop-up whose capture failed is closed (or gone): shown again, it has its chance
+			this.failed = new WeakReference<>(null);
+		}
+		if (this.given.isEmpty()) {
 			return;
 		}
 		this.given.removeIf(it -> {

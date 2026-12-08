@@ -264,6 +264,29 @@ class DialogBackdropTest {
 	}
 
 	@Test
+	void aPopupWhoseCaptureFailedHasItsChanceAgainWhenItIsShownAgain() {
+		final Throwing renderer = new Throwing();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
+		ui.getWindow().getBackdrop().setRenderer(renderer);
+		ui.getWindow().getBackdrop().setClock(() -> this.now);
+		final Dialog dialog = Dialog.create().title("Blur");
+		dialog.show(ui.getWindow());
+		for (int i = 0; i < 3; i++) {
+			frame(ui);
+		}
+		assertEquals(1, renderer.captures);
+		dialog.close();
+		for (int i = 0; i < 3; i++) {
+			frame(ui);
+		}
+		dialog.show(ui.getWindow());
+		for (int i = 0; i < 3; i++) {
+			frame(ui);
+		}
+		assertEquals(2, renderer.captures, "the same pop-up shown again is captured again");
+	}
+
+	@Test
 	void aLateImageOfAPopupThatClosedBeforeItCameIsDropped() {
 		final Late renderer = new Late();
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Backdrop").size(500, 400)).frame();
