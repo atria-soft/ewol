@@ -50,15 +50,16 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   of pixels, a cap above 2 levels, a mean signed difference of 1 level at most); the inside of the strokes and the
   backdrop under a veil stay at 0. Run it as `lourd -c tools/ui-reference.sh compare > out.log 2>&1`, after
   `mvn -o test-compile`. A change meant to change the pictures: record again, look at them, commit them apart.
-- `FacadeRatchetTest` counts the uses of the deprecated facade (`OpenGL.`, `GlInterop.`, the hidden legacy uses) in
-  `src/main`, and the draw calls on the resources of gale (`bindForRendering`, `unBindForRendering`, `renderArrays`,
-  `getRendererId`): they can only go down (0 / 0 / 0 / 0 at lot R4.6f, 10 / 0 / 3 / 0 at lot R4.2f, 33 / 0 / 5 / 0 at lot R4.2e, 60 / 0 / 69 / 12 at lot R4.2d, 101 / 0 / 128 / 30 at lot R4.2c, 109 / 0 / 138 / 33 at R4.2b, 132 / 0 / 141 / 33 at R4.2a), lower the ceilings in the commit that removes them.
+- `FacadeBanTest` forbids every name of gale's OpenGL facade, deleted at lot R4.6h (`org.atriasoft.gale.backend3d.` in an import or a
+  qualified name, `OpenGL.`, `GlInterop.`, `FacadeMode`, the legacy resources `ResourceProgram`, `ResourceShader`, `ResourceTexture`,
+  `ResourceVirtualBufferObject`, `ResourceColored3DObject`, `VertexArray`, and the draw calls `bindForRendering`, `unBindForRendering`,
+  `renderArrays`, `getRendererId`) in `src/main` and `src/test`, comments and strings left out. It replaced the ratchet that counted the
+  uses down to 0 (R4.6f). A hit is a bug: draw through gale's render API (`RenderDevice`, `UiFrame`).
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
-  set their viewport and matrices through `UiFrame` (never `OpenGL.setViewPort`, `push`, `setMatrix` there). Since lot R4.2f `UiFrame`
-  writes nothing into the deprecated facade (the bridge is gone, and so are the facade writes of `Window`). Since lot R4.6f ewol names the facade nowhere: `FacadeHandOff` and the marker `DrawsThroughFacade` are gone (the editors and the 3D views of ege draw
-  through the render API, `ViewShapes` of ege), and so is `CompositingText.drawMatrix(Matrix4f, boolean)`.
+  set their viewport and matrices through `UiFrame` (there is no other way to set them). Since lot R4.6h gale's OpenGL facade is deleted and ewol names it nowhere (history: lot R4.6f removed `FacadeHandOff`, the marker `DrawsThroughFacade` and
+  `CompositingText.drawMatrix(Matrix4f, boolean)`: the editors and the 3D views of ege draw through the render API, `ViewShapes` of ege).
 - The shapes (`CompositingDrawing` and its subclasses: boxes, gradients, nine-slices, strokes, the background of a text) draw through
   gale's render API since lot R4.2c: `UiShapes` (`org.atriasoft.ewol.render`) records one draw into `UiFrame.drawPass()` (the open
   segment of the window pass, or the off-screen pass of the blurred veil, `UiFrame.into`), with the native program `color3Native`
@@ -67,7 +68,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `ONE, ONE_MINUS_SRC_ALPHA` on the alpha) and one for an off-screen target (`ALPHA`). The vertices are the retained DYNAMIC buffers of
   `UiVertices` (`org.atriasoft.ewol.resource`), written only when the compositing was flushed. The projection, the camera and the viewport
   of the scope are `UiFrame`'s: a widget that sets its own (the 3D view of ege, an author widget that replaces `systemDrawWidget`) uses
-  `UiFrame.push`, `viewport`, `projection`, `camera`, `pop`, never `OpenGL.setViewPort` or `setMatrix`, or the compositings do not see them.
+  `UiFrame.push`, `viewport`, `projection`, `camera`, `pop`, or the compositings do not see them.
   There is no facade fallback for the shapes and `color3` is gone. The pom builds the native shaders (`shader-check` at validate,
   `shader-build` at compile: `glslc` and `spirv-cross` required, the build stops early naming the missing tool, and `-Dexec.skip` does not
   skip them: without them ewol has no interface).
@@ -92,13 +93,13 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   atlas grows (its height doubles) the resource makes another texture, so another set is made and the old one goes back through
   `destroyLater`. `drawMatrix(projection, camera, model, depth)`, which the editors call (`BillboardText3D`, with the projection and the camera of the
   view), draws into the open foreign pass (`UiFrame.anyPass()`); the other draws are skipped there (`UiFrame.skippedDrawCount()`). That
-  method brings its own projection and camera and reads nothing of the facade (lot R4.6f). The depth of `ewol.text.depth` is LEQUAL with
+  method brings its own projection and camera and reads nothing of the scope. The depth of `ewol.text.depth` is LEQUAL with
   no write (Q-R4-20, lot R4.6f; it was LESS with the write): see the pitfall in `doc/PITFALLS.md`.
   `tools/ui-reference-vulkan.sh` plays the scenes of the reference images headless on lavapipe (validation layer, 0 message, alpha 255) and
   compares them with the OpenGL references within small bounds per scene (24 scenes, `billboard_text` included since lot R4.6f).
   `tools/ui-shapes-check.sh` draws the shapes, the images and the texts alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under
   Vulkan (validation layer, 1 and 4 samples), and checks that the depth test of the perspective label (LEQUAL, no write) changes nothing of a label that nothing hides, and hides it behind an occluder (a depth cleared in front of half of it), on OpenGL and on Vulkan.
-- The backdrop of a pop-up (`BackdropRenderer`, `Backdrop`) blurs on every backend since lot R4.2f (no test of the facade mode): the
+- The backdrop of a pop-up (`BackdropRenderer`, `Backdrop`) blurs on every backend since lot R4.2f: the
   capture returns a `ReadbackTicket`; on OpenGL it is ready at once, on Vulkan at the end of the frame, and `Backdrop.update()` then takes the
   late image in a later frame (`awaiting`).
 
