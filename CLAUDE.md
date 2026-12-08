@@ -58,9 +58,9 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
   set their viewport and matrices through `UiFrame` (never `OpenGL.setViewPort`, `push`, `setMatrix` there). Since lot R4.2f `UiFrame`
   writes nothing into the deprecated facade (the bridge is gone, and so are the facade writes of `Window`). The only facade left is
-  `widget.FacadeHandOff` (called by `Widget.drawInClip`): for a widget whose `onDraw` is declared outside ewol (the 3D views of ege and
-  dementia, the widgets of the editors) it gives the facade the scope of the widget (viewport, projection, camera, blend on, depth test
-  off) before the draw, until lots R4.2g, R4.2h and R4.6; the widgets of ewol never see it. Under the null backend set
+  `widget.FacadeHandOff` (called by `Widget.drawInClip`): for a widget whose `onDraw` is declared outside ewol and that implements
+  `DrawsThroughFacade` (the 3D views of ege, the widgets of the editors; dementia's views no longer do, lot R4.2h) it gives the facade
+  the scope of the widget (viewport, projection, camera, blend on, depth test off) before the draw, until lot R4.6; the widgets of ewol never see it. Under the null backend set
   `FacadeMode.set(RenderApi.NONE)` in a test that calls it.
 - The shapes (`CompositingDrawing` and its subclasses: boxes, gradients, nine-slices, strokes, the background of a text) draw through
   gale's render API since lot R4.2c: `UiShapes` (`org.atriasoft.ewol.render`) records one draw into `UiFrame.drawPass()` (the open

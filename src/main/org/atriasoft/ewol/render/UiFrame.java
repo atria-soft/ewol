@@ -42,8 +42,8 @@ import org.slf4j.LoggerFactory;
  * shrinks to nothing, never reaches gale as an empty or outside rectangle), its projection and its camera. The matrices are computed
  * where they always were; this class takes them.</li>
  * <li><b>No facade.</b> Since lot R4.2f nothing here writes the deprecated facade of gale: the compositings draw through the render API
- * with this scope. A widget that still draws through the facade (the 3D views of ege, of dementia and of the editors, until lots R4.2g,
- * R4.2h and R4.6) gets the scope from {@code FacadeHandOff} (package {@code widget}), when its widget is drawn.</li>
+ * with this scope. A widget that still draws through the facade (the 3D views of ege and of the editors, until lot R4.6; dementia's no longer, since lot R4.2h)
+ * gets the scope from {@code FacadeHandOff} (package {@code widget}), when its widget is drawn.</li>
  * </ul>
  * One frame is current at a time ({@link #current()}), on the render thread only; the static entry points do nothing when there is
  * no current frame (a widget drawn alone, a test).

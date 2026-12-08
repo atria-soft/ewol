@@ -13,15 +13,14 @@ import org.atriasoft.gale.render.PixelRect;
 
 /**
  * What ewol still gives to the deprecated facade of gale, for the widgets that draw through it and say so ({@link DrawsThroughFacade}):
- * the 3D views of ege ({@code Ege3DSceneWidget}, and so the editors' {@code ApplScene} and {@code EgeScene}), of
- * dementia ({@code GameSceneWidget}, {@code LabView}). The {@code LabView} of ege's lab kit does not implement it: it draws through the
- * render API alone and is given nothing. UNTIL LOTS R4.2h AND R4.6: dementia then takes its rectangle and its camera from {@link UiFrame}
- * and the editors move to the render API, and this class goes with them (the facade of gale goes with R4.6).
+ * the 3D views of ege ({@code Ege3DSceneWidget}, and so the editors' {@code ApplScene} and {@code EgeScene}). The {@code LabView} of
+ * ege's lab kit does not implement it: it draws through the render API alone and is given nothing. Since lot R4.2h dementia is not
+ * one of them either: its views take their rectangle, their clip and their target from {@link UiFrame}. UNTIL LOT R4.6: the editors
+ * move to the render API, and this class goes with them (the facade of gale goes with R4.6).
  * <p>
  * Since lot R4.2f ewol's own widgets draw through the render API alone and write nothing into the facade: the viewport, the matrices
  * and the flags that a widget used to find there are the scope of {@link UiFrame}. The code of those other modules was written for the
- * facade and still reads what ewol left in it: dementia reads the viewport ({@code GameSceneWidget.ewolViewport}, where the fog lands
- * when the scene is drawn off screen) and the camera of the widget (it gives it back after its own {@code OpenGL.pop()}); the editors
+ * facade and still reads what ewol left in it: the editors
  * draw their markers and their coloured objects through the facade with the blend that {@code Window} left on at the start of each
  * frame and after each widget. Each widget that implements {@link DrawsThroughFacade} is given that state when it starts to draw: the
  * viewport and the two matrices of its scope, the blend on with the factors of {@code SRC_ALPHA, ONE_MINUS_SRC_ALPHA}, no depth test.

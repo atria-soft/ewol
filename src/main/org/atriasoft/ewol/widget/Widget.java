@@ -3245,7 +3245,7 @@ public class Widget extends EwolObject {
 		try {
 			UiFrame.projection(tmpProjection);
 			UiFrame.camera(tmpScale.multiply(tmpTranslate));
-			// the facade of the widgets that still draw through it, until lots R4.2h and R4.6
+			// the facade of the widgets that still draw through it, until lot R4.6
 			if (facade) {
 				FacadeHandOff.give(this);
 			}
