@@ -176,6 +176,10 @@ public class CompositingText extends TextBase {
 	 * Draw the registered text (and its background) in a 3D view, with the projection and the camera of that view given: a text in a 3D
 	 * view, as the labels of the editors ({@code BillboardText3D}). The text goes into the pass of the 3D view that is open when there is
 	 * one (it cannot be interrupted), else into the pass of the window.
+	 *
+	 * <p>With the depth test the text is tested {@code LEQUAL} and writes no depth ({@code ewol.text.depth}, Q-R4-20): what is drawn before it
+	 * in front hides it, but it hides nothing, so a shape drawn after the text shows over it even when that shape is behind. The caller draws its
+	 * texts after every shape of the view, the far ones first.
 	 * @param projection the projection of the view, in [-1, 1]
 	 * @param camera the camera matrix of the view
 	 * @param transformationMatrix the model matrix of the text

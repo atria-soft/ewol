@@ -97,7 +97,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   `tools/ui-reference-vulkan.sh` plays the scenes of the reference images headless on lavapipe (validation layer, 0 message, alpha 255) and
   compares them with the OpenGL references within small bounds per scene (24 scenes, `billboard_text` included since lot R4.6f).
   `tools/ui-shapes-check.sh` draws the shapes, the images and the texts alone (`UiShapesRun`, no window of ewol) on OpenGL, then on lavapipe under
-  Vulkan (validation layer, 1 and 4 samples), and checks that the depth test of the perspective label (LEQUAL, no write) changes nothing of it on OpenGL.
+  Vulkan (validation layer, 1 and 4 samples), and checks that the depth test of the perspective label (LEQUAL, no write) changes nothing of a label that nothing hides, and hides it behind an occluder (a depth cleared in front of half of it), on OpenGL and on Vulkan.
 - The backdrop of a pop-up (`BackdropRenderer`, `Backdrop`) blurs on every backend since lot R4.2f (no test of the facade mode): the
   capture returns a `ReadbackTicket`; on OpenGL it is ready at once, on Vulkan at the end of the frame, and `Backdrop.update()` then takes the
   late image in a later frame (`awaiting`).
