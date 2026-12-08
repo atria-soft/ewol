@@ -4,14 +4,15 @@
 # validation layer and its synchronization validation (-Dgale.debug=true), a window of 1 sample (the GL window of Xvfb has 1), and compared
 # with the OpenGL references of the folder. Lavapipe only (VK_DRIVER_FILES, implicit layers off): never a real GPU. No X server.
 #
-#   tools/ui-reference-vulkan.sh [SCENE...]    plays the scenes (without SCENE: all but billboard_text) and compares
+#   tools/ui-reference-vulkan.sh [SCENE...]    plays the scenes (without SCENE: all) and compares
 #
 # What passes, for each scene: the run ends with the status 0 and the two draws of the run are the same, 0 message of the validation layer,
 # the alpha of the picture is 255 everywhere (decision Q-R4-17), and the picture differs from the OpenGL reference by at most VK_PIXELS pixels
 # (a pixel differs when a channel differs at all) and VK_LEVELS levels. Measured on lavapipe against llvmpipe: 12 scenes at 0 px, 8 at 9 px or less
 # (1 level: the edges of the text), and three scenes whose differences are single rows and columns, bounded region by region below
 # (buttons_medieval 138 px, drag_ghost 126 px, theme_images 256 px: the causes are stated there).
-# billboard_text is the scene of the editors' path of the facade (OpenGL.push), which a Vulkan window refuses: it is not played here.
+# billboard_text (the label of the editors under a perspective, drawMatrix(projection, camera, model, depth)) is played here since lot R4.6f: the
+# facade path it needed is gone. Measured on lavapipe against llvmpipe: 13 pixels, 1 level (the edges of the glyphs), with the depth of ewol.text.depth.
 # Needs a build of the module with its test classes (mvn -o test-compile), ImageMagick 7 (magick), lavapipe and the Khronos validation layer.
 # Exit status: 0 when everything passed, 1 otherwise, 2 for a missing tool.
 #
@@ -36,7 +37,7 @@ if [ ! -f "$CP_FILE" ] || [ pom.xml -nt "$CP_FILE" ]; then
 	MAVEN_OPTS="${MAVEN_OPTS:--Xmx512m}" /usr/bin/mvn -o -q dependency:build-classpath -Dmdep.outputFile="$CP_FILE" -Dmdep.includeScope=test \
 		${MAVEN_ARGS:-} && touch "$CP_FILE" || { echo "ui-reference-vulkan: the classpath could not be written" >&2; exit 2; }
 fi
-KNOWN_SCENES="buttons_light buttons_dark buttons_medieval form_light form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author nested_scroll layers_main layers_panel drag_ghost zoom theme_images"
+KNOWN_SCENES="buttons_light buttons_dark buttons_medieval form_light form_dark form_medieval text images lists popovers dialogs motion tooltip inspector scale_150 glyph author nested_scroll layers_main layers_panel drag_ghost zoom theme_images billboard_text"
 SCENES=("$@")
 [ ${#SCENES[@]} -gt 0 ] || read -r -a SCENES <<< "$KNOWN_SCENES"
 for scene in "${SCENES[@]}"; do
@@ -76,6 +77,7 @@ REGIONS_buttons_medieval="row|200,239,180,3|140|19;dots|290,226,10,5/538,160,8,1
 REST_buttons_medieval="0 0"
 REGIONS_drag_ghost="top|88,181,70,5/88,212,70,5|130|5"
 REST_drag_ghost="0 0"
+REST_billboard_text="13 1"
 REGIONS_theme_images="seam|434,66,18,37/479,66,23,30/380,96,32,27/332,279,38,3/220,279,94,3/406,183,3,94/589,158,33,3/380,158,10,3|265|170"
 REST_theme_images="0 0"
 
