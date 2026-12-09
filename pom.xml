@@ -32,6 +32,26 @@
 			<artifactId>gale</artifactId>
 			<version>0.1.0</version>
 		</dependency>
+		<!-- The render backends of gale for the tests and the tools only (gale/doc/RENDER_R5.md): the null device of the
+			tests, OpenGL and Vulkan for ui-reference.sh, ui-reference-vulkan.sh and showcase.sh. ewol itself needs gale alone. -->
+		<dependency>
+			<groupId>org.atriasoft</groupId>
+			<artifactId>gale-null</artifactId>
+			<version>0.1.0</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.atriasoft</groupId>
+			<artifactId>gale-gl</artifactId>
+			<version>0.1.0</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.atriasoft</groupId>
+			<artifactId>gale-vk</artifactId>
+			<version>0.1.0</version>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.atriasoft</groupId>
 			<artifactId>esvg</artifactId>
