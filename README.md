@@ -33,3 +33,14 @@ lists and trees, popovers, tooltips and toasts, with a switch of theme and of la
 It compiles ewol and the sample (offline, no test, nothing installed in `~/.m2`) and starts it with a 512 MB heap.
 Options: `--theme=light|dark`, `--lang=en|fr`, `--page=NAME|N`, `--start-dir=PATH`, `--no-build`, `--help`. The code
 is `samples/src/main/sample/atriasoft/ewol/Showcase*.java`.
+
+The site
+--------
+
+Every component of the gallery, as a picture (a GIF when it moves) in the three themes, with the code that builds it:
+<https://atria-soft.github.io/ewol/>. It is made by the code, at each release, and lives on the branch `gh-pages`:
+
+    ewol/tools/site-capture.sh        # the pictures and the page, in ewol/target/site (a virtual X server, no window on your screen)
+    ewol/tools/site-publish.sh        # the same, committed on gh-pages; --push sends it
+
+Needs `Xvfb` and `ffmpeg` (without it, no GIF). Options: `--only=ID[,ID]`, `--theme=light|dark|medieval`, `--no-gif`, `--out=DIR`.

@@ -37,6 +37,11 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   headless); a public widget missing from `doc/REFERENCE.md` fails `ReferenceTest`. Change the example file, then
   run with `-Dewol.guide.update=true`.
 - `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
+- The showcase site (GitHub Pages, English, 3 themes): `tools/site-capture.sh [--no-build] [--only=ID] [--theme=T] [--no-gif] [--out=DIR]` draws every
+  gallery entry in a real window (own Xvfb, Mesa llvmpipe; `samples/.../site/SiteCapture`), trims the pictures, films the entries
+  that have a scenario (`GalleryEntry.scenario`, `GalleryDriver`; GIF by `ffmpeg`) and writes the page (`SiteWriter`, templates in
+  `samples/src/resources/site/`) into `target/site/`. `tools/site-publish.sh [--push]` commits it on the branch `gh-pages`
+  (worktree `target/gh-pages`); the pictures never go to `develop`. Date entries show the day of the capture.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
 - Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 24 fixed scenes

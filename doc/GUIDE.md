@@ -3487,4 +3487,10 @@ translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a pa
 **Gallery** page (`--page=gallery`) shows every public widget live beside the code that builds it, in a searchable list
 by family: the code shown is read from `samples/src/main/sample/atriasoft/ewol/gallery/`, between the
 `// gallery:begin NAME` and `// gallery:end` markers, so it is the code that runs. To add an entry, write a method of
-the family class there, with its markers, and a line in `entries()`.
+the family class there, with its markers, and a line in `entries()`. The same list makes the showcase site
+(`tools/site-capture.sh`): a picture of each entry in the three themes, and a GIF for the entries that have a scenario.
+To give an entry a scenario, add `.scenario(GalleryX::nameScenario)` to its line in `entries()` and write the steps as
+a method `private static void nameScenario(final GalleryDriver user)`, with the gestures of a user (`user.click(user.button("File"))`,
+`user.type("Ada")`, `user.press("enter")`, `user.drag(widget, 70, 0)`, `user.pause(Duration.ofMillis(400))`; a widget is found
+by `find(Type.class)`, `findById` or `button(text)`). `GalleryTest` plays every scenario on `HeadlessUi`: a scenario
+that cannot find its widget fails. `.canvas(width, height)` gives an entry a picture of another size than 560 x 320.
