@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
@@ -36,20 +37,21 @@ public final class GalleryInputs {
 		final GalleryFamily family = GalleryFamily.INPUTS;
 		final Class<?> source = GalleryInputs.class;
 		return List.of(
-				new GalleryEntry("textfield", family, source, GalleryInputs::textField),
+				new GalleryEntry("textfield", family, source, GalleryInputs::textField)
+						.scenario(GalleryInputs::textFieldScenario),
 				new GalleryEntry("textarea", family, source, GalleryInputs::textArea),
 				new GalleryEntry("numberfield", family, source, GalleryInputs::numberField),
 				new GalleryEntry("pininput", family, source, GalleryInputs::pinInput),
 				new GalleryEntry("keyfield", family, source, GalleryInputs::keyField),
 				new GalleryEntry("inputgroup", family, source, GalleryInputs::inputGroup),
-				new GalleryEntry("slider", family, source, GalleryInputs::slider),
+				new GalleryEntry("slider", family, source, GalleryInputs::slider).scenario(GalleryInputs::sliderScenario),
 				new GalleryEntry("angleslider", family, source, GalleryInputs::angleSlider),
 				new GalleryEntry("rating", family, source, GalleryInputs::rating),
 				new GalleryEntry("checkbox", family, source, GalleryInputs::checkBox),
 				new GalleryEntry("switch", family, source, GalleryInputs::switchWidget),
 				new GalleryEntry("radiobutton", family, source, GalleryInputs::radioButton),
 				new GalleryEntry("radiogroup", family, source, GalleryInputs::radioGroup),
-				new GalleryEntry("select", family, source, GalleryInputs::select),
+				new GalleryEntry("select", family, source, GalleryInputs::select).scenario(GalleryInputs::selectScenario),
 				new GalleryEntry("multiselect", family, source, GalleryInputs::multiSelect),
 				new GalleryEntry("colorpicker", family, source, GalleryInputs::colorPicker),
 				new GalleryEntry("fileupload", family, source, GalleryInputs::fileUpload),
@@ -234,5 +236,22 @@ public final class GalleryInputs {
 		form.onSubmit(values -> result.setText("Saved " + values.get(name)));
 		return Column.of(form.summary(), form, result).gap(8);
 		// gallery:end
+	}
+
+	private static void textFieldScenario(final GalleryDriver user) {
+		user.click(user.find(TextField.class)).pause(Duration.ofMillis(300));
+		user.type("Ada").pause(Duration.ofMillis(300));
+		user.press("enter").pause(Duration.ofMillis(800));
+	}
+
+	private static void sliderScenario(final GalleryDriver user) {
+		user.drag(user.find(Slider.class), 70, 0).pause(Duration.ofMillis(400));
+		user.drag(user.find(Slider.class), -120, 0).pause(Duration.ofMillis(700));
+	}
+
+	private static void selectScenario(final GalleryDriver user) {
+		user.click(user.find(Select.class)).pause(Duration.ofMillis(600));
+		user.press("up").pause(Duration.ofMillis(400));
+		user.press("enter").pause(Duration.ofMillis(800));
 	}
 }

@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import sample.atriasoft.ewol.gallery.Gallery;
 import sample.atriasoft.ewol.gallery.GalleryEntry;
 import sample.atriasoft.ewol.gallery.GalleryFamily;
+import sample.atriasoft.ewol.gallery.HeadlessGalleryDriver;
 import sample.atriasoft.ewol.gallery.GallerySource;
 
 /** The gallery: every entry builds, shows its own code, has its texts, and its layout holds. */
@@ -144,6 +145,25 @@ class GalleryTest {
 			final String problems = ui.dumpProblems();
 			assertTrue(problems.endsWith("0 problems"), entry.id() + " in the page:\n" + problems);
 		}
+	}
+
+	@Test
+	void everyScenarioFindsItsWidgets() {
+		int played = 0;
+		for (final GalleryEntry entry : Gallery.entries()) {
+			if (entry.scenario() == null) {
+				continue;
+			}
+			final HeadlessUi ui = HeadlessUi.showUnchecked(Window.create(entry.id())
+					.size(entry.width() + 48, entry.height() + 48).content(Column.of(entry.build()).padding(24)));
+			try {
+				entry.scenario().play(new HeadlessGalleryDriver(ui));
+			} catch (final AssertionError | RuntimeException ex) {
+				throw new AssertionError("the scenario of " + entry.id() + " failed: " + ex.getMessage(), ex);
+			}
+			played++;
+		}
+		assertTrue(played >= 10, "the gallery has " + played + " scenarios");
 	}
 
 	@Test

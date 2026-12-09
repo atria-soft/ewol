@@ -15,8 +15,49 @@ import org.atriasoft.ewol.widget.Widget;
  * @param family the family of the list
  * @param source the class whose source file holds the marked code
  * @param factory the method that builds the live widget
+ * @param scenario the steps that show the entry moving (the site films them as a GIF), null for a still entry
+ * @param canvasWidth the width of the picture of the site, in logical pixels; 0 for {@link #DEFAULT_CANVAS_WIDTH}
+ * @param canvasHeight the height of the picture of the site, in logical pixels; 0 for {@link #DEFAULT_CANVAS_HEIGHT}
  */
-public record GalleryEntry(String id, GalleryFamily family, Class<?> source, Supplier<Widget> factory) {
+public record GalleryEntry(String id, GalleryFamily family, Class<?> source, Supplier<Widget> factory,
+		GalleryScenario scenario, int canvasWidth, int canvasHeight) {
+	/** The width of the canvas the site draws an entry in, unless the entry asks another. */
+	public static final int DEFAULT_CANVAS_WIDTH = 560;
+	/** The height of the canvas the site draws an entry in, unless the entry asks another. */
+	public static final int DEFAULT_CANVAS_HEIGHT = 320;
+
+	/** An entry without a scenario, in the default canvas. */
+	public GalleryEntry(final String id, final GalleryFamily family, final Class<?> source, final Supplier<Widget> factory) {
+		this(id, family, source, factory, null, 0, 0);
+	}
+
+	/**
+	 * @param steps what shows the entry moving
+	 * @return the same entry with a scenario
+	 */
+	public GalleryEntry scenario(final GalleryScenario steps) {
+		return new GalleryEntry(this.id, this.family, this.source, this.factory, steps, this.canvasWidth, this.canvasHeight);
+	}
+
+	/**
+	 * @param width the width of the picture of the site, in logical pixels
+	 * @param height its height
+	 * @return the same entry with another canvas
+	 */
+	public GalleryEntry canvas(final int width, final int height) {
+		return new GalleryEntry(this.id, this.family, this.source, this.factory, this.scenario, width, height);
+	}
+
+	/** @return the width of the canvas of the site, in logical pixels */
+	public int width() {
+		return this.canvasWidth > 0 ? this.canvasWidth : DEFAULT_CANVAS_WIDTH;
+	}
+
+	/** @return the height of the canvas of the site, in logical pixels */
+	public int height() {
+		return this.canvasHeight > 0 ? this.canvasHeight : DEFAULT_CANVAS_HEIGHT;
+	}
+
 	/** @return the key of the title of the entry */
 	public String titleKey() {
 		return "showcase.gallery." + this.id + ".title";

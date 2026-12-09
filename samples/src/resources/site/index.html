@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewol: a widget toolkit for Java</title>
+<meta name="description" content="Every component of ewol, a widget toolkit for Java desktop applications drawn with OpenGL, in three themes, with the code that builds it.">
+<link rel="stylesheet" href="style.css">
+<script>
+// the theme is applied before the page is drawn: no flash of the wrong one
+(function () {
+	var saved = null;
+	try { saved = localStorage.getItem("ewol-site-theme"); } catch (e) { }
+	var asked = new URLSearchParams(location.search).get("theme");
+	var theme = asked || saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+	document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+</head>
+<body>
+<header class="top">
+	<a class="brand" href="#top">ewol</a>
+	<input id="search" type="search" placeholder="Search a component" aria-label="Search a component" autocomplete="off">
+	<div class="themes" role="group" aria-label="Theme">
+		<button type="button" data-theme-button="light">Light</button>
+		<button type="button" data-theme-button="dark">Dark</button>
+		<button type="button" data-theme-button="medieval">Medieval</button>
+	</div>
+</header>
+<div class="layout" id="top">
+	<nav class="side" id="families" aria-label="Families"></nav>
+	<main>
+		<section class="intro">
+			<h1>ewol</h1>
+			<p class="lead">A widget toolkit for Java desktop applications, drawn with OpenGL: layouts, forms, lists and trees,
+				dialogs, menus, themes, translations, and a driver to test an interface without a screen.</p>
+			<pre class="code hello">{{HELLO}}</pre>
+			<p>Below, every component of the gallery in the three themes of the toolkit (switch them at the top right), with the
+				code that builds it. The code shown is read from the source of the gallery, so it is the code that runs.
+				A picture that moves is a GIF.</p>
+			<p class="links"><a href="https://github.com/atria-soft/ewol">Source</a>
+				<a href="https://github.com/atria-soft/ewol/blob/develop/doc/GUIDE.md">Guide</a>
+				<a href="https://github.com/atria-soft/ewol/blob/develop/doc/REFERENCE.md">Reference</a>
+				<a href="https://github.com/atria-soft/ewol/blob/develop/doc/THEMES.md">Themes</a></p>
+		</section>
+		<div id="cards"></div>
+		<p id="none" class="none" hidden>No component matches.</p>
+	</main>
+</div>
+<footer>ewol <span id="version"></span> &middot; generated on <span id="generated"></span> by <code>tools/site-capture.sh</code></footer>
+<script id="site-data" type="application/json">{{DATA}}</script>
+<script src="site.js"></script>
+</body>
+</html>

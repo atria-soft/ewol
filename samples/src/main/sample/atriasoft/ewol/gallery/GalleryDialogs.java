@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
@@ -29,14 +30,15 @@ public final class GalleryDialogs {
 		final GalleryFamily family = GalleryFamily.DIALOGS;
 		final Class<?> source = GalleryDialogs.class;
 		return List.of(
-				new GalleryEntry("popup", family, source, GalleryDialogs::popup),
-				new GalleryEntry("dialog", family, source, GalleryDialogs::dialog),
+				new GalleryEntry("popup", family, source, GalleryDialogs::popup).scenario(GalleryDialogs::popupScenario),
+				new GalleryEntry("dialog", family, source, GalleryDialogs::dialog).scenario(GalleryDialogs::dialogScenario),
 				new GalleryEntry("promptdialog", family, source, GalleryDialogs::promptDialog),
 				new GalleryEntry("colorpickerdialog", family, source, GalleryDialogs::colorPickerDialog),
 				new GalleryEntry("filechooser", family, source, GalleryDialogs::fileChooser),
 				new GalleryEntry("popover", family, source, GalleryDialogs::popover),
-				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger),
-				new GalleryEntry("toast", family, source, GalleryDialogs::toast));
+				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger)
+						.scenario(GalleryDialogs::popoverTriggerScenario),
+				new GalleryEntry("toast", family, source, GalleryDialogs::toast).scenario(GalleryDialogs::toastScenario));
 	}
 
 	static Widget popup() {
@@ -141,5 +143,25 @@ public final class GalleryDialogs {
 				Button.create("Warning", () -> Toast.warning("Careful", "The disk is almost full.").show()),
 				Button.danger("Error", () -> Toast.error("Failed", "The map could not be saved.").show())).gap(8);
 		// gallery:end
+	}
+
+	private static void popupScenario(final GalleryDriver user) {
+		user.click(user.button("Open the popup")).pause(Duration.ofMillis(800));
+		user.click(user.button("Close")).pause(Duration.ofMillis(600));
+	}
+
+	private static void dialogScenario(final GalleryDriver user) {
+		user.click(user.button("Confirm")).pause(Duration.ofMillis(900));
+		user.click(user.button("Delete")).pause(Duration.ofMillis(500));
+	}
+
+	private static void popoverTriggerScenario(final GalleryDriver user) {
+		user.hover(user.find(Button.class)).pause(Duration.ofMillis(1400));
+		user.hover(user.find(PopoverTrigger.class)).pause(Duration.ofMillis(1400));
+	}
+
+	private static void toastScenario(final GalleryDriver user) {
+		user.click(user.button("Info")).pause(Duration.ofMillis(700));
+		user.click(user.button("Warning")).pause(Duration.ofMillis(1000));
 	}
 }

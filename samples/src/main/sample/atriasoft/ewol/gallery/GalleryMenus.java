@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.Ewol;
@@ -24,11 +25,11 @@ public final class GalleryMenus {
 		final GalleryFamily family = GalleryFamily.MENUS;
 		final Class<?> source = GalleryMenus.class;
 		return List.of(
-				new GalleryEntry("menubar", family, source, GalleryMenus::menuBar),
-				new GalleryEntry("menu", family, source, GalleryMenus::menu),
+				new GalleryEntry("menubar", family, source, GalleryMenus::menuBar).scenario(GalleryMenus::menuBarScenario),
+				new GalleryEntry("menu", family, source, GalleryMenus::menu).scenario(GalleryMenus::menuScenario),
 				new GalleryEntry("menuitem", family, source, GalleryMenus::menuItem),
 				new GalleryEntry("menuseparator", family, source, GalleryMenus::menuSeparator),
-				new GalleryEntry("radialmenu", family, source, GalleryMenus::radialMenu));
+				new GalleryEntry("radialmenu", family, source, GalleryMenus::radialMenu).scenario(GalleryMenus::radialMenuScenario));
 	}
 
 	static Widget menuBar() {
@@ -91,5 +92,28 @@ public final class GalleryMenus {
 				() -> ring.open(Ewol.getContext().getWindow(), 260, 180));
 		return Row.of(open, status).gap(12);
 		// gallery:end
+	}
+
+	private static void menuBarScenario(final GalleryDriver user) {
+		user.click(user.button("File")).pause(Duration.ofMillis(400));
+		user.press("down").pause(Duration.ofMillis(300));
+		user.press("down").pause(Duration.ofMillis(400));
+		user.press("up").pause(Duration.ofMillis(300));
+		user.press("enter").pause(Duration.ofMillis(700));
+		user.click(user.button("Edit")).pause(Duration.ofMillis(600));
+		user.press("escape").pause(Duration.ofMillis(400));
+	}
+
+	private static void menuScenario(final GalleryDriver user) {
+		user.click(user.button("More")).pause(Duration.ofMillis(500));
+		user.press("down").pause(Duration.ofMillis(300));
+		user.press("down").pause(Duration.ofMillis(400));
+		user.press("up").pause(Duration.ofMillis(300));
+		user.press("enter").pause(Duration.ofMillis(700));
+	}
+
+	private static void radialMenuScenario(final GalleryDriver user) {
+		user.click(user.button("Open the ring")).pause(Duration.ofMillis(900));
+		user.press("a").pause(Duration.ofMillis(500));
 	}
 }

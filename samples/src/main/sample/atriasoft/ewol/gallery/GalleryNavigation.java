@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Accordion;
@@ -32,9 +33,11 @@ public final class GalleryNavigation {
 		final GalleryFamily family = GalleryFamily.NAVIGATION;
 		final Class<?> source = GalleryNavigation.class;
 		return List.of(
-				new GalleryEntry("tabview", family, source, GalleryNavigation::tabView),
+				new GalleryEntry("tabview", family, source, GalleryNavigation::tabView)
+						.scenario(GalleryNavigation::tabViewScenario),
 				new GalleryEntry("carousel", family, source, GalleryNavigation::carousel),
-				new GalleryEntry("accordion", family, source, GalleryNavigation::accordion),
+				new GalleryEntry("accordion", family, source, GalleryNavigation::accordion)
+						.scenario(GalleryNavigation::accordionScenario),
 				new GalleryEntry("breadcrumb", family, source, GalleryNavigation::breadcrumb),
 				new GalleryEntry("pagination", family, source, GalleryNavigation::pagination),
 				new GalleryEntry("stepper", family, source, GalleryNavigation::stepper),
@@ -143,5 +146,17 @@ public final class GalleryNavigation {
 		menu.minSize(420, 260);
 		return menu;
 		// gallery:end
+	}
+
+	private static void tabViewScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(300));
+		user.click(user.button("Security")).pause(Duration.ofMillis(700));
+		user.click(user.button("Billing")).pause(Duration.ofMillis(700));
+	}
+
+	private static void accordionScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(300));
+		user.click(user.button("Returns")).pause(Duration.ofMillis(700));
+		user.click(user.button("Warranty")).pause(Duration.ofMillis(700));
 	}
 }

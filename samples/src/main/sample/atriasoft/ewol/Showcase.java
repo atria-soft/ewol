@@ -41,7 +41,7 @@ public class Showcase extends Window {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Showcase.class);
 	/** The name of the medieval theme pack, and its folder (theme.json, images/, fonts/, sounds/). */
 	private static final String MEDIEVAL = "medieval";
-	static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
+	public static final Uri MEDIEVAL_PACK = Uri.valueOf("DATA:theme/medieval");
 	private static final String USAGE = """
 			ewol Showcase options:
 			  --theme=system|light|dark|medieval   start in this theme (system: the light or dark preference of the desktop;
@@ -127,7 +127,7 @@ public class Showcase extends Window {
 	 * Tells ETranslate where the texts of the Showcase are: the folder {@code common} and one folder for each page
 	 * of the list, so a page added by one change adds a folder and edits no shared file.
 	 */
-	static void addTranslations() {
+	public static void addTranslations() {
 		ETranslate.addPath("showcase", new Uri("TRANSLATE", "showcase/common"));
 		for (final PageEntry entry : Showcase.PAGES) {
 			ETranslate.addPath("showcase." + entry.name(), new Uri("TRANSLATE", "showcase/" + entry.name()));

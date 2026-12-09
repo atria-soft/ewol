@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Button;
@@ -24,9 +25,11 @@ public final class GalleryFeedback {
 		final GalleryFamily family = GalleryFamily.FEEDBACK;
 		final Class<?> source = GalleryFeedback.class;
 		return List.of(
-				new GalleryEntry("progressbar", family, source, GalleryFeedback::progressBar),
+				new GalleryEntry("progressbar", family, source, GalleryFeedback::progressBar)
+						.scenario(GalleryFeedback::progressBarScenario),
 				new GalleryEntry("progresscircle", family, source, GalleryFeedback::progressCircle),
-				new GalleryEntry("spinner", family, source, GalleryFeedback::spinner),
+				new GalleryEntry("spinner", family, source, GalleryFeedback::spinner)
+						.scenario(user -> user.pause(Duration.ofMillis(1600))),
 				new GalleryEntry("skeleton", family, source, GalleryFeedback::skeleton),
 				new GalleryEntry("skeletonloader", family, source, GalleryFeedback::skeletonLoader));
 	}
@@ -71,5 +74,12 @@ public final class GalleryFeedback {
 		final Button again = Button.create("Wait again", loader::loading);
 		return Column.of(loader, Row.of(load, again).gap(8)).gap(8);
 		// gallery:end
+	}
+
+	private static void progressBarScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(500));
+		user.click(user.button("+25")).pause(Duration.ofMillis(500));
+		user.click(user.button("+25")).pause(Duration.ofMillis(500));
+		user.click(user.button("Reset")).pause(Duration.ofMillis(600));
 	}
 }
