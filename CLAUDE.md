@@ -133,6 +133,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 | `loader3d` | 3D object loading |
 | `jackson-databind` | JSON (themes, color files, translations) |
 
+**Dependencies on gale (lot R5, `gale/doc/RENDER_R5.md`):** a library depends on `gale` alone; the tests that draw take the backends (`gale-null`, `gale-gl`, `gale-vk`) at test scope; the samples and the applications take `gale-gl`, `gale-vk` and `gale-null` at runtime scope.
+
 ## Internal pitfalls (details: `doc/PITFALLS.md`)
 
 - `getWidgetAtPos()` decides who receives events: an overlay returning `this` swallows all mouse events; return `null`
