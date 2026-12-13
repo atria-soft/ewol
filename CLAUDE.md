@@ -157,3 +157,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   width.
 - A pitfall an application must be told about is a defect of the API: fix the API when it can be, and keep the
   guide's "Pitfalls" section to what is left.
+
+## Tests never touch a real GPU
+
+The surefire block of `pom.xml` sets `VK_DRIVER_FILES` (`${gale.test.vk.icd}`, lavapipe's file) and turns the implicit layers off for the test JVMs and the processes they start: a gale application started without `-Dgale.backend` probes Vulkan first (since gale's lot R6bis), which loads every driver installed. A missing file leaves the loader no driver at all. `GpuGuardTest` fails when the block is missing, when the test JVM does not see it, or when a test empties the environment of a child; a test that starts a gale application in a child JVM still pins `-Dgale.backend=gl` (or confines Vulkan to lavapipe with `-Dgale.vk.device=cpu`). Details: `gale/CLAUDE.md`.
