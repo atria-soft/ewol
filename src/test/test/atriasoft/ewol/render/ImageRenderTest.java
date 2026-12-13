@@ -40,7 +40,7 @@ class ImageRenderTest {
 			final String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
 			final ProcessBuilder builder = new ProcessBuilder(List.of("xvfb-run", "-a", "-s",
 					"-screen 0 1280x720x24 -ac +extension GLX +render -noreset -nolisten tcp", java, "-Xmx512m",
-					"--enable-native-access=ALL-UNNAMED", "-Dewol.lang=en", "-cp", System.getProperty("java.class.path"),
+					"--enable-native-access=ALL-UNNAMED", "-Dgale.backend=gl", "-Dewol.lang=en", "-cp", System.getProperty("java.class.path"),
 					ImageRender.class.getName()));
 			builder.environment().remove("WAYLAND_DISPLAY");
 			builder.environment().put("LIBGL_ALWAYS_SOFTWARE", "1");
