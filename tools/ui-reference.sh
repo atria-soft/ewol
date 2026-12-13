@@ -404,6 +404,10 @@ done
 command -v Xvfb > /dev/null || { echo "ui-reference: 'Xvfb' is not installed" >&2; exit 2; }
 # the display is checked to be ours with ss: without it nothing says that the server is not somebody else's
 command -v ss > /dev/null || { echo "ui-reference: 'ss' (iproute2) is not installed: it proves that the X display is our own" >&2; exit 2; }
+# the scenes are drawn in the SDL3 window (lot S5.3 of gale/doc/SDL_S5.md): the pointer of X is parked outside it (below)
+command -v xdotool > /dev/null || { echo "ui-reference: 'xdotool' is not installed: it parks the pointer outside the SDL window" >&2; exit 2; }
+ldconfig -p 2> /dev/null | grep -q 'libSDL3\.so\.0' || [ -e /usr/lib/libSDL3.so.0 ] || [ -e /usr/lib64/libSDL3.so.0 ] \
+	|| { echo "ui-reference: libSDL3.so.0 is missing (package sdl3)" >&2; exit 2; }
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
@@ -490,6 +494,14 @@ export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=${LP_NUM_T
 unset XMODIFIERS GTK_IM_MODULE QT_IM_MODULE SDL_IM_MODULE
 mkdir -p "$OUT/xdg" && chmod 700 "$OUT/xdg" && XDG_RUNTIME_DIR=$(cd "$OUT/xdg" && pwd) && export XDG_RUNTIME_DIR
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/nobus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/nosystembus" NO_AT_BRIDGE=1
+# The scenes are drawn in the SDL3 window with its own OpenGL context (the references were drawn in AWT's: the same pictures, to the pixel):
+# SDL's x11 video driver on the same Xvfb, Mesa's vendor files only, and the samples of the AWT canvas the references were drawn with (1:
+# Xvfb gives SDL 4, UI_GL_SAMPLES changes it).
+export SDL_VIDEO_DRIVER=x11 SDL_VIDEO_ALLOW_SCREENSAVER=1 __GLX_VENDOR_LIBRARY_NAME=mesa
+[ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+# The pointer of the X server starts at the middle of the screen, over the window: SDL reports it (enter, then a motion) where AWT's canvas
+# reported nothing. It is parked in the corner of the screen (1280x720), outside the window.
+xdotool mousemove 1279 719 || { echo "ui-reference: the pointer could not be parked outside the window" >&2; exit 2; }
 
 # draw SCENE FILE [OPTION...]: draws the scene into FILE (twice in the run, equal); 0 when it did. The options are those of the
 # application (--atlas=binary, --empty-backdrop).
@@ -500,7 +512,7 @@ draw() {
 	mkdir -p "$home"
 	setsid timeout -k 5 "$TIMEOUT" "$JAVA" "-Xmx${UI_HEAP:-1g}" --enable-native-access=ALL-UNNAMED -Duser.home="$home" -Dewol.lang=en \
 		-Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.java2d.uiScale=1 \
-		-Dgale.backend=gl -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
+		-Dgale.backend=gl -Dgale.window=sdl "-Dgale.gl.samples=${UI_GL_SAMPLES:-1}" -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
 		-cp "target/test-classes:target/classes:$(cat "$CP_FILE")" \
 		test.atriasoft.ewol.reference.UiReferenceApplication "$scene" "$file" "$@" > "$log" 2>&1 &
 	RUN_PID=$!
