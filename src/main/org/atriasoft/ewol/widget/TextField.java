@@ -135,7 +135,7 @@ public class TextField extends AbstractBox {
 		// The editing shortcuts are the field's while it has the focus, even with no undo of its own: they never reach
 		// the menus of the window (the Undo of an editor would undo its document while the user types in a field).
 		// Ctrl+A selects the whole text; Ctrl+C, Ctrl+X and Ctrl+V go through the clipboard of the inputs
-		// (TextEditing: gale's is a stub, a copy pastes in the inputs of the application). The others are caught
+		// (TextEditing: gale's ClipBoard, the one of the system under the SDL window). The others are caught
 		// (they insert no letter) but do nothing yet: there is no undo.
 		shortcut(SELECT_ALL_KEYS, this::selectAll);
 		shortcut("ctrl+c", this::copySelection);
@@ -180,7 +180,12 @@ public class TextField extends AbstractBox {
 		if (value.isEmpty()) {
 			return;
 		}
-		final String lines = TextEditing.unixLines(value);
+		replaceSelection(oneLine(value));
+	}
+
+	/** A text pasted on one line: a line end becomes a space, the other control characters are dropped. */
+	private static String oneLine(final String text) {
+		final String lines = TextEditing.unixLines(text);
 		final StringBuilder line = new StringBuilder(lines.length());
 		for (int iii = 0; iii < lines.length(); iii++) {
 			final char typed = lines.charAt(iii);
@@ -190,13 +195,19 @@ public class TextField extends AbstractBox {
 				line.append(typed);
 			}
 		}
-		replaceSelection(line.toString());
+		return line.toString();
 	}
 
 	/** The user replaces the selection: an insert refused whole by the max length or the regex, CHANGE when it changed. */
 	private void replaceSelection(final String insert) {
-		final int start = Math.min(this.displayCursorPos, this.displayCursorPosSelection);
-		final int end = Math.max(this.displayCursorPos, this.displayCursorPosSelection);
+		replaceRange(Math.min(this.displayCursorPos, this.displayCursorPosSelection),
+				Math.max(this.displayCursorPos, this.displayCursorPosSelection), insert);
+	}
+
+	/** The characters from start to end replaced by insert, the cursor after it (the bounds are kept inside the text). */
+	private void replaceRange(final int rangeStart, final int rangeEnd, final String insert) {
+		final int start = Math.max(0, Math.min(rangeStart, this.propertyValue.length()));
+		final int end = Math.max(start, Math.min(rangeEnd, this.propertyValue.length()));
 		final String result = this.propertyValue.substring(0, start) + insert + this.propertyValue.substring(end);
 		// a deletion is never refused (as Backspace)
 		if (!insert.isEmpty() && (result.length() > this.propertyMaxCharacter
@@ -498,28 +509,19 @@ public class TextField extends AbstractBox {
 		this.text.draw();
 	}
 
+	/**
+	 * The text of a clipboard arrived (the middle button asked for the primary selection): inserted at the cursor, as a paste does
+	 * (one line, refused whole by the max length or the regex), and the selection is not deleted (X11's middle click inserts where
+	 * the pointer is). Nothing when the clipboard holds no text.
+	 */
 	@Override
 	protected void onEventClipboard(final ClipboardList clipboardID) {
-		// remove current selected data ...
-		removeSelected();
-		// get current selection / Copy :
 		final String tmpData = ClipBoard.get(clipboardID);
-		// add it on the current display:
-		if (tmpData.length() != 0) {
-			final StringBuilder newData = new StringBuilder(this.propertyValue);
-			newData.insert(this.displayCursorPos, tmpData.charAt(0));
-			setInternalValue(newData.toString());
-			if (this.propertyValue.equals(newData.toString())) {
-				if (this.propertyValue.length() == tmpData.length()) {
-					this.displayCursorPos = tmpData.length();
-				} else {
-					this.displayCursorPos += tmpData.length();
-				}
-				this.displayCursorPosSelection = this.displayCursorPos;
-				requestRedraw();
-			}
+		if (tmpData == null || tmpData.isEmpty()) {
+			return;
 		}
-		emit(CHANGE, this.propertyValue);
+		final int at = Math.max(0, Math.min(this.displayCursorPos, this.propertyValue.length()));
+		replaceRange(at, at, oneLine(tmpData));
 	}
 
 	/** Whether a character typed is text to insert (shared with {@link TextArea}: {@link TextEditing#isText}). */

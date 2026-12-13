@@ -2,6 +2,7 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -11,6 +12,8 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.widget.TestAccess;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.gale.context.ClipBoard;
+import org.atriasoft.gale.context.ClipboardList;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -166,6 +169,64 @@ class TextFieldTest {
 		this.entry.maxLength(6);
 		WidgetInternals.onEventShortCut(this.entry, ctrl, 'v', KeyKeyboard.CHARACTER, true);
 		assertEquals("ababc", this.entry.getText());
+	}
+
+	@Test
+	void theMiddleClickInsertsTheWholeSelectionAtTheCursorAndKeepsTheSelectedText() {
+		final List<String> changes = new ArrayList<>();
+		this.entry.setText("abcdef");
+		this.entry.onChange(changes::add);
+		ClipBoard.set(ClipboardList.CLIPBOARD_SELECTION, "XYZ\nW");
+		this.entry.select(1, 1);
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_SELECTION);
+		assertEquals("aXYZ Wbcdef", this.entry.getText(), "the whole text, on one line, at the cursor");
+		assertEquals(List.of("aXYZ Wbcdef"), changes);
+		// the cursor is after the text: the next letter goes there, and nothing throws
+		type(keys(false, false, false, false), '!');
+		assertEquals("aXYZ W!bcdef", this.entry.getText());
+	}
+
+	@Test
+	void theMiddleClickDoesNotDeleteTheSelection() {
+		this.entry.setText("abcdef");
+		ClipBoard.set(ClipboardList.CLIPBOARD_SELECTION, "--");
+		this.entry.select(3, 6);
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_SELECTION);
+		assertEquals(8, this.entry.getText().length());
+		assertTrue(this.entry.getText().contains("abc") && this.entry.getText().contains("def"), "the selected text is still there");
+	}
+
+	@Test
+	void aClipboardWithoutTextChangesNothing() {
+		final List<String> changes = new ArrayList<>();
+		this.entry.onChange(changes::add);
+		// a buffer nobody set: gale gives null (the system may hold no text either)
+		assertNull(ClipBoard.get(ClipboardList.CLIPBOARD_5));
+		this.entry.select(0, 2);
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_5);
+		assertEquals("abc", this.entry.getText(), "no exception, the text and the selection stay");
+		assertEquals(List.of(), changes);
+		ClipBoard.set(ClipboardList.CLIPBOARD_5, "");
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_5);
+		assertEquals("abc", this.entry.getText());
+		assertEquals(List.of(), changes);
+	}
+
+	@Test
+	void theMiddleClickHonoursTheMaxLengthTheRegexAndAPassword() {
+		ClipBoard.set(ClipboardList.CLIPBOARD_SELECTION, "123");
+		this.entry.maxLength(4);
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_SELECTION);
+		assertEquals("abc", this.entry.getText(), "refused whole over the max length");
+		this.entry.maxLength(100);
+		this.entry.regex("[a-z]*");
+		WidgetInternals.onEventClipboard(this.entry, ClipboardList.CLIPBOARD_SELECTION);
+		assertEquals("abc", this.entry.getText(), "refused whole by the regex");
+		final TextField secret = new TextField();
+		secret.password(true);
+		secret.setText("ab");
+		WidgetInternals.onEventClipboard(secret, ClipboardList.CLIPBOARD_SELECTION);
+		assertEquals("ab123", secret.getText(), "a password takes a paste as a normal one does");
 	}
 
 	@Test
