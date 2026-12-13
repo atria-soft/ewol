@@ -9,9 +9,10 @@
 #   --no-build   use what is already compiled (target/classes, target/test-classes, target/showcase-cp.txt)
 #   OUT.png      where to write the picture (default: target/author-render/author.png)
 #
-# The window opens in the virtual X server (Xvfb) this script starts for itself (-displayfd: a free display, safe next
-# to other runs), never on your screen, with the software OpenGL of Mesa (llvmpipe): the same picture on every machine.
-# Needs Xvfb. Exit status: 0 when every pixel is right, 1 when one is wrong, 2 when nothing could be run.
+# The window (the SDL3 window of gale, with its own OpenGL context, one sample like the AWT canvas it replaced: tools/sdl-window-env.sh)
+# opens in the virtual X server (Xvfb) this script starts for itself (-displayfd: a free display, safe next to other runs), never on
+# your screen, with the software OpenGL of Mesa (llvmpipe): the same picture on every machine.
+# Needs Xvfb, xdotool (it parks the pointer outside the window) and libSDL3. Exit status: 0 when every pixel is right, 1 when one is wrong, 2 when nothing could be run.
 # The JVM is capped at 512 MB (AUTHOR_RENDER_HEAP to change it) and killed after AUTHOR_RENDER_TIMEOUT seconds (60). The log
 # shows warnings and errors only; AUTHOR_RENDER_LOGBACK=FILE gives another logback configuration.
 set -u
@@ -28,6 +29,8 @@ elif [ ! -x "${JAVA_HOME:-}/bin/java" ]; then
 	exit 2
 fi
 command -v Xvfb > /dev/null || { echo "author-render: 'Xvfb' is not installed" >&2; exit 2; }
+. "$ROOT/tools/sdl-window-env.sh"
+sdl_window_require author-render
 export MAVEN_OPTS="${MAVEN_OPTS:--Xmx1g}"
 
 build=1
@@ -55,6 +58,7 @@ fi
 
 # Xvfb picks a free display itself and writes its number
 display_file=$(mktemp)
+run_dir=$(mktemp -d)
 Xvfb -displayfd 3 -screen 0 1280x720x24 -ac +extension GLX +render -noreset -nolisten tcp 3> "$display_file" 2> /dev/null &
 xvfb_pid=$!
 java_pid=
@@ -64,7 +68,7 @@ cleanup() {
 	sleep 0.5
 	[ -n "$java_pid" ] && kill -9 -- "-$java_pid" 2> /dev/null
 	kill "$xvfb_pid" 2> /dev/null
-	rm -f "$display_file"
+	rm -rf "$display_file" "$run_dir"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
@@ -76,9 +80,11 @@ done
 export DISPLAY=":$(cat "$display_file")"
 unset WAYLAND_DISPLAY
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS="${LP_NUM_THREADS:-2}"
+# the screen is 1280x720: the pointer in its corner, outside the window
+sdl_window_env author-render "$run_dir" 1279 719
 
 setsid timeout -k 5 "${AUTHOR_RENDER_TIMEOUT:-60}" "$JAVA_HOME/bin/java" "-Xmx${AUTHOR_RENDER_HEAP:-512m}" \
-	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=${AUTHOR_RENDER_LOGBACK:-$ROOT/samples/src/resources/showcase-logback.xml}" \
+	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dgale.window=sdl -Dgale.gl.samples=1 -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=${AUTHOR_RENDER_LOGBACK:-$ROOT/samples/src/resources/showcase-logback.xml}" \
 	-cp "$ROOT/target/test-classes:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	test.atriasoft.ewol.author.AuthorRender "$out" &
 java_pid=$!

@@ -10,9 +10,10 @@
 #   --no-gif          stills only
 #   --out=DIR         where the site is written (default: target/site)
 #
-# The window opens in the virtual X server (Xvfb) this script starts for itself (-displayfd: a free display, safe next
-# to other runs), never on your screen, with the software OpenGL of Mesa (llvmpipe): the same pictures on every machine.
-# Needs Xvfb, and ffmpeg for the GIF (without it the stills are made and the tool says so).
+# The window (the SDL3 window of gale, with its own OpenGL context, one sample like the AWT canvas it replaced: tools/sdl-window-env.sh)
+# opens in the virtual X server (Xvfb) this script starts for itself (-displayfd: a free display, safe next to other runs), never on
+# your screen, with the software OpenGL of Mesa (llvmpipe): the same pictures on every machine.
+# Needs Xvfb, xdotool (it parks the pointer outside the window), libSDL3, and ffmpeg for the GIF (without it the stills are made and the tool says so).
 # The JVM is capped at 1 GB (SITE_CAPTURE_HEAP to change it) and killed after SITE_CAPTURE_TIMEOUT seconds (3600).
 # Exit status: 0 when every picture is made, 1 when an entry failed (the others and the page are written), 2 when
 # nothing could be run. To publish: tools/site-publish.sh.
@@ -30,6 +31,8 @@ elif [ ! -x "${JAVA_HOME:-}/bin/java" ]; then
 	exit 2
 fi
 command -v Xvfb > /dev/null || { echo "site-capture: 'Xvfb' is not installed" >&2; exit 2; }
+. "$ROOT/tools/sdl-window-env.sh"
+sdl_window_require site-capture
 MVN=/usr/bin/mvn
 # Maven is a JVM too: never without a ceiling.
 export MAVEN_OPTS="${MAVEN_OPTS:--Xmx1g}"
@@ -86,6 +89,7 @@ fi
 
 # Xvfb picks a free display itself and writes its number
 display_file=$(mktemp)
+run_dir=$(mktemp -d)
 Xvfb -displayfd 3 -screen 0 1280x1024x24 -ac +extension GLX +render -noreset -nolisten tcp 3> "$display_file" 2> /dev/null &
 xvfb_pid=$!
 java_pid=
@@ -95,7 +99,7 @@ cleanup() {
 	sleep 0.5
 	[ -n "$java_pid" ] && kill -9 -- "-$java_pid" 2> /dev/null
 	kill "$xvfb_pid" 2> /dev/null
-	rm -f "$display_file"
+	rm -rf "$display_file" "$run_dir"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
@@ -107,12 +111,14 @@ done
 export DISPLAY=":$(cat "$display_file")"
 unset WAYLAND_DISPLAY
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS="${LP_NUM_THREADS:-2}"
+# the screen is 1280x1024: the pointer in its corner, outside the window
+sdl_window_env site-capture "$run_dir" 1279 1023
 
 VERSION=$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)
 # The classes of the tool first, then the resources of the samples (translations, the page), then the sources of the
 # gallery (the code the page shows is read from them), then ewol.
 setsid timeout -k 5 "${SITE_CAPTURE_TIMEOUT:-3600}" "$JAVA_HOME/bin/java" "-Xmx${SITE_CAPTURE_HEAP:-1g}" \
-	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dslf4j.internal.verbosity=WARN \
+	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dgale.window=sdl -Dgale.gl.samples=1 -Dslf4j.internal.verbosity=WARN \
 	"-Dlogback.configurationFile=$SAMPLES/src/resources/showcase-logback.xml" "-Dsite.version=$VERSION" \
 	-cp "$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.site.SiteCapture "--out=$out" ${app_args[@]+"${app_args[@]}"} &
