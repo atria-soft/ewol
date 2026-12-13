@@ -500,7 +500,7 @@ draw() {
 	mkdir -p "$home"
 	setsid timeout -k 5 "$TIMEOUT" "$JAVA" "-Xmx${UI_HEAP:-1g}" --enable-native-access=ALL-UNNAMED -Duser.home="$home" -Dewol.lang=en \
 		-Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.java2d.uiScale=1 \
-		-Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
+		-Dgale.backend=gl -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
 		-cp "target/test-classes:target/classes:$(cat "$CP_FILE")" \
 		test.atriasoft.ewol.reference.UiReferenceApplication "$scene" "$file" "$@" > "$log" 2>&1 &
 	RUN_PID=$!

@@ -112,7 +112,7 @@ VERSION=$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)
 # The classes of the tool first, then the resources of the samples (translations, the page), then the sources of the
 # gallery (the code the page shows is read from them), then ewol.
 setsid timeout -k 5 "${SITE_CAPTURE_TIMEOUT:-3600}" "$JAVA_HOME/bin/java" "-Xmx${SITE_CAPTURE_HEAP:-1g}" \
-	--enable-native-access=ALL-UNNAMED -Dslf4j.internal.verbosity=WARN \
+	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dslf4j.internal.verbosity=WARN \
 	"-Dlogback.configurationFile=$SAMPLES/src/resources/showcase-logback.xml" "-Dsite.version=$VERSION" \
 	-cp "$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.site.SiteCapture "--out=$out" ${app_args[@]+"${app_args[@]}"} &

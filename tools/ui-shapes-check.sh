@@ -97,13 +97,14 @@ fail() {
 	FAILED=1
 }
 
-# run NAME FILE JAVA_OPTION...: draws the picture into FILE; 0 when it was drawn by llvmpipe or lavapipe without an error
+# run NAME FILE JAVA_OPTION...: draws the picture into FILE; 0 when it was drawn by llvmpipe or lavapipe without an error. OpenGL is
+# pinned (Vulkan is the default of gale since R6bis); the Vulkan runs name their backend after it, the last -D wins.
 run() {
 	local name=$1 file=$2 log="$OUT/$1.log"
 	shift 2
 	rm -f "$file"
 	setsid timeout -k 5 "$TIMEOUT" "$JAVA" -Xmx1g --enable-native-access=ALL-UNNAMED -Duser.home="$OUT/home" -Duser.language=en -Duser.country=US \
-		-Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.java2d.uiScale=1 "$@" \
+		-Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.java2d.uiScale=1 -Dgale.backend=gl "$@" \
 		-cp "target/test-classes:target/classes:$(cat target/ui-shapes-cp.txt)" test.atriasoft.ewol.render.UiShapesRun "$file" > "$log" 2>&1 &
 	RUN_PID=$!
 	wait "$RUN_PID"

@@ -44,6 +44,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   (worktree `target/gh-pages`); the pictures never go to `develop`. Date entries show the day of the capture.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
+- Gale takes Vulkan by default since its lot R6bis (2026-12-13): `Ewol.run` follows it (the samples and the guide follow it too); the tools whose pictures are OpenGL's (`ui-reference.sh`, `ui-shapes-check.sh` OpenGL runs, `site-capture.sh`, `author-render.sh`) pin `-Dgale.backend=gl`.
 - Reference images of the interface: `tools/ui-reference.sh record|compare|selftest [SCENE...]` draws 24 fixed scenes
   (`src/test/test/atriasoft/ewol/reference`: themes, text and its effects, images, clipping and nested clipping, overlays,
   a frozen opening animation, the focus ring and the floating panels, the ghost of a drag and drop, widget zoom, theme
