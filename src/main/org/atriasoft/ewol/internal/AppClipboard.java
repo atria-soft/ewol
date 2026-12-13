@@ -6,14 +6,12 @@ import org.atriasoft.gale.context.ClipboardList;
 /**
  * The clipboard of the widgets that copy a text ({@code TextField}, {@code TextArea}, {@code CodeBlock}), shared so
  * that a text copied in one pastes in another.
- * <p>gale's {@code ClipBoard} is a stub (set and request do nothing, get gives null), so a copy is kept here as well:
- * a text copied in one widget of the application pastes in another. When gale's clipboard gives a text, that one wins
- * (the clipboard of the system).</p>
+ * <p>It is gale's {@code ClipBoard} ({@code CLIPBOARD_STD}) and nothing else: under the SDL window the clipboard of the system (a
+ * text copied in another program pastes here and the other way round; when the system holds no text, nothing pastes), elsewhere
+ * (the AWT window, a test) the last text copied in the process. There is no copy of ewol's own: it would paste a text the system no
+ * longer holds.</p>
  */
 public final class AppClipboard {
-	/** The last text copied or cut in a widget of the application. */
-	private static String copied = "";
-
 	private AppClipboard() {}
 
 	/**
@@ -21,19 +19,15 @@ public final class AppClipboard {
 	 * @param text the text, not empty
 	 */
 	public static void copy(final String text) {
-		copied = text;
 		ClipBoard.set(ClipboardList.CLIPBOARD_STD, text);
 	}
 
 	/**
-	 * The text of the clipboard: the system's when gale gives one, else the last one copied in the application.
+	 * The text of the clipboard.
 	 * @return the text, empty for none
 	 */
 	public static String paste() {
-		final String system = ClipBoard.get(ClipboardList.CLIPBOARD_STD);
-		if (system != null && !system.isEmpty()) {
-			return system;
-		}
-		return copied;
+		final String text = ClipBoard.get(ClipboardList.CLIPBOARD_STD);
+		return text == null ? "" : text;
 	}
 }

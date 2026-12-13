@@ -3471,9 +3471,11 @@ What ewol does not have, so that nobody looks for it:
 - **Submenus.** A menu holds items, separators and shortcuts, not another menu.
 - **Context menu.** No `contextMenu(...)` on a widget: build a `Menu` and open it where the pointer is,
   `Menu.create()....anchorAt(position).show()`, from the input of your own widget ([16](#16-your-own-widget)).
-- **Clipboard of the system.** gale's clipboard is a stub: Ctrl+C, Ctrl+X and Ctrl+V of a `TextField` and a
-  `TextArea` go through a clipboard of the application (a text copied in one input pastes in another, not in another
-  program); no call copies or pastes a text from the code.
+- **Clipboard of the system.** Ctrl+C, Ctrl+X and Ctrl+V of a `TextField` and a `TextArea` go through gale's
+  clipboard: the one of the system under the SDL window (a text copied in another program pastes here and the other
+  way round; nothing pastes when the system holds no text), the last text copied in the process under another window.
+  The middle button of a `TextField` pastes the primary selection at the cursor. No call copies or pastes a text from
+  the code.
 - **Undo.** No input has one: Ctrl+Z and Ctrl+Y are caught and do nothing (they never reach the Undo of a menu).
 - **Preferences.** Nothing stores the size of the window, the theme or the language between two runs: the application
   keeps them itself (a file, `java.util.prefs`) and sets them at the start ([12](#12-themes-and-styles),

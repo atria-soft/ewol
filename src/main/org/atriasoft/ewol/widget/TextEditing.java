@@ -6,9 +6,7 @@ import org.atriasoft.gale.key.KeySpecial;
 /**
  * What the text inputs of ewol ({@link TextField}, {@link TextArea}) share: the characters that are text, the words
  * (a double click, Ctrl+arrows, Ctrl+Backspace) and the clipboard.
- * <p>The clipboard: gale's {@code ClipBoard} is a stub (set and request do nothing, get gives null), so a copy is kept
- * here as well, for the inputs of the application: a text copied in one input pastes in another. When gale's clipboard
- * gives a text, that one wins (the clipboard of the system).</p>
+ * <p>The clipboard is gale's ({@link AppClipboard}): the system's under the SDL window, the process's elsewhere.</p>
  */
 final class TextEditing {
 	private TextEditing() {}
@@ -165,7 +163,7 @@ final class TextEditing {
 	}
 
 	/**
-	 * The text of the clipboard: the system's when gale gives one, else the last one copied in the application.
+	 * The text of the clipboard (gale's: the system's under the SDL window).
 	 * @return the text, empty for none
 	 */
 	static String paste() {
