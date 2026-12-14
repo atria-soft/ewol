@@ -84,6 +84,28 @@ class MapViewTest {
 	}
 
 	@Test
+	void theZoomButtonsZoomAndAreNoMapClick() {
+		final Shown shown = new Shown();
+		final List<Button> buttons = shown.ui.findAll(Button.class);
+		assertEquals(2, buttons.size(), shown.ui.dump());
+		final Button zoomIn = buttons.get(0);
+		final Button zoomOut = buttons.get(1);
+		assertTrue(zoomIn.getOrigin().y() > zoomOut.getOrigin().y(), "+ above - (y goes up)");
+		shown.ui.click(zoomIn).frame();
+		shown.ui.waitUntil(() -> shown.map.getMapZoom() == 6.0, Duration.ofSeconds(5), "+ zooms in");
+		shown.ui.click(zoomOut).frame();
+		shown.ui.waitUntil(() -> shown.map.getMapZoom() == 5.0, Duration.ofSeconds(5), "- zooms out");
+		assertTrue(shown.events.stream().noneMatch(e -> e.equals("click")), "a button is no map click: " + shown.events);
+		shown.events.clear();
+		// beside the buttons: the map itself
+		final Vector2f beside = new Vector2f(zoomIn.getOrigin().x() + zoomIn.getSize().x() + 20.0f,
+				zoomIn.getOrigin().y() + zoomIn.getSize().y() * 0.5f);
+		shown.ui.click(beside).frame();
+		assertEquals(List.of("click"), shown.events);
+		assertEquals(5.0, shown.map.getMapZoom(), 1e-9);
+	}
+
+	@Test
 	void theSettersFireNoEvent() {
 		final Shown shown = new Shown();
 		shown.map.setCenter(GeoPoint.of(10.0, 10.0));
