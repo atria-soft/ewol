@@ -8,7 +8,7 @@ import org.atriasoft.gale.context.ClipboardList;
  * that a text copied in one pastes in another.
  * <p>It is gale's {@code ClipBoard} ({@code CLIPBOARD_STD}) and nothing else: under the SDL window the clipboard of the system (a
  * text copied in another program pastes here and the other way round; when the system holds no text, nothing pastes), elsewhere
- * (the AWT window, a test) the last text copied in the process. There is no copy of ewol's own: it would paste a text the system no
+ * (the headless window of a test) the last text copied in the process. There is no copy of ewol's own: it would paste a text the system no
  * longer holds.</p>
  */
 public final class AppClipboard {

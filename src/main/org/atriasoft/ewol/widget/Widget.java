@@ -1240,7 +1240,7 @@ public class Widget extends EwolObject {
 	 * focus: gale suspends the grab and gives it back with the window, its motions meanwhile are dropped.
 	 * <p>Taking the grab asks gale for it at once, and gale applies it a frame later: the moves of the free pointer
 	 * still queued before it are positions, not offsets, so the widget hears none of them. That is not enough: gale
-	 * decides "free or grabbed" for each motion when the motion happens (on the event thread of AWT), so one motion
+	 * decides "free or grabbed" for each motion when the motion happens (on the event thread of the window), so one motion
 	 * made after ewol posted the grab and before gale served it is still an absolute position, and reaches the widget
 	 * as an offset. A widget that reads the moves it gets as deltas must guard against one stale absolute position
 	 * right after it took the grab (a jump larger than any real move, ignored once), as the aim of a game or a

@@ -121,8 +121,7 @@ public final class ImageRender {
 			context.setSize(new Vector2f(WIDTH, HEIGHT));
 			context.show(new CheckedWindow());
 		});
-		// a window with a screen may run its loop on its own thread and returns 0 at once: the check ends the program through
-		// the exit of the context (the status of the process)
+		// the loop runs here and Ewol.run returns the status of the application: the check ends the process with it when it is not 0
 		if (code != 0) {
 			System.exit(code);
 		}
