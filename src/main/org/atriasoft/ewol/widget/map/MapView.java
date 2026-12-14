@@ -1151,6 +1151,7 @@ public final class MapView extends AbstractBox {
 		final double centerTileY = cwy / tileUnits - 0.5;
 		ask.sort(Comparator.comparingDouble((final TileKey key) -> Math.hypot(key.x() - centerTileX, key.y() - centerTileY)));
 		final TileLoader tileLoader = loader();
+		tileLoader.setScale(px(1.0f));
 		for (final TileKey key : ask) {
 			if (needsAsk(key)) {
 				tileLoader.request(current, key);

@@ -53,10 +53,11 @@ public final class TileSource {
 	private final Path folder;
 	private final TileSource light;
 	private final TileSource dark;
+	private final boolean retina;
 
 	TileSource(final Kind kind, final String id, final String name, final String template, final List<String> subdomains,
 			final int minZoom, final int maxZoom, final int tileSize, final String attribution, final Path folder,
-			final TileSource light, final TileSource dark) {
+			final TileSource light, final TileSource dark, final boolean retina) {
 		if (id == null || !ID.matcher(id).matches() || id.equals(".") || id.equals("..")) {
 			throw new IllegalArgumentException("TileSource: the id \"" + id + "\" names a folder of the cache: 1 to 64 letters, digits, '.', '_' or '-'");
 		}
@@ -87,6 +88,7 @@ public final class TileSource {
 		this.folder = folder;
 		this.light = light;
 		this.dark = dark;
+		this.retina = retina;
 	}
 
 	private static void checkTemplate(final String id, final String template) {
@@ -115,7 +117,23 @@ public final class TileSource {
 	 * @throws IllegalArgumentException for a bad id, template or attribution
 	 */
 	public static TileSource xyz(final String id, final String name, final String template, final String attribution) {
-		return new TileSource(Kind.REMOTE, id, name, template, template != null && template.contains("{s}") ? List.of("a", "b", "c") : List.of(), 0, 19, 256, attribution, null, null, null);
+		return new TileSource(Kind.REMOTE, id, name, template, template != null && template.contains("{s}") ? List.of("a", "b", "c") : List.of(), 0, 19, 256, attribution, null, null, null, false);
+	}
+
+	/**
+	 * This source with (or without) tiles for high-density screens: {@code {r}} of the template becomes {@code @2x} when
+	 * the UI scale is 1.5 or more (see {@link #url(TileKey, float)}), and nothing otherwise.
+	 * @param value whether the server has {@code @2x} tiles
+	 * @return a new source
+	 */
+	public TileSource retina(final boolean value) {
+		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, this.minZoom, this.maxZoom, this.tileSize,
+				this.attribution, this.folder, this.light, this.dark, value);
+	}
+
+	/** @return whether the server has {@code @2x} tiles for the high-density screens */
+	public boolean isRetina() {
+		return this.retina;
 	}
 
 	/**
@@ -126,7 +144,7 @@ public final class TileSource {
 	 */
 	public TileSource zoomRange(final int min, final int max) {
 		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, min, max, this.tileSize, this.attribution,
-				this.folder, this.light, this.dark);
+				this.folder, this.light, this.dark, this.retina);
 	}
 
 	/**
@@ -136,7 +154,7 @@ public final class TileSource {
 	 */
 	public TileSource tileSize(final int pixels) {
 		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, this.minZoom, this.maxZoom, pixels,
-				this.attribution, this.folder, this.light, this.dark);
+				this.attribution, this.folder, this.light, this.dark, this.retina);
 	}
 
 	/**
@@ -146,7 +164,7 @@ public final class TileSource {
 	 */
 	public TileSource subdomains(final String... names) {
 		return new TileSource(this.kind, this.id, this.name, this.template, List.of(names), this.minZoom, this.maxZoom, this.tileSize,
-				this.attribution, this.folder, this.light, this.dark);
+				this.attribution, this.folder, this.light, this.dark, this.retina);
 	}
 
 	/** @return the id, the folder of its disk cache */
@@ -232,12 +250,28 @@ public final class TileSource {
 	 * @return its address, null for a source that is no server
 	 */
 	public String url(final TileKey key) {
+		return url(key, 1.0f);
+	}
+
+	/** @return the text {@code {r}} takes for this UI scale: "@2x" for a retina source from 1.5, else "" */
+	String density(final float scale) {
+		return this.retina && scale >= 1.5f ? "@2x" : "";
+	}
+
+	/**
+	 * The address of a tile of a server, for a screen of this UI scale.
+	 * @param key the tile
+	 * @param scale the UI scale ({@code px(1)}): {@code {r}} is {@code @2x} for a retina source at 1.5 or more
+	 * @return its address, null for a source that is no server
+	 */
+	public String url(final TileKey key, final float scale) {
 		final TileSource source = resolve();
 		if (source.kind != Kind.REMOTE) {
 			return null;
 		}
+		final String density = source.density(scale);
 		String out = source.template.replace("{z}", Integer.toString(key.z())).replace("{x}", Integer.toString(key.x()))
-				.replace("{y}", Integer.toString(key.y())).replace("{r}", "");
+				.replace("{y}", Integer.toString(key.y())).replace("{r}", density);
 		if (!source.subdomains.isEmpty()) {
 			out = out.replace("{s}", source.subdomains.get(Math.floorMod(key.x() + key.y(), source.subdomains.size())));
 		}
@@ -255,7 +289,7 @@ public final class TileSource {
 		return this.kind == that.kind && this.id.equals(that.id) && Objects.equals(this.template, that.template)
 				&& this.subdomains.equals(that.subdomains) && this.minZoom == that.minZoom && this.maxZoom == that.maxZoom
 				&& this.tileSize == that.tileSize && this.attribution.equals(that.attribution) && Objects.equals(this.folder, that.folder)
-				&& Objects.equals(this.light, that.light) && Objects.equals(this.dark, that.dark);
+				&& this.retina == that.retina && Objects.equals(this.light, that.light) && Objects.equals(this.dark, that.dark);
 	}
 
 	@Override

@@ -40,13 +40,13 @@ public final class TileSources {
 	/** @return the light map of CARTO (Positron), zooms 0 to 20 */
 	public static TileSource cartoLight() {
 		return TileSource.xyz("carto-light", "CARTO light", "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20);
+				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true);
 	}
 
 	/** @return the dark map of CARTO (Dark Matter), zooms 0 to 20 */
 	public static TileSource cartoDark() {
 		return TileSource.xyz("carto-dark", "CARTO dark", "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20);
+				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true);
 	}
 
 	/** @return the aerial pictures of Esri (World Imagery), zooms 0 to 19 */
@@ -63,7 +63,7 @@ public final class TileSources {
 	 */
 	public static TileSource debug() {
 		return new TileSource(TileSource.Kind.DEBUG, "debug", "Debug grid", null, List.of(), 0, 19, 256, "ewol debug tiles", null, null,
-				null);
+				null, false);
 	}
 
 	/**
@@ -78,7 +78,7 @@ public final class TileSources {
 			throw new IllegalArgumentException("TileSources.folder(null): give the folder of the tiles");
 		}
 		return new TileSource(TileSource.Kind.FOLDER, "folder", folder.getFileName() == null ? "folder" : folder.getFileName().toString(),
-				null, List.of(), 0, 19, 256, attribution, folder, null, null);
+				null, List.of(), 0, 19, 256, attribution, folder, null, null, false);
 	}
 
 	/**
@@ -107,7 +107,7 @@ public final class TileSources {
 		final String id = joined.length() <= 64 ? joined : joined.substring(0, 64);
 		return new TileSource(TileSource.Kind.THEMED, id, light.getName() + " / " + dark.getName(), null,
 				List.of(), Math.max(light.getMinZoom(), dark.getMinZoom()), Math.min(light.getMaxZoom(), dark.getMaxZoom()),
-				light.getTileSize(), light.getAttribution(), null, light, dark);
+				light.getTileSize(), light.getAttribution(), null, light, dark, false);
 	}
 
 	/** @return the sources of servers above, then {@link #debug()} */

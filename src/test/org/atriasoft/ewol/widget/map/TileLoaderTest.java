@@ -161,6 +161,22 @@ class TileLoaderTest {
 	}
 
 	@Test
+	void aRetinaSourceAsksForItsDoubleTilesFromTheScaleOfOnePointFive() {
+		final TileKey key = new TileKey(3, 4, 2);
+		final TileSource carto = TileSources.cartoDark();
+		assertTrue(carto.isRetina());
+		assertEquals("https://c.basemaps.cartocdn.com/dark_all/3/4/2.png", carto.url(key));
+		assertEquals("https://c.basemaps.cartocdn.com/dark_all/3/4/2.png", carto.url(key, 1.25f));
+		assertEquals("https://c.basemaps.cartocdn.com/dark_all/3/4/2@2x.png", carto.url(key, 1.5f));
+		assertEquals("https://c.basemaps.cartocdn.com/dark_all/3/4/2@2x.png", carto.url(key, 2.0f));
+		assertEquals("https://tile.openstreetmap.org/3/4/2.png", TileSources.osm().url(key, 2.0f));
+		assertTrue(!TileSources.osm().isRetina());
+		final TileSource own = TileSource.xyz("own-r", "Own", "https://a.example/{z}/{x}/{y}{r}.png", "credit").subdomains("a").retina(true);
+		assertEquals("https://a.example/3/4/2@2x.png", own.url(key, 3.0f));
+		assertEquals("https://a.example/3/4/2.png", own.retina(false).url(key, 3.0f));
+	}
+
+	@Test
 	void sourcesCheckTheirValuesAndBuildTheirAddresses() {
 		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("x", "X", "https://a/{z}/{x}/{y}.png", " "));
 		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("../up", "X", "https://a/{z}/{x}/{y}.png", "a"));

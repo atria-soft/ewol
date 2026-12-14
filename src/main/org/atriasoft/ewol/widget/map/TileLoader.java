@@ -200,6 +200,7 @@ final class TileLoader {
 	private volatile String userAgent = "ewol-mapview";
 	private volatile Path diskCache;
 	private volatile boolean offline;
+	private volatile float scale = 1.0f;
 	private volatile long[] retryDelays = RETRY_DELAYS_MS;
 	private volatile DebugTiles.Palette palette;
 	private boolean closed;
@@ -311,7 +312,7 @@ final class TileLoader {
 			URI uri = null;
 			if (source.kind() == TileSource.Kind.REMOTE) {
 				try {
-					uri = URI.create(source.url(key));
+					uri = URI.create(source.url(key, this.scale));
 				} catch (final RuntimeException error) {
 					LOGGER.warn("tile {} of {}: no address ({})", key, source.getId(), error.toString());
 				}
@@ -483,7 +484,15 @@ final class TileLoader {
 		if (root == null) {
 			return null;
 		}
-		return root.resolve(source.getId()).resolve(Integer.toString(key.z())).resolve(Integer.toString(key.x())).resolve(key.y() + ".png");
+		return root.resolve(source.getId()).resolve(Integer.toString(key.z())).resolve(Integer.toString(key.x())).resolve(key.y() + source.density(this.scale) + ".png");
+	}
+
+	/**
+	 * Set the UI scale: a retina source asks for its {@code @2x} tiles from 1.5 (they have a file of their own in the cache).
+	 * @param value the scale ({@code px(1)})
+	 */
+	void setScale(final float value) {
+		this.scale = value;
 	}
 
 	private void startRemote(final Job job) throws IOException {
