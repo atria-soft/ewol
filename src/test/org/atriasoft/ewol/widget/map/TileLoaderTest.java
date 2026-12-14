@@ -192,6 +192,46 @@ class TileLoaderTest {
 	}
 
 	@Test
+	void aTemplateThatGivesNoAddressIsRefusedAndABadTileFailsAlone() throws Exception {
+		assertThrows(IllegalArgumentException.class,
+				() -> TileSource.xyz("keyed", "K", "https://tiles.example/{z}/{x}/{y}.png?key={apikey}", "K"));
+		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("spaced", "S", "https://tiles.example/my tiles/{z}/{x}/{y}.png", "S"));
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader loader = new TileLoader(Runnable::run, results::add);
+		try {
+			final TileSource bad = TileSource.xyz("bad", "B", "https://{s}.tiles.example/{z}/{x}/{y}.png", "B").subdomains("a b");
+			loader.request(bad, new TileKey(1, 0, 0));
+			final TileLoader.Result result = results.poll(10, TimeUnit.SECONDS);
+			assertNotNull(result, "the tile is delivered");
+			assertEquals(TileLoader.Status.FAILED, result.status());
+		} finally {
+			loader.shutdown();
+		}
+	}
+
+	@Test
+	void aTileStaysAskedUntilItsDeliveryRuns() throws Exception {
+		final BlockingQueue<Runnable> interfaceThread = new LinkedBlockingQueue<>();
+		final List<TileLoader.Result> results = new ArrayList<>();
+		final TileLoader loader = new TileLoader(interfaceThread::add, results::add);
+		try {
+			final TileSource source = TileSources.debug();
+			final TileKey key = new TileKey(2, 1, 1);
+			loader.request(source, key);
+			final Runnable delivery = interfaceThread.poll(10, TimeUnit.SECONDS);
+			assertNotNull(delivery, "the tile is drawn and its delivery waits for the interface");
+			assertTrue(loader.isPending(source, key), "still asked: the map must not ask it again before it has it");
+			loader.request(source, key);
+			assertNull(interfaceThread.poll(200, TimeUnit.MILLISECONDS), "not drawn twice");
+			delivery.run();
+			assertEquals(1, results.size());
+			assertEquals(0, loader.pendingCount());
+		} finally {
+			loader.shutdown();
+		}
+	}
+
+	@Test
 	void thePinnedTilesStayBeyondTheCapacity() {
 		final List<String> dropped = new ArrayList<>();
 		final TileLru<String, String> lru = new TileLru<>(2, (key, value) -> dropped.add(key));

@@ -212,8 +212,16 @@ final class TileLoader {
 			if (this.jobs.containsKey(jobKey)) {
 				return;
 			}
-			final String url = source.url(key);
-			job = new Job(jobKey, url == null ? null : URI.create(url));
+			// on the thread of the interface: a bad address (a subdomain with a space) fails the tile, not the frame
+			URI uri = null;
+			if (source.kind() == TileSource.Kind.REMOTE) {
+				try {
+					uri = URI.create(source.url(key));
+				} catch (final RuntimeException error) {
+					LOGGER.warn("tile {} of {}: no address ({})", key, source.getId(), error.toString());
+				}
+			}
+			job = new Job(jobKey, uri);
 			this.jobs.put(jobKey, job);
 		}
 		workers().execute(() -> start(job));
@@ -249,7 +257,8 @@ final class TileLoader {
 		final Host host = this.hosts.get(job.host);
 		if (host != null) {
 			host.queue.remove(job);
-		}	}
+		}
+	}
 
 	/**
 	 * Abort the requests in flight of jobs already dropped. Only once they are all out of the queues: an aborted request
@@ -380,6 +389,9 @@ final class TileLoader {
 	}
 
 	private void startRemote(final Job job) throws IOException {
+		if (job.uri == null) {
+			throw new IOException("the source gives no address for this tile");
+		}
 		final Path file = cacheFile(job.key.source(), job.key.key());
 		if (file != null && Files.isRegularFile(file)) {
 			final boolean fresh = Files.getLastModifiedTime(file).toMillis() > System.currentTimeMillis();
@@ -540,10 +552,18 @@ final class TileLoader {
 			if (this.closed || job.cancelled) {
 				return;
 			}
-			this.jobs.remove(job.key);
 		}
 		final Result result = new Result(job.key.source(), job.key.key(), status, image);
-		this.delivery.execute(() -> this.listener.accept(result));
+		// the job stays asked until the listener has the tile: removed sooner, the map would ask it again meanwhile
+		this.delivery.execute(() -> {
+			synchronized (this.lock) {
+				if (this.closed || job.cancelled) {
+					return;
+				}
+				this.jobs.remove(job.key);
+			}
+			this.listener.accept(result);
+		});
 	}
 
 	/** @return the keys of a set of tiles of a source, for {@link #retainOnly(Set)} */

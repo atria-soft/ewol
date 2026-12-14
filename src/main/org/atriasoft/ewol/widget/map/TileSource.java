@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget.map;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -94,6 +95,13 @@ public final class TileSource {
 		}
 		if (!template.contains("{z}") || !template.contains("{x}") || !template.contains("{y}")) {
 			throw new IllegalArgumentException("TileSource \"" + id + "\": the template holds {z}, {x} and {y}");
+		}
+		// an address once its fields are filled (a space, or a field left like {apikey}, is none)
+		final String sample = template.replace("{z}", "1").replace("{x}", "1").replace("{y}", "1").replace("{s}", "a").replace("{r}", "");
+		try {
+			URI.create(sample);
+		} catch (final IllegalArgumentException error) {
+			throw new IllegalArgumentException("TileSource \"" + id + "\": the template gives no address (" + error.getMessage() + ")", error);
 		}
 	}
 
