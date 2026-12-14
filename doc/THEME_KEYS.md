@@ -375,6 +375,11 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge` | color | `alpha(@text, 0.08)` (CommandList) | `"#3B82F6"` | CommandList |
 | `badge-text` | color | `@textMuted` (CommandList) | `"#3B82F6"` | CommandList |
 | `badge-font-size` | number | `11` (CommandList) | `11` | CommandList |
+| `badge-padding` | number | `4` (CommandList) | `4` | CommandList |
+| `badge-padding-y` | number | `2` (CommandList) | `2` | CommandList |
+| `badge-gap` | number | `3` (CommandList) | `3` | CommandList |
+| `badge-min-width` | number | `18` (CommandList) | `18` | CommandList |
+| `badge-radius` | number | `3` (CommandList) | `3` | CommandList |
 | `width-percent` | number | `50` (CommandPalette) | `50` | CommandPalette |
 | `debug-color` | color | `#8A94A3` (Console) | `"#3B82F6"` | Console |
 | `info-color` | color | `#24292F` (Console) | `"#3B82F6"` | Console |

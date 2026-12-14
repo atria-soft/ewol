@@ -32,7 +32,8 @@ import org.atriasoft.gale.key.KeyStatus;
  * <p>Theme style {@code CommandList}: {@code text}, {@code category-text}, {@code match} (the matched letters),
  * {@code hover} (the highlighted row), {@code selected-text}, {@code badge} / {@code badge-text} (the key caps),
  * {@code empty-text}, {@code row-height}, {@code max-rows}, {@code min-width}, {@code padding-x}, {@code icon-gap},
- * {@code icon-size}, {@code badge-font-size}, {@code border-radius}, {@code font-size} and the scrollbar's
+ * {@code icon-size}, {@code badge-font-size}, {@code badge-padding}, {@code badge-padding-y}, {@code badge-gap},
+ * {@code badge-min-width}, {@code badge-radius}, {@code border-radius}, {@code font-size} and the scrollbar's
  * {@code track} / {@code thumb}.</p>
  */
 final class CommandList extends ScrollableWidget {
@@ -51,6 +52,10 @@ final class CommandList extends ScrollableWidget {
 	private final CompositingText text = new CompositingText();
 	private final CompositingText badgeText = new CompositingText();
 	private final List<Row> rows = new ArrayList<>();
+	private List<String> iconNames = List.of();
+	private List<String> atlasNames = null;
+	private int atlasPx = -1;
+	private int atlasRequests = 0;
 	private String emptyMessage = "";
 	private int highlighted = -1;
 	private float rowHeight = 32.0f;
@@ -65,6 +70,21 @@ final class CommandList extends ScrollableWidget {
 	// ========================================================================
 	// Content
 	// ========================================================================
+
+	/**
+	 * Set the icons of all the commands the list can show: the atlas is made from them once, whatever the hits are.
+	 * @param names the icon names, sorted and with no duplicate
+	 */
+	void setIconNames(final List<String> names) {
+		if (!names.equals(this.iconNames)) {
+			this.iconNames = List.copyOf(names);
+		}
+	}
+
+	/** @return the number of times the atlas was asked for, for the tests */
+	int getAtlasRequests() {
+		return this.atlasRequests;
+	}
 
 	void setRows(final List<Row> newRows, final String empty) {
 		this.rows.clear();
@@ -247,19 +267,18 @@ final class CommandList extends ScrollableWidget {
 		clampScroll();
 		this.maxSize = new Vector2f(this.size.x(), Math.max(contentHeight(), this.rowHeight));
 		final int iconPx = Math.round(px(style.number("icon-size", state, 16.0f)));
-		final List<String> names = new ArrayList<>();
-		for (final Row row : this.rows) {
-			if (!row.icon().isEmpty() && !names.contains(row.icon())) {
-				names.add(row.icon());
-			}
-		}
-		if (!names.isEmpty()) {
-			this.icons.setAtlas(IconAtlas.get(iconPx, names));
+		// one atlas for all the icons of the commands, not one for each set of hits: IconAtlas keeps every atlas
+		final boolean withIcons = !this.iconNames.isEmpty();
+		if (withIcons && (this.atlasPx != iconPx || this.atlasNames != this.iconNames)) {
+			this.atlasPx = iconPx;
+			this.atlasNames = this.iconNames;
+			this.atlasRequests++;
+			this.icons.setAtlas(IconAtlas.get(iconPx, this.iconNames));
 		}
 		if (this.rows.isEmpty()) {
 			drawEmpty(style, state);
 		} else {
-			drawRows(style, state, iconPx, !names.isEmpty());
+			drawRows(style, state, iconPx, withIcons);
 		}
 		super.onRegenerateDisplay();
 		this.base.flush();
@@ -318,17 +337,19 @@ final class CommandList extends ScrollableWidget {
 			float badgesLeft = right - padX;
 			if (!row.shortcut().isEmpty()) {
 				final List<String> tokens = ShortcutFormatter.parse(row.shortcut());
-				final float capPad = px(4.0f);
-				final float capGap = px(3.0f);
-				final float capHeight = badgeHeight + px(4.0f);
+				final float capPad = px(style.number("badge-padding", state, 4.0f));
+				final float capGap = px(style.number("badge-gap", state, 3.0f));
+				final float capHeight = badgeHeight + 2 * px(style.number("badge-padding-y", state, 2.0f));
+				final float capMin = px(style.number("badge-min-width", state, 18.0f));
+				final float capRadius = px(style.number("badge-radius", state, 3.0f));
 				for (int ttt = tokens.size() - 1; ttt >= 0; ttt--) {
 					final String token = tokens.get(ttt);
-					final float width = Math.max(px(18.0f), this.badgeText.calculateSize(token).x() + 2 * capPad);
+					final float width = Math.max(capMin, this.badgeText.calculateSize(token).x() + 2 * capPad);
 					final float capLeft = badgesLeft - width;
 					final float capBottom = bottom + Math.round((this.rowHeight - capHeight) * 0.5f);
 					this.base.setColor(badge);
 					this.base.setPos(new Vector2f(capLeft, capBottom));
-					this.base.rectangleRadius(new Vector2f(capLeft + width, capBottom + capHeight), px(3.0f));
+					this.base.rectangleRadius(new Vector2f(capLeft + width, capBottom + capHeight), capRadius);
 					this.badgeText.setColor(badgeColor);
 					this.badgeText.setPos(new Vector2f(capLeft + Math.round((width - this.badgeText.calculateSize(token).x()) * 0.5f),
 							capBottom + Math.round((capHeight - badgeHeight) * 0.5f)));

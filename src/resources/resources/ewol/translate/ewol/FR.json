@@ -269,6 +269,8 @@
 	"ewol.command.placeholder": "Taper une commande...",
 	"ewol.command.empty": "Aucune commande trouvée",
 	"ewol.command.back": "Retour",
+	"ewol.command.breadcrumb": "{0} : {1}",
+	"ewol.command.separator": " > ",
 	"ewol.console.commands": "Commandes :",
 	"ewol.console.unknown": "Commande inconnue : {0} (tapez help)",
 	"ewol.console.failed": "{0} a échoué : {1}",

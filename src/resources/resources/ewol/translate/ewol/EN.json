@@ -269,6 +269,8 @@
 	"ewol.command.placeholder": "Type a command...",
 	"ewol.command.empty": "No command found",
 	"ewol.command.back": "Back",
+	"ewol.command.breadcrumb": "{0}: {1}",
+	"ewol.command.separator": " > ",
 	"ewol.console.commands": "Commands:",
 	"ewol.console.unknown": "Unknown command: {0} (type help)",
 	"ewol.console.failed": "{0} failed: {1}",

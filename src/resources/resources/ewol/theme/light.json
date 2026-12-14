@@ -466,6 +466,11 @@
 			"icon-gap": 8,
 			"icon-size": 16,
 			"badge-font-size": 11,
+			"badge-padding": 4,
+			"badge-padding-y": 2,
+			"badge-gap": 3,
+			"badge-min-width": 18,
+			"badge-radius": 3,
 			"hover": "@selection",
 		},
 		// A field of chips that opens a list of options (MultiSelect): the frame of a select, a little less padding

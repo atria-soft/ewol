@@ -414,6 +414,11 @@ public final class ThemeKeys {
 		key(WIDGETS, "CommandList", "min-width", Type.NUMBER, "320");
 		key(WIDGETS, "CommandList", "icon-size", Type.NUMBER, "16");
 		key(WIDGETS, "CommandList", "badge-font-size", Type.NUMBER, "11");
+		key(WIDGETS, "CommandList", "badge-padding", Type.NUMBER, "4");
+		key(WIDGETS, "CommandList", "badge-padding-y", Type.NUMBER, "2");
+		key(WIDGETS, "CommandList", "badge-gap", Type.NUMBER, "3");
+		key(WIDGETS, "CommandList", "badge-min-width", Type.NUMBER, "18");
+		key(WIDGETS, "CommandList", "badge-radius", Type.NUMBER, "3");
 		key(WIDGETS, "CommandPalette", "width-percent", Type.NUMBER, "50");
 		key(WIDGETS, "CommandPalette", "max-width", Type.NUMBER, "640");
 		colors("Console", "debug-color", "info-color", "warn-color", "error-color", "input-color", "prompt-color",

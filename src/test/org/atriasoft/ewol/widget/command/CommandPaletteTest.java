@@ -20,6 +20,7 @@ class CommandPaletteTest {
 	private final List<String> log = new ArrayList<>();
 	private CommandPalette palette;
 	private TextField outside;
+	private Window window;
 	private HeadlessUi ui;
 	private boolean saveEnabled = true;
 
@@ -38,15 +39,20 @@ class CommandPaletteTest {
 	}
 
 	private void start() {
-		this.palette = CommandPalette.create().commands(
-				run("file.open", "Open", "File"),
+		startWith(run("file.open", "Open", "File"),
 				run("file.save", "Save", "File").shortcut("ctrl+s").enabled(() -> this.saveEnabled),
 				run("edit.reformat", "Reformat", "Edit"),
 				Command.of("theme", "Change theme").choices(() -> List.of(run("theme.light", "Light", ""), run("theme.dark", "Dark", ""))));
+	}
+
+	private void startWith(final Command... commands) {
+		this.palette = CommandPalette.create().commands(commands);
 		this.outside = TextField.create().id("outside");
 		this.ui = HeadlessUi.show(() -> {
 			final Window window = Window.create("Palette").size(900, 600).content(this.outside);
 			this.palette.install(window);
+			window.shortcut("ctrl+j", () -> this.log.add("window:ctrl+j"));
+			this.window = window;
 			return window;
 		}).frame();
 		this.outside.requestFocus();
@@ -160,7 +166,9 @@ class CommandPaletteTest {
 		open();
 		this.ui.type("theme").press("enter").type("dark").press("enter").frame();
 		assertEquals(List.of("theme.dark:closed"), this.log);
-		assertEquals(List.of("theme.dark"), this.palette.recent());
+		assertEquals(List.of("theme"), this.palette.recent(), "the command that opened the step is recorded, not its choice");
+		open();
+		assertEquals("Change theme", labels().get(0), labels().toString());
 	}
 
 	@Test
@@ -186,7 +194,111 @@ class CommandPaletteTest {
 	void theWindowShortcutsAreSilentWhileItIsOpen() {
 		start();
 		open();
-		this.ui.press("ctrl+k").frame();
+		this.ui.press("ctrl+j").frame();
+		assertEquals(List.of(), this.log, "a window shortcut does not run under the open palette");
 		assertTrue(this.palette.isOpen());
+		this.ui.press("escape").frame();
+		this.ui.press("ctrl+j").frame();
+		assertEquals(List.of("window:ctrl+j"), this.log, "and runs again once it is closed");
+	}
+
+	@Test
+	void aTieOfTheScoreIsBrokenByRecencyWhenThereIsAQuery() {
+		startWith(run("a.run", "Run", "Alpha"), run("b.run", "Run", "Beta"));
+		open();
+		this.ui.type("run").frame();
+		assertEquals(List.of("Alpha: Run", "Beta: Run"), labels());
+		this.ui.press("down").press("enter").frame();
+		open();
+		this.ui.type("run").frame();
+		assertEquals(List.of("Beta: Run", "Alpha: Run"), labels());
+	}
+
+	@Test
+	void anActionThatThrowsIsLoggedAndTheRunEventStillFires() {
+		startWith(Command.of("boom", "Boom").action(() -> {
+			throw new IllegalStateException("boom");
+		}));
+		final List<String> ran = new ArrayList<>();
+		this.palette.onRun(command -> ran.add(command.getId()));
+		open();
+		this.ui.press("enter").frame();
+		assertFalse(this.palette.isOpen());
+		assertEquals(List.of("boom"), ran);
+		assertEquals(List.of("boom"), this.palette.recent());
+	}
+
+	@Test
+	void aChoicesSupplierIsAskedOnceWhenTheStepOpensAndAFailureKeepsTheFirstStep() {
+		final int[] calls = { 0 };
+		final boolean[] fail = { false };
+		startWith(Command.of("theme", "Change theme").choices(() -> {
+			calls[0]++;
+			if (fail[0]) {
+				throw new IllegalStateException("no themes");
+			}
+			return List.of(run("theme.light", "Light", ""), run("theme.dark", "Dark", ""));
+		}));
+		open();
+		this.ui.press("enter").frame();
+		this.ui.type("d").type("a").type("r").frame();
+		assertEquals(1, calls[0], "typing does not ask the supplier again");
+		assertEquals(List.of("Dark"), labels());
+		this.ui.press("escape").frame();
+		fail[0] = true;
+		open();
+		this.ui.press("enter").frame();
+		assertTrue(this.palette.isOpen());
+		assertEquals(List.of("Change theme"), labels(), "the step did not open");
+	}
+
+	@Test
+	void installTwiceKeepsOneBindingAndUninstallRemovesIt() {
+		startWith(run("file.open", "Open", "File"));
+		this.palette.install(this.window);
+		this.palette.uninstall();
+		this.ui.press("ctrl+k").frame();
+		assertFalse(this.palette.isOpen(), "uninstalled: ctrl+k does nothing");
+		this.palette.keys("ctrl+p");
+		this.palette.install(this.window);
+		this.ui.press("ctrl+p").frame();
+		assertTrue(this.palette.isOpen());
+		this.ui.press("escape").frame();
+		this.palette.keys("ctrl+o");
+		this.ui.press("ctrl+p").frame();
+		assertFalse(this.palette.isOpen(), "keys() after install rebinds: the old keys are gone");
+		this.ui.press("ctrl+o").frame();
+		assertTrue(this.palette.isOpen());
+	}
+
+	@Test
+	void bindShortcutsFollowsTheCommandsAndReplacesItsOwnBindings() {
+		startWith(run("file.save", "Save", "File").shortcut("ctrl+s"));
+		this.palette.bindShortcuts(this.window);
+		this.palette.bindShortcuts(this.window);
+		this.ui.press("ctrl+s").frame();
+		assertEquals(List.of("file.save:closed"), this.log, "one binding after two calls");
+		this.log.clear();
+		this.palette.setCommands(List.of(run("file.print", "Print", "File").shortcut("ctrl+p")));
+		this.ui.press("ctrl+s").frame();
+		assertEquals(List.of(), this.log, "the old command is not bound any more");
+		this.ui.press("ctrl+p").frame();
+		assertEquals(List.of("file.print:closed"), this.log);
+		this.palette.unbindShortcuts();
+		this.ui.press("ctrl+p").frame();
+		assertEquals(List.of("file.print:closed"), this.log);
+	}
+
+	@Test
+	void theListMakesOneAtlasOfAllTheIconsWhateverTheHits() {
+		startWith(run("file.save", "Save", "File").icon("save"), run("file.settings", "Settings", "File").icon("settings"),
+				run("file.add", "Add", "File").icon("add"));
+		open();
+		final CommandList list = this.ui.find(CommandList.class);
+		this.ui.type("s").frame();
+		this.ui.type("e").frame();
+		this.ui.type("t").frame();
+		this.ui.press("backspace").press("backspace").frame();
+		assertEquals(1, list.getAtlasRequests(), "the atlas is made once, not for each set of hits");
 	}
 }

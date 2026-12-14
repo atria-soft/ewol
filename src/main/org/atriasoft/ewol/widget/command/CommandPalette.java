@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
@@ -28,6 +30,8 @@ import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.FuzzyMatch;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The command palette: Ctrl+K opens a search field over the list of the commands of the application, typing filters it
@@ -48,6 +52,7 @@ import org.atriasoft.gale.key.KeyStatus;
  * the rows are the style {@code CommandList}.</p>
  */
 public final class CommandPalette extends Popup {
+	private static final Logger LOGGER = LoggerFactory.getLogger(CommandPalette.class);
 	private static final String STYLE_NAME = "CommandPalette";
 	private static final String DEFAULT_KEYS = "ctrl+k";
 	private static final int RECENT_MAX = 5;
@@ -66,6 +71,14 @@ public final class CommandPalette extends Popup {
 	private final List<Command> path = new ArrayList<>();
 	private final List<String> recent = new ArrayList<>();
 	private final List<Command> shown = new ArrayList<>();
+	/** The choices read when each step of the path opened. */
+	private final List<List<Command>> steps = new ArrayList<>();
+	private final List<String> boundKeys = new ArrayList<>();
+	private Window installedOn = null;
+	private String installedKeys = null;
+	private Window boundOn = null;
+	private float themeWidthPercent = Float.NaN;
+	private float themeMaxWidth = Float.NaN;
 	private String keys = DEFAULT_KEYS;
 	private String placeholder = null;
 	private Widget focusBefore = null;
@@ -102,6 +115,7 @@ public final class CommandPalette extends Popup {
 	public void setCommands(final List<Command> newCommands) {
 		this.commands.clear();
 		this.commands.addAll(newCommands);
+		rebind();
 		if (isShowing()) {
 			refresh();
 		}
@@ -114,6 +128,7 @@ public final class CommandPalette extends Popup {
 	 */
 	public CommandPalette commands(final Command... newCommands) {
 		this.commands.addAll(Arrays.asList(newCommands));
+		rebind();
 		if (isShowing()) {
 			refresh();
 		}
@@ -169,16 +184,36 @@ public final class CommandPalette extends Popup {
 	 */
 	public CommandPalette keys(final String newKeys) {
 		this.keys = newKeys;
+		if (this.installedOn != null) {
+			install(this.installedOn);
+		}
 		return this;
 	}
 
 	/**
-	 * Open the palette on a window with Ctrl+K (or the keys of {@link #keys(String)}).
+	 * Open the palette on a window with Ctrl+K (or the keys of {@link #keys(String)}). A second call replaces the first
+	 * (the palette is installed on one window at a time).
 	 * @param window the window
 	 * @return this palette for chaining
 	 */
 	public CommandPalette install(final Window window) {
+		uninstall();
 		window.shortcut(this.keys, () -> open(window));
+		this.installedOn = window;
+		this.installedKeys = this.keys;
+		return this;
+	}
+
+	/**
+	 * Remove the shortcut {@link #install(Window)} added to its window; nothing when it was not installed.
+	 * @return this palette for chaining
+	 */
+	public CommandPalette uninstall() {
+		if (this.installedOn != null) {
+			this.installedOn.removeShortcut(this.installedKeys);
+			this.installedOn = null;
+			this.installedKeys = null;
+		}
 		return this;
 	}
 
@@ -195,21 +230,59 @@ public final class CommandPalette extends Popup {
 
 	/**
 	 * Register the shortcut of each command (the first step only) on the window, so that the keys shown in the list work
-	 * when the palette is closed too. The action runs with no palette: no recent, no RUN.
+	 * when the palette is closed too. The action runs with no palette: no recent, no RUN. A second call replaces the
+	 * bindings of the first, and the bindings follow {@link #setCommands} and {@link #commands} afterwards.
 	 * @param window the window
 	 * @return this palette for chaining
 	 */
 	public CommandPalette bindShortcuts(final Window window) {
-		for (final Command command : this.commands) {
-			if (!command.getShortcut().isEmpty() && command.getAction() != null) {
-				window.shortcut(command.getShortcut(), () -> {
-					if (command.isEnabled()) {
-						command.getAction().run();
-					}
-				});
+		unbindShortcuts();
+		this.boundOn = window;
+		rebind();
+		return this;
+	}
+
+	/**
+	 * Remove the shortcuts {@link #bindShortcuts(Window)} added to its window, and stop following the commands.
+	 * @return this palette for chaining
+	 */
+	public CommandPalette unbindShortcuts() {
+		if (this.boundOn != null) {
+			for (final String bound : this.boundKeys) {
+				this.boundOn.removeShortcut(bound);
 			}
+			this.boundKeys.clear();
+			this.boundOn = null;
 		}
 		return this;
+	}
+
+	private void rebind() {
+		if (this.boundOn == null) {
+			return;
+		}
+		for (final String bound : this.boundKeys) {
+			this.boundOn.removeShortcut(bound);
+		}
+		this.boundKeys.clear();
+		for (final Command command : this.commands) {
+			if (!command.getShortcut().isEmpty() && command.getAction() != null) {
+				this.boundOn.shortcut(command.getShortcut(), () -> {
+					if (command.isEnabled()) {
+						runAction(command);
+					}
+				});
+				this.boundKeys.add(command.getShortcut());
+			}
+		}
+	}
+
+	private static void runAction(final Command command) {
+		try {
+			command.getAction().run();
+		} catch (final Throwable ex) {
+			LOGGER.error("CommandPalette: the action of the command {} failed", command.getId(), ex);
+		}
 	}
 
 	/** Open the palette on the current window, at the first step. */
@@ -234,11 +307,18 @@ public final class CommandPalette extends Popup {
 	protected void onShowing() {
 		final Style style = getStyle();
 		final int state = getStyleState();
-		setWidthPercent(style.number("width-percent", state, 50.0f));
-		maxWidth(style.number("max-width", state, 640.0f));
+		// the theme's size, unless the application set its own (a value other than none or the one the theme gave)
+		if (getWidthPercent() == 0.0f || getWidthPercent() == this.themeWidthPercent) {
+			this.themeWidthPercent = style.number("width-percent", state, 50.0f);
+			setWidthPercent(this.themeWidthPercent);
+		}
+		if (getMaxWidth() == Float.MAX_VALUE || getMaxWidth() == this.themeMaxWidth) {
+			this.themeMaxWidth = style.number("max-width", state, 640.0f);
+			maxWidth(this.themeMaxWidth);
+		}
 		final Widget focused = getWidgetManager() == null ? null : getWidgetManager().focusGet();
 		this.focusBefore = focused == this.field ? null : focused;
-		this.path.clear();
+		resetPath();
 		this.field.setText("");
 		this.field.setPlaceholder(this.placeholder != null ? this.placeholder : ETranslate.tr("ewol.command.placeholder"));
 		refresh();
@@ -257,7 +337,7 @@ public final class CommandPalette extends Popup {
 		if (this.path.isEmpty()) {
 			return this.commands;
 		}
-		return this.path.get(this.path.size() - 1).getChoices();
+		return this.steps.get(this.steps.size() - 1);
 	}
 
 	private int recency(final Command command) {
@@ -324,6 +404,26 @@ public final class CommandPalette extends Popup {
 		return command.getCategory().isEmpty() ? "" : command.getCategory() + ": ";
 	}
 
+	/** The icons of all the commands of the first step and of the steps open, sorted: the list makes one atlas of them. */
+	private List<String> iconNames() {
+		final TreeSet<String> names = new TreeSet<>();
+		for (final Command command : this.commands) {
+			addIcon(names, command);
+		}
+		for (final List<Command> step : this.steps) {
+			for (final Command command : step) {
+				addIcon(names, command);
+			}
+		}
+		return new ArrayList<>(names);
+	}
+
+	private static void addIcon(final Set<String> names, final Command command) {
+		if (!command.getIcon().isEmpty()) {
+			names.add(command.getIcon());
+		}
+	}
+
 	private void refresh() {
 		final String query = this.field.getText();
 		final List<Hit> hits = search(query);
@@ -335,15 +435,17 @@ public final class CommandPalette extends Popup {
 			rows.add(new CommandList.Row(command.getLabel(), labelPrefix(command).length(), hit.matched(),
 					command.getShortcut(), command.getIcon()));
 		}
+		this.list.setIconNames(iconNames());
 		this.list.setRows(rows, ETranslate.tr("ewol.command.empty"));
 		if (this.path.isEmpty()) {
 			this.breadcrumb.visible(false);
 		} else {
-			final StringBuilder way = new StringBuilder(ETranslate.tr("ewol.command.back")).append(": ");
+			final String separator = ETranslate.tr("ewol.command.separator");
+			final StringBuilder way = new StringBuilder();
 			for (int iii = 0; iii < this.path.size(); iii++) {
-				way.append(iii > 0 ? " > " : "").append(this.path.get(iii).getTitle());
+				way.append(iii > 0 ? separator : "").append(this.path.get(iii).getTitle());
 			}
-			this.breadcrumb.text(way.toString());
+			this.breadcrumb.text(ETranslate.tr("ewol.command.breadcrumb", ETranslate.tr("ewol.command.back"), way.toString()));
 			this.breadcrumb.visible(true);
 		}
 		requestLayout();
@@ -360,38 +462,55 @@ public final class CommandPalette extends Popup {
 		}
 		final Command command = this.shown.get(index);
 		if (command.hasChoices()) {
+			// the choices are read once, when the step opens (not at every keystroke)
+			final List<Command> choices;
+			try {
+				choices = command.getChoices();
+			} catch (final Throwable ex) {
+				LOGGER.error("CommandPalette: the choices of the command {} failed", command.getId(), ex);
+				return;
+			}
 			this.path.add(command);
+			this.steps.add(choices);
 			this.field.setText("");
 			refresh();
 			return;
 		}
-		this.recent.remove(command.getId());
-		this.recent.add(0, command.getId());
+		// a choice records the command that opened its step: "Change theme", not "Dark"
+		final String recorded = this.path.isEmpty() ? command.getId() : this.path.get(0).getId();
+		this.recent.remove(recorded);
+		this.recent.add(0, recorded);
 		while (this.recent.size() > RECENT_MAX) {
 			this.recent.remove(this.recent.size() - 1);
 		}
 		final Widget back = this.focusBefore;
 		this.focusBefore = null;
-		this.path.clear();
+		resetPath();
 		close(CloseResult.CONFIRMED);
 		if (back != null && !back.isDisposed()) {
 			back.requestFocus();
 		}
 		if (command.getAction() != null) {
-			command.getAction().run();
+			runAction(command);
 		}
 		emit(RUN, command);
 	}
 
+	private void resetPath() {
+		this.path.clear();
+		this.steps.clear();
+	}
+
 	private void goBack() {
 		this.path.remove(this.path.size() - 1);
+		this.steps.remove(this.steps.size() - 1);
 		this.field.setText("");
 		refresh();
 	}
 
 	@Override
 	protected void onClosing(final CloseResult result) {
-		this.path.clear();
+		resetPath();
 		if (result != CloseResult.CONFIRMED && this.focusBefore != null && !this.focusBefore.isDisposed()) {
 			this.focusBefore.requestFocus();
 		}
@@ -426,6 +545,10 @@ public final class CommandPalette extends Popup {
 				return false;
 		}
 		if (event.isEnter()) {
+			// a held Enter must not pick the first choice of the step it just opened
+			if (event.repeat()) {
+				return true;
+			}
 			choose(this.list.getHighlighted());
 			return true;
 		}
