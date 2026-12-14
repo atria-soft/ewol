@@ -222,8 +222,7 @@ adds two users and deletes one through the dialog.
   `window.notifications().info(title, text)` shows one at once and returns it.
 
 ### New pieces: the precise rules (lot 6, decided 2026-12-04)
-- **Threads.** The UI thread is the thread of the loop (it runs `onCreate`, the input, the listeners and the frames;
-  with AWT, the AWT event thread). `Ewol.runLater(Runnable)` runs a task once at the start of the next frame, in the
+- **Threads.** The UI thread is the thread of the loop (it runs `onCreate`, the input, the listeners and the frames). `Ewol.runLater(Runnable)` runs a task once at the start of the next frame, in the
   order posted, from any thread (from the UI thread too: next frame, not now). A timer is one of two calls, by what it
   refreshes: `widget.every(Duration, Runnable)` for an action that updates a widget (the widget holds the timer like its
   listeners, the loop holds it weakly, the action runs only while the widget is in the displayed window: not hidden or taken out of its parent, shown by its

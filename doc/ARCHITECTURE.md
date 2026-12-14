@@ -188,7 +188,7 @@ the first.
   enabled in what is now on top; else to the pop-up under it. A popover does the same, or leaves nobody focused.
 - API: `WidgetManager.focusNext()` / `focusPrevious()`, `Widget.isTabStop()`, `Widget.collectTabStops(List)`,
   `Widget.getChildren()`. `FocusTraversalTest` checks the rules.
-- gale must hand Tab over: AWT keeps it for its own traversal unless the canvas turns it off (PITFALLS.md).
+- gale must hand Tab over (the SDL3 window does; the AWT window, removed by lot S5.6 of gale, had to turn its focus traversal off: PITFALLS.md).
 - **The ring**: `Widget.isFocusRingShown()` (the focus, and not from a click on a widget whose
   `hidesFocusRingOnPointer()` says so) sets the `focused` state; the theme draws it, by one mechanism: the outline
   keys, drawn by `AbstractBox.drawOutline` for a box, by `Widget.drawFocusRing(painter, start, stop, radius)` for the

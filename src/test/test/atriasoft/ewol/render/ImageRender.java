@@ -121,7 +121,7 @@ public final class ImageRender {
 			context.setSize(new Vector2f(WIDTH, HEIGHT));
 			context.show(new CheckedWindow());
 		});
-		// the AWT window runs its loop on its own thread and returns 0 at once: the check ends the program through
+		// a window with a screen may run its loop on its own thread and returns 0 at once: the check ends the program through
 		// the exit of the context (the status of the process)
 		if (code != 0) {
 			System.exit(code);

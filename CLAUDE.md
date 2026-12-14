@@ -143,8 +143,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` is a
   cursor movement. A key reaches the focused widget through its parents, the outermost first (`systemEventEntry`).
 - Tab moves the focus only when nobody used it and from a tab stop (`ARCHITECTURE.md`, "Keyboard focus"); a widget
-  holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildren()` and is their parent. AWT
-  eats Tab unless gale's canvas turns its focus traversal off.
+  holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildren()` and is their parent. The
+  window of gale hands Tab over (it is SDL3's: no focus traversal of a toolkit eats it).
 - Children use absolute coordinates: a widget calls `onLayout()` after its own `setOrigin()` (a container moves a
   child with `placeChild(child, origin, size)`); it is heavy, use a fast path for per-frame moves. The popup stack
   lays out every widget: lightweight overlays use a layer of their own (`PopoverManager`).

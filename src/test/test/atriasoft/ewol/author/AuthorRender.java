@@ -96,7 +96,7 @@ public final class AuthorRender {
 			context.setSize(new Vector2f(WIDTH, HEIGHT));
 			context.show(new CheckedWindow(file));
 		});
-		// the AWT window runs its loop on its own thread and returns 0 at once: the check ends the program through
+		// a window with a screen may run its loop on its own thread and returns 0 at once: the check ends the program through
 		// the exit of the context (the status of the process); a window that ran its loop here has returned its status
 		if (code != 0) {
 			System.exit(code);
