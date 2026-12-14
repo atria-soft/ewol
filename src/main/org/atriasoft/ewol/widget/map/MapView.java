@@ -99,16 +99,28 @@ public final class MapView extends AbstractBox {
 	private static final float KEY_STEP = 96.0f;
 	/** The levels of parents looked for to draw in place of a tile that loads. */
 	private static final int FALLBACK_LEVELS = 6;
+	/** How long a tile that failed (or an expired copy given in its place) waits in view before it is asked again. */
+	static final long FAILED_RETRY_MILLIS = 30_000L;
 
 	/** A tile in memory. */
 	private static final class Tile {
 		final TileLoader.Status status;
 		BufferedImage pending;
 		CompositingImage image;
+		/** When the tile came (milliseconds). */
+		final long at = System.currentTimeMillis();
+		/** An expired copy of the disk cache, given because the server failed. */
+		final boolean stale;
 
-		Tile(final TileLoader.Status status, final BufferedImage pending) {
+		Tile(final TileLoader.Status status, final BufferedImage pending, final boolean stale) {
 			this.status = status;
 			this.pending = pending;
+			this.stale = stale;
+		}
+
+		/** @return whether the map asks this tile again once the delay has passed */
+		boolean retryable() {
+			return this.status == TileLoader.Status.FAILED || this.stale;
 		}
 
 		boolean drawable() {
@@ -159,6 +171,9 @@ public final class MapView extends AbstractBox {
 	private double velocityY;
 
 	private Subscription animation;
+	private Subscription retryTimer;
+	private long[] retryDelays;
+	private long failedRetryMillis = FAILED_RETRY_MILLIS;
 	private boolean zoomAnimating;
 	private double zoomFrom;
 	private double zoomTo;
@@ -338,10 +353,10 @@ public final class MapView extends AbstractBox {
 		if (this.loader != null) {
 			this.loader.setOffline(value);
 		}
-		// the tiles that were missing or failed are asked again
+		// the tiles that were missing or failed (or an old copy in their place) are asked again
 		this.tiles.removeIf(key -> {
 			final Tile tile = this.tiles.peek(key);
-			return tile != null && tile.status != TileLoader.Status.LOADED && tile.status != TileLoader.Status.EMPTY;
+			return tile != null && (tile.stale || tile.status != TileLoader.Status.LOADED && tile.status != TileLoader.Status.EMPTY);
 		});
 		requestRedraw();
 	}
@@ -925,6 +940,7 @@ public final class MapView extends AbstractBox {
 		endDrag();
 		stopAnimation();
 		this.themeSubscription.unsubscribe();
+		stopRetryTimer();
 		if (this.loader != null) {
 			this.loader.shutdown();
 			this.loader = null;
@@ -951,6 +967,9 @@ public final class MapView extends AbstractBox {
 			this.loader.setDiskCache(this.diskCache);
 			this.loader.setOffline(this.offline);
 			this.loader.setPalette(DebugTiles.palette());
+			if (this.retryDelays != null) {
+				this.loader.setRetryDelays(this.retryDelays);
+			}
 		}
 		return this.loader;
 	}
@@ -960,8 +979,61 @@ public final class MapView extends AbstractBox {
 		if (isDisposed() || !result.source().equals(this.resolved)) {
 			return;
 		}
-		this.tiles.put(result.key(), new Tile(result.status(), result.image()));
+		final Tile tile = new Tile(result.status(), result.image(), result.stale());
+		this.tiles.put(result.key(), tile);
+		if (tile.retryable()) {
+			startRetryTimer();
+		}
 		requestRedraw();
+	}
+
+	/** Package-private for the tests: how long a failed tile waits before it is asked again. */
+	void setFailedRetryMillis(final long millis) {
+		this.failedRetryMillis = millis;
+	}
+
+	/** Package-private for the tests: the waits between the new tries of the loader. */
+	void setRetryDelays(final long... delaysMs) {
+		this.retryDelays = delaysMs.clone();
+		if (this.loader != null) {
+			this.loader.setRetryDelays(delaysMs);
+		}
+	}
+
+	/** A timer that redraws while a tile waits for its new try, so that the map asks it without a touch of the user. */
+	private void startRetryTimer() {
+		if (this.retryTimer == null && !isDisposed()) {
+			this.retryTimer = every(Duration.ofMillis(Math.max(100L, Math.min(5000L, this.failedRetryMillis / 2))), this::retryTick);
+		}
+	}
+
+	private void retryTick() {
+		boolean waiting = false;
+		for (final TileKey key : this.tiles.keys()) {
+			final Tile tile = this.tiles.peek(key);
+			if (tile != null && tile.retryable()) {
+				waiting = true;
+				break;
+			}
+		}
+		if (waiting) {
+			requestRedraw();
+		} else {
+			stopRetryTimer();
+		}
+	}
+
+	private void stopRetryTimer() {
+		if (this.retryTimer != null) {
+			this.retryTimer.unsubscribe();
+			this.retryTimer = null;
+		}
+	}
+
+	/** @return whether a tile is to be asked of the loader: not there, or a failed one that waited long enough */
+	private boolean needsAsk(final TileKey key) {
+		final Tile tile = this.tiles.get(key);
+		return tile == null || tile.retryable() && System.currentTimeMillis() - tile.at >= this.failedRetryMillis;
 	}
 
 	private void dropTiles() {
@@ -1078,7 +1150,7 @@ public final class MapView extends AbstractBox {
 		ask.sort(Comparator.comparingDouble((final TileKey key) -> Math.hypot(key.x() - centerTileX, key.y() - centerTileY)));
 		final TileLoader tileLoader = loader();
 		for (final TileKey key : ask) {
-			if (!this.tiles.containsKey(key)) {
+			if (needsAsk(key)) {
 				tileLoader.request(current, key);
 			}
 		}

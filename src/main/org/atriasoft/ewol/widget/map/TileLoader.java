@@ -76,8 +76,13 @@ final class TileLoader {
 	 * @param key the tile
 	 * @param status what became of it
 	 * @param image the picture (LOADED only)
+	 * @param stale the picture is an expired copy of the disk cache, given because the server could not be reached: the
+	 * map asks the tile again later
 	 */
-	record Result(TileSource source, TileKey key, Status status, BufferedImage image) {
+	record Result(TileSource source, TileKey key, Status status, BufferedImage image, boolean stale) {
+		Result(final TileSource source, final TileKey key, final Status status, final BufferedImage image) {
+			this(source, key, status, image, false);
+		}
 	}
 
 	/** A tile of a source: what is asked. */
@@ -116,6 +121,7 @@ final class TileLoader {
 	private volatile String userAgent = "ewol-mapview";
 	private volatile Path diskCache;
 	private volatile boolean offline;
+	private volatile long[] retryDelays = RETRY_DELAYS_MS;
 	private volatile DebugTiles.Palette palette;
 	private boolean closed;
 	private int maxInFlightSeen;
@@ -140,6 +146,11 @@ final class TileLoader {
 
 	void setOffline(final boolean offline) {
 		this.offline = offline;
+	}
+
+	/** Other waits between the new tries of a tile (the tests). */
+	void setRetryDelays(final long... delaysMs) {
+		this.retryDelays = delaysMs.clone();
 	}
 
 	/** The colors of the debug tiles, read on the thread of the interface. */
@@ -492,12 +503,18 @@ final class TileLoader {
 	}
 
 	private void retry(final Job job, final String why) {
-		if (job.attempt >= RETRY_DELAYS_MS.length) {
+		final long[] delays = this.retryDelays;
+		if (job.attempt >= delays.length) {
 			LOGGER.warn("tile {} of {}: {} (given up)", job.key.key(), job.key.source().getId(), why);
-			finish(job, Status.FAILED, null);
+			final BufferedImage stale = staleCopy(job);
+			if (stale != null) {
+				finish(job, Status.LOADED, stale, true);
+			} else {
+				finish(job, Status.FAILED, null);
+			}
 			return;
 		}
-		final long delay = RETRY_DELAYS_MS[job.attempt];
+		final long delay = delays[job.attempt];
 		job.attempt++;
 		synchronized (this.lock) {
 			if (this.closed || job.cancelled) {
@@ -513,6 +530,19 @@ final class TileLoader {
 				pump(job.host);
 			}, delay, TimeUnit.MILLISECONDS);
 		}
+	}
+
+	/** @return the expired copy of the tile on the disk, null when there is none (or an empty one: a cached 404) */
+	private BufferedImage staleCopy(final Job job) {
+		final Path file = cacheFile(job.key.source(), job.key.key());
+		try {
+			if (file != null && Files.isRegularFile(file) && Files.size(file) > 0) {
+				return ImageIO.read(file.toFile());
+			}
+		} catch (final IOException | RuntimeException error) {
+			LOGGER.debug("tile cache {}: {}", file, error.toString());
+		}
+		return null;
 	}
 
 	private static Duration ttl(final HttpResponse<byte[]> response) {
@@ -579,12 +609,16 @@ final class TileLoader {
 	}
 
 	private void finish(final Job job, final Status status, final BufferedImage image) {
+		finish(job, status, image, false);
+	}
+
+	private void finish(final Job job, final Status status, final BufferedImage image, final boolean stale) {
 		synchronized (this.lock) {
 			if (this.closed || job.cancelled) {
 				return;
 			}
 		}
-		final Result result = new Result(job.key.source(), job.key.key(), status, image);
+		final Result result = new Result(job.key.source(), job.key.key(), status, image, stale);
 		// the job stays asked until the listener has the tile: removed sooner, the map would ask it again meanwhile
 		this.delivery.execute(() -> {
 			synchronized (this.lock) {

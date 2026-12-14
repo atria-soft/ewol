@@ -14,6 +14,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,8 @@ class TileLoaderTest {
 	private final Semaphore served = new Semaphore(0);
 	private volatile CountDownLatch gate;
 	private volatile long delayMs = 60;
+	/** Not 0: the server answers every request with this status. */
+	private volatile int failStatus;
 	private byte[] png;
 
 	@TempDir
@@ -87,7 +90,9 @@ class TileLoaderTest {
 				wait.await(5, TimeUnit.SECONDS);
 			}
 			Thread.sleep(this.delayMs);
-			if ("gone".equals(exchange.getRequestURI().getQuery())) {
+			if (this.failStatus != 0) {
+				exchange.sendResponseHeaders(this.failStatus, -1);
+			} else if ("gone".equals(exchange.getRequestURI().getQuery())) {
 				exchange.sendResponseHeaders(404, -1);
 			} else {
 				exchange.getResponseHeaders().add("Cache-Control", "max-age=3600");
@@ -322,6 +327,42 @@ class TileLoaderTest {
 			assertEquals(before, this.hits.get(), "offline asks nothing");
 		} finally {
 			second.shutdown();
+		}
+	}
+
+	@Test
+	void aFailedFetchGivesTheExpiredCopyOnDiskAndMarksItStale() throws Exception {
+		final TileSource source = local();
+		final TileKey key = new TileKey(2, 1, 1);
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader loader = new TileLoader(Runnable::run, results::add);
+		try {
+			loader.setDiskCache(this.cache);
+			loader.setRetryDelays(1, 1);
+			final Path file = loader.cacheFile(source, key);
+			Files.createDirectories(file.getParent());
+			Files.write(file, this.png);
+			Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis() - 3_600_000L));
+			this.failStatus = 500;
+			loader.request(source, key);
+			final TileLoader.Result stale = take(results);
+			assertEquals(TileLoader.Status.LOADED, stale.status(), "the old copy, not a failure");
+			assertTrue(stale.stale());
+			assertNotNull(stale.image());
+			assertEquals(3, this.hits.get(), "one try and the two new tries");
+			// without a copy the tile fails, and is not stale
+			loader.request(source, new TileKey(2, 0, 0));
+			final TileLoader.Result failed = take(results);
+			assertEquals(TileLoader.Status.FAILED, failed.status());
+			assertTrue(!failed.stale());
+			// the server is back: the stale copy is replaced by a fresh one
+			this.failStatus = 0;
+			loader.request(source, key);
+			final TileLoader.Result fresh = take(results);
+			assertEquals(TileLoader.Status.LOADED, fresh.status());
+			assertTrue(!fresh.stale());
+		} finally {
+			loader.shutdown();
 		}
 	}
 
