@@ -1805,6 +1805,72 @@ public final class Media {
 
 The QR code is not part of the package: it needs a library (zxing) that the core of ewol does not carry.
 
+### A map: `MapView`
+
+`MapView` (package `org.atriasoft.ewol.widget.map`, a leaf like the charts and the media widgets) is a slippy map of
+square tiles in Web Mercator: a drag pans it, the wheel zooms around the pointer, double click zooms in, and zoom
+buttons, a scale bar and the attribution of the source are drawn over it.
+
+- **The view**: `view(GeoPoint.of(lat, lon), zoom)` (a fractional zoom is fine), `setCenter`, `setMapZoom`,
+  `zoomIn()`, `zoomOut()`. `onViewChange(Viewport)` carries the center and the zoom; like the setters of the other
+  widgets, only the user's gestures emit it.
+- **Markers and tracks**: `addMarker(MapMarker.of(point, "label"))` (`withIcon`, `withColor`), `addPolyline(MapPolyline.of(points))`
+  (`withColor`, `withWidth`). `onMarkerClick(MapMarker)` and `onMapClick(GeoPoint)` are the user's clicks;
+  `screenPosition(point)` and `geoAt(local)` convert in both ways.
+- **The source** is a `TileSource`: `source(TileSources.osm())`. `TileSources.all()` lists the ready ones (`osm`,
+  `osmHumanitarian`, `openTopoMap`, `cartoLight`, `cartoDark`, `esriWorldImagery`, `debug`), `followTheme(light, dark)`
+  switches with the theme, `folder(path)` reads tiles `z/x/y.png` from disk (offline), `TileSource.xyz(id, name, url, attribution)`
+  builds your own.
+- **The default source is `TileSources.debug()`**: tiles drawn locally in the colors of the theme, with the number of the
+  tile; no network, which is what the tests and the first run use. You pick a backend with `source(...)`.
+- **The real backends reach the network.** Each one is a public tile server with a usage policy: the attribution of
+  the source stays visible (the widget draws it), at most 2 requests are in flight at once for a server, the tiles are kept
+  on disk (`setDiskCache(path)`, by default a folder under the user's cache; a week of validity) and the
+  requests carry a User-Agent that names the application (`setUserAgent("MyApp/1.0 (contact)")`: set your own, some
+  servers refuse a generic one). `setOffline(true)` reads the caches only and never opens a connection.
+  A heavy or commercial use needs your own tile server or a provider's key, not the free servers.
+
+<!-- example: Maps.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.map.GeoPoint;
+import org.atriasoft.ewol.widget.map.MapMarker;
+import org.atriasoft.ewol.widget.map.MapPolyline;
+import org.atriasoft.ewol.widget.map.MapView;
+import org.atriasoft.ewol.widget.map.TileSources;
+
+public final class Maps {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Click the map").id("status");
+		final GeoPoint paris = GeoPoint.of(48.8566, 2.3522);
+		final GeoPoint lyon = GeoPoint.of(45.7640, 4.8357);
+		// the default source is TileSources.debug(): tiles drawn locally, no network. A real backend
+		// (TileSources.osm(), cartoLight()...) reaches a tile server: keep its attribution visible
+		final MapView map = new MapView().source(TileSources.debug()).view(paris, 5).id("map")
+				.onViewChange(view -> status.setText("Center " + view.center() + ", zoom " + view.zoom()))
+				.onMapClick(point -> status.setText("Clicked " + point))
+				.onMarkerClick(marker -> status.setText("Marker " + marker.label()));
+		map.addMarker(MapMarker.of(paris, "Paris"));
+		map.addMarker(MapMarker.of(lyon, "Lyon"));
+		// a track: the points are joined by a line that follows the map
+		map.addPolyline(MapPolyline.of(List.of(paris, GeoPoint.of(47.32, 5.04), lyon)));
+		return Window.create("Maps").size(640, 480).content(Column.of(
+				map.grow().stretch(),
+				status
+		).gap(8).padding(10));
+	}
+}
+```
+
 ## 6. Forms
 
 `Form` lines up labels and fields in two columns, and holds the state of an edit: what is required, the rules of the
