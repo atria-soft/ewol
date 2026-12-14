@@ -325,7 +325,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Events | `onChange(Consumer<String>)` (`TextField.CHANGE`), `onSubmit(Consumer<String>)` (`TextField.SUBMIT`) |
 | Properties | `invalid(boolean)`, `maxLength(int)`, `password(boolean)`, `placeholder(String)`, `regex(String)`, `revealable(boolean)`, `revealed(boolean)`, `submitPassesToDialog(boolean)`, `text(String)` |
 | Reads | `getDisplayedText()`: `String`, `getMaxLength()`: `int`, `getPlaceholder()`: `String`, `getRegex()`: `String`, `getText()`: `String`, `isInvalid()`: `boolean`, `isPassword()`: `boolean`, `isRevealable()`: `boolean`, `isRevealed()`: `boolean`, `isSubmitPassesToDialog()`: `boolean` |
-| Actions | `consumeEnter()`, `copySelectionToClipBoard(ClipboardList)`, `removeSelected()`, `select(int, int)`, `selectAll()` |
+| Actions | `consumeEnter()`, `copySelectionToClipBoard(ClipboardList)`, `hasSelection()`: `boolean`, `removeSelected()`, `select(int, int)`, `selectAll()`, `selectedText()`: `String` |
 
 ### TextArea
 
@@ -734,9 +734,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Console()`, `Console.create()` |
 | Events | `onInput(Consumer<String>)` (`Console.INPUT`) |
-| Properties | `command(String, String, Consumer<ConsoleCall>)`, `command(String, String, Consumer<ConsoleCall>, Function<List<String>, List<String>>)`, `debug(String)`, `dropDown(Window)`, `dropDown(Window, String...)`, `error(String)`, `info(String)`, `input(String)`, `log(ConsoleLevel, String)`, `maxLines(int)`, `setHistory(List<String>)`, `warn(String)` |
+| Properties | `command(String, String, Consumer<ConsoleCall>)`, `command(String, String, Consumer<ConsoleCall>, Function<List<String>, List<String>>)`, `debug(String)`, `dropDown(Window)`, `dropDown(Window, String...)`, `error(String)`, `fallback(Consumer<ConsoleCall>)`, `info(String)`, `input(String)`, `log(ConsoleLevel, String)`, `maxLines(int)`, `setHistory(List<String>)`, `warn(String)` |
 | Reads | `getInput()`: `String`, `getMaxLines()`: `int`, `isDropDownOpen()`: `boolean`, `isSticking()`: `boolean` |
-| Actions | `clear()`, `commands()`: `List<ConsoleCommand>`, `focusInput()`, `history()`: `List<String>`, `lines()`: `List<ConsoleLine>`, `scrollToBottom()`, `selectAll()`, `selectedText()`: `String`, `submit(String)`, `toggleDropDown(Window)`, `unreadLines()`: `int` |
+| Actions | `clear()`, `commands()`: `List<ConsoleCommand>`, `focusInput()`, `history()`: `List<String>`, `lines()`: `List<ConsoleLine>`, `removeDropDown()`, `scrollToBottom()`, `selectAll()`, `selectedText()`: `String`, `submit(String)`, `toggleDropDown(Window)`, `unreadLines()`: `int` |
 
 ### SignaturePad
 

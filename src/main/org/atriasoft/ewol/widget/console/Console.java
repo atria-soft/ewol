@@ -74,15 +74,31 @@ public final class Console extends Box {
 	private final List<EventShortCut> toggleKeys = new ArrayList<>();
 	private int historyIndex = 0;
 	private String draft = "";
-	private int inputListeners = 0;
+	private Consumer<ConsoleCall> fallback = null;
 	private ConsoleDropDown dropDown = null;
+	private Window dropDownWindow = null;
+	private final List<String> dropDownKeys = new ArrayList<>();
 
 	/** Create an empty console, with the commands {@code help} and {@code clear}. */
 	public Console() {
 		setStyleName(STYLE_NAME);
 		this.prompt.setStyleName("ConsolePrompt");
 		this.input.setStyleName("ConsoleInput");
-		this.input.onSubmit(text -> submit(text));
+		this.input.onSubmit(text -> {
+			submit(text);
+			this.input.requestFocus();
+		});
+		this.input.onFocus(() -> this.log.clearSelection());
+		// the shortcut of the field (Ctrl+C is its own and caught first) is replaced: the selection of the field wins,
+		// the selected lines of the log are copied otherwise
+		this.input.shortcut("ctrl+c", () -> {
+			final String own = this.input.selectedText();
+			if (!own.isEmpty()) {
+				AppClipboard.copy(own);
+			} else if (this.log.hasSelection()) {
+				AppClipboard.copy(this.log.selectedText());
+			}
+		});
 		this.log.grow();
 		this.input.grow();
 		setContent(Column.of(this.log, Row.of(this.prompt, this.input).align(Alignment.CENTER)).stretch());
@@ -337,18 +353,30 @@ public final class Console extends Box {
 
 	/**
 	 * Add a listener of {@link #INPUT}, called with every line the user enters (after the echo, and after the command ran
-	 * when it is one). With a listener, an unknown name prints no error: the application answers.
+	 * when it is one). A listener only observes: it never changes what the console does with the line (use
+	 * {@link #fallback} to take the lines that are no command).
 	 * @param listener the listener
 	 * @return this console for chaining
 	 */
 	public Console onInput(final Consumer<String> listener) {
-		this.inputListeners++;
 		subscribe(INPUT, listener);
 		return this;
 	}
 
 	/**
-	 * Run a line as if the user had typed it: echo, history, command.
+	 * Set what runs for a line whose first word is no command. Without it, such a line prints an error ("Unknown command").
+	 * The call has the words and answers in the console like a command ({@link ConsoleCall#name()} is the first word).
+	 * @param handler what takes the line, null to print the error again
+	 * @return this console for chaining
+	 */
+	public Console fallback(final Consumer<ConsoleCall> handler) {
+		this.fallback = handler;
+		return this;
+	}
+
+	/**
+	 * Run a line as if the user had typed it: echo, history, command. It does not move the keyboard focus (the user's Enter
+	 * gives the focus back to the input line).
 	 * @param line the line
 	 */
 	public void submit(final String line) {
@@ -371,23 +399,25 @@ public final class Console extends Box {
 		this.input.setText("");
 		final ConsoleCall.Parsed parsed = ConsoleCall.parse(text);
 		final List<String> words = new ArrayList<>(parsed.words());
-		if (!words.isEmpty() && words.get(words.size() - 1).isEmpty()) {
+		if (parsed.trailingSpace() && !words.isEmpty()) {
+			// the empty word being typed, not an explicit ""
 			words.remove(words.size() - 1);
 		}
 		if (!words.isEmpty()) {
 			final ConsoleCommand command = this.commands.get(words.get(0));
-			if (command != null) {
+			final Consumer<ConsoleCall> handler = command != null ? command.handler() : this.fallback;
+			if (handler != null) {
 				try {
-					command.handler().accept(new ConsoleCall(this, text, words));
+					handler.accept(new ConsoleCall(this, text, words));
 				} catch (final Throwable ex) {
-					error(ETranslate.tr("ewol.console.failed", command.name(), String.valueOf(ex.getMessage())));
+					final String reason = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+					error(ETranslate.tr("ewol.console.failed", words.get(0), reason));
 				}
-			} else if (this.inputListeners == 0) {
+			} else {
 				error(ETranslate.tr("ewol.console.unknown", words.get(0)));
 			}
 		}
 		emit(INPUT, text);
-		this.input.requestFocus();
 	}
 
 	/**
@@ -458,9 +488,13 @@ public final class Console extends Box {
 	// Completion
 	// ========================================================================
 
-	private void complete() {
+	/** @return true when there was something to complete (a non-empty line with a candidate): the key is used */
+	private boolean complete() {
 		final String text = this.input.getText();
-		final ConsoleCall.Parsed parsed = ConsoleCall.parse(text);
+		if (text.isEmpty()) {
+			return false;
+		}
+		final ConsoleCall.Parsed parsed = ConsoleCall.parse(text, true);
 		final List<String> words = parsed.words();
 		final String word = words.isEmpty() ? "" : words.get(words.size() - 1);
 		List<String> candidates = new ArrayList<>();
@@ -480,13 +514,13 @@ public final class Console extends Box {
 			}
 		}
 		if (matches.isEmpty()) {
-			return;
+			return false;
 		}
 		Collections.sort(matches);
 		final String head = text.substring(0, parsed.lastStart());
 		if (matches.size() == 1) {
 			this.input.setText(head + quoted(matches.get(0)) + " ");
-			return;
+			return true;
 		}
 		String prefix = matches.get(0);
 		for (final String match : matches) {
@@ -499,9 +533,10 @@ public final class Console extends Box {
 		}
 		if (prefix.length() > word.length()) {
 			this.input.setText(head + quoted(prefix));
-			return;
+			return true;
 		}
 		info(String.join("  ", matches));
+		return true;
 	}
 
 	private static String quoted(final String word) {
@@ -562,8 +597,8 @@ public final class Console extends Box {
 			return false;
 		}
 		if (typed == '\t') {
-			complete();
-			return true;
+			// Shift+Tab, and Tab with nothing to complete, are the focus's
+			return !event.specialKey().getShift() && complete();
 		}
 		if (event.specialKey().getCtrl()) {
 			final char key = Character.toLowerCase(typed);
@@ -571,10 +606,11 @@ public final class Console extends Box {
 				clear();
 				return true;
 			}
-			if ((key == 'c' || typed == 0x03) && this.log.hasSelection()) {
-				AppClipboard.copy(this.log.selectedText());
-				return true;
-			}
+			return false;
+		}
+		// typing in the input line: the selection of the log is no more what the user works with
+		if (this.log.hasSelection()) {
+			this.log.clearSelection();
 		}
 		return false;
 	}
@@ -584,10 +620,16 @@ public final class Console extends Box {
 	// ========================================================================
 
 	/**
-	 * Make the console a drop-down: it slides from the top of the window on the key under Escape (` or ²), a third of the
-	 * height (theme). The key never types into the line. The console must not be in a tree already.
+	 * Make the console a drop-down: it slides from the top of the window on the key under Escape, a third of the
+	 * height (theme). The key never types into the line. The console must not be in a tree already; called again, it
+	 * replaces the binding.
+	 * <p>
+	 * The key under Escape is found by the character it types: {@code `} (US, UK) and {@code ²} (French). The key events
+	 * of gale carry no scancode (the physical key), so another layout (German {@code ^}, Spanish {@code º}...) gives the
+	 * keys it wants with {@link #dropDown(Window, String...)}.
 	 * @param window the window
 	 * @return this console for chaining
+	 * @throws IllegalStateException when the console is a child of a widget already
 	 */
 	public Console dropDown(final Window window) {
 		return dropDown(window, DEFAULT_TOGGLE_KEYS, SECOND_TOGGLE_KEYS);
@@ -600,16 +642,57 @@ public final class Console extends Box {
 	 * @return this console for chaining
 	 */
 	public Console dropDown(final Window window, final String... keys) {
-		if (this.dropDown == null) {
-			this.dropDown = new ConsoleDropDown(this);
-		}
+		final List<EventShortCut> parsed = new ArrayList<>();
 		for (final String key : keys) {
-			final EventShortCut shortcut = EventShortCut.parseOrThrow("Console.dropDown(\"" + key + "\")", key);
-			this.toggleKeys.add(shortcut);
-			final ConsoleDropDown target = this.dropDown;
+			parsed.add(EventShortCut.parseOrThrow("Console.dropDown(\"" + key + "\")", key));
+		}
+		if (this.dropDown == null) {
+			if (getParentWidget() != null) {
+				throw new IllegalStateException("Console.dropDown: the console is in a tree already; "
+						+ "a drop-down console is not a child of anything else");
+			}
+			this.dropDown = new ConsoleDropDown(this);
+		} else {
+			// called again: the new binding replaces the old one
+			removeDropDown();
+		}
+		this.toggleKeys.addAll(parsed);
+		final ConsoleDropDown target = this.dropDown;
+		this.dropDownWindow = window;
+		for (final String key : keys) {
+			this.dropDownKeys.add(key);
 			window.shortcut(key, () -> target.toggle(window));
 		}
 		return this;
+	}
+
+	/**
+	 * Take the keys of the drop-down back from the window (and close it at once when it shows). Call
+	 * {@link #dropDown(Window)} again to bind the console to a window.
+	 */
+	public void removeDropDown() {
+		if (this.dropDown == null) {
+			return;
+		}
+		this.dropDown.closeNow();
+		if (this.dropDownWindow != null) {
+			for (final String key : this.dropDownKeys) {
+				this.dropDownWindow.removeShortcut(key);
+			}
+		}
+		this.dropDownKeys.clear();
+		this.toggleKeys.clear();
+		this.dropDownWindow = null;
+	}
+
+	/** @return how much of the drop-down shows, 0 to 1 (the tests) */
+	float dropDownShown() {
+		return this.dropDown == null ? 0.0f : this.dropDown.shown();
+	}
+
+	/** @return true while the drop-down slides out (the tests) */
+	boolean isDropDownClosing() {
+		return this.dropDown != null && this.dropDown.isClosing();
 	}
 
 	/** @return true while the drop-down shows */

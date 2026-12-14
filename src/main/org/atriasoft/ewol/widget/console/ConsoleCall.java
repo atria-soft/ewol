@@ -79,15 +79,28 @@ public final class ConsoleCall {
 	}
 
 	/** What a line is cut into: its words, where the last one starts, and whether the last one is still empty. */
-	record Parsed(List<String> words, int lastStart) {
+	record Parsed(List<String> words, int lastStart, boolean trailingSpace) {
 	}
 
 	/**
-	 * Cut a line into words. A line that ends with a space has an empty last word (the one being typed).
+	 * Cut a line into words. A quote opens only at the start of a word ({@code it's} is one word), an explicit {@code ""}
+	 * is an empty word, and a quote never closed is taken literally (the word is the quote and what follows it). A line
+	 * that ends with a space has an empty last word, the one being typed: {@link Parsed#trailingSpace()} says so.
 	 * @param text the line
 	 * @return the words and where the last one starts in the line
 	 */
 	static Parsed parse(final String text) {
+		return parse(text, false);
+	}
+
+	/**
+	 * Cut a line into words for the completion: the same, but a quote never closed is the one being typed (the word is
+	 * what follows the quote, the last word starts at the quote).
+	 * @param text the line
+	 * @param completing true to complete a word, false to run the line
+	 * @return the words and where the last one starts in the line
+	 */
+	static Parsed parse(final String text, final boolean completing) {
 		final List<String> words = new ArrayList<>();
 		final StringBuilder word = new StringBuilder();
 		char quote = 0;
@@ -115,19 +128,23 @@ public final class ConsoleCall {
 			if (!inWord) {
 				inWord = true;
 				start = iii;
+				if (one == '"' || one == '\'') {
+					quote = one;
+					continue;
+				}
 			}
-			if (one == '"' || one == '\'') {
-				quote = one;
-			} else {
-				word.append(one);
-			}
+			word.append(one);
 		}
 		if (inWord) {
+			if (quote != 0 && !completing) {
+				word.setLength(0);
+				word.append(text, start, text.length());
+			}
 			words.add(word.toString());
 			lastStart = start;
-		} else {
-			words.add("");
+			return new Parsed(words, lastStart, false);
 		}
-		return new Parsed(words, lastStart);
+		words.add("");
+		return new Parsed(words, lastStart, true);
 	}
 }

@@ -447,9 +447,10 @@ final class ConsoleLog extends ScrollableWidget {
 		final Style style = getStyle();
 		final int state = this.owner.getStyleState();
 		final String label = ETranslate.trn("ewol.console.new", this.unread);
-		final float pad = px(8.0f);
+		final float pad = px(Math.max(0.0f, style.number("new-padding-x", state, 8.0f)));
+		final float padY = px(Math.max(0.0f, style.number("new-padding-y", state, 3.0f)));
 		final float width = this.markText.calculateSize(label).x() + 2.0f * pad;
-		final float height = this.lineHeightPx + px(6.0f);
+		final float height = this.lineHeightPx + 2.0f * padY;
 		final float x = this.size.x() - width - px(SCROLLBAR_WIDTH) - px(BAR_GAP) - padding();
 		final float y = padding();
 		this.markRect = new float[] { x, y, width, height };
@@ -457,7 +458,7 @@ final class ConsoleLog extends ScrollableWidget {
 		this.markBack.setPos(new Vector2f(x, y));
 		this.markBack.rectangleWidth(new Vector2f(width, height));
 		this.markText.setColor(style.color("new-text-color", state, Color.WHITE));
-		this.markText.setPos(new Vector2f(x + pad, y + px(3.0f)));
+		this.markText.setPos(new Vector2f(x + pad, y + padY));
 		this.markText.print(label);
 	}
 

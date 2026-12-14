@@ -19,7 +19,8 @@ public final class Consoles {
 				.command("echo", "Print the words", call -> call.print(String.join(" ", call.args())))
 				.command("color", "Change the color of the label", call -> status.setText("Color " + call.arg(0)),
 						words -> List.of("red", "green", "blue"))     // Tab completes the words after the name
-				.onInput(line -> status.setText("Last line: " + line));
+				.onInput(line -> status.setText("Last line: " + line))   // observes every line; an unknown command still prints an error
+				.fallback(call -> call.error("No such thing: " + call.name()));   // or takes the lines that are no command
 		console.info("Type help");                      // log, debug, info, warn, error: from any thread
 		final Window window = Window.create("Console").size(640, 360)
 				.content(Column.of(status).padding(12));

@@ -426,6 +426,8 @@ public final class ThemeKeys {
 		key(WIDGETS, "Console", "prompt", Type.PARSED, "\"$ \", \"> \"");
 		key(WIDGETS, "Console", "log-padding", Type.NUMBER, "6");
 		key(WIDGETS, "Console", "drop-down-height", Type.NUMBER, "33");
+		key(WIDGETS, "Console", "new-padding-x", Type.NUMBER, "8");
+		key(WIDGETS, "Console", "new-padding-y", Type.NUMBER, "3");
 		key(WIDGETS, "MultiSelect", "chip-gap-x", Type.NUMBER, "4");
 		key(WIDGETS, "MultiSelect", "chip-gap-y", Type.NUMBER, "4");
 		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");

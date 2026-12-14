@@ -29,6 +29,9 @@ final class ConsoleDropDown extends Popup {
 	private Subscription slide = null;
 	private long slideStart = 0L;
 	private boolean closing = false;
+	private float shown = 0.0f;
+	private float from = 0.0f;
+	private float target = 1.0f;
 	private Widget focusBefore = null;
 
 	ConsoleDropDown(final Console console) {
@@ -39,24 +42,50 @@ final class ConsoleDropDown extends Popup {
 
 	/** Open on a window when closed, close when open. */
 	void toggle(final Window window) {
-		if (isShowing() && !this.closing) {
+		if (isShowing()) {
 			toggle();
-		} else if (!isShowing()) {
+		} else {
 			show(window);
 		}
 	}
 
-	/** Close with a slide. */
+	/** Close with a slide; while it slides (in or out), turn around from where it is. */
 	void toggle() {
-		if (!isShowing() || this.closing) {
+		if (!isShowing()) {
 			return;
 		}
 		if (!ThemeManager.isAnimations()) {
 			close(CloseResult.CANCELLED);
 			return;
 		}
-		this.closing = true;
-		startSlide();
+		this.closing = !this.closing;
+		startSlide(this.closing ? 0.0f : 1.0f);
+	}
+
+	/** Escape slides it away like the key does. */
+	@Override
+	protected boolean onEscape() {
+		if (!this.closing) {
+			toggle();
+		}
+		return true;
+	}
+
+	/** Close at once, with no slide (the console is bound to another window, or unbound). */
+	void closeNow() {
+		if (isShowing()) {
+			close(CloseResult.CANCELLED);
+		}
+	}
+
+	/** @return true while it slides out */
+	boolean isClosing() {
+		return this.closing;
+	}
+
+	/** @return how much of the drop-down shows, 0 (hidden) to 1 (fully open) */
+	float shown() {
+		return this.shown;
 	}
 
 	@Override
@@ -66,9 +95,11 @@ final class ConsoleDropDown extends Popup {
 		this.closing = false;
 		this.focusBefore = getWidgetManager() == null ? null : getWidgetManager().focusGet();
 		if (ThemeManager.isAnimations()) {
+			this.shown = 0.0f;
 			windowMargin(-HIDDEN, 0.0f, 0.0f, 0.0f);
-			startSlide();
+			startSlide(1.0f);
 		} else {
+			this.shown = 1.0f;
 			windowMargin(0.0f);
 		}
 	}
@@ -88,8 +119,11 @@ final class ConsoleDropDown extends Popup {
 		this.focusBefore = null;
 	}
 
-	private void startSlide() {
+	/** Slide from where it is to a target (1 open, 0 hidden): a turn around is as short as the way left. */
+	private void startSlide(final float to) {
 		stopSlide();
+		this.from = this.shown;
+		this.target = to;
 		this.slideStart = ThemeManager.animationTime();
 		this.slide = every(Duration.ZERO, () -> tick());
 	}
@@ -107,10 +141,11 @@ final class ConsoleDropDown extends Popup {
 			return;
 		}
 		final float elapsed = (ThemeManager.animationTime() - this.slideStart) / 1.0e6f;
-		final float t = Math.max(0.0f, Math.min(1.0f, elapsed / SLIDE_MILLIS));
+		final float duration = SLIDE_MILLIS * Math.max(0.1f, Math.abs(this.target - this.from));
+		final float t = Math.max(0.0f, Math.min(1.0f, elapsed / duration));
 		final float eased = 1.0f - (1.0f - t) * (1.0f - t);
-		final float shown = this.closing ? 1.0f - eased : eased;
-		windowMargin(-height * (1.0f - shown), 0.0f, 0.0f, 0.0f);
+		this.shown = this.from + (this.target - this.from) * eased;
+		windowMargin(-height * (1.0f - this.shown), 0.0f, 0.0f, 0.0f);
 		if (t >= 1.0f) {
 			stopSlide();
 			if (this.closing) {

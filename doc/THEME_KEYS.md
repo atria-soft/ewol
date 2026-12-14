@@ -381,17 +381,19 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge-min-width` | number | `18` (CommandList) | `18` | CommandList |
 | `badge-radius` | number | `3` (CommandList) | `3` | CommandList |
 | `width-percent` | number | `50` (CommandPalette) | `50` | CommandPalette |
-| `debug-color` | color | `#8A94A3` (Console) | `"#3B82F6"` | Console |
-| `info-color` | color | `#24292F` (Console) | `"#3B82F6"` | Console |
-| `warn-color` | color | `#B45309` (Console) | `"#3B82F6"` | Console |
-| `error-color` | color | `#DC2626` (Console) | `"#3B82F6"` | Console |
-| `input-color` | color | `#0E7490` (Console) | `"#3B82F6"` | Console |
-| `prompt-color` | color | `#6F42C1` (Console) | `"#3B82F6"` | Console |
+| `debug-color` | color | `@textMuted` (Console) | `"#3B82F6"` | Console |
+| `info-color` | color | `@text` (Console) | `"#3B82F6"` | Console |
+| `warn-color` | color | `@warning` (Console) | `"#3B82F6"` | Console |
+| `error-color` | color | `@dangerText` (Console) | `"#3B82F6"` | Console |
+| `input-color` | color | `@success` (Console) | `"#3B82F6"` | Console |
+| `prompt-color` | color | `@primaryText` (Console) | `"#3B82F6"` | Console |
 | `new-color` | color | `@primary` (Console) | `"#3B82F6"` | Console |
-| `new-text-color` | color | `@primaryText` (Console) | `"#3B82F6"` | Console |
+| `new-text-color` | color | `@onPrimary` (Console) | `"#3B82F6"` | Console |
 | `prompt` | text | `>` (Console) | `"$ ", "> "` | Console |
 | `log-padding` | number | `6` (Console) | `6` | Console |
 | `drop-down-height` | number | `33` (Console) | `33` | Console |
+| `new-padding-x` | number | `8` (Console) | `8` | Console |
+| `new-padding-y` | number | `3` (Console) | `3` | Console |
 | `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |

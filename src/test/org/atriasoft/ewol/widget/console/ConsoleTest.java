@@ -2,13 +2,18 @@ package org.atriasoft.ewol.widget.console;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.ewol.internal.AppClipboard;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.AfterEach;
@@ -204,17 +209,119 @@ class ConsoleTest {
 	}
 
 	@Test
-	void anUnknownCommandPrintsAnErrorUnlessSomebodyListens() {
+	void anUnknownCommandAlwaysPrintsAnErrorAndOnInputOnlyObserves() {
 		start();
+		final List<String> heard = new ArrayList<>();
+		this.console.onInput(heard::add);
 		this.ui.type("nope").press("enter").frame();
 		assertEquals(ConsoleLevel.ERROR, last().level());
 		assertTrue(last().text().contains("nope"), last().text());
-		final List<String> heard = new ArrayList<>();
-		this.console.onInput(heard::add);
-		final int before = this.console.lines().size();
-		this.ui.type("other").press("enter").frame();
-		assertEquals(List.of("other"), heard);
-		assertEquals(before + 1, this.console.lines().size(), "only the echo");
+		assertEquals(List.of("nope"), heard, "the listener saw the line");
+	}
+
+	@Test
+	void theFallbackTakesTheLinesThatAreNoCommand() {
+		start();
+		final List<String> taken = new ArrayList<>();
+		this.console.fallback(call -> taken.add(call.name() + ":" + call.args()));
+		this.ui.type("other a b").press("enter").frame();
+		assertEquals(List.of("other:[a, b]"), taken);
+		assertEquals(ConsoleLevel.INPUT, last().level(), "no error line: only the echo");
+	}
+
+	@Test
+	void anExceptionWithoutMessageNamesItsClass() {
+		start();
+		this.console.command("boom", "", call -> {
+			throw new IllegalStateException();
+		});
+		this.ui.type("boom").press("enter").frame();
+		assertEquals("boom failed: IllegalStateException", last().text());
+	}
+
+	@Test
+	void anApostropheInAWordIsNoQuoteAndAnUnclosedQuoteIsLiteral() {
+		start();
+		final List<List<String>> seen = new ArrayList<>();
+		this.console.command("say", "", call -> seen.add(call.args()));
+		this.ui.type("say it's fine").press("enter").type("say l'épée \"tail").press("enter")
+				.type("say a \"\" b").press("enter").frame();
+		assertEquals(List.of(List.of("it's", "fine"), List.of("l'épée", "\"tail"), List.of("a", "", "b")), seen);
+		this.ui.type("say name \"\"").press("enter").frame();
+		assertEquals(List.of("name", ""), seen.get(3), "an explicit empty word stays");
+	}
+
+	@Test
+	void completionWorksWithQuotesAndSpaces() {
+		start();
+		this.console.command("page", "", call -> { }, words -> List.of("big cat", "big dog", "tiny"));
+		this.ui.type("page ti").press("tab").frame();
+		assertEquals("page tiny ", this.console.getInput());
+		this.ui.press("ctrl+a").type("page \"big c").press("tab").frame();
+		assertEquals("page \"big cat\" ", this.console.getInput());
+	}
+
+	@Test
+	void tabWithNothingToCompleteAndShiftTabLeaveTheInput() {
+		this.console = Console.create();
+		final TextField next = TextField.create();
+		this.ui = HeadlessUi.show(() -> Window.create("Tab").size(900, 600).content(Column.of(this.console, next))).frame();
+		this.console.command("theme", "", call -> { });
+		this.console.focusInput();
+		this.ui.frame();
+		this.ui.type("th").press("shift+tab").frame();
+		assertEquals("th", this.console.getInput(), "Shift+Tab never completes");
+		this.console.focusInput();
+		this.ui.frame();
+		this.ui.press("tab").frame();
+		assertEquals("theme ", this.console.getInput(), "Tab completes");
+		this.ui.press("ctrl+a").press("backspace").frame();
+		this.ui.press("tab").frame();
+		assertTrue(this.ui.getFocusedWidget() == next, "Tab on an empty line moves the focus: " + this.ui.getFocusedWidget());
+	}
+
+	@Test
+	void ctrlCCopiesTheLogOnlyWhenTheInputHasNoSelection() {
+		start();
+		this.console.info("from the log");
+		this.ui.frame();
+		this.console.selectAll();
+		AppClipboard.copy("before");
+		this.ui.press("ctrl+c").frame();
+		assertEquals("from the log", AppClipboard.paste());
+		this.console.input("typed");
+		((TextField) this.ui.getFocusedWidget()).selectAll();
+		AppClipboard.copy("before");
+		this.ui.press("ctrl+c").frame();
+		assertEquals("typed", AppClipboard.paste(), "the selection of the input is the one copied");
+	}
+
+	@Test
+	void typingInTheInputClearsTheSelectionOfTheLog() {
+		start();
+		this.console.info("a line");
+		this.ui.frame();
+		this.console.selectAll();
+		assertEquals("a line", this.console.selectedText());
+		this.ui.type("x").frame();
+		assertEquals("", this.console.selectedText());
+	}
+
+	@Test
+	void submitFromCodeKeepsTheFocusWhereItIs() {
+		this.console = Console.create().command("ping", "", call -> call.print("pong"));
+		final TextField outside = TextField.create();
+		this.ui = HeadlessUi.show(() -> Window.create("Submit").size(900, 600).content(Column.of(this.console, outside))).frame();
+		outside.requestFocus();
+		this.ui.frame();
+		this.console.submit("ping");
+		this.ui.frame();
+		assertTrue(this.ui.getFocusedWidget() == outside, "submit from code does not steal the focus");
+		assertEquals("pong", last().text());
+		this.console.focusInput();
+		this.ui.frame();
+		this.ui.type("ping").press("enter").frame();
+		assertTrue(this.ui.getFocusedWidget() != outside, "the user's Enter keeps the focus on the input");
 	}
 
 	@Test
@@ -229,8 +336,7 @@ class ConsoleTest {
 		assertEquals(List.of(), texts());
 	}
 
-	@Test
-	void theDropDownKeyTogglesAndIsNeverTyped() {
+	private TextField showDropDown() {
 		this.console = Console.create();
 		final TextField outside = TextField.create();
 		this.ui = HeadlessUi.show(() -> {
@@ -238,9 +344,64 @@ class ConsoleTest {
 			this.console.dropDown(window);
 			return window;
 		}).frame();
+		return outside;
+	}
+
+	@Test
+	void theKeyUnderEscapeOfTheFrenchKeyboardOpensItToo() {
+		final TextField outside = showDropDown();
+		this.ui.type("²").frame();
+		assertEquals("", outside.getText(), "the key does not type");
+		this.ui.waitUntil(() -> this.console.isDropDownOpen(), Duration.ofSeconds(5), "opens on the key");
+	}
+
+	@Test
+	void dropDownCalledTwiceReplacesTheBindingAndRemoveDropDownFreesTheKeys() {
+		final TextField outside = showDropDown();
+		this.console.dropDown(this.ui.getWindow());
+		this.ui.type("`").frame();
+		this.ui.waitUntil(() -> this.console.isDropDownOpen(), Duration.ofSeconds(5), "opens once");
+		assertFalse(this.console.isDropDownClosing(), "one binding: one toggle, not an open then a close");
+		this.console.removeDropDown();
+		assertFalse(this.console.isDropDownOpen(), "removing closes it");
+		outside.requestFocus();
+		this.ui.frame();
+		this.ui.type("`").frame();
+		assertFalse(this.console.isDropDownOpen(), "the key is free again");
+		assertEquals("`", outside.getText(), "and types in the field");
+	}
+
+	@Test
+	void aConsoleAlreadyInATreeCannotBeADropDown() {
+		this.console = Console.create();
+		final Window window = Window.create("In a tree").size(900, 600).content(this.console);
+		assertThrows(IllegalStateException.class, () -> this.console.dropDown(window));
+	}
+
+	@Test
+	void escapeSlidesTheDropDownAwayAndTheKeyTurnsAroundWhereItIs() {
+		assumeTrue(ThemeManager.isAnimations(), "the slide needs the animations");
+		showDropDown();
+		this.ui.type("`").frame();
+		this.ui.waitUntil(() -> this.console.dropDownShown() >= 1.0f, Duration.ofSeconds(5), "fully open");
+		this.ui.press("escape").frame();
+		assertTrue(this.console.isDropDownOpen() && this.console.isDropDownClosing(), "Escape slides, it does not cut");
+		this.ui.waitUntil(() -> !this.console.isDropDownOpen(), Duration.ofSeconds(5), "closed");
+		this.ui.type("`").frame();
+		final float before = this.console.dropDownShown();
+		this.ui.type("`").frame();
+		assertTrue(this.console.isDropDownClosing(), "the key during the opening turns it around");
+		assertTrue(this.console.dropDownShown() <= before + 0.5f, "from where it was, not from fully open: " + before + " "
+				+ this.console.dropDownShown());
+	}
+
+	@Test
+	void theDropDownKeyTogglesAndIsNeverTyped() {
+		final TextField outside = showDropDown();
 		// a plain key opens it while no text field has the focus (a field being typed in keeps its keys)
 		this.ui.type("`").frame();
 		assertEquals("", outside.getText(), "the key does not type");
+		assertEquals("", this.console.getInput(), "nor in the line");
 		this.ui.waitUntil(() -> this.console.isDropDownOpen(), Duration.ofSeconds(5), "the drop-down opens");
 		this.ui.frame().frame();
 		this.ui.type("ab").frame();

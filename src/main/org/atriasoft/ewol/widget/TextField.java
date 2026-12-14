@@ -830,6 +830,21 @@ public class TextField extends AbstractBox {
 		requestRedraw();
 	}
 
+	/** @return the selected text, empty for none (and for a password: its dots are no text) */
+	public String selectedText() {
+		if (this.propertyPassword || this.displayCursorPosSelection == this.displayCursorPos) {
+			return "";
+		}
+		final int start = Math.min(this.displayCursorPos, this.displayCursorPosSelection);
+		final int end = Math.max(this.displayCursorPos, this.displayCursorPosSelection);
+		return this.propertyValue.substring(start, end);
+	}
+
+	/** @return true while part of the text is selected (a field with a cursor only has no selection) */
+	public boolean hasSelection() {
+		return this.displayCursorPosSelection != this.displayCursorPos;
+	}
+
 	/**
 	 * Select the whole text.
 	 */
