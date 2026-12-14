@@ -266,5 +266,8 @@
 	"ewol.radial.cancel": "Annuler",
 	"ewol.radial.back": "Retour",
 	"ewol.radial.release": "Relâcher pour annuler",
+	"ewol.command.placeholder": "Taper une commande...",
+	"ewol.command.empty": "Aucune commande trouvée",
+	"ewol.command.back": "Retour",
 	"ewol.table.empty": "Aucun élément",
 	"ewol.toolbar.more": "Plus"}

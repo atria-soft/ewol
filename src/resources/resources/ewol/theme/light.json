@@ -374,6 +374,45 @@
 			"max-rows": 8,
 			"border-radius": "@radius-small",
 		},
+		// The command palette (CommandPalette): a framed pop-up near the top of the window, a search field over the
+		// list of commands (the style of the field is TextField's)
+		"CommandPalette": {
+			"extends": "Box",
+			"background": "@surfaceRaised",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius-large",
+			"padding": [8, 8],
+			"margin": [4, 8, 12, 8],
+			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
+			"placement": "top",
+			"window-margin": [60, 20, 20, 20],
+			"width-percent": 50,
+			"max-width": 640,
+			"open-animation": "fade scale(0.97) 100ms ease-out",
+			"close-animation": "fade 80ms ease-in",
+		},
+		// The rows of the command palette (CommandList): the matched letters, the category, the key caps of the shortcut
+		"CommandList": {
+			"extends": "SelectList",
+			"match": "@primaryText",
+			"category-text": "@textMuted",
+			"badge": "alpha(@text, 0.08)",
+			"badge-text": "@textMuted",
+			"empty-text": "@textMuted",
+			"selected-text": "@text",
+			"row-height": 34,
+			"max-rows": 8,
+			"min-width": 320,
+			"padding-x": 12,
+			"icon-gap": 8,
+			"icon-size": 16,
+			"badge-font-size": 11,
+			"hover": "@selection",
+		},
 		// A field of chips that opens a list of options (MultiSelect): the frame of a select, a little less padding
 		// since the chips have their own; its arrow and its clear-all cross are parts with their own style
 		"MultiSelect": {

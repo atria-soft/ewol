@@ -266,5 +266,8 @@
 	"ewol.radial.cancel": "Cancel",
 	"ewol.radial.back": "Back",
 	"ewol.radial.release": "Release to cancel",
+	"ewol.command.placeholder": "Type a command...",
+	"ewol.command.empty": "No command found",
+	"ewol.command.back": "Back",
 	"ewol.table.empty": "No items",
 	"ewol.toolbar.more": "More"}

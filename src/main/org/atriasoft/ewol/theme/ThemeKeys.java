@@ -218,7 +218,7 @@ public final class ThemeKeys {
 		key(MOTION, box, Transition.DURATION_KEY, Type.PARSED, "\"150ms, 0.3s\"");
 		key(MOTION, box, Transition.TIMING_KEY, Type.PARSED, "\"ease-out\"");
 		key(MOTION, box, Transition.DELAY_KEY, Type.PARSED, "\"50ms\"");
-		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu";
+		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette";
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
 		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");
@@ -243,9 +243,9 @@ public final class ThemeKeys {
 		key(WIDGETS, "TextField", "password-char", Type.PARSED, "\"•\", \"*\"");
 		key(WIDGETS, "TextField", "reveal-size", Type.NUMBER, "16");
 		key(WIDGETS, "Form", "required-mark", Type.PARSED, "\" *\"");
-		words(WIDGETS, "Popup, Dialog", "placement", "center", "top-left", "top", "top-right", "left", "right",
+		words(WIDGETS, "Popup, Dialog, CommandPalette", "placement", "center", "top-left", "top", "top-right", "left", "right",
 				"bottom-left", "bottom", "bottom-right");
-		key(WIDGETS, "Popup, Dialog", "window-margin", Type.INSETS, "20");
+		key(WIDGETS, "Popup, Dialog, CommandPalette", "window-margin", Type.INSETS, "20");
 		key(WIDGETS, "Dialog, Drawer.veil (a pop-up with a veil)", "backdrop-blur", Type.NUMBER, "8, 0");
 		colors("CodeBlock", "token-keyword", "token-type", "token-constant", "token-string", "token-number", "token-comment",
 				"token-annotation", "token-operator", "token-punctuation", "highlight-color", "gutter-color", "gutter-line-color",
@@ -378,13 +378,13 @@ public final class ThemeKeys {
 		key(WIDGETS, "RadialMenu", "hint-font-size", Type.NUMBER, "11");
 		colors("RadialMenu", "slice-color", "slice-hover-color", "slice-disabled-color", "label-color", "label-hover-color",
 				"label-disabled-color", "center-color", "center-label-color", "hint-color", "sub-mark-color");
-		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock", "track", "thumb", "thumb-hover", "thumb-drag");
-		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "text");
+		colors("ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, CommandList, TextArea, CodeBlock", "track", "thumb", "thumb-hover", "thumb-drag");
+		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar", "text");
 		colors("AbstractCellList, TreeView", "background1", "background2");
 		colors("AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList", "selected");
-		colors("ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar", "hover");
-		colors("ListView, SelectList, MultiSelectList, PlacesList", "selected-text");
-		key(WIDGETS, "ListView, FileList, SelectList, MultiSelectList, PlacesList", "row-height", Type.NUMBER, "30");
+		colors("ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar", "hover");
+		colors("ListView, SelectList, MultiSelectList, CommandList, PlacesList", "selected-text");
+		key(WIDGETS, "ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList", "row-height", Type.NUMBER, "30");
 		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
 		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover",
 				"hover", "empty-text");
@@ -405,11 +405,17 @@ public final class ThemeKeys {
 				"icon-text", "icon-image", "icon-code", "icon-document", "icon-archive", "icon-audio", "icon-video");
 		key(WIDGETS, "FileList", "header-height", Type.NUMBER, "28");
 		colors("SelectList, MultiSelectList", "check");
-		key(WIDGETS, "SelectList, MultiSelectList", "max-rows", Type.NUMBER, "8");
+		key(WIDGETS, "SelectList, MultiSelectList, CommandList", "max-rows", Type.NUMBER, "8");
 		colors("MultiSelectList", "match", "group-text", "disabled-text");
-		key(WIDGETS, "MultiSelectList", "padding-x", Type.NUMBER, "10");
-		key(WIDGETS, "MultiSelectList", "icon-gap", Type.NUMBER, "8");
+		key(WIDGETS, "MultiSelectList, CommandList", "padding-x", Type.NUMBER, "10");
+		key(WIDGETS, "MultiSelectList, CommandList", "icon-gap", Type.NUMBER, "8");
 		key(WIDGETS, "MultiSelectList", "indent", Type.NUMBER, "14");
+		colors("CommandList", "match", "category-text", "badge", "badge-text", "empty-text");
+		key(WIDGETS, "CommandList", "min-width", Type.NUMBER, "320");
+		key(WIDGETS, "CommandList", "icon-size", Type.NUMBER, "16");
+		key(WIDGETS, "CommandList", "badge-font-size", Type.NUMBER, "11");
+		key(WIDGETS, "CommandPalette", "width-percent", Type.NUMBER, "50");
+		key(WIDGETS, "CommandPalette", "max-width", Type.NUMBER, "640");
 		key(WIDGETS, "MultiSelect", "chip-gap-x", Type.NUMBER, "4");
 		key(WIDGETS, "MultiSelect", "chip-gap-y", Type.NUMBER, "4");
 		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");
