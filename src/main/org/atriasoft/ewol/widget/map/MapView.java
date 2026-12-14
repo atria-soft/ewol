@@ -101,6 +101,7 @@ public final class MapView extends AbstractBox {
 	private static final int FALLBACK_LEVELS = 6;
 	/** How long a tile that failed (or an expired copy given in its place) waits in view before it is asked again. */
 	static final long FAILED_RETRY_MILLIS = 30_000L;
+	private static final String ELLIPSIS = "…";
 
 	/** A tile in memory. */
 	private static final class Tile {
@@ -158,6 +159,8 @@ public final class MapView extends AbstractBox {
 	private String userAgent = defaultUserAgent();
 	private TileLoader loader;
 	private String attribution = "";
+	private String shownAttribution = "";
+	private boolean scaleLifted;
 	private List<String> atlasNames = List.of();
 	private int atlasSize = -1;
 
@@ -1118,8 +1121,7 @@ public final class MapView extends AbstractBox {
 		buildTiles(area, style.color("tile-tint", state, Color.WHITE));
 		buildPolylines(area, style, state);
 		buildMarkers(style, state);
-		buildScale(area, style, state);
-		buildAttribution(area, style, state);
+		buildScale(area, style, state, buildAttribution(area, style, state));
 		this.background.flush();
 		this.overlay.flush();
 		this.icons.flush();
@@ -1350,7 +1352,12 @@ public final class MapView extends AbstractBox {
 		return String.format(Locale.ROOT,"%.3f", value).replaceAll("0+$", "").replaceAll("\\.$", "");
 	}
 
-	private void buildScale(final float[] area, final Style style, final int state) {
+	/**
+	 * @param attribution the left edge (as an x) and the height of the attribution line: the bar goes above it when
+	 * they would overlap
+	 */
+	private void buildScale(final float[] area, final Style style, final int state, final float[] attribution) {
+		this.scaleLifted = false;
 		final double metersPerPixel = WebMercator.metersPerPixel(this.center.lat(), this.zoom, tileSize()) / unit();
 		final float maxWidth = px(style.number("scale-width", state, 100.0f));
 		final double meters = niceLength(metersPerPixel * maxWidth);
@@ -1364,10 +1371,14 @@ public final class MapView extends AbstractBox {
 		final float line = Math.max(1.0f, px(2.0f));
 		final float tick = px(6.0f);
 		final float x = area[0] + pad;
-		final float y = area[1] + pad;
+		float y = area[1] + pad;
 		final String text = formatLength(meters);
 		this.small.setFontSize(Math.max(1, Math.round(style.number("attribution-font-size", state, 11.0f))));
 		final Vector2f measured = this.small.calculateSize(text);
+		if (x + Math.max(width, measured.x()) + px(3.0f) > attribution[0]) {
+			y += attribution[1];
+			this.scaleLifted = true;
+		}
 		this.overlay.setColor(back);
 		this.overlay.setPos(new Vector2f(x - px(3.0f), y - px(3.0f)));
 		this.overlay.rectangle(new Vector2f(x + Math.max(width, measured.x()) + px(3.0f), y + tick + measured.y() + px(3.0f)));
@@ -1383,19 +1394,54 @@ public final class MapView extends AbstractBox {
 		this.small.print(text);
 	}
 
-	private void buildAttribution(final float[] area, final Style style, final int state) {
-		final String text = this.attribution;
+	/**
+	 * Draw the attribution at the right of the map, shortened with an ellipsis to the width of the map.
+	 * @return the left edge and the height of what was drawn (for the scale bar to keep clear of it)
+	 */
+	private float[] buildAttribution(final float[] area, final Style style, final int state) {
 		this.small.setFontSize(Math.max(1, Math.round(style.number("attribution-font-size", state, 11.0f))));
-		final Vector2f measured = this.small.calculateSize(text);
 		final float pad = px(3.0f);
+		final String text = fit(this.attribution, area[2] - area[0] - pad * 2.0f);
+		this.shownAttribution = text;
+		final Vector2f measured = this.small.calculateSize(text);
 		final float x = Math.max(area[0] + pad, area[2] - measured.x() - pad);
 		final float y = area[1] + pad;
+		final float top = y + measured.y() + pad * 0.5f;
 		this.overlay.setColor(style.color("attribution-background", state, Color.NONE));
 		this.overlay.setPos(new Vector2f(x - pad, area[1]));
-		this.overlay.rectangle(new Vector2f(area[2], y + measured.y() + pad * 0.5f));
+		this.overlay.rectangle(new Vector2f(area[2], top));
 		this.small.setColor(style.color("attribution-color", state, Color.BLACK));
 		this.small.setPos(new Vector2f(x, y));
 		this.small.print(text);
+		return new float[] { x - pad, top - area[1] };
+	}
+
+	/** @return the text, cut and ended by an ellipsis when it is wider than the room, with the font of {@code small} */
+	private String fit(final String text, final float room) {
+		if (text.isEmpty() || this.small.calculateSize(text).x() <= room) {
+			return text;
+		}
+		int low = 0;
+		int high = text.length();
+		while (low < high) {
+			final int middle = (low + high + 1) >>> 1;
+			if (this.small.calculateSize(text.substring(0, middle).stripTrailing() + ELLIPSIS).x() <= room) {
+				low = middle;
+			} else {
+				high = middle - 1;
+			}
+		}
+		return text.substring(0, low).stripTrailing() + ELLIPSIS;
+	}
+
+	/** @return the attribution as drawn, shortened to the width of the map (for the tests) */
+	String shownAttribution() {
+		return this.shownAttribution;
+	}
+
+	/** @return whether the scale bar was lifted above the attribution (for the tests) */
+	boolean isScaleLifted() {
+		return this.scaleLifted;
 	}
 
 	// BEGIN fluent overrides (generated by tools/gen-fluent.py, do not edit: run the script)
