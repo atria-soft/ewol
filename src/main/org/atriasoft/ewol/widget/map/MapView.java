@@ -705,6 +705,12 @@ public final class MapView extends AbstractBox {
 		return isInside(relativePosition(pos)) ? this : null;
 	}
 
+	/** Whether a position of the window is on the part (the zoom buttons), which handles its own pointer events. */
+	private boolean onPart(final Vector2f pos) {
+		final Widget hit = super.getWidgetAtPos(pos);
+		return hit != null && hit != this;
+	}
+
 	@Override
 	protected boolean hidesFocusRingOnPointer() {
 		return true;
@@ -764,6 +770,10 @@ public final class MapView extends AbstractBox {
 				releaseDrag(status != KeyStatus.abort);
 				return true;
 			}
+			return false;
+		}
+		// a parent sees a pointer event before its children (Widget.systemEventInput): the zoom buttons take theirs
+		if (onPart(event.pos())) {
 			return false;
 		}
 		if (status == KeyStatus.down) {
@@ -996,16 +1006,10 @@ public final class MapView extends AbstractBox {
 		this.small.draw(true);
 	}
 
-	@Override
-	protected void onRegenerateDisplay() {
-		if (!consumeRedraw()) {
-			// the zoom buttons keep their own redraw
-			super.regenerateDisplay();
-			return;
-		}
-		regenerateDisplay();
-	}
-
+	/**
+	 * The map, over the box. {@link AbstractBox#onRegenerateDisplay()} regenerates the part (the zoom buttons) first, then
+	 * calls this one when the map needs it: an override of {@code onRegenerateDisplay} here would have to do both.
+	 */
 	@Override
 	protected void regenerateDisplay() {
 		super.regenerateDisplay();
