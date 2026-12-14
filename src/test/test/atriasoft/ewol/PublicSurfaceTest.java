@@ -329,6 +329,22 @@ class PublicSurfaceTest {
 	}
 
 	@Test
+	void nothingOfEwolUsesTheMap() throws IOException {
+		// the map view is a leaf: it uses ewol, nothing of ewol uses it
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path map = root.resolve("widget/map");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(map) && Files.readString(file).contains("org.atriasoft.ewol.widget.map")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.map itself names the map widgets");
+	}
+
+	@Test
 	void aCompoundWidgetGivesNoPartThroughGetChildren() throws ClassNotFoundException {
 		// only the widgets that hold the application's content (a single container, a box) give children; any other
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own
