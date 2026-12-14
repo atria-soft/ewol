@@ -276,6 +276,8 @@
 	"ewol.console.failed": "{0} a échoué : {1}",
 	"ewol.console.new.one": "1 nouvelle ligne",
 	"ewol.console.new.other": "{0} nouvelles lignes",
+	"ewol.console.dropped.one": "1 ligne perdue (trop de lignes trop vite)",
+	"ewol.console.dropped.other": "{0} lignes perdues (trop de lignes trop vite)",
 	"ewol.console.help.help": "Liste les commandes, ou dit ce que fait l'une d'elles",
 	"ewol.console.help.clear": "Vide le journal",
 	"ewol.table.empty": "Aucun élément",

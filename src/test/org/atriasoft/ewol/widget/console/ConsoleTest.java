@@ -56,8 +56,31 @@ class ConsoleTest {
 		final Thread thread = new Thread(() -> this.console.warn("from afar"));
 		thread.start();
 		thread.join();
-		this.ui.waitUntil(() -> texts().contains("from afar"), Duration.ofSeconds(5), "the queued line");
+		assertEquals(1, this.console.pending(), "queued, not taken by the thread that logged");
+		this.ui.frame();
+		assertEquals(0, this.console.pending(), "a frame takes it (Ewol.runLater)");
+		assertEquals(List.of("from afar"), texts());
 		assertEquals(ConsoleLevel.WARN, last().level());
+	}
+
+	@Test
+	void aFloodOfLinesIsBoundedAndSaysHowManyWereDropped() throws InterruptedException {
+		start();
+		this.console.maxLines(50);
+		final Thread thread = new Thread(() -> {
+			for (int iii = 0; iii < 20000; iii++) {
+				this.console.info("flood " + iii);
+			}
+		});
+		thread.start();
+		thread.join();
+		assertTrue(this.console.pending() <= 49, "the queue is bounded: " + this.console.pending());
+		this.ui.frame();
+		assertEquals(0, this.console.pending());
+		final List<String> texts = texts();
+		assertTrue(texts.size() <= 50, "the log is bounded: " + texts.size());
+		assertEquals("flood 19999", texts.get(texts.size() - 1), "the newest line stays");
+		assertTrue(texts.get(0).endsWith("dropped (too many too fast)"), texts.get(0));
 	}
 
 	@Test
@@ -66,8 +89,8 @@ class ConsoleTest {
 		this.console.maxLines(5);
 		for (int iii = 0; iii < 12; iii++) {
 			this.console.info("line " + iii);
+			this.ui.frame();
 		}
-		this.ui.frame();
 		assertEquals(List.of("line 7", "line 8", "line 9", "line 10", "line 11"), texts());
 	}
 

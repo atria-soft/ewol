@@ -40,7 +40,8 @@ final class ConsoleLog extends ScrollableWidget {
 	private final CompositingGC markBack = new CompositingGC();
 	private final CompositingText markText = new CompositingText();
 
-	private int maxLines = Console.DEFAULT_MAX_LINES;
+	/** Read by the threads that log (the bound of the queue): volatile. */
+	private volatile int maxLines = Console.DEFAULT_MAX_LINES;
 	private boolean stick = true;
 	private int unread = 0;
 	private int anchor = -1;
@@ -92,10 +93,20 @@ final class ConsoleLog extends ScrollableWidget {
 	}
 
 	void add(final ConsoleLevel level, final String line) {
+		append(level, line);
+		endBatch();
+	}
+
+	/** Add a line without trimming: {@link #endBatch()} follows (once for a batch, not once for each line). */
+	void append(final ConsoleLevel level, final String line) {
 		this.lines.add(new ConsoleLine(level, line));
 		if (!this.stick) {
 			this.unread++;
 		}
+	}
+
+	/** The end of a batch of {@link #append}: trim to the bound once. */
+	void endBatch() {
 		trim();
 		requestRedraw();
 	}

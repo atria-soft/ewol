@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -40,7 +42,9 @@ import org.atriasoft.gale.key.KeyStatus;
  * A console: a log of lines in levels ({@link ConsoleLevel}), and under it a line to type commands.
  * <p>
  * The log is bounded (1000 lines by default), sticks to its bottom unless the user scrolled up, and takes lines from any
- * thread ({@link #log}, {@link #info}...): they are queued and taken on the UI thread. The user types a line and presses
+ * thread ({@link #log}, {@link #info}...): they are queued (the queue is bounded too: a flood drops the oldest lines and
+ * one line says how many) and taken on the UI thread. Those are the only methods a thread other than the UI thread may
+ * call; every other method is for the UI thread, as for every widget. The user types a line and presses
  * Enter: it is echoed, then run as a command registered with {@link #command}, or given to {@link #onInput}. Up and Down
  * browse the history, Tab completes, Ctrl+L clears, Ctrl+C copies the selected lines.
  * <p>
@@ -65,6 +69,8 @@ public final class Console extends Box {
 	private final List<String> history = new ArrayList<>();
 	private final ConcurrentLinkedQueue<ConsoleLine> queue = new ConcurrentLinkedQueue<>();
 	private final AtomicBoolean drainScheduled = new AtomicBoolean(false);
+	private final AtomicInteger queued = new AtomicInteger(0);
+	private final AtomicLong dropped = new AtomicLong(0L);
 	private final List<EventShortCut> toggleKeys = new ArrayList<>();
 	private int historyIndex = 0;
 	private String draft = "";
@@ -107,14 +113,36 @@ public final class Console extends Box {
 		final String safe = text == null ? "" : text;
 		for (final String part : safe.split("\\R", -1)) {
 			this.queue.add(new ConsoleLine(level, part));
+			if (this.queued.incrementAndGet() > queueCap() && this.queue.poll() != null) {
+				// the queue is bounded like the log: the oldest line goes, and is counted
+				this.queued.decrementAndGet();
+				this.dropped.incrementAndGet();
+			}
 		}
+		scheduleDrain();
+		return this;
+	}
+
+	/** The most lines the queue holds: one less than the log, so that the line saying how many were dropped fits. */
+	private int queueCap() {
+		return Math.max(1, this.log.maxLines() - 1);
+	}
+
+	private void scheduleDrain() {
 		if (this.drainScheduled.compareAndSet(false, true)) {
 			Ewol.runLater(() -> {
 				this.drainScheduled.set(false);
 				drain();
+				if (this.queued.get() > 0) {
+					scheduleDrain();
+				}
 			});
 		}
-		return this;
+	}
+
+	/** @return the lines queued and not taken yet (the tests) */
+	int pending() {
+		return this.queued.get();
 	}
 
 	/**
@@ -153,17 +181,31 @@ public final class Console extends Box {
 		return log(ConsoleLevel.ERROR, text);
 	}
 
-	/** Take the queued lines into the log. */
+	/**
+	 * Take the queued lines into the log, on the UI thread only: at most what was queued when it started (a thread that
+	 * logs in a loop never holds the frame), then one line says how many were dropped, and the log is trimmed once.
+	 */
 	private void drain() {
-		ConsoleLine line = this.queue.poll();
-		while (line != null) {
-			this.log.add(line.level(), line.text());
-			line = this.queue.poll();
+		final long lost = this.dropped.getAndSet(0L);
+		int budget = Math.min(this.queued.get(), this.log.maxLines());
+		if (lost > 0L) {
+			this.log.append(ConsoleLevel.WARN, ETranslate.trn("ewol.console.dropped", (int) Math.min(Integer.MAX_VALUE, lost)));
 		}
+		while (budget > 0) {
+			final ConsoleLine line = this.queue.poll();
+			if (line == null) {
+				break;
+			}
+			this.queued.decrementAndGet();
+			this.log.append(line.level(), line.text());
+			budget--;
+		}
+		this.log.endBatch();
 	}
 
 	/**
-	 * The lines of the log, the oldest first (the lines queued by other threads are taken first).
+	 * The lines of the log, the oldest first (the lines queued by other threads are taken first). Like every method but
+	 * the {@code log} family, it is for the UI thread.
 	 * @return a copy
 	 */
 	public List<ConsoleLine> lines() {

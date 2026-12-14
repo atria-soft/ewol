@@ -276,6 +276,8 @@
 	"ewol.console.failed": "{0} failed: {1}",
 	"ewol.console.new.one": "1 new line",
 	"ewol.console.new.other": "{0} new lines",
+	"ewol.console.dropped.one": "1 line was dropped (too many too fast)",
+	"ewol.console.dropped.other": "{0} lines were dropped (too many too fast)",
 	"ewol.console.help.help": "List the commands, or tell what one does",
 	"ewol.console.help.clear": "Empty the log",
 	"ewol.table.empty": "No items",
