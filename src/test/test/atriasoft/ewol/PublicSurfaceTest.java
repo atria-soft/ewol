@@ -345,7 +345,23 @@ class PublicSurfaceTest {
 	}
 
 	@Test
-	void aCompoundWidgetGivesNoPartThroughGetChildren() throws ClassNotFoundException {
+	void nothingOfEwolUsesTheCommandPalette() throws IOException {
+		// the command palette is a leaf: it uses ewol, nothing of ewol uses it
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path command = root.resolve("widget/command");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(command) && Files.readString(file).contains("org.atriasoft.ewol.widget.command")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.command itself names the command palette");
+	}
+
+	@Test
+	void aCompoundWidgetGivesNoPartThroughGetChildren()throws ClassNotFoundException {
 		// only the widgets that hold the application's content (a single container, a box) give children; any other
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own
 		for (final Class<?> type : ALL) {
