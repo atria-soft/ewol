@@ -611,6 +611,46 @@
 				"disabled": { "image-tint": "alpha(#FFFFFF, 0.45)", "shade-color": "alpha(@disabled, 0.7)", "frame-color": "@textDisabled", "handle-color": "@disabled", "handle-border-color": "@border" },
 			},
 		},
+		// A slippy map of tiles: "placeholder-color" under the tiles not there yet, "tile-tint" multiplies the tiles (white:
+		// none), the markers ("marker-color", "marker-border-color", "marker-size": the diameter of a dot), their labels
+		// ("label-color", "label-background", "font-size"), the lines ("track-color", "track-width"), the scale bar
+		// ("scale-color", "scale-width": its greatest length) and the attribution ("attribution-color",
+		// "attribution-background", "attribution-font-size"); its zoom buttons have the style "MapView.button"
+		"MapView": {
+			"background": "@surfaceVariant",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": 0,
+			"padding": 0,
+			"margin": 0,
+			"font-size": 13,
+			"tile-tint": "#FFFFFF",
+			"placeholder-color": "@surfaceVariant",
+			"marker-color": "@primary",
+			"marker-border-color": "#FFFFFF",
+			"label-color": "@text",
+			"label-background": "alpha(@surface, 0.85)",
+			"track-color": "alpha(@primary, 0.85)",
+			"scale-color": "@text",
+			"attribution-color": "@text",
+			"attribution-background": "alpha(@surface, 0.75)",
+			"min-width": 320,
+			"min-height": 240,
+			"marker-size": 14,
+			"track-width": 4,
+			"scale-width": 100,
+			"attribution-font-size": 11,
+			"states": {
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+				"disabled": { "tile-tint": "alpha(#FFFFFF, 0.45)" },
+			},
+		},
+		// The zoom buttons of a map, over its tiles
+		"MapView.button": {
+			"extends": "Button",
+			"padding": 4,
+			"margin": [6, 3],
+		},
 		// A pad to sign: the paper ("background", "border-*"), the ink ("pen-color", "pen-width"), the line to sign on
 		// ("baseline-color", "baseline-width", "baseline-position": its height as a share of the pad from the bottom,
 		// "baseline-inset": the room at each end) and the hint shown while it is empty ("hint-color", "hint-gap" above the line)

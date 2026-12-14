@@ -243,5 +243,12 @@
 			"pen-color": "@goldLight",
 			"baseline-color": "alpha(@gold, 0.6)",
 		},
+		// The tiles of a map turned to an old parchment, its markers and tracks in gilt and red ink
+		"MapView": {
+			"tile-tint": "#E6CC98",
+			"marker-color": "#B0412E",
+			"marker-border-color": "@goldLight",
+			"track-color": "alpha(#8C2F1E, 0.85)",
+		},
 	},
 }

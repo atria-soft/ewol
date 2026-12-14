@@ -189,6 +189,8 @@
 	"ewol.floatingpanel.restore": "Restore",
 	"ewol.floatingpanel.close": "Close",
 	"ewol.imagecropper.empty": "No image to crop",
+	"ewol.mapview.zoomIn": "Zoom in",
+	"ewol.mapview.zoomOut": "Zoom out",
 	"ewol.signaturepad.hint": "Sign here",
 	"ewol.format.bytes.si.0": "B",
 	"ewol.format.bytes.si.1": "kB",

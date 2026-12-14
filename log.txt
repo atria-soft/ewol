@@ -478,3 +478,10 @@ resource shows the translated "source not found" text and logs one warning (neve
 (GalleryTest checks begin count == end count). Selected entry = SECONDARY button, "no result" line, build errors caught and shown. The shown code stays in
 English whatever the language (decision: code is code; said in help.2). How GalleryTest runs (not in the root suite, uses the ewol of ~/.m2): install ewol
 first (mvn -o -q install -DskipTests) then mvn -o -f samples/pom.xml test, with the -Xmx caps (also in CLAUDE.md).
+2026-12-14 M1 (branch m1, worktree .worktrees/ewol-m1): MapView in package widget.map (GeoPoint, TileKey, WebMercator, TileSource(s), MapMarker,
+MapPolyline; package-private TileLoader, TileLru, DebugTiles). Default source debug() (a map nobody configured never reaches the network); no world wrap
+(center clamped); zoom accessors getMapZoom/setMapZoom (Widget owns getZoom); fractional zoom by code, whole steps by the user. Loader: daemon pool, HttpClient
+HTTP/1.1, 2 in flight per host, UA ewol-mapview/<version>, 404/410 = empty tile (cached as a 0-byte file), others retried 1/2/4/8 s then failed; disk cache
+mtime = expiry (max-age, min 60 s, else 7 days), offline reads even expired entries. A {s} template without subdomains defaults to a, b, c. Tests: TileLoaderTest
+(local HttpServer on 127.0.0.1 only) and MapViewTest (HeadlessUi). Not done yet: guide example Maps.java + GUIDE block, Showcase page map, gallery entry,
+GalleryTest, site captures.

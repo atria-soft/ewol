@@ -63,16 +63,16 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+112] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+65] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `background` | color or gradient | `@background` (Window) [+113] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+66] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+104] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+80] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+88] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+100] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+62] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+29] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+31] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+29] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `border-width` | insets | `@border-width` (Panel) [+81] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+89] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+102] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+64] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+30] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+32] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+30] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+9] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+9] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+9] | `[0, 2]` | every box |
@@ -113,7 +113,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+28] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
+| `font-size` | number | `20` (Label.title) [+29] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -158,7 +158,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
 | `foreground` | color | `@text` (Label) | `"#3B82F6"` | SvgLabel, ege's LabLabel (the color file color/Label.json) |
-| `placeholder-color` | color | `@textMuted` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, ListView |
+| `placeholder-color` | color | `@textMuted` (TextField) [+2] | `"#3B82F6"` | TextField, TextArea, ListView, MapView |
 | `selection-color` | color | `@selectionStrong` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, CodeBlock |
 | `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField, TextArea |
 | `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip |
@@ -196,14 +196,14 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `dot-color` | color | `@primary` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
-| `track-width` | number | `36` (SwitchMark) | `36` | SwitchMark |
+| `track-width` | number | `36` (SwitchMark) [+1] | `36` | SwitchMark, MapView |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
 | `size` | number | `24` (Spinner) [+10] | `24` | Spinner, Drawer, Avatar, ProgressCircle, AngleSlider, StatusBar.grip, ColorPicker.swatches |
 | `stroke-width` | number | `3` (Spinner) [+3] | `3` | Spinner, ProgressCircle |
 | `arc-length` | number | `100` (Spinner) [+1] | `100` | Spinner, ProgressCircle |
 | `period` | number | `900` (Spinner) [+2] | `900` | Spinner, Skeleton, ProgressCircle |
 | `arc-color` | color | `@primary` (Spinner) [+2] | `"#3B82F6"` | Spinner, ProgressCircle, AngleSlider |
-| `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+4] | `"#3B82F6"` | Spinner, Slider, ProgressBar, ProgressCircle, AngleSlider |
+| `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+5] | `"#3B82F6"` | Spinner, MapView, Slider, ProgressBar, ProgressCircle, AngleSlider |
 | `close-size` | number | `14` (Chip) | `14` | Chip |
 | `separator-text` | text | `chevron` (Breadcrumb) | `"chevron", "/"` | Breadcrumb |
 | `circle-size` | number | `28` (Stepper) | `28` | Stepper |
@@ -212,7 +212,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
-| `min-width` | number | `200` (Chart) [+7] | `160` | Sidebar, Chart, ImageCropper, SignaturePad, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `min-width` | number | `200` (Chart) [+8] | `160` | Sidebar, Chart, ImageCropper, SignaturePad, MapView, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
 | `max-width` | number | `480` (Sidebar) [+1] | `480` | Sidebar, Tooltip |
 | `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
 | `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart |
@@ -230,7 +230,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `crosshair-color` | color | `alpha(@text, 0.45)` (Chart) | `"#3B82F6"` | Chart |
 | `tooltip-background` | color | `@tooltip` (Chart) | `"#3B82F6"` | Chart |
 | `tooltip-color` | color | `@onTooltip` (Chart) | `"#3B82F6"` | Chart |
-| `min-height` | number | `140` (Chart) [+5] | `140` | Chart, ImageCropper, SignaturePad, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
+| `min-height` | number | `140` (Chart) [+6] | `140` | Chart, ImageCropper, SignaturePad, MapView, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
 | `point-radius` | number | `3` (Chart) | `3` | Chart |
 | `area-opacity` | number | `0.18` (Chart) | `0.18` | Chart |
 | `bar-width` | number | `0.7` (Chart) | `0.7` | Chart |
@@ -255,6 +255,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `baseline-position` | number | `0.3` (SignaturePad) | `0.3` | SignaturePad |
 | `baseline-inset` | number | `12` (SignaturePad) | `12` | SignaturePad |
 | `hint-gap` | number | `8` (SignaturePad) | `8` | SignaturePad |
+| `tile-tint` | color | `#FFFFFF` (MapView) | `"#3B82F6"` | MapView |
+| `marker-color` | color | `@primary` (MapView) [+1] | `"#3B82F6"` | MapView, Slider |
+| `marker-border-color` | color | `#FFFFFF` (MapView) | `"#3B82F6"` | MapView |
+| `label-color` | color | `@text` (MapView) [+4] | `"#3B82F6"` | MapView, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
+| `label-background` | color | `alpha(@surface, 0.85)` (MapView) | `"#3B82F6"` | MapView |
+| `scale-color` | color | `@text` (MapView) | `"#3B82F6"` | MapView |
+| `attribution-color` | color | `@text` (MapView) | `"#3B82F6"` | MapView |
+| `attribution-background` | color | `alpha(@surface, 0.75)` (MapView) | `"#3B82F6"` | MapView |
+| `marker-size` | number | `14` (MapView) | `14` | MapView |
+| `scale-width` | number | `100` (MapView) | `100` | MapView |
+| `attribution-font-size` | number | `11` (MapView) | `11` | MapView |
 | `star-size` | number | `20` (Rating) | `20` | Rating |
 | `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
@@ -282,7 +293,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `legend` | boolean | `false` (Section) | `true` | Section |
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `cursor-border-color` | color | `@primary` (Slider) | `"#3B82F6"` | Slider |
-| `marker-color` | color | `alpha(@textMuted, 0.55)` (Slider) | `"#3B82F6"` | Slider |
 | `focus-ring-color` | color | - | `"#3B82F6"` | Slider |
 | `bar-height` | number | `8` (ProgressBar) [+3] | `8` | ProgressBar, ColorPicker.strip |
 | `stripe-width` | number | `0.3` (ProgressBar) | `0.3` | ProgressBar |
@@ -290,7 +300,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `label-gap` | number | `6` (ProgressBar) | `6` | ProgressBar |
 | `label-padding` | number | `4` (ProgressBar) | `4` | ProgressBar |
 | `dash-length` | number | `8` (ProgressBar) | `8` | ProgressBar |
-| `label-color` | color | `@text` (ProgressBar) [+3] | `"#3B82F6"` | ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
 | `label-fill-color` | color | `@onPrimary` (ProgressBar) | `"#3B82F6"` | ProgressBar |
 | `handle-border-width` | number | `2` (AngleSlider) | `2` | AngleSlider |
 | `inner-radius` | number | `56` (RadialMenu) | `56` | RadialMenu |

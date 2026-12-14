@@ -313,6 +313,14 @@ public final class ThemeKeys {
 		key(WIDGETS, "SignaturePad", "baseline-position", Type.NUMBER, "0.3");
 		key(WIDGETS, "SignaturePad", "baseline-inset", Type.NUMBER, "12");
 		key(WIDGETS, "SignaturePad", "hint-gap", Type.NUMBER, "8");
+		colors("MapView", "tile-tint", "placeholder-color", "marker-color", "marker-border-color", "label-color", "label-background",
+				"track-color", "scale-color", "attribution-color", "attribution-background");
+		key(WIDGETS, "MapView", "min-width", Type.NUMBER, "320");
+		key(WIDGETS, "MapView", "min-height", Type.NUMBER, "240");
+		key(WIDGETS, "MapView", "marker-size", Type.NUMBER, "14");
+		key(WIDGETS, "MapView", "track-width", Type.NUMBER, "4");
+		key(WIDGETS, "MapView", "scale-width", Type.NUMBER, "100");
+		key(WIDGETS, "MapView", "attribution-font-size", Type.NUMBER, "11");
 		key(WIDGETS, "Rating", "star-size", Type.NUMBER, "20");
 		colors("Rating", "star-color", "empty-color", "hover-color");
 		key(WIDGETS, "Avatar", "size", Type.NUMBER, "40");
