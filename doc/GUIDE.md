@@ -2661,6 +2661,63 @@ public final class CommandPalettes {
 - It is a pop-up: the shortcuts of the window are silent while it is open. Its look is the theme's (`CommandPalette` and
   `CommandList` in `THEMES.md`), its texts the keys `ewol.command.*` (`I18N.md`).
 
+### A log and a command line: `Console`
+
+`Console` (package `org.atriasoft.ewol.widget.console`, a leaf too) is a monospace log with a line under it to type
+commands. Put it in a layout as any widget, or make it a drop-down over a window with `dropDown(window)`.
+
+<!-- example: Consoles.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.console.Console;
+
+public final class Consoles {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Press the key under Escape");
+		final Console console = Console.create()
+				.command("echo", "Print the words", call -> call.print(String.join(" ", call.args())))
+				.command("color", "Change the color of the label", call -> status.setText("Color " + call.arg(0)),
+						words -> List.of("red", "green", "blue"))     // Tab completes the words after the name
+				.onInput(line -> status.setText("Last line: " + line));
+		console.info("Type help");                      // log, debug, info, warn, error: from any thread
+		final Window window = Window.create("Console").size(640, 360)
+				.content(Column.of(status).padding(12));
+		console.dropDown(window);                        // slides from the top on ` or ²; dropDown(window, "f1") for another key
+		return window;
+	}
+}
+```
+
+- The log takes lines from any thread: `log(level, text)`, `debug`, `info`, `warn`, `error` queue the line and the UI
+  thread takes it once a frame. The levels (`ConsoleLevel`: DEBUG, INFO, WARN, ERROR, and INPUT for the echo of what
+  was typed) have a color each in the theme. It keeps 1000 lines (`maxLines(n)`), draws the ones that show, and sticks
+  to its bottom until the user scrolls up (a mark "N new lines" says lines came; a click on it, or `scrollToBottom()`,
+  goes back). Drag selects lines, Ctrl+C copies them, Ctrl+L (or `clear`) empties the log.
+- Enter echoes the line, adds it to the history (100 lines, no duplicate in a row; `history()` and `setHistory(list)`
+  keep it across runs), then runs the command. Up and Down browse the history and the line being typed comes back at
+  the end of it.
+- `command(name, help, handler)` adds a command; the handler gets a `ConsoleCall` (`name()`, `args()`, `arg(i)`, the
+  words split on spaces with "quoted words" kept whole, and `print` / `error` to answer in the console). `help` and
+  `clear` exist. A third argument, a function from the words typed so far to the candidates, completes the arguments.
+- Tab completes the name of a command then its arguments: one candidate completes, several complete their common prefix,
+  and a second Tab lists them in the log.
+- `onInput(listener)` sees every line. An unknown name prints an error line, except when somebody listens on `onInput`
+  (the application answers then).
+- `dropDown(window)` makes it slide from the top of the window (a third of its height, `drop-down-height` in the
+  theme) on the key under Escape; the key is never typed into the line, and a text field being typed in keeps its keys.
+  The slide follows the animation setting. A drop-down console must not be put in a layout too.
+- Its look is the theme's (`Console`, `ConsolePrompt`, `ConsoleInput` and `ConsoleDropDown` in `THEMES.md`), its texts
+  the keys `ewol.console.*` (`I18N.md`).
+
 ## 10. Tooltips and popovers
 
 <!-- example: Popovers.java -->

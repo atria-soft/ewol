@@ -726,6 +726,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getCommands()`: `List<Command>`, `isOpen()`: `boolean` |
 | Actions | `open()`, `open(Window)`, `recent()`: `List<String>` |
 
+### Console
+
+`org.atriasoft.ewol.widget.console.Console`, final, extends `Box`
+
+| | |
+|---|---|
+| Build | `new Console()`, `Console.create()` |
+| Events | `onInput(Consumer<String>)` (`Console.INPUT`) |
+| Properties | `command(String, String, Consumer<ConsoleCall>)`, `command(String, String, Consumer<ConsoleCall>, Function<List<String>, List<String>>)`, `debug(String)`, `dropDown(Window)`, `dropDown(Window, String...)`, `error(String)`, `info(String)`, `input(String)`, `log(ConsoleLevel, String)`, `maxLines(int)`, `setHistory(List<String>)`, `warn(String)` |
+| Reads | `getInput()`: `String`, `getMaxLines()`: `int`, `isDropDownOpen()`: `boolean`, `isSticking()`: `boolean` |
+| Actions | `clear()`, `commands()`: `List<ConsoleCommand>`, `focusInput()`, `history()`: `List<String>`, `lines()`: `List<ConsoleLine>`, `scrollToBottom()`, `selectAll()`, `selectedText()`: `String`, `submit(String)`, `toggleDropDown(Window)`, `unreadLines()`: `int` |
+
 ### SignaturePad
 
 `org.atriasoft.ewol.widget.media.SignaturePad`, final, extends `AbstractBox`

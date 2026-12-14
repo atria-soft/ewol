@@ -63,19 +63,19 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+114] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+67] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+105] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+82] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+90] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+103] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+65] | `[4, 8, 12, 8]` | every box |
+| `background` | color or gradient | `@background` (Window) [+116] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+69] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+83] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+91] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+106] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+67] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+30] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+32] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+33] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+30] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+10] | `"@shadow"` | every box |
-| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+10] | `12` | every box |
-| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+10] | `[0, 2]` | every box |
+| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+11] | `"@shadow"` | every box |
+| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+11] | `12` | every box |
+| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+11] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
@@ -115,7 +115,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 |-----|------|---------|---------|---------|
 | `font-size` | number | `20` (Label.title) [+29] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
-| `font-family` | text | `monospace` (CodeBlock) | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
+| `font-family` | text | `monospace` (CodeBlock) [+3] | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
 | `font-style` | `normal` \| `italic` \| `oblique` | - | `"oblique"` | Label, inherited from any style |
 | `letter-spacing` | text | - | `"2px"` | Label, inherited from any style |
@@ -159,14 +159,14 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 |-----|------|---------|---------|---------|
 | `foreground` | color | `@text` (Label) | `"#3B82F6"` | SvgLabel, ege's LabLabel (the color file color/Label.json) |
 | `placeholder-color` | color | `@textMuted` (TextField) [+2] | `"#3B82F6"` | TextField, TextArea, ListView, MapView |
-| `selection-color` | color | `@selectionStrong` (TextField) [+1] | `"#3B82F6"` | TextField, TextArea, CodeBlock |
+| `selection-color` | color | `@selectionStrong` (TextField) [+2] | `"#3B82F6"` | TextField, TextArea, CodeBlock, Console |
 | `selection-text-color` | color | `@text` (TextField) | `"#3B82F6"` | TextField, TextArea |
-| `cursor-color` | color | `@text` (TextField) [+3] | `"#3B82F6"` | TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip |
+| `cursor-color` | color | `@text` (TextField) [+4] | `"#3B82F6"` | TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip |
 | `password-char` | text | `•` (TextField) | `"•", "*"` | TextField |
 | `reveal-size` | number | `16` (TextField) | `16` | TextField |
 | `required-mark` | text | - | `" *"` | Form |
-| `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | `top` (CommandPalette) | `"bottom-right"` | Popup, Dialog, CommandPalette |
-| `window-margin` | insets | `[60, 20, 20, 20]` (CommandPalette) | `20` | Popup, Dialog, CommandPalette |
+| `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | `top` (CommandPalette) [+1] | `"bottom-right"` | Popup, Dialog, CommandPalette, ConsoleDropDown |
+| `window-margin` | insets | `[60, 20, 20, 20]` (CommandPalette) [+1] | `20` | Popup, Dialog, CommandPalette, ConsoleDropDown |
 | `backdrop-blur` | number | `8` (Dialog) [+1] | `8, 0` | Dialog, Drawer.veil (a pop-up with a veil) |
 | `token-keyword` | color | `#6F42C1` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-type` | color | `#0E7490` (CodeBlock) | `"#3B82F6"` | CodeBlock |
@@ -376,6 +376,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `badge-text` | color | `@textMuted` (CommandList) | `"#3B82F6"` | CommandList |
 | `badge-font-size` | number | `11` (CommandList) | `11` | CommandList |
 | `width-percent` | number | `50` (CommandPalette) | `50` | CommandPalette |
+| `debug-color` | color | `#8A94A3` (Console) | `"#3B82F6"` | Console |
+| `info-color` | color | `#24292F` (Console) | `"#3B82F6"` | Console |
+| `warn-color` | color | `#B45309` (Console) | `"#3B82F6"` | Console |
+| `error-color` | color | `#DC2626` (Console) | `"#3B82F6"` | Console |
+| `input-color` | color | `#0E7490` (Console) | `"#3B82F6"` | Console |
+| `prompt-color` | color | `#6F42C1` (Console) | `"#3B82F6"` | Console |
+| `new-color` | color | `@primary` (Console) | `"#3B82F6"` | Console |
+| `new-text-color` | color | `@primaryText` (Console) | `"#3B82F6"` | Console |
+| `prompt` | text | `>` (Console) | `"$ ", "> "` | Console |
+| `log-padding` | number | `6` (Console) | `6` | Console |
+| `drop-down-height` | number | `33` (Console) | `33` | Console |
 | `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
