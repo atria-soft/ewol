@@ -84,7 +84,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS="${LP_NUM_
 sdl_window_env author-render "$run_dir" 1279 719
 
 setsid timeout -k 5 "${AUTHOR_RENDER_TIMEOUT:-60}" "$JAVA_HOME/bin/java" "-Xmx${AUTHOR_RENDER_HEAP:-512m}" \
-	--enable-native-access=ALL-UNNAMED -Dgale.backend=gl -Dgale.window=sdl -Dgale.gl.samples=1 -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=${AUTHOR_RENDER_LOGBACK:-$ROOT/samples/src/resources/showcase-logback.xml}" \
+	--enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -Dgale.backend=gl -Dgale.window=sdl -Dgale.gl.samples=1 -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=${AUTHOR_RENDER_LOGBACK:-$ROOT/samples/src/resources/showcase-logback.xml}" \
 	-cp "$ROOT/target/test-classes:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	test.atriasoft.ewol.author.AuthorRender "$out" &
 java_pid=$!

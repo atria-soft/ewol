@@ -87,9 +87,10 @@ fi
 
 # The classes of the Showcase first, then the resources of the samples (translations, test images), then ewol.
 # The window class (the application id of the SDL3 window) needs no option of the JVM since lot S5.6 of gale removed the AWT window.
+# -Djava.awt.headless=true: java.awt only serves the images and the fonts now (the window is SDL3's): no X toolkit is loaded.
 # exec: the JVM is this process, whoever started the script can stop it.
 # shellcheck disable=SC2086
-exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-512m}" --enable-native-access=ALL-UNNAMED \
+exec "$JAVA_HOME/bin/java" "-Xmx${SHOWCASE_HEAP:-512m}" --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true \
 	-Dslf4j.internal.verbosity=WARN -Dlogback.configurationFile=showcase-logback.xml ${LAB_JAVA_OPTS:-} \
 	-cp "$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")" \
 	sample.atriasoft.ewol.Showcase ${app_args[@]+"${app_args[@]}"}

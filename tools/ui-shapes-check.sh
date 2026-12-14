@@ -103,7 +103,7 @@ run() {
 	local name=$1 file=$2 log="$OUT/$1.log"
 	shift 2
 	rm -f "$file"
-	setsid timeout -k 5 "$TIMEOUT" "$JAVA" -Xmx1g --enable-native-access=ALL-UNNAMED -Duser.home="$OUT/home" -Duser.language=en -Duser.country=US \
+	setsid timeout -k 5 "$TIMEOUT" "$JAVA" -Xmx1g --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -Duser.home="$OUT/home" -Duser.language=en -Duser.country=US \
 		-Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.java2d.uiScale=1 -Dgale.backend=gl "$@" \
 		-cp "target/test-classes:target/classes:$(cat target/ui-shapes-cp.txt)" test.atriasoft.ewol.render.UiShapesRun "$file" > "$log" 2>&1 &
 	RUN_PID=$!
