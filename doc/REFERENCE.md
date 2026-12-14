@@ -702,6 +702,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getAspectRatio()`: `double`, `getCrop()`: `Rectangle`, `getImage()`: `BufferedImage`, `getMinCropSize()`: `int`, `getViewZoom()`: `double` |
 | Actions | `crop()`: `BufferedImage`, `flipHorizontal()`, `flipVertical()`, `resetView()`, `rotateLeft()`, `rotateRight()`, `zoomIn()`, `zoomOut()` |
 
+### MapView
+
+`org.atriasoft.ewol.widget.map.MapView`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new MapView()` |
+| Events | `onMapClick(Consumer<GeoPoint>)` (`MapView.MAP_CLICK`), `onMarkerClick(Consumer<MapMarker>)` (`MapView.MARKER_CLICK`), `onViewChange(Consumer<MapView.Viewport>)` (`MapView.VIEW_CHANGE`) |
+| Properties | `setCenter(GeoPoint)`, `setDiskCache(Path)`, `setMapZoom(double)`, `setMemoryCacheSize(int)`, `setOffline(boolean)`, `setUserAgent(String)`, `source(TileSource)`, `view(GeoPoint, double)` |
+| Reads | `getAttribution()`: `String`, `getCenter()`: `GeoPoint`, `getDiskCache()`: `Path`, `getLoadingTileCount()`: `int`, `getMapZoom()`: `double`, `getMarkers()`: `List<MapMarker>`, `getMemoryCacheSize()`: `int`, `getMemoryTileCount()`: `int`, `getPolylines()`: `List<MapPolyline>`, `getSource()`: `TileSource`, `getUserAgent()`: `String`, `isOffline()`: `boolean` |
+| Actions | `addMarker(MapMarker)`, `addPolyline(MapPolyline)`, `clearMarkers()`, `clearPolylines()`, `geoAt(Vector2f)`: `GeoPoint`, `removeMarker(MapMarker)`, `removePolyline(MapPolyline)`, `screenPosition(GeoPoint)`: `Vector2f`, `zoomIn()`, `zoomOut()` |
+
 ### SignaturePad
 
 `org.atriasoft.ewol.widget.media.SignaturePad`, final, extends `AbstractBox`
