@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -89,7 +90,7 @@ public class Widget extends EwolObject {
 	/** Maximum number of mouse events supported [0..3] */
 	private int limitMouseEvent = 3;
 	/** A shortcut of the widget ({@link #shortcut(String, Runnable)}) and what it runs. */
-	private record Shortcut(EventShortCut keys, Runnable action) {
+	private record Shortcut(EventShortCut keys, Runnable action, String name) {
 	}
 
 	private final List<Shortcut> localShortcut = new ArrayList<>();
@@ -3123,8 +3124,23 @@ public class Widget extends EwolObject {
 			throw new IllegalArgumentException(name + ": the action is null");
 		}
 		final EventShortCut parsed = EventShortCut.parseOrThrow(name, keys);
-		this.localShortcut.add(new Shortcut(parsed, action));
+		this.localShortcut.add(new Shortcut(parsed, action, shortcutName(keys)));
 		return this;
+	}
+
+	/**
+	 * Remove the shortcuts added by {@link #shortcut(String, Runnable)} for these keys (compared without regard to case
+	 * or spaces around the parts: {@code "Ctrl+K"} removes {@code "ctrl+k"}).
+	 * @param keys the keys of the shortcut, as given to {@code shortcut}
+	 * @return true when at least one shortcut was removed
+	 */
+	public boolean removeShortcut(final String keys) {
+		final String name = shortcutName(keys);
+		return this.localShortcut.removeIf(entry -> entry.name().equals(name));
+	}
+
+	private static String shortcutName(final String keys) {
+		return keys == null ? "" : keys.replace(" ", "").toLowerCase(Locale.ROOT);
 	}
 
 	/**

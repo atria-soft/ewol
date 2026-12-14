@@ -60,6 +60,24 @@ class ShortcutTest {
 	}
 
 	@Test
+	void aShortcutIsRemovedByItsKeys() {
+		assertFalse(this.widget.removeShortcut("ctrl+q"));
+		assertTrue(this.widget.removeShortcut("CTRL+S"));
+		assertFalse(press(held(true, false, false), KeyKeyboard.CHARACTER, 's'));
+		assertTrue(press(held(true, true, false), KeyKeyboard.CHARACTER, 'Z'));
+		assertEquals(List.of("Ctrl+Shift+Z"), this.widget.messages);
+	}
+
+	@Test
+	void aShortcutAddedTwiceIsRemovedWhole() {
+		this.widget.shortcut("F6", () -> this.widget.messages.add("a"));
+		this.widget.shortcut("F6", () -> this.widget.messages.add("b"));
+		assertTrue(this.widget.removeShortcut("F6"));
+		assertFalse(this.widget.removeShortcut("F6"));
+		assertFalse(press(new KeySpecial(), KeyKeyboard.F6, null));
+	}
+
+	@Test
 	void aLetterWithItsModifiersIsMatched() {
 		assertTrue(press(held(true, false, false), KeyKeyboard.CHARACTER, 's'));
 		// Shift gives the capital letter
