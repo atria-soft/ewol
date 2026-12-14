@@ -222,7 +222,9 @@ public final class Console extends Box {
 
 	/** The prompt of the theme, as the echo of an input line shows it. */
 	String promptText() {
-		return getStyle().text("prompt", getStyleState(), "> ");
+		final String text = getStyle().text("prompt", getStyleState(), "> ");
+		// the theme parser trims a value: the prompt is always followed by one space
+		return text.endsWith(" ") ? text : text + " ";
 	}
 
 	@Override
