@@ -267,6 +267,21 @@ public final class Console extends Box {
 		return this.log.unread();
 	}
 
+	/**
+	 * Whether a line longer than the width wraps (the default: the continuation rows are indented) or is clipped.
+	 * @param wrap true to wrap, false to clip
+	 * @return this console
+	 */
+	public Console wrap(final boolean wrap) {
+		this.log.setWrap(wrap);
+		return this;
+	}
+
+	/** @return the log widget (the tests) */
+	ConsoleLog log() {
+		return this.log;
+	}
+
 	/** Select every line of the log. */
 	public void selectAll() {
 		drain();

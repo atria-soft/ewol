@@ -325,6 +325,50 @@ class ConsoleTest {
 	}
 
 	@Test
+	void aLongLineWrapsOnTheWidthUnlessWrapIsOff() {
+		start();
+		this.console.info("short");
+		this.console.info("x".repeat(1000));
+		this.ui.frame();
+		final int wrapped = this.console.log().rowCount();
+		assertTrue(wrapped > 4, "the long line takes several rows: " + wrapped);
+		assertTrue(this.console.log().drawnRows > 0 && this.console.log().drawnRows <= wrapped, "only the rows that show are drawn");
+		assertEquals(2, this.console.lines().size(), "still two lines");
+		this.console.wrap(false);
+		this.ui.frame();
+		assertEquals(2, this.console.log().rowCount(), "clipped: one row for each line");
+		assertEquals(2, this.console.log().drawnRows);
+		this.console.wrap(true);
+		this.ui.frame();
+		assertEquals(wrapped, this.console.log().rowCount());
+	}
+
+	@Test
+	void aWrappedLineStaysOneLineForTheSelection() {
+		start();
+		this.console.info("first");
+		this.console.info("y".repeat(700));
+		this.console.info("last");
+		this.ui.frame();
+		this.console.selectAll();
+		assertEquals("first\n" + "y".repeat(700) + "\nlast", this.console.selectedText());
+	}
+
+	@Test
+	void draggingOverTheRowsSelectsTheLinesBetween() {
+		start();
+		// the log shows four rows: three lines fit, the first row shown is the first line
+		for (int iii = 0; iii < 3; iii++) {
+			this.console.info("line " + iii);
+		}
+		this.ui.frame();
+		this.ui.drag(this.console.log().pointOfShownRow(0), this.console.log().pointOfShownRow(2)).frame();
+		assertEquals("line 0\nline 1\nline 2", this.console.selectedText());
+		this.ui.drag(this.console.log().pointOfShownRow(2), this.console.log().pointOfShownRow(1)).frame();
+		assertEquals("line 1\nline 2", this.console.selectedText(), "upwards too");
+	}
+
+	@Test
 	void clearAndCtrlLEmptyTheLog() {
 		start();
 		this.console.info("x");

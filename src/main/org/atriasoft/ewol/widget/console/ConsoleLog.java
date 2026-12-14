@@ -32,6 +32,8 @@ final class ConsoleLog extends ScrollableWidget {
 	/** The number of columns and rows the log asks for at least. */
 	private static final int MIN_COLUMNS = 24;
 	private static final int MIN_ROWS = 4;
+	/** The columns a continuation row of a wrapped line is indented by. */
+	private static final int CONTINUATION_INDENT = 2;
 
 	private final Console owner;
 	private final List<ConsoleLine> lines = new ArrayList<>();
@@ -47,6 +49,12 @@ final class ConsoleLog extends ScrollableWidget {
 	private int anchor = -1;
 	private int caret = -1;
 	private boolean dragging = false;
+	/** Long lines wrap on the width (continuation rows indented) unless false: they are clipped. */
+	private boolean wrap = true;
+	/** The first row of each line, and the total at the end; rebuilt when {@link #rowsDirty} or the width changed. */
+	private int[] rowStart = new int[1];
+	private boolean rowsDirty = true;
+	private int rowsCols = -1;
 	private float[] markRect = null;
 
 	private String fontFamily = null;
@@ -100,6 +108,7 @@ final class ConsoleLog extends ScrollableWidget {
 	/** Add a line without trimming: {@link #endBatch()} follows (once for a batch, not once for each line). */
 	void append(final ConsoleLevel level, final String line) {
 		this.lines.add(new ConsoleLine(level, line));
+		this.rowsDirty = true;
 		if (!this.stick) {
 			this.unread++;
 		}
@@ -116,10 +125,13 @@ final class ConsoleLog extends ScrollableWidget {
 		if (over <= 0) {
 			return;
 		}
+		ensureRows();
+		final int goneRows = this.rowStart[over];
 		this.lines.subList(0, over).clear();
+		this.rowsDirty = true;
 		if (!this.stick) {
 			// what is on screen stays where it is
-			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, this.scrollOrigin.y() - over * this.lineHeightPx));
+			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, this.scrollOrigin.y() - goneRows * this.lineHeightPx));
 		}
 		if (this.anchor >= 0) {
 			this.anchor -= over;
@@ -135,6 +147,7 @@ final class ConsoleLog extends ScrollableWidget {
 
 	void clear() {
 		this.lines.clear();
+		this.rowsDirty = true;
 		this.stick = true;
 		this.unread = 0;
 		this.scrollOrigin = Vector2f.ZERO;
@@ -185,7 +198,7 @@ final class ConsoleLog extends ScrollableWidget {
 	}
 
 	private float maxScroll() {
-		return Math.max(0.0f, this.lines.size() * this.lineHeightPx - visibleHeight());
+		return Math.max(0.0f, totalRows() * this.lineHeightPx - visibleHeight());
 	}
 
 	// ========================================================================
@@ -302,7 +315,7 @@ final class ConsoleLog extends ScrollableWidget {
 	// ========================================================================
 
 	private Vector2f range() {
-		return new Vector2f(this.size.x(), this.lines.size() * this.lineHeightPx + (this.size.y() - visibleHeight()));
+		return new Vector2f(this.size.x(), totalRows() * this.lineHeightPx + (this.size.y() - visibleHeight()));
 	}
 
 	@Override
@@ -360,7 +373,7 @@ final class ConsoleLog extends ScrollableWidget {
 			return -1;
 		}
 		final int row = (int) Math.floor((textTop() + this.scrollOrigin.y() - y) / this.lineHeightPx);
-		return Math.max(0, Math.min(this.lines.size() - 1, row));
+		return lineOfRow(Math.max(0, Math.min(totalRows() - 1, row)));
 	}
 
 	// ========================================================================
@@ -410,33 +423,146 @@ final class ConsoleLog extends ScrollableWidget {
 		final String prompt = this.owner.promptText();
 		final float scrollY = this.scrollOrigin.y();
 		final int first = Math.max(0, (int) (scrollY / this.lineHeightPx));
-		final int last = Math.min(this.lines.size() - 1, (int) ((scrollY + visibleHeight()) / this.lineHeightPx));
+		final int last = Math.min(totalRows() - 1, (int) ((scrollY + visibleHeight()) / this.lineHeightPx));
 		final int selFirst = hasSelection() ? Math.min(this.anchor, this.caret) : -1;
 		final int selLast = hasSelection() ? Math.max(this.anchor, this.caret) : -1;
-		for (int row = first; row <= last; row++) {
-			final ConsoleLine line = this.lines.get(row);
-			final float rowBottom = Math.round(top + scrollY - (row + 1) * this.lineHeightPx);
-			final float yFrom = Math.max(bottom, rowBottom);
-			final float yTo = Math.min(top, rowBottom + this.lineHeightPx);
-			this.drawnRows++;
-			if (row >= selFirst && row <= selLast && yTo > yFrom) {
-				this.back.setColor(selection);
-				this.back.setPos(new Vector2f(left, yFrom));
-				this.back.rectangleWidth(new Vector2f(right - left, yTo - yFrom));
-			}
-			float x = left;
-			if (line.level() == ConsoleLevel.INPUT) {
-				this.text.setColor(promptColor);
+		final int cols = columns();
+		for (int index = lineOfRow(first); index <= lineOfRow(last); index++) {
+			final ConsoleLine line = this.lines.get(index);
+			final boolean input = line.level() == ConsoleLevel.INPUT;
+			final int prefix = input ? prompt.length() : 0;
+			final String content = line.text();
+			final int rows = rowsOf(line);
+			for (int part = 0; part < rows; part++) {
+				final int row = this.rowStart[index] + part;
+				if (row < first || row > last) {
+					continue;
+				}
+				final float rowBottom = Math.round(top + scrollY - (row + 1) * this.lineHeightPx);
+				final float yFrom = Math.max(bottom, rowBottom);
+				final float yTo = Math.min(top, rowBottom + this.lineHeightPx);
+				this.drawnRows++;
+				if (index >= selFirst && index <= selLast && yTo > yFrom) {
+					this.back.setColor(selection);
+					this.back.setPos(new Vector2f(left, yFrom));
+					this.back.rectangleWidth(new Vector2f(right - left, yTo - yFrom));
+				}
+				float x = left;
+				final int from;
+				final int to;
+				if (part == 0) {
+					if (input) {
+						this.text.setColor(promptColor);
+						this.text.setPos(new Vector2f(x, rowBottom));
+						this.text.print(prompt);
+						x += prefix * this.cell;
+					}
+					from = 0;
+					to = this.wrap ? Math.min(content.length(), Math.max(1, cols - prefix)) : content.length();
+				} else {
+					final int first0 = Math.max(1, cols - prefix);
+					final int next = Math.max(1, cols - CONTINUATION_INDENT);
+					x += CONTINUATION_INDENT * this.cell;
+					from = first0 + (part - 1) * next;
+					to = Math.min(content.length(), from + next);
+				}
+				this.text.setColor(style.color(line.level().colorKey(), state, plain));
 				this.text.setPos(new Vector2f(x, rowBottom));
-				this.text.print(prompt);
-				x += prompt.length() * this.cell;
+				// only the columns that show: a very long clipped line costs what the window shows of it
+				final int shown = Math.max(1, (int) ((right - x) / this.cell) + 2);
+				this.text.print(content.substring(from, Math.min(to, from + shown)));
 			}
-			this.text.setColor(style.color(line.level().colorKey(), state, plain));
-			this.text.setPos(new Vector2f(x, rowBottom));
-			// only the columns that show: a very long line costs what the window shows of it
-			final int columns = Math.max(1, (int) ((right - x) / this.cell) + 2);
-			this.text.print(line.text().length() > columns ? line.text().substring(0, columns) : line.text());
 		}
+	}
+
+	// ========================================================================
+	// The rows: a line wraps on the width unless the console says no
+	// ========================================================================
+
+	/** @return the number of characters that fit in the width of the view, at least 1 */
+	private int columns() {
+		return Math.max(1, (int) Math.floor((textRight() - textLeft()) / this.cell));
+	}
+
+	/** Wrap the long lines on the width (the default), or clip them. */
+	void setWrap(final boolean wrap) {
+		if (this.wrap != wrap) {
+			this.wrap = wrap;
+			this.rowsDirty = true;
+			requestRedraw();
+		}
+	}
+
+	boolean isWrap() {
+		return this.wrap;
+	}
+
+	/** @return the rows of all the lines at the width of the view (the tests) */
+	int rowCount() {
+		return totalRows();
+	}
+
+	/** @return the middle of a row of the view, in the coordinates of the window (the tests; row 0 is the top row shown) */
+	Vector2f pointOfShownRow(final int shown) {
+		return new Vector2f(getOrigin().x() + textLeft() + 4.0f, getOrigin().y() + textTop() - (shown + 0.5f) * this.lineHeightPx);
+	}
+
+	/** The rows of a line at the width of the view (needs {@link #ensureRows()} first for the columns). */
+	private int rowsOf(final ConsoleLine line) {
+		if (!this.wrap) {
+			return 1;
+		}
+		final int cols = this.rowsCols;
+		final int prefix = line.level() == ConsoleLevel.INPUT ? this.owner.promptText().length() : 0;
+		final int first = Math.max(1, cols - prefix);
+		final int length = line.text().length();
+		if (length <= first) {
+			return 1;
+		}
+		final int next = Math.max(1, cols - CONTINUATION_INDENT);
+		return 1 + (length - first + next - 1) / next;
+	}
+
+	/** Compute where the rows of each line start, when the lines or the width changed. */
+	private void ensureRows() {
+		final int cols = columns();
+		if (!this.rowsDirty && cols == this.rowsCols && this.rowStart.length == this.lines.size() + 1) {
+			return;
+		}
+		this.rowsCols = cols;
+		this.rowsDirty = false;
+		this.rowStart = new int[this.lines.size() + 1];
+		int total = 0;
+		for (int iii = 0; iii < this.lines.size(); iii++) {
+			this.rowStart[iii] = total;
+			total += rowsOf(this.lines.get(iii));
+		}
+		this.rowStart[this.lines.size()] = total;
+	}
+
+	/** @return the number of rows of all the lines */
+	private int totalRows() {
+		ensureRows();
+		return this.rowStart[this.lines.size()];
+	}
+
+	/** @return the index of the line that holds a row (clamped), -1 when there is no line */
+	private int lineOfRow(final int row) {
+		ensureRows();
+		if (this.lines.isEmpty()) {
+			return -1;
+		}
+		int low = 0;
+		int high = this.lines.size() - 1;
+		while (low < high) {
+			final int mid = (low + high + 1) >>> 1;
+			if (this.rowStart[mid] <= row) {
+				low = mid;
+			} else {
+				high = mid - 1;
+			}
+		}
+		return low;
 	}
 
 	/** The mark that says lines came while the user reads the past: a pill over the bottom right. */
