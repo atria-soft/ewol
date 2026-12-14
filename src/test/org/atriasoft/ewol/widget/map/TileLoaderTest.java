@@ -12,6 +12,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -60,6 +61,7 @@ class TileLoaderTest {
 
 	@BeforeEach
 	void startServer() throws IOException {
+		TileLoader.resetSharedLimiter();
 		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB), "png", bytes);
 		this.png = bytes.toByteArray();
@@ -293,6 +295,47 @@ class TileLoaderTest {
 		} finally {
 			loader.shutdown();
 		}
+	}
+
+	@Test
+	void twoLoadersShareTheLimitOfTwoRequestsToAServer() throws Exception {
+		this.delayMs = 150;
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader first = new TileLoader(Runnable::run, results::add);
+		final TileLoader second = new TileLoader(Runnable::run, results::add);
+		try {
+			final TileSource source = local();
+			for (int x = 0; x < 4; x++) {
+				first.request(source, new TileKey(3, x, 1));
+				second.request(source, new TileKey(3, x, 2));
+			}
+			for (int i = 0; i < 8; i++) {
+				assertEquals(TileLoader.Status.LOADED, take(results).status());
+			}
+			assertEquals(8, this.hits.get());
+			assertTrue(this.maxConcurrent.get() <= TileLoader.MAX_PER_HOST, "two loaders, at most two at once: " + this.maxConcurrent.get());
+			assertEquals(TileLoader.MAX_PER_HOST, this.maxConcurrent.get(), "the limit was reached");
+			awaitCondition(() -> TileLoader.sharedInFlight("127.0.0.1:" + this.server.getAddress().getPort()) == 0, "the places are given back");
+		} finally {
+			first.shutdown();
+			second.shutdown();
+		}
+	}
+
+	@Test
+	void theSubdomainsOfASourceAreOneServerForTheLimit() {
+		final TileSource carto = TileSources.cartoLight();
+		final String a = TileLoader.hostKey(carto, URI.create(carto.url(new TileKey(3, 0, 0))));
+		final String b = TileLoader.hostKey(carto, URI.create(carto.url(new TileKey(3, 1, 0))));
+		final String c = TileLoader.hostKey(carto, URI.create(carto.url(new TileKey(3, 2, 0))));
+		assertEquals(a, b);
+		assertEquals(b, c);
+		assertEquals("*.basemaps.cartocdn.com", a);
+		final TileSource plain = TileSources.osm();
+		assertEquals("tile.openstreetmap.org:443", TileLoader.hostKey(plain, URI.create(plain.url(new TileKey(3, 0, 0)))));
+		final TileSource ported = TileSource.xyz("ported", "P", "http://{s}.localhost:8080/{z}/{x}/{y}.png", "p");
+		assertEquals(TileLoader.hostKey(ported, URI.create(ported.url(new TileKey(1, 0, 0)))),
+				TileLoader.hostKey(ported, URI.create(ported.url(new TileKey(1, 1, 0)))));
 	}
 
 	@Test

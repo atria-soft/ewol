@@ -14,12 +14,14 @@ import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -101,7 +103,84 @@ final class TileLoader {
 		Job(final JobKey key, final URI uri) {
 			this.key = key;
 			this.uri = uri;
-			this.host = uri == null ? "" : uri.getHost() + ":" + uri.getPort();
+			this.host = uri == null ? "" : hostKey(key.source(), uri);
+		}
+	}
+
+	/**
+	 * The server a request counts against: the host, the subdomains {@code {s}} folded into one (a, b and c of a source
+	 * are one server for the limit of {@link #MAX_PER_HOST}).
+	 * @param source the source asked
+	 * @param uri the address of the tile
+	 * @return the key of the host
+	 */
+	static String hostKey(final TileSource source, final URI uri) {
+		final String template = source.getTemplate();
+		if (template != null && template.contains("{s}")) {
+			final int start = template.indexOf("://") + 3;
+			int end = template.indexOf('/', start);
+			if (end < 0) {
+				end = template.length();
+			}
+			final String authority = template.substring(start, end);
+			if (authority.contains("{s}")) {
+				return authority.replace("{s}", "*").toLowerCase(Locale.ROOT);
+			}
+		}
+		final int port = uri.getPort() >= 0 ? uri.getPort() : "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+		return (uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT)) + ":" + port;
+	}
+
+	/** Requests in flight to each host, every loader together. */
+	private static final Map<String, Integer> SHARED_IN_FLIGHT = new HashMap<>();
+	private static final Object SHARED_LOCK = new Object();
+	/** The loaders alive, to send what a freed place lets through. */
+	private static final Set<TileLoader> LOADERS = Collections.newSetFromMap(new WeakHashMap<>());
+
+	private static boolean acquire(final String hostKey) {
+		synchronized (SHARED_LOCK) {
+			final int now = SHARED_IN_FLIGHT.getOrDefault(hostKey, 0);
+			if (now >= MAX_PER_HOST) {
+				return false;
+			}
+			SHARED_IN_FLIGHT.put(hostKey, now + 1);
+			return true;
+		}
+	}
+
+	private static void release(final String hostKey) {
+		synchronized (SHARED_LOCK) {
+			final int now = SHARED_IN_FLIGHT.getOrDefault(hostKey, 0) - 1;
+			if (now <= 0) {
+				SHARED_IN_FLIGHT.remove(hostKey);
+			} else {
+				SHARED_IN_FLIGHT.put(hostKey, now);
+			}
+		}
+	}
+
+	/** Forget the requests counted (the tests only, with no loader running). */
+	static void resetSharedLimiter() {
+		synchronized (SHARED_LOCK) {
+			SHARED_IN_FLIGHT.clear();
+		}
+	}
+
+	/** @return the requests in flight to a host, every loader together (the tests) */
+	static int sharedInFlight(final String hostKey) {
+		synchronized (SHARED_LOCK) {
+			return SHARED_IN_FLIGHT.getOrDefault(hostKey, 0);
+		}
+	}
+
+	/** A place of a host is free: every loader sends what waits for it. */
+	private static void pumpEverywhere(final String hostKey) {
+		final List<TileLoader> all;
+		synchronized (SHARED_LOCK) {
+			all = new ArrayList<>(LOADERS);
+		}
+		for (final TileLoader loader : all) {
+			loader.pump(hostKey);
 		}
 	}
 
@@ -134,6 +213,9 @@ final class TileLoader {
 	TileLoader(final Executor delivery, final Consumer<Result> listener) {
 		this.delivery = delivery;
 		this.listener = listener;
+		synchronized (SHARED_LOCK) {
+			LOADERS.add(this);
+		}
 	}
 
 	void setUserAgent(final String userAgent) {
@@ -288,6 +370,9 @@ final class TileLoader {
 	/** Stop the threads and the client; nothing is delivered any more. */
 	void shutdown() {
 		final HttpClient oldClient;
+		synchronized (SHARED_LOCK) {
+			LOADERS.remove(this);
+		}
 		synchronized (this.lock) {
 			this.closed = true;
 			final List<Job> dropped = List.copyOf(this.jobs.values());
@@ -440,7 +525,7 @@ final class TileLoader {
 			final Job job;
 			synchronized (this.lock) {
 				final Host host = this.hosts.get(hostName);
-				if (this.closed || host == null || host.inFlight >= MAX_PER_HOST || host.queue.isEmpty()) {
+				if (this.closed || host == null || host.queue.isEmpty() || !acquire(hostName)) {
 					return;
 				}
 				job = host.queue.poll();
@@ -469,6 +554,7 @@ final class TileLoader {
 	}
 
 	private void done(final Job job, final HttpResponse<byte[]> response, final Throwable error) {
+		release(job.host);
 		synchronized (this.lock) {
 			final Host host = this.hosts.get(job.host);
 			if (host != null) {
@@ -498,7 +584,7 @@ final class TileLoader {
 		} catch (final Throwable failure) {
 			retry(job, failure.toString());
 		} finally {
-			pump(job.host);
+			pumpEverywhere(job.host);
 		}
 	}
 
