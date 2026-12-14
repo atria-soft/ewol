@@ -102,7 +102,10 @@ public final class TileSources {
 		if (light == null || dark == null) {
 			throw new IllegalArgumentException("TileSources.followTheme: give a light and a dark source");
 		}
-		return new TileSource(TileSource.Kind.THEMED, light.getId() + "+" + dark.getId(), light.getName() + " / " + dark.getName(), null,
+		// the id check takes [A-Za-z0-9._-]{1,64}: "_" joins the two, the end of a long pair is cut
+		final String joined = light.getId() + "_" + dark.getId();
+		final String id = joined.length() <= 64 ? joined : joined.substring(0, 64);
+		return new TileSource(TileSource.Kind.THEMED, id, light.getName() + " / " + dark.getName(), null,
 				List.of(), Math.max(light.getMinZoom(), dark.getMinZoom()), Math.min(light.getMaxZoom(), dark.getMaxZoom()),
 				light.getTileSize(), light.getAttribution(), null, light, dark);
 	}

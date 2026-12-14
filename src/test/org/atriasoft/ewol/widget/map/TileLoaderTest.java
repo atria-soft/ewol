@@ -167,6 +167,12 @@ class TileLoaderTest {
 			assertTrue(!source.getAttribution().isBlank(), source.getId());
 		}
 		assertNull(TileSources.debug().url(new TileKey(0, 0, 0)));
+		final TileSource themed = TileSources.followTheme(TileSources.cartoLight(), TileSources.cartoDark());
+		assertEquals(TileSources.cartoLight().getId() + "_" + TileSources.cartoDark().getId(), themed.getId());
+		final String longId = "a".repeat(60);
+		final TileSource longPair = TileSources.followTheme(TileSource.xyz(longId, "A", "https://a/{z}/{x}/{y}.png", "a"),
+				TileSource.xyz(longId, "B", "https://b/{z}/{x}/{y}.png", "b"));
+		assertEquals(64, longPair.getId().length(), "cut to the length the id check takes");
 	}
 
 	@Test
