@@ -714,6 +714,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getAttribution()`: `String`, `getCenter()`: `GeoPoint`, `getDiskCache()`: `Path`, `getLoadingTileCount()`: `int`, `getMapZoom()`: `double`, `getMarkers()`: `List<MapMarker>`, `getMemoryCacheSize()`: `int`, `getMemoryTileCount()`: `int`, `getPolylines()`: `List<MapPolyline>`, `getSource()`: `TileSource`, `getUserAgent()`: `String`, `isOffline()`: `boolean` |
 | Actions | `addMarker(MapMarker)`, `addPolyline(MapPolyline)`, `clearMarkers()`, `clearPolylines()`, `geoAt(Vector2f)`: `GeoPoint`, `removeMarker(MapMarker)`, `removePolyline(MapPolyline)`, `screenPosition(GeoPoint)`: `Vector2f`, `zoomIn()`, `zoomOut()` |
 
+### CommandPalette
+
+`org.atriasoft.ewol.widget.command.CommandPalette`, final, extends `Popup`
+
+| | |
+|---|---|
+| Build | `new CommandPalette()`, `CommandPalette.create()` |
+| Events | `onRun(Consumer<Command>)` (`CommandPalette.RUN`) |
+| Properties | `bindShortcuts(Window)`, `commands(Command...)`, `install(Window)`, `install(Window, String)`, `keys(String)`, `placeholder(String)`, `setCommands(List<Command>)`, `setRecent(List<String>)` |
+| Reads | `getCommands()`: `List<Command>`, `isOpen()`: `boolean` |
+| Actions | `open()`, `open(Window)`, `recent()`: `List<String>` |
+
 ### SignaturePad
 
 `org.atriasoft.ewol.widget.media.SignaturePad`, final, extends `AbstractBox`

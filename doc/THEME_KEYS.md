@@ -63,19 +63,19 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+113] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+66] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+104] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+81] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+89] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+102] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+64] | `[4, 8, 12, 8]` | every box |
+| `background` | color or gradient | `@background` (Window) [+114] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+67] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+105] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+82] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+90] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+103] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+65] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+30] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+32] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+30] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+9] | `"@shadow"` | every box |
-| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+9] | `12` | every box |
-| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+9] | `[0, 2]` | every box |
+| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+10] | `"@shadow"` | every box |
+| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+10] | `12` | every box |
+| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+10] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
@@ -135,8 +135,8 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-duration` | text | - | `"150ms, 0.3s"` | every box |
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
 | `transition-delay` | text | - | `"50ms"` | every box |
-| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+6] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
-| `close-animation` | text | `fade 90ms ease-in` (Popup) [+7] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
+| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+7] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
+| `close-animation` | text | `fade 90ms ease-in` (Popup) [+8] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
 | `slide-animation` | text | `slide 200ms ease-out` (Accordion) [+4] | `"slide 300ms ease-in-out", "none"` | Carousel, Accordion, Drawer, Drawer.veil, Sidebar |
 
 ## Sound
@@ -147,8 +147,8 @@ The sounds of the interface, played by the application's `SoundPlayer` (a path i
 |-----|------|---------|---------|---------|
 | `sound-hover` | text | - | `"url(sounds/hover.wav)"` | Button, every box under the pointer |
 | `sound-click` | text | - | `"sounds/click.wav"` | Button, MenuItem |
-| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
-| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu |
+| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
+| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
 | `sound-error` | text | - | `"none"` | TextField, TextArea, NumberField |
 
 ## Keys of a widget
@@ -165,8 +165,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `password-char` | text | `•` (TextField) | `"•", "*"` | TextField |
 | `reveal-size` | number | `16` (TextField) | `16` | TextField |
 | `required-mark` | text | - | `" *"` | Form |
-| `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | - | `"bottom-right"` | Popup, Dialog |
-| `window-margin` | insets | - | `20` | Popup, Dialog |
+| `placement` | `center` \| `top-left` \| `top` \| `top-right` \| `left` \| `right` \| `bottom-left` \| `bottom` \| `bottom-right` | `top` (CommandPalette) | `"bottom-right"` | Popup, Dialog, CommandPalette |
+| `window-margin` | insets | `[60, 20, 20, 20]` (CommandPalette) | `20` | Popup, Dialog, CommandPalette |
 | `backdrop-blur` | number | `8` (Dialog) [+1] | `8, 0` | Dialog, Drawer.veil (a pop-up with a veil) |
 | `token-keyword` | color | `#6F42C1` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-type` | color | `#0E7490` (CodeBlock) | `"#3B82F6"` | CodeBlock |
@@ -212,8 +212,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
-| `min-width` | number | `200` (Chart) [+8] | `160` | Sidebar, Chart, ImageCropper, SignaturePad, MapView, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
-| `max-width` | number | `480` (Sidebar) [+1] | `480` | Sidebar, Tooltip |
+| `min-width` | number | `320` (CommandList) [+9] | `160` | Sidebar, Chart, ImageCropper, SignaturePad, MapView, CommandList, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `max-width` | number | `640` (CommandPalette) [+2] | `480` | Sidebar, CommandPalette, Tooltip |
 | `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
 | `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart |
 | `series-1` | color | `#EA580C` (Chart) | `"#3B82F6"` | Chart |
@@ -309,7 +309,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `inner-radius` | number | `56` (RadialMenu) | `56` | RadialMenu |
 | `outer-radius` | number | `150` (RadialMenu) | `150` | RadialMenu |
 | `edge-margin` | number | `8` (RadialMenu) | `8` | RadialMenu |
-| `icon-size` | number | `28` (RadialMenu) | `28` | RadialMenu |
+| `icon-size` | number | `16` (CommandList) [+1] | `28` | RadialMenu, CommandList |
 | `center-font-size` | number | `15` (RadialMenu) | `15` | RadialMenu |
 | `hint-font-size` | number | `11` (RadialMenu) | `11` | RadialMenu |
 | `slice-color` | color | `alpha(@surfaceRaised, 0.94)` (RadialMenu) | `"#3B82F6"` | RadialMenu |
@@ -320,17 +320,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `center-color` | color | `alpha(@surface, 0.96)` (RadialMenu) | `"#3B82F6"` | RadialMenu |
 | `center-label-color` | color | `@text` (RadialMenu) | `"#3B82F6"` | RadialMenu |
 | `sub-mark-color` | color | `@textMuted` (RadialMenu) | `"#3B82F6"` | RadialMenu |
-| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
-| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
-| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
-| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, TextArea, CodeBlock |
-| `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, PlacesList, PathBar |
+| `track` | color | `transparent` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, CommandList, TextArea, CodeBlock |
+| `thumb` | color | `@scrollbarThumb` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, CommandList, TextArea, CodeBlock |
+| `thumb-hover` | color | `@scrollbarThumbHover` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, CommandList, TextArea, CodeBlock |
+| `thumb-drag` | color | `mix(@scrollbarThumbHover, @text, 0.25)` (TextArea) [+1] | `"#3B82F6"` | ScrollView, ScrollableWidget, ListView, SelectList, MultiSelectList, CommandList, TextArea, CodeBlock |
+| `text` | color | `@text` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar |
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `selected` | color | `@selection` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList |
-| `hover` | color | `@hover` (SelectList) [+5] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, PlacesList, PathBar, TreeView |
-| `selected-text` | color | `@primaryText` (SelectList) [+2] | `"#3B82F6"` | ListView, SelectList, MultiSelectList, PlacesList |
-| `row-height` | number | `32` (SelectList) [+3] | `30` | ListView, FileList, SelectList, MultiSelectList, PlacesList |
+| `hover` | color | `@hover` (SelectList) [+6] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar, TreeView |
+| `selected-text` | color | `@primaryText` (SelectList) [+3] | `"#3B82F6"` | ListView, SelectList, MultiSelectList, CommandList, PlacesList |
+| `row-height` | number | `32` (SelectList) [+4] | `30` | ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList |
 | `row-radius` | number | `@radius-small` (ListView) [+1] | `4` | ListView, PlacesList |
 | `chevron` | color | `@textMuted` (TreeView) | `"#3B82F6"` | TreeView |
 | `headerBg` | color | `@surfaceVariant` (TreeView) | `"#3B82F6"` | TreeView |
@@ -338,7 +338,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `headerSeparator` | color | - | `"#3B82F6"` | TreeView |
 | `indentGuide` | color | `@border` (TreeView) | `"#3B82F6"` | TreeView |
 | `indentGuideHover` | color | `@primary` (TreeView) | `"#3B82F6"` | TreeView |
-| `empty-text` | color | `@textMuted` (TreeView) | `"#3B82F6"` | TreeView |
+| `empty-text` | color | `@textMuted` (CommandList) [+1] | `"#3B82F6"` | TreeView, CommandList |
 | `line-color` | color | `@border` (Toolbar.separator) [+2] | `"#3B82F6"` | Toolbar.separator, MenuSeparator, DragGhost |
 | `space` | number | `7` (Toolbar.separator) | `7` | Toolbar.separator |
 | `length` | number | `16` (Toolbar.separator) | `16` | Toolbar.separator |
@@ -365,12 +365,17 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon-video` | color | `@fileVideo` (FileList) | `"#3B82F6"` | FileList |
 | `header-height` | number | `30` (FileList) | `28` | FileList |
 | `check` | color | `@primaryText` (SelectList) | `"#3B82F6"` | SelectList, MultiSelectList |
-| `max-rows` | number | `8` (SelectList) | `8` | SelectList, MultiSelectList |
-| `match` | color | `alpha(@primary, 0.28)` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
+| `max-rows` | number | `8` (SelectList) [+1] | `8` | SelectList, MultiSelectList, CommandList |
+| `match` | color | `@primaryText` (CommandList) [+1] | `"#3B82F6"` | MultiSelectList, CommandList |
 | `group-text` | color | `@textMuted` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
 | `disabled-text` | color | `@textDisabled` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
-| `padding-x` | number | `10` (MultiSelectList) | `10` | MultiSelectList |
-| `icon-gap` | number | `8` (MultiSelectList) | `8` | MultiSelectList |
+| `padding-x` | number | `12` (CommandList) [+1] | `10` | MultiSelectList, CommandList |
+| `icon-gap` | number | `8` (CommandList) [+1] | `8` | MultiSelectList, CommandList |
+| `category-text` | color | `@textMuted` (CommandList) | `"#3B82F6"` | CommandList |
+| `badge` | color | `alpha(@text, 0.08)` (CommandList) | `"#3B82F6"` | CommandList |
+| `badge-text` | color | `@textMuted` (CommandList) | `"#3B82F6"` | CommandList |
+| `badge-font-size` | number | `11` (CommandList) | `11` | CommandList |
+| `width-percent` | number | `50` (CommandPalette) | `50` | CommandPalette |
 | `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |

@@ -2604,6 +2604,63 @@ public final class Menus {
 - A menu opens with `show()` under a widget (`anchorBelow(widget)`) or at a point (`anchorAt(position)`); the arrows
   move in it, Enter chooses, Escape closes.
 
+### Every command in one place: `CommandPalette`
+
+`CommandPalette` (package `org.atriasoft.ewol.widget.command`, a leaf like `MapView`) is the Ctrl+K search of an
+application: a field over the list of its commands.
+
+<!-- example: CommandPalettes.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.command.Command;
+import org.atriasoft.ewol.widget.command.CommandPalette;
+
+public final class CommandPalettes {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Press Ctrl+K");
+		final CommandPalette palette = CommandPalette.create()
+				.commands(
+						Command.of("file.open", "Open").category("File").shortcut("ctrl+o")
+								.action(() -> status.setText("Open")),
+						Command.of("file.save", "Save").category("File").shortcut("ctrl+s")
+								.action(() -> status.setText("Saved")),
+						Command.of("theme", "Change theme").keywords("dark", "light")
+								.choices(() -> List.of(
+										Command.of("theme.light", "Light").action(() -> status.setText("Light")),
+										Command.of("theme.dark", "Dark").action(() -> status.setText("Dark")))))
+				.onRun(command -> status.setText("Ran " + command.getId()));    // after the palette closed and the command ran
+		final Window window = Window.create("Command palette").size(480, 320)
+				.content(Column.of(status).padding(12));
+		palette.install(window);                    // Ctrl+K on the window; install(window, "ctrl+shift+p") for other keys
+		palette.bindShortcuts(window);              // the shortcuts shown in the list work with the palette closed too
+		return window;
+	}
+}
+```
+
+- A `Command` is an id and a title, then what it needs: `category` (shown before the title, muted), `keywords` (words the
+  search finds it by), `icon`, `shortcut` (shown as key caps, and run by `bindShortcuts(window)`), `enabled(supplier)` (a
+  disabled command is not listed) and an `action`.
+- The search is fuzzy: "fo" finds "File: Open", the letters it matched are drawn in the accent color. A match in the
+  title ranks above one in "Category: Title", above one in a keyword; ties go to the commands run last. With no text,
+  the last five commands run come first (`recent()` and `setRecent(ids)` keep them across runs).
+- A command with `choices(supplier)` runs nothing: it opens a second step with the commands the supplier returns (a
+  breadcrumb shows the way). Backspace on an empty field goes back; Escape closes whatever the step.
+- Up, Down, Page up and Page down move (the arrows wrap), Enter or a click runs, Escape closes and the focus goes back
+  to the widget that had it. The command runs after the palette closed, then `onRun` fires: only for the user's
+  choice, never for an action run by its shortcut.
+- It is a pop-up: the shortcuts of the window are silent while it is open. Its look is the theme's (`CommandPalette` and
+  `CommandList` in `THEMES.md`), its texts the keys `ewol.command.*` (`I18N.md`).
+
 ## 10. Tooltips and popovers
 
 <!-- example: Popovers.java -->
