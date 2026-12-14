@@ -64,9 +64,19 @@ public final class FuzzyMatch {
 		final int[][] best = new int[rows][cols];
 		final int[][] from = new int[rows][cols];
 		for (int iii = 0; iii < rows; iii++) {
+			// the best previous letter at least two before: best + kkk * GAP is the part of the link that depends on kkk
+			int gapBest = NONE;
+			int gapFrom = -1;
 			for (int jjj = 0; jjj < cols; jjj++) {
 				best[iii][jjj] = NONE;
 				from[iii][jjj] = -1;
+				if (iii > 0 && jjj >= 2 && best[iii - 1][jjj - 2] != NONE) {
+					final int candidate = best[iii - 1][jjj - 2] + (jjj - 2) * GAP;
+					if (candidate > gapBest) {
+						gapBest = candidate;
+						gapFrom = jjj - 2;
+					}
+				}
 				if (haystack.charAt(jjj) != needle.charAt(iii)) {
 					continue;
 				}
@@ -75,15 +85,15 @@ public final class FuzzyMatch {
 					best[iii][jjj] = gain - Math.min(jjj, LEADING_GAP_MAX) * GAP;
 					continue;
 				}
-				for (int kkk = 0; kkk < jjj; kkk++) {
-					if (best[iii - 1][kkk] == NONE) {
-						continue;
-					}
-					final int link = kkk == jjj - 1 ? CONSECUTIVE : -(jjj - kkk - 1) * GAP;
-					final int value = best[iii - 1][kkk] + gain + link;
+				if (gapFrom >= 0) {
+					best[iii][jjj] = gapBest + gain - (jjj - 1) * GAP;
+					from[iii][jjj] = gapFrom;
+				}
+				if (jjj >= 1 && best[iii - 1][jjj - 1] != NONE) {
+					final int value = best[iii - 1][jjj - 1] + gain + CONSECUTIVE;
 					if (value > best[iii][jjj]) {
 						best[iii][jjj] = value;
-						from[iii][jjj] = kkk;
+						from[iii][jjj] = jjj - 1;
 					}
 				}
 			}
@@ -109,7 +119,8 @@ public final class FuzzyMatch {
 		for (int iii = 0; iii < rows; iii++) {
 			prefix &= indices[iii] == iii;
 		}
-		return new Result(prefix ? score + PREFIX : score, indices);
+		// the gaps can take the score under 0: a match never scores less than 0 (callers weigh the score)
+		return new Result(Math.max(0, prefix ? score + PREFIX : score), indices);
 	}
 
 	/**
