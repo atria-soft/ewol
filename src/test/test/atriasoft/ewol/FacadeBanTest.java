@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Ban on what gale deleted or keeps to itself (lot R4.6h of gale/doc/RENDER_R4_EDITORS.md): no source of the module, main or test,
  * names the OpenGL facade again, nor LWJGL. The facade ban replaces the ratchet that counted its uses down to 0. The LWJGL ban
- * replaces the one that only read the lines starting with {@code import org.lwjgl}: LWJGL belongs to gale's OpenGL backend alone, and
+ * replaces the one that only read the lines starting with {@code import org.lwjgl}: LWJGL is gone (gale's OpenGL backend is FFM since S5.8) and must not come back, and
  * a call such as {@code org.lwjgl.opengl.GL11.glEnable(...)} written in full desyncs the state cache of the device without any import.
  * Comments, strings and text blocks are left out, imports are not: a fully qualified name is found as well as an import. A facade name
  * found here means a class that gale no longer has (the code would not compile either): the draws go through the render API,
@@ -39,7 +39,7 @@ class FacadeBanTest {
 	/** The draw methods of the facade's resources. */
 	private static final Pattern DRAW_CALLS = Pattern.compile("\\.\\s*(?:bindForRendering|unBindForRendering|renderArrays|getRendererId|getGLID)\\s*\\(");
 
-	/** LWJGL, as an import, a static import or a qualified name (also {@code org.lwjglx}): gale's OpenGL backend alone names it. */
+	/** LWJGL, as an import, a static import or a qualified name (also {@code org.lwjglx}): nothing names it any more. */
 	private static final Pattern LWJGL = Pattern.compile("org\\s*\\.\\s*lwjgl\\w*(?:\\s*\\.\\s*\\w+)*");
 
 	/**
@@ -116,7 +116,7 @@ class FacadeBanTest {
 			}
 		}
 		assertTrue(files > 500, "the scan must see the whole module, saw " + files + " files");
-		assertTrue(errors.isEmpty(), "the facade of gale is gone and LWJGL is its OpenGL backend's alone, draw through the render API (org.atriasoft.gale.render.RenderDevice): "
+		assertTrue(errors.isEmpty(), "the facade of gale is gone and so is LWJGL, draw through the render API (org.atriasoft.gale.render.RenderDevice): "
 				+ errors);
 	}
 

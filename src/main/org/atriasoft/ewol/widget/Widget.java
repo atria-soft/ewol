@@ -1137,7 +1137,6 @@ public class Widget extends EwolObject {
 			if (className.startsWith("java.")
 					|| className.startsWith("jdk.")
 					|| className.startsWith("sun.")
-					|| className.startsWith("org.lwjgl.")
 					|| className.startsWith("org.atriasoft.gale.")
 					|| className.startsWith("org.atriasoft.ewol.")
 					|| className.startsWith("org.atriasoft.esignal.")
