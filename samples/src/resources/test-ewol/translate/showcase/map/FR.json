@@ -1,0 +1,15 @@
+{
+	"showcase.page.map": "Carte",
+	"showcase.map.help.1": "<b>Glissez</b> la carte pour la déplacer, la <b>molette</b> zoome autour du pointeur, les boutons en haut à gauche aussi.",
+	"showcase.map.help.2": "Choisissez un <b>fond</b> : la page s'ouvre sur les <b>Debug grid</b>, dessinées en local. Les autres interrogent un serveur public.",
+	"showcase.map.help.3": "<b>Cliquez</b> la carte pour lire le point, un <b>marqueur</b> pour lire son nom ; les boutons sautent à un lieu.",
+	"showcase.map.help.4": "Avec le focus, les <b>flèches</b> déplacent et <b>+</b> / <b>-</b> zooment.",
+	"showcase.map.title": "Carte à tuiles",
+	"showcase.map.backend": "Fond de carte",
+	"showcase.map.network": "La grille de test (Debug grid) reste sur cette machine. Tous les autres fonds passent par le réseau : 2 requêtes à la fois, un cache disque, et leur attribution est affichée sur la carte.",
+	"showcase.map.france": "France",
+	"showcase.map.view": "Centre {0}, {1}, zoom {2}",
+	"showcase.map.clicked.none": "Cliquez la carte ou un marqueur",
+	"showcase.map.clicked": "Point cliqué {0}, {1}",
+	"showcase.map.marker": "Marqueur {0}"
+}

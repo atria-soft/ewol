@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.Button;
@@ -12,6 +13,11 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.map.GeoPoint;
+import org.atriasoft.ewol.widget.map.MapMarker;
+import org.atriasoft.ewol.widget.map.MapPolyline;
+import org.atriasoft.ewol.widget.map.MapView;
+import org.atriasoft.ewol.widget.map.TileSources;
 import org.atriasoft.ewol.widget.media.ImageCropper;
 import org.atriasoft.ewol.widget.media.SignaturePad;
 
@@ -25,7 +31,33 @@ public final class GalleryMedia {
 		final Class<?> source = GalleryMedia.class;
 		return List.of(
 				new GalleryEntry("imagecropper", family, source, GalleryMedia::imageCropper),
-				new GalleryEntry("signaturepad", family, source, GalleryMedia::signaturePad));
+				new GalleryEntry("signaturepad", family, source, GalleryMedia::signaturePad),
+				new GalleryEntry("mapview", family, source, GalleryMedia::mapView).scenario(GalleryMedia::mapViewScenario));
+	}
+
+	static Widget mapView() {
+		// gallery:begin mapview
+		final GeoPoint paris = GeoPoint.of(48.8566, 2.3522);
+		final GeoPoint lyon = GeoPoint.of(45.7640, 4.8357);
+		final Label status = Label.muted("Drag the map, zoom with the wheel");
+		// the debug source draws its tiles here: a real backend (TileSources.osm()...) reaches a tile server
+		final MapView map = new MapView().source(TileSources.debug()).view(paris, 5).id("map")
+				.onViewChange(view -> status.setText("Zoom " + String.format("%.1f", view.zoom())))
+				.onMarkerClick(marker -> status.setText(marker.label()));
+		map.addMarker(MapMarker.of(paris, "Paris"));
+		map.addMarker(MapMarker.of(lyon, "Lyon"));
+		map.addPolyline(MapPolyline.of(List.of(paris, lyon)));
+		map.minSize(520, 250);
+		return Column.of(map, status).gap(8);
+		// gallery:end
+	}
+
+	private static void mapViewScenario(final GalleryDriver user) {
+		final MapView map = user.findById(MapView.class, "map");
+		user.pause(Duration.ofMillis(400));
+		user.drag(map, -90.0f, 30.0f).pause(Duration.ofMillis(500));
+		user.type("+").pause(Duration.ofMillis(600));
+		user.type("+").pause(Duration.ofMillis(700));
 	}
 
 	static Widget imageCropper() {

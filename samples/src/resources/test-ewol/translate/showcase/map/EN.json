@@ -1,0 +1,15 @@
+{
+	"showcase.page.map": "Map",
+	"showcase.map.help.1": "<b>Drag</b> the map to pan it, the <b>wheel</b> zooms around the pointer, the buttons at the top left zoom too.",
+	"showcase.map.help.2": "Pick a <b>backend</b>: the page opens on <b>Debug grid</b>, drawn locally. The others reach a public tile server.",
+	"showcase.map.help.3": "<b>Click</b> the map to read the point, click a <b>marker</b> to read its name; the buttons jump to a place.",
+	"showcase.map.help.4": "With the focus, the <b>arrows</b> pan and <b>+</b> / <b>-</b> zoom.",
+	"showcase.map.title": "Slippy map",
+	"showcase.map.backend": "Backend",
+	"showcase.map.network": "The debug grid stays on this machine. Every other backend reaches the network: 2 requests at once, a disk cache, and its attribution is shown on the map.",
+	"showcase.map.france": "France",
+	"showcase.map.view": "Center {0}, {1}, zoom {2}",
+	"showcase.map.clicked.none": "Click the map or a marker",
+	"showcase.map.clicked": "Clicked point {0}, {1}",
+	"showcase.map.marker": "Marker {0}"
+}

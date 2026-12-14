@@ -180,6 +180,8 @@
 	"showcase.gallery.imagecropper.desc": "Frames a part of a picture: ratio, zoom and rotation.",
 	"showcase.gallery.signaturepad.title": "SignaturePad",
 	"showcase.gallery.signaturepad.desc": "A surface to sign with the pointer, with undo and an image export.",
+	"showcase.gallery.mapview.title": "MapView",
+	"showcase.gallery.mapview.desc": "A slippy map of tiles: drag, zoom, markers and a track. Shown on the debug source.",
 
 	"showcase.gallery.codeblock.title": "CodeBlock",
 	"showcase.gallery.codeblock.desc": "Source code coloured by its language, with a highlighted line and a copy button.",

@@ -221,6 +221,7 @@ public class Showcase extends Window {
 			new PageEntry("progress", ShowcaseProgressPage::new),
 			new PageEntry("windows", ShowcaseWindowsPage::new),
 			new PageEntry("media", ShowcaseMediaPage::new),
+			new PageEntry("map", ShowcaseMapPage::new),
 			new PageEntry("formats", ShowcaseFormatsPage::new),
 			new PageEntry("steps", ShowcaseStepsPage::new),
 			new PageEntry("radial", ShowcaseRadialPage::new),
