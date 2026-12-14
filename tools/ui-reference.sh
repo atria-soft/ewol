@@ -498,7 +498,9 @@ export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/nobus" DBUS_SYSTEM_B
 # SDL's x11 video driver on the same Xvfb, Mesa's vendor files only, and the samples of the AWT canvas the references were drawn with (1:
 # Xvfb gives SDL 4, UI_GL_SAMPLES changes it).
 export SDL_VIDEO_DRIVER=x11 SDL_VIDEO_ALLOW_SCREENSAVER=1 __GLX_VENDOR_LIBRARY_NAME=mesa
-[ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+EGL_VENDOR=${EGL_VENDOR_FILE:-/usr/share/glvnd/egl_vendor.d/50_mesa.json}
+[ -f "$EGL_VENDOR" ] || { echo "$(basename "$0" .sh): $EGL_VENDOR is missing (package mesa): without it another EGL vendor (NVIDIA) could load a real GPU" >&2; exit 2; }
+export __EGL_VENDOR_LIBRARY_FILENAMES="$EGL_VENDOR"
 # The pointer of the X server starts at the middle of the screen, over the window: SDL reports it (enter, then a motion) where AWT's canvas
 # reported nothing. It is parked in the corner of the screen (1280x720), outside the window.
 xdotool mousemove 1279 719 || { echo "ui-reference: the pointer could not be parked outside the window" >&2; exit 2; }
