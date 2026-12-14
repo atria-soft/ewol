@@ -118,11 +118,9 @@ resizes the window, and so can the code, with `Ewol.getContext().setSize(new Vec
 an SVG or a PNG, drawn at 16, 32, 48, 64, 128 and 256 pixels (a PNG is never enlarged), and `Ewol.setApplicationName(name)`
 gives the class of the window, which a taskbar or a launcher groups the windows by (`WM_CLASS` under X11, with the
 `.desktop` file of the application named the same). Both are called in `main`, before `Ewol.run`: the window does not
-exist yet. A file that cannot be read gives no icon and one warning. The class is set by reflection on the X11 toolkit of
-the JDK, which is closed by default: the launcher adds `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` to the
-`java` command (or `Add-Opens: java.desktop/sun.awt.X11` in the manifest of an executable jar). Without it the window
-keeps the JDK's class (the name of the main class), the icon is not affected, and the log has one line that says what
-to add. Elsewhere than X11 (Wayland, Windows, macOS, headless) the name is ignored without a message.
+exist yet. A file that cannot be read gives no icon and one warning. The class is the application id of the SDL3 window
+(`SDL_HINT_APP_ID`, the class under X11, the app id under Wayland): the JVM needs no option for it. Headless, the name is
+ignored without a message.
 
 <!-- example: WindowSettings.java -->
 ```java

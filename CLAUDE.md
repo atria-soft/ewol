@@ -60,7 +60,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   qualified name, `OpenGL.`, `GlInterop.`, `FacadeMode`, the legacy resources `ResourceProgram`, `ResourceShader`, `ResourceTexture`,
   `ResourceVirtualBufferObject`, `ResourceColored3DObject`, `VertexArray`, and the draw calls `bindForRendering`, `unBindForRendering`,
   `renderArrays`, `getRendererId`) in `src/main` and `src/test`, comments and strings left out. It replaced the ratchet that counted the
-  uses down to 0 (R4.6f). A hit is a bug: draw through gale's render API (`RenderDevice`, `UiFrame`). The same test bans LWJGL, which is gale's OpenGL backend's alone: `org.lwjgl` anywhere in the code (an import, or a call written in full), comments and strings left out; it replaced `LwjglImportRatchetTest`, which read only the `import` lines.
+  uses down to 0 (R4.6f). A hit is a bug: draw through gale's render API (`RenderDevice`, `UiFrame`). The same test bans LWJGL, which no module uses any more (gale's OpenGL backend is FFM since S5.8): `org.lwjgl` anywhere in the code (an import, or a call written in full), comments and strings left out; it replaced `LwjglImportRatchetTest`, which read only the `import` lines.
 - `org.atriasoft.ewol.render.UiFrame` (lot R4.2b): the window pass of a frame in segments (gale's interruptible pass: the first
   segment clears where `Window.systemDraw` clears, a 3D view or any foreign pass interrupts it by itself, the next scope reopens it
   with load) and the scope of the widget being drawn (viewport truncated, scissor inside the area, projection, camera). The widgets
@@ -143,8 +143,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - Override `systemEventInput()` (not `onEventInput()`) to observe events without consuming them; `inputId == 0` is a
   cursor movement. A key reaches the focused widget through its parents, the outermost first (`systemEventEntry`).
 - Tab moves the focus only when nobody used it and from a tab stop (`ARCHITECTURE.md`, "Keyboard focus"); a widget
-  holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildren()` and is their parent. AWT
-  eats Tab unless gale's canvas turns its focus traversal off.
+  holding widgets outside `SingleContainer`/`MultiContainer` gives them in `getChildren()` and is their parent. The
+  window of gale hands Tab over (it is SDL3's: no focus traversal of a toolkit eats it).
 - Children use absolute coordinates: a widget calls `onLayout()` after its own `setOrigin()` (a container moves a
   child with `placeChild(child, origin, size)`); it is heavy, use a fast path for per-frame moves. The popup stack
   lays out every widget: lightweight overlays use a layer of their own (`PopoverManager`).

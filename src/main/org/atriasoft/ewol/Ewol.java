@@ -22,7 +22,7 @@ import org.atriasoft.gale.Gale;
  * The entry point of ewol: {@link #run}, the UI scale, the debug mode, and the calls that come back to the UI thread.
  *
  * <p><b>All widget calls happen on the UI thread</b>: the thread of the loop, which runs {@code onCreate}, the input
- * and the frames (with the AWT backend, the AWT event thread). Another thread (a loader, a network client) hands its
+ * and the frames. Another thread (a loader, a network client) hands its
  * result over with {@link #runLater(Runnable)}; a periodic update of a widget is
  * {@link org.atriasoft.ewol.widget.Widget#every(Duration, Runnable) widget.every(...)}, one of the application is
  * {@link #every(Duration, Runnable)}. In debug
@@ -135,9 +135,8 @@ public class Ewol {
 	/**
 	 * Name the application for the window manager: the class of the window ({@code WM_CLASS} under X11, what a taskbar
 	 * and a launcher group the windows by). Call it before {@link #run}: the window does not exist yet. It sets the class
-	 * only, the title of the window is the one of the {@code Window}. Under X11 the JVM must be started with
-	 * {@code --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED}, or the name is ignored (one line in the log); see
-	 * {@code Gale.setApplicationName}.
+	 * only, the title of the window is the one of the {@code Window}. It is the application id of the SDL3 window (no option of
+	 * the JVM is needed: the {@code --add-opens} of the AWT window is gone); see {@code Gale.setApplicationName}.
 	 * @param name the name of the application, a blank one is no name
 	 */
 	public static void setApplicationName(final String name) {

@@ -211,8 +211,7 @@ public final class UiReferenceApplication {
 			scene.prepare();
 			context.show(new SceneWindow(scene, file, binaryAtlas, emptyContent));
 		});
-		// the AWT window runs its loop on its own thread and returns 0 at once: the pictures end the program through the exit of
-		// the context (the status of the process); a window that ran its loop here has returned its status
+		// the loop runs here and Ewol.run returns the status of the application: the pictures end the process with it when it is not 0
 		if (code != 0) {
 			System.exit(code);
 		}

@@ -60,7 +60,7 @@ import ch.qos.logback.core.AppenderBase;
 /**
  * Not a unit test: the shapes (lot R4.2c) and the images (lot R4.2d: an image with transparent bands, a theme image sampled by the nearest
  * texel and tiled, icons, an SVG) of ewol drawn through the render API in a gale application without ewol's window (lot R4.2c of
- * gale/doc/RENDER_R4_EWOL.md, {@code tools/ui-shapes-check.sh}): on the backend and the window the properties choose (OpenGL in an AWT
+ * gale/doc/RENDER_R4_EWOL.md, {@code tools/ui-shapes-check.sh}): on the backend and the window the properties choose (OpenGL in the SDL3
  * window under Xvfb by default; Vulkan without a window: {@code -Dgale.backend=vulkan -Dgale.window=headless}, on lavapipe). Until the text
  * and the images of ewol draw through the render API (lots R4.2d to R4.2f) a whole window of ewol cannot run on Vulkan, which raises on the
  * facade; this is the cheap check of the shapes and the images alone: the frame of {@link UiFrame}, the window pass in segments (one is interrupted by a

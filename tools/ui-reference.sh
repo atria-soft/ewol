@@ -512,7 +512,7 @@ draw() {
 	shift 2
 	rm -rf "$home" "$file"
 	mkdir -p "$home"
-	setsid timeout -k 5 "$TIMEOUT" "$JAVA" "-Xmx${UI_HEAP:-1g}" --enable-native-access=ALL-UNNAMED -Duser.home="$home" -Dewol.lang=en \
+	setsid timeout -k 5 "$TIMEOUT" "$JAVA" "-Xmx${UI_HEAP:-1g}" --enable-native-access=ALL-UNNAMED -Djava.awt.headless=true -Duser.home="$home" -Dewol.lang=en \
 		-Duser.language=en -Duser.country=US -Duser.timezone=UTC -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dsun.java2d.uiScale=1 \
 		-Dgale.backend=gl -Dgale.window=sdl "-Dgale.gl.samples=${UI_GL_SAMPLES:-1}" -Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$ROOT/samples/src/resources/showcase-logback.xml" \
 		-cp "target/test-classes:target/classes:$(cat "$CP_FILE")" \
