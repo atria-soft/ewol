@@ -78,6 +78,8 @@ public final class CommandPalette extends Popup {
 		this.list.onChoose(index -> choose(index));
 		final Column content = Column.of(this.breadcrumb, this.field, this.list).gap(6);
 		this.list.grow();
+		this.field.stretch();
+		this.breadcrumb.stretch();
 		setContent(content);
 	}
 
