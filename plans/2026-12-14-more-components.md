@@ -26,6 +26,7 @@ How the lots run (2026-12-14):
 |-----|---------|-----|
 | M1 | `MapView` (slippy map of tiles, package `widget.map`), the backends of tiles | Asked by the user (2026-12-14) |
 | M2 | `CommandPalette` (Ctrl+K, fuzzy search of commands), `Console` (game console: log, input, history, completion) | Tools and games |
+| F | The user's notes on the Showcase (2026-12-15): cursors, calendars, code, charts, media, radio buttons (section F) | Asked by the user |
 | M3 | `PropertyGrid` (an inspector: typed rows by section) | The editors (eMapFactory, ege labs) |
 | M4 | `TabView` left placement, icon tabs, closable tabs (left by C1); `Table` cell editing (left by C6) | Leftovers |
 | M5 | `TagsInput` (free tags as chips), `Timeline` (events on a line), `Tour` (onboarding steps pointing at widgets) | Common in applications |
@@ -51,3 +52,41 @@ Decisions (2026-12-14, by Claude, open to the user's change):
 | Events | `onViewChange(center, zoom)` and `onMapClick(GeoPoint)` on the user's action only; `onMarkerClick(marker)` |
 | Showcase | Page `map`: a select of every backend, a few places, markers and a track; gallery entry on the `debug()` source (no network for the site and the tests) with a scenario (drag, zoom) |
 | Tests | Mercator maths and tile ranges; the loader against a local `HttpServer` (the User-Agent sent, 2 at once at most, 404, a cache hit asks nothing, offline); LRU; drag and wheel through `HeadlessUi`; the attribution is drawn. No test reaches the internet |
+
+## M2 — CommandPalette and Console
+
+Decisions (2026-12-15, by Claude, open to the user's change). Two agents one after the other on the branch `m2`: the
+palette first, then the console; one review of the whole lot.
+
+| Question | Decision |
+|---|---|
+| Packages | `org.atriasoft.ewol.widget.command` (`Command`, `CommandPalette`) and `org.atriasoft.ewol.widget.console` (`Console` and its values); nothing else in ewol imports them. The fuzzy scorer `FuzzyMatch` goes in `widget.meta` beside `SearchMatch` (a `Select` may use it later) |
+| Command | A value built fluently: id, title (the text the user reads, given translated by the application), category (shown before the title: "File: Open"), keywords (searched, not shown), icon (optional), shortcut (keys as `Window.shortcut` takes them, shown by `ShortcutBadge`; `palette.bindShortcuts(window)` registers them all), `enabled` (a `BooleanSupplier`: a disabled command is not listed), and either an action (`Runnable`) or choices (`Supplier<List<Command>>`: picking it opens a second step that lists them, the command shown as a breadcrumb; Backspace on an empty query goes back) |
+| Opening | `CommandPalette.install(window)` binds Ctrl+K (the keys settable); `open()`, `close()`, `isOpen()`; an overlay at the top centre, its width from the theme (a fraction of the window, a maximum), its height from its rows (theme: the most rows shown, then it scrolls); the focus goes back to the widget that had it |
+| Search | Folded (case and accents, `SearchMatch.fold`) subsequence match, scored: prefix, then start of a word, then consecutive letters, then scattered; the title counts more than the category and the keywords; ties by recency, then title. The matched letters drawn in bold or the accent colour (theme). Empty query: the recent commands first (the last 5, kept in memory, `recent()` read and set so that an application can keep them), then all by category and title |
+| Keys and mouse | Up/Down (wrapping), PageUp/PageDown in the list; Enter runs; Escape closes; the pointer highlights a row, a click runs it. A command runs after the palette closed (a command that opens a dialog gets the focus) |
+| Events | `onRun(Consumer<Command>)` after a command ran (user's action only) |
+| Console: log | Lines with a level (`DEBUG`, `INFO`, `WARN`, `ERROR`, `INPUT` for the echo of what was typed), the colour of each level from the theme, the monospace font of `CodeText`; bounded (1000 lines by default, settable); only the visible lines are drawn; it sticks to the bottom unless the user scrolled up (then a mark says new lines came); lines selected by a drag, Ctrl+C copies them, Ctrl+L clears |
+| Console: threads | `log(level, text)`, `debug`, `info`, `warn`, `error` may be called from any thread: queued, taken on the UI thread once a frame |
+| Console: input | A line at the bottom with a prompt (`> `, theme); Enter echoes the line, then runs it; a history on Up/Down (100 entries, no duplicate in a row, the draft kept while browsing), `history()` read and set so that an application can keep it; `onInput(Consumer<String>)` sees every line |
+| Console: commands | `command(name, help, handler)`, the handler gets a `ConsoleCall` (the words split on spaces, "quoted words" kept whole; the console to answer in); built in: `help` (all, or one command) and `clear`; an unknown name prints a translated error line, unless `onInput` has a listener |
+| Console: completion | Tab completes a command name, then its arguments through the `completer` of the command (the words so far → candidates); one candidate completes, several complete their common prefix, a second Tab lists them in the log, as a shell does |
+| Console: drop-down | `console.dropDown(window, keys)` (by default the key under Escape: "`" or "²" by the layout): the key toggles it sliding from the top over the window (a third of the height, theme), the slide follows the animation setting; that key never types into the line |
+| Texts | Placeholder of the palette, "No command found", the help and errors of the console: ewol keys in EN and FR |
+| Showcase | The Showcase installs the palette on its window: go to each page, change the theme, change the language (Ctrl+K on any page). A page `commands` shows the palette (a button that opens it) and a console with a few commands (`echo`, `theme`, `page`, `help`, `clear`) and a thread that logs now and then; gallery entries `commandpalette` (scenario: Ctrl+K, type, Down, Enter) and `console` (scenario: type, Tab, Enter) |
+| Tests | The scorer (order of prefix, word start, scattered; accents folded); the palette through `HeadlessUi` (Ctrl+K opens, typing filters, Up/Down, Enter runs after closing, Escape gives the focus back, a disabled command is not listed, the choices step and Backspace back, the recent first); the console (a log from another thread lands, the bound, history and the draft, completion single and multiple, the stick to the bottom, quoted words, help and unknown, the drop-down toggle and its key not typed) |
+
+## F — The user's notes on the Showcase (2026-12-15)
+
+The user looked at the Showcase and wrote these notes; they come after M2. Each one is checked first in the
+Showcase (`tools/showcase-dump.sh`, a capture), then fixed with a test where it can fail.
+
+| # | Note of the user | First lead |
+|---|---|---|
+| F1 | Mouse cursor page: `LeftArrow` and `Info` do not work | The mapping of ewol's cursors to SDL3's system cursors in gale: SDL3 has no such cursors; give the nearest, or a cursor of our own |
+| F2 | The log "read only and not wrapped": the cursor over the scrollbar is wrong | Over the scrollbars the cursor is the arrow, not the text one |
+| F3 | Calendars: Monday may be the first day | A first day of the week (from the locale, settable) on every date widget |
+| F4 | Code: bold may be used, it is a bit bland now | Bold for some token kinds (keywords...), from the theme |
+| F5 | Charts: antialiased lines (they are ugly); pie charts on 2, 3 or 4 rings with the name and the value of each section | Lines with an antialiased edge; a multi-ring pie (sunburst) with labels |
+| F6 | Media: turn the selection rectangles by hand, and/or turn the whole image by an angle the user picks, with the mouse if possible | A rotation handle on the selection; an angle of the image (a field and a drag) |
+| F7 | Radio buttons are not pretty | A new drawing of `RadioMark`, in the stock themes and the medieval pack |
