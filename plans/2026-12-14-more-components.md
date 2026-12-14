@@ -83,9 +83,9 @@ Showcase (`tools/showcase-dump.sh`, a capture), then fixed with a test where it 
 
 | # | Note of the user | First lead |
 |---|---|---|
-| F1 | Mouse cursor page: `LeftArrow` and `Info` do not work | The mapping of ewol's cursors to SDL3's system cursors in gale: SDL3 has no such cursors; give the nearest, or a cursor of our own |
-| F2 | The log "read only and not wrapped": the cursor over the scrollbar is wrong | Over the scrollbars the cursor is the arrow, not the text one |
-| F3 | Calendars: Monday may be the first day | A first day of the week (from the locale, settable) on every date widget |
+| F1 | Mouse cursor page: `LeftArrow` and `Info` do not work | Found (2026-12-15): gale's `SdlCursors.system` maps `leftArrow`, `info` and `help` to `SYSTEM_CURSOR_DEFAULT` (SDL3 has no such cursors). Draw them in gale's `CursorImages` (a left arrow, an arrow with "i", an arrow with "?") as `grab` is drawn; a change of gale |
+| F2 | The log "read only and not wrapped": the cursor over the scrollbar is wrong | `TextArea` takes the `text` cursor of its style for its whole area (`Widget.getCursorAt`): over its scrollbars it gives the arrow |
+| F3 | Calendars: Monday may be the first day | Found (2026-12-15): `Calendar` and `DateField` already have `firstDayOfWeek` (default from the locale: Monday in French, Sunday in English). Check `DatePicker` and `DateRange` pass it; when the language has no region, take the region of the system (`Locale.getDefault()`) for the week; the Showcase dates page shows a switch "Monday first" |
 | F4 | Code: bold may be used, it is a bit bland now | Bold for some token kinds (keywords...), from the theme |
 | F5 | Charts: antialiased lines (they are ugly); pie charts on 2, 3 or 4 rings with the name and the value of each section | Lines with an antialiased edge; a multi-ring pie (sunburst) with labels |
 | F6 | Media: turn the selection rectangles by hand, and/or turn the whole image by an angle the user picks, with the mouse if possible | A rotation handle on the selection; an angle of the image (a field and a drag) |
