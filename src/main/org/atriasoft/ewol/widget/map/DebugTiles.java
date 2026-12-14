@@ -1,14 +1,12 @@
 package org.atriasoft.ewol.widget.map;
 
 import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-
-import org.atriasoft.etk.Color;
-import org.atriasoft.ewol.theme.ThemeManager;
 
 /** The tiles of {@link TileSources#debug()}: a checker of the colors of the theme, a grid and the number of the tile. */
 final class DebugTiles {
@@ -19,7 +17,7 @@ final class DebugTiles {
 	 * @param line the grid
 	 * @param text the number of the tile
 	 */
-	record Palette(java.awt.Color even, java.awt.Color odd, java.awt.Color line, java.awt.Color text) {
+	record Palette(Color even, Color odd, Color line, Color text) {
 	}
 
 	private DebugTiles() {
@@ -27,16 +25,8 @@ final class DebugTiles {
 
 	/** @return the colors of the theme in use (call it on the thread of the interface) */
 	static Palette palette() {
-		return new Palette(awt(ThemeManager.color("surface", Color.WHITE)), awt(ThemeManager.color("surfaceVariant", Color.WHITE_SMOKE)),
-				awt(ThemeManager.color("border", Color.BLACK)), awt(ThemeManager.color("textMuted", Color.BLACK)));
-	}
-
-	private static java.awt.Color awt(final Color color) {
-		return new java.awt.Color(clamp(color.r()), clamp(color.g()), clamp(color.b()), 1.0f);
-	}
-
-	private static float clamp(final float value) {
-		return Math.max(0.0f, Math.min(1.0f, value));
+		return new Palette(new Color(ThemeRgb.rgb("surface", ThemeRgb.white())), new Color(ThemeRgb.rgb("surfaceVariant", ThemeRgb.whiteSmoke())),
+				new Color(ThemeRgb.rgb("border", ThemeRgb.black())), new Color(ThemeRgb.rgb("textMuted", ThemeRgb.black())));
 	}
 
 	/**
@@ -55,7 +45,7 @@ final class DebugTiles {
 			g.setColor((key.x() + key.y()) % 2 == 0 ? palette.even() : palette.odd());
 			g.fillRect(0, 0, size, size);
 			// a finer grid: the quarters of the tile
-			g.setColor(new java.awt.Color(palette.line().getRed(), palette.line().getGreen(), palette.line().getBlue(), 60));
+			g.setColor(new Color(palette.line().getRed(), palette.line().getGreen(), palette.line().getBlue(), 60));
 			g.setStroke(new BasicStroke(1.0f));
 			for (int i = 1; i < 4; i++) {
 				final int at = size * i / 4;
