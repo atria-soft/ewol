@@ -32,7 +32,9 @@ rm -rf "$build"
 mkdir -p "$build/classes" "$build/acc" "$build/mutants"
 
 # ---- the classpath of ewol, cached in bench/.cp (not committed) ----
-jar="$HOME/.m2/repository/org/atriasoft/ewol/0.1.0/ewol-0.1.0.jar"
+# The version ewol develops: its version.txt, '-dev' written '-SNAPSHOT' as in its pom.
+version=$(sed 's/-dev$/-SNAPSHOT/' "$ewol/version.txt")
+jar="$HOME/.m2/repository/org/atriasoft/ewol/$version/ewol-$version.jar"
 if [ ! -f "$here/.cp" ]; then
 	(
 		cd "$ewol" || exit 1
