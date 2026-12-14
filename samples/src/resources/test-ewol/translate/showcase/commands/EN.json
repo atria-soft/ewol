@@ -9,5 +9,17 @@
 	"showcase.commands.category.page": "Go to",
 	"showcase.commands.keyword.page": "page",
 	"showcase.commands.theme": "Change theme",
-	"showcase.commands.language": "Change language"
+	"showcase.commands.language": "Change language",
+	"showcase.commands.console.title": "Console",
+	"showcase.commands.console.about": "A log and a command line: echo, theme, page, help, clear. Tab completes, Up recalls. A line arrives now and then.",
+	"showcase.commands.console.hello": "Type help, or theme + Tab.",
+	"showcase.commands.console.echo": "Print its words",
+	"showcase.commands.console.theme": "Change the theme: light, dark, medieval",
+	"showcase.commands.console.page": "Go to a page by its name",
+	"showcase.commands.console.badtheme": "Unknown theme, try: {0}",
+	"showcase.commands.console.badpage": "Unknown page, try: {0}",
+	"showcase.commands.console.tick.debug": "worker {0}: heartbeat",
+	"showcase.commands.console.tick.info": "worker {0}: 12 items done",
+	"showcase.commands.console.tick.warn": "worker {0}: queue is slow",
+	"showcase.commands.console.tick.error": "worker {0}: a job failed"
 }

@@ -330,6 +330,39 @@ public class Showcase extends Window {
 		this.palette.open(this);
 	}
 
+	/**
+	 * Goes to a page by its name or number (the console of the commands page).
+	 *
+	 * @return false when there is no such page
+	 */
+	boolean openPage(final String option) {
+		final int index = Showcase.pageIndex(option);
+		if (index < 0) {
+			return false;
+		}
+		select(index);
+		return true;
+	}
+
+	/**
+	 * Switches the theme by its name: light, dark or medieval (the console of the commands page).
+	 *
+	 * @return false when there is no such theme
+	 */
+	static boolean switchTheme(final String name) {
+		final int index = switch (name.toLowerCase()) {
+			case "light" -> 1;
+			case "dark" -> 2;
+			case "medieval" -> 3;
+			default -> -1;
+		};
+		if (index < 0) {
+			return false;
+		}
+		applyTheme(index);
+		return true;
+	}
+
 	/** The commands of the palette: a page to go to, the theme and the language (the last two ask for a choice). */
 	private List<Command> commands() {
 		final List<Command> list = new ArrayList<>();

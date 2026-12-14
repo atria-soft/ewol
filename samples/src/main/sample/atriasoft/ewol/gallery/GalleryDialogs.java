@@ -16,6 +16,7 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.command.Command;
 import org.atriasoft.ewol.widget.command.CommandPalette;
+import org.atriasoft.ewol.widget.console.Console;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.Popover;
@@ -39,6 +40,8 @@ public final class GalleryDialogs {
 				new GalleryEntry("filechooser", family, source, GalleryDialogs::fileChooser),
 				new GalleryEntry("commandpalette", family, source, GalleryDialogs::commandPalette)
 						.scenario(GalleryDialogs::commandPaletteScenario),
+				new GalleryEntry("console", family, source, GalleryDialogs::console)
+						.scenario(GalleryDialogs::consoleScenario),
 				new GalleryEntry("popover", family, source, GalleryDialogs::popover),
 				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger)
 						.scenario(GalleryDialogs::popoverTriggerScenario),
@@ -77,6 +80,30 @@ public final class GalleryDialogs {
 		user.type("fo").pause(Duration.ofMillis(700));
 		user.press("down").pause(Duration.ofMillis(500));
 		user.press("enter").pause(Duration.ofMillis(700));
+	}
+
+	static Widget console() {
+		// gallery:begin console
+		final Console console = Console.create()
+				.command("echo", "Print the words", call -> call.print(String.join(" ", call.args())))
+				.command("color", "Pick a color", call -> call.print("Color " + call.arg(0)),
+						words -> List.of("red", "green", "blue"));
+		console.debug("Console ready");
+		console.info("Type help, or col + Tab");
+		console.warn("The queue is slow");
+		console.error("A job failed");
+		// as a drop-down over a window: console.dropDown(window)
+		console.stretch().minHeight(220);
+		return console;
+		// gallery:end
+	}
+
+	private static void consoleScenario(final GalleryDriver user) {
+		user.click(user.find(TextField.class)).pause(Duration.ofMillis(500));
+		user.type("col").pause(Duration.ofMillis(500));
+		user.press("tab").pause(Duration.ofMillis(500));
+		user.type("gr").press("tab").pause(Duration.ofMillis(500));
+		user.press("enter").pause(Duration.ofMillis(800));
 	}
 
 	static Widget dialog() {

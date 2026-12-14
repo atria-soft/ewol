@@ -149,6 +149,8 @@
 	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
 	"showcase.gallery.commandpalette.title": "CommandPalette",
 	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
+	"showcase.gallery.console.title": "Console",
+	"showcase.gallery.console.desc": "Un journal à niveaux et une ligne de commande : historique, complétion par Tab, un tiroir au-dessus de la fenêtre.",
 	"showcase.gallery.dialog.title": "Dialog",
 	"showcase.gallery.dialog.desc": "Alerte, confirmation et dialogue à vous avec ses boutons.",
 	"showcase.gallery.promptdialog.title": "PromptDialog",

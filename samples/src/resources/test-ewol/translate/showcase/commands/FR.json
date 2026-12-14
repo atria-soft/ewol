@@ -9,5 +9,17 @@
 	"showcase.commands.category.page": "Aller à",
 	"showcase.commands.keyword.page": "page",
 	"showcase.commands.theme": "Changer de thème",
-	"showcase.commands.language": "Changer de langue"
+	"showcase.commands.language": "Changer de langue",
+	"showcase.commands.console.title": "Console",
+	"showcase.commands.console.about": "Un journal et une ligne de commande : echo, theme, page, help, clear. Tab complète, Haut rappelle. Une ligne arrive de temps en temps.",
+	"showcase.commands.console.hello": "Tapez help, ou theme + Tab.",
+	"showcase.commands.console.echo": "Affiche ses mots",
+	"showcase.commands.console.theme": "Change le thème : light, dark, medieval",
+	"showcase.commands.console.page": "Va à une page par son nom",
+	"showcase.commands.console.badtheme": "Thème inconnu, essayez : {0}",
+	"showcase.commands.console.badpage": "Page inconnue, essayez : {0}",
+	"showcase.commands.console.tick.debug": "worker {0} : battement",
+	"showcase.commands.console.tick.info": "worker {0} : 12 éléments traités",
+	"showcase.commands.console.tick.warn": "worker {0} : la file est lente",
+	"showcase.commands.console.tick.error": "worker {0} : un travail a échoué"
 }
