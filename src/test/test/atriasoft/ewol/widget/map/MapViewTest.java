@@ -71,6 +71,26 @@ class MapViewTest {
 	}
 
 	@Test
+	void aViewLargerThanTheMemoryKeepsItsTilesAndSettles() {
+		final MapView map = new MapView().source(TileSources.debug()).view(GeoPoint.of(48.8566, 2.3522), 5);
+		map.setDiskCache(null);
+		map.setMemoryCacheSize(32);
+		map.minSize(1500, 900);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Map").size(1600, 1000).content(map)).frame();
+		// about 10 x 7 tiles in view and around it: far more than 32; an evicted wanted tile was asked again forever
+		ui.waitUntil(() -> map.getMemoryTileCount() > 0 && map.getLoadingTileCount() == 0, Duration.ofSeconds(10),
+				"nothing loading any more");
+		final int kept = map.getMemoryTileCount();
+		assertTrue(kept > 32, "every wanted tile kept: " + kept + " tiles, a map of " + map.getSize());
+		for (int i = 0; i < 5; i++) {
+			ui.frame();
+		}
+		assertEquals(0, map.getLoadingTileCount(), "nothing asked again");
+		assertEquals(kept, map.getMemoryTileCount());
+		assertEquals(32, map.getMemoryCacheSize(), "the capacity given stays the one given");
+	}
+
+	@Test
 	void theZoomButtonsAreInsideTheMapAndZoom() {
 		final Shown shown = new Shown();
 		final List<Button> buttons = shown.ui.findAll(Button.class);

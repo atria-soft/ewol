@@ -385,7 +385,8 @@ public final class MapView extends AbstractBox {
 	}
 
 	/**
-	 * Change the most tiles kept in memory (their textures included); the least used ones go first.
+	 * Change the most tiles kept in memory (their textures included); the least used ones go first. The tiles the view
+	 * needs (in view, the ring of one tile around it, the fallbacks drawn) are kept beyond it.
 	 * @param count the number of tiles (32 at least; 192 by default)
 	 */
 	public void setMemoryCacheSize(final int count) {
@@ -1109,6 +1110,11 @@ public final class MapView extends AbstractBox {
 				}
 			}
 		}
+		// the tiles in view, the ring around it and the fallbacks in use are never dropped for the size: a view larger
+		// than the capacity would otherwise evict a wanted tile at each delivery, and ask it again forever
+		final Set<TileKey> keep = new HashSet<>(ask);
+		keep.addAll(fallback);
+		this.tiles.pin(keep);
 		final List<TileKey> order = new ArrayList<>(fallback);
 		order.sort(Comparator.comparingInt(TileKey::z));
 		final List<TileKey> parents = new ArrayList<>();

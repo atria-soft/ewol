@@ -192,6 +192,22 @@ class TileLoaderTest {
 	}
 
 	@Test
+	void thePinnedTilesStayBeyondTheCapacity() {
+		final List<String> dropped = new ArrayList<>();
+		final TileLru<String, String> lru = new TileLru<>(2, (key, value) -> dropped.add(key));
+		lru.pin(Set.of("a", "b", "c"));
+		lru.put("a", "A");
+		lru.put("b", "B");
+		lru.put("c", "C");
+		lru.put("d", "D");
+		assertEquals(List.of("d"), dropped, "the one not pinned goes, the oldest pinned stay");
+		assertEquals(List.of("a", "b", "c"), lru.keys());
+		lru.pin(Set.of("c"));
+		assertEquals(List.of("d", "a"), dropped, "unpinned, the oldest go back to the size");
+		assertEquals(List.of("b", "c"), lru.keys());
+	}
+
+	@Test
 	void theLoaderSendsItsAgentAndNeverMoreThanTwoRequestsAtOnce() throws Exception {
 		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
 		final TileLoader loader = new TileLoader(Runnable::run, results::add);

@@ -5,6 +5,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
@@ -18,6 +19,7 @@ final class TileLru<K, V> {
 	private final LinkedHashMap<K, V> map = new LinkedHashMap<>(64, 0.75f, true);
 	private final BiConsumer<K, V> evicted;
 	private int capacity;
+	private Set<K> pinned = Set.of();
 
 	/**
 	 * @param capacity the most entries it keeps (1 or more)
@@ -101,10 +103,23 @@ final class TileLru<K, V> {
 		return new ArrayList<>(this.map.keySet());
 	}
 
+	/**
+	 * Keep these keys whatever their age: the size then goes beyond the capacity while they need it (the tiles in view
+	 * and around it, which an eviction would only make the map ask again, forever). Replaces the keys given before.
+	 * @param keys the keys never dropped by the size (empty: none)
+	 */
+	void pin(final Set<K> keys) {
+		this.pinned = Set.copyOf(keys);
+		trim();
+	}
+
 	private void trim() {
 		final Iterator<Map.Entry<K, V>> it = this.map.entrySet().iterator();
 		while (this.map.size() > this.capacity && it.hasNext()) {
 			final Map.Entry<K, V> oldest = it.next();
+			if (this.pinned.contains(oldest.getKey())) {
+				continue;
+			}
 			it.remove();
 			if (this.evicted != null) {
 				this.evicted.accept(oldest.getKey(), oldest.getValue());
