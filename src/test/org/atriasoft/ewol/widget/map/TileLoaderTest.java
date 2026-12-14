@@ -22,8 +22,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import javax.imageio.ImageIO;
 
@@ -42,6 +44,9 @@ class TileLoaderTest {
 	private final AtomicInteger concurrent = new AtomicInteger();
 	private final AtomicInteger maxConcurrent = new AtomicInteger();
 	private final List<String> agents = new CopyOnWriteArrayList<>();
+	/** One permit for each request that reaches the server, one for each it has answered (or failed to). */
+	private final Semaphore arrived = new Semaphore(0);
+	private final Semaphore served = new Semaphore(0);
 	private volatile CountDownLatch gate;
 	private volatile long delayMs = 60;
 	private byte[] png;
@@ -74,6 +79,7 @@ class TileLoaderTest {
 		this.agents.add(exchange.getRequestHeaders().getFirst("User-Agent"));
 		final int now = this.concurrent.incrementAndGet();
 		this.maxConcurrent.accumulateAndGet(now, Math::max);
+		this.arrived.release();
 		try {
 			final CountDownLatch wait = this.gate;
 			if (wait != null) {
@@ -94,12 +100,22 @@ class TileLoaderTest {
 		} finally {
 			this.concurrent.decrementAndGet();
 			exchange.close();
+			this.served.release();
 		}
 	}
 
 	private TileSource local() {
 		// the query ?gone asks the 404 of the server
 		return TileSource.xyz("local-test", "Local", "http://127.0.0.1:" + this.server.getAddress().getPort() + "/{z}/{x}/{y}.png", "test tiles");
+	}
+
+	/** Wait for a state the loader reaches by itself (no time window: the bound only stops a test that hangs). */
+	private static void awaitCondition(final BooleanSupplier condition, final String what) throws InterruptedException {
+		final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (!condition.getAsBoolean()) {
+			assertTrue(System.nanoTime() < end, what);
+			Thread.sleep(2);
+		}
 	}
 
 	private static TileLoader.Result take(final BlockingQueue<TileLoader.Result> results) throws InterruptedException {
@@ -246,17 +262,29 @@ class TileLoaderTest {
 			for (int x = 0; x < 4; x++) {
 				loader.request(source, new TileKey(2, x, 0));
 			}
-			final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-			while (this.concurrent.get() < 2 && System.nanoTime() < end) {
-				Thread.sleep(10);
-			}
-			loader.retainOnly(TileLoader.keysOf(source, List.of(new TileKey(2, 3, 0))));
+			// the server holds the first two behind the gate: the two others wait in the queue of the host
+			assertTrue(this.arrived.tryAcquire(2, 10, TimeUnit.SECONDS), "two requests reach the server");
+			assertEquals(2, loader.sentCount(), "two at once, the others queued");
+			final List<TileKey> inFlight = loader.inFlightKeys();
+			assertEquals(2, inFlight.size(), "the two requests the server holds");
+			// keep one in flight: the other is aborted, ends at once and frees its place, which no dropped queued tile may take
+			final TileKey kept = inFlight.get(0);
+			loader.retainOnly(TileLoader.keysOf(source, List.of(kept)));
 			assertEquals(1, loader.pendingCount(), "only the kept tile is still asked");
+			assertTrue(loader.isPending(source, kept));
+			awaitCondition(() -> loader.inFlightCount() == 1, "the dropped request ended, the kept one goes on");
+			assertEquals(2, loader.sentCount(), "the queued tiles were never sent");
 			loader.cancelAll();
-			this.gate.countDown();
-			assertNull(results.poll(600, TimeUnit.MILLISECONDS), "nothing cancelled is delivered");
 			assertEquals(0, loader.pendingCount());
-			assertTrue(this.hits.get() <= 2, "the queued tiles were never sent: " + this.hits.get());
+			assertEquals(2, loader.sentCount(), "the queued tiles were never sent");
+			this.gate.countDown();
+			// the server answers what it held, the loader ends its two requests: then nothing may come
+			assertTrue(this.served.tryAcquire(2, 10, TimeUnit.SECONDS), "the server answered the two requests");
+			awaitCondition(() -> loader.inFlightCount() == 0, "the loader ended its requests");
+			assertTrue(results.isEmpty(), "nothing cancelled is delivered: " + results);
+			assertEquals(0, loader.pendingCount());
+			assertEquals(2, loader.sentCount(), "no new try either");
+			assertEquals(2, this.hits.get(), "the server saw the two requests only");
 		} finally {
 			loader.shutdown();
 		}

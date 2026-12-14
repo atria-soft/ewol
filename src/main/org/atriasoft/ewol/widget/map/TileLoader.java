@@ -13,6 +13,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +88,7 @@ final class TileLoader {
 		final String host;
 		int attempt;
 		CompletableFuture<HttpResponse<byte[]>> future;
+		boolean inFlight;
 		boolean cancelled;
 
 		Job(final JobKey key, final URI uri) {
@@ -115,6 +117,7 @@ final class TileLoader {
 	private volatile DebugTiles.Palette palette;
 	private boolean closed;
 	private int maxInFlightSeen;
+	private int sentCount;
 
 	/**
 	 * @param delivery where the results go to the listener (the thread of the interface)
@@ -146,6 +149,37 @@ final class TileLoader {
 	int maxInFlightSeen() {
 		synchronized (this.lock) {
 			return this.maxInFlightSeen;
+		}
+	}
+
+	/** @return the requests sent to a server so far, the new tries included (for the tests) */
+	int sentCount() {
+		synchronized (this.lock) {
+			return this.sentCount;
+		}
+	}
+
+	/** @return the tiles asked whose request is in flight now (for the tests) */
+	List<TileKey> inFlightKeys() {
+		synchronized (this.lock) {
+			final List<TileKey> out = new ArrayList<>();
+			for (final Job job : this.jobs.values()) {
+				if (job.inFlight) {
+					out.add(job.key.key());
+				}
+			}
+			return out;
+		}
+	}
+
+	/** @return the requests in flight now, every host together (for the tests) */
+	int inFlightCount() {
+		synchronized (this.lock) {
+			int out = 0;
+			for (final Host host : this.hosts.values()) {
+				out += host.inFlight;
+			}
+			return out;
 		}
 	}
 
@@ -192,11 +226,14 @@ final class TileLoader {
 	 */
 	void retainOnly(final Set<JobKey> keep) {
 		synchronized (this.lock) {
+			final List<Job> dropped = new ArrayList<>();
 			for (final Job job : List.copyOf(this.jobs.values())) {
 				if (!keep.contains(job.key)) {
-					cancelLocked(job);
+					dropLocked(job);
+					dropped.add(job);
 				}
 			}
+			abortLocked(dropped);
 		}
 	}
 
@@ -205,15 +242,24 @@ final class TileLoader {
 		retainOnly(Set.of());
 	}
 
-	private void cancelLocked(final Job job) {
+	/** Mark a job cancelled and take it out of the jobs and of the queue of its host. */
+	private void dropLocked(final Job job) {
 		job.cancelled = true;
 		this.jobs.remove(job.key);
 		final Host host = this.hosts.get(job.host);
 		if (host != null) {
 			host.queue.remove(job);
-		}
-		if (job.future != null) {
-			job.future.cancel(true);
+		}	}
+
+	/**
+	 * Abort the requests in flight of jobs already dropped. Only once they are all out of the queues: an aborted request
+	 * ends at once ({@link #done}) and pumps its host, which would send a queued job about to be dropped.
+	 */
+	private void abortLocked(final List<Job> dropped) {
+		for (final Job job : dropped) {
+			if (job.future != null) {
+				job.future.cancel(true);
+			}
 		}
 	}
 
@@ -222,9 +268,11 @@ final class TileLoader {
 		final HttpClient oldClient;
 		synchronized (this.lock) {
 			this.closed = true;
-			for (final Job job : List.copyOf(this.jobs.values())) {
-				cancelLocked(job);
+			final List<Job> dropped = List.copyOf(this.jobs.values());
+			for (final Job job : dropped) {
+				dropLocked(job);
 			}
+			abortLocked(dropped);
 			this.hosts.clear();
 			oldClient = this.client;
 			this.client = null;
@@ -372,6 +420,8 @@ final class TileLoader {
 				}
 				job = host.queue.poll();
 				host.inFlight++;
+				job.inFlight = true;
+				this.sentCount++;
 				this.maxInFlightSeen = Math.max(this.maxInFlightSeen, host.inFlight);
 			}
 			final HttpRequest request = HttpRequest.newBuilder(job.uri).timeout(Duration.ofSeconds(20)).header("User-Agent", this.userAgent)
@@ -400,6 +450,7 @@ final class TileLoader {
 				host.inFlight = Math.max(0, host.inFlight - 1);
 			}
 			job.future = null;
+			job.inFlight = false;
 		}
 		try {
 			if (!alive(job) || error instanceof CancellationException
