@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.map.GeoPoint;
 import org.atriasoft.ewol.widget.map.MapMarker;
@@ -67,6 +68,19 @@ class MapViewTest {
 		assertEquals("ewol debug tiles", shown.map.getAttribution());
 		shown.ui.checkLayout();
 		assertTrue(shown.events.isEmpty(), "no event without the user");
+	}
+
+	@Test
+	void theZoomButtonsAreInsideTheMapAndZoom() {
+		final Shown shown = new Shown();
+		final List<Button> buttons = shown.ui.findAll(Button.class);
+		assertEquals(2, buttons.size(), shown.ui.dump());
+		final Button zoomIn = buttons.get(0);
+		assertTrue(zoomIn.getSize().x() > 4.0f && zoomIn.getSize().y() > 4.0f, "the button has a size: " + zoomIn.getSize());
+		assertTrue(zoomIn.getOrigin().x() >= shown.map.getOrigin().x() && zoomIn.getOrigin().y() >= shown.map.getOrigin().y(),
+				"inside the map: " + zoomIn.getOrigin());
+		assertTrue(zoomIn.isVisible() && !zoomIn.isDisabled(), "usable");
+		assertTrue(buttons.get(0).getSize().x() < shown.map.getSize().x() * 0.5f, "the part is only the buttons, not the whole map");
 	}
 
 	@Test

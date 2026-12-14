@@ -485,3 +485,5 @@ HTTP/1.1, 2 in flight per host, UA ewol-mapview/<version>, 404/410 = empty tile 
 mtime = expiry (max-age, min 60 s, else 7 days), offline reads even expired entries. A {s} template without subdomains defaults to a, b, c. Tests: TileLoaderTest
 (local HttpServer on 127.0.0.1 only) and MapViewTest (HeadlessUi). Not done yet: guide example Maps.java + GUIDE block, Showcase page map, gallery entry,
 GalleryTest, site captures.
+
+2026-12-14 (m1, MapView docs/samples): DebugTiles colours via the ThemeRgb helper (no inline FQN); guide block Maps.java; Showcase page map + gallery entry mapview (MEDIA). Fixed MapView: placeholder now in its own layer under the tiles, labels/small text flushed, zoom part no longer stretched over the map. OPEN: the two zoom buttons are laid out (top-left) but not drawn in the capture and a click on them reaches the map instead (to investigate). GuideExamplesTest.theDependencyOfTheGuideIsTheVersionOfEwol fails on develop itself (guide says 0.1.0, pom 0.2.0-SNAPSHOT). TileLoaderTest.cancelledTilesAreNeverDelivered flaked once under load.

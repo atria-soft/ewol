@@ -126,6 +126,7 @@ public final class MapView extends AbstractBox {
 
 	private final TileLru<TileKey, Tile> tiles = new TileLru<>(DEFAULT_MEMORY_TILES, (key, tile) -> tile.release());
 	private final List<CompositingImage> drawn = new ArrayList<>();
+	private final CompositingGC background = new CompositingGC();
 	private final CompositingGC overlay = new CompositingGC();
 	private final CompositingIcons icons = new CompositingIcons();
 	private final CompositingText labels = new CompositingText();
@@ -183,6 +184,8 @@ public final class MapView extends AbstractBox {
 		this.zoomOutButton.setTooltip("_T{ewol.mapview.zoomOut}");
 		final Column buttons = Column.of(this.zoomInButton, this.zoomOutButton);
 		buttons.align(Alignment.TOP_LEFT);
+		// only the buttons take the pointer: a part over the whole map would swallow the drag
+		buttons.setStretch(false);
 		setPart(buttons);
 		this.themeSubscription = ThemeManager.onChange(this, (final MapView self, final Object theme) -> self.themeChanged());
 		updateButtons();
@@ -983,6 +986,7 @@ public final class MapView extends AbstractBox {
 	@Override
 	protected void onDraw() {
 		super.onDraw();
+		this.background.draw(true);
 		for (final CompositingImage image : this.drawn) {
 			image.draw(true);
 		}
@@ -995,6 +999,8 @@ public final class MapView extends AbstractBox {
 	@Override
 	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
+			// the zoom buttons keep their own redraw
+			super.regenerateDisplay();
 			return;
 		}
 		regenerateDisplay();
@@ -1011,6 +1017,7 @@ public final class MapView extends AbstractBox {
 		this.attribution = current.getAttribution();
 		final Style style = getStyle();
 		final int state = getStyleState();
+		this.background.clear();
 		this.overlay.clear();
 		this.icons.clear();
 		this.labels.clear();
@@ -1018,20 +1025,26 @@ public final class MapView extends AbstractBox {
 		this.drawn.clear();
 		final float[] area = area();
 		if (area[2] - area[0] < 1.0f || area[3] - area[1] < 1.0f) {
+			this.background.flush();
 			this.overlay.flush();
 			this.icons.flush();
+			this.labels.flush();
+			this.small.flush();
 			return;
 		}
-		this.overlay.setColor(style.color("placeholder-color", state, Color.LIGHT_GRAY));
-		this.overlay.setPos(new Vector2f(area[0], area[1]));
-		this.overlay.rectangle(new Vector2f(area[2], area[3]));
+		this.background.setColor(style.color("placeholder-color", state, Color.LIGHT_GRAY));
+		this.background.setPos(new Vector2f(area[0], area[1]));
+		this.background.rectangle(new Vector2f(area[2], area[3]));
 		buildTiles(area, style.color("tile-tint", state, Color.WHITE));
 		buildPolylines(area, style, state);
 		buildMarkers(style, state);
 		buildScale(area, style, state);
 		buildAttribution(area, style, state);
+		this.background.flush();
 		this.overlay.flush();
 		this.icons.flush();
+		this.labels.flush();
+		this.small.flush();
 	}
 
 	private void buildTiles(final float[] area, final Color tint) {
