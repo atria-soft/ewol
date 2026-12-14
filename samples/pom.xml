@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.atriasoft</groupId>
   <artifactId>ewol-sample</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0-SNAPSHOT</version>
 	<licenses>
 		<license>
 			<name>Mozilla Public License 2.0</name>
@@ -25,26 +25,26 @@
 		<dependency>
 			<groupId>org.atriasoft</groupId>
 			<artifactId>ewol</artifactId>
-			<version>0.1.0</version>
+			<version>0.2.0-SNAPSHOT</version>
 		</dependency>
 		<!-- The render backends of gale, chosen at run time by -Dgale.backend (gale/doc/RENDER_R5.md): OpenGL (FFM), Vulkan
 			(FFM) and null (no drawing: the headless runs and the tests). -->
 		<dependency>
 			<groupId>org.atriasoft</groupId>
 			<artifactId>gale-gl</artifactId>
-			<version>0.1.0</version>
+			<version>0.2.0-SNAPSHOT</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.atriasoft</groupId>
 			<artifactId>gale-vk</artifactId>
-			<version>0.1.0</version>
+			<version>0.2.0-SNAPSHOT</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.atriasoft</groupId>
 			<artifactId>gale-null</artifactId>
-			<version>0.1.0</version>
+			<version>0.2.0-SNAPSHOT</version>
 			<scope>runtime</scope>
 		</dependency>
 		<!-- Loopback of logger JDK logging API to SLF4J -->
