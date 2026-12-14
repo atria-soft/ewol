@@ -1,0 +1,287 @@
+package org.atriasoft.ewol.widget.map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.imageio.ImageIO;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+/** The maths of Web Mercator, the sources, the memory cache, and the loader against a local server (never the internet). */
+class TileLoaderTest {
+	private HttpServer server;
+	private final AtomicInteger hits = new AtomicInteger();
+	private final AtomicInteger concurrent = new AtomicInteger();
+	private final AtomicInteger maxConcurrent = new AtomicInteger();
+	private final List<String> agents = new CopyOnWriteArrayList<>();
+	private volatile CountDownLatch gate;
+	private volatile long delayMs = 60;
+	private byte[] png;
+
+	@TempDir
+	Path cache;
+
+	@BeforeEach
+	void startServer() throws IOException {
+		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB), "png", bytes);
+		this.png = bytes.toByteArray();
+		this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		this.server.setExecutor(Executors.newFixedThreadPool(8));
+		this.server.createContext("/", this::serve);
+		this.server.start();
+	}
+
+	@AfterEach
+	void stopServer() {
+		final CountDownLatch open = this.gate;
+		if (open != null) {
+			open.countDown();
+		}
+		this.server.stop(0);
+	}
+
+	private void serve(final HttpExchange exchange) throws IOException {
+		this.hits.incrementAndGet();
+		this.agents.add(exchange.getRequestHeaders().getFirst("User-Agent"));
+		final int now = this.concurrent.incrementAndGet();
+		this.maxConcurrent.accumulateAndGet(now, Math::max);
+		try {
+			final CountDownLatch wait = this.gate;
+			if (wait != null) {
+				wait.await(5, TimeUnit.SECONDS);
+			}
+			Thread.sleep(this.delayMs);
+			if ("gone".equals(exchange.getRequestURI().getQuery())) {
+				exchange.sendResponseHeaders(404, -1);
+			} else {
+				exchange.getResponseHeaders().add("Cache-Control", "max-age=3600");
+				exchange.sendResponseHeaders(200, this.png.length);
+				try (OutputStream out = exchange.getResponseBody()) {
+					out.write(this.png);
+				}
+			}
+		} catch (final InterruptedException e) {
+			Thread.currentThread().interrupt();
+		} finally {
+			this.concurrent.decrementAndGet();
+			exchange.close();
+		}
+	}
+
+	private TileSource local() {
+		// the query ?gone asks the 404 of the server
+		return TileSource.xyz("local-test", "Local", "http://127.0.0.1:" + this.server.getAddress().getPort() + "/{z}/{x}/{y}.png", "test tiles");
+	}
+
+	private static TileLoader.Result take(final BlockingQueue<TileLoader.Result> results) throws InterruptedException {
+		final TileLoader.Result result = results.poll(10, TimeUnit.SECONDS);
+		assertNotNull(result, "a result in time");
+		return result;
+	}
+
+	@Test
+	void mercatorMathsAndTileRanges() {
+		assertEquals(128.0, WebMercator.lonToX(0.0, 0, 256), 1e-9);
+		assertEquals(128.0, WebMercator.latToY(0.0, 0, 256), 1e-9);
+		assertEquals(0.0, WebMercator.latToY(WebMercator.MAX_LATITUDE, 0, 256), 1e-6);
+		final GeoPoint paris = GeoPoint.of(48.8566, 2.3522);
+		assertEquals(new TileKey(12, 2074, 1409), WebMercator.tileAt(paris, 12));
+		final GeoPoint back = WebMercator.toGeo(WebMercator.lonToX(paris.lon(), 7.5, 256), WebMercator.latToY(paris.lat(), 7.5, 256), 7.5, 256);
+		assertEquals(paris.lat(), back.lat(), 1e-9);
+		assertEquals(paris.lon(), back.lon(), 1e-9);
+		assertEquals(156543.03, WebMercator.metersPerPixel(0.0, 0, 256), 0.01);
+		assertEquals(156543.03 / 2.0, WebMercator.metersPerPixel(60.0, 0, 256), 0.01);
+		// a view of 512x256 at zoom 2 centered on the world: the 4 columns, the 2 middle rows; with a ring, everything
+		final WebMercator.TileRange range = WebMercator.tileRange(512, 512, 512, 256, 2, 2, 256, 0);
+		assertEquals(new WebMercator.TileRange(2, 1, 2, 1, 2), range);
+		assertEquals(4, range.count());
+		assertEquals(new WebMercator.TileRange(2, 0, 3, 0, 3), WebMercator.tileRange(512, 512, 512, 256, 2, 2, 256, 1));
+		// a view at zoom 2.5 that shows the tiles of zoom 2, scaled
+		assertEquals(new WebMercator.TileRange(2, 1, 2, 1, 2), WebMercator.tileRange(724, 724, 100, 100, 2.5, 2, 256, 0));
+		assertEquals(new TileKey(1, 1, 0), new TileKey(2, 3, 1).parent());
+		assertEquals(new TileKey(3, 7, 2), new TileKey(2, 3, 1).child(1, 0));
+		assertEquals(-170.0, GeoPoint.of(0.0, 190.0).lon(), 1e-9);
+		assertThrows(IllegalArgumentException.class, () -> GeoPoint.of(91.0, 0.0));
+		assertEquals(343_000.0, GeoPoint.of(48.8566, 2.3522).distanceTo(GeoPoint.of(51.5074, -0.1278)), 2_000.0);
+		assertEquals("500 m", MapView.formatLength(MapView.niceLength(730.0)));
+		assertEquals("2 km", MapView.formatLength(MapView.niceLength(2900.0)));
+	}
+
+	@Test
+	void sourcesCheckTheirValuesAndBuildTheirAddresses() {
+		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("x", "X", "https://a/{z}/{x}/{y}.png", " "));
+		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("../up", "X", "https://a/{z}/{x}/{y}.png", "a"));
+		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("x", "X", "file:///{z}/{x}/{y}", "a"));
+		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("x", "X", "https://{s}.a/{z}/{x}/{y}.png", "a").subdomains());
+		assertEquals("https://tile.openstreetmap.org/3/4/2.png", TileSources.osm().url(new TileKey(3, 4, 2)));
+		assertEquals("https://c.basemaps.cartocdn.com/dark_all/3/4/2.png", TileSources.cartoDark().url(new TileKey(3, 4, 2)));
+		assertEquals("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/3/2/4",
+				TileSources.esriWorldImagery().url(new TileKey(3, 4, 2)));
+		assertEquals(17, TileSources.openTopoMap().getMaxZoom());
+		for (final TileSource source : TileSources.all()) {
+			assertTrue(!source.getAttribution().isBlank(), source.getId());
+		}
+		assertNull(TileSources.debug().url(new TileKey(0, 0, 0)));
+	}
+
+	@Test
+	void theMemoryCacheDropsTheLeastUsedTile() {
+		final List<String> dropped = new ArrayList<>();
+		final TileLru<String, String> lru = new TileLru<>(2, (key, value) -> dropped.add(key));
+		lru.put("a", "A");
+		lru.put("b", "B");
+		lru.get("a");
+		lru.put("c", "C");
+		assertEquals(List.of("b"), dropped);
+		assertEquals(List.of("a", "c"), lru.keys());
+		lru.setCapacity(1);
+		assertEquals(List.of("b", "a"), dropped);
+		lru.clear();
+		assertEquals(List.of("b", "a", "c"), dropped);
+	}
+
+	@Test
+	void theLoaderSendsItsAgentAndNeverMoreThanTwoRequestsAtOnce() throws Exception {
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader loader = new TileLoader(Runnable::run, results::add);
+		try {
+			loader.setUserAgent("ewol-mapview/test");
+			loader.setDiskCache(this.cache);
+			final TileSource source = local();
+			for (int x = 0; x < 6; x++) {
+				loader.request(source, new TileKey(3, x, 1));
+			}
+			loader.request(source, new TileKey(3, 0, 4));
+			int loaded = 0;
+			for (int i = 0; i < 7; i++) {
+				final TileLoader.Result result = take(results);
+				if (result.status() == TileLoader.Status.LOADED) {
+					assertNotNull(result.image());
+					loaded++;
+				}
+			}
+			assertEquals(7, loaded, "every tile came");
+			assertTrue(this.maxConcurrent.get() <= TileLoader.MAX_PER_HOST, "at most two at once: " + this.maxConcurrent.get());
+			assertTrue(loader.maxInFlightSeen() == TileLoader.MAX_PER_HOST, "the host was used up to its limit");
+			for (final String agent : this.agents) {
+				assertEquals("ewol-mapview/test", agent);
+			}
+			assertTrue(Files.isRegularFile(loader.cacheFile(source, new TileKey(3, 2, 1))), "written to the disk cache");
+		} finally {
+			loader.shutdown();
+		}
+	}
+
+	@Test
+	void aMissingTileIsEmptyAndTheDiskCacheAsksNothing() throws Exception {
+		final TileSource source = TileSource.xyz("local-404", "Local", "http://127.0.0.1:" + this.server.getAddress().getPort() + "/{z}/{x}/{y}.png?gone",
+				"test tiles");
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader first = new TileLoader(Runnable::run, results::add);
+		final TileSource good = local();
+		try {
+			first.setDiskCache(this.cache);
+			first.request(source, new TileKey(1, 0, 0));
+			assertEquals(TileLoader.Status.EMPTY, take(results).status());
+			first.request(good, new TileKey(1, 1, 1));
+			assertEquals(TileLoader.Status.LOADED, take(results).status());
+		} finally {
+			first.shutdown();
+		}
+		final int before = this.hits.get();
+		final TileLoader second = new TileLoader(Runnable::run, results::add);
+		try {
+			second.setDiskCache(this.cache);
+			second.request(source, new TileKey(1, 0, 0));
+			assertEquals(TileLoader.Status.EMPTY, take(results).status(), "a cached 404");
+			second.request(good, new TileKey(1, 1, 1));
+			assertEquals(TileLoader.Status.LOADED, take(results).status(), "a cached tile");
+			assertEquals(before, this.hits.get(), "the cache asked nothing");
+			// offline: the cache, or nothing, and never the server
+			second.setOffline(true);
+			second.request(good, new TileKey(1, 0, 1));
+			assertEquals(TileLoader.Status.MISSING, take(results).status());
+			assertEquals(before, this.hits.get(), "offline asks nothing");
+		} finally {
+			second.shutdown();
+		}
+	}
+
+	@Test
+	void cancelledTilesAreNeverDelivered() throws Exception {
+		this.gate = new CountDownLatch(1);
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader loader = new TileLoader(Runnable::run, results::add);
+		try {
+			final TileSource source = local();
+			for (int x = 0; x < 4; x++) {
+				loader.request(source, new TileKey(2, x, 0));
+			}
+			final long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+			while (this.concurrent.get() < 2 && System.nanoTime() < end) {
+				Thread.sleep(10);
+			}
+			loader.retainOnly(TileLoader.keysOf(source, List.of(new TileKey(2, 3, 0))));
+			assertEquals(1, loader.pendingCount(), "only the kept tile is still asked");
+			loader.cancelAll();
+			this.gate.countDown();
+			assertNull(results.poll(600, TimeUnit.MILLISECONDS), "nothing cancelled is delivered");
+			assertEquals(0, loader.pendingCount());
+			assertTrue(this.hits.get() <= 2, "the queued tiles were never sent: " + this.hits.get());
+		} finally {
+			loader.shutdown();
+		}
+		assertTrue(Set.of(TileLoader.Status.values()).size() == 4);
+	}
+
+	@Test
+	void theDebugAndFolderSourcesNeedNoNetwork(@TempDir final Path folder) throws Exception {
+		Files.createDirectories(folder.resolve("1").resolve("0"));
+		ImageIO.write(new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB), "png", folder.resolve("1").resolve("0").resolve("1.png").toFile());
+		final BlockingQueue<TileLoader.Result> results = new LinkedBlockingQueue<>();
+		final TileLoader loader = new TileLoader(Runnable::run, results::add);
+		try {
+			loader.setPalette(new DebugTiles.Palette(Color.WHITE, Color.LIGHT_GRAY, Color.GRAY, Color.BLACK));
+			loader.request(TileSources.debug(), new TileKey(4, 3, 2));
+			final TileLoader.Result debug = take(results);
+			assertEquals(TileLoader.Status.LOADED, debug.status());
+			assertEquals(256, debug.image().getWidth());
+			loader.request(TileSources.folder(folder), new TileKey(1, 0, 1));
+			assertEquals(TileLoader.Status.LOADED, take(results).status());
+			loader.request(TileSources.folder(folder), new TileKey(1, 1, 1));
+			assertEquals(TileLoader.Status.EMPTY, take(results).status());
+			assertEquals(0, this.hits.get());
+		} finally {
+			loader.shutdown();
+		}
+	}
+}
