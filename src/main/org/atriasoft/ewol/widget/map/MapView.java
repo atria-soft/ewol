@@ -352,7 +352,10 @@ public final class MapView extends AbstractBox {
 	}
 
 	/**
-	 * Change the folder of the disk cache of the tiles of the servers.
+	 * Change the folder of the disk cache of the tiles of the servers. A tile stays there as long as its server says
+	 * (max-age, a year at most; 7 days when it says nothing; never with no-store), and the cache has no size cap: an
+	 * application that browses wide areas empties it itself. The folder of a source is its id, shared by every
+	 * application that uses the same folder: the id must name the server (two servers under one id mix their tiles).
 	 * @param folder the folder (a folder per source inside), null for no disk cache
 	 */
 	public void setDiskCache(final Path folder) {

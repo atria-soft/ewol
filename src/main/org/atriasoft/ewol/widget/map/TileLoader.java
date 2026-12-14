@@ -51,6 +51,8 @@ final class TileLoader {
 	static final int MAX_PER_HOST = 2;
 	/** How long a tile stays in the disk cache when the server says nothing. */
 	static final Duration DEFAULT_TTL = Duration.ofDays(7);
+	/** The longest a tile stays in the disk cache, whatever the server says. */
+	static final Duration MAX_TTL = Duration.ofDays(365);
 	/** The waits before each new try of a tile that failed (then it is given up). */
 	static final long[] RETRY_DELAYS_MS = { 1000, 2000, 4000, 8000 };
 	private static final Pattern MAX_AGE = Pattern.compile("max-age\\s*=\\s*(\\d+)");
@@ -514,32 +516,61 @@ final class TileLoader {
 	}
 
 	private static Duration ttl(final HttpResponse<byte[]> response) {
-		final String control = response.headers().firstValue("Cache-Control").orElse("").toLowerCase(Locale.ROOT);
+		return ttl(response.headers().firstValue("Cache-Control").orElse(""));
+	}
+
+	/**
+	 * @param cacheControl the header Cache-Control of the answer ("" when none)
+	 * @return how long the tile stays in the disk cache: max-age (1 minute to {@link #MAX_TTL}), else
+	 * {@link #DEFAULT_TTL}; null when the server says no-store
+	 */
+	static Duration ttl(final String cacheControl) {
+		final String control = cacheControl.toLowerCase(Locale.ROOT);
+		if (control.contains("no-store")) {
+			return null;
+		}
 		final Matcher matcher = MAX_AGE.matcher(control);
 		if (matcher.find()) {
 			try {
-				return Duration.ofSeconds(Math.max(60L, Long.parseLong(matcher.group(1))));
-			} catch (final NumberFormatException ignored) {
-				return DEFAULT_TTL;
+				return Duration.ofSeconds(Math.min(MAX_TTL.toSeconds(), Math.max(60L, Long.parseLong(matcher.group(1)))));
+			} catch (final NumberFormatException tooLong) {
+				return MAX_TTL;
 			}
 		}
 		return DEFAULT_TTL;
 	}
 
-	/** Write a tile in the disk cache, its expiry as the time of the file. */
+	/**
+	 * Write a tile in the disk cache, its expiry as the time of the file. With no ttl (no-store) nothing is written, and an
+	 * old copy is deleted.
+	 */
 	private void store(final Job job, final byte[] bytes, final Duration ttl) {
 		final Path file = cacheFile(job.key.source(), job.key.key());
 		if (file == null) {
 			return;
 		}
+		Path temp = null;
 		try {
+			if (ttl == null) {
+				Files.deleteIfExists(file);
+				return;
+			}
 			Files.createDirectories(file.getParent());
-			final Path temp = Files.createTempFile(file.getParent(), "tile", ".part");
+			temp = Files.createTempFile(file.getParent(), "tile", ".part");
 			Files.write(temp, bytes);
 			Files.setLastModifiedTime(temp, FileTime.fromMillis(System.currentTimeMillis() + ttl.toMillis()));
 			Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			temp = null;
 		} catch (final IOException | RuntimeException error) {
 			LOGGER.debug("tile cache {}: {}", file, error.toString());
+		} finally {
+			if (temp != null) {
+				try {
+					Files.deleteIfExists(temp);
+				} catch (final IOException ignored) {
+					// a .part left behind is only a few bytes; the next write of the tile goes on
+				}
+			}
 		}
 	}
 

@@ -14,6 +14,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -229,6 +230,16 @@ class TileLoaderTest {
 		} finally {
 			loader.shutdown();
 		}
+	}
+
+	@Test
+	void theLifeOfATileOnDiskFollowsTheServerWithinBounds() {
+		assertEquals(TileLoader.DEFAULT_TTL, TileLoader.ttl(""));
+		assertEquals(Duration.ofSeconds(3600), TileLoader.ttl("public, max-age=3600"));
+		assertEquals(Duration.ofSeconds(60), TileLoader.ttl("max-age=0"), "a minute at least");
+		assertEquals(TileLoader.MAX_TTL, TileLoader.ttl("max-age=99999999999"), "a year at most");
+		assertEquals(TileLoader.MAX_TTL, TileLoader.ttl("max-age=999999999999999999999999"), "no overflow");
+		assertNull(TileLoader.ttl("No-Store, max-age=600"), "never written");
 	}
 
 	@Test
