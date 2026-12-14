@@ -1,0 +1,13 @@
+{
+	"showcase.page.commands": "Commands",
+	"showcase.commands.help.1": "<b>Ctrl+K</b> opens the command palette on any page: type a few letters, <b>Up</b> / <b>Down</b> move, <b>Enter</b> runs, <b>Escape</b> closes.",
+	"showcase.commands.help.2": "The search is fuzzy: <b>ed</b> finds <b>Editor</b>. The commands run last come first.",
+	"showcase.commands.help.3": "<b>Theme</b> and <b>Language</b> ask for a second step: <b>Backspace</b> on an empty field goes back.",
+	"showcase.commands.title": "Command palette",
+	"showcase.commands.about": "Every page, the theme and the language are commands of the palette.",
+	"showcase.commands.open": "Open the palette",
+	"showcase.commands.category.page": "Go to",
+	"showcase.commands.keyword.page": "page",
+	"showcase.commands.theme": "Change theme",
+	"showcase.commands.language": "Change language"
+}

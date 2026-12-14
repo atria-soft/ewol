@@ -145,6 +145,10 @@
 
 	"showcase.gallery.popup.title": "Popup",
 	"showcase.gallery.popup.desc": "Un contenu quelconque au-dessus de la fenêtre, fermé par un clic à côté.",
+	"showcase.gallery.commandpalette.title": "CommandPalette",
+	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
+	"showcase.gallery.commandpalette.title": "CommandPalette",
+	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
 	"showcase.gallery.dialog.title": "Dialog",
 	"showcase.gallery.dialog.desc": "Alerte, confirmation et dialogue à vous avec ses boutons.",
 	"showcase.gallery.promptdialog.title": "PromptDialog",

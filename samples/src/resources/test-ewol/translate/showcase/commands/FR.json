@@ -1,0 +1,13 @@
+{
+	"showcase.page.commands": "Commandes",
+	"showcase.commands.help.1": "<b>Ctrl+K</b> ouvre la palette de commandes sur toutes les pages : tapez quelques lettres, <b>Haut</b> / <b>Bas</b> déplacent, <b>Entrée</b> lance, <b>Échap</b> ferme.",
+	"showcase.commands.help.2": "La recherche est floue : <b>ed</b> trouve <b>Éditeur</b>. Les dernières commandes lancées passent devant.",
+	"showcase.commands.help.3": "<b>Thème</b> et <b>Langue</b> demandent une seconde étape : <b>Retour arrière</b> sur un champ vide revient.",
+	"showcase.commands.title": "Palette de commandes",
+	"showcase.commands.about": "Chaque page, le thème et la langue sont des commandes de la palette.",
+	"showcase.commands.open": "Ouvrir la palette",
+	"showcase.commands.category.page": "Aller à",
+	"showcase.commands.keyword.page": "page",
+	"showcase.commands.theme": "Changer de thème",
+	"showcase.commands.language": "Changer de langue"
+}

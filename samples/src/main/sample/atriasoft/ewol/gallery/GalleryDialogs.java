@@ -14,6 +14,8 @@ import org.atriasoft.ewol.widget.Popup;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.command.Command;
+import org.atriasoft.ewol.widget.command.CommandPalette;
 import org.atriasoft.ewol.widget.meta.ColorPickerDialog;
 import org.atriasoft.ewol.widget.meta.FileChooser;
 import org.atriasoft.ewol.widget.meta.Popover;
@@ -35,6 +37,8 @@ public final class GalleryDialogs {
 				new GalleryEntry("promptdialog", family, source, GalleryDialogs::promptDialog),
 				new GalleryEntry("colorpickerdialog", family, source, GalleryDialogs::colorPickerDialog),
 				new GalleryEntry("filechooser", family, source, GalleryDialogs::fileChooser),
+				new GalleryEntry("commandpalette", family, source, GalleryDialogs::commandPalette)
+						.scenario(GalleryDialogs::commandPaletteScenario),
 				new GalleryEntry("popover", family, source, GalleryDialogs::popover),
 				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger)
 						.scenario(GalleryDialogs::popoverTriggerScenario),
@@ -51,6 +55,28 @@ public final class GalleryDialogs {
 				Button.primary("Close", popup::close)).gap(8).padding(12));
 		return Button.create("Open the popup", popup::show);
 		// gallery:end
+	}
+
+	static Widget commandPalette() {
+		// gallery:begin commandpalette
+		final Label status = Label.muted("Nothing run yet");
+		final CommandPalette palette = CommandPalette.create().commands(
+				Command.of("file.open", "Open").category("File").shortcut("ctrl+o"),
+				Command.of("file.save", "Save").category("File").shortcut("ctrl+s"),
+				Command.of("edit.format", "Reformat").category("Edit").keywords("indent", "pretty"),
+				Command.of("view.theme", "Change theme").keywords("dark", "light"),
+				Command.of("view.zoom", "Zoom in").category("View").shortcut("ctrl+plus"))
+				.onRun(command -> status.setText("Ran " + command.getLabel()));
+		// Ctrl+K opens it on a window: palette.install(window)
+		return Column.of(Button.create("Open the palette", palette::open), status).gap(8);
+		// gallery:end
+	}
+
+	private static void commandPaletteScenario(final GalleryDriver user) {
+		user.click(user.button("Open the palette")).pause(Duration.ofMillis(700));
+		user.type("fo").pause(Duration.ofMillis(700));
+		user.press("down").pause(Duration.ofMillis(500));
+		user.press("enter").pause(Duration.ofMillis(700));
 	}
 
 	static Widget dialog() {

@@ -145,6 +145,8 @@
 
 	"showcase.gallery.popup.title": "Popup",
 	"showcase.gallery.popup.desc": "Any content over the window, closed by a click outside.",
+	"showcase.gallery.commandpalette.title": "CommandPalette",
+	"showcase.gallery.commandpalette.desc": "The Ctrl+K search of an application: fuzzy match, shortcuts, a second step of choices.",
 	"showcase.gallery.dialog.title": "Dialog",
 	"showcase.gallery.dialog.desc": "Alert, confirmation and a dialog of your own with buttons.",
 	"showcase.gallery.promptdialog.title": "PromptDialog",

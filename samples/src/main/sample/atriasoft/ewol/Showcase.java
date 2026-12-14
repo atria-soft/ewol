@@ -26,6 +26,8 @@ import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.command.Command;
+import org.atriasoft.ewol.widget.command.CommandPalette;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -226,11 +228,13 @@ public class Showcase extends Window {
 			new PageEntry("steps", ShowcaseStepsPage::new),
 			new PageEntry("radial", ShowcaseRadialPage::new),
 			new PageEntry("editor", ShowcaseEditorPage::new),
+			new PageEntry("commands", ShowcaseCommandsPage::new),
 			new PageEntry("gallery", ShowcaseGalleryPage::new));
 
 	private final List<ShowcasePage> pages = makePages();
 	private final List<Button> sideButtons = new ArrayList<>();
 	private ScrollView scroll;
+	private final CommandPalette palette = CommandPalette.create();
 	private int current;
 	/** The page on screen, told when it is left. */
 	private ShowcasePage shown = null;
@@ -243,6 +247,8 @@ public class Showcase extends Window {
 	/** @param page the page to start on, its index from 0 */
 	Showcase(final int page) {
 		this.current = page;
+		// Ctrl+K on any page: the palette keeps its recent commands across the rebuilds of the window
+		this.palette.install(this);
 		// A form: Tab from nothing goes to the first field.
 		tabFromNothing(true);
 		// the layout as text, to check the page without a screenshot: at each Ctrl+Shift+D when --dump is given
@@ -316,6 +322,36 @@ public class Showcase extends Window {
 
 		final Row body = Row.of(sidebar, this.scroll).gap(12).grow();
 		setContent(Column.of(body).gap(12).padding(12));
+		this.palette.setCommands(commands());
+	}
+
+	/** Opens the command palette (the button of the commands page). */
+	void openCommands() {
+		this.palette.open(this);
+	}
+
+	/** The commands of the palette: a page to go to, the theme and the language (the last two ask for a choice). */
+	private List<Command> commands() {
+		final List<Command> list = new ArrayList<>();
+		final String pageCategory = ShowcasePage.tr("showcase.commands.category.page");
+		for (int iii = 0; iii < this.pages.size(); iii++) {
+			final int index = iii;
+			final String title = ShowcasePage.tr(this.pages.get(iii).titleKey());
+			list.add(Command.of("page." + iii, title).category(pageCategory).keywords(ShowcasePage.tr("showcase.commands.keyword.page"))
+					.action(() -> select(index)));
+		}
+		list.add(Command.of("theme", ShowcasePage.tr("showcase.commands.theme")).keywords("dark", "light", "medieval")
+				.choices(() -> List.of(
+						Command.of("theme.system", ShowcasePage.tr("showcase.theme.system")).action(() -> applyTheme(0)),
+						Command.of("theme.light", ShowcasePage.tr("showcase.theme.light")).action(() -> applyTheme(1)),
+						Command.of("theme.dark", ShowcasePage.tr("showcase.theme.dark")).action(() -> applyTheme(2)),
+						Command.of("theme.medieval", ShowcasePage.tr("showcase.theme.medieval")).action(() -> applyTheme(3)))));
+		list.add(Command.of("language", ShowcasePage.tr("showcase.commands.language")).keywords("english", "francais")
+				.choices(() -> List.of(
+						Command.of("lang.system", ShowcasePage.tr("showcase.theme.system")).action(() -> ETranslate.setLanguage(null)),
+						Command.of("lang.en", "English").action(() -> ETranslate.setLanguage("en")),
+						Command.of("lang.fr", "Français").action(() -> ETranslate.setLanguage("fr")))));
+		return list;
 	}
 
 	/**
