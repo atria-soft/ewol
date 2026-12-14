@@ -321,6 +321,11 @@ public final class ThemeKeys {
 		key(WIDGETS, "MapView", "track-width", Type.NUMBER, "4");
 		key(WIDGETS, "MapView", "scale-width", Type.NUMBER, "100");
 		key(WIDGETS, "MapView", "attribution-font-size", Type.NUMBER, "11");
+		key(WIDGETS, "MapView", "label-padding", Type.NUMBER, "3");
+		key(WIDGETS, "MapView", "marker-border-width", Type.NUMBER, "2");
+		key(WIDGETS, "MapView", "scale-margin", Type.NUMBER, "6");
+		key(WIDGETS, "MapView", "scale-line-width", Type.NUMBER, "2");
+		key(WIDGETS, "MapView", "scale-tick", Type.NUMBER, "6");
 		key(WIDGETS, "Rating", "star-size", Type.NUMBER, "20");
 		colors("Rating", "star-color", "empty-color", "hover-color");
 		key(WIDGETS, "Avatar", "size", Type.NUMBER, "40");

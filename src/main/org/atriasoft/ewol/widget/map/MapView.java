@@ -1304,14 +1304,15 @@ public final class MapView extends AbstractBox {
 			this.atlasSize = iconSize;
 		}
 		this.labels.setFontSize(Math.max(1, Math.round(style.number("font-size", state, 13.0f))));
-		final float pad = px(3.0f);
+		final float pad = px(style.number("label-padding", state, 3.0f));
+		final float borderWidth = px(style.number("marker-border-width", state, 2.0f));
 		for (final MapMarker marker : this.markers) {
 			final Vector2f at = screenPosition(marker.position());
 			final Color color = marker.color() == null ? themeColor : marker.color();
 			if (marker.icon() != null && !names.isEmpty()) {
 				this.icons.print(marker.icon(), new Vector2f(at.x() - iconSize * 0.5f, at.y() - iconSize * 0.5f), iconSize, color);
 			} else {
-				disc(at.x(), at.y(), size * 0.5f + px(2.0f), border);
+				disc(at.x(), at.y(), size * 0.5f + borderWidth, border);
 				disc(at.x(), at.y(), size * 0.5f, color);
 			}
 			if (marker.label() != null && !marker.label().isEmpty()) {
@@ -1368,21 +1369,22 @@ public final class MapView extends AbstractBox {
 		final float width = (float) (meters / metersPerPixel);
 		final Color color = style.color("scale-color", state, Color.BLACK);
 		final Color back = style.color("attribution-background", state, Color.NONE);
-		final float pad = px(6.0f);
-		final float line = Math.max(1.0f, px(2.0f));
-		final float tick = px(6.0f);
+		final float pad = px(style.number("scale-margin", state, 6.0f));
+		final float line = Math.max(1.0f, px(style.number("scale-line-width", state, 2.0f)));
+		final float tick = px(style.number("scale-tick", state, 6.0f));
+		final float back3 = px(style.number("label-padding", state, 3.0f));
 		final float x = area[0] + pad;
 		float y = area[1] + pad;
 		final String text = formatLength(meters);
 		this.small.setFontSize(Math.max(1, Math.round(style.number("attribution-font-size", state, 11.0f))));
 		final Vector2f measured = this.small.calculateSize(text);
-		if (x + Math.max(width, measured.x()) + px(3.0f) > attribution[0]) {
+		if (x + Math.max(width, measured.x()) + back3 > attribution[0]) {
 			y += attribution[1];
 			this.scaleLifted = true;
 		}
 		this.overlay.setColor(back);
-		this.overlay.setPos(new Vector2f(x - px(3.0f), y - px(3.0f)));
-		this.overlay.rectangle(new Vector2f(x + Math.max(width, measured.x()) + px(3.0f), y + tick + measured.y() + px(3.0f)));
+		this.overlay.setPos(new Vector2f(x - back3, y - back3));
+		this.overlay.rectangle(new Vector2f(x + Math.max(width, measured.x()) + back3, y + tick + measured.y() + back3));
 		this.overlay.setColor(color);
 		this.overlay.setPos(new Vector2f(x, y));
 		this.overlay.rectangle(new Vector2f(x + width, y + line));
@@ -1401,7 +1403,7 @@ public final class MapView extends AbstractBox {
 	 */
 	private float[] buildAttribution(final float[] area, final Style style, final int state) {
 		this.small.setFontSize(Math.max(1, Math.round(style.number("attribution-font-size", state, 11.0f))));
-		final float pad = px(3.0f);
+		final float pad = px(style.number("label-padding", state, 3.0f));
 		final String text = fit(this.attribution, area[2] - area[0] - pad * 2.0f);
 		this.shownAttribution = text;
 		final Vector2f measured = this.small.calculateSize(text);

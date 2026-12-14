@@ -266,6 +266,11 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `marker-size` | number | `14` (MapView) | `14` | MapView |
 | `scale-width` | number | `100` (MapView) | `100` | MapView |
 | `attribution-font-size` | number | `11` (MapView) | `11` | MapView |
+| `label-padding` | number | `3` (MapView) [+1] | `3` | MapView, ProgressBar |
+| `marker-border-width` | number | `2` (MapView) | `2` | MapView |
+| `scale-margin` | number | `6` (MapView) | `6` | MapView |
+| `scale-line-width` | number | `2` (MapView) | `2` | MapView |
+| `scale-tick` | number | `6` (MapView) | `6` | MapView |
 | `star-size` | number | `20` (Rating) | `20` | Rating |
 | `star-color` | color | `#E9A400` (Rating) | `"#3B82F6"` | Rating |
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
@@ -298,7 +303,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `stripe-width` | number | `0.3` (ProgressBar) | `0.3` | ProgressBar |
 | `stripe-period` | number | `1400` (ProgressBar) | `1400` | ProgressBar |
 | `label-gap` | number | `6` (ProgressBar) | `6` | ProgressBar |
-| `label-padding` | number | `4` (ProgressBar) | `4` | ProgressBar |
 | `dash-length` | number | `8` (ProgressBar) | `8` | ProgressBar |
 | `label-fill-color` | color | `@onPrimary` (ProgressBar) | `"#3B82F6"` | ProgressBar |
 | `handle-border-width` | number | `2` (AngleSlider) | `2` | AngleSlider |

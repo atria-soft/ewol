@@ -177,6 +177,15 @@ class TileLoaderTest {
 	}
 
 	@Test
+	void theNamesOfTheBuiltInSourcesAreTranslatedAndAGivenNameIsKept() {
+		assertEquals("Debug grid", TileSources.debug().getName());
+		assertEquals("CARTO light", TileSources.cartoLight().getName());
+		assertEquals("CARTO light / CARTO dark", TileSources.followTheme(TileSources.cartoLight(), TileSources.cartoDark()).getName());
+		assertEquals("osm", TileSource.xyz("osm", "osm", "https://a.example/{z}/{x}/{y}.png", "credit").getName());
+		assertEquals("My name", TileSource.xyz("debug", "My name", "https://a.example/{z}/{x}/{y}.png", "credit").getName());
+	}
+
+	@Test
 	void sourcesCheckTheirValuesAndBuildTheirAddresses() {
 		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("x", "X", "https://a/{z}/{x}/{y}.png", " "));
 		assertThrows(IllegalArgumentException.class, () -> TileSource.xyz("../up", "X", "https://a/{z}/{x}/{y}.png", "a"));

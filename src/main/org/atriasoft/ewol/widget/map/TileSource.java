@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.theme.ThemeManager;
 
 /**
@@ -54,10 +55,11 @@ public final class TileSource {
 	private final TileSource light;
 	private final TileSource dark;
 	private final boolean retina;
+	private final String nameKey;
 
 	TileSource(final Kind kind, final String id, final String name, final String template, final List<String> subdomains,
 			final int minZoom, final int maxZoom, final int tileSize, final String attribution, final Path folder,
-			final TileSource light, final TileSource dark, final boolean retina) {
+			final TileSource light, final TileSource dark, final boolean retina, final String nameKey) {
 		if (id == null || !ID.matcher(id).matches() || id.equals(".") || id.equals("..")) {
 			throw new IllegalArgumentException("TileSource: the id \"" + id + "\" names a folder of the cache: 1 to 64 letters, digits, '.', '_' or '-'");
 		}
@@ -89,6 +91,7 @@ public final class TileSource {
 		this.light = light;
 		this.dark = dark;
 		this.retina = retina;
+		this.nameKey = nameKey;
 	}
 
 	private static void checkTemplate(final String id, final String template) {
@@ -117,7 +120,7 @@ public final class TileSource {
 	 * @throws IllegalArgumentException for a bad id, template or attribution
 	 */
 	public static TileSource xyz(final String id, final String name, final String template, final String attribution) {
-		return new TileSource(Kind.REMOTE, id, name, template, template != null && template.contains("{s}") ? List.of("a", "b", "c") : List.of(), 0, 19, 256, attribution, null, null, null, false);
+		return new TileSource(Kind.REMOTE, id, name, template, template != null && template.contains("{s}") ? List.of("a", "b", "c") : List.of(), 0, 19, 256, attribution, null, null, null, false, null);
 	}
 
 	/**
@@ -128,7 +131,7 @@ public final class TileSource {
 	 */
 	public TileSource retina(final boolean value) {
 		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, this.minZoom, this.maxZoom, this.tileSize,
-				this.attribution, this.folder, this.light, this.dark, value);
+				this.attribution, this.folder, this.light, this.dark, value, this.nameKey);
 	}
 
 	/** @return whether the server has {@code @2x} tiles for the high-density screens */
@@ -144,7 +147,7 @@ public final class TileSource {
 	 */
 	public TileSource zoomRange(final int min, final int max) {
 		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, min, max, this.tileSize, this.attribution,
-				this.folder, this.light, this.dark, this.retina);
+				this.folder, this.light, this.dark, this.retina, this.nameKey);
 	}
 
 	/**
@@ -154,7 +157,7 @@ public final class TileSource {
 	 */
 	public TileSource tileSize(final int pixels) {
 		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, this.minZoom, this.maxZoom, pixels,
-				this.attribution, this.folder, this.light, this.dark, this.retina);
+				this.attribution, this.folder, this.light, this.dark, this.retina, this.nameKey);
 	}
 
 	/**
@@ -164,7 +167,7 @@ public final class TileSource {
 	 */
 	public TileSource subdomains(final String... names) {
 		return new TileSource(this.kind, this.id, this.name, this.template, List.of(names), this.minZoom, this.maxZoom, this.tileSize,
-				this.attribution, this.folder, this.light, this.dark, this.retina);
+				this.attribution, this.folder, this.light, this.dark, this.retina, this.nameKey);
 	}
 
 	/** @return the id, the folder of its disk cache */
@@ -172,9 +175,21 @@ public final class TileSource {
 		return this.id;
 	}
 
-	/** @return the name shown to the user */
+	/**
+	 * @return the name shown to the user: translated for the sources of {@link TileSources} (the key
+	 * {@code ewol.mapview.source.<id>}), the given one for a source made with {@link #xyz}
+	 */
 	public String getName() {
-		return this.name;
+		if (this.kind == Kind.THEMED) {
+			return this.light.getName() + " / " + this.dark.getName();
+		}
+		return this.nameKey == null ? this.name : ETranslate.tr(this.nameKey);
+	}
+
+	/** @return this source with a name translated by the key {@code ewol.mapview.source.<id>} (for {@link TileSources}) */
+	TileSource translated() {
+		return new TileSource(this.kind, this.id, this.name, this.template, this.subdomains, this.minZoom, this.maxZoom, this.tileSize,
+				this.attribution, this.folder, this.light, this.dark, this.retina, "ewol.mapview.source." + this.id);
 	}
 
 	/** @return the address template of a server, null for a source that is not one */

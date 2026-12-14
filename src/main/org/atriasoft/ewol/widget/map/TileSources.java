@@ -22,38 +22,38 @@ public final class TileSources {
 
 	/** @return the standard map of OpenStreetMap, zooms 0 to 19 */
 	public static TileSource osm() {
-		return TileSource.xyz("osm", "OpenStreetMap", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", OSM_ATTRIBUTION);
+		return TileSource.xyz("osm", "OpenStreetMap", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", OSM_ATTRIBUTION).translated();
 	}
 
 	/** @return the Humanitarian style of OpenStreetMap France, zooms 0 to 19 */
 	public static TileSource osmHumanitarian() {
 		return TileSource.xyz("osm-hot", "OpenStreetMap Humanitarian", "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-				OSM_ATTRIBUTION + ", tiles: Humanitarian OpenStreetMap Team").subdomains("a", "b", "c");
+				OSM_ATTRIBUTION + ", tiles: Humanitarian OpenStreetMap Team").subdomains("a", "b", "c").translated();
 	}
 
 	/** @return the topographic map of OpenTopoMap, zooms 0 to 17 */
 	public static TileSource openTopoMap() {
 		return TileSource.xyz("opentopomap", "OpenTopoMap", "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-				OSM_ATTRIBUTION + ", SRTM | © OpenTopoMap (CC-BY-SA)").subdomains("a", "b", "c").zoomRange(0, 17);
+				OSM_ATTRIBUTION + ", SRTM | © OpenTopoMap (CC-BY-SA)").subdomains("a", "b", "c").zoomRange(0, 17).translated();
 	}
 
 	/** @return the light map of CARTO (Positron), zooms 0 to 20 */
 	public static TileSource cartoLight() {
 		return TileSource.xyz("carto-light", "CARTO light", "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true);
+				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true).translated();
 	}
 
 	/** @return the dark map of CARTO (Dark Matter), zooms 0 to 20 */
 	public static TileSource cartoDark() {
 		return TileSource.xyz("carto-dark", "CARTO dark", "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true);
+				OSM_ATTRIBUTION + " © CARTO").subdomains("a", "b", "c", "d").zoomRange(0, 20).retina(true).translated();
 	}
 
 	/** @return the aerial pictures of Esri (World Imagery), zooms 0 to 19 */
 	public static TileSource esriWorldImagery() {
 		return TileSource.xyz("esri-imagery", "Esri World Imagery",
 				"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-				"Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community");
+				"Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community").translated();
 	}
 
 	/**
@@ -63,7 +63,7 @@ public final class TileSources {
 	 */
 	public static TileSource debug() {
 		return new TileSource(TileSource.Kind.DEBUG, "debug", "Debug grid", null, List.of(), 0, 19, 256, "ewol debug tiles", null, null,
-				null, false);
+				null, false, null).translated();
 	}
 
 	/**
@@ -78,7 +78,7 @@ public final class TileSources {
 			throw new IllegalArgumentException("TileSources.folder(null): give the folder of the tiles");
 		}
 		return new TileSource(TileSource.Kind.FOLDER, "folder", folder.getFileName() == null ? "folder" : folder.getFileName().toString(),
-				null, List.of(), 0, 19, 256, attribution, folder, null, null, false);
+				null, List.of(), 0, 19, 256, attribution, folder, null, null, false, null);
 	}
 
 	/**
@@ -107,7 +107,7 @@ public final class TileSources {
 		final String id = joined.length() <= 64 ? joined : joined.substring(0, 64);
 		return new TileSource(TileSource.Kind.THEMED, id, light.getName() + " / " + dark.getName(), null,
 				List.of(), Math.max(light.getMinZoom(), dark.getMinZoom()), Math.min(light.getMaxZoom(), dark.getMaxZoom()),
-				light.getTileSize(), light.getAttribution(), null, light, dark, false);
+				light.getTileSize(), light.getAttribution(), null, light, dark, false, null);
 	}
 
 	/** @return the sources of servers above, then {@link #debug()} */
