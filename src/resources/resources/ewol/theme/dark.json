@@ -73,6 +73,24 @@
 			"highlight-color": "alpha(@primary, 0.22)",
 			"gutter-color": "alpha(#FFFFFF, 0.04)",
 		},
+		// The console on a dark ground: the colors of the levels a step lighter
+		"Console": {
+			"background": "#14171C",
+			"text-color": "#E1E4E8",
+			"debug-color": "#8A94A3",
+			"info-color": "#E1E4E8",
+			"warn-color": "#F2B866",
+			"error-color": "#FF7B72",
+			"input-color": "#5CC8E0",
+			"prompt-color": "#C4A1FF",
+		},
+		"ConsolePrompt": {
+			"text-color": "#C4A1FF",
+		},
+		"ConsoleInput": {
+			"text-color": "#E1E4E8",
+			"cursor-color": "#E1E4E8",
+		},
 		// The series, lighter on the dark surfaces (3:1 and more on them); the highlight lightens the bars under the crosshair (the light theme darkens them)
 		"Chart": {
 			"series-0": "#60A5FA",

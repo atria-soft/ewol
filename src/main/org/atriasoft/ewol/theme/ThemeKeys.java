@@ -237,15 +237,15 @@ public final class ThemeKeys {
 		group(WIDGETS, "The keys a widget reads besides the box keys (THEMES.md, \"Style keys of the widgets\").");
 		colors("SvgLabel, ege's LabLabel (the color file color/Label.json)", "foreground");
 		colors("TextField, TextArea, ListView", "placeholder-color");
-		colors("TextField, TextArea, CodeBlock", "selection-color");
+		colors("TextField, TextArea, CodeBlock, Console", "selection-color");
 		colors("TextField, TextArea", "selection-text-color");
 		colors("TextField, TextArea, CodeBlock, Slider, ColorPicker.plane, ColorPicker.strip", "cursor-color");
 		key(WIDGETS, "TextField", "password-char", Type.PARSED, "\"•\", \"*\"");
 		key(WIDGETS, "TextField", "reveal-size", Type.NUMBER, "16");
 		key(WIDGETS, "Form", "required-mark", Type.PARSED, "\" *\"");
-		words(WIDGETS, "Popup, Dialog, CommandPalette", "placement", "center", "top-left", "top", "top-right", "left", "right",
-				"bottom-left", "bottom", "bottom-right");
-		key(WIDGETS, "Popup, Dialog, CommandPalette", "window-margin", Type.INSETS, "20");
+		words(WIDGETS, "Popup, Dialog, CommandPalette, ConsoleDropDown", "placement", "center", "top-left", "top", "top-right", "left",
+				"right", "bottom-left", "bottom", "bottom-right");
+		key(WIDGETS, "Popup, Dialog, CommandPalette, ConsoleDropDown", "window-margin", Type.INSETS, "20");
 		key(WIDGETS, "Dialog, Drawer.veil (a pop-up with a veil)", "backdrop-blur", Type.NUMBER, "8, 0");
 		colors("CodeBlock", "token-keyword", "token-type", "token-constant", "token-string", "token-number", "token-comment",
 				"token-annotation", "token-operator", "token-punctuation", "highlight-color", "gutter-color", "gutter-line-color",
@@ -416,6 +416,11 @@ public final class ThemeKeys {
 		key(WIDGETS, "CommandList", "badge-font-size", Type.NUMBER, "11");
 		key(WIDGETS, "CommandPalette", "width-percent", Type.NUMBER, "50");
 		key(WIDGETS, "CommandPalette", "max-width", Type.NUMBER, "640");
+		colors("Console", "debug-color", "info-color", "warn-color", "error-color", "input-color", "prompt-color",
+				"new-color", "new-text-color");
+		key(WIDGETS, "Console", "prompt", Type.PARSED, "\"$ \", \"> \"");
+		key(WIDGETS, "Console", "log-padding", Type.NUMBER, "6");
+		key(WIDGETS, "Console", "drop-down-height", Type.NUMBER, "33");
 		key(WIDGETS, "MultiSelect", "chip-gap-x", Type.NUMBER, "4");
 		key(WIDGETS, "MultiSelect", "chip-gap-y", Type.NUMBER, "4");
 		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");

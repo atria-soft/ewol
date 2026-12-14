@@ -1,0 +1,461 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.widget.console;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.compositing.FontFamily;
+import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.widget.ScrollableWidget;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
+
+/**
+ * The lines of a {@link Console}: monospace, one row per line, only the rows that show are drawn. It sticks to the bottom
+ * while the user did not scroll up; the lines that came meanwhile are counted in a mark.
+ */
+final class ConsoleLog extends ScrollableWidget {
+	/** The room between the lines and the edges, in logical pixels (the {@code log-padding} of the style). */
+	private static final float DEFAULT_PADDING = 6.0f;
+	private static final float BAR_GAP = 2.0f;
+	/** The number of columns and rows the log asks for at least. */
+	private static final int MIN_COLUMNS = 24;
+	private static final int MIN_ROWS = 4;
+
+	private final Console owner;
+	private final List<ConsoleLine> lines = new ArrayList<>();
+	private final CompositingGC back = new CompositingGC();
+	private final CompositingText text = new CompositingText();
+	private final CompositingGC markBack = new CompositingGC();
+	private final CompositingText markText = new CompositingText();
+
+	private int maxLines = Console.DEFAULT_MAX_LINES;
+	private boolean stick = true;
+	private int unread = 0;
+	private int anchor = -1;
+	private int caret = -1;
+	private boolean dragging = false;
+	private float[] markRect = null;
+
+	private String fontFamily = null;
+	private int fontSize = -1;
+	private float cell = 8.0f;
+	private float lineHeightPx = 16.0f;
+
+	/** The rows the last drawing printed (the tests). */
+	int drawnRows = 0;
+
+	ConsoleLog(final Console owner) {
+		this.owner = owner;
+		setLimitScrolling(new Vector2f(1.0f, 1.0f));
+		this.text.setKerningMode(false);
+		this.markText.setKerningMode(false);
+	}
+
+	/** The style of the console, whatever its name: the colours of the levels, the font, the bar. */
+	@Override
+	public Style getStyle() {
+		return this.owner.getStyle();
+	}
+
+	// ========================================================================
+	// The lines
+	// ========================================================================
+
+	int size() {
+		return this.lines.size();
+	}
+
+	List<ConsoleLine> lines() {
+		return this.lines;
+	}
+
+	int maxLines() {
+		return this.maxLines;
+	}
+
+	void setMaxLines(final int max) {
+		this.maxLines = Math.max(1, max);
+		trim();
+		requestRedraw();
+	}
+
+	void add(final ConsoleLevel level, final String line) {
+		this.lines.add(new ConsoleLine(level, line));
+		if (!this.stick) {
+			this.unread++;
+		}
+		trim();
+		requestRedraw();
+	}
+
+	private void trim() {
+		final int over = this.lines.size() - this.maxLines;
+		if (over <= 0) {
+			return;
+		}
+		this.lines.subList(0, over).clear();
+		if (!this.stick) {
+			// what is on screen stays where it is
+			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, this.scrollOrigin.y() - over * this.lineHeightPx));
+		}
+		if (this.anchor >= 0) {
+			this.anchor -= over;
+			this.caret -= over;
+			if (this.anchor < 0 && this.caret < 0) {
+				clearSelection();
+			} else {
+				this.anchor = Math.max(0, this.anchor);
+				this.caret = Math.max(0, this.caret);
+			}
+		}
+	}
+
+	void clear() {
+		this.lines.clear();
+		this.stick = true;
+		this.unread = 0;
+		this.scrollOrigin = Vector2f.ZERO;
+		clearSelection();
+		requestRedraw();
+	}
+
+	// ========================================================================
+	// Following the bottom
+	// ========================================================================
+
+	boolean isSticking() {
+		return this.stick;
+	}
+
+	int unread() {
+		return this.unread;
+	}
+
+	void scrollToBottom() {
+		this.stick = true;
+		this.unread = 0;
+		requestRedraw();
+	}
+
+	/**
+	 * Scroll by whole pages.
+	 * @param pages the number of pages, negative to go up
+	 */
+	void scrollPages(final int pages) {
+		final float page = Math.max(this.lineHeightPx, visibleHeight() - this.lineHeightPx);
+		scrollTo(this.scrollOrigin.y() + pages * page);
+	}
+
+	void scrollTo(final float y) {
+		final float max = maxScroll();
+		this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, Math.min(y, max)));
+		followScroll();
+		requestRedraw();
+	}
+
+	/** The user moved the view: it sticks again when it is at the bottom. */
+	private void followScroll() {
+		this.stick = this.scrollOrigin.y() >= maxScroll() - 1.0f;
+		if (this.stick) {
+			this.unread = 0;
+		}
+	}
+
+	private float maxScroll() {
+		return Math.max(0.0f, this.lines.size() * this.lineHeightPx - visibleHeight());
+	}
+
+	// ========================================================================
+	// Selection
+	// ========================================================================
+
+	boolean hasSelection() {
+		return this.anchor >= 0 && this.caret >= 0;
+	}
+
+	void clearSelection() {
+		this.anchor = -1;
+		this.caret = -1;
+		this.dragging = false;
+		requestRedraw();
+	}
+
+	/** @return the text of the selected lines, one per line, an empty text for none */
+	String selectedText() {
+		if (!hasSelection()) {
+			return "";
+		}
+		final int first = Math.max(0, Math.min(this.anchor, this.caret));
+		final int last = Math.min(this.lines.size() - 1, Math.max(this.anchor, this.caret));
+		final StringBuilder out = new StringBuilder();
+		for (int iii = first; iii <= last; iii++) {
+			if (iii > first) {
+				out.append('\n');
+			}
+			final ConsoleLine line = this.lines.get(iii);
+			out.append(line.level() == ConsoleLevel.INPUT ? this.owner.promptText() : "").append(line.text());
+		}
+		return out.toString();
+	}
+
+	/** Select every line. */
+	void selectAll() {
+		if (this.lines.isEmpty()) {
+			return;
+		}
+		this.anchor = 0;
+		this.caret = this.lines.size() - 1;
+		requestRedraw();
+	}
+
+	// ========================================================================
+	// The font and the geometry (y up: 0 is the bottom of the view)
+	// ========================================================================
+
+	float lineHeight() {
+		return this.lineHeightPx;
+	}
+
+	private float padding() {
+		return px(Math.max(0.0f, getStyle().number("log-padding", this.owner.getStyleState(), DEFAULT_PADDING)));
+	}
+
+	private float textTop() {
+		return this.size.y() - padding();
+	}
+
+	private float textBottom() {
+		return padding();
+	}
+
+	private float textLeft() {
+		return padding();
+	}
+
+	private float textRight() {
+		return this.size.x() - Math.max(padding(), px(SCROLLBAR_WIDTH) + px(BAR_GAP));
+	}
+
+	private float visibleHeight() {
+		return Math.max(0.0f, textTop() - textBottom());
+	}
+
+	/** Follow the font of the theme (the family, the size, the scale): measure the characters again. */
+	private void followFont() {
+		final Style style = getStyle();
+		final int size = Math.max(0, Math.round(style.number("font-size", this.owner.getStyleState(), 0.0f)));
+		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
+		final String name = family instanceof final FontFamily fonts ? fonts.pick() : "";
+		if (size != this.fontSize || !name.equals(this.fontFamily)) {
+			this.fontSize = size;
+			this.fontFamily = name;
+			this.text.setFont(name, size);
+			this.markText.setFont(name, size);
+		}
+		this.cell = Math.max(1.0f, this.text.calculateSizeChar('M').x());
+		this.lineHeightPx = Math.max(1.0f, this.text.getHeight());
+	}
+
+	@Override
+	protected void measure() {
+		followFont();
+		this.minSize = new Vector2f(MIN_COLUMNS * this.cell + 2.0f * padding(), MIN_ROWS * this.lineHeightPx + 2.0f * padding());
+	}
+
+	@Override
+	protected void onLayout() {
+		super.onLayout();
+		followFont();
+		requestRedraw();
+	}
+
+	@Override
+	protected float scrollbarInset() {
+		return px(1.0f);
+	}
+
+	// ========================================================================
+	// Events
+	// ========================================================================
+
+	private Vector2f range() {
+		return new Vector2f(this.size.x(), this.lines.size() * this.lineHeightPx + (this.size.y() - visibleHeight()));
+	}
+
+	@Override
+	protected boolean onEventInput(final EventInput event) {
+		this.maxSize = range();
+		final Vector2f relative = relativePosition(event.pos());
+		final boolean onBar = this.size.y() < this.maxSize.y() && relative.x() >= this.size.x() - px(SCROLLBAR_WIDTH) - scrollbarInset();
+		final boolean press = event.type() == KeyType.mouse && event.inputId() == 1 && event.status() == KeyStatus.down;
+		if (press && !onBar && this.markRect != null && inside(relative, this.markRect)) {
+			scrollToBottom();
+			return true;
+		}
+		if (!(press && !onBar) && super.onEventInput(event)) {
+			final float max = maxScroll();
+			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, Math.min(this.scrollOrigin.y(), max)));
+			followScroll();
+			requestRedraw();
+			return true;
+		}
+		if (event.type() != KeyType.mouse || event.inputId() != 1) {
+			return false;
+		}
+		final KeyStatus status = event.status();
+		if (status == KeyStatus.down) {
+			this.anchor = rowAt(relative.y());
+			this.caret = this.anchor;
+			this.dragging = this.anchor >= 0;
+			requestRedraw();
+			return true;
+		}
+		if (status == KeyStatus.move && this.dragging) {
+			if (relative.y() > textTop()) {
+				scrollTo(this.scrollOrigin.y() - this.lineHeightPx);
+			} else if (relative.y() < textBottom()) {
+				scrollTo(this.scrollOrigin.y() + this.lineHeightPx);
+			}
+			this.caret = Math.max(0, rowAt(relative.y()));
+			requestRedraw();
+			return true;
+		}
+		if (status == KeyStatus.up || status == KeyStatus.upAfter) {
+			this.dragging = false;
+			return true;
+		}
+		return status == KeyStatus.pressSingle;
+	}
+
+	private static boolean inside(final Vector2f pos, final float[] rect) {
+		return pos.x() >= rect[0] && pos.x() <= rect[0] + rect[2] && pos.y() >= rect[1] && pos.y() <= rect[1] + rect[3];
+	}
+
+	/** @return the index of the line under a height of the view, clamped to the lines, -1 when there is none */
+	private int rowAt(final float y) {
+		if (this.lines.isEmpty()) {
+			return -1;
+		}
+		final int row = (int) Math.floor((textTop() + this.scrollOrigin.y() - y) / this.lineHeightPx);
+		return Math.max(0, Math.min(this.lines.size() - 1, row));
+	}
+
+	// ========================================================================
+	// Drawing
+	// ========================================================================
+
+	@Override
+	protected void onRegenerateDisplay() {
+		if (!consumeRedraw()) {
+			return;
+		}
+		followFont();
+		if (this.stick) {
+			this.scrollOrigin = this.scrollOrigin.withY(maxScroll());
+		} else {
+			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, Math.min(this.scrollOrigin.y(), maxScroll())));
+		}
+		this.maxSize = range();
+		this.back.clear();
+		this.text.clear();
+		this.markBack.clear();
+		this.markText.clear();
+		this.markRect = null;
+		this.drawnRows = 0;
+		final float left = textLeft();
+		final float right = textRight();
+		final float top = textTop();
+		final float bottom = textBottom();
+		this.text.setClipping(new Vector2f(left, bottom), new Vector2f(right, top));
+		if (this.size.y() > 0.0f && !this.lines.isEmpty()) {
+			drawRows(left, right, top, bottom);
+		}
+		drawMark();
+		super.onRegenerateDisplay();
+		this.back.flush();
+		this.text.flush();
+		this.markBack.flush();
+		this.markText.flush();
+	}
+
+	private void drawRows(final float left, final float right, final float top, final float bottom) {
+		final Style style = getStyle();
+		final int state = this.owner.getStyleState();
+		final Color plain = this.owner.getInheritedTextColor();
+		final Color selection = style.color("selection-color", state, Color.OLIVE);
+		final Color promptColor = style.color("prompt-color", state, plain);
+		final String prompt = this.owner.promptText();
+		final float scrollY = this.scrollOrigin.y();
+		final int first = Math.max(0, (int) (scrollY / this.lineHeightPx));
+		final int last = Math.min(this.lines.size() - 1, (int) ((scrollY + visibleHeight()) / this.lineHeightPx));
+		final int selFirst = hasSelection() ? Math.min(this.anchor, this.caret) : -1;
+		final int selLast = hasSelection() ? Math.max(this.anchor, this.caret) : -1;
+		for (int row = first; row <= last; row++) {
+			final ConsoleLine line = this.lines.get(row);
+			final float rowBottom = Math.round(top + scrollY - (row + 1) * this.lineHeightPx);
+			final float yFrom = Math.max(bottom, rowBottom);
+			final float yTo = Math.min(top, rowBottom + this.lineHeightPx);
+			this.drawnRows++;
+			if (row >= selFirst && row <= selLast && yTo > yFrom) {
+				this.back.setColor(selection);
+				this.back.setPos(new Vector2f(left, yFrom));
+				this.back.rectangleWidth(new Vector2f(right - left, yTo - yFrom));
+			}
+			float x = left;
+			if (line.level() == ConsoleLevel.INPUT) {
+				this.text.setColor(promptColor);
+				this.text.setPos(new Vector2f(x, rowBottom));
+				this.text.print(prompt);
+				x += prompt.length() * this.cell;
+			}
+			this.text.setColor(style.color(line.level().colorKey(), state, plain));
+			this.text.setPos(new Vector2f(x, rowBottom));
+			// only the columns that show: a very long line costs what the window shows of it
+			final int columns = Math.max(1, (int) ((right - x) / this.cell) + 2);
+			this.text.print(line.text().length() > columns ? line.text().substring(0, columns) : line.text());
+		}
+	}
+
+	/** The mark that says lines came while the user reads the past: a pill over the bottom right. */
+	private void drawMark() {
+		if (this.stick || this.unread <= 0 || this.size.y() <= 0.0f) {
+			return;
+		}
+		final Style style = getStyle();
+		final int state = this.owner.getStyleState();
+		final String label = ETranslate.trn("ewol.console.new", this.unread);
+		final float pad = px(8.0f);
+		final float width = this.markText.calculateSize(label).x() + 2.0f * pad;
+		final float height = this.lineHeightPx + px(6.0f);
+		final float x = this.size.x() - width - px(SCROLLBAR_WIDTH) - px(BAR_GAP) - padding();
+		final float y = padding();
+		this.markRect = new float[] { x, y, width, height };
+		this.markBack.setColor(style.color("new-color", state, Color.GRAY));
+		this.markBack.setPos(new Vector2f(x, y));
+		this.markBack.rectangleWidth(new Vector2f(width, height));
+		this.markText.setColor(style.color("new-text-color", state, Color.WHITE));
+		this.markText.setPos(new Vector2f(x + pad, y + px(3.0f)));
+		this.markText.print(label);
+	}
+
+	@Override
+	protected void onDraw() {
+		this.back.draw();
+		this.text.draw();
+		this.markBack.draw();
+		this.markText.draw();
+		super.onDraw();
+	}
+}

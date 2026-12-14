@@ -269,5 +269,12 @@
 	"ewol.command.placeholder": "Type a command...",
 	"ewol.command.empty": "No command found",
 	"ewol.command.back": "Back",
+	"ewol.console.commands": "Commands:",
+	"ewol.console.unknown": "Unknown command: {0} (type help)",
+	"ewol.console.failed": "{0} failed: {1}",
+	"ewol.console.new.one": "1 new line",
+	"ewol.console.new.other": "{0} new lines",
+	"ewol.console.help.help": "List the commands, or tell what one does",
+	"ewol.console.help.clear": "Empty the log",
 	"ewol.table.empty": "No items",
 	"ewol.toolbar.more": "More"}

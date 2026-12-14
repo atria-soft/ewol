@@ -361,6 +361,22 @@ class PublicSurfaceTest {
 	}
 
 	@Test
+	void nothingOfEwolUsesTheConsole() throws IOException {
+		// the console is a leaf: it uses ewol, nothing of ewol uses it
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path console = root.resolve("widget/console");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(console) && Files.readString(file).contains("org.atriasoft.ewol.widget.console")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.console itself names the console");
+	}
+
+	@Test
 	void aCompoundWidgetGivesNoPartThroughGetChildren()throws ClassNotFoundException {
 		// only the widgets that hold the application's content (a single container, a box) give children; any other
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own

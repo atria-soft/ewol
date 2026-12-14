@@ -395,6 +395,61 @@
 			"open-animation": "fade scale(0.97) 100ms ease-out",
 			"close-animation": "fade 80ms ease-in",
 		},
+		// The console (Console): a monospace log, one color for each level, the prompt and the input line under it
+		"Console": {
+			"extends": "Box",
+			"font-family": "monospace",
+			"background": "#F6F7F9",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius",
+			"padding": [6, 8],
+			"text-color": "#24292F",
+			"debug-color": "#8A94A3",
+			"info-color": "#24292F",
+			"warn-color": "#B45309",
+			"error-color": "#DC2626",
+			"input-color": "#0E7490",
+			"prompt-color": "#6F42C1",
+			"prompt": "> ",
+			"selection-color": "@selectionStrong",
+			"new-color": "@primary",
+			"new-text-color": "@primaryText",
+			"log-padding": 6,
+			"drop-down-height": 33,
+		},
+		// The prompt in front of the input line of a console
+		"ConsolePrompt": {
+			"extends": "Label",
+			"font-family": "monospace",
+			"text-color": "#6F42C1",
+		},
+		// The input line of a console: a monospace field with no frame of its own
+		"ConsoleInput": {
+			"extends": "TextField",
+			"font-family": "monospace",
+			"background": "transparent",
+			"border-color": "transparent",
+			"padding": [2, 2],
+			"margin": 0,
+			"text-color": "#24292F",
+			"cursor-color": "#24292F",
+			"states": {
+				"hover": { "border-color": "transparent" },
+				"focused": { "border-color": "transparent", "outline-width": 0 },
+			},
+		},
+		// The frame of a drop-down console: as wide as the window, sliding from its top
+		"ConsoleDropDown": {
+			"extends": "Box",
+			"padding": 0,
+			"margin": [0, 0, 8, 0],
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
+			"placement": "top",
+			"window-margin": 0,
+		},
 		// The rows of the command palette (CommandList): the matched letters, the category, the key caps of the shortcut
 		"CommandList": {
 			"extends": "SelectList",

@@ -164,6 +164,27 @@
 			"sound-error": "url(sounds/error.wav)",
 		},
 		// Source code on dark wood: the tokens in dyed cloth and gold
+		// The console: parchment colors on the dark ground of the code
+		"Console": {
+			"background": "#1B1410",
+			"border-color": "@gold",
+			"text-color": "#EADDC0",
+			"debug-color": "#9C8B6E",
+			"info-color": "#EADDC0",
+			"warn-color": "#E6B84F",
+			"error-color": "#E57373",
+			"input-color": "#7FB7BE",
+			"prompt-color": "#E6B84F",
+			"new-color": "@gold",
+			"new-text-color": "#1B1410",
+		},
+		"ConsolePrompt": {
+			"text-color": "#E6B84F",
+		},
+		"ConsoleInput": {
+			"text-color": "#EADDC0",
+			"cursor-color": "#EADDC0",
+		},
 		"CodeBlock": {
 			"background": "#1B1410",
 			"text-color": "#EADDC0",
