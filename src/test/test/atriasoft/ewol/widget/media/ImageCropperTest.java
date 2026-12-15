@@ -535,6 +535,80 @@ class ImageCropperTest {
 	}
 
 	@Test
+	void turningAndTurningBackGivesTheOriginalFrameAgain() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		cropper.setAngle(30.0);
+		final Rectangle fitted = cropper.getCrop();
+		assertTrue(fitted.width < 400, "shrunk " + fitted);
+		cropper.setAngle(0.0);
+		assertEquals(new Rectangle(0, 0, 400, 200), cropper.getCrop());
+		// a wobble never shrinks the frame below the fit of its largest angle
+		cropper.setAngle(30.0);
+		cropper.setAngle(10.0);
+		cropper.setAngle(30.0);
+		cropper.setAngle(5.0);
+		cropper.setAngle(30.0);
+		assertEquals(fitted, cropper.getCrop());
+		// the keys go back as well, and tell the frame
+		cropper.setAngle(0.0);
+		final List<Rectangle> seen = listen(cropper);
+		ui.pointerDown(at(cropper, 5, 5)).pointerUp(at(cropper, 5, 5));
+		for (int iii = 0; iii < 5; iii++) {
+			UserInput.type(cropper, ']');
+		}
+		final int afterTurn = seen.size();
+		assertTrue(afterTurn > 0);
+		for (int iii = 0; iii < 5; iii++) {
+			UserInput.type(cropper, '[');
+		}
+		assertEquals(0.0, cropper.getAngle(), 1e-9);
+		assertEquals(new Rectangle(0, 0, 400, 200), cropper.getCrop());
+	}
+
+	@Test
+	void aMovedFrameIsTheOneToFitAgain() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		show(cropper);
+		cropper.setCrop(50, 40, 100, 80);
+		cropper.setAngle(30.0);
+		cropper.setAngle(0.0);
+		assertEquals(new Rectangle(50, 40, 100, 80), cropper.getCrop());
+	}
+
+	@Test
+	void theFreeAngleStopsWhereTheMinimumSizeStillFits() {
+		final BufferedImage small = new BufferedImage(120, 120, BufferedImage.TYPE_INT_ARGB);
+		final ImageCropper cropper = ImageCropper.create(small);
+		cropper.setMinCropSize(100);
+		show(cropper);
+		cropper.setAngle(45.0);
+		assertTrue(cropper.getAngle() < 45.0 && cropper.getAngle() > 5.0, "angle " + cropper.getAngle());
+		assertTrue(cropper.getCrop().width >= 100 && cropper.getCrop().height >= 100, "size " + cropper.getCrop());
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), cropper.getAngle()), "inside " + cropper.getCrop());
+	}
+
+	@Test
+	void withoutTheRotateRingADragBesideACornerDoesNotTurnTheImage() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		assertTrue(cropper.isRotateByDrag());
+		cropper.rotateByDrag(false);
+		assertFalse(cropper.isRotateByDrag());
+		cropper.setCrop(100, 50, 200, 100);
+		final Vector2f corner = at(cropper, 300, 150);
+		final Vector2f center = at(cropper, 200, 100);
+		final Vector2f start = new Vector2f(corner.x() + 15.0f, corner.y() - 15.0f);
+		final double rad = Math.toRadians(-20.0);
+		final double dx = start.x() - center.x();
+		final double dy = start.y() - center.y();
+		ui.drag(start, new Vector2f((float) (center.x() + Math.cos(rad) * dx - Math.sin(rad) * dy),
+				(float) (center.y() + Math.sin(rad) * dx + Math.cos(rad) * dy)));
+		assertEquals(0.0, cropper.getAngle(), 1e-9);
+		assertEquals(new Rectangle(100, 50, 200, 100), cropper.getCrop());
+	}
+
+	@Test
 	void theSetterIsSilentAndTheKeysAndTheDragTellTheAngle() {
 		final ImageCropper cropper = ImageCropper.create(picture());
 		final HeadlessUi ui = show(cropper);

@@ -132,6 +132,11 @@ public final class ImageCropper extends AbstractBox {
 	private double cropY = 0.0;
 	private double cropW = 0.0;
 	private double cropH = 0.0;
+	/**
+	 * The frame the user asked for, before the free angle shrinks it (x, y, width, height): the angle fits it again at
+	 * each change, so turning to 30 degrees and back to 0 gives the same frame.
+	 */
+	private double[] wantedCrop = new double[4];
 	/** The ratio (width over height) of the frame, 0 for free. */
 	private double aspectRatio = 0.0;
 	private int minCropSize = 16;
@@ -154,6 +159,7 @@ public final class ImageCropper extends AbstractBox {
 	/** The free angle in degrees, clockwise on the screen, -45 to 45: it turns the image under the frame. */
 	private double angle = 0.0;
 	private boolean angleControls = false;
+	private boolean rotateByDrag = true;
 	private Slider angleSlider = null;
 	private Label angleLabel = null;
 	private Button angleReset = null;
@@ -288,6 +294,7 @@ public final class ImageCropper extends AbstractBox {
 	 */
 	public void setAspectRatio(final double ratio) {
 		this.aspectRatio = ratio > 0.0 && Double.isFinite(ratio) ? ratio : 0.0;
+		restoreWanted();
 		fitRatio();
 		requestRedraw();
 	}
@@ -303,6 +310,7 @@ public final class ImageCropper extends AbstractBox {
 	 */
 	public void setMinCropSize(final int pixels) {
 		this.minCropSize = Math.max(1, pixels);
+		restoreWanted();
 		fitRatio();
 		requestRedraw();
 	}
@@ -394,6 +402,7 @@ public final class ImageCropper extends AbstractBox {
 		replaceImage(transformed(this.image, new AffineTransform(-1.0, 0.0, 0.0, 1.0, imageW, 0.0), this.image.getWidth(),
 				this.image.getHeight()));
 		this.cropX = imageW - this.cropX - this.cropW;
+		this.wantedCrop[0] = imageW - this.wantedCrop[0] - this.wantedCrop[2];
 		this.centerX = imageW - this.centerX;
 		mirrorAngle();
 	}
@@ -407,6 +416,7 @@ public final class ImageCropper extends AbstractBox {
 		replaceImage(transformed(this.image, new AffineTransform(1.0, 0.0, 0.0, -1.0, 0.0, imageH), this.image.getWidth(),
 				this.image.getHeight()));
 		this.cropY = imageH - this.cropY - this.cropH;
+		this.wantedCrop[1] = imageH - this.wantedCrop[1] - this.wantedCrop[3];
 		this.centerY = imageH - this.centerY;
 		mirrorAngle();
 	}
@@ -445,7 +455,10 @@ public final class ImageCropper extends AbstractBox {
 	/**
 	 * Turn the image under the frame by a free angle, on top of the quarter turns and the flips: the frame stays upright,
 	 * and is shrunk or moved (keeping its center and its ratio when it can) so that its four corners stay inside the
-	 * turned image. A value out of -45..45 is clamped to it. It emits nothing ({@link #ANGLE_CHANGE} is the user's).
+	 * turned image. The frame is fitted from the one the user asked for (the last one they set, moved or resized), not
+	 * from the shrunk one: turning to 30 degrees and back to 0 gives the original frame again. A value out of -45..45 is
+	 * clamped to it, and to the largest angle at which the minimum size of the frame still fits in the turned image.
+	 * It emits nothing ({@link #ANGLE_CHANGE} is the user's).
 	 * {@link #crop()} cuts the turned image: the quarter turns and the flips come first, then the free angle.
 	 * @param degrees the angle in degrees, positive clockwise on the screen
 	 */
@@ -456,6 +469,20 @@ public final class ImageCropper extends AbstractBox {
 	/** @return whether the slider and the reset button are shown under the image */
 	public boolean isAngleControls() {
 		return this.angleControls;
+	}
+
+	/** @return whether a drag in the ring beyond a corner of the frame turns the image (on by default) */
+	public boolean isRotateByDrag() {
+		return this.rotateByDrag;
+	}
+
+	/**
+	 * Allow or forbid the turn by a drag in the ring beyond a corner of the frame. Off, that drag does nothing of its own
+	 * (it pans a zoomed view, as before the free angle); the keys and the slider still turn the image.
+	 * @param enabled true to let the ring turn the image
+	 */
+	public void setRotateByDrag(final boolean enabled) {
+		this.rotateByDrag = enabled;
 	}
 
 	/**
@@ -476,7 +503,7 @@ public final class ImageCropper extends AbstractBox {
 			this.angleReset = Button.create(ETranslate.tr("ewol.imagecropper.reset"), () -> userAngle(0.0));
 			this.angleReset.setFocusable(false);
 			this.angleReset.setTabStop(false);
-			this.angleRow = Row.of(this.angleSlider, this.angleLabel, this.angleReset).gap(8.0f);
+			this.angleRow = Row.of(this.angleSlider, this.angleLabel, this.angleReset).gap(getStyle().number("controls-gap", getStyleState(), 8.0f));
 			setPart(Column.of(Spacer.flex(), this.angleRow).grow());
 		} else {
 			clearPart();
@@ -519,10 +546,61 @@ public final class ImageCropper extends AbstractBox {
 	/** Set the angle (clamped), bring the frame inside the turned image, show it in the controls. */
 	private void applyAngle(final double degrees) {
 		final double next = Double.isFinite(degrees) ? Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, degrees)) : 0.0;
-		this.angle = next;
-		fitRatio();
+		this.angle = this.image == null ? next : Math.signum(next) * largestAngle(Math.abs(next));
+		if (this.image != null) {
+			restoreWanted();
+			if (this.angle != 0.0) {
+				fitAngle();
+			}
+		}
 		syncControls();
 		requestRedraw();
+	}
+
+	/** The frame goes back to the one the user asked for, before the free angle fitted it. */
+	private void restoreWanted() {
+		if (this.image == null) {
+			return;
+		}
+		this.cropX = this.wantedCrop[0];
+		this.cropY = this.wantedCrop[1];
+		this.cropW = this.wantedCrop[2];
+		this.cropH = this.wantedCrop[3];
+	}
+
+	/** The user moved or resized the frame: it is the one to fit again at the next angle. */
+	private void keepWanted() {
+		this.wantedCrop = snapshot();
+	}
+
+	/** The user moved the frame: the frame to fit again keeps its size and follows the center of the moved one. */
+	private void keepWantedMoved() {
+		final double width = this.wantedCrop[2];
+		final double height = this.wantedCrop[3];
+		this.wantedCrop[0] = Math.max(0.0, Math.min(this.image.getWidth() - width, this.cropX + this.cropW * 0.5 - width * 0.5));
+		this.wantedCrop[1] = Math.max(0.0, Math.min(this.image.getHeight() - height, this.cropY + this.cropH * 0.5 - height * 0.5));
+	}
+
+	/**
+	 * The largest angle, up to a wanted one (in degrees, 0 to 45), at which the least frame still fits in the turned
+	 * image: the angle stops there rather than shrinking the frame under the minimum size.
+	 */
+	private double largestAngle(final double wanted) {
+		final double[] least = least();
+		double degrees = wanted;
+		while (degrees > 0.0) {
+			final double[] turn = turnOf(degrees);
+			final double absCos = Math.abs(turn[0]);
+			final double absSin = Math.abs(turn[1]);
+			final double halfW = least[0] * 0.5;
+			final double halfH = least[1] * 0.5;
+			if (absCos * halfW + absSin * halfH <= this.image.getWidth() * 0.5 + 1e-6
+					&& absSin * halfW + absCos * halfH <= this.image.getHeight() * 0.5 + 1e-6) {
+				return degrees;
+			}
+			degrees -= 0.05;
+		}
+		return 0.0;
 	}
 
 	/** A mirror turns the angle into its opposite. */
@@ -555,8 +633,9 @@ public final class ImageCropper extends AbstractBox {
 		if (need > 0.0 && scale < 1.0) {
 			final double centerFrameX = this.cropX + halfW;
 			final double centerFrameY = this.cropY + halfH;
-			this.cropW *= scale;
-			this.cropH *= scale;
+			final double[] least = least();
+			this.cropW = Math.max(Math.min(this.cropW, least[0]), this.cropW * scale);
+			this.cropH = Math.max(Math.min(this.cropH, least[1]), this.cropH * scale);
 			this.cropX = centerFrameX - this.cropW * 0.5;
 			this.cropY = centerFrameY - this.cropH * 0.5;
 		}
@@ -789,6 +868,7 @@ public final class ImageCropper extends AbstractBox {
 		this.cropH = height;
 		this.cropX = Math.max(0.0, Math.min(imageW - width, centerFrameX - width * 0.5));
 		this.cropY = Math.max(0.0, Math.min(imageH - height, centerFrameY - height * 0.5));
+		this.wantedCrop = snapshot();
 		if (this.angle != 0.0) {
 			fitAngle();
 		}
@@ -1012,7 +1092,7 @@ public final class ImageCropper extends AbstractBox {
 	 */
 	private boolean isInRotateRing(final Geometry geometry, final float x, final float y) {
 		final float ring = px(getStyle().number("rotate-ring", getStyleState(), 30.0f));
-		if (ring <= 0.0f) {
+		if (!this.rotateByDrag || ring <= 0.0f) {
 			return false;
 		}
 		final double[] frame = snapshot();
@@ -1050,7 +1130,7 @@ public final class ImageCropper extends AbstractBox {
 		if (this.angleRow == null || getPart() == null) {
 			return 0.0f;
 		}
-		return this.angleRow.getMeasuredMinSize().y() + px(4.0f);
+		return this.angleRow.getMeasuredMinSize().y() + px(getStyle().number("controls-offset", getStyleState(), 4.0f));
 	}
 
 	@Override
@@ -1451,8 +1531,8 @@ public final class ImageCropper extends AbstractBox {
 		this.dragStartCenterY = this.centerY;
 		if (handle == Handle.ROTATE) {
 			this.dragStartAngle = this.angle;
-			this.dragStartPhi = Math.atan2(local.y() - toScreenY(geometry, this.cropY + this.cropH * 0.5),
-					local.x() - toScreenX(geometry, this.cropX + this.cropW * 0.5));
+			this.dragStartPhi = Math.atan2(local.y() - toScreenY(geometry, this.dragStartCrop[1] + this.dragStartCrop[3] * 0.5),
+					local.x() - toScreenX(geometry, this.dragStartCrop[0] + this.dragStartCrop[2] * 0.5));
 		} else if (handle != Handle.MOVE && handle != Handle.PAN) {
 			// keep the distance between the grab point and the handle: the frame does not jump under the pointer
 			this.dragOffsetX = toImageX(geometry, local.x()) - handleX(handle, this.dragStartCrop);
@@ -1482,8 +1562,9 @@ public final class ImageCropper extends AbstractBox {
 			geometry();
 			requestRedraw();
 		} else if (this.dragged == Handle.ROTATE) {
-			final double centerScreenX = toScreenX(geometry, this.cropX + this.cropW * 0.5);
-			final double centerScreenY = toScreenY(geometry, this.cropY + this.cropH * 0.5);
+			// the centre of the frame at the start of the drag: the frame moves under the turn, the pointer must not
+			final double centerScreenX = toScreenX(geometry, this.dragStartCrop[0] + this.dragStartCrop[2] * 0.5);
+			final double centerScreenY = toScreenY(geometry, this.dragStartCrop[1] + this.dragStartCrop[3] * 0.5);
 			final double phi = Math.atan2(local.y() - centerScreenY, local.x() - centerScreenX);
 			double delta = phi - this.dragStartPhi;
 			while (delta > Math.PI) {
@@ -1503,9 +1584,11 @@ public final class ImageCropper extends AbstractBox {
 			this.cropX = Math.max(0.0, Math.min(this.image.getWidth() - start[2], start[0] + dx));
 			this.cropY = Math.max(0.0, Math.min(this.image.getHeight() - start[3], start[1] + dy));
 			clampCenterToTurn();
+			keepWantedMoved();
 		} else {
 			resizeTurned(this.dragged, this.dragStartCrop, toImageX(geometry, local.x()) - this.dragOffsetX,
 					toImageY(geometry, local.y()) - this.dragOffsetY);
+			keepWanted();
 		}
 		emitIfChanged(before);
 	}
@@ -1555,10 +1638,12 @@ public final class ImageCropper extends AbstractBox {
 					}
 				}
 				resizeTurned(Handle.SE, frame, targetX, targetY);
+				keepWanted();
 			} else {
 				this.cropX = Math.max(0.0, Math.min(this.image.getWidth() - this.cropW, this.cropX + dx));
 				this.cropY = Math.max(0.0, Math.min(this.image.getHeight() - this.cropH, this.cropY + dy));
 				clampCenterToTurn();
+				keepWantedMoved();
 			}
 		} else if (key == KeyKeyboard.CHARACTER && event.getChar() != null && !alt) {
 			switch (event.getChar()) {
@@ -1700,6 +1785,16 @@ public final class ImageCropper extends AbstractBox {
 	 */
 	public ImageCropper angleControls(final boolean visible) {
 		setAngleControls(visible);
+		return this;
+	}
+
+	/**
+	 * Fluent {@link #setRotateByDrag(boolean)}.
+	 * @param enabled true to let a drag beyond a corner turn the image
+	 * @return this cropper
+	 */
+	public ImageCropper rotateByDrag(final boolean enabled) {
+		setRotateByDrag(enabled);
 		return this;
 	}
 
