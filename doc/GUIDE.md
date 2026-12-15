@@ -2058,6 +2058,79 @@ public final class Forms {
   alone: it is hidden, and takes no room, while its text is empty (and stays hidden if you hid it with
   `visible(false)`).
 
+### An inspector: `PropertyGrid`
+
+`PropertyGrid` (package `org.atriasoft.ewol.widget.property`) is a table of typed rows bound live to an object: the
+names on the left, an editor on the right, by sections. A `Form` collects values to submit; the grid has no submit,
+each edit goes to the setter of its row at once. It binds by code, with a getter and a setter: no reflection, no
+annotation.
+
+<!-- example: PropertyGrids.java -->
+```java
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.property.Property;
+import org.atriasoft.ewol.widget.property.PropertyGrid;
+
+public final class PropertyGrids {
+	enum Kind { POINT, SPOT, SUN }
+
+	/** The object the grid edits: its fields change only through the setters the rows call. */
+	static final class Light {
+		String name = "Lamp";
+		boolean enabled = true;
+		Kind kind = Kind.POINT;
+		Color color = Color.ORANGE;
+		double intensity = 0.8;
+		Vector3f position = new Vector3f(0, 2, 0);
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Light light = new Light();
+		final Label last = Label.create("Nothing changed yet");
+		final PropertyGrid grid = PropertyGrid.create()
+				.add(Property.text("Name", () -> light.name, text -> light.name = text)
+						.validate(text -> text.isBlank() ? "A name is needed" : null))     // a message keeps the setter from being called
+				.section("Light",
+						Property.bool("Enabled", () -> light.enabled, value -> light.enabled = value),
+						Property.choice("Kind", Kind.class, () -> light.kind, value -> light.kind = value),
+						Property.color("Color", () -> light.color, value -> light.color = value),
+						Property.slider("Intensity", () -> light.intensity, value -> light.intensity = value)
+								.range(0, 2).step(0.05).decimals(2).defaultValue(0.8).help("1 is the sun at noon"),
+						Property.vector3("Position", () -> light.position, value -> light.position = value).step(0.1))
+				.onChange(change -> last.setText(change.property().name() + ": " + change.oldValue() + " -> " + change.newValue()));
+		return Window.create("Properties").size(420, 420).content(Column.of(grid.grow(), last).gap(8).padding(12));
+	}
+}
+```
+
+- A row is made by a factory of `Property`: `text`, `bool`, `integer`, `number`, `slider`, `choice` (a list, or an
+  enum class), `color`, `vector2`, `vector3`, `angle` (degrees), `info` (a read only text), `action` (a button) and
+  `custom(name, widget)`. The name is given translated. A `null` setter makes a read only row.
+- The kinds that need it take `range(min, max)`, `step`, `decimals` and `unit` (numbers), `alpha(true)` (colors) and
+  `label(function)` (choices). Call them first: `help(text)` (the tooltip of the name), `enabled(supplier)`,
+  `visible(supplier)`, `defaultValue(v)` and `validate(rule)` come back as a plain `Property`.
+- `add(rows...)` puts rows above the first section; `section(title, rows...)` adds a header with a chevron that folds
+  its rows (click, Enter, Space, Left, Right); `collapsed(title, true)` starts it folded. One level only.
+- Text and number fields commit on Enter or when they lose the focus (Escape brings the old value back); the other
+  editors commit at once. A rule of `validate` that returns a message keeps the setter from being called and shows the
+  message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value.
+- A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
+- `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
+  the end of a scrub), which is what an undo stack wants: undo calls the setter, then `grid.refresh()`. The getters are
+  read when the grid is built, after every edit and on `refresh()`; `refresh()` calls no setter and emits nothing.
+- `searchable(true)` adds a search field over the names and the helps. The user drags the line between names and
+  editors to change the split (`name-share` in the theme). Its look is the theme's (`PropertyGrid` in `THEMES.md`), its
+  texts the keys `ewol.property.*` (`I18N.md`).
+
 ## 7. Lists and trees
 
 <!-- example: Lists.java -->
