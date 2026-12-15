@@ -1381,7 +1381,7 @@ Five widgets that group others, or stand for them while they load.
 - **`Calendar`**: a month grid on `java.time` (`LocalDate`, `YearMonth`). The header has the previous and next month
   buttons, and the month and the year as two buttons that open a list of months and a page of twenty years in the
   calendar itself. The names of the months and of the days, the first day of the week and the week numbers come from the
-  language of ewol (`ETranslate.getLocale()`, so Monday first in French, Sunday first in English) and follow a change of
+  language of ewol (`ETranslate.getLocale()`, so Monday first in French; in English the region of the machine decides, Sunday first for en_US and Monday first for en_GB) and follow a change of
   language; `DateLocale.setFirstDayOfWeek(DayOfWeek.MONDAY)` sets the first day of the week of the whole application
   (null gives the language's back; every calendar follows at once); `firstDayOfWeek(DayOfWeek)` on a widget wins over it,
   and `weekNumbers(true)` shows the numbers. Today is marked, the chosen day is filled

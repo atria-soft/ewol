@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.testing.HeadlessUi;
@@ -29,6 +30,7 @@ import org.atriasoft.ewol.widget.DateRange;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RangeMode;
 import org.atriasoft.ewol.widget.Window;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -37,9 +39,19 @@ import org.junit.jupiter.api.Test;
 class CalendarTest {
 	private static final LocalDate TODAY = LocalDate.of(2026, 12, 6);
 
+	private static Locale savedLocale;
+
 	@BeforeAll
 	static void setUpClass() {
+		// the first day of English follows the region of the system (DateLocale): pin it, whatever the machine
+		savedLocale = Locale.getDefault();
+		Locale.setDefault(Locale.US);
 		HeadlessUi.start();
+	}
+
+	@AfterAll
+	static void tearDownClass() {
+		Locale.setDefault(savedLocale);
 	}
 
 	@AfterEach

@@ -11,9 +11,12 @@ import java.util.Map;
 /**
  * What the date widgets take from the language of ewol, and the application-wide first day of the week
  * ({@link #setFirstDayOfWeek}); the rest is INTERNAL. The language alone ({@code fr}) has no region,
- * and the week rules and the order of the day, the month and the year depend on it: the region most users of the
- * language have is taken ({@code fr} is {@code fr_FR}: Monday first, day then month; {@code en} is {@code en_US}: Sunday
- * first, month then day). A language with a region ({@code en-GB}) keeps it.
+ * and the week rules and the order of the day, the month and the year depend on it. The region is taken, in this order,
+ * from the language itself when it has one ({@code en-GB} keeps it); else from the default locale of the JVM when it
+ * speaks the same language (so {@code en} on a machine set to {@code en_GB} is {@code en_GB}: Monday first); else the
+ * region most users of the language have ({@code fr} is {@code fr_FR}: Monday first, day then month; {@code en} is
+ * {@code en_US}: Sunday first, month then day). The first day of English therefore depends on the machine, unless
+ * {@link #setFirstDayOfWeek} or the {@code firstDayOfWeek} of a widget fixes it.
  */
 public final class DateLocale {
 	/** The first day of the week of the whole application (null: the week of the locale). */
@@ -49,7 +52,8 @@ public final class DateLocale {
 	/**
 	 * The first day of the week of every calendar that has none of its own (APPLICATION-WIDE): a calendar, a date
 	 * field, a date picker and a date input all follow it at once, the ones that shown a month included. A widget's own
-	 * {@code firstDayOfWeek} wins over it.
+	 * {@code firstDayOfWeek} wins over it. Call it from the UI thread, like the other setters of ewol: it asks every
+	 * calendar for a new layout and is not synchronised.
 	 * @param day the first day of the week, null for the week of the language (the default)
 	 */
 	public static void setFirstDayOfWeek(final DayOfWeek day) {
