@@ -36,6 +36,12 @@ public class CompositingText extends TextBase {
 	protected ResourceTexturedFont font; // !< Font resources
 	protected List<Vector3f> pointPositions = new ArrayList<>();
 	protected float size;
+	/** The turn of what is printed ({@link #setRotation}). */
+	private boolean rotated = false;
+	private float rotationCos = 1.0f;
+	private float rotationSin = 0.0f;
+	private float rotationOriginX = 0.0f;
+	private float rotationOriginY = 0.0f;
 	protected List<Vector2f> texturePositions = new ArrayList<>();
 
 	protected String currentFontName = "";
@@ -292,6 +298,38 @@ public class CompositingText extends TextBase {
 		return this.font.getFontSize();
 	}
 
+	/**
+	 * Turn what is printed next by an angle around a point: the positions of the glyph quads are turned as they are
+	 * added (the matrix of the compositing is one for the whole draw, so it cannot turn one text differently from the
+	 * next). Call {@link #clearRotation()} after the print; a compositing that never calls this is untouched. The glyphs
+	 * of a fill gradient are not turned.
+	 * @param angle the angle in radians, counter-clockwise (y up)
+	 * @param originX the x of the point the text turns around
+	 * @param originY the y of the point the text turns around
+	 */
+	public void setRotation(final float angle, final float originX, final float originY) {
+		this.rotated = true;
+		this.rotationCos = (float) Math.cos(angle);
+		this.rotationSin = (float) Math.sin(angle);
+		this.rotationOriginX = originX;
+		this.rotationOriginY = originY;
+	}
+
+	/** Print straight again (the default). */
+	public void clearRotation() {
+		this.rotated = false;
+	}
+
+	private Vector3f turned(final float x, final float y) {
+		if (!this.rotated) {
+			return new Vector3f(x, y, 0);
+		}
+		final float dx = x - this.rotationOriginX;
+		final float dy = y - this.rotationOriginY;
+		return new Vector3f(this.rotationOriginX + this.rotationCos * dx - this.rotationSin * dy,
+				this.rotationOriginY + this.rotationSin * dx + this.rotationCos * dy, 0);
+	}
+
 	@Override
 	public void printChar(final Character charcode) {
 		final GlyphProperty myGlyphProperty = getGlyphPointer(charcode);
@@ -400,10 +438,10 @@ public class CompositingText extends TextBase {
 					/*
 					 * Bitmap position 0------1 | | | | 3------2
 					 */
-					final Vector3f drawPosition0 = new Vector3f((int) dxA, (int) dyC, 0);
-					final Vector3f drawPosition1 = new Vector3f((int) dxB, (int) dyC, 0);
-					final Vector3f drawPosition2 = new Vector3f((int) dxB, (int) dyD, 0);
-					final Vector3f drawPosition3 = new Vector3f((int) dxA, (int) dyD, 0);
+					final Vector3f drawPosition0 = turned((int) dxA, (int) dyC);
+					final Vector3f drawPosition1 = turned((int) dxB, (int) dyC);
+					final Vector3f drawPosition2 = turned((int) dxB, (int) dyD);
+					final Vector3f drawPosition3 = turned((int) dxA, (int) dyD);
 					/*
 					 * texture Position : 0------1 | | | | 3------2
 					 */
