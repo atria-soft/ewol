@@ -34,7 +34,7 @@ public final class EditableTable {
 		final List<Task> tasks = new ArrayList<>(List.of(new Task("Write the guide", 3, "High", false), new Task("Fix the theme", 1.5, "Low", true)));
 		final Label log = Label.create("Nothing edited yet");
 		// a column is edited when it has an editor: text, number, choice or check mark; F2 or a double click starts, Enter writes, Escape drops
-		final Table<Task> table = Table.<Task>create().editable(true).rows(tasks).grow()
+		final Table<Task> table = Table.<Task>create().editable(true).rows(tasks).grow().stretch()
 				.column(TableColumn.<Task>of("Title", task -> task.title).width(200)
 						.editor(CellEditor.<Task>text((task, text) -> task.title = text).validate(text -> text.isBlank() ? "A title is needed" : null)))
 				.column(TableColumn.<Task>of("Hours", task -> String.valueOf(task.hours)).width(80)

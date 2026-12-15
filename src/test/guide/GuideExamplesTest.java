@@ -287,6 +287,42 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void editableTable() {
+		final HeadlessUi ui = HeadlessUi.show(EditableTable::window);
+		final Table<?> table = ui.find(Table.class);
+		final float left = table.getOrigin().x();
+		// the first row: the first point below the header where a click chooses a row
+		float y = table.getOrigin().y() + table.getSize().y() - 2.0f;
+		float rowY = y;
+		while (table.getSelectedRow() == null && y > table.getOrigin().y()) {
+			rowY = y;
+			ui.click(new Vector2f(left + 100.0f, rowY));
+			y -= 3.0f;
+		}
+		assertTrue(table.getSelectedRow() != null, "a row was found under the header");
+		// a double click on the title opens its editor, Enter writes it and tells the edit
+		ui.doubleClick(new Vector2f(left + 100.0f, rowY));
+		assertTrue(table.isEditing());
+		ui.press("ctrl+a");
+		ui.type("Ship the guide");
+		ui.press("enter");
+		assertFalse(table.isEditing());
+		ui.find(Label.class, label -> label.getText().equals("Column 0: Write the guide -> Ship the guide"));
+		// a check cell toggles on a click, with no editor
+		ui.click(new Vector2f(left + 200.0f + 80.0f + 100.0f + 30.0f, rowY));
+		assertFalse(table.isEditing());
+		ui.find(Label.class, label -> label.getText().equals("Column 3: no -> yes"));
+		// a number out of its range is moved into it
+		ui.doubleClick(new Vector2f(left + 200.0f + 40.0f, rowY));
+		assertTrue(table.isEditing());
+		ui.press("ctrl+a");
+		ui.type("500");
+		ui.press("enter");
+		assertFalse(table.isEditing());
+		ui.find(Label.class, label -> label.getText().equals("Column 1: 3.0 -> 100.0"));
+	}
+
+	@Test
 	void inputs() {
 		final HeadlessUi ui = HeadlessUi.show(Inputs::window);
 		final TextField name = ui.find(TextField.class);
