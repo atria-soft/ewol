@@ -1,6 +1,6 @@
 #!/bin/bash
-# Writes the golden matrices of the QR code tests (src/testResources/qr/*.txt) with an independent encoder,
-# Nayuki's qrcodegen in C++.
+# Writes the golden matrices of the QR code tests (src/testResources/qr/*.txt) and the tables of the standard
+# (tables.txt) with an independent encoder, Nayuki's qrcodegen in C++.
 #
 # Needs: g++ and the package qrcodegencpp-cmake (header /usr/include/qrcodegencpp/qrcodegen.hpp,
 # lib /usr/lib/libqrcodegencpp.so).

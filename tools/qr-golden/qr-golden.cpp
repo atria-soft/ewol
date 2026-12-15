@@ -8,14 +8,27 @@
 //           (level, version, mask: the code made; ask*, minVersion, maxVersion, boost: what was asked; text: to the end
 //           of the line, UTF-8; mode: the mode of the single segment, NONE for the empty text)
 //   then one row per line, '#' for a dark module and '.' for a light one, the quiet zone left out.
-#include <qrcodegencpp/qrcodegen.hpp>
-
+//
+// Also writes tables.txt (not a golden matrix: the tests skip it): Nayuki's tables for the versions 1 to 40, one line
+// each, "version total dataL dataM dataQ dataH ecL ecM ecQ ecH blocksL blocksM blocksQ blocksH" (total: the code words
+// of the version, data and error correction; data*: the data code words at each level; ec*: the error correction code
+// words of one block; blocks*: the number of blocks), after comment lines starting with '#'.
+//
+// The tables are private static members of QrCode, and the encoder offers no public access to them: only here, the
+// header is included with 'private' turned into 'public' (the standard headers it needs come first, so that the
+// trick touches nothing else).
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+#define private public
+#include <qrcodegencpp/qrcodegen.hpp>
+#undef private
 
 using qrcodegen::QrCode;
 using qrcodegen::QrSegment;
@@ -117,6 +130,26 @@ void write(const std::string &dir, const Case &c) {
 	          << qr.getMask() << "\n";
 }
 
+void writeTables(const std::string &dir) {
+	const QrCode::Ecc levels[] = {QrCode::Ecc::LOW, QrCode::Ecc::MEDIUM, QrCode::Ecc::QUARTILE, QrCode::Ecc::HIGH};
+	std::ofstream out(dir + "/tables.txt", std::ios::binary);
+	out << "# Nayuki's qrcodegen tables, versions 1 to 40 (written by tools/qr-golden, not a golden matrix)\n"
+	    << "# version total dataL dataM dataQ dataH ecL ecM ecQ ecH blocksL blocksM blocksQ blocksH\n";
+	for (int version = 1; version <= 40; version++) {
+		out << version << " " << QrCode::getNumRawDataModules(version) / 8;
+		for (int i = 0; i < 4; i++) {
+			out << " " << QrCode::getNumDataCodewords(version, levels[i]);
+		}
+		for (int i = 0; i < 4; i++) {
+			out << " " << static_cast<int>(QrCode::ECC_CODEWORDS_PER_BLOCK[i][version]);
+		}
+		for (int i = 0; i < 4; i++) {
+			out << " " << static_cast<int>(QrCode::NUM_ERROR_CORRECTION_BLOCKS[i][version]);
+		}
+		out << "\n";
+	}
+}
+
 } // namespace
 
 int main(const int argc, const char **argv) {
@@ -156,6 +189,17 @@ int main(const int argc, const char **argv) {
 	}
 	cases.push_back({"version-7-numeric", fullText(DIGITS, Q, 7, 7u), Q, 7, 7, -1, false});
 	cases.push_back({"version-14-alphanumeric", fullText(ALNUM, M, 14, 14u), M, 14, 14, -1, false});
+	// The 12-bit count of the numeric mode (versions 10 to 26), and its edges: version 9 (10 bits) is full and one digit
+	// more goes to version 10, versions 10 and 26 forced and full, one digit more than 26 goes to version 27 (14 bits).
+	const std::string full9 = fullText(DIGITS, L, 9, 91u);
+	cases.push_back({"numeric-v9-full", full9, L, 9, 9, -1, false});
+	cases.push_back({"numeric-v9-over", pseudoText(DIGITS, full9.size() + 1, 91u), L, 1, 40, -1, false});
+	cases.push_back({"numeric-v10-full", fullText(DIGITS, L, 10, 101u), L, 10, 10, -1, false});
+	cases.push_back({"numeric-v10-short", pseudoText(DIGITS, 100, 102u), M, 10, 10, -1, false});
+	cases.push_back({"numeric-v26-full", fullText(DIGITS, H, 26, 261u), H, 26, 26, -1, false});
+	const std::string full26 = fullText(DIGITS, L, 26, 262u);
+	cases.push_back({"numeric-v26-fullL", full26, L, 26, 26, -1, false});
+	cases.push_back({"numeric-v26-over", pseudoText(DIGITS, full26.size() + 1, 262u), L, 26, 40, -1, false});
 	// The capacities of 40-L: 7089 digits, 4296 alphanumerics, 2953 bytes.
 	cases.push_back({"capacity-40L-numeric", pseudoText(DIGITS, 7089, 40u), L, 1, 40, -1, false});
 	cases.push_back({"capacity-40L-alphanumeric", pseudoText(ALNUM, 4296, 41u), L, 1, 40, -1, false});
@@ -175,5 +219,6 @@ int main(const int argc, const char **argv) {
 	for (const Case &c : cases) {
 		write(dir, c);
 	}
+	writeTables(dir);
 	return 0;
 }

@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
  * worked example of the standard.
  */
 class QrEncoderTest {
+	/** The tables of the reference encoder, in the folder of the golden matrices (not one of them). */
+	private static final String TABLES = "tables.txt";
 
 	/** One golden file: what was asked, what the reference encoder made. */
 	private record Golden(String name, String text, String mode, QrErrorCorrection askLevel, int minVersion, int maxVersion, int askMask,
@@ -48,7 +50,8 @@ class QrEncoderTest {
 		assertTrue(url != null, "the golden matrices are missing from the test resources");
 		final List<Path> files = new ArrayList<>();
 		try (Stream<Path> list = Files.list(Path.of(url.toURI()))) {
-			list.filter(path -> path.getFileName().toString().endsWith(".txt")).sorted().forEach(files::add);
+			list.filter(path -> path.getFileName().toString().endsWith(".txt") && !path.getFileName().toString().equals(TABLES))
+					.sorted().forEach(files::add);
 		}
 		final List<Golden> out = new ArrayList<>();
 		for (final Path file : files) {
@@ -216,6 +219,48 @@ class QrEncoderTest {
 		assertEquals(2956 * 8, error.getBitsAvailable());
 		assertTrue(error.getBitsNeeded() > error.getBitsAvailable());
 		assertTrue(error.getMessage().contains(String.valueOf(error.getBitsNeeded())));
+	}
+
+	/** The code words of the 40 versions and the error correction tables, against the reference encoder's. */
+	@Test
+	void theTablesOfAllVersionsAreTheReferenceEncoders() throws IOException, URISyntaxException {
+		final URL url = QrEncoderTest.class.getClassLoader().getResource("qr/" + TABLES);
+		assertTrue(url != null, "the tables are missing from the test resources");
+		final List<String> lines = Files.readAllLines(Path.of(url.toURI()), StandardCharsets.UTF_8);
+		final QrErrorCorrection[] levels = QrErrorCorrection.values();
+		int versions = 0;
+		for (final String line : lines) {
+			if (line.startsWith("#")) {
+				continue;
+			}
+			final String[] fields = line.split(" ");
+			assertEquals(14, fields.length, line);
+			final int version = Integer.parseInt(fields[0]);
+			assertEquals(Integer.parseInt(fields[1]), QrEncoder.totalCodewords(version), "total, version " + version);
+			for (final QrErrorCorrection level : levels) {
+				final int at = level.ordinal();
+				final String where = "version " + version + ", " + level;
+				assertEquals(Integer.parseInt(fields[2 + at]), QrEncoder.dataCodewords(version, level), "data, " + where);
+				assertEquals(Integer.parseInt(fields[6 + at]), QrEncoder.ecCodewordsPerBlock(version, level), "ec per block, " + where);
+				assertEquals(Integer.parseInt(fields[10 + at]), QrEncoder.blockCount(version, level), "blocks, " + where);
+			}
+			versions++;
+		}
+		assertEquals(40, versions);
+	}
+
+	@Test
+	void aCountThatDoesNotFitItsFieldReportsTheRealSize() {
+		// 300 characters in a byte segment: the 8 bit count of versions 1 to 9 holds 255, so a sentinel must not leak
+		final QrDataTooLongException text = assertThrows(QrDataTooLongException.class,
+				() -> QrEncoder.create().errorCorrection(QrErrorCorrection.MEDIUM).maxVersion(9).encode("a".repeat(300)));
+		assertEquals(4 + 8 + 300 * 8, text.getBitsNeeded());
+		assertEquals(QrEncoder.dataCodewords(9, QrErrorCorrection.MEDIUM) * 8, text.getBitsAvailable());
+		// 65536 bytes: the 16 bit count of versions 10 to 40 holds 65535
+		final QrDataTooLongException bytes = assertThrows(QrDataTooLongException.class,
+				() -> QrEncoder.create().errorCorrection(QrErrorCorrection.LOW).encode(new byte[65536]));
+		assertEquals(4 + 16 + 65536 * 8, bytes.getBitsNeeded());
+		assertEquals(QrEncoder.dataCodewords(40, QrErrorCorrection.LOW) * 8, bytes.getBitsAvailable());
 	}
 
 	@Test
