@@ -20,6 +20,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.TypeAhead;
@@ -145,7 +146,7 @@ public final class ListView<T> extends ScrollableWidget {
 	}
 
 	/**
-	 * The text an item shows.
+	 * The text an item shows, its {@code _T{key}} markers translated.
 	 * @param item the item
 	 * @return its text
 	 * @throws IllegalStateException when the text function gives null
@@ -156,7 +157,7 @@ public final class ListView<T> extends ScrollableWidget {
 			throw new IllegalStateException("ListView.itemText gave null for the item " + item
 					+ ": return \"\" for an item without text");
 		}
-		return value;
+		return TranslatedText.of(value);
 	}
 
 	/**

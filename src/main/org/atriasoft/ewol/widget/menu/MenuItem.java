@@ -15,6 +15,7 @@ import org.atriasoft.ewol.compositing.SvgTint;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.EventShortCut;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.internal.Uris;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
@@ -63,7 +64,7 @@ public final class MenuItem extends Widget {
 	private boolean hovered = false;
 
 	private boolean reserveIconSpace = false;
-	private String text = "";
+	private final TranslatedText text = new TranslatedText();
 	private String iconName = null;
 	/** The SVG of the icon, drawn again when the scale changes. */
 	private String iconSvg = null;
@@ -97,7 +98,7 @@ public final class MenuItem extends Widget {
 	 */
 	public static MenuItem create(final String text) {
 		final MenuItem item = new MenuItem();
-		item.text = text;
+		item.text.set(text);
 		return item;
 	}
 
@@ -204,7 +205,15 @@ public final class MenuItem extends Widget {
 
 	/** @return the text of the item */
 	public String getText() {
-		return this.text;
+		return this.text.source();
+	}
+
+	/**
+	 * @return the text as the item shows it: {@link #getText()} with its {@code _T{key}} markers translated in the
+	 *         language of the moment (the same text when there is none)
+	 */
+	public String getDisplayedText() {
+		return this.text.get();
 	}
 
 	/**
@@ -212,7 +221,7 @@ public final class MenuItem extends Widget {
 	 * @param text the text (null: none)
 	 */
 	public void setText(final String text) {
-		this.text = text == null ? "" : text;
+		this.text.set(text);
 		requestRedraw();
 		requestLayout();
 	}
@@ -279,7 +288,7 @@ public final class MenuItem extends Widget {
 	@Override
 	protected void measure() {
 		this.textDraw.setFontSize(FONT_SIZE);
-		final Vector2f textSize = this.textDraw.calculateSize(this.text);
+		final Vector2f textSize = this.textDraw.calculateSize(this.text.get());
 
 		float width = px(HORIZONTAL_PADDING);
 		// Icon area (reserve space if this item has an icon, or if aligned with other items that do)
@@ -440,7 +449,7 @@ public final class MenuItem extends Widget {
 		final float textHeight = this.textDraw.getHeight();
 		final float textY = (this.size.y() - textHeight) * 0.5f;
 		this.textDraw.setPos(new Vector2f(xCursor, textY));
-		this.textDraw.print(this.text);
+		this.textDraw.print(this.text.current());
 		this.textDraw.flush();
 
 		// 4. Shortcut (right-aligned): text, or a key cap per key

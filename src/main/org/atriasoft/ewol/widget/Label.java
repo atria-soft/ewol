@@ -13,7 +13,6 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.Padding;
 import org.atriasoft.ewol.compositing.AlignMode;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -24,6 +23,7 @@ import org.atriasoft.ewol.compositing.TextEffects;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.internal.LayoutFacts;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.Unset;
@@ -96,9 +96,8 @@ public class Label extends Widget {
 
 	/** The text color set on the label, Unset to take the one of the widgets around it (theme). */
 	private Color propertyTextColor = Unset.COLOR;
-	private boolean propertyAutoTranslate = true;
-	/** The revision of the translations {@link #value} was translated with ({@code ETranslate.getRevision()}). */
-	private int translatedRevision = -1;
+	/** The text given, translated ({@link #value} is its current text). */
+	private final TranslatedText translation = new TranslatedText();
 
 	public Label() {
 		this("---");
@@ -117,19 +116,10 @@ public class Label extends Widget {
 	 *                  asks for a layout (its width changes)
 	 */
 	private void refreshTranslation(final boolean measuring) {
-		if (!this.propertyAutoTranslate || !this.propertyValue.contains("_T{")) {
+		if (!this.translation.refresh()) {
 			return;
 		}
-		final int revision = ETranslate.getRevision();
-		if (revision == this.translatedRevision) {
-			return;
-		}
-		final String translated = ETranslate.get(this.propertyValue);
-		this.translatedRevision = revision;
-		if (translated.equals(this.value)) {
-			return;
-		}
-		this.value = translated;
+		this.value = this.translation.current();
 		requestRedraw();
 		if (!measuring) {
 			requestLayout();
@@ -447,7 +437,7 @@ public class Label extends Widget {
 	}
 	
 	public boolean isAutoTranslate() {
-		return this.propertyAutoTranslate;
+		return this.translation.isEnabled();
 	}
 
 	@Override
@@ -591,16 +581,11 @@ public class Label extends Widget {
 	}
 	
 	public void setAutoTranslate(final boolean propertyAutoTranslate) {
-		if (this.propertyAutoTranslate == propertyAutoTranslate) {
+		if (this.translation.isEnabled() == propertyAutoTranslate) {
 			return;
 		}
-		this.propertyAutoTranslate = propertyAutoTranslate;
-		this.translatedRevision = -1;
-		if (propertyAutoTranslate) {
-			this.value = ETranslate.get(this.propertyValue);
-		} else {
-			this.value = this.propertyValue;
-		}
+		this.translation.setEnabled(propertyAutoTranslate);
+		this.value = this.translation.current();
 		requestRedraw();
 		requestLayout();
 	}
@@ -689,9 +674,8 @@ public class Label extends Widget {
 		}
 		this.propertyValue = text;
 		this.propertyMarkup = markup;
-		// the revision before the text: a language changed in between leaves an older revision, translated again later
-		this.translatedRevision = this.propertyAutoTranslate && text.contains("_T{") ? ETranslate.getRevision() : -1;
-		this.value = this.propertyAutoTranslate ? ETranslate.get(text) : text;
+		this.translation.set(text);
+		this.value = this.translation.current();
 		if (this.hiddenWhenEmpty) {
 			super.setVisible(!this.hiddenByApplication && !text.isEmpty());
 		}

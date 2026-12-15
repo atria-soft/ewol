@@ -1032,7 +1032,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getText()`: `String` |
 | Events | `onClick(Runnable)` (`MenuItem.CLICK`) |
 | Properties | `icon(String)`, `setHovered(boolean)`, `setReserveIconSpace(boolean)`, `shortcut(String)`, `text(String)` |
-| Reads | `getText()`: `String` |
+| Reads | `getDisplayedText()`: `String`, `getText()`: `String` |
 | Actions | `hasIcon()`: `boolean` |
 
 ### MenuSeparator

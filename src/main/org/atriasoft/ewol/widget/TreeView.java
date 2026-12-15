@@ -25,7 +25,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
-import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
@@ -1111,7 +1111,7 @@ public final class TreeView<T> extends ScrollableWidget {
 				// one, whose arrow is before the text so that it does not touch the next header
 				final boolean arrowBefore = col.getAlign() == Alignment.RIGHT;
 				final float arrowRoom = col.isSortable() ? sortArrowSizePx() + sortArrowGapPx() : 0.0f;
-				final String title = ETranslate.get(col.getName());
+				final String title = TranslatedText.of(col.getName());
 				final float textWidth = this.compositingText.calculateSize(title).x();
 				final float room = colWidth - px(ROW_PADDING_X) * 2 - arrowRoom;
 				float textX = xOffset + px(ROW_PADDING_X) + (arrowBefore ? arrowRoom : 0.0f);
@@ -1181,7 +1181,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (this.emptyText == null || this.emptyText.isEmpty()) {
 			return;
 		}
-		final String message = ETranslate.get(this.emptyText);
+		final String message = TranslatedText.of(this.emptyText);
 		final Vector2f textSize = this.compositingText.calculateSize(message);
 		final float bodyHeight = this.size.y() - this.headerHeight;
 		this.compositingText.setColor(themeColor("empty-text", themeColor("headerText", Color.GRAY)));
@@ -2076,7 +2076,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		}
 		final TreeColumn col = this.columns.get(index);
 		flattenTree();
-		float widest = this.compositingText.calculateSize(ETranslate.get(col.getName())).x()
+		float widest = this.compositingText.calculateSize(TranslatedText.of(col.getName())).x()
 				+ (col.isSortable() ? sortArrowSizePx() + sortArrowGapPx() : 0.0f);
 		final Function<TreeNode<?>, String> textOf = col.getTextOf();
 		if (textOf != null) {
@@ -2378,7 +2378,7 @@ public final class TreeView<T> extends ScrollableWidget {
 				final TreeNode<?> node, final Vector2f pos,
 				final Vector2f cellSize, final boolean selected) -> {
 			text.setPos(pos);
-			text.print(node.getLabel());
+			text.print(TranslatedText.of(node.getLabel()));
 		};
 	}
 

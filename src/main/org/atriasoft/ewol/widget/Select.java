@@ -22,6 +22,7 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.SelectListModel;
 import org.atriasoft.ewol.widget.meta.SelectPopup;
@@ -234,7 +235,7 @@ public class Select<T> extends AbstractBox {
 	private List<String> texts() {
 		final List<String> out = new ArrayList<>(this.items.size());
 		for (final T item : this.items) {
-			out.add(textOf(item));
+			out.add(TranslatedText.of(textOf(item)));
 		}
 		return out;
 	}
