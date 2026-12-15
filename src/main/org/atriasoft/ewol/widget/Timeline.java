@@ -647,11 +647,12 @@ public final class Timeline extends MultiContainer {
 			final float blockX = entry.after ? columnX : columnX + columnWidth - blockWidth;
 			final float center = Math.max(firstLine / 2.0f, entry.dotSize / 2.0f);
 			final float textTop = center - firstLine / 2.0f;
-			entry.titleX = blockX;
+			// on the side before the line the texts hug the line: each one ends where the block ends
+			entry.titleX = entry.after ? blockX : blockX + blockWidth - entry.title.getMeasuredMinSize().x();
 			entry.titleY = top + textTop;
-			entry.bodyX = blockX;
 			entry.bodyY = entry.titleY + entry.title.getMeasuredMinSize().y();
 			entry.bodyW = entry.body == null ? 0.0f : Math.min(entry.body.getMeasuredMinSize().x(), columnWidth);
+			entry.bodyX = entry.after || !entry.bodyIsText ? blockX : blockX + blockWidth - entry.bodyW;
 			float labelHeight = 0.0f;
 			if (entry.label != null) {
 				final float labelW = entry.label.getMeasuredMinSize().x();
