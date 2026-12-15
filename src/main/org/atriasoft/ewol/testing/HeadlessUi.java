@@ -416,6 +416,21 @@ public final class HeadlessUi {
 	}
 
 	/**
+	 * A click of the middle button at the center of a widget (a tab that closes).
+	 * @param widget the widget to click
+	 * @return this driver
+	 * @throws AssertionError when the widget is hidden, disabled, not laid out, or under another widget
+	 */
+	public HeadlessUi middleClick(final Widget widget) {
+		frame();
+		final Vector2f center = clickable(widget);
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 2, center, KeyStatus.down);
+		this.context.onPointer(new KeySpecial(), KeyType.mouse, 2, center, KeyStatus.up);
+		this.context.resetIOEvent();
+		return frame();
+	}
+
+	/**
 	 * Move the pointer onto the center of a widget and leave it there, as the user rests the mouse: a tooltip or a
 	 * popover of the widget shows after its delay, which {@link #waitFor(Duration)} lets pass
 	 * ({@code TooltipManager.SHOW_DELAY_SECONDS}), and the widget is hovered meanwhile.
