@@ -130,7 +130,7 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `transition` | text | `all 120ms ease-out` (Button) [+1] | `"background 150ms ease-out, glow-color 300ms"` | every box |
+| `transition` | text | `all 120ms ease-out` (Button) [+2] | `"background 150ms ease-out, glow-color 300ms"` | every box |
 | `transition-property` | text | - | `"background, border-color"` | every box |
 | `transition-duration` | text | - | `"150ms, 0.3s"` | every box |
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
@@ -204,6 +204,9 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `ring-color` | color | `@borderStrong` (RadioMark) [+2] | `"#3B82F6"` | RadioMark, Avatar, AvatarGroup |
 | `ring-fill` | color | `@surface` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `dot-color` | color | `@primary` (RadioMark) | `"#3B82F6"` | RadioMark |
+| `halo-color` | color | `transparent` (RadioMark) | `"#3B82F6"` | RadioMark |
+| `ring-width` | number | `2` (RadioMark) [+5] | `2` | RadioMark, Avatar, AvatarGroup, AngleSlider |
+| `dot-scale` | number | `0.5` (RadioMark) | `0.5` | RadioMark |
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) [+1] | `36` | SwitchMark, MapView |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |
@@ -285,7 +288,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `empty-color` | color | `mix(@border, @borderStrong, 0.5)` (Rating) [+1] | `"#3B82F6"` | Rating, ColorPicker.swatches |
 | `hover-color` | color | `#F6C23E` (Rating) [+2] | `"#3B82F6"` | Rating, ColorPicker.preview, ColorPicker.well, ColorPicker.swatches |
 | `status-size` | number | `10` (Avatar) [+2] | `10` | Avatar |
-| `ring-width` | number | `2` (Avatar) [+4] | `2` | Avatar, AvatarGroup, AngleSlider |
 | `color-0` | color | `@primary` (Avatar) | `"#3B82F6"` | Avatar |
 | `color-1` | color | `@success` (Avatar) | `"#3B82F6"` | Avatar |
 | `color-2` | color | `@warning` (Avatar) | `"#3B82F6"` | Avatar |

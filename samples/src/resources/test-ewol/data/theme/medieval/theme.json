@@ -202,6 +202,17 @@
 			"highlight-color": "alpha(@gold, 0.18)",
 			"gutter-color": "alpha(#000000, 0.30)",
 		},
+		// A radio is a bronze ring on the dark wood, gilt when chosen, its dot a gold bead (the dark red is lost here)
+		"RadioMark": {
+			"ring-width": 2,
+			"ring-fill": "@background",
+			"dot-color": "@gold",
+			"dot-scale": 0.55,
+			"states": {
+				"hover": { "ring-color": "@goldLight", "halo-color": "alpha(@gold, 0.20)" },
+				"checked": { "ring-color": "@gold" },
+			},
+		},
 		// The busy arc and the stars are gold (the dark red of the primary is lost on the dark wood)
 		"Spinner": {
 			"arc-color": "@gold",

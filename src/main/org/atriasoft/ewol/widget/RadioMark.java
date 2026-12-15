@@ -9,6 +9,8 @@ import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
+import org.atriasoft.ewol.theme.Transition;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 import org.slf4j.Logger;
@@ -21,16 +23,36 @@ import org.slf4j.LoggerFactory;
  * <p>Unlike {@link CheckMark}, clicking this widget always sets the value to {@code true}
  * (deselection is managed by {@link RadioGroup}).</p>
  *
+ * <p>Theme ({@code RadioMark} style): the ring fills the frame inside the padding, {@code ring-width} thick (logical
+ * pixels), {@code ring-color} around {@code ring-fill}; the {@code checked} state gives the color of the ring when
+ * checked, which the hover of the pointer does not change. The dot ({@code dot-color}) is {@code dot-scale} of the
+ * ring's radius; it grows from nothing when the user checks the mark, and shrinks back when its group unchecks it, with
+ * the item of the {@code transition} that names {@code dot} (none when the animations are off). Under the pointer, a
+ * halo of {@code halo-color} fills the padding around the ring.</p>
+ *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks it (a click); {@link #setChecked(boolean)}
  * never emits.</p>
  */
 public final class RadioMark extends AbstractBox {
 	private static final Logger LOGGER = LoggerFactory.getLogger(RadioMark.class);
+	/** The name of the dot in a {@code transition} of the theme ({@code "dot 140ms ease-out"}). */
+	public static final String DOT_TRANSITION = "dot";
+	/** The ring and the dot when the theme sets no {@code ring-width} / {@code dot-scale}. */
+	private static final float DEFAULT_RING_WIDTH = 2.0f;
+	private static final float DEFAULT_DOT_SCALE = 0.5f;
 
 	private final CompositingGC compositingCircle = new CompositingGC();
 
 	private boolean propertyValue = false;
 	private boolean isDown = false;
+	/** How much the dot has grown now: 0 none (unchecked), 1 its whole size (checked). */
+	private float shownDot = 0.0f;
+	/** The growth under way, null when the dot stands still. */
+	private Transition.Item growth = null;
+	private float growthFrom = 0.0f;
+	private long growthStart = 0;
+	/** Whether the last drawing has the halo of the hover. */
+	private boolean haloShown = false;
 
 	/** The user checked the mark, or its group unchecked it (never a setter). */
 	public static final WidgetEvent<Boolean> CHANGE = WidgetEvent.of(RadioMark.class, "CHANGE");
@@ -43,10 +65,8 @@ public final class RadioMark extends AbstractBox {
 		this.propertyTabStop = true;
 		requestRedraw();
 		setMaxClickCount(1);
-		// a 16 px ring inside the padding and the border of the theme
+		// a 16 px ring inside the padding and the border of the theme (the halo of the hover in the padding)
 		setLeastInside(16.0f, 16.0f);
-		// The ring and the dot take their colors from the theme ("RadioMark" style:
-		// ring-color, ring-fill, dot-color; "checked" state when selected).
 	}
 
 	/** The mark is in a field the user must correct (a form says so): the danger state of the theme. */
@@ -95,6 +115,8 @@ public final class RadioMark extends AbstractBox {
 	 * @param checked the new state
 	 */
 	public void setChecked(final boolean checked) {
+		this.growth = null;
+		this.shownDot = checked ? 1.0f : 0.0f;
 		if (this.propertyValue == checked) {
 			return;
 		}
@@ -104,15 +126,68 @@ public final class RadioMark extends AbstractBox {
 
 	/**
 	 * Check or uncheck the mark on behalf of the user (a click on it or on its radio button, its group unchecking it
-	 * after the user checked another radio): {@link #CHANGE} is emitted when the state changes.
+	 * after the user checked another radio): {@link #CHANGE} is emitted when the state changes, and the dot grows or
+	 * shrinks when the theme animates it.
 	 * @param checked the new state
 	 */
 	void setCheckedByUser(final boolean checked) {
 		if (this.propertyValue == checked) {
 			return;
 		}
-		setChecked(checked);
+		final float from = this.shownDot;
+		this.propertyValue = checked;
+		startGrowth(from);
+		requestRedraw();
 		emit(CHANGE, checked);
+	}
+
+	/** Grow (or shrink) the dot from its size now to its end, when the theme animates it; else it jumps there. */
+	private void startGrowth(final float from) {
+		this.growth = null;
+		this.shownDot = this.propertyValue ? 1.0f : 0.0f;
+		if (!ThemeManager.isAnimations() || isDisposed()) {
+			return;
+		}
+		final Transition.Item item = getTransition().find(DOT_TRANSITION);
+		if (item == null || item.duration() <= 0.0f) {
+			return;
+		}
+		this.growth = item;
+		this.growthFrom = from;
+		this.growthStart = ThemeManager.animationTime();
+		this.shownDot = from;
+	}
+
+	/** The size of the dot at this frame (0 none, 1 whole); asks one more frame while it grows. */
+	private float dotGrowth() {
+		final float target = this.propertyValue ? 1.0f : 0.0f;
+		final Transition.Item item = this.growth;
+		if (item == null) {
+			return target;
+		}
+		final float elapsed = (ThemeManager.animationTime() - this.growthStart) / 1_000_000.0f - item.delay();
+		final float progress = Math.max(0.0f, Math.min(1.0f, elapsed / item.duration()));
+		if (progress >= 1.0f) {
+			this.growth = null;
+			return target;
+		}
+		requestRedraw();
+		return this.growthFrom + (target - this.growthFrom) * item.easing().apply(progress);
+	}
+
+	/** @return how much the dot was grown at the last drawing: 0 none (unchecked), 1 its whole size (checked) */
+	public float getDotGrowth() {
+		return this.shownDot;
+	}
+
+	/** @return true while the dot grows or shrinks (a user's choice with the animations on) */
+	public boolean isGrowing() {
+		return this.growth != null;
+	}
+
+	/** @return whether the last drawing has the halo of the hover around the ring */
+	public boolean isHaloShown() {
+		return this.haloShown;
 	}
 
 	@Override
@@ -200,33 +275,45 @@ public final class RadioMark extends AbstractBox {
 		super.regenerateDisplay();
 		this.compositingCircle.clear();
 
-		final Vector2f areaStart = this.overPositionStart;
-		final Vector2f areaStop = this.overPositionStop;
-		final Vector2f areaSize = areaStop.less(areaStart);
-		final float side = Math.min(areaSize.x(), areaSize.y());
-		final float centerX = areaStart.x() + areaSize.x() * 0.5f;
-		final float centerY = areaStart.y() + areaSize.y() * 0.5f;
-		final float outerRadius = side * 0.5f - px(1.0f);
-		final float borderThickness = px(1.5f);
+		// the ring fills the frame inside the padding, the halo the frame (the padding around the ring)
+		final Vector2f frameSize = this.overPositionStop.less(this.overPositionStart);
+		final Vector2f insideSize = this.insidePositionStop.less(this.insidePositionStart);
+		final float centerX = this.overPositionStart.x() + frameSize.x() * 0.5f;
+		final float centerY = this.overPositionStart.y() + frameSize.y() * 0.5f;
+		final float haloRadius = Math.max(0.0f, Math.min(frameSize.x(), frameSize.y()) * 0.5f);
+		final float ringRadius = Math.max(0.0f, Math.min(haloRadius, Math.min(insideSize.x(), insideSize.y()) * 0.5f));
 
 		final Style style = getStyle();
 		final int state = getStyleState();
-		final Color dotColor = style.color("dot-color", state, Color.BLUE);
-		// Draw outer circle border
-		this.compositingCircle.setColor(style.color("ring-color", state, Color.BLACK));
-		this.compositingCircle.setPos(new Vector2f(centerX, centerY));
-		this.compositingCircle.setThickness(borderThickness);
-		this.compositingCircle.setColorBg(style.color("ring-fill", state, Color.WHITE));
-		this.compositingCircle.circle(outerRadius);
+		// checked, the ring and the dot keep the accent under the pointer (hover and pressed outrank checked)
+		final int markState = this.propertyValue ? state & ~(StyleState.HOVER | StyleState.PRESSED) : state;
+		final Vector2f center = new Vector2f(centerX, centerY);
+		final Color halo = style.color("halo-color", state, Color.NONE);
+		this.haloShown = halo.a() > 0.0f && haloRadius > ringRadius;
+		if (this.haloShown) {
+			this.compositingCircle.setColor(halo);
+			this.compositingCircle.setColorBg(halo);
+			this.compositingCircle.setThickness(0);
+			this.compositingCircle.setPos(center);
+			this.compositingCircle.circle(haloRadius);
+		}
+		final float ringWidth = px(style.number("ring-width", markState, DEFAULT_RING_WIDTH));
+		this.compositingCircle.setColor(style.color("ring-color", markState, Color.BLACK));
+		this.compositingCircle.setColorBg(style.color("ring-fill", markState, Color.WHITE));
+		this.compositingCircle.setThickness(ringWidth);
+		this.compositingCircle.setPos(center);
+		this.compositingCircle.circle(ringRadius);
 
-		// Draw inner filled dot when selected
-		if (this.propertyValue) {
-			final float innerRadius = outerRadius * 0.5f;
+		// the dot, grown as far as its animation is
+		this.shownDot = dotGrowth();
+		final float dotRadius = ringRadius * style.number("dot-scale", markState, DEFAULT_DOT_SCALE) * this.shownDot;
+		if (dotRadius > 0.25f) {
+			final Color dotColor = style.color("dot-color", markState, Color.BLUE);
 			this.compositingCircle.setColor(dotColor);
 			this.compositingCircle.setColorBg(dotColor);
 			this.compositingCircle.setThickness(0);
-			this.compositingCircle.setPos(new Vector2f(centerX, centerY));
-			this.compositingCircle.circle(innerRadius);
+			this.compositingCircle.setPos(center);
+			this.compositingCircle.circle(dotRadius);
 		}
 
 		this.compositingCircle.flush();

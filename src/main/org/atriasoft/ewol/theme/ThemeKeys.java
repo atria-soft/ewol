@@ -261,7 +261,9 @@ public final class ThemeKeys {
 		key(WIDGETS, "CodeBlock", "button-gap", Type.NUMBER, "6");
 		key(WIDGETS, "CodeBlock", "title-padding", Type.NUMBER, "6");
 		colors("CheckMark", "check-color");
-		colors("RadioMark", "ring-color", "ring-fill", "dot-color");
+		colors("RadioMark", "ring-color", "ring-fill", "dot-color", "halo-color");
+		key(WIDGETS, "RadioMark", "ring-width", Type.NUMBER, "2");
+		key(WIDGETS, "RadioMark", "dot-scale", Type.NUMBER, "0.5");
 		colors("SwitchMark", "knob-color");
 		key(WIDGETS, "SwitchMark", "track-width", Type.NUMBER, "36");
 		key(WIDGETS, "SwitchMark", "track-height", Type.NUMBER, "20");

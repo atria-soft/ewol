@@ -524,20 +524,26 @@
 		},
 		"RadioMark": {
 			"border-width": 0,
-			// a round frame: the focus ring follows the circle
+			// a round frame: the focus ring follows the circle; the padding is the room of the halo of the hover
 			"border-radius": 999,
-			"padding": 1,
+			"padding": 3,
 			"margin": 0,
+			"ring-width": 2,
 			"ring-color": "@borderStrong",
 			"ring-fill": "@surface",
+			// the dot, a part of the ring's radius, grows with the "dot" item of the transition
 			"dot-color": "@primary",
+			"dot-scale": 0.5,
+			"transition": "dot 140ms ease-out",
 			"states": {
-				"hover": { "ring-color": "mix(@base, @text, 0.35)" },
+				// a faint halo of the accent; a checked ring keeps its accent under the pointer
+				"hover": { "ring-color": "mix(@base, @text, 0.35)", "halo-color": "alpha(@primary, 0.16)" },
 				"checked": { "ring-color": "@primary" },
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+				// where it was when the frame had no room for the halo: around the halo, not farther
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
 				// a group the user must answer (Form.error)
 				"invalid": { "ring-color": "@danger" },
-				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled" },
+				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled", "halo-color": "transparent" },
 			},
 		},
 		// The space between the tick (or the dot) and the text of a CheckBox (or a RadioButton)
