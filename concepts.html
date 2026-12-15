@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewol: how it works</title>
+<meta name="description" content="How ewol works: the layers, the frame, the widget tree and its layout, the events, the themes, with diagrams.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="concepts.css">
+<script>
+// the theme is applied before the page is drawn: no flash of the wrong one
+(function () {
+	var saved = null;
+	try { saved = localStorage.getItem("ewol-site-theme"); } catch (e) { }
+	var asked = new URLSearchParams(location.search).get("theme");
+	var known = ["light","dark"];
+	// a theme the site does not show (a saved "medieval", a wrong ?theme=) falls back to the one of the system
+	var theme = known.indexOf(asked) >= 0 ? asked : known.indexOf(saved) >= 0 ? saved
+		: (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+	document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+</head>
+<body data-page="concepts">
+<header class="top">
+	<a class="brand" href="index.html">EWOL</a>
+	<nav class="tabs" aria-label="Pages">
+		<a href="index.html">Components</a>
+		<a href="concepts.html" aria-current="page">Concepts</a>
+		<a href="examples.html">Examples</a>
+	</nav>
+	<div class="tools">
+
+		<div class="themes" role="group" aria-label="Theme">
+			<button type="button" data-theme-button="light">Light</button>
+			<button type="button" data-theme-button="dark">Dark</button>
+		</div>
+	</div>
+</header>
+<div class="layout" id="top">
+	<nav class="side" id="side" aria-label="Concepts"><a href="#overview"><span>Overview: the layers</span></a><a href="#frame"><span>The life of a frame</span></a><a href="#layout"><span>The widget tree and the layout</span></a><a href="#events"><span>Events and focus</span></a><a href="#listeners"><span>Listening to a widget</span></a><a href="#themes"><span>Themes</span></a><a href="#text"><span>Text and translation</span></a><a href="#overlays"><span>Overlays and layers</span></a><a href="#threads"><span>Threads and resources</span></a><a href="#testing"><span>Testing an interface</span></a></nav>
+	<main>
+		<section class="intro">
+			<h1>Concepts</h1>
+			<p class="lead">How ewol works: the layers, the frame, the widget tree and its layout, the events, the themes and the
+				rest, with a diagram where it helps. The <a href="https://github.com/atria-soft/ewol/blob/develop/doc/GUIDE.md">guide</a>
+				goes into the detail of each widget.</p>
+		</section>
+<section class="concept" id="overview">
+<h2>Overview: the layers</h2>
+<p>ewol is a widget toolkit written in Java. Your application builds a tree of widgets. ewol lays the tree out, draws it, and sends the keyboard and the mouse to the right widget.</p>
+<p>ewol sits on gale. gale opens the window, reads the inputs, runs the frame loop and gives a render API. The render API has three backends: Vulkan, OpenGL and null. Vulkan is the default. When Vulkan cannot run, gale takes OpenGL by itself.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 482" role="img" aria-labelledby="overview-layers-title">
+<title id="overview-layers-title">The layers: your application on ewol, ewol on gale, gale on its render backends; etk, esignal, esvg and jackson beside them.</title>
+<defs>
+<marker id="overview-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="1" y="8" width="658" height="64" rx="8" class="dg-box"/>
+<text x="330" y="36" text-anchor="middle" class="dg-label dg-strong">Your application</text>
+<text x="330" y="58" text-anchor="middle" class="dg-small">Ewol.run, a Window, widgets, listeners</text>
+<line x1="330" y1="73" x2="330" y2="96" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="100" width="658" height="150" rx="8" class="dg-accent-box"/>
+<text x="16" y="124" class="dg-label dg-strong dg-accent-text">ewol</text>
+<rect x="14" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="114" y="155" text-anchor="middle" class="dg-label">Widget tree, layout</text>
+<text x="114" y="174" text-anchor="middle" class="dg-small">containers, slots</text>
+<rect x="230" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="330" y="155" text-anchor="middle" class="dg-label">Events, focus</text>
+<text x="330" y="174" text-anchor="middle" class="dg-small">keys, pointer, shortcuts</text>
+<rect x="446" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="546" y="155" text-anchor="middle" class="dg-label">Themes</text>
+<text x="546" y="174" text-anchor="middle" class="dg-small">palette, metrics, styles</text>
+<rect x="14" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="114" y="213" text-anchor="middle" class="dg-label">Text, translation</text>
+<text x="114" y="232" text-anchor="middle" class="dg-small">fonts, markup, languages</text>
+<rect x="230" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="330" y="213" text-anchor="middle" class="dg-label">Overlays</text>
+<text x="330" y="232" text-anchor="middle" class="dg-small">dialogs, menus, toasts</text>
+<rect x="446" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="546" y="213" text-anchor="middle" class="dg-label">Drawing</text>
+<text x="546" y="232" text-anchor="middle" class="dg-small">UiFrame, compositings</text>
+<line x1="330" y1="251" x2="330" y2="270" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="274" width="658" height="88" rx="8" class="dg-box"/>
+<text x="16" y="296" class="dg-label dg-strong">gale</text>
+<rect x="14" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="114" y="325" text-anchor="middle" class="dg-label">Window, frame loop</text>
+<text x="114" y="344" text-anchor="middle" class="dg-small">SDL3, or headless</text>
+<rect x="230" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="330" y="325" text-anchor="middle" class="dg-label">Inputs</text>
+<text x="330" y="344" text-anchor="middle" class="dg-small">keys, pointer, wheel</text>
+<rect x="446" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="546" y="325" text-anchor="middle" class="dg-label">Render API</text>
+<text x="546" y="344" text-anchor="middle" class="dg-small">device, frames, passes</text>
+<line x1="330" y1="363" x2="330" y2="386" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="390" width="658" height="88" rx="8" class="dg-box"/>
+<text x="16" y="412" class="dg-label dg-strong">Backends</text>
+<text x="104" y="412" class="dg-small">runtime scope, one chosen at start</text>
+<rect x="14" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="114" y="441" text-anchor="middle" class="dg-label">Vulkan</text>
+<text x="114" y="460" text-anchor="middle" class="dg-small">the default</text>
+<rect x="230" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="330" y="441" text-anchor="middle" class="dg-label">OpenGL</text>
+<text x="330" y="460" text-anchor="middle" class="dg-small">the automatic fallback</text>
+<rect x="446" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="546" y="441" text-anchor="middle" class="dg-label">null</text>
+<text x="546" y="460" text-anchor="middle" class="dg-small">draws nothing</text>
+
+<rect x="690" y="100" width="189" height="378" rx="8" class="dg-box"/>
+<text x="706" y="124" class="dg-label dg-strong">Beside them</text>
+<text x="706" y="162" class="dg-label">etk</text>
+<text x="706" y="182" class="dg-small">maths, colours, URIs</text>
+<text x="706" y="228" class="dg-label">esignal</text>
+<text x="706" y="248" class="dg-small">signals, inside ewol</text>
+<text x="706" y="294" class="dg-label">esvg</text>
+<text x="706" y="314" class="dg-small">SVG images</text>
+<text x="706" y="360" class="dg-label">jackson</text>
+<text x="706" y="380" class="dg-small">JSON: themes, texts,</text>
+<text x="706" y="398" class="dg-small">colour files</text>
+</svg>
+<figcaption>Your code talks to ewol. gale stays underneath: an interface made of ewol's widgets never touches the render API.</figcaption>
+</figure>
+
+<h3>What each layer does</h3>
+<ul>
+<li><strong>Your application</strong> calls <code>Ewol.run</code>, builds a <code>Window</code> and its widgets, and listens to them.</li>
+<li><strong>ewol</strong> holds the widgets and their layout, the events and the keyboard focus, the themes, the text and its translation, and the overlays: dialogs, menus, popovers, toasts and tooltips. It draws through gale's render API.</li>
+<li><strong>gale</strong> owns the window (SDL3, or a headless window with no screen), the inputs, the frame loop and the GPU resources.</li>
+<li><strong>etk</strong> gives the maths types (<code>Vector2f</code>, <code>Color</code>) and the URIs of the resources. <strong>esignal</strong> carries signals inside ewol; your code sees them as <code>onX</code> methods on the widgets.</li>
+</ul>
+
+<h3>A first window</h3>
+<p><code>Ewol.run</code> starts gale and ewol, then runs your lambda on the UI thread once the context is ready. Build widgets there or later. A widget needs the context: one built before <code>Ewol.run</code>, or in a static field, throws an <code>IllegalStateException</code>.</p>
+<pre class="code"><span class="tk-keyword">public</span> <span class="tk-keyword">final</span> <span class="tk-keyword">class</span> <span class="tk-type">Hello</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">public</span> <span class="tk-keyword">static</span> <span class="tk-keyword">void</span> main<span class="tk-punctuation">(</span><span class="tk-keyword">final</span> <span class="tk-type">String</span><span class="tk-punctuation">[]</span> args<span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>
+		<span class="tk-type">Ewol</span><span class="tk-punctuation">.</span>run<span class="tk-punctuation">(</span>args<span class="tk-punctuation">,</span> app <span class="tk-operator">-&gt;</span> app<span class="tk-punctuation">.</span>show<span class="tk-punctuation">(</span>window<span class="tk-punctuation">()));</span>
+	<span class="tk-punctuation">}</span>
+
+	<span class="tk-keyword">static</span> <span class="tk-type">Window</span> window<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+		<span class="tk-keyword">final</span> <span class="tk-type">Label</span> greeting <span class="tk-operator">=</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Hello, world!"</span><span class="tk-punctuation">);</span>
+		<span class="tk-keyword">return</span> <span class="tk-type">Window</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Hello"</span><span class="tk-punctuation">).</span>size<span class="tk-punctuation">(</span><span class="tk-number">400</span><span class="tk-punctuation">,</span> <span class="tk-number">200</span><span class="tk-punctuation">).</span>content<span class="tk-punctuation">(</span>
+				<span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>
+						greeting<span class="tk-punctuation">,</span>
+						<span class="tk-type">Button</span><span class="tk-punctuation">.</span>primary<span class="tk-punctuation">(</span><span class="tk-string">"Click me"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> greeting<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">"Clicked!"</span><span class="tk-punctuation">))</span>
+				<span class="tk-punctuation">).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">).</span>padding<span class="tk-punctuation">(</span><span class="tk-number">12</span><span class="tk-punctuation">));</span>
+	<span class="tk-punctuation">}</span>
+<span class="tk-punctuation">}</span></pre>
+<p>Your project depends on ewol. It also takes gale's three backends, <code>gale-gl</code>, <code>gale-vk</code> and <code>gale-null</code>, at runtime scope. <code>-Dgale.backend=gl</code>, <code>vulkan</code> or <code>null</code> forces one backend. <code>-Dgale.window=headless</code> opens no window on the screen.</p>
+<p>An application that needs <code>onPause</code>, <code>onResume</code> or <code>onStop</code> implements <code>EwolApplication</code> and starts with <code>Ewol.run(args, new MyApplication())</code>.</p>
+</section>
+<section class="concept" id="frame">
+<h2>The life of a frame</h2>
+<p>One thread runs the interface: the UI thread. It turns gale's loop. Each turn handles what came in, then draws a frame if something changed. A turn with nothing to redraw draws nothing at all, so an idle window costs almost nothing.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 290" role="img" aria-labelledby="frame-loop-title">
+<title id="frame-loop-title">One turn of the loop: queued actions, the UiLoop, the regeneration of the widgets that asked, the check for something to draw, then the draw.</title>
+<defs>
+<marker id="frame-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="frame-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="156" height="120" rx="8" class="dg-box"/>
+<text x="82" y="46" text-anchor="middle" class="dg-label dg-strong">Queued actions</text>
+<text x="82" y="72" text-anchor="middle" class="dg-small">keys, pointer, wheel</text>
+<text x="82" y="92" text-anchor="middle" class="dg-small">a new window size</text>
+<text x="82" y="112" text-anchor="middle" class="dg-small">the layout, if asked:</text>
+<text x="82" y="130" text-anchor="middle" class="dg-small">measure, then place</text>
+
+<rect x="178" y="20" width="156" height="120" rx="8" class="dg-box"/>
+<text x="256" y="46" text-anchor="middle" class="dg-label dg-strong">UiLoop</text>
+<text x="256" y="72" text-anchor="middle" class="dg-small">Ewol.runLater tasks</text>
+<text x="256" y="92" text-anchor="middle" class="dg-small">frame listeners</text>
+<text x="256" y="112" text-anchor="middle" class="dg-small">timers that are due</text>
+
+<rect x="352" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
+<text x="430" y="46" text-anchor="middle" class="dg-label dg-strong">Regenerate</text>
+<text x="430" y="72" text-anchor="middle" class="dg-small">each widget that</text>
+<text x="430" y="92" text-anchor="middle" class="dg-small">called requestRedraw</text>
+<text x="430" y="112" text-anchor="middle" class="dg-small">rebuilds its drawing</text>
+
+<rect x="526" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
+<text x="604" y="46" text-anchor="middle" class="dg-label dg-strong">Anything new?</text>
+<text x="604" y="72" text-anchor="middle" class="dg-small">a widget changed,</text>
+<text x="604" y="92" text-anchor="middle" class="dg-small">or an animation runs</text>
+<text x="604" y="122" text-anchor="middle" class="dg-small">no: no frame at all</text>
+
+<rect x="700" y="20" width="176" height="120" rx="8" class="dg-accent-box"/>
+<text x="788" y="46" text-anchor="middle" class="dg-label dg-strong">Draw</text>
+<text x="788" y="72" text-anchor="middle" class="dg-small">a frame of the device</text>
+<text x="788" y="92" text-anchor="middle" class="dg-small">uploads, then the</text>
+<text x="788" y="112" text-anchor="middle" class="dg-small">window's layers</text>
+<text x="788" y="130" text-anchor="middle" class="dg-small">submit, present</text>
+
+<line x1="161" y1="80" x2="176" y2="80" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<line x1="335" y1="80" x2="350" y2="80" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<line x1="509" y1="80" x2="524" y2="80" class="dg-arrow-accent" marker-end="url(#frame-ah-accent)"/>
+<line x1="683" y1="80" x2="698" y2="80" class="dg-arrow-accent" marker-end="url(#frame-ah-accent)"/>
+
+<path d="M788,141 V196 H82 V143" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<path d="M604,141 V194" class="dg-arrow dg-dashed"/>
+<text x="440" y="216" text-anchor="middle" class="dg-small">next turn of the loop</text>
+
+<rect x="4" y="236" width="872" height="46" rx="8" class="dg-fill"/>
+<text x="20" y="264" class="dg-label">One thread, one lock: the inputs, your listeners, the timers, the layout and the draw never run at the same time.</text>
+</svg>
+<figcaption>A turn of the UI thread. The accent marks the path of a redraw: only the widgets that asked rebuild their drawing, and a turn with nothing new skips the frame.</figcaption>
+</figure>
+
+<h3>Two kinds of change</h3>
+<p>A widget tells ewol what changed with one of two calls. The widgets of ewol make these calls themselves: <code>setText</code> on a label or <code>setValue</code> on a slider does it for you.</p>
+<table>
+<tr><th>Call</th><th>When to use it</th><th>What happens</th></tr>
+<tr><td><code>requestRedraw()</code></td><td>The look changed, not the size.</td><td>The widget is marked. At the next frame its <code>onRegenerateDisplay</code> runs, and the frame is drawn.</td></tr>
+<tr><td><code>requestLayout()</code></td><td>A size may have changed.</td><td>A layout of the whole window is queued. Many calls before the next turn give one layout.</td></tr>
+</table>
+
+<h3>Inside a widget</h3>
+<p>A widget that draws itself splits the work in two. <code>onRegenerateDisplay</code> rebuilds its compositings, only when <code>consumeRedraw()</code> says something changed: <code>clear()</code>, the shapes, then <code>flush()</code>, which uploads them. <code>onDraw</code> runs at every drawn frame and only replays them with <code>draw()</code>.</p>
+<pre class="code"><span class="tk-annotation">@Override</span>
+<span class="tk-keyword">protected</span> <span class="tk-keyword">void</span> onRegenerateDisplay<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">if</span> <span class="tk-punctuation">(</span><span class="tk-operator">!</span>consumeRedraw<span class="tk-punctuation">())</span> <span class="tk-punctuation">{</span>                     <span class="tk-comment">// true after a change, a resize or a theme switch</span>
+		<span class="tk-keyword">return</span><span class="tk-punctuation">;</span>
+	<span class="tk-punctuation">}</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">Vector2f</span> size <span class="tk-operator">=</span> getSize<span class="tk-punctuation">();</span>            <span class="tk-comment">// pixels of the screen; (0, 0) is the bottom left corner</span>
+	<span class="tk-keyword">this</span><span class="tk-punctuation">.</span>painter<span class="tk-punctuation">.</span>clear<span class="tk-punctuation">();</span>
+	<span class="tk-keyword">this</span><span class="tk-punctuation">.</span>painter<span class="tk-punctuation">.</span>setPaintFillColor<span class="tk-punctuation">(</span><span class="tk-type">ThemeManager</span><span class="tk-punctuation">.</span>color<span class="tk-punctuation">(</span><span class="tk-string">"primary"</span><span class="tk-punctuation">,</span> <span class="tk-type">Color</span><span class="tk-punctuation">.</span>BLUE<span class="tk-punctuation">));</span>
+	<span class="tk-keyword">this</span><span class="tk-punctuation">.</span>painter<span class="tk-punctuation">.</span>addRectangle<span class="tk-punctuation">(</span><span class="tk-type">Vector2f</span><span class="tk-punctuation">.</span>ZERO<span class="tk-punctuation">,</span> <span class="tk-keyword">new</span> <span class="tk-type">Vector2f</span><span class="tk-punctuation">((</span><span class="tk-type">float</span><span class="tk-punctuation">)</span> <span class="tk-punctuation">(</span>size<span class="tk-punctuation">.</span>x<span class="tk-punctuation">()</span> <span class="tk-operator">*</span> <span class="tk-keyword">this</span><span class="tk-punctuation">.</span>value<span class="tk-punctuation">),</span> size<span class="tk-punctuation">.</span>y<span class="tk-punctuation">()));</span>
+	<span class="tk-keyword">this</span><span class="tk-punctuation">.</span>painter<span class="tk-punctuation">.</span>flush<span class="tk-punctuation">();</span>
+<span class="tk-punctuation">}</span>
+
+<span class="tk-annotation">@Override</span>
+<span class="tk-keyword">protected</span> <span class="tk-keyword">void</span> onDraw<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">this</span><span class="tk-punctuation">.</span>painter<span class="tk-punctuation">.</span>draw<span class="tk-punctuation">();</span>
+<span class="tk-punctuation">}</span></pre>
+<p>Keep the costly part where it belongs. A part that rarely changes goes in its own compositing, rebuilt only when it changes. A text whose vertices did not change is not uploaded again.</p>
+<p>The window draws its layers from the bottom up: the main content, the floating panels, the pop-ups, the popovers, the toasts, the tooltip, the ghost of a drag and drop, and last the widget inspector (F12). The section on overlays shows them.</p>
+</section>
+<section class="concept" id="layout">
+<h2>The widget tree and the layout</h2>
+<p>A window holds one content widget. A container holds children: a <code>Column</code> stacks them, a <code>Row</code> lines them up, a <code>Grid</code> puts them in cells, a <code>Stack</code> lays them on top of each other. Containers nest, so the interface is a tree.</p>
+<p>A widget lives in one place only. Adding it to another container takes it out of the first one.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 320" role="img" aria-labelledby="layout-passes-title">
+<title id="layout-passes-title">The tree of a window: Window, Column, then a Row with a Label, a TextField and a Button, a ListView and a Label. Measure goes from the leaves up; place goes from the window down.</title>
+<defs>
+<marker id="layout-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="layout-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<line x1="380" y1="54" x2="380" y2="96" class="dg-line"/>
+<line x1="380" y1="136" x2="170" y2="176" class="dg-line"/>
+<line x1="380" y1="136" x2="380" y2="176" class="dg-line"/>
+<line x1="380" y1="136" x2="590" y2="176" class="dg-line"/>
+<line x1="170" y1="216" x2="65" y2="256" class="dg-line"/>
+<line x1="170" y1="216" x2="195" y2="256" class="dg-line"/>
+<line x1="170" y1="216" x2="320" y2="256" class="dg-line"/>
+
+<rect x="300" y="14" width="160" height="40" rx="6" class="dg-box"/>
+<text x="380" y="39" text-anchor="middle" class="dg-label">Window</text>
+<rect x="300" y="96" width="160" height="40" rx="6" class="dg-box"/>
+<text x="380" y="121" text-anchor="middle" class="dg-label">Column</text>
+<rect x="90" y="176" width="160" height="40" rx="6" class="dg-box"/>
+<text x="170" y="201" text-anchor="middle" class="dg-label">Row</text>
+<rect x="300" y="176" width="160" height="40" rx="6" class="dg-box"/>
+<text x="380" y="201" text-anchor="middle" class="dg-label">ListView</text>
+<rect x="510" y="176" width="160" height="40" rx="6" class="dg-box"/>
+<text x="590" y="201" text-anchor="middle" class="dg-label">Label</text>
+<rect x="10" y="256" width="110" height="40" rx="6" class="dg-box"/>
+<text x="65" y="281" text-anchor="middle" class="dg-label">Label</text>
+<rect x="130" y="256" width="130" height="40" rx="6" class="dg-box"/>
+<text x="195" y="281" text-anchor="middle" class="dg-label">TextField</text>
+<rect x="270" y="256" width="100" height="40" rx="6" class="dg-box"/>
+<text x="320" y="281" text-anchor="middle" class="dg-label">Button</text>
+
+<line x1="686" y1="296" x2="686" y2="18" class="dg-arrow" marker-end="url(#layout-ah)"/>
+<line x1="868" y1="18" x2="868" y2="294" class="dg-arrow-accent" marker-end="url(#layout-ah-accent)"/>
+<text x="700" y="58" class="dg-label dg-strong">1. measure</text>
+<text x="700" y="80" class="dg-small">from the leaves up:</text>
+<text x="700" y="99" class="dg-small">each widget gives</text>
+<text x="700" y="118" class="dg-small">its min and max size</text>
+<text x="700" y="190" class="dg-label dg-strong dg-accent-text">2. place</text>
+<text x="700" y="212" class="dg-small">from the top down:</text>
+<text x="700" y="231" class="dg-small">each container gives</text>
+<text x="700" y="250" class="dg-small">each child a slot</text>
+</svg>
+<figcaption>A layout runs in two passes over the whole tree. The window measures its content, then places it; each container does the same for its children.</figcaption>
+</figure>
+
+<h3>Slots: grow, stretch, align</h3>
+<p>A container hands each child a <strong>slot</strong>. The child says three things about it:</p>
+<ul>
+<li><code>grow()</code> or <code>grow(weight)</code>: take a share of the free room <strong>along</strong> the axis of the container. That is the width in a <code>Row</code>, the height in a <code>Column</code>.</li>
+<li><code>stretch()</code>: fill the slot <strong>across</strong> the axis.</li>
+<li><code>align(Alignment)</code>: where to sit in the slot when the slot is larger. <code>CENTER</code>, <code>LEFT</code>, <code>TOP_RIGHT</code> and so on.</li>
+</ul>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 210" role="img" aria-labelledby="layout-slots-title">
+<title id="layout-slots-title">A Row with three slots. The Label and the Button keep their natural width; the TextField grows and takes the free width. Each widget sits in the vertical middle of its slot.</title>
+<rect x="2" y="10" width="876" height="120" rx="8" class="dg-box"/>
+<text x="16" y="30" class="dg-small">Row, padding and gap</text>
+<rect x="20" y="40" width="96" height="76" class="dg-slot"/>
+<rect x="128" y="40" width="620" height="76" class="dg-slot"/>
+<rect x="760" y="40" width="100" height="76" class="dg-slot"/>
+<rect x="24" y="66" width="88" height="24" rx="4" class="dg-fill"/>
+<text x="68" y="83" text-anchor="middle" class="dg-label">Search</text>
+<rect x="128" y="63" width="620" height="30" rx="5" class="dg-accent-box"/>
+<text x="438" y="83" text-anchor="middle" class="dg-label dg-accent-text">TextField.grow()</text>
+<rect x="772" y="62" width="76" height="32" rx="6" class="dg-fill"/>
+<text x="810" y="83" text-anchor="middle" class="dg-label">Go</text>
+<text x="68" y="156" text-anchor="middle" class="dg-small">natural size</text>
+<text x="438" y="156" text-anchor="middle" class="dg-small dg-accent-text">its slot takes all the free width</text>
+<text x="810" y="156" text-anchor="middle" class="dg-small">natural size</text>
+<text x="440" y="190" text-anchor="middle" class="dg-small">dashed: the slots. None of the three stretches, so each one keeps its height, in the middle of its slot (LEFT).</text>
+</svg>
+<figcaption>The toolbar of the example below. Without <code>grow()</code> on the field, the three widgets would sit side by side on the left, and the rest of the row would stay empty.</figcaption>
+</figure>
+
+<pre class="code"><span class="tk-type">Window</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Layout"</span><span class="tk-punctuation">).</span>size<span class="tk-punctuation">(</span><span class="tk-number">640</span><span class="tk-punctuation">,</span> <span class="tk-number">480</span><span class="tk-punctuation">).</span>content<span class="tk-punctuation">(</span><span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>
+		<span class="tk-comment">// a toolbar: the field takes the free width, the button keeps its size</span>
+		<span class="tk-type">Row</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Search"</span><span class="tk-punctuation">),</span> <span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>id<span class="tk-punctuation">(</span><span class="tk-string">"search"</span><span class="tk-punctuation">).</span>grow<span class="tk-punctuation">(),</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Go"</span><span class="tk-punctuation">).</span>id<span class="tk-punctuation">(</span><span class="tk-string">"go"</span><span class="tk-punctuation">)).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">),</span>
+		<span class="tk-comment">// a list grows and stretches by itself: it takes the free height</span>
+		<span class="tk-type">ListView</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Alpha"</span><span class="tk-punctuation">,</span> <span class="tk-string">"Beta"</span><span class="tk-punctuation">,</span> <span class="tk-string">"Gamma"</span><span class="tk-punctuation">),</span>
+		<span class="tk-comment">// a fixed width, centered in its slot</span>
+		<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Centered, 200 px wide"</span><span class="tk-punctuation">).</span>width<span class="tk-punctuation">(</span><span class="tk-number">200</span><span class="tk-punctuation">).</span>align<span class="tk-punctuation">(</span><span class="tk-type">Alignment</span><span class="tk-punctuation">.</span>CENTER<span class="tk-punctuation">),</span>
+		<span class="tk-comment">// half of the width of the column</span>
+		<span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>placeholder<span class="tk-punctuation">(</span><span class="tk-string">"Half of the width"</span><span class="tk-punctuation">).</span>widthPercent<span class="tk-punctuation">(</span><span class="tk-number">50</span><span class="tk-punctuation">),</span>
+		<span class="tk-comment">// buttons pushed to the right by a spacer that grows</span>
+		<span class="tk-type">Row</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-type">Spacer</span><span class="tk-punctuation">.</span>flex<span class="tk-punctuation">(),</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Cancel"</span><span class="tk-punctuation">),</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>primary<span class="tk-punctuation">(</span><span class="tk-string">"OK"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{})).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">)</span>
+<span class="tk-punctuation">).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">).</span>padding<span class="tk-punctuation">(</span><span class="tk-number">12</span><span class="tk-punctuation">));</span></pre>
+
+<h3>The defaults</h3>
+<table>
+<tr><th>Widget</th><th>Grows</th><th>Stretches</th></tr>
+<tr><td><code>ListView</code>, <code>TreeView</code>, <code>ScrollView</code>, <code>SplitPane</code></td><td>yes</td><td>yes</td></tr>
+<tr><td><code>Row</code>, <code>Column</code>, <code>Grid</code>, <code>Stack</code>, <code>Section</code>, <code>MenuBar</code>, <code>TabView</code></td><td>no</td><td>yes</td></tr>
+<tr><td>every control: <code>Label</code>, <code>Button</code>, <code>TextField</code>, <code>Slider</code>...</td><td>no</td><td>no</td></tr>
+</table>
+<p>A <code>Row</code> places its children <code>LEFT</code> by default, a <code>Column</code> <code>TOP_LEFT</code>. A <code>Box</code>, a <code>Stack</code>, a <code>Window</code> or a <code>Dialog</code> centers its child.</p>
+
+<h3>Rules to keep in mind</h3>
+<ul>
+<li><strong>Nothing propagates up.</strong> A <code>Column</code> that holds a growing list does not grow itself. Give it <code>grow()</code> too where it must take the free room.</li>
+<li><strong>Sizes are logical pixels</strong>, as floats: <code>minSize</code>, <code>minWidth</code>, <code>maxWidth</code>, <code>width</code>, <code>height</code>, and <code>widthPercent</code>, a percent of the slot. Containers have <code>gap</code> and <code>padding</code>. <code>Ewol.setUiScale(1.5f)</code> scales every size, fonts included.</li>
+<li><strong>y grows upward.</strong> (0, 0) is the bottom left corner, in the layout and in your own drawing.</li>
+<li><strong>A widget with no room</strong> is a mistake that the tools catch. Run with <code>-ea</code> and a widget laid out at 0x0 logs a warning with the line that built it. A test with <code>HeadlessUi</code> fails on a widget the layout cuts.</li>
+</ul>
+</section>
+<section class="concept" id="events">
+<h2>Events and focus</h2>
+<p>gale hands ewol two kinds of input: the pointer (mouse, touch, wheel) and the keys. They take different paths. The pointer goes to the widget under it. The keys go to the widget that has the focus.</p>
+
+<h3>The pointer: which widget is under it</h3>
+<p>The window looks for the widget under the pointer from the top layer down. The first layer that holds a widget at that point wins. A pop-up is a wall: while one is open, nothing under it gets the mouse. While the widget inspector (F12) is on, it takes every pointer event.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 330" role="img" aria-labelledby="events-hit-title">
+<title id="events-hit-title">The window asks its layers from the top down: toasts, popovers, the top pop-up, the floating panels, then the content. Then the event goes through the containers of the target, the outermost first, down to the target.</title>
+<defs>
+<marker id="events-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="events-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<text x="190" y="22" text-anchor="middle" class="dg-label dg-strong">1. Find the target</text>
+<rect x="20" y="36" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="63" class="dg-label">Toasts</text>
+<rect x="20" y="88" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="115" class="dg-label">Popovers</text>
+<rect x="20" y="140" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="167" class="dg-label">The top pop-up</text>
+<text x="344" y="167" text-anchor="end" class="dg-small">stops here if open</text>
+<rect x="20" y="192" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="219" class="dg-label">Floating panels</text>
+<text x="344" y="219" text-anchor="end" class="dg-small">front one first</text>
+<rect x="20" y="244" width="340" height="44" rx="6" class="dg-accent-box"/>
+<text x="36" y="271" class="dg-label">Content</text>
+<text x="344" y="271" text-anchor="end" class="dg-small dg-accent-text">target found</text>
+<line x1="6" y1="40" x2="6" y2="284" class="dg-arrow" marker-end="url(#events-ah)"/>
+<text x="190" y="314" text-anchor="middle" class="dg-small">asked from the top down</text>
+
+<line x1="362" y1="266" x2="478" y2="266" class="dg-arrow-accent" marker-end="url(#events-ah-accent)"/>
+
+<text x="680" y="22" text-anchor="middle" class="dg-label dg-strong">2. Through its containers</text>
+<rect x="500" y="36" width="360" height="252" rx="8" class="dg-box"/>
+<text x="516" y="60" class="dg-label">Column</text>
+<rect x="520" y="72" width="320" height="200" rx="8" class="dg-box"/>
+<text x="536" y="96" class="dg-label">Row</text>
+<rect x="540" y="108" width="280" height="148" rx="8" class="dg-accent-box"/>
+<text x="556" y="132" class="dg-label dg-accent-text">Button: the target</text>
+<text x="556" y="166" class="dg-small">1. Column.onEventInput</text>
+<text x="556" y="188" class="dg-small">2. Row.onEventInput</text>
+<text x="556" y="210" class="dg-small dg-accent-text">3. Button.onEventInput</text>
+<text x="556" y="238" class="dg-small">the first that returns true stops it</text>
+<text x="680" y="314" text-anchor="middle" class="dg-small">the outermost container first, the target last</text>
+</svg>
+<figcaption>A click: first find the widget under the pointer, then hand the event to each of its containers and to the widget. A container can take an event before its children see it.</figcaption>
+</figure>
+<p>A widget that returns <code>null</code> from the search lets the pointer through, to what is below it. A disabled widget is skipped: its <code>onEventInput</code> does not run.</p>
+
+<h3>The keys: who gets a key press</h3>
+<p>A key press is offered to a list of takers, in order. The first one that uses the key ends the trip.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 452" role="img" aria-labelledby="events-keys-title">
+<title id="events-keys-title">The path of a key: Escape cancels a drag or a gesture that holds it, a widget that captures keys, F12 for the inspector, the shortcuts of the window, the shortcuts of the focused widget and of its containers, the focused widget itself, the items of the menu bar, then Tab.</title>
+<defs>
+<marker id="events-kh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="events-kh-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="20" y="6" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="31" class="dg-label">Escape: cancels a drag, or a held gesture</text>
+<rect x="20" y="56" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="81" class="dg-label">A field that waits for a key to bind</text>
+<rect x="20" y="106" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="131" class="dg-label">F12: the widget inspector</text>
+<rect x="20" y="156" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="181" class="dg-label"><tspan class="dg-mono">window.shortcut(...)</tspan></text>
+<rect x="20" y="206" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="231" class="dg-label"><tspan class="dg-mono">widget.shortcut(...)</tspan>: focused, then containers</text>
+<rect x="20" y="256" width="420" height="40" rx="6" class="dg-accent-box"/>
+<text x="36" y="281" class="dg-label dg-accent-text">The focused widget: onEventEntry</text>
+<rect x="20" y="306" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="331" class="dg-label">The shortcuts of the menu bar items</text>
+<rect x="20" y="356" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="381" class="dg-label">Tab and Shift+Tab move the focus</text>
+<line x1="230" y1="46" x2="230" y2="54" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="96" x2="230" y2="104" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="146" x2="230" y2="154" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="196" x2="230" y2="204" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="246" x2="230" y2="254" class="dg-arrow-accent" marker-end="url(#events-kh-accent)"/>
+<line x1="230" y1="296" x2="230" y2="304" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="346" x2="230" y2="354" class="dg-arrow" marker-end="url(#events-kh)"/>
+<text x="20" y="426" class="dg-small">Each step runs only if the steps above it left the key.</text>
+<text x="470" y="31" class="dg-small">a scrub of a property grid, for example</text>
+<text x="470" y="181" class="dg-small">skipped for a key the focused field</text>
+<text x="470" y="199" class="dg-small">edits with: a letter, Delete, the arrows</text>
+<text x="470" y="231" class="dg-small">the nearest container first;</text>
+<text x="470" y="249" class="dg-small">not under an open pop-up</text>
+<text x="470" y="281" class="dg-small dg-accent-text">through its containers, outermost first</text>
+<text x="470" y="331" class="dg-small">a press with Ctrl, Alt, Meta or an F key</text>
+<text x="470" y="381" class="dg-small">inside the scope: the top pop-up,</text>
+<text x="470" y="399" class="dg-small">or a trapped FocusScope, or the window</text>
+</svg>
+<figcaption>The path of a key press. A dialog keeps the keys while it is open: the shortcuts of the window and of what is under it do not run, those of the dialog and of its content do.</figcaption>
+</figure>
+
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">Label</span> status <span class="tk-operator">=</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Ready"</span><span class="tk-punctuation">);</span>
+<span class="tk-keyword">final</span> <span class="tk-type">TextField</span> name <span class="tk-operator">=</span> <span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>placeholder<span class="tk-punctuation">(</span><span class="tk-string">"Name"</span><span class="tk-punctuation">);</span>
+<span class="tk-comment">// works while the field, or any widget inside the column, has the focus</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Column</span> form <span class="tk-operator">=</span> <span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>name<span class="tk-punctuation">,</span> status<span class="tk-punctuation">).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">);</span>
+form<span class="tk-punctuation">.</span>shortcut<span class="tk-punctuation">(</span><span class="tk-string">"ctrl+s"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> status<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">"Saved"</span><span class="tk-punctuation">));</span>
+<span class="tk-comment">// works anywhere in the window</span>
+<span class="tk-keyword">return</span> <span class="tk-type">Window</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Shortcuts"</span><span class="tk-punctuation">).</span>size<span class="tk-punctuation">(</span><span class="tk-number">400</span><span class="tk-punctuation">,</span> <span class="tk-number">200</span><span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>content<span class="tk-punctuation">(</span>form<span class="tk-punctuation">.</span>padding<span class="tk-punctuation">(</span><span class="tk-number">12</span><span class="tk-punctuation">))</span>
+		<span class="tk-punctuation">.</span>shortcut<span class="tk-punctuation">(</span><span class="tk-string">"F5"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> status<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">"Refreshed"</span><span class="tk-punctuation">));</span></pre>
+<p>A shortcut is its keys joined by <code>+</code>: <code>ctrl+s</code>, <code>Ctrl+Shift+Z</code>, <code>F2</code>, <code>escape</code>. The modifiers must match exactly: <code>ctrl+s</code> is not Ctrl+Shift+S.</p>
+
+<h3>The focus</h3>
+<ul>
+<li><strong>Tab stops</strong> are the form widgets: fields, buttons, boxes, lists, sliders. A widget of your own becomes one with <code>tabStop(true)</code>.</li>
+<li><strong>The scope</strong> of Tab is the top pop-up if one is open, else the content of the window. Inside a popover, Tab stays in the popover. <code>FocusScope.of(container).trap(true)</code> keeps Tab inside a container.</li>
+<li><strong>A closed pop-up</strong> gives the focus back to the widget that had it before.</li>
+<li><strong>The focus ring</strong> shows for the keyboard and for <code>requestFocus()</code>, not after a click on the widget.</li>
+<li><code>onFocus</code> and <code>onBlur</code> tell you when a widget gains or loses the focus.</li>
+</ul>
+</section>
+<section class="concept" id="listeners">
+<h2>Listening to a widget</h2>
+<p>A widget tells you what the user did through its events. <code>onChange</code> on a field, <code>onClick</code> on a button, <code>onSubmit</code> when Enter is pressed in a text field. Each one takes a lambda.</p>
+<p>One rule shapes everything: <strong>setters never emit</strong>. Only the user's input does. When your code calls <code>setText</code> or <code>setValue</code>, no listener runs. So a listener that sets a value never starts a loop, and you never need to guard against your own changes.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 236" role="img" aria-labelledby="listeners-flow-title">
+<title id="listeners-flow-title">The user's input changes the value, then emits the event, which runs the listeners. A setter called by the code changes the value and redraws, but emits nothing.</title>
+<defs>
+<marker id="listeners-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="listeners-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="190" height="64" rx="8" class="dg-accent-box"/>
+<text x="99" y="48" text-anchor="middle" class="dg-label dg-strong">The user</text>
+<text x="99" y="70" text-anchor="middle" class="dg-small">drags the slider</text>
+<rect x="4" y="150" width="190" height="64" rx="8" class="dg-box"/>
+<text x="99" y="178" text-anchor="middle" class="dg-label dg-strong">Your code</text>
+<text x="99" y="200" text-anchor="middle" class="dg-small">volume.setValue(50)</text>
+
+<rect x="260" y="85" width="190" height="64" rx="8" class="dg-box"/>
+<text x="355" y="113" text-anchor="middle" class="dg-label dg-strong">The value</text>
+<text x="355" y="135" text-anchor="middle" class="dg-small">changes, redraws</text>
+
+<rect x="520" y="20" width="160" height="64" rx="8" class="dg-accent-box"/>
+<text x="600" y="48" text-anchor="middle" class="dg-label dg-strong">emit(CHANGE)</text>
+<text x="600" y="70" text-anchor="middle" class="dg-small">from input only</text>
+<rect x="720" y="20" width="156" height="64" rx="8" class="dg-accent-box"/>
+<text x="798" y="48" text-anchor="middle" class="dg-label dg-strong">Listeners</text>
+<text x="798" y="70" text-anchor="middle" class="dg-small">onChange, subscribe</text>
+<rect x="520" y="150" width="356" height="64" rx="8" class="dg-fill"/>
+<text x="698" y="178" text-anchor="middle" class="dg-label">No event</text>
+<text x="698" y="200" text-anchor="middle" class="dg-small">a listener that sets a value cannot loop</text>
+
+<path d="M194,52 H226 V104 H258" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+<path d="M194,182 H226 V130 H258" class="dg-arrow" marker-end="url(#listeners-ah)"/>
+<path d="M450,104 H484 V52 H518" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+<path d="M450,130 H484 V182 H518" class="dg-arrow dg-dashed" marker-end="url(#listeners-ah)"/>
+<line x1="681" y1="52" x2="718" y2="52" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+</svg>
+<figcaption>Two ways to change a value. Only the path of the user's input, in the accent colour, reaches the listeners.</figcaption>
+</figure>
+
+<h3>onX or subscribe</h3>
+<p><code>onX(listener)</code> adds a listener for the life of the widget, and returns the widget so a chain keeps going. <code>subscribe(EVENT, listener)</code> does the same, and returns a <code>Subscription</code>. Its <code>unsubscribe()</code> removes the listener.</p>
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">TextField</span> name <span class="tk-operator">=</span> <span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>placeholder<span class="tk-punctuation">(</span><span class="tk-string">"Your name"</span><span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>onChange<span class="tk-punctuation">(</span>text <span class="tk-operator">-&gt;</span> status<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">"Typing: "</span> <span class="tk-operator">+</span> text<span class="tk-punctuation">))</span>       <span class="tk-comment">// each change made by the user</span>
+		<span class="tk-punctuation">.</span>onSubmit<span class="tk-punctuation">(</span>text <span class="tk-operator">-&gt;</span> status<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">"Hello "</span> <span class="tk-operator">+</span> text<span class="tk-punctuation">));</span>        <span class="tk-comment">// Enter</span>
+<span class="tk-keyword">final</span> <span class="tk-type">ProgressBar</span> level <span class="tk-operator">=</span> <span class="tk-type">ProgressBar</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>progress<span class="tk-punctuation">(</span><span class="tk-number">0.5f</span><span class="tk-punctuation">);</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Slider</span> volume <span class="tk-operator">=</span> <span class="tk-type">Slider</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>range<span class="tk-punctuation">(</span><span class="tk-number">0</span><span class="tk-punctuation">,</span> <span class="tk-number">100</span><span class="tk-punctuation">).</span>value<span class="tk-punctuation">(</span><span class="tk-number">50</span><span class="tk-punctuation">);</span>
+<span class="tk-comment">// subscribe(...) instead of onChange(...): the Subscription removes the listener</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Subscription</span> following <span class="tk-operator">=</span> volume<span class="tk-punctuation">.</span>subscribe<span class="tk-punctuation">(</span><span class="tk-type">Slider</span><span class="tk-punctuation">.</span>CHANGE<span class="tk-punctuation">,</span>
+		value <span class="tk-operator">-&gt;</span> level<span class="tk-punctuation">.</span>setProgress<span class="tk-punctuation">(</span>value<span class="tk-punctuation">.</span>floatValue<span class="tk-punctuation">()</span> <span class="tk-operator">/</span> <span class="tk-number">100</span><span class="tk-punctuation">));</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Button</span> reset <span class="tk-operator">=</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Reset"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{</span>
+	name<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-string">""</span><span class="tk-punctuation">);</span>          <span class="tk-comment">// setters never emit: no onChange runs here</span>
+	volume<span class="tk-punctuation">.</span>setValue<span class="tk-punctuation">(</span><span class="tk-number">50</span><span class="tk-punctuation">);</span>
+<span class="tk-punctuation">});</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Button</span> stop <span class="tk-operator">=</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>danger<span class="tk-punctuation">(</span><span class="tk-string">"Stop following"</span><span class="tk-punctuation">,</span> following<span class="tk-operator">::</span>unsubscribe<span class="tk-punctuation">);</span></pre>
+
+<h3>An event of your own</h3>
+<p>A widget you write declares its events as constants, and sends them with <code>emit</code> from the user's input only. Its setter redraws and emits nothing, as ewol's widgets do.</p>
+<pre class="code"><span class="tk-keyword">public</span> <span class="tk-keyword">static</span> <span class="tk-keyword">final</span> <span class="tk-type">WidgetEvent</span><span class="tk-operator">&lt;</span><span class="tk-type">Double</span><span class="tk-operator">&gt;</span> CHANGE <span class="tk-operator">=</span> <span class="tk-type">WidgetEvent</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-type">Gauge</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">,</span> <span class="tk-string">"CHANGE"</span><span class="tk-punctuation">);</span>
+
+<span class="tk-keyword">public</span> <span class="tk-type">Gauge</span> onChange<span class="tk-punctuation">(</span><span class="tk-keyword">final</span> <span class="tk-type">Consumer</span><span class="tk-operator">&lt;</span><span class="tk-type">Double</span><span class="tk-operator">&gt;</span> listener<span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>
+	subscribe<span class="tk-punctuation">(</span>CHANGE<span class="tk-punctuation">,</span> listener<span class="tk-punctuation">);</span>
+	<span class="tk-keyword">return</span> <span class="tk-keyword">this</span><span class="tk-punctuation">;</span>
+<span class="tk-punctuation">}</span>
+
+<span class="tk-annotation">@Override</span>
+<span class="tk-keyword">protected</span> <span class="tk-type">boolean</span> onEventInput<span class="tk-punctuation">(</span><span class="tk-keyword">final</span> <span class="tk-type">EventInput</span> event<span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">if</span> <span class="tk-punctuation">(</span>event<span class="tk-punctuation">.</span>inputId<span class="tk-punctuation">()</span> <span class="tk-operator">==</span> <span class="tk-number">1</span> <span class="tk-operator">&amp;&amp;</span> event<span class="tk-punctuation">.</span>status<span class="tk-punctuation">()</span> <span class="tk-operator">==</span> <span class="tk-type">KeyStatus</span><span class="tk-punctuation">.</span>pressSingle<span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>   <span class="tk-comment">// 1: the left button</span>
+		value<span class="tk-punctuation">(</span>relativePosition<span class="tk-punctuation">(</span>event<span class="tk-punctuation">.</span>pos<span class="tk-punctuation">()).</span>x<span class="tk-punctuation">()</span> <span class="tk-operator">/</span> getSize<span class="tk-punctuation">().</span>x<span class="tk-punctuation">());</span>
+		emit<span class="tk-punctuation">(</span>CHANGE<span class="tk-punctuation">,</span> <span class="tk-keyword">this</span><span class="tk-punctuation">.</span>value<span class="tk-punctuation">);</span>               <span class="tk-comment">// only the user's input emits</span>
+		<span class="tk-keyword">return</span> <span class="tk-constant">true</span><span class="tk-punctuation">;</span>
+	<span class="tk-punctuation">}</span>
+	<span class="tk-keyword">return</span> <span class="tk-constant">false</span><span class="tk-punctuation">;</span>
+<span class="tk-punctuation">}</span></pre>
+
+<h3>Listening to the whole application</h3>
+<p>Two changes concern every widget: the language and the theme. <code>ETranslate.onLanguageChange</code> and <code>ThemeManager.onChange</code> take an <strong>owner</strong> and a listener. The owner is held weakly: when it is collected, the listener goes with it. The listener gets the owner back as its first argument.</p>
+<pre class="code"><span class="tk-comment">// use the owner it is given (self), never capture the window itself: that would keep it alive</span>
+<span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>onLanguageChange<span class="tk-punctuation">(</span>window<span class="tk-punctuation">,</span> <span class="tk-punctuation">(</span>self<span class="tk-punctuation">,</span> language<span class="tk-punctuation">)</span> <span class="tk-operator">-&gt;</span> self<span class="tk-punctuation">.</span>title<span class="tk-punctuation">(</span><span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>tr<span class="tk-punctuation">(</span><span class="tk-string">"guide.title"</span><span class="tk-punctuation">)));</span></pre>
+<p>Never capture the owner in the lambda, nor a widget that holds it, such as its window. The listener would keep the owner alive, and it would never go. Widgets inside the owner and plain values are fine to capture. Both calls also return a <code>Subscription</code>.</p>
+</section>
+<section class="concept" id="themes">
+<h2>Themes</h2>
+<p>A widget does not hold its colours. Its background, borders, corner radius, padding and text colour come from the current theme. Switch the theme, and the whole tree restyles, lays out again and redraws.</p>
+<p>A theme holds three things:</p>
+<ul>
+<li>a <strong>palette</strong>: named colours, such as <code>surface</code>, <code>text</code>, <code>primary</code>, <code>success</code>;</li>
+<li><strong>metrics</strong>: named sizes, such as <code>radius</code>, <code>border-width</code>, <code>padding-x</code>, in logical pixels;</li>
+<li><strong>styles</strong>: for each widget, the values of its keys (<code>background</code>, <code>border-color</code>, <code>text-color</code>...), with a value per state.</li>
+</ul>
+<p>Two themes are built in: <code>light</code>, the default, and <code>dark</code>. <code>ThemeManager.set(Theme.DARK)</code> switches live. <code>ThemeManager.followSystem()</code> follows the light or dark choice of the desktop. Both may be called from any thread.</p>
+
+<h3>Which style a widget takes</h3>
+<figure class="diagram">
+<svg viewBox="0 0 880 226" role="img" aria-labelledby="themes-lookup-title">
+<title id="themes-lookup-title">The style of a widget: the name the code gave, else the implicit style of the widget, else the style named after its class, else the one of its first ewol superclass, else Widget.</title>
+<defs>
+<marker id="themes-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="4" y="10" width="158" height="96" rx="8" class="dg-accent-box"/>
+<text x="83" y="38" text-anchor="middle" class="dg-label dg-strong">1. A name</text>
+<text x="83" y="62" text-anchor="middle" class="dg-small">set by the code:</text>
+<text x="83" y="84" text-anchor="middle" class="dg-small dg-mono">Button.primary</text>
+<rect x="184" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="263" y="38" text-anchor="middle" class="dg-label dg-strong">2. Implicit</text>
+<text x="263" y="62" text-anchor="middle" class="dg-small">a button holding an</text>
+<text x="263" y="84" text-anchor="middle" class="dg-small">icon only: <tspan class="dg-mono">Button.icon</tspan></text>
+<rect x="364" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="443" y="38" text-anchor="middle" class="dg-label dg-strong">3. Its class</text>
+<text x="443" y="62" text-anchor="middle" class="dg-small"><tspan class="dg-mono">Button</tspan>, or <tspan class="dg-mono">Lamp</tspan> if</text>
+<text x="443" y="84" text-anchor="middle" class="dg-small">your app defines it</text>
+<rect x="544" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="623" y="38" text-anchor="middle" class="dg-label dg-strong">4. Superclass</text>
+<text x="623" y="62" text-anchor="middle" class="dg-small">the first one of ewol:</text>
+<text x="623" y="84" text-anchor="middle" class="dg-small"><tspan class="dg-mono">MyButton</tspan> takes <tspan class="dg-mono">Button</tspan></text>
+<rect x="724" y="10" width="152" height="96" rx="8" class="dg-box"/>
+<text x="800" y="38" text-anchor="middle" class="dg-label dg-strong">5. Widget</text>
+<text x="800" y="62" text-anchor="middle" class="dg-small">the style of</text>
+<text x="800" y="84" text-anchor="middle" class="dg-small">every widget</text>
+<line x1="163" y1="58" x2="182" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="343" y1="58" x2="362" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="523" y1="58" x2="542" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="703" y1="58" x2="722" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<text x="440" y="130" text-anchor="middle" class="dg-small">The first one that exists wins.</text>
+
+<text x="4" y="168" class="dg-label dg-strong">States: the first one set gives the value</text>
+<rect x="4" y="182" width="94" height="34" rx="6" class="dg-accent-box"/>
+<text x="51" y="204" text-anchor="middle" class="dg-small">disabled</text>
+<rect x="104" y="182" width="86" height="34" rx="6" class="dg-box"/>
+<text x="147" y="204" text-anchor="middle" class="dg-small">invalid</text>
+<rect x="196" y="182" width="112" height="34" rx="6" class="dg-box"/>
+<text x="252" y="204" text-anchor="middle" class="dg-small">drop-refused</text>
+<rect x="314" y="182" width="86" height="34" rx="6" class="dg-box"/>
+<text x="357" y="204" text-anchor="middle" class="dg-small">drop-ok</text>
+<rect x="406" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="451" y="204" text-anchor="middle" class="dg-small">pressed</text>
+<rect x="502" y="182" width="80" height="34" rx="6" class="dg-box"/>
+<text x="542" y="204" text-anchor="middle" class="dg-small">hover</text>
+<rect x="588" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="633" y="204" text-anchor="middle" class="dg-small">checked</text>
+<rect x="684" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="729" y="204" text-anchor="middle" class="dg-small">focused</text>
+<rect x="780" y="182" width="96" height="34" rx="6" class="dg-fill"/>
+<text x="828" y="204" text-anchor="middle" class="dg-small">base value</text>
+</svg>
+<figcaption>Top: how a widget finds its style. Bottom: a disabled button that the pointer hovers takes the disabled value, because disabled comes first.</figcaption>
+</figure>
+<p>A style named <code>A.b</code> takes the keys of <code>A</code> it does not set, unless it says <code>extends</code>. The style of a class of your own replaces the one of its ewol superclass: to keep the look of a button, it says <code>extend("Button")</code>.</p>
+
+<h3>A style of your own</h3>
+<p>A style reads the palette with <code>@name</code>, so it follows a switch of theme. A value your code sets on the widget wins over the theme, before and after a switch. Setting <code>null</code> gives the property back to the theme.</p>
+<pre class="code"><span class="tk-comment">// a style of the application: it survives a switch of theme and follows the new palette</span>
+<span class="tk-type">ThemeManager</span><span class="tk-punctuation">.</span>defineStyle<span class="tk-punctuation">(</span><span class="tk-string">"Button.success"</span><span class="tk-punctuation">,</span> <span class="tk-type">StyleDefinition</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">()</span>
+		<span class="tk-punctuation">.</span>extend<span class="tk-punctuation">(</span><span class="tk-string">"Button.primary"</span><span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>set<span class="tk-punctuation">(</span><span class="tk-string">"background"</span><span class="tk-punctuation">,</span> <span class="tk-string">"@success"</span><span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>set<span class="tk-punctuation">(</span><span class="tk-type">StyleState</span><span class="tk-punctuation">.</span>HOVER<span class="tk-punctuation">,</span> <span class="tk-string">"background"</span><span class="tk-punctuation">,</span> <span class="tk-string">"mix(@base, @shade, 0.12)"</span><span class="tk-punctuation">));</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Button</span> save <span class="tk-operator">=</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Save"</span><span class="tk-punctuation">).</span>style<span class="tk-punctuation">(</span><span class="tk-string">"Button.success"</span><span class="tk-punctuation">);</span>
+<span class="tk-comment">// a value the application sets wins over the theme</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Label</span> warning <span class="tk-operator">=</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Unsaved changes"</span><span class="tk-punctuation">).</span>textColor<span class="tk-punctuation">(</span><span class="tk-type">Color</span><span class="tk-punctuation">.</span>ORANGE<span class="tk-punctuation">);</span>
+<span class="tk-comment">// switch the theme, live</span>
+<span class="tk-type">ThemeManager</span><span class="tk-punctuation">.</span>set<span class="tk-punctuation">(</span><span class="tk-type">Theme</span><span class="tk-punctuation">.</span>DARK<span class="tk-punctuation">);</span></pre>
+
+<h3>A theme file</h3>
+<p>A theme is a JSON file. It names only what changes from the theme it extends.</p>
+<pre class="code">{
+	"name": "mine",
+	"extends": "dark",
+	"palette": { "primary": "#7C3AED" },
+	"metrics": { "radius": 6 },
+	"styles": {
+		"Button": { "border-radius": "@radius-large" },
+		"cta": { "extends": "Button.primary", "background": "@success",
+			"states": { "hover": { "background": "mix(@base, @shade, 0.12)" } } }
+	}
+}</pre>
+<p><code>ThemeManager.load(uri)</code> reads it and switches to it in one call. A theme pack is a folder, or a <code>.zip</code>, holding a <code>theme.json</code> and its own files: frames drawn from images, a font, sounds. The same call loads it. A theme that cannot be read leaves the current one in place.</p>
+
+<h3>In a widget you write</h3>
+<p>A widget of your own reads its style when it rebuilds its drawing, so it follows the theme at no cost:</p>
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">Color</span> background <span class="tk-operator">=</span> getStyle<span class="tk-punctuation">().</span>color<span class="tk-punctuation">(</span><span class="tk-string">"background"</span><span class="tk-punctuation">,</span> getStyleState<span class="tk-punctuation">(),</span> <span class="tk-type">Color</span><span class="tk-punctuation">.</span>WHITE<span class="tk-punctuation">);</span></pre>
+</section>
+<section class="concept" id="text">
+<h2>Text and translation</h2>
+<p>A <code>Label</code> shows its text as it is. <code>markup(text)</code> reads a few tags: <code>&lt;b&gt;</code>, <code>&lt;i&gt;</code>, <code>&lt;font color='...'&gt;</code> and <code>&lt;br/&gt;</code>. A text that comes from the user goes through <code>TextBase.escapeMarkup</code> first. The default font is FreeSans, 12 logical pixels; the theme can give another size to a style.</p>
+<pre class="code"><span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span>userName<span class="tk-punctuation">),</span>                                     <span class="tk-comment">// plain text: shown as it is</span>
+<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">""</span><span class="tk-punctuation">).</span>markup<span class="tk-punctuation">(</span><span class="tk-string">"&lt;b&gt;Bold&lt;/b&gt;, &lt;i&gt;italic&lt;/i&gt;, &lt;font color='red'&gt;red&lt;/font&gt;"</span><span class="tk-punctuation">),</span>
+<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">""</span><span class="tk-punctuation">).</span>markup<span class="tk-punctuation">(</span><span class="tk-string">"Hello &lt;b&gt;"</span> <span class="tk-operator">+</span> <span class="tk-type">TextBase</span><span class="tk-punctuation">.</span>escapeMarkup<span class="tk-punctuation">(</span>userName<span class="tk-punctuation">)</span> <span class="tk-operator">+</span> <span class="tk-string">"&lt;/b&gt;"</span><span class="tk-punctuation">),</span>   <span class="tk-comment">// a user text in markup</span>
+<span class="tk-type">Label</span><span class="tk-punctuation">.</span>title<span class="tk-punctuation">(</span><span class="tk-string">"A title"</span><span class="tk-punctuation">),</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>heading<span class="tk-punctuation">(</span><span class="tk-string">"A heading"</span><span class="tk-punctuation">),</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>muted<span class="tk-punctuation">(</span><span class="tk-string">"A quiet note"</span><span class="tk-punctuation">),</span>
+<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Large"</span><span class="tk-punctuation">).</span>fontSize<span class="tk-punctuation">(</span><span class="tk-number">24</span><span class="tk-punctuation">)</span>                         <span class="tk-comment">// logical pixels</span></pre>
+<p>A label is as wide as its text. Its size follows the text, the font and the language: never give a text a fixed width.</p>
+
+<h3>Translated texts</h3>
+<p>The texts of an application live in JSON files, one per language: <code>translate/myapp/EN.json</code>, <code>FR.json</code>. A key is lower-case words joined by dots, starting with the owner of the text: <code>myapp.files.title</code>. Register the folder once at the start.</p>
+<pre class="code"><span class="tk-type">Uri</span><span class="tk-punctuation">.</span>setApplication<span class="tk-punctuation">(</span><span class="tk-type">Main</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">,</span> <span class="tk-string">"my-app/"</span><span class="tk-punctuation">);</span>
+<span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>addPath<span class="tk-punctuation">(</span><span class="tk-string">"myapp"</span><span class="tk-punctuation">,</span> <span class="tk-keyword">new</span> <span class="tk-type">Uri</span><span class="tk-punctuation">(</span><span class="tk-string">"TRANSLATE"</span><span class="tk-punctuation">,</span> <span class="tk-string">"myapp"</span><span class="tk-punctuation">));</span>   <span class="tk-comment">// my-app/translate/myapp/&lt;LANG&gt;.json</span></pre>
+<p>There are two ways to show a translated text. They differ in what happens when the language changes.</p>
+<table>
+<tr><th>Form</th><th>For</th><th>When the language changes</th></tr>
+<tr><td><code>"_T{myapp.hello}"</code></td><td>A plain text, given to a widget.</td><td>The widget translates it again by itself, and the window is laid out again.</td></tr>
+<tr><td><code>ETranslate.tr(key, args...)</code>, <code>trn(key, count)</code></td><td>A text with arguments (<code>{0}</code>, <code>{1}</code>) or a count.</td><td>It is a plain string: write it again in an <code>onLanguageChange</code> listener.</td></tr>
+</table>
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">Label</span> count <span class="tk-operator">=</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>trn<span class="tk-punctuation">(</span><span class="tk-string">"guide.files"</span><span class="tk-punctuation">,</span> files<span class="tk-punctuation">));</span>
+<span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>onLanguageChange<span class="tk-punctuation">(</span>count<span class="tk-punctuation">,</span> <span class="tk-punctuation">(</span>label<span class="tk-punctuation">,</span> language<span class="tk-punctuation">)</span> <span class="tk-operator">-&gt;</span> label<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>trn<span class="tk-punctuation">(</span><span class="tk-string">"guide.files"</span><span class="tk-punctuation">,</span> files<span class="tk-punctuation">)));</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Window</span> window <span class="tk-operator">=</span> <span class="tk-type">Window</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>tr<span class="tk-punctuation">(</span><span class="tk-string">"guide.title"</span><span class="tk-punctuation">)).</span>size<span class="tk-punctuation">(</span><span class="tk-number">400</span><span class="tk-punctuation">,</span> <span class="tk-number">220</span><span class="tk-punctuation">).</span>content<span class="tk-punctuation">(</span><span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>
+		<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"_T{guide.hello}"</span><span class="tk-punctuation">),</span>             <span class="tk-comment">// a _T{key} marker follows the language by itself</span>
+		count<span class="tk-punctuation">,</span>
+		<span class="tk-type">Row</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"English"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>setLanguage<span class="tk-punctuation">(</span><span class="tk-string">"EN"</span><span class="tk-punctuation">)),</span>
+				<span class="tk-type">Button</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Français"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>setLanguage<span class="tk-punctuation">(</span><span class="tk-string">"FR"</span><span class="tk-punctuation">))).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">)</span>
+<span class="tk-punctuation">).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">).</span>padding<span class="tk-punctuation">(</span><span class="tk-number">12</span><span class="tk-punctuation">));</span>
+<span class="tk-comment">// use the owner it is given (self), never capture the window itself</span>
+<span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>onLanguageChange<span class="tk-punctuation">(</span>window<span class="tk-punctuation">,</span> <span class="tk-punctuation">(</span>self<span class="tk-punctuation">,</span> language<span class="tk-punctuation">)</span> <span class="tk-operator">-&gt;</span> self<span class="tk-punctuation">.</span>title<span class="tk-punctuation">(</span><span class="tk-type">ETranslate</span><span class="tk-punctuation">.</span>tr<span class="tk-punctuation">(</span><span class="tk-string">"guide.title"</span><span class="tk-punctuation">)));</span></pre>
+<p>A count uses two keys, <code>base.one</code> and <code>base.other</code>. A key missing in a language comes from English. A key that no language has shows as itself, so the gap is seen on screen.</p>
+
+<h3>Which language</h3>
+<figure class="diagram">
+<svg viewBox="0 0 880 150" role="img" aria-labelledby="text-lang-title">
+<title id="text-lang-title">The language: the one the application set, else the property ewol.lang, else the language of the session on Linux, else the language of the machine, else English.</title>
+<defs>
+<marker id="text-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="4" y="10" width="156" height="96" rx="8" class="dg-accent-box"/>
+<text x="82" y="38" text-anchor="middle" class="dg-label dg-strong">1. The app</text>
+<text x="82" y="62" text-anchor="middle" class="dg-small dg-mono">setLanguage("fr")</text>
+<text x="82" y="84" text-anchor="middle" class="dg-small">from a menu, live</text>
+<rect x="184" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="262" y="38" text-anchor="middle" class="dg-label dg-strong">2. A property</text>
+<text x="262" y="62" text-anchor="middle" class="dg-small dg-mono">-Dewol.lang=fr</text>
+<text x="262" y="84" text-anchor="middle" class="dg-small">at start</text>
+<rect x="364" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="442" y="38" text-anchor="middle" class="dg-label dg-strong">3. The session</text>
+<text x="442" y="62" text-anchor="middle" class="dg-small">Linux: the desktop</text>
+<text x="442" y="84" text-anchor="middle" class="dg-small">changes it, live</text>
+<rect x="544" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="622" y="38" text-anchor="middle" class="dg-label dg-strong">4. The machine</text>
+<text x="622" y="62" text-anchor="middle" class="dg-small">the JVM's locale</text>
+<text x="622" y="84" text-anchor="middle" class="dg-small">at start</text>
+<rect x="724" y="10" width="152" height="96" rx="8" class="dg-fill"/>
+<text x="800" y="38" text-anchor="middle" class="dg-label dg-strong">5. English</text>
+<text x="800" y="62" text-anchor="middle" class="dg-small">when nothing</text>
+<text x="800" y="84" text-anchor="middle" class="dg-small">else says</text>
+<line x1="161" y1="58" x2="182" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="341" y1="58" x2="362" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="521" y1="58" x2="542" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="701" y1="58" x2="722" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<text x="440" y="136" text-anchor="middle" class="dg-small">The first one that gives a language wins.</text>
+</svg>
+<figcaption>How ewol picks the language. A change while the application runs relays out the window and calls the <code>onLanguageChange</code> listeners, with no restart.</figcaption>
+</figure>
+<p>Dates, numbers and sizes follow the language too: <code>2.3 MB</code> in English, <code>2,3 Mo</code> in French.</p>
+</section>
+<section class="concept" id="overlays">
+<h2>Overlays and layers</h2>
+<p>Some widgets do not live in the tree of the content. A dialog, a menu, a popover, a toast or a tooltip floats over it. The window keeps them in <strong>layers</strong> of their own, drawn over the content in a fixed order.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 410" role="img" aria-labelledby="overlays-stack-title">
+<title id="overlays-stack-title">The layers of a window from the bottom up: the content, the floating panels, the pop-ups (dialogs and menus), the popovers, the toasts, the tooltip, the ghost of a drag and drop, and the inspector. The pop-up layer is the one that blocks what is under it.</title>
+<rect x="40" y="330" width="460" height="42" rx="6" class="dg-box"/>
+<text x="56" y="356" class="dg-label">Content: the tree of the window</text>
+<rect x="60" y="286" width="460" height="42" rx="6" class="dg-box"/>
+<text x="76" y="312" class="dg-label">Floating panels</text>
+<rect x="80" y="230" width="460" height="54" rx="6" class="dg-accent-box"/>
+<text x="96" y="254" class="dg-label dg-strong dg-accent-text">Pop-ups: dialogs, menus, the list of a Select</text>
+<text x="96" y="274" class="dg-small">a dialog blurs and dims what is under it</text>
+<rect x="100" y="186" width="460" height="42" rx="6" class="dg-box"/>
+<text x="116" y="212" class="dg-label">Popovers</text>
+<rect x="120" y="142" width="460" height="42" rx="6" class="dg-box"/>
+<text x="136" y="168" class="dg-label">Toasts</text>
+<rect x="140" y="98" width="460" height="42" rx="6" class="dg-box"/>
+<text x="156" y="124" class="dg-label">Tooltip</text>
+<rect x="160" y="54" width="460" height="42" rx="6" class="dg-box"/>
+<text x="176" y="80" class="dg-label">Ghost of a drag and drop</text>
+<rect x="180" y="10" width="460" height="42" rx="6" class="dg-fill"/>
+<text x="196" y="36" class="dg-label">Widget inspector (F12)</text>
+
+<text x="670" y="36" class="dg-small">drawn last, on top</text>
+<text x="670" y="257" class="dg-small dg-accent-text">holds the keys and the mouse:</text>
+<text x="670" y="276" class="dg-small dg-accent-text">nothing below reacts</text>
+<text x="540" y="356" class="dg-small">drawn first</text>
+<text x="40" y="398" class="dg-small">Each layer is drawn over the ones below it. The mouse asks them from the top down.</text>
+</svg>
+<figcaption>The layers of a window. Only the pop-up layer, in the accent colour, blocks the layers under it.</figcaption>
+</figure>
+
+<h3>One way to use them all</h3>
+<p>Every overlay works the same: <code>show()</code> puts it over the window, <code>close()</code> takes it away, and <code>onClose(result -&gt; ...)</code> hears <code>CloseResult.CONFIRMED</code> or <code>CANCELLED</code>. An overlay can be shown again with its content and its listeners.</p>
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">TextField</span> server <span class="tk-operator">=</span> <span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>text<span class="tk-punctuation">(</span><span class="tk-string">"localhost"</span><span class="tk-punctuation">).</span>id<span class="tk-punctuation">(</span><span class="tk-string">"server"</span><span class="tk-punctuation">);</span>
+<span class="tk-type">Dialog</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">()</span>
+		<span class="tk-punctuation">.</span>title<span class="tk-punctuation">(</span><span class="tk-string">"Settings"</span><span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>content<span class="tk-punctuation">(</span><span class="tk-type">Form</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>row<span class="tk-punctuation">(</span><span class="tk-string">"Server"</span><span class="tk-punctuation">,</span> server<span class="tk-punctuation">))</span>
+		<span class="tk-punctuation">.</span>cancelButton<span class="tk-punctuation">()</span>                                  <span class="tk-comment">// Escape does the same</span>
+		<span class="tk-punctuation">.</span>primaryButton<span class="tk-punctuation">(</span><span class="tk-string">"Save"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-type">Toast</span><span class="tk-punctuation">.</span>info<span class="tk-punctuation">(</span><span class="tk-string">"Saved"</span><span class="tk-punctuation">,</span> server<span class="tk-punctuation">.</span>getText<span class="tk-punctuation">()).</span>show<span class="tk-punctuation">())</span>   <span class="tk-comment">// Enter presses it</span>
+		<span class="tk-punctuation">.</span>onClose<span class="tk-punctuation">(</span>result <span class="tk-operator">-&gt;</span> <span class="tk-type">System</span><span class="tk-punctuation">.</span>out<span class="tk-punctuation">.</span>println<span class="tk-punctuation">(</span><span class="tk-string">"closed: "</span> <span class="tk-operator">+</span> result<span class="tk-punctuation">))</span>   <span class="tk-comment">// CONFIRMED or CANCELLED</span>
+		<span class="tk-punctuation">.</span>show<span class="tk-punctuation">();</span></pre>
+<p><code>Dialog.confirm</code>, <code>Dialog.alert</code> and <code>Dialog.prompt</code> are ready-made. A menu opens under a widget with <code>anchorBelow(widget)</code>, or at a point with <code>anchorAt(position)</code>.</p>
+
+<h3>What each one blocks</h3>
+<table>
+<tr><th>Overlay</th><th>Keys</th><th>Mouse under it</th><th>Goes away</th></tr>
+<tr><td><code>Dialog</code></td><td>Holds them. Tab stays inside, Enter presses the primary button, Escape cancels.</td><td>Blocked, under a blurred veil.</td><td>On a button, or Escape.</td></tr>
+<tr><td><code>Menu</code>, a <code>Select</code> list</td><td>Holds them: the arrows move, Enter chooses, Escape closes.</td><td>Blocked.</td><td>On a choice, or Escape.</td></tr>
+<tr><td><code>Popover</code></td><td>Blocks nothing. Escape closes it.</td><td>Free, except where the popover is.</td><td>When the pointer has left the trigger and the popover, or the trigger loses the focus that opened it.</td></tr>
+<tr><td><code>Toast</code></td><td>Blocks nothing.</td><td>Free, except where the toast is.</td><td>By itself, after a few seconds.</td></tr>
+<tr><td>Tooltip</td><td>Blocks nothing.</td><td>Free.</td><td>At a key press or a click.</td></tr>
+</table>
+<p>A dialog keeps the shortcuts of the window from running: Delete does not delete the selection behind a "Delete?" question. When it closes, the focus goes back to the widget that had it.</p>
+<pre class="code"><span class="tk-comment">// a tooltip: a text shown after a short hover</span>
+<span class="tk-keyword">final</span> <span class="tk-type">Button</span> save <span class="tk-operator">=</span> <span class="tk-type">Button</span><span class="tk-punctuation">.</span>icon<span class="tk-punctuation">(</span><span class="tk-string">"save"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{}).</span>tooltip<span class="tk-punctuation">(</span><span class="tk-string">"Save the map (Ctrl+S)"</span><span class="tk-punctuation">);</span>
+<span class="tk-comment">// a popover: any content next to the widget, while the mouse is over it (or the keyboard focus)</span>
+<span class="tk-keyword">final</span> <span class="tk-type">PopoverTrigger</span> help <span class="tk-operator">=</span> <span class="tk-type">PopoverTrigger</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"What is a seed?"</span><span class="tk-punctuation">))</span>
+		<span class="tk-punctuation">.</span>position<span class="tk-punctuation">(</span><span class="tk-type">PopoverPosition</span><span class="tk-punctuation">.</span>RIGHT<span class="tk-punctuation">)</span>
+		<span class="tk-punctuation">.</span>popoverContent<span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> <span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>
+				<span class="tk-type">Label</span><span class="tk-punctuation">.</span>heading<span class="tk-punctuation">(</span><span class="tk-string">"Seed"</span><span class="tk-punctuation">),</span>
+				<span class="tk-type">Label</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"The number the map is generated from."</span><span class="tk-punctuation">)).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">4</span><span class="tk-punctuation">).</span>padding<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">));</span></pre>
+</section>
+<section class="concept" id="threads">
+<h2>Threads and resources</h2>
+<h3>One UI thread</h3>
+<p>Every widget call happens on the UI thread: building a widget, the listeners, the timers, the layout and the draw. A slow task, such as reading a file or asking a server, runs on a thread of its own. It hands its results back with <code>Ewol.runLater(...)</code>, which runs the task on the UI thread at the next frame, before the drawing. Tasks run in the order they were posted.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 250" role="img" aria-labelledby="threads-lanes-title">
+<title id="threads-lanes-title">Two threads. The UI thread runs a click listener that starts a worker thread. The worker does the slow work and calls Ewol.runLater twice; each task runs on the UI thread at the next frame and changes the widgets there.</title>
+<defs>
+<marker id="threads-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="threads-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<text x="4" y="28" class="dg-label dg-strong">UI thread</text>
+<line x1="130" y1="50" x2="872" y2="50" class="dg-line"/>
+<rect x="130" y="30" width="170" height="40" rx="6" class="dg-box"/>
+<text x="215" y="55" text-anchor="middle" class="dg-small">onClick: disable, start</text>
+<rect x="470" y="30" width="170" height="40" rx="6" class="dg-accent-box"/>
+<text x="555" y="55" text-anchor="middle" class="dg-small">setProgress(done)</text>
+<rect x="690" y="30" width="182" height="40" rx="6" class="dg-accent-box"/>
+<text x="781" y="55" text-anchor="middle" class="dg-small">setItems, enable, toast</text>
+
+<text x="4" y="176" class="dg-label dg-strong">Worker</text>
+<line x1="215" y1="160" x2="872" y2="160" class="dg-line"/>
+<rect x="300" y="140" width="180" height="40" rx="6" class="dg-fill"/>
+<text x="390" y="165" text-anchor="middle" class="dg-small">load, slowly</text>
+<rect x="500" y="140" width="180" height="40" rx="6" class="dg-fill"/>
+<text x="590" y="165" text-anchor="middle" class="dg-small">load, slowly</text>
+
+<path d="M215,71 V138" class="dg-arrow" marker-end="url(#threads-ah)"/>
+<text x="225" y="112" class="dg-small">new Thread(...)</text>
+<path d="M480,139 L540,73" class="dg-arrow-accent" marker-end="url(#threads-ah-accent)"/>
+<path d="M680,139 L740,73" class="dg-arrow-accent" marker-end="url(#threads-ah-accent)"/>
+<text x="520" y="122" class="dg-small dg-accent-text">runLater</text>
+<text x="720" y="122" class="dg-small dg-accent-text">runLater</text>
+<text x="4" y="226" class="dg-small">The worker never touches a widget. With <tspan class="dg-mono">-ea</tspan>, a widget built or changed from another thread throws at once,</text>
+<text x="4" y="244" class="dg-small">instead of failing at random later.</text>
+</svg>
+<figcaption>A slow load. The worker only computes; each change to a widget goes back to the UI thread through <code>Ewol.runLater</code>.</figcaption>
+</figure>
+
+<pre class="code">load<span class="tk-punctuation">.</span>onClick<span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{</span>
+	load<span class="tk-punctuation">.</span>setDisabled<span class="tk-punctuation">(</span><span class="tk-constant">true</span><span class="tk-punctuation">);</span>
+	<span class="tk-comment">// the slow work on a thread of its own; every widget call goes back to the UI thread</span>
+	<span class="tk-keyword">new</span> <span class="tk-type">Thread</span><span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{</span>
+		<span class="tk-keyword">final</span> <span class="tk-type">List</span><span class="tk-operator">&lt;</span><span class="tk-type">String</span><span class="tk-operator">&gt;</span> loaded <span class="tk-operator">=</span> <span class="tk-keyword">new</span> <span class="tk-type">ArrayList</span><span class="tk-operator">&lt;&gt;</span><span class="tk-punctuation">();</span>
+		<span class="tk-keyword">for</span> <span class="tk-punctuation">(</span><span class="tk-type">int</span> iii <span class="tk-operator">=</span> <span class="tk-number">1</span><span class="tk-punctuation">;</span> iii <span class="tk-operator">&lt;=</span> <span class="tk-number">20</span><span class="tk-punctuation">;</span> iii<span class="tk-operator">++</span><span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>
+			loaded<span class="tk-punctuation">.</span>add<span class="tk-punctuation">(</span><span class="tk-string">"Item "</span> <span class="tk-operator">+</span> iii<span class="tk-punctuation">);</span>
+			sleep<span class="tk-punctuation">(</span><span class="tk-number">50</span><span class="tk-punctuation">);</span>                                   <span class="tk-comment">// the slow part</span>
+			<span class="tk-keyword">final</span> <span class="tk-type">float</span> done <span class="tk-operator">=</span> iii <span class="tk-operator">/</span> <span class="tk-number">20.0f</span><span class="tk-punctuation">;</span>
+			<span class="tk-type">Ewol</span><span class="tk-punctuation">.</span>runLater<span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> progress<span class="tk-punctuation">.</span>setProgress<span class="tk-punctuation">(</span>done<span class="tk-punctuation">));</span>
+		<span class="tk-punctuation">}</span>
+		<span class="tk-type">Ewol</span><span class="tk-punctuation">.</span>runLater<span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> <span class="tk-punctuation">{</span>
+			items<span class="tk-punctuation">.</span>setItems<span class="tk-punctuation">(</span>loaded<span class="tk-punctuation">);</span>
+			load<span class="tk-punctuation">.</span>setDisabled<span class="tk-punctuation">(</span><span class="tk-constant">false</span><span class="tk-punctuation">);</span>
+			<span class="tk-type">Toast</span><span class="tk-punctuation">.</span>info<span class="tk-punctuation">(</span><span class="tk-string">"Loaded"</span><span class="tk-punctuation">,</span> loaded<span class="tk-punctuation">.</span>size<span class="tk-punctuation">()</span> <span class="tk-operator">+</span> <span class="tk-string">" items"</span><span class="tk-punctuation">).</span>show<span class="tk-punctuation">();</span>
+		<span class="tk-punctuation">});</span>
+	<span class="tk-punctuation">},</span> <span class="tk-string">"loader"</span><span class="tk-punctuation">).</span>start<span class="tk-punctuation">();</span>
+<span class="tk-punctuation">});</span></pre>
+
+<h3>Timers</h3>
+<ul>
+<li><code>widget.every(period, action)</code> is a timer held by the widget. It runs only while the widget is shown, and goes with it. Use it to refresh a widget, a clock for example.</li>
+<li><code>Ewol.every(period, action)</code> is a timer of the application. It runs until you call <code>unsubscribe()</code> on what it returns. Never use it to refresh a widget.</li>
+</ul>
+<pre class="code"><span class="tk-keyword">final</span> <span class="tk-type">Label</span> clock <span class="tk-operator">=</span> <span class="tk-type">Label</span><span class="tk-punctuation">.</span>muted<span class="tk-punctuation">(</span><span class="tk-string">""</span><span class="tk-punctuation">);</span>
+clock<span class="tk-punctuation">.</span>every<span class="tk-punctuation">(</span><span class="tk-type">Duration</span><span class="tk-punctuation">.</span>ofSeconds<span class="tk-punctuation">(</span><span class="tk-number">1</span><span class="tk-punctuation">),</span>
+		<span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> clock<span class="tk-punctuation">.</span>setText<span class="tk-punctuation">(</span><span class="tk-type">LocalTime</span><span class="tk-punctuation">.</span>now<span class="tk-punctuation">().</span>format<span class="tk-punctuation">(</span><span class="tk-type">DateTimeFormatter</span><span class="tk-punctuation">.</span>ofPattern<span class="tk-punctuation">(</span><span class="tk-string">"HH:mm:ss"</span><span class="tk-punctuation">))));</span></pre>
+<p>A few calls are safe from any thread, because they only post work to the UI thread: <code>Ewol.runLater</code>, and switching or loading a theme.</p>
+
+<h3>Resources: an owner each</h3>
+<p>A texture, a font or a colour file lives on the graphics device, and must be released once. Widgets have no destruction step: a widget taken out of the tree can be put back later, so it ends only when the garbage collector collects it. ewol ties each resource to an <strong>owner</strong> instead.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 190" role="img" aria-labelledby="threads-own-title">
+<title id="threads-own-title">A widget owns its resources. Each one is released once: when the owner replaces it, when the owner knows it is dead, or when the owner is collected. The device then destroys it at a later frame.</title>
+<defs>
+<marker id="threads-oh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="threads-oh-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="50" width="170" height="70" rx="8" class="dg-box"/>
+<text x="89" y="80" text-anchor="middle" class="dg-label dg-strong">Widget</text>
+<text x="89" y="102" text-anchor="middle" class="dg-small dg-mono">own(resource)</text>
+
+<rect x="250" y="6" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="33" class="dg-small">replaced by another one</text>
+<rect x="250" y="62" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="89" class="dg-small">the owner knows it is dead</text>
+<rect x="250" y="118" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="145" class="dg-small">the owner is collected (a Cleaner)</text>
+
+<rect x="610" y="50" width="266" height="70" rx="8" class="dg-accent-box"/>
+<text x="743" y="80" text-anchor="middle" class="dg-label dg-strong">Released once</text>
+<text x="743" y="102" text-anchor="middle" class="dg-small">destroyed at a later frame</text>
+
+<path d="M175,85 H210 V28 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M210,85 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M210,85 V140 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M541,28 H575 V85 H608" class="dg-arrow-accent" marker-end="url(#threads-oh-accent)"/>
+<path d="M541,84 H608" class="dg-arrow-accent"/>
+<path d="M541,140 H575 V86" class="dg-arrow-accent"/>
+<text x="4" y="184" class="dg-small">A widget that is still drawn is reachable, so it is never collected, and its resources stay.</text>
+</svg>
+<figcaption>The life of a resource. The first of the three events releases it; the device destroys it later, at a frame that is drawn.</figcaption>
+</figure>
+<ul>
+<li>A widget gives its resources to <code>own(...)</code>. The compositings it draws with own theirs already.</li>
+<li>Never release a resource because a widget left its parent: it may come back.</li>
+<li>Resources with a cache are made by a factory, never by <code>new</code>: <code>ResourceColorFile.create(uri)</code>. One <code>release()</code> answers each <code>create()</code>.</li>
+</ul>
+<pre class="code"><span class="tk-keyword">this</span><span class="tk-punctuation">.</span>colorProperty <span class="tk-operator">=</span> own<span class="tk-punctuation">(</span><span class="tk-type">ResourceColorFile</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-keyword">new</span> <span class="tk-type">Uri</span><span class="tk-punctuation">(</span><span class="tk-string">"THEME"</span><span class="tk-punctuation">,</span> <span class="tk-string">"/color/Label.json"</span><span class="tk-punctuation">,</span> <span class="tk-string">"ewol"</span><span class="tk-punctuation">)));</span></pre>
+</section>
+<section class="concept" id="testing">
+<h2>Testing an interface</h2>
+<p><code>HeadlessUi</code> shows a window with no screen, under a plain <code>mvn test</code> with JUnit, and drives it as a user would: it clicks, types and presses keys. The widgets are the real ones. The layout, the hit test, the focus, the shortcuts and the listeners all run as they do on a screen. Only the drawing is left out.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 236" role="img" aria-labelledby="testing-flow-title">
+<title id="testing-flow-title">A JUnit test calls HeadlessUi. HeadlessUi builds the window, shows it and lays it out, then each action goes through the same path as a user's input and runs one frame. The test then checks the widgets.</title>
+<defs>
+<marker id="testing-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="testing-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="190" height="150" rx="8" class="dg-box"/>
+<text x="99" y="48" text-anchor="middle" class="dg-label dg-strong">Your JUnit test</text>
+<text x="99" y="76" text-anchor="middle" class="dg-small dg-mono">show(App::window)</text>
+<text x="99" y="98" text-anchor="middle" class="dg-small dg-mono">click, type, press</text>
+<text x="99" y="120" text-anchor="middle" class="dg-small dg-mono">find, findById</text>
+<text x="99" y="142" text-anchor="middle" class="dg-small">then assert</text>
+
+<rect x="250" y="20" width="260" height="150" rx="8" class="dg-accent-box"/>
+<text x="380" y="48" text-anchor="middle" class="dg-label dg-strong">HeadlessUi</text>
+<text x="380" y="76" text-anchor="middle" class="dg-small">a window with no screen</text>
+<text x="380" y="98" text-anchor="middle" class="dg-small">the test thread is the UI thread</text>
+<text x="380" y="120" text-anchor="middle" class="dg-small">animations off</text>
+<text x="380" y="142" text-anchor="middle" class="dg-small">each action runs one frame</text>
+
+<rect x="566" y="20" width="310" height="150" rx="8" class="dg-box"/>
+<text x="721" y="48" text-anchor="middle" class="dg-label dg-strong">The real path of an input</text>
+<text x="721" y="76" text-anchor="middle" class="dg-small">hit test, focus, shortcuts</text>
+<text x="721" y="98" text-anchor="middle" class="dg-small">listeners, runLater tasks, timers</text>
+<text x="721" y="120" text-anchor="middle" class="dg-small">layout</text>
+<text x="721" y="142" text-anchor="middle" class="dg-small">no drawing</text>
+
+<line x1="195" y1="80" x2="248" y2="80" class="dg-arrow-accent" marker-end="url(#testing-ah-accent)"/>
+<line x1="511" y1="80" x2="564" y2="80" class="dg-arrow-accent" marker-end="url(#testing-ah-accent)"/>
+<line x1="564" y1="130" x2="513" y2="130" class="dg-arrow" marker-end="url(#testing-ah)"/>
+<line x1="248" y1="130" x2="197" y2="130" class="dg-arrow" marker-end="url(#testing-ah)"/>
+<text x="440" y="208" text-anchor="middle" class="dg-small">A click on a hidden widget, or on one under a dialog, fails: it goes through the hit test, as the mouse does.</text>
+</svg>
+<figcaption>A test drives the window through the same path as a user. The actions in the accent colour go in; the test reads the widgets that come back.</figcaption>
+</figure>
+
+<pre class="code"><span class="tk-annotation">@Test</span>
+<span class="tk-keyword">void</span> theNameIsRequired<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+	<span class="tk-comment">// built, shown at its size and laid out; it fails here if a widget gets no room or is cut</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">HeadlessUi</span> ui <span class="tk-operator">=</span> <span class="tk-type">HeadlessUi</span><span class="tk-punctuation">.</span>show<span class="tk-punctuation">(</span><span class="tk-type">Forms</span><span class="tk-operator">::</span>window<span class="tk-punctuation">);</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">TextField</span> name <span class="tk-operator">=</span> ui<span class="tk-punctuation">.</span>findById<span class="tk-punctuation">(</span><span class="tk-type">TextField</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">,</span> <span class="tk-string">"name"</span><span class="tk-punctuation">);</span>  <span class="tk-comment">// its id(...) in Forms</span>
+	assertTrue<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>button<span class="tk-punctuation">(</span><span class="tk-string">"Save"</span><span class="tk-punctuation">).</span>isDisabled<span class="tk-punctuation">());</span>                   <span class="tk-comment">// nothing modified: nothing to save</span>
+	ui<span class="tk-punctuation">.</span>click<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>findAll<span class="tk-punctuation">(</span><span class="tk-type">TextField</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">).</span>get<span class="tk-punctuation">(</span><span class="tk-number">1</span><span class="tk-punctuation">)).</span>type<span class="tk-punctuation">(</span><span class="tk-string">"alice@example.com"</span><span class="tk-punctuation">);</span>
+	assertFalse<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>button<span class="tk-punctuation">(</span><span class="tk-string">"Save"</span><span class="tk-punctuation">).</span>isDisabled<span class="tk-punctuation">());</span>                  <span class="tk-comment">// modified: Save is enabled</span>
+	ui<span class="tk-punctuation">.</span>click<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>button<span class="tk-punctuation">(</span><span class="tk-string">"Save"</span><span class="tk-punctuation">));</span>                                  <span class="tk-comment">// checks: the name is required</span>
+	assertTrue<span class="tk-punctuation">(</span>name<span class="tk-punctuation">.</span>isInvalid<span class="tk-punctuation">());</span>
+	ui<span class="tk-punctuation">.</span>clear<span class="tk-punctuation">(</span>name<span class="tk-punctuation">).</span>type<span class="tk-punctuation">(</span><span class="tk-string">"Alice"</span><span class="tk-punctuation">).</span>press<span class="tk-punctuation">(</span><span class="tk-string">"enter"</span><span class="tk-punctuation">);</span>
+	assertFalse<span class="tk-punctuation">(</span>name<span class="tk-punctuation">.</span>isInvalid<span class="tk-punctuation">());</span>
+<span class="tk-punctuation">}</span></pre>
+
+<h3>What to know</h3>
+<ul>
+<li><strong>Act as the user.</strong> A setter calls no listener, so a test that calls <code>setSelectedIndex</code> tests nothing. Use <code>select(list, item)</code>, <code>click</code>, <code>type</code>, <code>press("ctrl+s")</code>.</li>
+<li><strong>The pop-up on top first.</strong> <code>find</code>, <code>findById</code>, <code>findAll</code> and <code>button</code> look in the top pop-up first, then in the window. They see the shown widgets only.</li>
+<li><strong>Time.</strong> <code>waitUntil(condition, timeout)</code> waits for the result of another thread. <code>waitFor(duration)</code> lets time pass, for a toast that leaves or the delay of a tooltip.</li>
+<li><strong>One window at a time.</strong> The window, the theme and the language are shared by the process: tests run one after the other, and <code>HeadlessUi.reset()</code> in an <code>@AfterEach</code> gives back the defaults.</li>
+<li><strong>No picture.</strong> <code>HeadlessUi</code> draws nothing, so it has no screenshot. A picture needs a real window.</li>
+</ul>
+
+<h3>The layout, as text</h3>
+<p><code>HeadlessUi.show</code> already fails when the layout cuts a widget, and names the line that built it. <code>ui.dump()</code> goes further: it writes the layout as text, one line per widget shown, indented by depth.</p>
+<pre class="code">Class#name  x,y wxh  min wxh  "text"  .styleClass [state]  FLAGS</pre>
+<p>The numbers are logical pixels, and y grows upward. <code>ui.dumpProblems()</code> lists only the widgets with a flag, each with its path, and ends with <code>N widgets, M problems</code>.</p>
+<table>
+<tr><th>Flag</th><th>The widget...</th></tr>
+<tr><td><code>CUT</code></td><td>is smaller than the least size it needs.</td></tr>
+<tr><td><code>OUT</code></td><td>sticks out of its container.</td></tr>
+<tr><td><code>OVERLAP</code></td><td>overlaps a sibling, in a container that does not stack them.</td></tr>
+<tr><td><code>TEXT</code></td><td>has a text wider than itself.</td></tr>
+<tr><td><code>CONTRAST</code></td><td>has a text under 4.5:1 against its background.</td></tr>
+<tr><td><code>FOCUS-HIDDEN</code></td><td>has the focus but is hidden, or out of the window.</td></tr>
+</table>
+<p><code>show</code> fails on <code>CUT</code> and <code>OUT</code> only. The other flags are for the eye: an overlap or a pale text can be wanted.</p>
+<pre class="code"><span class="tk-annotation">@Test</span>
+<span class="tk-keyword">void</span> theSettingsWindowHasNoProblemOfLayout<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">HeadlessUi</span> ui <span class="tk-operator">=</span> <span class="tk-type">HeadlessUi</span><span class="tk-punctuation">.</span>show<span class="tk-punctuation">(</span><span class="tk-type">Dialogs</span><span class="tk-operator">::</span>window<span class="tk-punctuation">);</span>
+	<span class="tk-comment">// only the widgets with a flag, each with its path, then "N widgets, M problems"</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">String</span> problems <span class="tk-operator">=</span> ui<span class="tk-punctuation">.</span>dumpProblems<span class="tk-punctuation">();</span>
+	assertTrue<span class="tk-punctuation">(</span>problems<span class="tk-punctuation">.</span>endsWith<span class="tk-punctuation">(</span><span class="tk-string">", 0 problems"</span><span class="tk-punctuation">),</span> problems<span class="tk-punctuation">);</span>
+<span class="tk-punctuation">}</span></pre>
+</section>
+
+
+	</main>
+</div>
+<footer>ewol 0.2.0-dev &middot; generated on 2026-12-15 by <code>tools/site-capture.sh</code></footer>
+<script id="site-data" type="application/json">{}</script>
+<script src="site.js"></script>
+</body>
+</html>
