@@ -371,6 +371,16 @@ class ConsoleTest {
 		assertEquals(log.size(), log.rowCount());
 	}
 
+	@Test
+	void aConsoleWithoutWidthWrapsNothing() {
+		this.console = Console.create();
+		final ConsoleLog log = this.console.log();
+		log.add(ConsoleLevel.INFO, "long ".repeat(50));
+		log.add(ConsoleLevel.INFO, "z".repeat(300));
+		assertEquals(2, log.rowCount(), "no width yet: one row for each line");
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable());
+	}
+
 	/** @return the rows of {@link ConsoleLog#wrapRows} as texts */
 	private static List<String> rowsOf(final String text, final int first, final int next) {
 		final int[] parts = ConsoleLog.wrapRows(text, first, next);

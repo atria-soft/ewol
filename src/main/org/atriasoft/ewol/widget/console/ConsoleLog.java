@@ -531,6 +531,10 @@ final class ConsoleLog extends ScrollableWidget {
 			return null;
 		}
 		final int cols = this.rowsCols;
+		if (cols <= 0) {
+			// no width yet (a hidden tab): one row, nothing cached
+			return null;
+		}
 		final int prefix = line.level() == ConsoleLevel.INPUT ? this.rowsPrompt : 0;
 		final int first = Math.max(1, cols - prefix);
 		if (line.text().length() <= first) {
@@ -561,13 +565,13 @@ final class ConsoleLog extends ScrollableWidget {
 		ensureRows();
 		final int[] table = new int[this.lines.size() + 1];
 		final int prefix = this.owner.promptText().length();
-		final int cols = columns();
+		final int cols = this.rowsCols;
 		int total = 0;
 		for (int iii = 0; iii < this.lines.size(); iii++) {
 			table[iii] = total;
 			final ConsoleLine line = this.lines.get(iii);
 			final int first = Math.max(1, cols - (line.level() == ConsoleLevel.INPUT ? prefix : 0));
-			total += !this.wrap || line.text().length() <= first ? 1
+			total += !this.wrap || cols <= 0 || line.text().length() <= first ? 1
 					: wrapRows(line.text(), first, Math.max(1, cols - CONTINUATION_INDENT)).length / 2;
 		}
 		table[this.lines.size()] = total;
@@ -627,7 +631,8 @@ final class ConsoleLog extends ScrollableWidget {
 
 	/** Compute where the rows of each line start, when the lines or the width changed. */
 	private void ensureRows() {
-		final int cols = columns();
+		// 0 columns while the view has no width: the rows are not built nor cached
+		final int cols = textRight() - textLeft() < this.cell ? 0 : columns();
 		final int prompt = this.owner.promptText().length();
 		if (cols != this.rowsCols || prompt != this.rowsPrompt) {
 			this.rowsCols = cols;
