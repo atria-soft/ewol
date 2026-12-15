@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget.property;
 
+import java.util.function.Supplier;
+
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingText;
@@ -14,6 +16,7 @@ import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.WidgetManager;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyStatus;
 
@@ -35,6 +38,9 @@ final class PropertyName extends Widget {
 	private double startValue = 0.0;
 	private float lastX = 0.0f;
 	private String shown = "";
+	/** The widget that had the focus when the press came, null when none. */
+	private Widget focusBefore = null;
+	private Supplier<Widget> focusTarget = null;
 
 	/**
 	 * @param text the name, or the letter of the axis
@@ -183,12 +189,44 @@ final class PropertyName extends Widget {
 		return true;
 	}
 
-	/** The drag is over: the focus it took goes (nobody is left focused, as before the press). */
+	/**
+	 * Say which widget of the row takes the focus after a drag, when the one that had it before the press is no longer
+	 * shown.
+	 * @param target gives the first editor part that is shown and enabled, null for none
+	 */
+	void setFocusTarget(final Supplier<Widget> target) {
+		this.focusTarget = target;
+	}
+
+	/**
+	 * The drag is over: the focus it took goes back to the widget that had it before the press (the keyboard position
+	 * is kept, Tab goes on from there) if it is still shown and enabled, else to the first editor part of the row if it
+	 * is shown and enabled, else nobody is focused.
+	 */
 	private void dropFocus() {
 		final WidgetManager manager = getWidgetManager();
+		final Widget before = this.focusBefore;
+		this.focusBefore = null;
+		if (manager.focusGet() != this) {
+			return;
+		}
+		// the window holds the focus when nothing else does: that is no keyboard position to give back
+		if (before != null && before != this && !(before instanceof Window) && isUsable(before)) {
+			manager.focusKeepRestoring(before);
+			return;
+		}
+		final Widget target = this.focusTarget == null ? null : this.focusTarget.get();
+		if (target != null && target != this && target.isVisible() && !target.isDisabled()) {
+			// a compound field (a number field) passes the request to its entry
+			target.requestFocus(FocusCause.POINTER);
+		}
 		if (manager.focusGet() == this) {
 			manager.focusClear();
 		}
+	}
+
+	private static boolean isUsable(final Widget widget) {
+		return widget.isVisible() && !widget.isDisabled() && widget.isFocusable();
 	}
 
 	@Override
@@ -202,6 +240,7 @@ final class PropertyName extends Widget {
 		}
 		if (event.status() == KeyStatus.down) {
 			// the focus (not a tab stop) is how Escape, which goes to the focused widget and its parents, reaches the rows
+			this.focusBefore = getWidgetManager().focusGet();
 			requestFocus(FocusCause.POINTER);
 			this.dragging = true;
 			this.startValue = this.scrub.start();

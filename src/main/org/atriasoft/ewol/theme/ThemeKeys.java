@@ -468,6 +468,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "PropertyGrid", "name-share", Type.NUMBER, "40");
 		key(WIDGETS, "PropertyGrid", "row-padding", Type.NUMBER, "3");
 		key(WIDGETS, "PropertyGrid", "handle-width", Type.NUMBER, "3");
+		key(WIDGETS, "PropertyGrid", "handle-hit-width", Type.NUMBER, "3");
 		key(WIDGETS, "PropertyGrid", "font-size", Type.NUMBER, "13");
 		key(WIDGETS, "PropertyGrid", "min-width", Type.NUMBER, "240");
 		key(WIDGETS, "PropertyGrid", "name-gap", Type.NUMBER, "3");

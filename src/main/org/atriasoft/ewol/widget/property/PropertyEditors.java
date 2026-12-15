@@ -23,8 +23,8 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
-import org.atriasoft.ewol.widget.model.SpinPosition;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
+import org.atriasoft.ewol.widget.model.SpinPosition;
 
 /**
  * The editors of the kinds of rows.
@@ -194,7 +194,7 @@ final class PropertyEditors {
 			super(kind, host);
 			this.kind = kind;
 			this.field.setDecimals(kind.decimalCount());
-			this.field.setRange(kind.min(), kind.max());
+			this.field.setRange(kind.fieldMin(), kind.fieldMax());
 			this.field.setIncrement(kind.step());
 			this.unit = kind.unitText() == null ? null : Label.muted(kind.unitText());
 			this.field.onChange(value -> {
@@ -448,6 +448,8 @@ final class PropertyEditors {
 
 	/** Two or three number fields, each with the letter of its axis. */
 	static final class VectorEditor<V> extends PropertyEditor<V> {
+		/** The width of the text of a field of an axis that has no range, in logical pixels. */
+		private static final float VECTOR_TEXT_WIDTH = 56.0f;
 		private final Property.VectorRow<V> kind;
 		private final NumberField[] fields;
 		private final PropertyName[] axes;
@@ -468,7 +470,9 @@ final class PropertyEditors {
 				// letter scrubs the value (the arrow keys of the entry step it too)
 				field.setSpinMode(SpinPosition.NONE_NONE);
 				field.setDecimals(kind.decimalCount());
-				field.setRange(kind.min(), kind.max());
+				field.setRange(kind.fieldMin(), kind.fieldMax());
+				// three fields share the editor cell: room for a value such as -123.4, not for twelve digits
+				field.setUnboundedTextWidth(VECTOR_TEXT_WIDTH);
 				field.setIncrement(kind.step());
 				field.onChange(value -> {
 					if (!isLoading() && !field.isEditing()) {
@@ -480,6 +484,7 @@ final class PropertyEditors {
 				this.axes[i] = new PropertyName(letters[i], i);
 				this.axes[i].setScrub(new FieldScrub(field, kind.step(), kind.min(), kind.max(), kind.decimalCount(),
 						value -> push(), this::reload));
+				this.axes[i].setFocusTarget(() -> field);
 			}
 		}
 

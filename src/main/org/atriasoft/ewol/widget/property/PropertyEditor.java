@@ -134,6 +134,7 @@ abstract class PropertyEditor<T> {
 		if (!this.host.isEditable(this.property)) {
 			// the row was disabled (or has no setter) while the user was typing: the draft goes, nothing is written
 			reload();
+			this.host.reject(this.property, null);
 			setInvalid(false);
 			return;
 		}

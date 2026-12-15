@@ -67,9 +67,9 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `border-color` | color or gradient | `@border` (Panel) [+69] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+83] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+91] | `[6, 6, 0, 0]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+92] | `[6, 6, 0, 0]` | every box |
 | `padding` | insets | `@panel-padding` (Panel) [+106] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+67] | `[4, 8, 12, 8]` | every box |
+| `margin` | insets | `0` (Panel) [+68] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+30] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+33] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+30] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -443,6 +443,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `name-share` | number | `40` (PropertyGrid) | `40` | PropertyGrid |
 | `row-padding` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
 | `handle-width` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
+| `handle-hit-width` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
 | `name-gap` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
 | `editor-gap` | number | `4` (PropertyGrid) | `4` | PropertyGrid |
 | `editor-min-width` | number | `20` (PropertyGrid) | `20` | PropertyGrid |

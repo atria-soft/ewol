@@ -193,7 +193,8 @@ public abstract class Property<T> {
 	}
 
 	/**
-	 * A read only row that shows a text, read again at each {@link PropertyGrid#refresh()}.
+	 * A read only row that shows a text, read again at each {@link PropertyGrid#refresh()}. {@code defaultValue} and
+	 * {@code validate} mean nothing on it (there is no setter, so no reset button and no edit to check).
 	 * @param name the name of the row, translated
 	 * @param getter reads the text
 	 * @return the property
@@ -203,7 +204,8 @@ public abstract class Property<T> {
 	}
 
 	/**
-	 * A row with a button in its editor cell. It reads and writes nothing, and the grid emits no change for it.
+	 * A row with a button in its editor cell. It reads and writes nothing, and the grid emits no change for it:
+	 * {@code defaultValue} and {@code validate} mean nothing on it.
 	 * @param name the name of the row, translated
 	 * @param buttonText the text of the button, translated
 	 * @param action what the button does
@@ -264,7 +266,8 @@ public abstract class Property<T> {
 
 	/**
 	 * The default value: a row whose value differs shows its name in bold, with a small button that gives the default
-	 * to the setter (a user action: the grid emits a change).
+	 * to the setter (a user action: the grid emits a change). A null default is refused ({@link NullPointerException}):
+	 * a row without a default is a row that never calls {@code defaultValue}.
 	 * @param value the default value
 	 * @return this property
 	 */
@@ -327,10 +330,29 @@ public abstract class Property<T> {
 		}
 	}
 
-	/** Write a value the grid holds as an object (the old value of a {@link PropertyChange}). */
+	/**
+	 * Give an old value back to the setter, with the checks of a commit: the row has a setter and is enabled, the old
+	 * value passes the rule, and the getter still gives the value the change wrote (nothing was edited since).
+	 * @param old the old value of a {@link PropertyChange}
+	 * @param written the value that change wrote
+	 * @return whether the setter got the old value
+	 */
+	boolean undoObject(final Object old, final Object written) {
+		if (!canUndoObject(old, written)) {
+			return false;
+		}
+		write(cast(old));
+		return true;
+	}
+
+	/** Whether {@link #undoObject} would write now (the same checks, nothing written). */
+	boolean canUndoObject(final Object old, final Object written) {
+		return this.setter != null && isEnabledNow() && check(cast(old)) == null && Objects.equals(read(), written);
+	}
+
 	@SuppressWarnings("unchecked")
-	void writeObject(final Object value) {
-		write((T) value);
+	private T cast(final Object value) {
+		return (T) value;
 	}
 
 	boolean isEnabledNow() {
@@ -432,6 +454,8 @@ public abstract class Property<T> {
 		private final boolean integer;
 		private double min;
 		private double max;
+		/** Whether {@link #range(double, double)} was called: else the field has no range (its natural width stays small). */
+		private boolean ranged = false;
 		private double step;
 		private int decimals;
 		private String unit = null;
@@ -453,6 +477,7 @@ public abstract class Property<T> {
 		public Numeric<N> range(final double min, final double max) {
 			this.min = min;
 			this.max = max;
+			this.ranged = true;
 			return this;
 		}
 
@@ -497,6 +522,16 @@ public abstract class Property<T> {
 			return this.max;
 		}
 
+		/** @return the least value the field takes: none (infinite) unless the application gave a range */
+		double fieldMin() {
+			return this.ranged ? this.min : Double.NEGATIVE_INFINITY;
+		}
+
+		/** @return the largest value the field takes: none (infinite) unless the application gave a range */
+		double fieldMax() {
+			return this.ranged ? this.max : Double.POSITIVE_INFINITY;
+		}
+
 		double step() {
 			return this.step;
 		}
@@ -512,7 +547,8 @@ public abstract class Property<T> {
 		@SuppressWarnings("unchecked")
 		N fromDouble(final double value) {
 			if (this.integer) {
-				return (N) Integer.valueOf((int) Math.round(value));
+				// an integer row with no range has an unbounded field: what is typed stays in the int
+				return (N) Integer.valueOf((int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, Math.round(value))));
 			}
 			return (N) Double.valueOf(value);
 		}
@@ -799,6 +835,8 @@ public abstract class Property<T> {
 		private final Function<double[], V> join;
 		private double min = -1.0e9;
 		private double max = 1.0e9;
+		/** Whether {@link #range(double, double)} was called: else the fields have no range (their natural width stays small). */
+		private boolean ranged = false;
 		private double step = 0.1;
 		private int decimals = 2;
 
@@ -818,6 +856,7 @@ public abstract class Property<T> {
 		public VectorRow<V> range(final double min, final double max) {
 			this.min = min;
 			this.max = max;
+			this.ranged = true;
 			return this;
 		}
 
@@ -857,6 +896,16 @@ public abstract class Property<T> {
 
 		double max() {
 			return this.max;
+		}
+
+		/** @return the least value of a field: none (infinite) unless the application gave a range */
+		double fieldMin() {
+			return this.ranged ? this.min : Double.NEGATIVE_INFINITY;
+		}
+
+		/** @return the largest value of a field: none (infinite) unless the application gave a range */
+		double fieldMax() {
+			return this.ranged ? this.max : Double.POSITIVE_INFINITY;
 		}
 
 		double step() {

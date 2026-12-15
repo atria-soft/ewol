@@ -113,7 +113,7 @@ public final class NumberField extends CompoundWidget {
 			final long min = this.owner.propertyMin;
 			final long max = this.owner.propertyMax;
 			if (min == Long.MIN_VALUE || max == Long.MAX_VALUE) {
-				return px(UNBOUNDED_TEXT_WIDTH);
+				return px(this.owner.unboundedTextWidth);
 			}
 			final int mantis = this.owner.propertyMantis;
 			return Math.max(measureText(format(min, mantis)), measureText(format(max, mantis))) + px(TEXT_ROOM);
@@ -204,6 +204,7 @@ public final class NumberField extends CompoundWidget {
 	public static final WidgetEvent<Double> CHANGE = WidgetEvent.of(NumberField.class, "CHANGE");
 
 	private SpinPosition propertySpinMode = SpinPosition.RIGHT_RIGHT;
+	private float unboundedTextWidth = UNBOUNDED_TEXT_WIDTH;
 
 	/** The value asked for (by the code or the user), before the rounding and the range. */
 	private double requestedValue = 0.0;
@@ -586,6 +587,24 @@ public final class NumberField extends CompoundWidget {
 		checkFits("setIncrement(" + increment + ")", "the step", increment, this.propertyMantis);
 		this.requestedIncrement = increment;
 		refresh();
+	}
+
+	/**
+	 * Set the width of the text of a field that has no range (a minimum or a maximum of infinity), which is 80 logical
+	 * pixels by default: a field that has a range is as wide as its widest number. A grid that puts three fields in a row
+	 * asks for less.
+	 * @param width the width of the text in logical pixels, at least 8
+	 */
+	public void setUnboundedTextWidth(final float width) {
+		this.unboundedTextWidth = Math.max(8.0f, width);
+		requestLayout();
+	}
+
+	/**
+	 * @return the width of the text of a field without a range, in logical pixels
+	 */
+	public float getUnboundedTextWidth() {
+		return this.unboundedTextWidth;
 	}
 
 	/**
@@ -980,7 +999,11 @@ public final class NumberField extends CompoundWidget {
 			// the entry takes the width the field is given; the buttons are as high as it
 			this.widgetEntry.setGrow(1.0f);
 			this.widgetEntry.setStretch(true);
-			this.widgetEntry.setStyleName("NumberField.entry");
+		}
+		// with no step button the entry is a whole text field: its own margin and corners (no square side for a button)
+		final String entryStyle = this.propertySpinMode == SpinPosition.NONE_NONE ? "NumberField.entry.alone" : "NumberField.entry";
+		if (!entryStyle.equals(this.widgetEntry.getStyleName())) {
+			this.widgetEntry.setStyleName(entryStyle);
 		}
 		if (this.widgetButtonDown == null) {
 			this.widgetButtonDown = new Button();

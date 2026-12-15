@@ -312,6 +312,12 @@
 				"invalid": { "outline-width": 0 },
 			},
 		},
+		// The entry of a number field with no step button: the margin and the corners of a text field on every side
+		"NumberField.entry.alone": {
+			"extends": "NumberField.entry",
+			"border-radius": "@radius",
+			"margin": 2,
+		},
 		"NumberField.down": {
 			"extends": "Button",
 			"border-radius": 0,
@@ -415,6 +421,7 @@
 			"handle-color": "alpha(@border, 0.0)",
 			"handle-hover-color": "@primary",
 			"handle-width": 3,
+			"handle-hit-width": 3,
 			"font-size": 13,
 			"min-width": 240,
 			"name-gap": 3,

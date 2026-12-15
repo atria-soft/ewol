@@ -17,6 +17,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.FocusCause;
@@ -159,6 +160,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		name.setHelp(property.help());
 		final PropertyEditor<T> editor = property.createEditor(this);
 		name.setScrub(editor.nameScrub());
+		name.setFocusTarget(() -> firstEditable(editor));
 		final Button reset = Button.icon("history", () -> resetRow(property));
 		reset.setTooltip("_T{ewol.property.reset}");
 		final Row row = new Row(property, name, editor, reset);
@@ -175,6 +177,17 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		insert(index, row.error);
 		editor.reload();
 		applyVisibility();
+	}
+
+	/** @return the first editor part of a row that can take the focus (shown, enabled), null if none */
+	private static Widget firstEditable(final PropertyEditor<?> editor) {
+		for (final PropertyEditor.Part part : editor.parts()) {
+			final Widget widget = part.widget();
+			if (!(widget instanceof PropertyName) && widget.isVisible() && !widget.isDisabled()) {
+				return widget;
+			}
+		}
+		return null;
 	}
 
 	/** @return the position in the children after the last widget of a section (its header, its rows) */
@@ -366,14 +379,16 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		}
 	}
 
-	/** @return whether the widget is one of the widgets of the row */
+	/** @return whether the widget is one of the widgets of the row, or inside one of them (the entry of a number field) */
 	private boolean holds(final Row row, final Widget widget) {
-		if (widget == row.name || widget == row.reset || widget == row.error) {
-			return true;
-		}
-		for (final PropertyEditor.Part part : row.editor.parts()) {
-			if (widget == part.widget()) {
+		for (Widget up = widget; up != null; up = WidgetInternals.parentOf(up)) {
+			if (up == row.name || up == row.reset || up == row.error) {
 				return true;
+			}
+			for (final PropertyEditor.Part part : row.editor.parts()) {
+				if (up == part.widget()) {
+					return true;
+				}
 			}
 		}
 		return false;
@@ -387,6 +402,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 	protected void measure() {
 		final float pad = padding();
 		float total = 0.0f;
+		float editorsWidth = 0.0f;
 		for (final Section section : this.sections) {
 			section.headerHeight = 0.0f;
 			if (section.header != null) {
@@ -408,10 +424,29 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				row.mainHeight = main;
 				row.height = row.shown ? main + (row.errorText != null ? row.error.getMeasuredMinSize().y() + pad : 0.0f) : 0.0f;
 				total += row.height;
+				if (row.shown) {
+					editorsWidth = Math.max(editorsWidth, editorWidth(row, pad));
+				}
 			}
 		}
-		this.minSize = new Vector2f(metric("min-width", 240.0f), total);
+		// the editors of a row take what is right of the split: the grid is wide enough for the widest of them (the split
+		// at the share of the theme, a drag of the user does not widen the grid)
+		final float shareRoom = Math.max(0.05f, 1.0f - getStyle().number("name-share", getStyleState(), 40.0f) / 100.0f);
+		this.minSize = new Vector2f(Math.max(metric("min-width", 240.0f), editorsWidth / shareRoom), total);
 		this.maxSize = new Vector2f(Float.MAX_VALUE, total);
+	}
+
+	/** @return the width the editors of a row need right of the split: the gap, their parts, the reset button, the padding */
+	private float editorWidth(final Row row, final float pad) {
+		float width = metric("editor-gap", 4.0f) + pad;
+		if (row.property.defaultOrNull() != null) {
+			width += row.reset.getMeasuredMinSize().x() + pad;
+		}
+		final List<PropertyEditor.Part> parts = row.editor.parts();
+		for (int i = 0; i < parts.size(); i++) {
+			width += parts.get(i).widget().getMeasuredMinSize().x() + (i > 0 ? pad : 0.0f);
+		}
+		return width;
 	}
 
 	private float splitX() {
@@ -519,7 +554,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 
 	private boolean overHandle(final Vector2f pos) {
 		final float x = pos.x() - this.origin.x() - this.offset.x();
-		return Math.abs(x - splitX()) <= metric("handle-width", 3.0f);
+		return Math.abs(x - splitX()) <= metric("handle-hit-width", 3.0f);
 	}
 
 	@Override
