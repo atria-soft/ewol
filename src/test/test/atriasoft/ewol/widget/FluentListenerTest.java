@@ -68,6 +68,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.TagsInput;
+import org.atriasoft.ewol.widget.Timeline;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
@@ -232,6 +233,7 @@ class FluentListenerTest {
 		widgets.add(Breadcrumb.create());
 		widgets.add(Pagination.create());
 		widgets.add(Stepper.create());
+		widgets.add(Timeline.create());
 		widgets.add(ColorPicker.create());
 		widgets.add(ColorPickerDialog.create());
 		widgets.add(TreeView.<String>create());
