@@ -212,15 +212,19 @@ public final class GalleryInputs {
 
 	static Widget tagsInput() {
 		// gallery:begin tagsinput
-		final Label status = Label.muted("1 label: java");
+		final Label status = Label.muted(labelsStatus(List.of("java")));
 		final TagsInput labels = TagsInput.create()
 				.suggestions(List.of("java", "jvm", "javascript", "kotlin", "rust"))
 				.maxTags(5).placeholder("Add a label").minWidth(300)
-				.onChange(tags -> status.setText(tags.size() + " label(s): " + String.join(", ", tags)))
+				.onChange(tags -> status.setText(labelsStatus(tags)))
 				.onRefuse(refusal -> status.setText(refusal.message()));
 		labels.setTags(List.of("java"));
 		return Column.of(labels, status).gap(8);
 		// gallery:end
+	}
+
+	private static String labelsStatus(final List<String> tags) {
+		return tags.size() + " label(s): " + String.join(", ", tags);
 	}
 
 	static Widget colorPicker() {

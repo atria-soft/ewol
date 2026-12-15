@@ -1543,6 +1543,8 @@ them. Any text is a tag, within the rules the application gives.
 - **Keyboard**: one tab stop, the field. **Backspace** in an empty text removes the last tag; **Left**/**Right** put
   a cursor on the tags (the `checked` state of the chip), **Delete** or **Backspace** removes the one under it;
   **Enter**, **F2** or a double click on a tag puts its text back in the field to edit it (the tag leaves the list).
+  The keys of the cursor act only while the text is empty (typing or deleting a letter takes the cursor off the
+  tags), and do nothing on the "+N" chip.
 - **Refusals**: a duplicate (`caseSensitive(false)` by default), one more than `maxTags(n)`, a text that is not a
   suggestion with `onlySuggested(true)`, a text the `validator` answers a reason for. The text stays, the field takes
   the invalid look and the reason as tooltip until the text changes; a duplicate also puts the cursor on the tag that is
@@ -1555,6 +1557,8 @@ them. Any text is a tag, within the rules the application gives.
   `onlySuggested`, the first suggestion is highlighted at once).
 - **Events**: `onChange(List<String>)` and `onRefuse(TagRefusal)` fire for the user only. `maxLines(n)` is the one of
   `MultiSelect`, but all the chips show by default (0), the field growing with them.
+- **Width**: a tag is one line and is cut where the field ends, so a field that keeps its minimum width cuts the long
+  tags of free text: give it the width of its row with `stretch()`.
 
 <!-- example: TagLabels.java -->
 ```java
