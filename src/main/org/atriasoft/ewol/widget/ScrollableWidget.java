@@ -109,9 +109,9 @@ public class ScrollableWidget extends Widget {
 	@Override
 	protected boolean onEventInput(final EventInput event) {
 		LOGGER.trace("event: {}", event);
-		Vector2f relativePos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
+		final Vector2f upPos = relativePosition(new Vector2f(event.pos().x(), event.pos().y()));
 		// Correction due to the open Gl insertion ...
-		relativePos = relativePos.withY(this.size.y() - relativePos.y());
+		final Vector2f relativePos = upPos.withY(this.size.y() - upPos.y());
 		final float barWidth = px(SCROLLBAR_WIDTH);
 		final Padding paddingV = new Padding(barWidth, barWidth, barWidth, barWidth);
 		final Padding paddingH = new Padding(barWidth, barWidth, barWidth, barWidth);
@@ -120,7 +120,7 @@ public class ScrollableWidget extends Widget {
 					&& (this.highSpeedType == KeyType.unknow || this.highSpeedType == KeyType.mouse)) {
 				if (event.inputId() == 1 && event.status() == KeyStatus.down) {
 					// check if selected the scrolling position with the scrolling bar ...
-					if (relativePos.x() >= (this.size.x() - paddingV.x())) {
+					if (isOverVerticalBar(upPos)) {
 						if (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0) {
 							this.highSpeedMode = HighSpeedMode.speedModeEnableVertical;
 							this.highSpeedType = KeyType.mouse;
@@ -136,7 +136,7 @@ public class ScrollableWidget extends Widget {
 							requestRedraw();
 							return true;
 						}
-					} else if (relativePos.y() >= (this.size.y() - paddingH.y())) {
+					} else if (isOverHorizontalBar(upPos)) {
 						if (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0) {
 							this.highSpeedMode = HighSpeedMode.speedModeEnableHorizontal;
 							this.highSpeedType = KeyType.mouse;
@@ -534,15 +534,36 @@ public class ScrollableWidget extends Widget {
 			return false;
 		}
 		final Vector2f relative = relativePosition(pos);
-		final float inset = scrollbarInset();
-		final float bar = px(SCROLLBAR_WIDTH);
-		if ((this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0)
-				&& relative.x() >= this.size.x() - inset - bar) {
-			return true;
-		}
-		// the horizontal bar lies at the bottom of the widget (y goes up, as in the drawing)
+		return isOverVerticalBar(relative) || isOverHorizontalBar(relative);
+	}
+
+	/**
+	 * The zone of the vertical bar, the one the clicks and the cursor share: along the right edge, inside the
+	 * {@link #scrollbarInset()}, and only when the bar is drawn.
+	 * @param relative a position relative to the widget, y going up as in the drawing
+	 */
+	private boolean isOverVerticalBar(final Vector2f relative) {
+		return (this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0)
+				&& relative.x() >= this.size.x() - scrollbarInset() - px(SCROLLBAR_WIDTH);
+	}
+
+	/**
+	 * The zone of the horizontal bar, shared by the clicks and the cursor: along the bottom edge (y goes up, as in the
+	 * drawing), inside the {@link #scrollbarInset()}, and only when the bar is drawn.
+	 * @param relative a position relative to the widget, y going up as in the drawing
+	 */
+	private boolean isOverHorizontalBar(final Vector2f relative) {
 		return (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0)
-				&& relative.y() <= inset + bar;
+				&& relative.y() <= scrollbarInset() + px(SCROLLBAR_WIDTH);
+	}
+
+	/**
+	 * Whether the click zone of a scrollbar holds a position (the tests).
+	 * @param pos the position, in the coordinates of the window
+	 * @return true over the vertical bar or the horizontal one, when it is shown
+	 */
+	boolean isOnScrollbar(final Vector2f pos) {
+		return isOverScrollbar(pos);
 	}
 
 	/** The arrow over a scrollbar, the cursor of the widget everywhere else. */
