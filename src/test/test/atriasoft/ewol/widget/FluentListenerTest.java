@@ -73,6 +73,7 @@ import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.RadioMark;
 import org.atriasoft.ewol.widget.Rating;
 import org.atriasoft.ewol.widget.chart.Chart;
+import org.atriasoft.ewol.widget.chart.Sunburst;
 import org.atriasoft.ewol.widget.command.CommandPalette;
 import org.atriasoft.ewol.widget.console.Console;
 import org.atriasoft.ewol.widget.map.MapView;
@@ -193,6 +194,7 @@ class FluentListenerTest {
 		widgets.add(CodeBlock.create());
 		widgets.add(Rating.create());
 		widgets.add(Chart.create());
+		widgets.add(Sunburst.create());
 		widgets.add(AngleSlider.create());
 		widgets.add(RadialMenu.create(RadialItem.of("a"), RadialItem.of("b")));
 		widgets.add(ProgressCircle.create());
