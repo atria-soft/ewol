@@ -6,6 +6,7 @@ import java.util.function.IntConsumer;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
@@ -1086,28 +1087,27 @@ public final class TabView extends CompoundWidget {
 		}
 		if (this.hoverStale) {
 			this.hoverStale = false;
-			refreshHover();
+			// the listeners of HOVER_ENTER and the hover sound run in the next frame, not from the layout
+			Ewol.runLater(this::refreshHover);
 		}
 	}
 
 	/**
-	 * A tab went away under a pointer that rests: the tab now under it is hovered (its cross shows) and the others are
-	 * not, as after a move of the pointer.
+	 * A tab went away under a pointer that rests: what is under the pointer now (the window finds it, from its root, as
+	 * for a move: the strip clips its tabs, an overlay or the page may be there instead) is hovered, the others are not.
 	 */
 	private void refreshHover() {
+		if (isDisposed()) {
+			return;
+		}
 		final WidgetManager manager = getWidgetManager();
-		final Vector2f pos = manager.getHoverPosition();
-		Widget target = null;
-		for (final Tab tab : this.items) {
-			if (tab.button.isHoverHit(pos)) {
-				target = tab.button;
-				break;
-			}
+		Window window = findOwnWindow();
+		if (window == null) {
+			window = getWindow();
 		}
-		if (target == null) {
-			target = this.bar.isHoverHit(pos) ? this.bar : this;
+		if (manager != null) {
+			manager.hoverRefreshUnderPointer(window);
 		}
-		manager.hoverRefresh(target);
 	}
 
 	/** The cross of a tab under the pointer, null when the pointer is on none (or the cross is hidden). */

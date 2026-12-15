@@ -126,8 +126,8 @@ public class WidgetManager {
 	private final List<WeakReference<Widget>> hovered = new ArrayList<>();
 	/** True while a move of the hover pointer is given to the widgets ({@link #hoverMotionStart(Vector2f)}). */
 	private boolean hoverMotion = false;
-	/** The position of the move given. */
-	private Vector2f hoverPosition = Vector2f.ZERO;
+	/** The position of the last move given, null while the pointer is out of the window ({@link #hoverClear()}). */
+	private Vector2f hoverPosition = null;
 	/** The last widget given the move: the deepest when an overlay passes it on to a widget of its own. */
 	private WeakReference<Widget> hoverTarget = new WeakReference<>(null);
 
@@ -176,6 +176,7 @@ public class WidgetManager {
 	 * @param pos the position of the pointer, in the coordinates of the window
 	 */
 	public void hoverPressedMove(final Widget pressed, final Widget under, final Vector2f pos) {
+		this.hoverPosition = pos;
 		Widget target = under;
 		if (pressed != null && under != null && pressed.isHoverHit(pos)) {
 			for (Widget up = pressed; up != null; up = up.getParentWidget()) {
@@ -208,18 +209,18 @@ public class WidgetManager {
 		}
 	}
 
-	/** @return the position of the last move of the hover pointer, in the coordinates of the window */
-	public Vector2f getHoverPosition() {
-		return this.hoverPosition;
-	}
-
 	/**
 	 * The layout changed under a pointer that did not move: hover is computed again at the position of its last move,
-	 * with the widget now under it (null for none), as after a move.
-	 * @param target the widget under the pointer now, null when the pointer is on none of the caller's widgets
+	 * with the widget now under it (found by the hit-test of the window, from its root, overlays first), as after a move.
+	 * Nothing happens while the pointer is out of the window (no known position, after {@link #hoverClear()}).
+	 * @param window the window the layout changed in
 	 */
-	public void hoverRefresh(final Widget target) {
-		setHovered(hoveredFrom(target, this.hoverPosition));
+	void hoverRefreshUnderPointer(final Window window) {
+		final Vector2f pos = this.hoverPosition;
+		if (pos == null || window == null) {
+			return;
+		}
+		setHovered(hoveredFrom(window.getWidgetAtPosForInspection(pos), pos));
 	}
 
 	/** The widget under the pointer and each parent the pointer is inside, the deepest first. */
@@ -239,6 +240,7 @@ public class WidgetManager {
 	 */
 	public void hoverClear() {
 		this.hoverMotion = false;
+		this.hoverPosition = null;
 		this.hoverTarget = new WeakReference<>(null);
 		setHovered(List.of());
 	}
