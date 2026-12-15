@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.compositing;
 
 import java.awt.image.BufferedImage;
+import java.util.Collections;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
@@ -287,7 +288,23 @@ public class CompositingImage extends Compositing {
 	 * @param sources the matching points in the image, in [0..1] of its width and height (y downward)
 	 */
 	public void printPolygon(final Vector2f[] points, final Vector2f[] sources) {
-		if (this.resource == null && this.resourceImage == null || points.length < 3 || points.length != sources.length) {
+		final Color[] colors = new Color[points.length];
+		for (int iii = 0; iii < colors.length; iii++) {
+			colors[iii] = this.color;
+		}
+		printPolygons(Collections.singletonList(points), Collections.singletonList(sources), Collections.singletonList(colors));
+	}
+
+	/**
+	 * Add several convex polygons of the image to display, replacing what was printed before, each corner with its own
+	 * colour: a corner of alpha 0 beside a corner of alpha 1 is an edge that fades out, which the quad of the image
+	 * cannot give (the antialiased edge of a turned picture).
+	 * @param pointsList the corners on the screen of each polygon (at least 3, convex, any winding)
+	 * @param sourcesList the matching points in the image of each polygon, in [0..1] of its width and height (y downward)
+	 * @param colorsList the colour of each corner of each polygon
+	 */
+	public void printPolygons(final List<Vector2f[]> pointsList, final List<Vector2f[]> sourcesList, final List<Color[]> colorsList) {
+		if (this.resource == null && this.resourceImage == null || pointsList.size() != sourcesList.size() || pointsList.size() != colorsList.size()) {
 			return;
 		}
 		final Vector2f openGLSize;
@@ -300,25 +317,37 @@ public class CompositingImage extends Compositing {
 			usefulSize = this.resourceImage.getUsableSize();
 		}
 		final Vector2f ratio = new Vector2f(usefulSize.x() / openGLSize.x(), usefulSize.y() / openGLSize.y());
-		double area = 0.0;
-		for (int iii = 0; iii < points.length; iii++) {
-			final Vector2f a = points[iii];
-			final Vector2f b = points[(iii + 1) % points.length];
-			area += a.x() * b.y() - b.x() * a.y();
+		int count = 0;
+		for (int polygon = 0; polygon < pointsList.size(); polygon++) {
+			final Vector2f[] points = pointsList.get(polygon);
+			if (points.length < 3 || points.length != sourcesList.get(polygon).length || points.length != colorsList.get(polygon).length) {
+				return;
+			}
+			count += (points.length - 2) * 3;
 		}
-		final boolean reverse = area < 0.0;
-		final int count = (points.length - 2) * 3;
 		this.vboDataColors = new Color[count];
 		this.vboDataCoords = new Vector3f[count];
 		this.vboDataCoordsTex = new Vector2f[count];
 		int index = 0;
-		for (int iii = 1; iii < points.length - 1; iii++) {
-			final int[] corner = reverse ? new int[] { 0, iii + 1, iii } : new int[] { 0, iii, iii + 1 };
-			for (final int pick : corner) {
-				this.vboDataCoords[index] = new Vector3f(points[pick].x(), points[pick].y(), 0);
-				this.vboDataCoordsTex[index] = sources[pick].multiply(ratio);
-				this.vboDataColors[index] = this.color;
-				index++;
+		for (int polygon = 0; polygon < pointsList.size(); polygon++) {
+			final Vector2f[] points = pointsList.get(polygon);
+			final Vector2f[] sources = sourcesList.get(polygon);
+			final Color[] colors = colorsList.get(polygon);
+			double area = 0.0;
+			for (int iii = 0; iii < points.length; iii++) {
+				final Vector2f a = points[iii];
+				final Vector2f b = points[(iii + 1) % points.length];
+				area += a.x() * b.y() - b.x() * a.y();
+			}
+			final boolean reverse = area < 0.0;
+			for (int iii = 1; iii < points.length - 1; iii++) {
+				final int[] corner = reverse ? new int[] { 0, iii + 1, iii } : new int[] { 0, iii, iii + 1 };
+				for (final int pick : corner) {
+					this.vboDataCoords[index] = new Vector3f(points[pick].x(), points[pick].y(), 0);
+					this.vboDataCoordsTex[index] = sources[pick].multiply(ratio);
+					this.vboDataColors[index] = colors[pick];
+					index++;
+				}
 			}
 		}
 	}

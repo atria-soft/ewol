@@ -1283,12 +1283,12 @@ public final class ImageCropper extends AbstractBox {
 		final double middleX = imageW * 0.5;
 		final double middleY = imageH * 0.5;
 		final double[][] corners = { { 0.0, 0.0 }, { imageW, 0.0 }, { imageW, imageH }, { 0.0, imageH } };
-		List<float[]> polygon = new ArrayList<>();
-		for (final double[] corner : corners) {
-			final double dx = corner[0] - middleX;
-			final double dy = corner[1] - middleY;
-			polygon.add(new float[] { toScreenX(geometry, middleX + cos * dx - sin * dy),
-					toScreenY(geometry, middleY + sin * dx + cos * dy) });
+		final float[][] turned = new float[4][];
+		for (int iii = 0; iii < corners.length; iii++) {
+			final double dx = corners[iii][0] - middleX;
+			final double dy = corners[iii][1] - middleY;
+			turned[iii] = new float[] { toScreenX(geometry, middleX + cos * dx - sin * dy),
+					toScreenY(geometry, middleY + sin * dx + cos * dy) };
 		}
 		final float left = Math.max(geometry.left(), toScreenX(geometry, 0.0));
 		final float right = Math.min(geometry.left() + geometry.width(), toScreenX(geometry, imageW));
@@ -1297,31 +1297,80 @@ public final class ImageCropper extends AbstractBox {
 		if (right <= left || top <= bottom) {
 			return;
 		}
-		polygon = clipPolygon(polygon, 0, left, true);
-		polygon = clipPolygon(polygon, 0, right, false);
-		polygon = clipPolygon(polygon, 1, bottom, true);
-		polygon = clipPolygon(polygon, 1, top, false);
-		if (polygon.size() < 3) {
-			return;
+		// the edge of the turned image is antialiased by a fringe: the picture is inset by half a pixel and a band from
+		// there to half a pixel outside fades from the tint to nothing (the corners are x, y, alpha)
+		final float half = Math.max(1.0f, px(1.0f)) * 0.5f;
+		float area = 0.0f;
+		for (int iii = 0; iii < turned.length; iii++) {
+			final float[] current = turned[iii];
+			final float[] next = turned[(iii + 1) % turned.length];
+			area += current[0] * next[1] - next[0] * current[1];
 		}
-		final Vector2f[] points = new Vector2f[polygon.size()];
-		final Vector2f[] sources = new Vector2f[polygon.size()];
-		for (int iii = 0; iii < points.length; iii++) {
-			final float[] point = polygon.get(iii);
-			points[iii] = new Vector2f(point[0], point[1]);
-			// back to the picture: the inverse of the turn about the center of the image
-			final double dx = toImageX(geometry, point[0]) - middleX;
-			final double dy = toImageY(geometry, point[1]) - middleY;
-			final double sourceX = middleX + cos * dx + sin * dy;
-			final double sourceY = middleY - sin * dx + cos * dy;
-			sources[iii] = new Vector2f((float) Math.max(0.0, Math.min(1.0, sourceX / imageW)),
-					(float) Math.max(0.0, Math.min(1.0, sourceY / imageH)));
+		final float side = area >= 0.0f ? 1.0f : -1.0f;
+		final float[][] normals = new float[turned.length][];
+		for (int iii = 0; iii < turned.length; iii++) {
+			final float[] current = turned[iii];
+			final float[] next = turned[(iii + 1) % turned.length];
+			final float dx = next[0] - current[0];
+			final float dy = next[1] - current[1];
+			final float length = (float) Math.hypot(dx, dy);
+			normals[iii] = length > 0.0f ? new float[] { side * dy / length, -side * dx / length } : new float[] { 0.0f, 0.0f };
 		}
-		this.picture.setColor(getStyle().color("image-tint", getStyleState(), Color.WHITE));
-		this.picture.printPolygon(points, sources);
+		final float[][] inset = new float[turned.length][];
+		final float[][] outset = new float[turned.length][];
+		for (int iii = 0; iii < turned.length; iii++) {
+			final float[] before = normals[(iii + turned.length - 1) % turned.length];
+			final float[] after = normals[iii];
+			final float shiftX = (before[0] + after[0]) * half;
+			final float shiftY = (before[1] + after[1]) * half;
+			inset[iii] = new float[] { turned[iii][0] - shiftX, turned[iii][1] - shiftY, 1.0f };
+			outset[iii] = new float[] { turned[iii][0] + shiftX, turned[iii][1] + shiftY, 0.0f };
+		}
+		final List<List<float[]>> shapes = new ArrayList<>();
+		shapes.add(List.of(inset));
+		for (int iii = 0; iii < turned.length; iii++) {
+			final int next = (iii + 1) % turned.length;
+			shapes.add(List.of(inset[iii], inset[next], outset[next], outset[iii]));
+		}
+		final Color tint = getStyle().color("image-tint", getStyleState(), Color.WHITE);
+		final List<Vector2f[]> allPoints = new ArrayList<>();
+		final List<Vector2f[]> allSources = new ArrayList<>();
+		final List<Color[]> allColors = new ArrayList<>();
+		for (final List<float[]> shape : shapes) {
+			List<float[]> polygon = shape;
+			polygon = clipPolygon(polygon, 0, left, true);
+			polygon = clipPolygon(polygon, 0, right, false);
+			polygon = clipPolygon(polygon, 1, bottom, true);
+			polygon = clipPolygon(polygon, 1, top, false);
+			if (polygon.size() < 3) {
+				continue;
+			}
+			final Vector2f[] points = new Vector2f[polygon.size()];
+			final Vector2f[] sources = new Vector2f[polygon.size()];
+			final Color[] colors = new Color[polygon.size()];
+			for (int iii = 0; iii < points.length; iii++) {
+				final float[] point = polygon.get(iii);
+				points[iii] = new Vector2f(point[0], point[1]);
+				// back to the picture: the inverse of the turn about the center of the image
+				final double dx = toImageX(geometry, point[0]) - middleX;
+				final double dy = toImageY(geometry, point[1]) - middleY;
+				final double sourceX = middleX + cos * dx + sin * dy;
+				final double sourceY = middleY - sin * dx + cos * dy;
+				sources[iii] = new Vector2f((float) Math.max(0.0, Math.min(1.0, sourceX / imageW)),
+						(float) Math.max(0.0, Math.min(1.0, sourceY / imageH)));
+				colors[iii] = new Color(tint.r(), tint.g(), tint.b(), tint.a() * point[2]);
+			}
+			allPoints.add(points);
+			allSources.add(sources);
+			allColors.add(colors);
+		}
+		this.picture.printPolygons(allPoints, allSources, allColors);
 	}
 
-	/** Keep the part of a convex polygon on one side of a vertical (axis 0) or horizontal (axis 1) line. */
+	/**
+	 * Keep the part of a convex polygon on one side of a vertical (axis 0) or horizontal (axis 1) line. A corner is its
+	 * x, y, then the values that follow (the alpha), which a cut interpolates.
+	 */
 	private static List<float[]> clipPolygon(final List<float[]> polygon, final int axis, final float limit,
 			final boolean keepGreater) {
 		final List<float[]> out = new ArrayList<>();
@@ -1335,9 +1384,11 @@ public final class ImageCropper extends AbstractBox {
 			}
 			if (currentIn != nextIn) {
 				final float t = (limit - current[axis]) / (next[axis] - current[axis]);
-				final float[] cut = new float[2];
+				final float[] cut = new float[current.length];
+				for (int kkk = 0; kkk < cut.length; kkk++) {
+					cut[kkk] = current[kkk] + (next[kkk] - current[kkk]) * t;
+				}
 				cut[axis] = limit;
-				cut[1 - axis] = current[1 - axis] + (next[1 - axis] - current[1 - axis]) * t;
 				out.add(cut);
 			}
 		}

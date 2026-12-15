@@ -13,11 +13,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etk.math.Vector3f;
+import org.atriasoft.ewol.compositing.CompositingImage;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
@@ -768,6 +772,61 @@ class ImageCropperTest {
 		assertEquals(cropper.getCrop().height, crop.getHeight());
 		assertEquals(0xFF, crop.getRGB(0, 0) >>> 24);
 		assertEquals(0xFF, crop.getRGB(crop.getWidth() - 1, crop.getHeight() - 1) >>> 24);
+	}
+
+	private static Object fieldOf(final Object owner, final Class<?> type, final String name) throws ReflectiveOperationException {
+		final Field field = type.getDeclaredField(name);
+		field.setAccessible(true);
+		return field.get(owner);
+	}
+
+	/** How far a point of the screen is outside the turned image, in pixels of the image (negative inside). */
+	private static double outsideTurned(final ImageCropper cropper, final Object geometry, final Vector3f point, final double degrees)
+			throws ReflectiveOperationException {
+		final Method toX = ImageCropper.class.getDeclaredMethod("toImageX", geometry.getClass(), float.class);
+		final Method toY = ImageCropper.class.getDeclaredMethod("toImageY", geometry.getClass(), float.class);
+		toX.setAccessible(true);
+		toY.setAccessible(true);
+		final double dx = (Double) toX.invoke(cropper, geometry, point.x()) - 200.0;
+		final double dy = (Double) toY.invoke(cropper, geometry, point.y()) - 100.0;
+		final double rad = Math.toRadians(degrees);
+		// back to the picture, as the cropper does
+		final double u = Math.cos(rad) * dx + Math.sin(rad) * dy;
+		final double v = -Math.sin(rad) * dx + Math.cos(rad) * dy;
+		return Math.max(Math.abs(u) - 200.0, Math.abs(v) - 100.0);
+	}
+
+	@Test
+	void theEdgeOfATurnedImageFadesOutInsteadOfCuttingHard() throws ReflectiveOperationException {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		// upright: one quad, every corner opaque
+		ui.frame();
+		final CompositingImage upright = (CompositingImage) fieldOf(cropper, ImageCropper.class, "picture");
+		for (final Color color : (Color[]) fieldOf(upright, CompositingImage.class, "vboDataColors")) {
+			assertEquals(1.0f, color.a(), 1e-6f);
+		}
+		cropper.setAngle(30.0);
+		ui.frame();
+		final CompositingImage picture = (CompositingImage) fieldOf(cropper, ImageCropper.class, "picture");
+		final Color[] colors = (Color[]) fieldOf(picture, CompositingImage.class, "vboDataColors");
+		final Vector3f[] coords = (Vector3f[]) fieldOf(picture, CompositingImage.class, "vboDataCoords");
+		final Object geometry = geometry(cropper);
+		int faded = 0;
+		int opaque = 0;
+		for (int iii = 0; iii < colors.length; iii++) {
+			final double outside = outsideTurned(cropper, geometry, coords[iii], 30.0);
+			if (colors[iii].a() <= 1e-6f) {
+				faded++;
+				// the fringe is a band less than a pixel wide just outside the edge of the image
+				assertTrue(outside > 0.0 && outside <= 1.0, "a faded corner is just outside the turned image: " + outside);
+			} else if (colors[iii].a() >= 1.0f - 1e-6f) {
+				opaque++;
+				assertTrue(outside <= 1e-3, "an opaque corner is inside the turned image: " + outside);
+			}
+		}
+		assertTrue(faded > 0, "the edge of the turned image has a transparent fringe");
+		assertTrue(opaque > 0, "the inside of the turned image stays opaque");
 	}
 
 	@Test
