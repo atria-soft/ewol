@@ -717,7 +717,8 @@
 		// The crop frame over an image: "shade-color" dims what is outside it, "frame-color" is its edge, the eight
 		// handles are squares of "handle-size" with a "handle-border-color" edge (a pointer grabs them within
 		// "handle-hit"), "grid-color" the thirds shown while dragging; "image-tint" multiplies the picture (dimmed when disabled);
-		// "max-zoom" is the greatest zoom
+		// "max-zoom" is the greatest zoom; "rotate-ring" the reach (from a corner of the frame, outward) of the zone where
+		// a drag turns the image by a free angle
 		"ImageCropper": {
 			"background": "@surfaceVariant",
 			"border-color": "@border",
@@ -739,6 +740,7 @@
 			"handle-hit": 18,
 			"frame-width": 2,
 			"max-zoom": 16,
+			"rotate-ring": 30,
 			"states": {
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "image-tint": "alpha(#FFFFFF, 0.45)", "shade-color": "alpha(@disabled, 0.7)", "frame-color": "@textDisabled", "handle-color": "@disabled", "handle-border-color": "@border" },

@@ -325,6 +325,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "ImageCropper", "handle-hit", Type.NUMBER, "18");
 		key(WIDGETS, "ImageCropper", "frame-width", Type.NUMBER, "2");
 		key(WIDGETS, "ImageCropper", "max-zoom", Type.NUMBER, "16");
+		key(WIDGETS, "ImageCropper", "rotate-ring", Type.NUMBER, "30");
 		colors("SignaturePad", "pen-color", "baseline-color", "hint-color");
 		key(WIDGETS, "SignaturePad", "min-width", Type.NUMBER, "240");
 		key(WIDGETS, "SignaturePad", "min-height", Type.NUMBER, "120");

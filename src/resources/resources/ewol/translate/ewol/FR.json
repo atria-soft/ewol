@@ -191,6 +191,7 @@
 	"ewol.floatingpanel.restore": "Restaurer",
 	"ewol.floatingpanel.close": "Fermer",
 	"ewol.imagecropper.empty": "Aucune image à recadrer",
+	"ewol.imagecropper.reset": "Remettre à zéro",
 	"ewol.mapview.zoomIn": "Zoomer",
 	"ewol.mapview.zoomOut": "Dézoomer",
 	"ewol.mapview.source.osm": "OpenStreetMap",

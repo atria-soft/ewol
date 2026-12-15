@@ -280,6 +280,50 @@ public class CompositingImage extends Compositing {
 	}
 
 	/**
+	 * Add a convex polygon of the image to display, replacing what was printed before (one print per flush, as
+	 * {@link #printPart}): the points are on the screen, the sources are the points of the image in [0..1]. It draws a
+	 * turned picture clipped by the caller, which {@link #printPart} with its single quad cannot.
+	 * @param points the corners on the screen (at least 3, convex, any winding)
+	 * @param sources the matching points in the image, in [0..1] of its width and height (y downward)
+	 */
+	public void printPolygon(final Vector2f[] points, final Vector2f[] sources) {
+		if (this.resource == null && this.resourceImage == null || points.length < 3 || points.length != sources.length) {
+			return;
+		}
+		final Vector2f openGLSize;
+		final Vector2i usefulSize;
+		if (this.resource != null) {
+			openGLSize = new Vector2f(this.resource.getOpenGlSize().x(), this.resource.getOpenGlSize().y());
+			usefulSize = this.resource.getUsableSize();
+		} else {
+			openGLSize = new Vector2f(this.resourceImage.getOpenGlSize().x(), this.resourceImage.getOpenGlSize().y());
+			usefulSize = this.resourceImage.getUsableSize();
+		}
+		final Vector2f ratio = new Vector2f(usefulSize.x() / openGLSize.x(), usefulSize.y() / openGLSize.y());
+		double area = 0.0;
+		for (int iii = 0; iii < points.length; iii++) {
+			final Vector2f a = points[iii];
+			final Vector2f b = points[(iii + 1) % points.length];
+			area += a.x() * b.y() - b.x() * a.y();
+		}
+		final boolean reverse = area < 0.0;
+		final int count = (points.length - 2) * 3;
+		this.vboDataColors = new Color[count];
+		this.vboDataCoords = new Vector3f[count];
+		this.vboDataCoordsTex = new Vector2f[count];
+		int index = 0;
+		for (int iii = 1; iii < points.length - 1; iii++) {
+			final int[] corner = reverse ? new int[] { 0, iii + 1, iii } : new int[] { 0, iii, iii + 1 };
+			for (final int pick : corner) {
+				this.vboDataCoords[index] = new Vector3f(points[pick].x(), points[pick].y(), 0);
+				this.vboDataCoordsTex[index] = sources[pick].multiply(ratio);
+				this.vboDataColors[index] = this.color;
+				index++;
+			}
+		}
+	}
+
+	/**
 	 * set a unique rotation of this element (not set in the rotate Generic system)
 	 * @param angleRad Angle to set in radiant.
 	 */
