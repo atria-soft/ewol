@@ -686,6 +686,16 @@ public class Select<T> extends AbstractBox {
 		}
 	}
 
+	/** A {@link Table} that ends its edit closes the list of its choice (no hook is called: it unset them first). */
+	void closePopupFromTable() {
+		final SelectPopup popup = this.openPopup;
+		this.popupClosedHook = null;
+		this.popupTabHook = null;
+		if (popup != null) {
+			popup.close();
+		}
+	}
+
 	/**
 	 * What a {@link Table} editing a choice does when the list closes (after a choice, or without one).
 	 * @param hook the code to run, null for none

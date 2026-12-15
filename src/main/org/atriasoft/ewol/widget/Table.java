@@ -5,6 +5,7 @@
  */
 package org.atriasoft.ewol.widget;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -19,6 +20,7 @@ import java.util.function.Consumer;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
 import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeCap;
 import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeJoin;
@@ -26,6 +28,7 @@ import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.gale.context.Cursor;
@@ -117,6 +120,8 @@ public final class Table<R> extends CompoundWidget {
 		private float[] rect = null;
 		/** Whether the editor got the keyboard (done once, at its first placement). */
 		private boolean focused = false;
+		/** Whether the end of the edit is asked for the next frame (the cell is no more shown). */
+		private boolean endPosted = false;
 
 		Edit(final RowNode<R> node, final int column, final CellEditor.Session session, final String oldText) {
 			this.node = node;
@@ -130,6 +135,8 @@ public final class Table<R> extends CompoundWidget {
 	private final TreeNode<R> root = new TreeNode<>(null, "");
 	private boolean editable = false;
 	private Edit<R> editing = null;
+	/** The frame timer that watches the table while it is edited (a hidden ancestor is seen nowhere else), null when none. */
+	private Subscription watch = null;
 	/** Tab (1) or Shift+Tab (-1) pressed in the list of a choice editor, until the list has closed; 0 for none. */
 	private int pendingMove = 0;
 	/** The column the user clicked last (or moved to with Tab): where F2 and Space act, -1 when unknown. */
@@ -653,6 +660,21 @@ public final class Table<R> extends CompoundWidget {
 		return node == null ? null : this.view.cellBounds(node, column);
 	}
 
+	/** The part of the table that shows rows (x, y, width, height), the editor is cut by it: for the tests. */
+	float[] rowsArea() {
+		return this.view.rowsArea();
+	}
+
+	/** The column the user clicked last or moved to with Tab, -1 when unknown: for the tests. */
+	int focusedColumn() {
+		return this.focusedColumn;
+	}
+
+	/** Scroll the rows by pixels, as the wheel does without its steps (x right, y down): for the tests. */
+	void scrollRowsBy(final float x, final float y) {
+		this.view.scrollPixels(x, y);
+	}
+
 	/** @return whether a cell is being edited now */
 	public boolean isEditing() {
 		return this.editing != null;
@@ -714,15 +736,57 @@ public final class Table<R> extends CompoundWidget {
 			select.setPopupClosedHook(() -> popupClosed(edit));
 			select.setPopupTabHook((final int direction) -> this.pendingMove = direction);
 		}
+		// the state is complete before the listeners of the selection are called
+		this.focusedColumn = column;
+		this.view.setFocusHeldByEditor(true);
 		this.view.scrollToNode(node);
+		this.view.scrollToColumn(column);
+		if (this.watch == null) {
+			this.watch = Ewol.every(Duration.ZERO, this::watchShown);
+		}
+		widget.measure();
+		requestRedraw();
 		if (this.view.getSelectedNode() != node) {
 			// the user moved to this row (Tab, F2, a double click): the selection says so as a click on it would
 			this.view.selectNodeByUser(node);
 		}
-		this.focusedColumn = column;
-		widget.measure();
-		requestRedraw();
 		return true;
+	}
+
+	/** Every frame while a cell is edited: a table no more shown in the tree (a parent hidden, a page gone) ends its edit. */
+	private void watchShown() {
+		if (this.editing == null) {
+			stopWatch();
+		} else if (!isShownInTree()) {
+			endEdit();
+		}
+	}
+
+	private void stopWatch() {
+		final Subscription running = this.watch;
+		this.watch = null;
+		if (running != null) {
+			running.unsubscribe();
+		}
+	}
+
+	/** The cell of the edit is no more shown: the edit ends at the next frame, never from the drawing. */
+	private void endEditLater(final Edit<R> edit) {
+		if (edit.endPosted) {
+			return;
+		}
+		edit.endPosted = true;
+		Ewol.runLater(() -> {
+			if (this.editing == edit) {
+				endEdit();
+			}
+		});
+	}
+
+	@Override
+	protected void onDispose() {
+		stopWatch();
+		super.onDispose();
 	}
 
 	private void toggleBool(final RowNode<R> node, final int column) {
@@ -775,6 +839,13 @@ public final class Table<R> extends CompoundWidget {
 			}
 		}
 		this.editing = null;
+		stopWatch();
+		this.view.setFocusHeldByEditor(false);
+		this.pendingMove = 0;
+		if (widget instanceof final Select<?> select) {
+			// a table no more shown leaves no list open over nothing
+			select.closePopupFromTable();
+		}
 		final boolean hadFocus = widget.isFocused();
 		widget.setTooltip(null);
 		final Window window = getWindow();
@@ -782,7 +853,7 @@ public final class Table<R> extends CompoundWidget {
 			window.getTooltipManager().dismiss();
 		}
 		widget.removeParent();
-		if (refocus || hadFocus) {
+		if ((refocus || hadFocus) && isShownInTree()) {
 			this.view.requestFocus(FocusCause.POINTER);
 		}
 		requestRedraw();
@@ -872,12 +943,13 @@ public final class Table<R> extends CompoundWidget {
 		if (edit == null) {
 			return;
 		}
-		final float[] cell = this.view.cellBounds(edit.node, edit.column);
+		final float[] cell = this.view.cellFrame(edit.node, edit.column);
 		if (cell == null) {
 			if (edit.focused || this.view.getSize().y() > 0.0f) {
-				// the row went out of view (scroll, removal), or it never was placed (the rows are laid out and the cell is
-				// not there): the edit is over, so Enter, Escape and Tab are no more taken
-				endEdit();
+				// the row went wholly out of view (scroll, removal), or it never was placed (the rows are laid out and the
+				// cell is not there): the edit is over, so Enter, Escape and Tab are no more taken. The setter, the sort
+				// and the event of the end are not run from the drawing: the next frame does
+				endEditLater(edit);
 			}
 			return;
 		}
@@ -933,8 +1005,14 @@ public final class Table<R> extends CompoundWidget {
 		super.systemDraw(displayProp);
 		final Edit<R> edit = this.editing;
 		if (edit != null && edit.rect != null && !this.propertyHide) {
-			edit.session.widget().systemDraw(clipOf(displayProp));
+			edit.session.widget().systemDraw(clipToRows(clipOf(displayProp)));
 		}
+	}
+
+	/** The part of a draw area that lies over the rows of the table: an editor half out of the rows is cut by them. */
+	private DrawProperty clipToRows(final DrawProperty area) {
+		final float[] rows = this.view.rowsArea();
+		return area.withLimitKeepingRing(new Vector2f(rows[0], rows[1]), new Vector2f(rows[2], rows[3]));
 	}
 
 	@Override
@@ -942,7 +1020,9 @@ public final class Table<R> extends CompoundWidget {
 		final Edit<R> edit = this.editing;
 		if (edit != null && edit.rect != null && !this.propertyHide) {
 			final float[] rect = edit.rect;
-			if (pos.x() >= rect[0] && pos.x() < rect[0] + rect[2] && pos.y() >= rect[1] && pos.y() < rect[1] + rect[3]) {
+			final float[] rows = this.view.rowsArea();
+			if (pos.x() >= rect[0] && pos.x() < rect[0] + rect[2] && pos.y() >= rect[1] && pos.y() < rect[1] + rect[3]
+					&& pos.x() >= rows[0] && pos.x() < rows[0] + rows[2] && pos.y() >= rows[1] && pos.y() < rows[1] + rows[3]) {
 				final Widget hit = edit.session.widget().getWidgetAtPos(pos);
 				if (hit != null) {
 					return hit;
@@ -956,6 +1036,8 @@ public final class Table<R> extends CompoundWidget {
 	protected void requestDestroyFromChild(final EwolObject child) {
 		if (this.editing != null && child == this.editing.session.widget()) {
 			this.editing = null;
+			stopWatch();
+			this.view.setFocusHeldByEditor(false);
 			requestRedraw();
 			return;
 		}
@@ -1055,7 +1137,10 @@ public final class Table<R> extends CompoundWidget {
 		}
 		final TreeNode<R> hit = this.view.nodeAtPosition(event.pos());
 		if (hit == null) {
-			endEdit();
+			// a press on a scrollbar scrolls (as it always does) and leaves the edit alone; the editor stays under it
+			if (!this.view.isOnScrollbar(event.pos())) {
+				endEdit();
+			}
 			return false;
 		}
 		final int column = this.view.columnAtPosition(event.pos());

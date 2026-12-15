@@ -149,6 +149,10 @@ public final class TreeView<T> extends ScrollableWidget {
 	/** The node {@link #scrollToNode(TreeNode)} asked to show, until the view is drawn with a height. */
 	private TreeNode<T> scrollTarget;
 	private TreeNode<T> scrollAlso;
+	/** A cell editor of the {@link Table} holds the keyboard: a press on a scrollbar scrolls and does not take it. */
+	private boolean focusHeldByEditor = false;
+	/** The column {@link #scrollToColumn(int)} asked to show, -1 for none. */
+	private int scrollColumn = -1;
 	private boolean selectionFromKeyboard = false;
 	/** Shift is held on the key being handled: the move extends the choice from the anchor. */
 	private boolean extendWithKey = false;
@@ -478,10 +482,37 @@ public final class TreeView<T> extends ScrollableWidget {
 	 * The rectangle of a cell in the window, for a {@link Table} that puts an editor over it.
 	 * @param node a node of the tree
 	 * @param column the index of the column
-	 * @return x, y (the bottom left corner), width and height, in pixels of the screen; null when the row is not wholly
-	 *         shown or the column is out of the view
+	 * @return x, y (the bottom left corner), width and height, in pixels of the screen, of the part of the cell that is
+	 *         shown (a row half cut by the scroll gives its visible half); null when the row is wholly out of the view or
+	 *         the column is out of it
 	 */
 	float[] cellBounds(final TreeNode<?> node, final int column) {
+		return cellRect(node, column, true);
+	}
+
+	/**
+	 * Where a cell lies, as {@link #cellBounds(TreeNode, int)} but with the whole height of a row that the scroll cuts:
+	 * an editor is placed on it and clipped by {@link #rowsArea()}.
+	 * @param node a node of the tree
+	 * @param column the index of the column
+	 * @return x, y, width and height, null when the row is wholly out of the view or the column is out of it
+	 */
+	float[] cellFrame(final TreeNode<?> node, final int column) {
+		return cellRect(node, column, false);
+	}
+
+	/**
+	 * The part of the view that shows rows (under the header, left of the vertical scrollbar).
+	 * @return x, y (the bottom left corner), width and height, in pixels of the screen
+	 */
+	float[] rowsArea() {
+		final float rowHeightNow = effectiveRowHeight();
+		final float view = Math.max(0.0f, this.size.y() - headerHeightNow(rowHeightNow));
+		final float bar = scrollbarShown() == 1 ? scrollbarInset() + px(SCROLLBAR_WIDTH) : 0.0f;
+		return new float[] { this.origin.x(), this.origin.y(), Math.max(0.0f, this.size.x() - bar), view };
+	}
+
+	private float[] cellRect(final TreeNode<?> node, final int column, final boolean clipRow) {
 		final int row = this.visibleRows.indexOf(node);
 		if (row < 0 || column < 0 || column >= this.columns.size() || this.size.y() <= 0.0f) {
 			return null;
@@ -489,7 +520,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		final float rowHeightNow = effectiveRowHeight();
 		final float view = this.size.y() - headerHeightNow(rowHeightNow);
 		final float top = row * rowHeightNow;
-		if (top < this.scrollOrigin.y() || top + rowHeightNow > this.scrollOrigin.y() + view) {
+		if (view <= 0.0f || top + rowHeightNow <= this.scrollOrigin.y() || top >= this.scrollOrigin.y() + view) {
 			return null;
 		}
 		computeWidths();
@@ -504,8 +535,15 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (right - left <= 0.0f) {
 			return null;
 		}
-		final float bottom = view + this.scrollOrigin.y() - top - rowHeightNow;
-		return new float[] { this.origin.x() + left, this.origin.y() + bottom, right - left, rowHeightNow };
+		float bottom = view + this.scrollOrigin.y() - top - rowHeightNow;
+		float height = rowHeightNow;
+		if (clipRow) {
+			final float shownBottom = Math.max(bottom, 0.0f);
+			final float shownTop = Math.min(bottom + rowHeightNow, view);
+			bottom = shownBottom;
+			height = shownTop - shownBottom;
+		}
+		return new float[] { this.origin.x() + left, this.origin.y() + bottom, right - left, height };
 	}
 
 	/**
@@ -577,6 +615,58 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (row >= 0) {
 			ensureRowVisible(row);
 		}
+	}
+
+	/**
+	 * Scroll sideways the least that shows a column, for a {@link Table} that opens an editor in it. Made when the view
+	 * is drawn; a column wider than the view shows its left edge.
+	 * @param column the index of the column
+	 */
+	void scrollToColumn(final int column) {
+		this.scrollColumn = column;
+		requestRedraw();
+	}
+
+	/**
+	 * Tell that a cell editor holds the keyboard, so that a press on a scrollbar does not take it from the editor.
+	 * @param held true while a {@link Table} edits one of its cells
+	 */
+	void setFocusHeldByEditor(final boolean held) {
+		this.focusHeldByEditor = held;
+	}
+
+	/** Scroll by pixels, kept inside the content (for the tests of a table). */
+	void scrollPixels(final float x, final float y) {
+		this.scrollOrigin = new Vector2f(Math.max(0.0f, this.scrollOrigin.x() + x), Math.max(0.0f, this.scrollOrigin.y() + y));
+		requestRedraw();
+	}
+
+	/** Run the scroll asked by {@link #scrollToColumn(int)} once the view has a width. */
+	private void applyScrollColumn() {
+		if (this.scrollColumn < 0 || this.size.x() <= 0.0f) {
+			return;
+		}
+		final int column = this.scrollColumn;
+		this.scrollColumn = -1;
+		if (column >= this.columns.size()) {
+			return;
+		}
+		float left = 0.0f;
+		for (int index = 0; index < column; index++) {
+			left += this.columnWidths[index];
+		}
+		final float right = left + this.columnWidths[column];
+		final float bar = scrollbarShown() == 1 ? scrollbarInset() + px(SCROLLBAR_WIDTH) : 0.0f;
+		final float view = Math.max(1.0f, this.size.x() - bar);
+		float scroll = this.scrollOrigin.x();
+		if (right > scroll + view) {
+			scroll = right - view;
+		}
+		if (left < scroll) {
+			scroll = left;
+		}
+		final float max = Math.max(0.0f, this.maxSize.x() - view);
+		this.scrollOrigin = this.scrollOrigin.withX(Math.max(0.0f, Math.min(scroll, max)));
 	}
 
 	/** A {@link Table} the user moved to a row (Tab in an edit): choose it as a click does, {@link #SELECT} when it changed. */
@@ -946,6 +1036,7 @@ public final class TreeView<T> extends ScrollableWidget {
 		}
 		this.maxSize = new Vector2f(totalWidth, totalHeight);
 		applyScrollTarget();
+		applyScrollColumn();
 
 		// 5. Draw background
 		drawBackground();
@@ -1354,7 +1445,9 @@ public final class TreeView<T> extends ScrollableWidget {
 
 		// Let parent handle scrollbar events first
 		if (super.onEventInput(event)) {
-			requestFocus(FocusCause.POINTER);
+			if (!this.focusHeldByEditor) {
+				requestFocus(FocusCause.POINTER);
+			}
 			return true;
 		}
 
@@ -1446,6 +1539,10 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (event.status() == KeyStatus.pressSingle && event.inputId() == 1) {
 			// Click in header area — ignore
 			if (contentPos.y() < 0) {
+				return false;
+			}
+			// a click that ends on a scrollbar scrolled it: it chooses no row under the bar and takes no focus
+			if (isOnScrollbar(event.pos())) {
 				return false;
 			}
 

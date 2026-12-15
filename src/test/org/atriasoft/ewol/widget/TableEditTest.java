@@ -272,8 +272,34 @@ class TableEditTest {
 		ui.type("Far");
 		table.scrollToRow(rows.get(99));
 		ui.frame();
+		assertTrue(table.isEditing(), "the end is posted: nothing is written from the drawing");
+		assertEquals("item 00000", rows.get(0).name);
+		ui.frame();
 		assertFalse(table.isEditing());
 		assertEquals("Far", rows.get(0).name);
+	}
+
+	@Test
+	void aRowHalfCutByTheScrollKeepsItsEditorAndAWhollyHiddenOneEndsIt() {
+		final List<Item> rows = items(100);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		ui.type("Half");
+		final float[] full = table.cellBounds(rows.get(0), NAME);
+		table.scrollRowsBy(0.0f, full[3] / 2.0f);
+		ui.frame();
+		ui.frame();
+		assertTrue(table.isEditing(), "a row still partly shown keeps its editor");
+		final float[] shown = table.cellBounds(rows.get(0), NAME);
+		assertNotNull(shown);
+		assertTrue(shown[3] < full[3] - 1.0f, "the cell is the shown part of the row");
+		assertEquals("item 00000", rows.get(0).name, "nothing written yet");
+		table.scrollRowsBy(0.0f, full[3] * 3.0f);
+		ui.frame();
+		ui.frame();
+		assertFalse(table.isEditing(), "a row wholly out of view ends the edit");
+		assertEquals("Half", rows.get(0).name);
 	}
 
 	@Test
@@ -498,6 +524,100 @@ class TableEditTest {
 		ui.frame();
 		assertFalse(table.isEditing(), "a page switch of the code ends it too");
 		assertEquals("Code", rows.get(1).name);
+	}
+
+	@Test
+	void tabTowardAColumnOutsideTheHorizontalViewScrollsToItAndKeepsTheEdit() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(230, 300).content(Column.of(table)));
+		ui.frame();
+		ui.click(cell(table, rows.get(0), NAME));
+		ui.press("F2");
+		for (int step = 0; step < 6; step++) {
+			assertTrue(table.isEditing(), "Tab number " + step + " keeps the edit, whatever the column");
+			final Widget editor = editor(table);
+			assertTrue(editor.getOrigin().x() >= table.getOrigin().x() - 0.5f, "the editor is not left of the table");
+			assertTrue(editor.getOrigin().x() < table.getOrigin().x() + table.getSize().x(), "the editor starts inside the table");
+			assertTrue(editor.getOrigin().x() + editor.getSize().x() <= table.getOrigin().x() + table.getSize().x() + 0.5f
+					|| editor.getSize().x() > table.getSize().x(), "the editor is over the visible part of its cell");
+			ui.press("tab");
+			ui.frame();
+		}
+		assertTrue(table.isEditing());
+	}
+
+	@Test
+	void aParentHiddenUnderAnEditEndsItAndTheNextKeyIsNotEaten() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final Column inner = Column.of(table);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(600, 400).content(Column.of(inner)));
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		ui.type("Gone");
+		inner.setVisible(false);
+		ui.frame();
+		ui.frame();
+		assertFalse(table.isEditing(), "the table is no more shown: the edit is over");
+		assertEquals("Gone", rows.get(0).name, "what was typed is written");
+		assertEquals(1, this.events.size());
+		inner.setVisible(true);
+		ui.frame();
+		ui.click(cell(table, rows.get(1), NAME));
+		ui.press("F2");
+		assertTrue(table.isEditing(), "the key is not eaten by a dead edit");
+	}
+
+	@Test
+	void aPageSwitchedByCodeWhileTheChoiceListIsOpenClosesTheListAndEndsTheEdit() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final TabView tabs = TabView.create();
+		tabs.tab("Rows", Column.of(table));
+		tabs.tab("Other", Label.create("Other"));
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(600, 400).content(tabs));
+		ui.doubleClick(cell(table, rows.get(1), KIND));
+		final Select<?> select = (Select<?>) editor(table);
+		assertTrue(select.isPopupOpen(), "the list is open");
+		tabs.setSelectedIndex(1);
+		ui.frame();
+		ui.frame();
+		assertFalse(select.isPopupOpen(), "the list does not stay over another page");
+		assertFalse(table.isEditing());
+		assertEquals("b", rows.get(1).kind, "nothing was chosen");
+	}
+
+	@Test
+	void aPressOnTheScrollbarLeavesTheEditOpen() {
+		final List<Item> rows = items(100);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		final float[] rowsArea = table.rowsArea();
+		final Vector2f onBar = new Vector2f(rowsArea[0] + rowsArea[2] + 3.0f, rowsArea[1] + rowsArea[3] / 2.0f);
+		ui.click(onBar);
+		assertTrue(table.isEditing(), "a press on the scrollbar scrolls and does not end the edit");
+	}
+
+	@Test
+	void theSelectionOfAnEditStartedByKeysSeesTheColumnAlreadyChosen() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		final List<Boolean> editingAtSelect = new ArrayList<>();
+		final List<Integer> columnAtSelect = new ArrayList<>();
+		ui.click(cell(table, rows.get(0), NAME));
+		ui.press("F2");
+		table.onSelectionChange((final List<Item> chosen) -> {
+			editingAtSelect.add(table.isEditing());
+			columnAtSelect.add(table.focusedColumn());
+		});
+		ui.press("tab");
+		ui.press("tab");
+		ui.press("tab");
+		assertFalse(editingAtSelect.isEmpty(), "the Tab to the next row selects it");
+		assertTrue(editingAtSelect.get(0), "the edit is known when the selection is told");
+		assertEquals(NAME, columnAtSelect.get(0), "the column too");
 	}
 
 	@Test
