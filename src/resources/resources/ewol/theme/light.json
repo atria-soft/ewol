@@ -694,7 +694,8 @@
 		// under it the colour of their parent mixed with "shade-color" by "shade-step" a ring; "label-dark" and
 		// "label-light" are the label colours (the one that contrasts with the section is used), "separator-color"
 		// and "separator-width" the thin line between sections, "ring-gap" the empty width between rings, "centre-share"
-		// the share of the radius of the centre disc, "label-padding" the room kept round a label, "zoom-duration"
+		// the share of the radius of the centre disc, "label-padding" the room kept round a label, "label-min-size" the smallest font size
+			// a label is shrunk to before it is left to the tooltip, "zoom-duration"
 		// (ms) the zoom into a section (when the theme animates)
 		"Sunburst": {
 			"extends": "Chart",
@@ -710,6 +711,7 @@
 			"label-dark": "#0F172A",
 			"label-light": "#FFFFFF",
 			"label-padding": 3,
+			"label-min-size": 8,
 			"zoom-duration": 300,
 		},
 		// The crop frame over an image: "shade-color" dims what is outside it, "frame-color" is its edge, the eight

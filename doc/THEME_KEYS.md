@@ -260,6 +260,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `separator-width` | number | `1.5` (Sunburst) | `1.5` | Sunburst |
 | `shade-step` | number | `0.16` (Sunburst) | `0.16` | Sunburst |
 | `label-padding` | number | `3` (Sunburst) [+2] | `3` | Sunburst, MapView, ProgressBar |
+| `label-min-size` | number | `8` (Sunburst) | `8` | Sunburst |
 | `zoom-duration` | number | `300` (Sunburst) | `300` | Sunburst |
 | `frame-color` | color | `#FFFFFF` (ImageCropper) | `"#3B82F6"` | ImageCropper |
 | `handle-color` | color | `#FFFFFF` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |

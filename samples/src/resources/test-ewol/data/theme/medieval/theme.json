@@ -272,6 +272,7 @@
 		"Sunburst": {
 			"shade-color": "@background",
 			"shade-step": 0.2,
+			"label-min-size": 9,
 		},
 		// The crop frame in gold, the ink and the line to sign on in gilt
 		"ImageCropper": {

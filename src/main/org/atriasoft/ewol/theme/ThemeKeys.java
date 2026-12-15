@@ -314,6 +314,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "Sunburst", "separator-width", Type.NUMBER, "1.5");
 		key(WIDGETS, "Sunburst", "shade-step", Type.NUMBER, "0.16");
 		key(WIDGETS, "Sunburst", "label-padding", Type.NUMBER, "3");
+		key(WIDGETS, "Sunburst", "label-min-size", Type.NUMBER, "8");
 		key(WIDGETS, "Sunburst", "zoom-duration", Type.NUMBER, "300");
 		key(WIDGETS, "Sunburst", "tooltip-padding", Type.NUMBER, "8");
 		key(WIDGETS, "Sunburst", "tooltip-radius", Type.NUMBER, "6");

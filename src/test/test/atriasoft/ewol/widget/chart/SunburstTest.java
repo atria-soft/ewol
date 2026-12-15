@@ -23,6 +23,8 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.chart.ChartNode;
 import org.atriasoft.ewol.widget.chart.Sunburst;
+import org.atriasoft.ewol.widget.chart.Sunburst.LabelOrientation;
+import org.atriasoft.ewol.widget.chart.Sunburst.LabelPlacement;
 import org.atriasoft.ewol.widget.chart.Sunburst.SectionInfo;
 import org.atriasoft.gale.key.KeyStatus;
 import org.junit.jupiter.api.AfterEach;
@@ -253,6 +255,76 @@ class SunburstTest {
 		assertTrue(info(sunburst, big).labelDrawn(), "a large section has its label");
 		assertFalse(info(sunburst, tiny).labelDrawn(), "a thin one has none");
 		assertNotNull(sunburst.getSectionPosition(tiny));
+	}
+
+	/** The chart given the room of the window (the labels of a large chart). */
+	private static HeadlessUi showLarge(final Sunburst sunburst) {
+		return HeadlessUi.show(() -> Window.create("Sunburst").size(640, 480).content(Column.of(sunburst.grow().stretch(), Button.create("Other"))));
+	}
+
+	@Test
+	void aNarrowButLongSectionGetsARadialLabel() {
+		final List<ChartNode> kids = new ArrayList<>();
+		final ChartNode narrow = ChartNode.of("Narrow", 4);
+		kids.add(narrow);
+		kids.add(ChartNode.of("Rest", 96));
+		final Sunburst sunburst = Sunburst.create(ChartNode.of("All", kids.toArray(new ChartNode[0]))).rings(1);
+		showLarge(sunburst);
+		final LabelPlacement place = info(sunburst, narrow).label();
+		assertEquals(LabelOrientation.RADIAL, place.orientation(), place.toString());
+	}
+
+	@Test
+	void aWideButThinSectionGetsATangentialLabel() {
+		final ChartNode wide = ChartNode.of("A rather long section name", 50);
+		final ChartNode other = ChartNode.of("Other", ChartNode.of("b1", 25), ChartNode.of("b2", 25));
+		final Sunburst sunburst = Sunburst.create(ChartNode.of("All", wide, other)).rings(2);
+		showLarge(sunburst);
+		final LabelPlacement place = info(sunburst, wide).label();
+		assertEquals(LabelOrientation.TANGENTIAL, place.orientation(), place.toString());
+	}
+
+	@Test
+	void aLabelIsNeverUpsideDownAndTheRadialOnesReadFromTheCentreOnTheRightOnly() {
+		final List<ChartNode> kids = new ArrayList<>();
+		for (int iii = 0; iii < 20; iii++) {
+			kids.add(ChartNode.of("Item " + iii, 5));
+		}
+		final Sunburst sunburst = Sunburst.create(ChartNode.of("All", kids.toArray(new ChartNode[0]))).rings(1);
+		showLarge(sunburst);
+		int turnedLower = 0;
+		int turnedLeft = 0;
+		for (final SectionInfo one : sunburst.getSections()) {
+			final LabelPlacement place = one.label();
+			if (place.orientation() == LabelOrientation.NONE) {
+				continue;
+			}
+			assertTrue(Math.cos(place.angle()) >= -1e-6, "upright: " + place);
+			final double middle = (one.start() + one.end()) * 0.5;
+			if (place.orientation() == LabelOrientation.RADIAL) {
+				final double outward = Math.cos(place.angle()) * Math.sin(middle) + Math.sin(place.angle()) * Math.cos(middle);
+				assertTrue(Math.sin(middle) > 0.0 ? outward > 0.0 : outward < 0.0, "radial reads from the centre on the right: " + place);
+			}
+			if (place.orientation() != LabelOrientation.STRAIGHT) {
+				turnedLower += Math.cos(middle) < 0.0 ? 1 : 0;
+				turnedLeft += Math.sin(middle) < 0.0 ? 1 : 0;
+			}
+		}
+		assertTrue(turnedLower > 0 && turnedLeft > 0, "some turned labels on the lower and left halves: " + turnedLower + " " + turnedLeft);
+	}
+
+	@Test
+	void aSectionTooSmallForTheMinimumSizeHasNoLabelButItsTooltip() {
+		final ChartNode tiny = ChartNode.of("Tiny", 0.2);
+		final Sunburst sunburst = Sunburst.create(ChartNode.of("All", ChartNode.of("Big", 99.8), tiny)).rings(1);
+		show(sunburst);
+		assertEquals(LabelOrientation.NONE, info(sunburst, tiny).label().orientation());
+		assertEquals("Tiny", sunburst.getTooltipLines(tiny).get(0));
+		for (final SectionInfo one : sunburst.getSections()) {
+			if (one.labelDrawn()) {
+				assertTrue(one.label().fontSize() >= 8 && one.label().fontSize() <= 12, one.label().toString());
+			}
+		}
 	}
 
 	@Test

@@ -1,10 +1,12 @@
 package org.atriasoft.ewol.widget.chart;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.DoubleFunction;
 
@@ -83,6 +85,7 @@ public final class Sunburst extends AbstractBox {
 		float u0;
 		float u1;
 		float alpha = 1.0f;
+		LabelPlacement label = LabelPlacement.NONE;
 
 		Section(final ChartNode node, final ChartNode parent, final int ring, final int depth, final int top,
 				final int sibling) {
@@ -113,17 +116,58 @@ public final class Sunburst extends AbstractBox {
 	 * @param ring the ring, 1 for the first
 	 * @param start the start angle in radians, from 12 o'clock, clockwise
 	 * @param end the end angle in radians
-	 * @param labelDrawn whether its name and value are drawn in it
+	 * @param label where and how its label is drawn ({@link LabelPlacement#NONE} when it is left to the tooltip)
 	 */
-	public record SectionInfo(ChartNode node, int ring, float start, float end, boolean labelDrawn) {
+	public record SectionInfo(ChartNode node, int ring, float start, float end, LabelPlacement label) {
 		/** @return the share of the circle, 0 to 1 */
 		public float share() {
 			return (this.end - this.start) / (float) TWO_PI;
 		}
+
+		/** @return whether the name (and maybe the value) is drawn in the section */
+		public boolean labelDrawn() {
+			return this.label.orientation() != LabelOrientation.NONE;
+		}
+	}
+
+	/** How a label lies in its section. */
+	public enum LabelOrientation {
+		/** No label: the tooltip carries the text. */
+		NONE,
+		/** Horizontal. */
+		STRAIGHT,
+		/** Along the arc at the middle radius. */
+		TANGENTIAL,
+		/** Along the radius. */
+		RADIAL
+	}
+
+	/**
+	 * The label of a section, computed once for a layout and used by the draw and by the tests.
+	 * @param orientation straight, tangential, radial, or none
+	 * @param angle the angle of the text in radians, counter-clockwise (y up), always in [-pi/2, pi/2]: never upside down
+	 * @param fontSize the font size, from the style's {@code font-size} down to {@code label-min-size}
+	 * @param withValue whether the value is drawn under the name (else the name alone)
+	 * @param x the x of the centre of the text box
+	 * @param y the y of the centre of the text box
+	 * @param lineHeight the height of a line
+	 * @param nameWidth the width of the name
+	 * @param valueWidth the width of the value
+	 */
+	public record LabelPlacement(LabelOrientation orientation, float angle, int fontSize, boolean withValue, float x, float y,
+			float lineHeight, float nameWidth, float valueWidth) {
+		/** No label. */
+		public static final LabelPlacement NONE = new LabelPlacement(LabelOrientation.NONE, 0.0f, 0, false, 0.0f, 0.0f, 0.0f, 0.0f,
+				0.0f);
 	}
 
 	private final CompositingGC plot = new CompositingGC();
 	private final CompositingText labels = new CompositingText();
+	/** The texts of the labels of the sections, one for each font size (a compositing has one font), made when first needed. */
+	private final Map<Integer, CompositingText> labelTexts = new TreeMap<>();
+	/** The layout and the measures the labels were placed for: nothing is measured again until one changes. */
+	private List<Section> placedFor;
+	private float[] placedKey;
 	private final CompositingGC overlay = new CompositingGC();
 	private final CompositingText overlayText = new CompositingText();
 
@@ -268,6 +312,7 @@ public final class Sunburst extends AbstractBox {
 	 */
 	public void setValueFormat(final DoubleFunction<String> format) {
 		this.valueFormat = format;
+		this.placedFor = null;
 		requestRedraw();
 	}
 
@@ -358,8 +403,9 @@ public final class Sunburst extends AbstractBox {
 		final int state = getStyleState();
 		final float[] geo = geometry(style, state);
 		final List<SectionInfo> out = new ArrayList<>();
+		placeLabels(geo, style, state);
 		for (final Section section : sections()) {
-			out.add(new SectionInfo(section.node, section.ring, section.a0, section.a1, labelFits(section, geo, style, state)));
+			out.add(new SectionInfo(section.node, section.ring, section.a0, section.a1, section.label));
 		}
 		return out;
 	}
@@ -518,15 +564,89 @@ public final class Sunburst extends AbstractBox {
 	// Labels
 	// ========================================================================
 
-	private boolean labelFits(final Section section, final float[] geo, final Style style, final int state) {
-		this.labels.setFontSize(fontSize(style, state));
+	/** The text of the labels of one font size: made once, then reused at every rebuild. */
+	private CompositingText labelText(final int size) {
+		CompositingText text = this.labelTexts.get(size);
+		if (text == null) {
+			text = new CompositingText();
+			text.setFontSize(size);
+			this.labelTexts.put(size, text);
+		}
+		return text;
+	}
+
+	/** The angle of a text turned along the arc or the radius, kept upright: in [-pi/2, pi/2], never upside down. */
+	static float upright(final double angle) {
+		double out = angle - Math.floor((angle + Math.PI) / TWO_PI) * TWO_PI;
+		if (out > Math.PI * 0.5 + 1e-6) {
+			out -= Math.PI;
+		} else if (out < -Math.PI * 0.5 + 1e-6) {
+			out += Math.PI;
+		}
+		return (float) out;
+	}
+
+	/**
+	 * Place the label of every section of the layout: once for a layout and its measures, the draw and
+	 * {@link #getSections()} then read the result.
+	 */
+	private void placeLabels(final float[] geo, final Style style, final int state) {
+		final List<Section> list = sections();
+		final int max = fontSize(style, state);
+		final float[] key = { geo[0], geo[1], geo[2], geo[3], geo[4], max, style.number("label-min-size", state, 8.0f),
+				style.number("label-padding", state, 3.0f), style.number("ring-gap", state, 2.0f), px(1.0f) };
+		if (list == this.placedFor && Arrays.equals(key, this.placedKey)) {
+			return;
+		}
+		for (final Section section : list) {
+			section.label = place(section, geo, style, state);
+		}
+		this.placedFor = list;
+		this.placedKey = key;
+	}
+
+	/**
+	 * The label of a section. In this order, at the font size of the style and then smaller ones down to
+	 * {@code label-min-size}: the name and the value (two lines) straight, along the arc, along the radius, then the
+	 * name alone the same three ways; else none.
+	 */
+	private LabelPlacement place(final Section section, final float[] geo, final Style style, final int state) {
+		final int max = fontSize(style, state);
+		final int min = Math.max(1, Math.min(max, Math.round(style.number("label-min-size", state, 8.0f))));
 		final String name = section.node.getName();
 		final String value = format(section.node.getValue());
-		final float line = this.labels.calculateSize("Ag").y();
 		final float pad = px(style.number("label-padding", state, 3.0f));
-		final float width = Math.max(this.labels.calculateSize(name).x(), this.labels.calculateSize(value).x()) + 2 * pad;
-		final float height = 2 * line + 2 * pad;
 		final Vector2f at = middle(section, geo);
+		final float middleAngle = (section.a0 + section.a1) * 0.5f;
+		final LabelOrientation[] tries = { LabelOrientation.STRAIGHT, LabelOrientation.TANGENTIAL, LabelOrientation.RADIAL };
+		for (int size = max; size >= min; size--) {
+			final CompositingText text = labelText(size);
+			final float line = text.calculateSize("Ag").y();
+			final float nameWidth = text.calculateSize(name).x();
+			final float valueWidth = text.calculateSize(value).x();
+			for (int lines = 2; lines >= 1; lines--) {
+				final float width = (lines == 2 ? Math.max(nameWidth, valueWidth) : nameWidth) + 2 * pad;
+				final float height = lines * line + 2 * pad;
+				for (final LabelOrientation orientation : tries) {
+					final float angle = switch (orientation) {
+					case TANGENTIAL -> upright(-middleAngle);
+					case RADIAL -> upright(Math.PI * 0.5 - middleAngle);
+					default -> 0.0f;
+					};
+					if (boxInBand(section, geo, style, state, at, width, height, angle)) {
+						return new LabelPlacement(orientation, angle, size, lines == 2, at.x(), at.y(), line, nameWidth, valueWidth);
+					}
+				}
+			}
+		}
+		return LabelPlacement.NONE;
+	}
+
+	/** Whether a box centred on a point and turned by an angle lies in the band of the section: its corners and edge midpoints. */
+	private boolean boxInBand(final Section section, final float[] geo, final Style style, final int state, final Vector2f at,
+			final float width, final float height, final float angle) {
+		final double cos = Math.cos(angle);
+		final double sin = Math.sin(angle);
 		final float gap = px(style.number("ring-gap", state, 2.0f)) * 0.5f;
 		final double in = geo[3] + section.u0 * geo[4] + gap;
 		final double out = geo[3] + section.u1 * geo[4] - gap;
@@ -536,8 +656,11 @@ public final class Sunburst extends AbstractBox {
 				if (ix == 0 && iy == 0) {
 					continue;
 				}
-				final double dx = at.x() + ix * width * 0.5 - geo[0];
-				final double dy = at.y() + iy * height * 0.5 - geo[1];
+				// in the frame of the text, then turned
+				final double lx = ix * width * 0.5;
+				final double ly = iy * height * 0.5;
+				final double dx = at.x() + lx * cos - ly * sin - geo[0];
+				final double dy = at.y() + lx * sin + ly * cos - geo[1];
 				final double dist = Math.hypot(dx, dy);
 				if (dist < in || dist > out) {
 					return false;
@@ -563,6 +686,9 @@ public final class Sunburst extends AbstractBox {
 		super.onDraw();
 		this.plot.draw(true);
 		this.labels.draw(true);
+		for (final CompositingText text : this.labelTexts.values()) {
+			text.draw(true);
+		}
 		this.overlay.draw(true);
 		this.overlayText.draw(true);
 	}
@@ -664,6 +790,9 @@ public final class Sunburst extends AbstractBox {
 	private void buildPlot(final Style style, final int state, final float[] geo, final float progress) {
 		this.plot.clear();
 		this.labels.clear();
+		for (final CompositingText text : this.labelTexts.values()) {
+			text.clear();
+		}
 		this.labels.setFontSize(fontSize(style, state));
 		final Color textColor = style.color("text-color", state, Color.GRAY);
 		if (!hasData() && this.zoomFrom == null) {
@@ -672,6 +801,9 @@ public final class Sunburst extends AbstractBox {
 			print(this.labels, message, textColor, geo[0] - measured.x() * 0.5f, geo[1] - measured.y() * 0.5f);
 			this.plot.flush();
 			this.labels.flush();
+			for (final CompositingText text : this.labelTexts.values()) {
+				text.flush();
+			}
 			return;
 		}
 		final float gap = px(style.number("ring-gap", state, 2.0f));
@@ -726,21 +858,35 @@ public final class Sunburst extends AbstractBox {
 		}
 		// the labels in the sections, only when settled and when they fit
 		if (this.zoomFrom == null) {
-			final float line = this.labels.calculateSize("Ag").y();
+			placeLabels(geo, style, state);
 			for (final Section section : list) {
-				if (!labelFits(section, geo, style, state)) {
+				final LabelPlacement place = section.label;
+				if (place.orientation() == LabelOrientation.NONE) {
 					continue;
 				}
 				final Color color = labelColor(fill(section, style, state), style, state);
-				final String name = section.node.getName();
-				final String value = format(section.node.getValue());
-				final Vector2f at = middle(section, geo);
-				print(this.labels, name, color, at.x() - this.labels.calculateSize(name).x() * 0.5f, at.y());
-				print(this.labels, value, color, at.x() - this.labels.calculateSize(value).x() * 0.5f, at.y() - line);
+				final CompositingText text = labelText(place.fontSize());
+				final boolean turned = place.orientation() != LabelOrientation.STRAIGHT;
+				if (turned) {
+					text.setRotation(place.angle(), place.x(), place.y());
+				}
+				// the block of lines is centred on the box: two lines, or the name alone half a line lower
+				final float top = place.withValue() ? place.y() : place.y() - place.lineHeight() * 0.5f;
+				print(text, section.node.getName(), color, place.x() - place.nameWidth() * 0.5f, top);
+				if (place.withValue()) {
+					print(text, format(section.node.getValue()), color, place.x() - place.valueWidth() * 0.5f,
+							top - place.lineHeight());
+				}
+				if (turned) {
+					text.clearRotation();
+				}
 			}
 		}
 		this.plot.flush();
 		this.labels.flush();
+		for (final CompositingText text : this.labelTexts.values()) {
+			text.flush();
+		}
 	}
 
 	private static boolean lastOfParent(final Section section, final List<Section> list) {

@@ -1713,8 +1713,12 @@ series and axes, a tree has none of them; the sunburst takes the palette, the to
 - **Colors**: the first ring takes the palette (`series-0..7`), the rings under it the colour of their parent, lighter
   (or darker on the dark themes) ring after ring (`shade-color`, `shade-step`).
 - **Labels**: a section shows its name and its value (as `valueFormat` writes it, the format of the chart by
-  default) when they fit, straight and centred; otherwise only the tooltip has them: the name, the value, the share of
-  its parent and of the total.
+  default) on two lines when they fit, else its name alone. Each section tries, in this order: straight; turned along
+  the arc (tangential, upright: never upside down); turned along the radius (from the centre on the right half, towards
+  it on the left half); then the same three at a smaller font size, down to `label-min-size` of the style. Only when
+  none fits does the tooltip alone have the text: the name, the value, the share of its parent and of the total. A
+  larger chart names more sections. A test reads the choice with `getSections()` (`SectionInfo.label()`: the
+  orientation, the angle, the font size).
 - **Zoom**: a click on a section makes it the centre (a leaf is only selected), a click on the centre goes up one
   level; Left and Right move between the sections of a ring, Up goes to the parent, Down to the first child, Enter
   zooms in, Backspace or Escape goes up. The zoom is an animation when the animations of the theme are on, a jump
