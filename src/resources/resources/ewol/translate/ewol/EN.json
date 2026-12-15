@@ -135,6 +135,7 @@
 	"ewol.keyfield.numlock": "Num Lock",
 	"ewol.keyfield.menu": "Menu",
 	"ewol.chip.remove": "Remove",
+	"ewol.tabview.close": "Close",
 	"ewol.drawer.open": "Open menu",
 	"ewol.drawer.close": "Close menu",
 	"ewol.sidebar.collapse": "Collapse sidebar",

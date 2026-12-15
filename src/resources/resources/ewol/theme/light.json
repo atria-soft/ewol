@@ -1395,6 +1395,9 @@
 			"border-width": [0, 0, "@border-width", 0],
 			"padding": 0,
 			"margin": 0,
+			// a bar at the left or at the right: as wide as its widest tab, between these two widths (a longer text is cut)
+			"side-min-width": 80,
+			"side-max-width": 220,
 		},
 		"TabView.tab": {
 			"extends": "Button.flat",
@@ -1403,6 +1406,10 @@
 			"border-width": [0, 0, 2, 0],
 			"border-radius": ["@radius-small", "@radius-small", 0, 0],
 			"padding": [6, 14, 4, 14],
+			// a tab with an icon or a close cross: the room between the parts, the size of the icon and of the cross
+			"gap": 6,
+			"icon-size": 16,
+			"close-size": 14,
 			"states": {
 				"hover": { "background": "@hover", "border-color": "@borderStrong", "text-color": "@text" },
 				"pressed": { "background": "@pressed", "border-color": "@borderStrong", "text-color": "@text" },
@@ -1419,6 +1426,27 @@
 			"border-radius": [0, 0, "@radius-small", "@radius-small"],
 			"padding": [4, 14, 6, 14],
 		},
+		// A bar at the left (tabsAt(LEFT)): a column, the line at its right and under the tab shown, which touches the page.
+		"TabView.bar.left": { "border-width": [0, "@border-width", 0, 0] },
+		"TabView.tab.left": {
+			"border-width": [0, 2, 0, 0],
+			"border-radius": ["@radius-small", 0, 0, "@radius-small"],
+			"padding": [6, 14, 6, 14],
+		},
+		// A bar at the right (tabsAt(RIGHT)): the lines go to its left.
+		"TabView.bar.right": { "border-width": [0, 0, 0, "@border-width"] },
+		"TabView.tab.right": {
+			"border-width": [0, 0, 0, 2],
+			"border-radius": [0, "@radius-small", "@radius-small", 0],
+			"padding": [6, 14, 6, 14],
+		},
+		// The close cross of a tab: it takes the text color of the tab.
+		"TabView.close": {
+			"extends": "Widget",
+		},
+		// The frame of the pages beside a side bar: the room is on the side of the bar.
+		"TabView.page.left": { "padding": [4, 4, 4, 12] },
+		"TabView.page.right": { "padding": [4, 12, 4, 4] },
 		// The frame of the pages: room around the page shown.
 		"TabView.page": {
 			"extends": "Box",

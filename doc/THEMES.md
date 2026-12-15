@@ -511,8 +511,11 @@ generated from `ThemeKeys` by `ReferenceTest` (it fails when the file is behind 
 | `Skeleton`, `Skeleton.circle` (a disc) | `background` (the grey), `highlight` (the band that moves across, at the `shimmer-width` fraction of the shape: 0.5), `period` (1500: milliseconds of a pass), `border-radius`; for lines of text: `line-height` (14), `line-gap` (8), `last-line-width` (60: percent of the width). With the animations off the shape stays `background` |
 | `Section` (its title: `Section.title`, a label style) | + `legend` (`false`: a card with its title inside, `true`: the title in the border), `gap` (pixels between the title and the content) |
 | `TabView.bar`, `TabView.page` (boxes) | the strip of the tabs (the default themes: a line under it; the widgets of its slots `afterTabs` and `barEnd` keep their own styles) and the frame around the pages |
-| `TabView.tab` (a `Button` style) | the box keys per state: `checked` is the tab of the page shown (the default themes: a `@primary` line under it), `hover`, `pressed`, `focused`, `disabled` |
-| `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAtBottom`): they inherit the two above, the default themes turn their lines over |
+| `TabView.bar` (number keys) | `side-min-width`, `side-max-width`: the width of a bar at the left or at the right is its widest tab between the two (a longer text is cut with an ellipsis and shown whole in a tooltip) |
+| `TabView.tab` (a `Button` style) | the box keys per state: `checked` is the tab of the page shown (the default themes: a `@primary` line under it), `hover`, `pressed`, `focused`, `disabled`; number keys `gap` (between the icon, the text and the cross), `icon-size` (the icon of a tab), `close-size` (its close cross) |
+| `TabView.close` (a `Widget` style) | the close cross of a closable tab: it takes the text colour of the tab |
+| `TabView.bar.bottom`, `TabView.tab.bottom` | the bar and the tabs under the pages (`tabsAt(BOTTOM)`): they inherit the two above, the default themes turn their lines over |
+| `TabView.bar.left`, `TabView.tab.left`, `TabView.page.left`, `TabView.bar.right`, `TabView.tab.right`, `TabView.page.right` | the bar and the tabs on a side (`tabsAt(LEFT)`, `tabsAt(RIGHT)`): the line of the bar is on the side of the pages and the tab shown joins them; the page frame keeps its room on the side of the bar |
 | `Carousel` (a box) | + `slide-animation` ("Motion and sound"); its `focused` state draws the outline |
 | `Carousel.arrow`, `Carousel.dot` (`Button` styles) | the arrows (an icon button) and the dots (`checked`: the slide shown) |
 | `Accordion` (a box without a frame) | the box keys; + `slide-animation` ("Motion and sound": the height of a section that opens or closes) |

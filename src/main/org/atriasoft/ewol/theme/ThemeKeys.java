@@ -273,6 +273,11 @@ public final class ThemeKeys {
 		key(WIDGETS, "Spinner", "period", Type.NUMBER, "900");
 		colors("Spinner", "arc-color", "track-color");
 		key(WIDGETS, "Chip", "close-size", Type.NUMBER, "14");
+		key(WIDGETS, "TabView.bar", "side-min-width", Type.NUMBER, "80");
+		key(WIDGETS, "TabView.bar", "side-max-width", Type.NUMBER, "220");
+		key(WIDGETS, "TabView.tab", "gap", Type.NUMBER, "6");
+		key(WIDGETS, "TabView.tab", "icon-size", Type.NUMBER, "16");
+		key(WIDGETS, "TabView.tab", "close-size", Type.NUMBER, "14");
 		key(WIDGETS, "Breadcrumb", "separator-text", Type.PARSED, "\"chevron\", \"/\"");
 		key(WIDGETS, "Breadcrumb.item", "gap", Type.NUMBER, "6");
 		key(WIDGETS, "Accordion.header", "gap", Type.NUMBER, "8");
