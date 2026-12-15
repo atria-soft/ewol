@@ -762,6 +762,17 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getHint()`: `String`, `getPenColor()`: `Color`, `getPenWidth()`: `float`, `getStrokes()`: `List<SignatureStroke>`, `isBaseline()`: `boolean`, `isEmpty()`: `boolean`, `isSmoothing()`: `boolean`, `isVariableWidth()`: `boolean` |
 | Actions | `clear()`, `toImage(float)`: `BufferedImage`, `toInkImage(float, float)`: `BufferedImage`, `undo()`: `boolean` |
 
+### QrCode
+
+`org.atriasoft.ewol.widget.qr.QrCode`, final, extends `Widget`
+
+| | |
+|---|---|
+| Build | `new QrCode()`, `QrCode.create(String)` |
+| Value | `getText()`: `String` |
+| Properties | `errorCorrection(QrErrorCorrection)`, `quietZone(int)`, `text(String)` |
+| Reads | `getErrorCorrection()`: `QrErrorCorrection`, `getMatrix()`: `QrMatrix`, `getQuietZone()`: `int`, `getText()`: `String` |
+
 ### ColorPicker
 
 `org.atriasoft.ewol.widget.ColorPicker`, final, extends `AbstractBox`

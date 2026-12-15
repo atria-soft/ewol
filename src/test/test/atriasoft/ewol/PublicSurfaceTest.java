@@ -330,6 +330,22 @@ class PublicSurfaceTest {
 	}
 
 	@Test
+	void nothingOfEwolUsesTheQrCodes() throws IOException {
+		// the QR code widget and its encoder are a leaf: they use ewol, nothing of ewol uses them
+		final Path root = Path.of("src/main/org/atriasoft/ewol");
+		final Path qr = root.resolve("widget/qr");
+		final List<String> users = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(root)) {
+			for (final Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
+				if (!file.startsWith(qr) && Files.readString(file).contains("org.atriasoft.ewol.widget.qr")) {
+					users.add(root.relativize(file).toString());
+				}
+			}
+		}
+		assertEquals(List.of(), users, "only org.atriasoft.ewol.widget.qr itself names the QR codes");
+	}
+
+	@Test
 	void nothingOfEwolUsesTheMap() throws IOException {
 		// the map view is a leaf: it uses ewol, nothing of ewol uses it
 		final Path root = Path.of("src/main/org/atriasoft/ewol");

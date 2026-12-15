@@ -209,6 +209,7 @@
 	"ewol.mapview.source.esri-imagery": "Esri imagerie mondiale",
 	"ewol.mapview.source.debug": "Grille de test",
 	"ewol.signaturepad.hint": "Signez ici",
+	"ewol.qrcode.tooLong": "Trop long pour un code QR",
 	"ewol.format.bytes.si.0": "o",
 	"ewol.format.bytes.si.1": "ko",
 	"ewol.format.bytes.si.2": "Mo",

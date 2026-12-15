@@ -390,6 +390,11 @@ public final class ThemeKeys {
 		key(WIDGETS, "Skeleton", "line-height", Type.NUMBER, "14");
 		key(WIDGETS, "Skeleton", "line-gap", Type.NUMBER, "8");
 		key(WIDGETS, "Skeleton", "last-line-width", Type.NUMBER, "60");
+		colors("QrCode", "dark-color", "light-color", "message-color");
+		key(WIDGETS, "QrCode", "module-size", Type.NUMBER, "3");
+		key(WIDGETS, "QrCode", "quiet-zone", Type.NUMBER, "4");
+		key(WIDGETS, "QrCode", "radius", Type.NUMBER, "0");
+		key(WIDGETS, "QrCode", "font-size", Type.NUMBER, "14");
 		key(WIDGETS, "Section", "legend", Type.BOOLEAN, "true");
 		colors("Slider, ProgressBar", "track-color", "fill-color");
 		colors("Slider", "cursor-border-color", "marker-color", "focus-ring-color");

@@ -82,6 +82,7 @@ import org.atriasoft.ewol.widget.property.PropertyGrid;
 import org.atriasoft.ewol.widget.map.MapView;
 import org.atriasoft.ewol.widget.media.ImageCropper;
 import org.atriasoft.ewol.widget.media.SignaturePad;
+import org.atriasoft.ewol.widget.qr.QrCode;
 import org.atriasoft.ewol.widget.Section;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
@@ -204,6 +205,7 @@ class FluentListenerTest {
 		widgets.add(Timer.stopwatch());
 		widgets.add(ImageCropper.create());
 		widgets.add(SignaturePad.create());
+		widgets.add(QrCode.create("QR"));
 		widgets.add(new MapView());
 		widgets.add(CommandPalette.create());
 		widgets.add(Console.create());

@@ -113,7 +113,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+32] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
+| `font-size` | number | `20` (Label.title) [+33] | `15` | Label, inherited from any style, QrCode, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) [+3] | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -336,6 +336,12 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `line-height` | number | `14` (Skeleton) | `14` | Skeleton |
 | `line-gap` | number | `8` (Skeleton) | `8` | Skeleton |
 | `last-line-width` | number | `60` (Skeleton) | `60` | Skeleton |
+| `dark-color` | color | `#000000` (QrCode) | `"#3B82F6"` | QrCode |
+| `light-color` | color | `#FFFFFF` (QrCode) | `"#3B82F6"` | QrCode |
+| `message-color` | color | `@textDisabled` (QrCode) | `"#3B82F6"` | QrCode |
+| `module-size` | number | `3` (QrCode) | `3` | QrCode |
+| `quiet-zone` | number | `4` (QrCode) | `4` | QrCode |
+| `radius` | number | `0` (QrCode) | `0` | QrCode |
 | `legend` | boolean | `false` (Section) | `true` | Section |
 | `fill-color` | color | `@primary` (Slider) [+1] | `"#3B82F6"` | Slider, ProgressBar |
 | `cursor-border-color` | color | `@primary` (Slider) | `"#3B82F6"` | Slider |

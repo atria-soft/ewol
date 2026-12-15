@@ -290,5 +290,11 @@
 			"marker-border-color": "@goldLight",
 			"track-color": "alpha(#8C2F1E, 0.85)",
 		},
+		// A QR code in dark ink on parchment, its square a little rounded
+		"QrCode": {
+			"dark-color": "@ink",
+			"light-color": "#EBDDBB",
+			"radius": 3,
+		},
 	},
 }

@@ -1151,6 +1151,18 @@
 			"last-line-width": 60,
 		},
 		"Skeleton.circle": { "border-radius": 999 },
+		// A QR code: "dark-color" modules on a "light-color" square that holds the "quiet-zone" (in modules), always
+		// dark on light (7:1 at least, tested); "module-size" the side of a module at the least size, "radius" the
+		// corners of the light square; a text too long for a code shows a message in "message-color", "font-size"
+		"QrCode": {
+			"dark-color": "#000000",
+			"light-color": "#FFFFFF",
+			"module-size": 3,
+			"quiet-zone": 4,
+			"radius": 0,
+			"message-color": "@textDisabled",
+			"font-size": 14,
+		},
 		// A key binding: an entry's frame; "checked" is the waiting state (it records the next key), "invalid" a key
 		// the validator refused; "gap" between the key badges
 		"KeyField": {
