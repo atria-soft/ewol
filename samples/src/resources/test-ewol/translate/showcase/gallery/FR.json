@@ -56,6 +56,8 @@
 	"showcase.gallery.colorpicker.desc": "Choisit une couleur sur un plan, une barre et des champs.",
 	"showcase.gallery.fileupload.title": "FileUpload",
 	"showcase.gallery.fileupload.desc": "Une zone de dépôt de fichiers, avec les types et le nombre permis, et les raisons d'un refus.",
+	"showcase.gallery.propertygrid.title": "PropertyGrid",
+	"showcase.gallery.propertygrid.desc": "Un inspecteur de lignes typées lié à un objet par des accesseurs : sections pliables, recherche, valeur par défaut, validation.",
 	"showcase.gallery.form.title": "Form",
 	"showcase.gallery.form.desc": "Des champs avec leur libellé, des champs requis, une vérification par champ, un résumé des erreurs, un bouton d'envoi.",
 

@@ -188,6 +188,8 @@
 	"showcase.gallery.imagecropper.desc": "Frames a part of a picture: ratio, zoom and rotation.",
 	"showcase.gallery.signaturepad.title": "SignaturePad",
 	"showcase.gallery.signaturepad.desc": "A surface to sign with the pointer, with undo and an image export.",
+	"showcase.gallery.propertygrid.title": "PropertyGrid",
+	"showcase.gallery.propertygrid.desc": "An inspector of typed rows bound to an object by getters and setters: folding sections, search, defaults, validation.",
 	"showcase.gallery.mapview.title": "MapView",
 	"showcase.gallery.mapview.desc": "A slippy map of tiles: drag, zoom, markers and a track. Shown on the debug source.",
 

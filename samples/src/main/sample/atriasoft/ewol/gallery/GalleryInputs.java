@@ -27,6 +27,8 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.property.Property;
+import org.atriasoft.ewol.widget.property.PropertyGrid;
 
 /** The gallery entries that take something from the user: fields, choices, sliders. */
 public final class GalleryInputs {
@@ -55,7 +57,8 @@ public final class GalleryInputs {
 				new GalleryEntry("multiselect", family, source, GalleryInputs::multiSelect),
 				new GalleryEntry("colorpicker", family, source, GalleryInputs::colorPicker),
 				new GalleryEntry("fileupload", family, source, GalleryInputs::fileUpload),
-				new GalleryEntry("form", family, source, GalleryInputs::form));
+				new GalleryEntry("form", family, source, GalleryInputs::form),
+				new GalleryEntry("propertygrid", family, source, GalleryInputs::propertyGrid).scenario(GalleryInputs::propertyGridScenario));
 	}
 
 	static Widget textField() {
@@ -236,6 +239,34 @@ public final class GalleryInputs {
 		form.onSubmit(values -> result.setText("Saved " + values.get(name)));
 		return Column.of(form.summary(), form, result).gap(8);
 		// gallery:end
+	}
+
+	static Widget propertyGrid() {
+		// gallery:begin propertygrid
+		final double[] intensity = { 0.8 };
+		final boolean[] enabled = { true };
+		final String[] name = { "Torch" };
+		final Label status = Label.muted("Edit a value: the setter runs at once");
+		final PropertyGrid grid = PropertyGrid.create().searchable(true)
+				.add(Property.text("Name", () -> name[0], value -> name[0] = value))
+				.section("Light",
+						Property.bool("Enabled", () -> enabled[0], value -> enabled[0] = value),
+						Property.slider("Intensity", () -> intensity[0], value -> intensity[0] = value)
+								.range(0, 2).step(0.05).decimals(2).defaultValue(0.8))
+				.section("Shadows", Property.info("Cost", () -> enabled[0] ? "One more depth pass" : "None"))
+				.onChange(change -> status.setText(change.property().name() + ": " + change.oldValue() + " > " + change.newValue()));
+		grid.minSize(420, 260);
+		return Column.of(grid, status).gap(8);
+		// gallery:end
+	}
+
+	private static void propertyGridScenario(final GalleryDriver user) {
+		user.click(user.find(TextField.class)).pause(Duration.ofMillis(300));
+		user.type("int").pause(Duration.ofMillis(900));          // the search keeps the rows that match
+		user.press("ctrl+a").press("backspace").pause(Duration.ofMillis(600));
+		user.drag(user.find(Slider.class), 60, 0).pause(Duration.ofMillis(700));
+		user.click(user.find(Widget.class, widget -> "PropertySectionHeader".equals(widget.getClass().getSimpleName())))
+				.pause(Duration.ofMillis(900));                   // the section folds
 	}
 
 	private static void textFieldScenario(final GalleryDriver user) {
