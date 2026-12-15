@@ -3124,8 +3124,10 @@ public final class Menus {
 - `widget.shortcut(keys, action)` works while that widget (or one inside it) has the focus: the widget that has the
   focus is asked first, then its containers from the nearest to the farthest, so `column.shortcut("ctrl+s", save)`
   works while any field of the column has the focus, and not while a widget outside it has. The shortcuts of
-  `window.shortcut(keys, action)` and those shown by the items of a `MenuBar` work anywhere in the window, and are
-  asked before the widget that has the focus. The shortcuts of a `MenuBar` work before its menu was ever opened: the
+  `window.shortcut(keys, action)` and those shown by the items of a `MenuBar` work anywhere in the window: the
+  window's are asked before the widget that has the focus, the menu bar's after it (when neither that widget nor its
+  containers used the key, on a press with Ctrl, Alt, Meta or an F key). The shortcuts of a `MenuBar` work before
+  its menu was ever opened: the
   bar builds each menu from its factory at the first key press to learn its shortcuts (so the factory runs then, and
   must have no effect of its own), and an item that is disabled at times (Undo) is given its shortcut when disabled too.
 - A key a text field uses to edit (a letter, Delete, Backspace, the arrows, Home, End, and Enter when the field has
