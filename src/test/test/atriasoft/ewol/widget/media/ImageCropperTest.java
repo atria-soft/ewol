@@ -500,6 +500,42 @@ class ImageCropperTest {
 	}
 
 	@Test
+	void aFrameStoppedAtItsMinimumSideStillFitsInTheTurnedImage() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		show(cropper);
+		cropper.setCrop(0, 90, 400, 20);
+		cropper.setAngle(45.0);
+		final Rectangle crop = cropper.getCrop();
+		assertEquals(16, crop.height, crop.toString());
+		assertTrue(crop.width < 268, "the long side shrinks to what fits: " + crop);
+		assertTrue(insideTurned(cropper.getImage(), crop, cropper.getAngle()), "every corner inside " + crop);
+	}
+
+	@Test
+	void aQuarterTurnKeepsTheFrameTheUserAskedFor() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		show(cropper);
+		cropper.setCrop(50, 20, 200, 100);
+		cropper.setAngle(30.0);
+		cropper.rotateRight();
+		cropper.setAngle(0.0);
+		assertEquals(new Rectangle(80, 50, 100, 200), cropper.getCrop());
+		cropper.rotateLeft();
+		assertEquals(new Rectangle(50, 20, 200, 100), cropper.getCrop());
+	}
+
+	@Test
+	void aLargerMinimumSizeOrARatioBringsTheAngleBackIn() {
+		final BufferedImage square = new BufferedImage(120, 120, BufferedImage.TYPE_INT_ARGB);
+		final ImageCropper cropper = ImageCropper.create(square);
+		show(cropper);
+		cropper.setAngle(40.0);
+		cropper.setMinCropSize(100);
+		assertTrue(cropper.getAngle() < 40.0, "the angle is capped: " + cropper.getAngle());
+		assertTrue(insideTurned(square, cropper.getCrop(), cropper.getAngle()), "inside " + cropper.getCrop());
+	}
+
+	@Test
 	void theAngleIsClampedToFortyFiveDegrees() {
 		final ImageCropper cropper = ImageCropper.create(picture());
 		show(cropper);

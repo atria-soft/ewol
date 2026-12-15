@@ -296,6 +296,7 @@ public final class ImageCropper extends AbstractBox {
 		this.aspectRatio = ratio > 0.0 && Double.isFinite(ratio) ? ratio : 0.0;
 		restoreWanted();
 		fitRatio();
+		applyAngle(this.angle);
 		requestRedraw();
 	}
 
@@ -312,6 +313,7 @@ public final class ImageCropper extends AbstractBox {
 		this.minCropSize = Math.max(1, pixels);
 		restoreWanted();
 		fitRatio();
+		applyAngle(this.angle);
 		requestRedraw();
 	}
 
@@ -368,6 +370,10 @@ public final class ImageCropper extends AbstractBox {
 		final double cx = this.centerX;
 		this.centerX = imageH - this.centerY;
 		this.centerY = cx;
+		// the frame the user asked for follows the turn too, and is the one fitted again
+		final double[] wanted = this.wantedCrop;
+		this.wantedCrop = new double[] { imageH - wanted[1] - wanted[3], wanted[0], wanted[3], wanted[2] };
+		restoreWanted();
 		fitRatio();
 	}
 
@@ -390,6 +396,9 @@ public final class ImageCropper extends AbstractBox {
 		final double cx = this.centerX;
 		this.centerX = this.centerY;
 		this.centerY = imageW - cx;
+		final double[] wanted = this.wantedCrop;
+		this.wantedCrop = new double[] { wanted[1], imageW - wanted[0] - wanted[2], wanted[3], wanted[2] };
+		restoreWanted();
 		fitRatio();
 	}
 
@@ -516,6 +525,15 @@ public final class ImageCropper extends AbstractBox {
 		requestRedraw();
 	}
 
+	@Override
+	protected void onThemeChange() {
+		super.onThemeChange();
+		if (this.angleRow != null) {
+			this.angleRow.gap(getStyle().number("controls-gap", getStyleState(), 8.0f));
+			requestLayout();
+		}
+	}
+
 	private String angleText() {
 		final double shown = Math.round(this.angle * 10.0) / 10.0;
 		return String.format(Locale.ROOT, "%s%.1f°", shown < 0.0 ? "−" : "+", Math.abs(shown));
@@ -634,8 +652,26 @@ public final class ImageCropper extends AbstractBox {
 			final double centerFrameX = this.cropX + halfW;
 			final double centerFrameY = this.cropY + halfH;
 			final double[] least = least();
-			this.cropW = Math.max(Math.min(this.cropW, least[0]), this.cropW * scale);
-			this.cropH = Math.max(Math.min(this.cropH, least[1]), this.cropH * scale);
+			final double minW = Math.min(this.cropW, least[0]);
+			final double minH = Math.min(this.cropH, least[1]);
+			final boolean wClamped = this.cropW * scale < minW;
+			final boolean hClamped = this.cropH * scale < minH;
+			final double oldW = this.cropW;
+			final double oldH = this.cropH;
+			double newW = Math.max(minW, oldW * scale);
+			double newH = Math.max(minH, oldH * scale);
+			// one side stopped at its minimum: the other is what still fits, not the scaled size
+			if (wClamped && !hClamped && absSin > 1e-9) {
+				final double fitHalfH = Math.min((this.image.getWidth() * 0.5 - absCos * newW * 0.5) / absSin,
+						(this.image.getHeight() * 0.5 - absSin * newW * 0.5) / absCos);
+				newH = Math.max(minH, Math.min(oldH, fitHalfH * 2.0));
+			} else if (hClamped && !wClamped && absSin > 1e-9) {
+				final double fitHalfW = Math.min((this.image.getWidth() * 0.5 - absSin * newH * 0.5) / absCos,
+						(this.image.getHeight() * 0.5 - absCos * newH * 0.5) / absSin);
+				newW = Math.max(minW, Math.min(oldW, fitHalfW * 2.0));
+			}
+			this.cropW = newW;
+			this.cropH = newH;
 			this.cropX = centerFrameX - this.cropW * 0.5;
 			this.cropY = centerFrameY - this.cropH * 0.5;
 		}
