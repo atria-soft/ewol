@@ -594,6 +594,68 @@ public final class Steps {
   step only. Left and Right (Up and Down when vertical) move the focus, Home and End go to the ends. For a choice among
   options in a row, `ButtonGroup` is the widget, not a stepper.
 
+### Timeline
+
+<!-- example: TimelineHistory.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.Timeline;
+import org.atriasoft.ewol.widget.TimelineItem;
+import org.atriasoft.ewol.widget.TimelineSide;
+import org.atriasoft.ewol.widget.TimelineTone;
+import org.atriasoft.ewol.widget.Window;
+
+public final class TimelineHistory {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Choose an event").id("status");
+		// a history: a dot per event on one line, the label (a date) on the other side, a tone and an icon as wanted
+		final Timeline history = Timeline.create()
+				.item("09:00", "Order received", "Paid by card")
+				.item(TimelineItem.create("Packed").label("10:30").tone(TimelineTone.SUCCESS).icon("check"))
+				.item(TimelineItem.create("Delayed").label("14:15").description("Waiting for the carrier")
+						.tone(TimelineTone.WARNING))
+				.contentSide(TimelineSide.ALTERNATE)
+				.pending("Delivery")                               // one more event to come: a hollow dot, a dashed line
+				.id("history")
+				.onActivate(index -> status.setText("Event " + (index + 1)));   // makes the items clickable, one tab stop
+		history.setItemTone(2, TimelineTone.DANGER);                 // a tone changes from the code
+		// the same events side by side, in columns of 180 logical pixels; a long one goes in a ScrollView
+		final Timeline years = Timeline.create().horizontal(true)
+				.item("2024", "Founded").item("2025", "First release").item("2026", "Open source");
+		return Window.create("Timeline").size(560, 520)
+				.content(Column.of(history, ScrollView.create().content(years), status).gap(14).padding(14));
+	}
+}
+```
+
+- `Timeline`: events on a line, a dot each. `item(title)`, `item(label, title)` and `item(label, title, description)`
+  add one; `item(TimelineItem)` adds a fuller one: `TimelineItem.create(title).label(text).description(text)
+  .icon(name).tone(TimelineTone).content(widget)` (a widget in place of the description). The tone colors the dot
+  (`NEUTRAL`, `PRIMARY` by default, `SUCCESS`, `WARNING`, `DANGER`); `setItemTone(index, tone)` changes it later. An item
+  with an icon gets a bigger dot that holds it. `removeItem(index)`, `clearItems()` and `getItemCount()` edit the list;
+  an index is always the order of adding.
+- The dot sits on the first line of the title and the line joins the centres of the dots (it stops at the last one).
+  The texts go on one side of the line, `contentSide(TimelineSide.AFTER | BEFORE | ALTERNATE)`: after is the right of
+  a vertical line and under a horizontal one; alternate starts after, each label facing its own texts. The labels (a
+  date, an hour) go on the other side, in a column as wide as the widest one; with no label at all the line hugs its
+  side. `reverse(true)` shows the last item first.
+- `horizontal(true)` puts the items in columns of `item-width` (180) where the texts wrap: a long timeline goes in a
+  `ScrollView`.
+- `pending(text)` adds one more item after the last, with a hollow dot and a dashed line to it: the event to come. Its
+  dot pulses (it stays still when the animations are off); `pending(null)` takes it out. It is not counted in
+  `getItemCount()` and is never activated.
+- The items are read-only until `onActivate(index -> ...)` (or `activatable(true)`): then the item under the pointer
+  takes the hover look, a click activates it, and the timeline is one tab stop with a cursor shown by the focus ring:
+  Up and Down (Left and Right when horizontal) move it, Home and End go to the ends, Enter and Space activate.
+  `getActiveItem()` is the item of the cursor. A timeline with no listener takes no focus and has no hover.
+
 ## 5. Input widgets: values and events
 
 Every property has `getX()` / `setX(v)` (`isX()` for a boolean) and a fluent `x(v)` that returns the widget, so a
@@ -692,6 +754,7 @@ public final class Inputs {
 | `Breadcrumb` | `getItems()`: `List<Breadcrumb.Item>` | `onSelect(int)` |
 | `Pagination` | `getPage()`: int (`getPageSize()`) | `onPageChange(int)`, `onPageSize(int)` |
 | `Stepper` | `getCurrent()`: int | `onStepSelect(int)` |
+| `Timeline` | `getActiveItem()`: int | `onActivate(int)` |
 | `Label`, `Image`, `Icon` | | `onClick` |
 
 Every widget has `onFocus` and `onBlur`, `disabled(true)`, `visible(false)` (taken out of the layout) and

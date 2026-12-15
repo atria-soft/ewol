@@ -74,6 +74,8 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.Spinner;
 import org.atriasoft.ewol.widget.SwitchMark;
 import org.atriasoft.ewol.widget.TestAccess;
+import org.atriasoft.ewol.widget.Timeline;
+import org.atriasoft.ewol.widget.TimelineTone;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
@@ -1026,6 +1028,26 @@ class GuideExamplesTest {
 		ui.type("a very long label indeed");
 		ui.press("enter");
 		assertEquals("16 characters at most", refused.getText());
+		ui.checkLayout();
+	}
+
+	@Test
+	void timelineHistory() {
+		final HeadlessUi ui = HeadlessUi.show(TimelineHistory::window);
+		final Timeline history = ui.findById(Timeline.class, "history");
+		final Label status = ui.findById(Label.class, "status");
+		assertEquals(3, history.getItemCount());
+		assertEquals("Delivery", history.getPending());
+		assertEquals(TimelineTone.DANGER, history.getItem(2).getTone());
+		assertEquals("Choose an event", status.getText());
+		final Label packed = ui.find(Label.class, (final Label label) -> "Packed".equals(label.getText()));
+		ui.click(new Vector2f(packed.getOrigin().x() + packed.getSize().x() / 2.0f, packed.getOrigin().y() + packed.getSize().y() / 2.0f));
+		assertEquals("Event 2", status.getText());
+		history.requestFocus();
+		ui.frame();
+		ui.press("end");
+		ui.press("enter");
+		assertEquals("Event 3", status.getText(), "the pending item is not one of the events");
 		ui.checkLayout();
 	}
 
