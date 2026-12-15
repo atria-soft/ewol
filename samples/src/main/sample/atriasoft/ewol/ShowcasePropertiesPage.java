@@ -99,10 +99,11 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	}
 
 	/** One change of the log: its text and what undoes it. */
-	private record Entry(String text, Runnable undo) {}
+	private record Entry(String text, PropertyChange change) {}
 
 	private final ArrayDeque<Entry> log = new ArrayDeque<>();
 	private final Label[] logTexts = new Label[LOG_SLOTS];
+	private final Button[] logUndos = new Button[LOG_SLOTS];
 	private final Row[] logRows = new Row[LOG_SLOTS];
 	private final Light light = new Light();
 	private PropertyGrid grid;
@@ -134,6 +135,7 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 					this.light.reset();
 					this.grid.refresh();
 					this.preview.changed();
+					showLog();
 				}));
 		this.grid.stretch().minHeight(420);
 
@@ -148,8 +150,8 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 			final int slot = i;
 			this.logTexts[i] = Label.create("");
 			this.logTexts[i].grow();
-			final Button undo = Button.icon("history", () -> undo(slot)).tooltip(tr("showcase.properties.log.undo"));
-			this.logRows[i] = Row.of(this.logTexts[i], undo).gap(8);
+			this.logUndos[i] = Button.icon("history", () -> undo(slot)).tooltip(tr("showcase.properties.log.undo"));
+			this.logRows[i] = Row.of(this.logTexts[i], this.logUndos[i]).gap(8);
 			this.logRows[i].visible(false);
 			box.add(this.logRows[i]);
 		}
@@ -159,7 +161,7 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	private void record(final PropertyChange change) {
 		final String text = tr("showcase.properties.log.line", change.property().name(), shown(change.oldValue()),
 				shown(change.newValue()));
-		this.log.addFirst(new Entry(text, change::undo));
+		this.log.addFirst(new Entry(text, change));
 		while (this.log.size() > LOG_SLOTS) {
 			this.log.removeLast();
 		}
@@ -170,9 +172,10 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	private void undo(final int slot) {
 		final Entry[] entries = this.log.toArray(new Entry[0]);
 		if (slot < entries.length) {
-			entries[slot].undo().run();
+			entries[slot].change().undo();
 			this.grid.refresh();
 			this.preview.changed();
+			showLog();
 		}
 	}
 
@@ -181,6 +184,8 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 		for (int i = 0; i < LOG_SLOTS; i++) {
 			this.logRows[i].visible(i < entries.length);
 			this.logTexts[i].setText(i < entries.length ? entries[i].text() : "");
+			// an entry that can no longer be undone (a later edit, a disabled row) has its button disabled
+			this.logUndos[i].setDisabled(i >= entries.length || !entries[i].change().canUndo());
 		}
 	}
 

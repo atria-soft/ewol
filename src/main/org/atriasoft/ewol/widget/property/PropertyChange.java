@@ -19,9 +19,23 @@ public record PropertyChange(Property<?> property, Object oldValue, Object newVa
 	/**
 	 * Give the old value back to the setter of the property, to undo this change. It is no edit of the user: the grid
 	 * emits no {@link PropertyGrid#onChange change} for it. The grid does not know the object changed under it: call
-	 * {@link PropertyGrid#refresh()} afterwards to show the value. A read only property is left as it is.
+	 * {@link PropertyGrid#refresh()} afterwards to show the value.
+	 *
+	 * <p>The checks of an edit apply, and nothing is written (the result is false) when one fails: the property has no
+	 * setter or is not enabled now, the old value is refused by the rule of {@code validate}, or the getter no longer
+	 * gives the value this change wrote (a later edit, or the application, changed it: undoing this change would
+	 * overwrite that one). Undo the later changes first, in the reverse order.</p>
+	 * @return whether the old value was given to the setter
 	 */
-	public void undo() {
-		this.property.writeObject(this.oldValue);
+	public boolean undo() {
+		return this.property.undoObject(this.oldValue, this.newValue);
+	}
+
+	/**
+	 * @return whether {@link #undo()} would write the old value now (the same checks, nothing written): an application
+	 *         can disable the undo of the changes for which it is false
+	 */
+	public boolean canUndo() {
+		return this.property.canUndoObject(this.oldValue, this.newValue);
 	}
 }

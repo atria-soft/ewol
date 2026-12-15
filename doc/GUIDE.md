@@ -2116,7 +2116,7 @@ public final class PropertyGrids {
 				});
 		final Button undo = Button.create("Undo", () -> {
 			if (lastChange[0] != null) {
-				lastChange[0].undo();     // the setter gets the old value, the grid emits nothing
+				lastChange[0].undo();     // the setter gets the old value if nothing changed since, the grid emits nothing
 				grid.refresh();           // the grid reads the getters again
 				lastChange[0] = null;
 			}
@@ -2141,8 +2141,11 @@ public final class PropertyGrids {
 - A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
 - `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
   the end of a scrub), which is what an undo stack wants: `change.undo()` gives the old value back to the setter (and
-  emits no change), then call `grid.refresh()` to show it. The getters are read when the grid is built, after every
-  edit and on `refresh()`; `refresh()` calls no setter and emits nothing.
+  emits no change), then call `grid.refresh()` to show it. It applies the checks of an edit and returns `false`,
+  writing nothing, when the row has no setter or is not enabled now, when the rule of `validate` refuses the old value,
+  or when the getter no longer gives the value of the change (a later edit would be overwritten: undo in the reverse
+  order); `change.canUndo()` tells it without writing, to disable an undo button. The getters are read when the grid
+  is built, after every edit and on `refresh()`; `refresh()` calls no setter and emits nothing.
 - `searchable(true)` adds a search field over the names and the helps. The user drags the line between names and
   editors to change the split (`name-share` in the theme). Its look is the theme's (`PropertyGrid` in `THEMES.md`), its
   texts the keys `ewol.property.*` (`I18N.md`).

@@ -49,7 +49,7 @@ public final class PropertyGrids {
 				});
 		final Button undo = Button.create("Undo", () -> {
 			if (lastChange[0] != null) {
-				lastChange[0].undo();     // the setter gets the old value, the grid emits nothing
+				lastChange[0].undo();     // the setter gets the old value if nothing changed since, the grid emits nothing
 				grid.refresh();           // the grid reads the getters again
 				lastChange[0] = null;
 			}

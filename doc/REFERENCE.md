@@ -349,8 +349,8 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new NumberField()`, `NumberField.create()` |
 | Value | `getValue()`: `double` |
 | Events | `onChange(Consumer<Double>)` (`NumberField.CHANGE`) |
-| Properties | `decimals(int)`, `increment(double)`, `invalid(boolean)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `value(double)` |
-| Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getValue()`: `double`, `isEditing()`: `boolean`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
+| Properties | `decimals(int)`, `increment(double)`, `invalid(boolean)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `setUnboundedTextWidth(float)`, `value(double)` |
+| Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getUnboundedTextWidth()`: `float`, `getValue()`: `double`, `isEditing()`: `boolean`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
 | Actions | `commit()`, `step(int)`: `boolean` |
 
 ### CheckBox
