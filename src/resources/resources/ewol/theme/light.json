@@ -542,6 +542,24 @@
 			"icon-gap": 8,
 			"indent": 14,
 		},
+		// A field of free text tags (TagsInput): the look and the states of a text field (the invalid state shows a
+		// refused text), the chips laid out as those of a MultiSelect; "max-suggestions" is the most rows of the list
+		"TagsInput": {
+			"extends": "TextField",
+			"padding": [2, "@input-padding-x"],
+			// the room between two chips of a line, and between two lines of chips
+			"chip-gap-x": 4,
+			"chip-gap-y": 4,
+			"max-suggestions": 8,
+		},
+		// A tag of a TagsInput: a chip
+		"TagsInput.chip": {
+			"extends": "Chip",
+		},
+		// The list of suggestions of a TagsInput: the rows of the list of a MultiSelect
+		"TagsInput.list": {
+			"extends": "MultiSelectList",
+		},
 		"CheckMark": {
 			// The box of a CheckBox; the check mark takes "check-color".
 			"background": "@surface",

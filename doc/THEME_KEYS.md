@@ -68,7 +68,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+87] | `[4, 8]` | every box |
 | `border-radius` | radius | `@radius-large` (Panel) [+94] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+112] | `[6, 12]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+113] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+71] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+32] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+36] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -424,8 +424,9 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `drop-down-height` | number | `33` (Console) | `33` | Console |
 | `new-padding-x` | number | `8` (Console) | `8` | Console |
 | `new-padding-y` | number | `3` (Console) | `3` | Console |
-| `chip-gap-x` | number | `4` (MultiSelect) | `4` | MultiSelect |
-| `chip-gap-y` | number | `4` (MultiSelect) | `4` | MultiSelect |
+| `chip-gap-x` | number | `4` (MultiSelect) [+1] | `4` | MultiSelect, TagsInput |
+| `chip-gap-y` | number | `4` (MultiSelect) [+1] | `4` | MultiSelect, TagsInput |
+| `max-suggestions` | number | `8` (TagsInput) | `8` | TagsInput |
 | `title` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `icon` | color | `@textMuted` (PlacesList) | `"#3B82F6"` | PlacesList |
 | `separator` | color | `mix(@textMuted, @surface, 0.3)` (PathBar) [+1] | `"#3B82F6"` | PathBar, SplitPane |

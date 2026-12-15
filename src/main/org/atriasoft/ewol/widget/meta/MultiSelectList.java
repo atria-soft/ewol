@@ -55,6 +55,7 @@ public final class MultiSelectList extends ScrollableWidget {
 	private final CompositingText text = new CompositingText();
 	private String emptyText = "";
 	private int highlighted = -1;
+	private boolean autoHighlight = true;
 	private float rowHeight = 32.0f;
 	// in pixels of the screen, from the style (logical pixels there)
 	private float padX = 10.0f;
@@ -87,16 +88,16 @@ public final class MultiSelectList extends ScrollableWidget {
 		this.rows.clear();
 		this.rows.addAll(rows);
 		this.highlighted = -1;
-		if (keep >= 0) {
+		if (keep >= 0 && this.autoHighlight) {
 			this.highlighted = rowOfOption(keep);
 			if (this.highlighted >= 0 && !this.rows.get(this.highlighted).selectable()) {
 				this.highlighted = -1;
 			}
 		}
-		if (this.highlighted < 0) {
+		if (this.highlighted < 0 && this.autoHighlight) {
 			this.highlighted = firstChecked();
 		}
-		if (this.highlighted < 0) {
+		if (this.highlighted < 0 && this.autoHighlight) {
 			this.highlighted = step(-1, 1);
 		}
 		if (reveal) {
@@ -106,6 +107,16 @@ public final class MultiSelectList extends ScrollableWidget {
 		this.widestText = -1.0f;
 		requestRedraw();
 		requestLayout();
+	}
+
+	/**
+	 * Whether {@link #setRows} highlights a row by itself when none is kept (the default): the first checked row, else
+	 * the first one that can be chosen. Off, nothing is highlighted until the user moves (a list of suggestions, where
+	 * Enter adds the typed text).
+	 * @param autoHighlight false to leave the rows not highlighted
+	 */
+	public void setAutoHighlight(final boolean autoHighlight) {
+		this.autoHighlight = autoHighlight;
 	}
 
 	/**

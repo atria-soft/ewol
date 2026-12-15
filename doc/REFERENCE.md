@@ -799,6 +799,19 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getChipCursor()`: `int`, `getChipLines()`: `int`, `getChosen()`: `List<T>`, `getMaxChosen()`: `int`, `getMaxLines()`: `int`, `getMoreText()`: `String`, `getOptions()`: `List<MultiSelect.Option<T>>`, `getPlaceholder()`: `String`, `getSearchText()`: `String`, `getShownChipCount()`: `int`, `isInvalid()`: `boolean`, `isPopupOpen()`: `boolean`, `isSearchable()`: `boolean` |
 | Actions | `addOption(MultiSelect.Option<T>)`, `clearOptions()`, `closeList()`, `isChosen(T)`: `boolean` |
 
+### TagsInput
+
+`org.atriasoft.ewol.widget.TagsInput`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new TagsInput()`, `TagsInput.create()` |
+| Value | `getText()`: `String` |
+| Events | `onChange(Consumer<? super List<String>>)` (`TagsInput.CHANGE`), `onRefuse(Consumer<TagRefusal>)` (`TagsInput.REFUSE`) |
+| Properties | `addOnBlur(boolean)`, `caseSensitive(boolean)`, `invalid(boolean)`, `maxLines(int)`, `maxTags(int)`, `normalizer(UnaryOperator<String>)`, `onlySuggested(boolean)`, `placeholder(String)`, `separators(String)`, `suggest(Function<String, List<String>>)`, `suggestions(List<String>)`, `tags(List<String>)`, `tags(String...)`, `validator(Function<String, String>)` |
+| Reads | `getChipCursor()`: `int`, `getChipLines()`: `int`, `getMaxLines()`: `int`, `getMaxTags()`: `int`, `getPlaceholder()`: `String`, `getRefusalMessage()`: `String`, `getSeparators()`: `String`, `getShownChipCount()`: `int`, `getSuggestions()`: `List<String>`, `getTags()`: `List<String>`, `getText()`: `String`, `isAddOnBlur()`: `boolean`, `isCaseSensitive()`: `boolean`, `isInvalid()`: `boolean`, `isOnlySuggested()`: `boolean`, `isPopupOpen()`: `boolean` |
+| Actions | `addTag(String)`: `boolean`, `closeList()`, `removeTag(String)`: `boolean` |
+
 ### Form
 
 `org.atriasoft.ewol.widget.Form`, final, extends `CompoundWidget`

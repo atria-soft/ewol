@@ -463,6 +463,9 @@ public final class ThemeKeys {
 		key(WIDGETS, "Console", "new-padding-y", Type.NUMBER, "3");
 		key(WIDGETS, "MultiSelect", "chip-gap-x", Type.NUMBER, "4");
 		key(WIDGETS, "MultiSelect", "chip-gap-y", Type.NUMBER, "4");
+		key(WIDGETS, "TagsInput", "chip-gap-x", Type.NUMBER, "4");
+		key(WIDGETS, "TagsInput", "chip-gap-y", Type.NUMBER, "4");
+		key(WIDGETS, "TagsInput", "max-suggestions", Type.NUMBER, "8");
 		key(WIDGETS, "FileChooser.tree", "width", Type.NUMBER, "240");
 		colors("PlacesList", "title", "icon");
 		colors("PathBar", "separator");

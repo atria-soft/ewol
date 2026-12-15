@@ -97,6 +97,23 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	}
 
 	/**
+	 * Whether the list highlights a row by itself when it gets its rows (the default). Off, nothing is highlighted until
+	 * the user moves or {@link #highlightOption(int)} is called.
+	 * @param autoHighlight false to leave the rows not highlighted
+	 */
+	public void setAutoHighlight(final boolean autoHighlight) {
+		this.list.setAutoHighlight(autoHighlight);
+	}
+
+	/**
+	 * The style of the list of rows (default {@code MultiSelectList}); call before the popup is shown.
+	 * @param styleName the name of a style that extends it
+	 */
+	public void setListStyle(final String styleName) {
+		this.list.setStyleName(styleName);
+	}
+
+	/**
 	 * @param texts the texts the width of the list is taken from
 	 */
 	public void setWidthTexts(final List<String> texts) {
