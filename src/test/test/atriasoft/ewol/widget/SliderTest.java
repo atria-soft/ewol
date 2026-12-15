@@ -158,6 +158,19 @@ class SliderTest {
 	}
 
 	@Test
+	void aKeyStepEndsItsChangeAndAStepAtTheEndEndsNothing() {
+		final List<Double> ends = new ArrayList<>();
+		slider.onChangeEnd(ends::add);
+		slider.setStep(1.0f);
+		key(KeyKeyboard.RIGHT);
+		assertEquals(List.of(1.0), ends);
+		key(KeyKeyboard.START);
+		key(KeyKeyboard.LEFT);
+		assertEquals(List.of(1.0, 0.0), ends, "a step that changes nothing ends nothing");
+		assertFalse(slider.isDragging());
+	}
+
+	@Test
 	void testWheelChangesTheValueOnlyWhenFocused() {
 		slider.setStep(1.0f);
 		slider.setValue(5.0f);

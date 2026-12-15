@@ -50,6 +50,10 @@ abstract class PropertyEditor<T> {
 	private final PropertyHost host;
 	private boolean loading = false;
 	private boolean focused = false;
+	/** A drag runs ({@link #submitLive}): the setter follows it, the change is told at its end. */
+	private boolean live = false;
+	/** The value the getter gave when the drag began. */
+	private T liveStart = null;
 
 	PropertyEditor(final Property<T> property, final PropertyHost host) {
 		this.property = property;
@@ -139,6 +143,34 @@ abstract class PropertyEditor<T> {
 			return;
 		}
 		setInvalid(!this.host.commit(this.property, value));
+	}
+
+	/**
+	 * Give a value of a drag that runs: the setter follows it, and one {@link PropertyChange} is told at its end
+	 * ({@link #submitLiveEnd()}), from the value before the drag.
+	 * @param value the value the user gave
+	 */
+	final void submitLive(final T value) {
+		if (!this.host.isEditable(this.property)) {
+			reload();
+			return;
+		}
+		if (!this.live) {
+			this.live = true;
+			this.liveStart = this.property.read();
+		}
+		setInvalid(!this.host.commitLive(this.property, value));
+	}
+
+	/** The end of a drag given through {@link #submitLive}: one change from the value before it, if it changed. */
+	final void submitLiveEnd() {
+		if (!this.live) {
+			return;
+		}
+		this.live = false;
+		final T before = this.liveStart;
+		this.liveStart = null;
+		this.host.endLive(this.property, before);
 	}
 
 	/**

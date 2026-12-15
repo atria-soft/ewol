@@ -412,9 +412,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Slider()`, `Slider.create()` |
 | Value | `getValue()`: `double` |
-| Events | `onChange(Consumer<Double>)` (`Slider.CHANGE`) |
+| Events | `onChange(Consumer<Double>)` (`Slider.CHANGE`), `onChangeEnd(Consumer<Double>)` (`Slider.CHANGE_END`) |
 | Properties | `cursorBorderColor(Color)`, `cursorColor(Color)`, `fillColor(Color)`, `marker(double)`, `markerColor(Color)`, `markerRadius(float)`, `markers(List<Double>)`, `markers(double...)`, `max(double)`, `min(double)`, `range(double, double)`, `step(double)`, `trackColor(Color)`, `value(double)` |
-| Reads | `getCursorBorderColor()`: `Color`, `getCursorColor()`: `Color`, `getFillColor()`: `Color`, `getMarkerColor()`: `Color`, `getMarkerRadius()`: `float`, `getMarkers()`: `List<Double>`, `getMax()`: `double`, `getMin()`: `double`, `getStep()`: `double`, `getTrackColor()`: `Color`, `getValue()`: `double` |
+| Reads | `getCursorBorderColor()`: `Color`, `getCursorColor()`: `Color`, `getFillColor()`: `Color`, `getMarkerColor()`: `Color`, `getMarkerRadius()`: `float`, `getMarkers()`: `List<Double>`, `getMax()`: `double`, `getMin()`: `double`, `getStep()`: `double`, `getTrackColor()`: `Color`, `getValue()`: `double`, `isDragging()`: `boolean` |
 | Actions | `addMarker(double)`, `clearMarkers()` |
 
 ### KeyField

@@ -257,6 +257,23 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 
 	@Override
 	public <T> boolean commit(final Property<T> property, final T value) {
+		return write(property, value, true);
+	}
+
+	@Override
+	public <T> boolean commitLive(final Property<T> property, final T value) {
+		return write(property, value, false);
+	}
+
+	@Override
+	public <T> void endLive(final Property<T> property, final T before) {
+		final T now = property.read();
+		if (this.listener != null && !Objects.equals(before, now)) {
+			this.listener.accept(new PropertyChange(property, before, now));
+		}
+	}
+
+	private <T> boolean write(final Property<T> property, final T value, final boolean tell) {
 		if (!isEditable(property)) {
 			return false;
 		}
@@ -273,10 +290,16 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		}
 		property.write(value);
 		setError(row, null);
-		if (this.listener != null) {
+		if (tell && this.listener != null) {
 			// the value the setter kept (it may round or clamp what it was given): undo compares the getter with it
 			this.listener.accept(new PropertyChange(property, old, property.readBack(value)));
 		}
+		reloadRows();
+		return true;
+	}
+
+	/** Every row not in error reads its getter again, and the rows shown follow their {@code visible} rule. */
+	private void reloadRows() {
 		for (final Section section : this.sections) {
 			for (final Row other : section.rows) {
 				if (other.errorText == null) {
@@ -285,7 +308,6 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 			}
 		}
 		applyVisibility();
-		return true;
 	}
 
 	private void setError(final Row row, final String message) {

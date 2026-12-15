@@ -25,10 +25,12 @@ import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
+import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
@@ -887,6 +889,50 @@ class PropertyGridTest {
 		assertTrue(change.canUndo());
 		assertTrue(change.undo());
 		assertEquals(2, value[0]);
+	}
+
+	@Test
+	void aSliderDragFollowsTheSetterLiveAndTellsOneChangeAtItsEnd() {
+		final double[] value = { 0.0 };
+		final List<Double> written = new ArrayList<>();
+		showRows(Property.slider("Level", () -> value[0], newValue -> {
+			value[0] = newValue;
+			written.add(newValue);
+		}).range(0, 100));
+		final Slider slider = this.ui.find(Slider.class);
+		final float y = slider.getOrigin().y() + slider.getSize().y() * 0.5f;
+		final float x0 = slider.getOrigin().x();
+		final float width = slider.getSize().x();
+		this.ui.pointerDown(new Vector2f(x0 + width * 0.25f, y));
+		this.ui.pointerDrag(new Vector2f(x0 + width * 0.5f, y));
+		this.ui.pointerDrag(new Vector2f(x0 + width * 0.75f, y));
+		assertTrue(written.size() >= 3, "the setter follows the drag: " + written);
+		assertTrue(this.changes.isEmpty(), "no change while the drag runs");
+		this.ui.pointerUp(new Vector2f(x0 + width * 0.75f, y));
+		this.ui.frame();
+		assertEquals(1, this.changes.size(), "one change for the whole drag");
+		assertEquals(0.0, this.changes.get(0).oldValue(), "the value before the drag");
+		assertEquals(value[0], this.changes.get(0).newValue());
+		assertTrue(this.changes.get(0).undo());
+		assertEquals(0.0, value[0]);
+	}
+
+	@Test
+	void anAngleSliderDragTellsOneChangeAtItsEnd() {
+		final double[] value = { 0.0 };
+		showRows(Property.angle("Turn", () -> value[0], newValue -> value[0] = newValue).range(0, 360));
+		final AngleSlider dial = this.ui.find(AngleSlider.class);
+		final Vector2f center = dial.getOrigin().add(dial.getSize().multiply(0.5f));
+		final float radius = Math.min(dial.getSize().x(), dial.getSize().y()) * 0.4f;
+		this.ui.pointerDown(center.add(new Vector2f(radius, 0.0f)));
+		this.ui.pointerDrag(center.add(new Vector2f(0.0f, radius)));
+		this.ui.pointerDrag(center.add(new Vector2f(-radius, 0.0f)));
+		assertTrue(this.changes.isEmpty(), "no change while the drag runs");
+		this.ui.pointerUp(center.add(new Vector2f(-radius, 0.0f)));
+		this.ui.frame();
+		assertEquals(1, this.changes.size(), "one change for the whole drag");
+		assertEquals(0.0, this.changes.get(0).oldValue(), "the value before the drag");
+		assertEquals(value[0], this.changes.get(0).newValue());
 	}
 
 	@Test

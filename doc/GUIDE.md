@@ -787,7 +787,7 @@ public final class Inputs {
 | `CheckBox`, `RadioButton` | `isChecked()` | `onChange(Boolean)` |
 | `Switch` | `isChecked()` | `onChange(Boolean)` |
 | `KeyField` | `getValue()`: `KeyChord` (null: none) | `onChange(KeyChord)` |
-| `Slider` | `getValue()`: double | `onChange(Double)` |
+| `Slider` | `getValue()`: double | `onChange(Double)` while dragging, `onChangeEnd(Double)` on release (and after a key step) |
 | `ProgressBar`, `ProgressCircle` | `getProgress()`: in `getMin()`..`getMax()` (0..1 by default) | none (the application sets it) |
 | `AngleSlider` | `getValue()`: degrees | `onChange(Double)` while dragging, `onChangeEnd(Double)` on release |
 | `RadialMenu` | `getHighlightedItem()`, `getLevel()` | `onSelect(RadialItem)`, `onCancel`, `onHover(RadialItem)` |
@@ -2439,7 +2439,8 @@ public final class PropertyGrids {
   message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value.
 - A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
 - `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
-  the end of a scrub), which is what an undo stack wants; `newValue` is what the getter reads back
+  the end of a scrub, the end of a slider drag: the setter follows the drag, one change comes at its end with the
+  value before it), which is what an undo stack wants; `newValue` is what the getter reads back
   after the setter (a setter that rounds or clamps is undone all the same). `change.undo()` gives the old value back to the setter (and
   emits no change), then call `grid.refresh()` to show it. It applies the checks of an edit and returns `false`,
   writing nothing, when the row has no setter or is not enabled now, when the rule of `validate` refuses the old value,

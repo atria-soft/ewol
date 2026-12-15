@@ -30,8 +30,9 @@ import org.slf4j.LoggerFactory;
  *         .onChange(volume -> player.setVolume(volume));     // a double
  * }</pre>
  *
- * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user moves the slider (a drag, a click, the keys, the
- * wheel); the setters never emit.</p>
+ * <p>Events, for the user only: {@link #CHANGE} ({@link #onChange}), when the user moves the slider (a drag, a click,
+ * the keys, the wheel); {@link #CHANGE_END} ({@link #onChangeEnd}) when the pointer is released after a drag or a click
+ * that changed the value, and after each step of a key or of the wheel. The setters never emit.</p>
  */
 public class Slider extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Slider.class);
@@ -52,6 +53,8 @@ public class Slider extends Widget {
 
 	/** The user moved the slider (pointer, keys, wheel; never a setter): the new value. */
 	public static final WidgetEvent<Double> CHANGE = WidgetEvent.of(Slider.class, "CHANGE");
+	/** The user ended a change: released the pointer after a drag or a click that changed the value, or stepped a key. */
+	public static final WidgetEvent<Double> CHANGE_END = WidgetEvent.of(Slider.class, "CHANGE_END");
 
 	// Element boundaries for hit detection
 	private Vector2f overPositionStart = Vector2f.ZERO;
@@ -94,6 +97,8 @@ public class Slider extends Widget {
 	private Color cachedMarkerColor = null;
 
 	private boolean isDragging = false;
+	/** The user changed the value since the drag or the step began: {@link #CHANGE_END} is due at its end. */
+	private boolean changedByUser = false;
 
 	private void invalidateTrackCache() {
 		this.cachedSizeX = -1;
@@ -150,23 +155,23 @@ public class Slider extends Widget {
 		switch (event.type()) {
 			case LEFT:
 			case DOWN:
-				setUserValue(this.propertyValue - keyStep());
+				stepByUser(this.propertyValue - keyStep());
 				return true;
 			case RIGHT:
 			case UP:
-				setUserValue(this.propertyValue + keyStep());
+				stepByUser(this.propertyValue + keyStep());
 				return true;
 			case PAGE_DOWN:
-				setUserValue(this.propertyValue - page);
+				stepByUser(this.propertyValue - page);
 				return true;
 			case PAGE_UP:
-				setUserValue(this.propertyValue + page);
+				stepByUser(this.propertyValue + page);
 				return true;
 			case START:
-				setUserValue(this.propertyMinimum);
+				stepByUser(this.propertyMinimum);
 				return true;
 			case END:
-				setUserValue(this.propertyMaximum);
+				stepByUser(this.propertyMaximum);
 				return true;
 			default:
 				return false;
@@ -190,7 +195,7 @@ public class Slider extends Widget {
 				if (input.specialKey() != null && input.specialKey().getShift()) {
 					stepValue *= 10.0;
 				}
-				setUserValue(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
+				stepByUser(this.propertyValue + (input.inputId() == 5 ? stepValue : -stepValue));
 			}
 			return true;
 		}
@@ -351,8 +356,32 @@ public class Slider extends Widget {
 		updateValue(value);
 		this.requestedValue = this.propertyValue;
 		if (oldValue != this.propertyValue) {
+			this.changedByUser = true;
 			emit(CHANGE, this.propertyValue);
 		}
+	}
+
+	/** A step of a key or of the wheel: a change of its own, ended at once. */
+	private void stepByUser(final double value) {
+		this.changedByUser = false;
+		setUserValue(value);
+		endChange();
+	}
+
+	/** Emit {@link #CHANGE_END} when the user changed the value since the change began. */
+	private void endChange() {
+		if (this.changedByUser) {
+			this.changedByUser = false;
+			emit(CHANGE_END, this.propertyValue);
+		}
+	}
+
+	/** End a drag: the events are given back and {@link #CHANGE_END} is emitted when the value changed. */
+	private void endDrag() {
+		this.isDragging = false;
+		unGrabEvents();
+		requestRedraw();
+		endChange();
 	}
 
 	// ========================================================================
@@ -549,6 +578,7 @@ public class Slider extends Widget {
 				if (over) {
 					requestFocus(FocusCause.POINTER);
 					this.isDragging = true;
+					this.changedByUser = false;
 					requestRedraw();
 					grabEvents();
 					setUserValue(calculateValueFromPosition(relPos));
@@ -567,10 +597,8 @@ public class Slider extends Widget {
 			case up:
 				if (this.isDragging) {
 					requestFocus(FocusCause.POINTER);
-					this.isDragging = false;
-					requestRedraw();
-					unGrabEvents();
 					setUserValue(calculateValueFromPosition(relPos));
+					endDrag();
 					return true;
 				}
 				break;
@@ -580,8 +608,7 @@ public class Slider extends Widget {
 				// Safety fallback: if leave fires anyway (e.g. window exit),
 				// stop the drag.
 				if (this.isDragging) {
-					this.isDragging = false;
-					unGrabEvents();
+					endDrag();
 				}
 				break;
 
@@ -594,8 +621,7 @@ public class Slider extends Widget {
 	@Override
 	protected void onLostFocus() {
 		if (this.isDragging) {
-			this.isDragging = false;
-			unGrabEvents();
+			endDrag();
 		}
 		requestRedraw();
 	}
@@ -788,6 +814,22 @@ public class Slider extends Widget {
 	public Slider onChange(final Consumer<Double> listener) {
 		subscribe(CHANGE, listener);
 		return this;
+	}
+
+	/**
+	 * Add a listener of {@link #CHANGE_END}, called when the user ends a change (the pointer released after a drag or a
+	 * click, a key or a wheel step), with the value. It lives as long as the widget.
+	 * @param listener the listener (not null)
+	 * @return this widget for chaining
+	 */
+	public Slider onChangeEnd(final Consumer<Double> listener) {
+		subscribe(CHANGE_END, listener);
+		return this;
+	}
+
+	/** @return whether the pointer holds the cursor (a drag is running) */
+	public boolean isDragging() {
+		return this.isDragging;
 	}
 
 	/**

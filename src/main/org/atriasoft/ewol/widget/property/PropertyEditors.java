@@ -323,12 +323,14 @@ final class PropertyEditors {
 			this.decimals = kind.decimalCount();
 			this.slider.setRange(kind.min(), kind.max());
 			this.slider.setStep(kind.step());
+			// a drag: the setter follows it, one change at its end from the value before it
 			this.slider.onChange(number -> {
 				showValue(number);
 				if (!isLoading()) {
-					submit(number);
+					submitLive(number);
 				}
 			});
+			this.slider.onChangeEnd(number -> submitLiveEnd());
 		}
 
 		private void showValue(final double number) {
@@ -562,11 +564,13 @@ final class PropertyEditors {
 			super(kind, host);
 			this.slider.setRange(kind.min(), kind.max());
 			this.slider.setStep(kind.step());
+			// a drag: the setter follows it, one change at its end from the value before it
 			this.slider.onChange(value -> {
 				if (!isLoading()) {
-					submit(value);
+					submitLive(value);
 				}
 			});
+			this.slider.onChangeEnd(value -> submitLiveEnd());
 		}
 
 		@Override

@@ -20,6 +20,25 @@ interface PropertyHost {
 	<T> boolean commit(Property<T> property, T value);
 
 	/**
+	 * A value of a change still running (a slider being dragged): checked and given to the setter as
+	 * {@link #commit} does, but told to nobody. {@link #endLive} tells the whole change at its end.
+	 * @param <T> the type of the value
+	 * @param property the property
+	 * @param value the value
+	 * @return false when the rule refused it
+	 */
+	<T> boolean commitLive(Property<T> property, T value);
+
+	/**
+	 * The end of a change given through {@link #commitLive}: one {@link PropertyChange} from the value before it to the
+	 * value the getter gives now, none when they are equal.
+	 * @param <T> the type of the value
+	 * @param property the property
+	 * @param before the value the getter gave before the change began
+	 */
+	<T> void endLive(Property<T> property, T before);
+
+	/**
 	 * @param property the property
 	 * @return whether the user may change it now: it has a setter and its {@code enabled} supplier says yes. A value
 	 *         given for a property that is not is dropped
