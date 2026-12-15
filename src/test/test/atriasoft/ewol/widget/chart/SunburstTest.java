@@ -9,8 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -344,6 +346,80 @@ class SunburstTest {
 		assertTrue(sunburst.getTooltipLines().isEmpty(), "nothing under the pointer");
 		sunburst.setSelected(this.sales);
 		assertEquals("Sales", sunburst.getTooltipLines().get(0));
+	}
+
+	@Test
+	void theSharesOfTheTooltipFollowTheDrawnAnglesWhenAParentIsSmallerThanItsChildren() {
+		final ChartNode big = ChartNode.of("Big", 30);
+		final ChartNode small = ChartNode.of("Small", 20);
+		final ChartNode parent = ChartNode.of("P", big, small).setValue(10);
+		final ChartNode root = ChartNode.of("Root", parent);
+		final Sunburst sunburst = Sunburst.create(root);
+		show(sunburst);
+		// the children fill P (50 in all): 60%, not 300%
+		assertEquals("60% of P", sunburst.getTooltipLines(big).get(2));
+		assertEquals(0.6f, info(sunburst, big).share() / info(sunburst, parent).share(), 1e-4f);
+		assertEquals("100% of the total", sunburst.getTooltipLines(parent).get(2));
+	}
+
+	@Test
+	void aNodeCannotMakeACycleNorHaveTwoParents() {
+		final ChartNode first = ChartNode.of("a", 1);
+		final ChartNode second = ChartNode.of("b", first);
+		assertThrows(IllegalArgumentException.class, () -> first.add(second), "a cycle a, b, a");
+		assertThrows(IllegalArgumentException.class, () -> first.add(first));
+		assertThrows(IllegalArgumentException.class, () -> ChartNode.of("c").add(first), "first has a parent");
+		assertEquals(1.0, second.getValue(), 1e-9);
+		assertEquals(2, second.getDepth());
+	}
+
+	@Test
+	void aHoverBuildsTheOverlayOnlyNotThePlotAgain() throws ReflectiveOperationException {
+		final Sunburst sunburst = Sunburst.create(this.budget);
+		final HeadlessUi ui = show(sunburst);
+		ui.frame();
+		final Method count = Sunburst.class.getDeclaredMethod("plotBuildCount");
+		count.setAccessible(true);
+		// entering the widget changes its style state (hover): the plot may be built once for it
+		UserInput.mouse(sunburst, KeyStatus.move, 0, sunburst.getSectionPosition(this.ops));
+		ui.frame();
+		final int before = (Integer) count.invoke(sunburst);
+		assertTrue(before > 0);
+		UserInput.mouse(sunburst, KeyStatus.move, 0, sunburst.getSectionPosition(this.labA));
+		ui.frame();
+		UserInput.mouse(sunburst, KeyStatus.move, 0, sunburst.getSectionPosition(this.sales));
+		ui.frame();
+		assertEquals("Sales", sunburst.getTooltipLines().get(0));
+		assertEquals(before, (Integer) count.invoke(sunburst), "the plot is not built again by a hover");
+		sunburst.setRings(2);
+		ui.frame();
+		assertTrue((Integer) count.invoke(sunburst) > before, "a change of the data builds it");
+	}
+
+	@Test
+	void aZoomDuringAZoomStartsFromTheLayoutOnScreenAndTheClicksWait() {
+		final Sunburst sunburst = Sunburst.create(this.budget);
+		final HeadlessUi ui = show(sunburst);
+		final AtomicLong clock = new AtomicLong(1_000_000_000L);
+		ThemeManager.setAnimations(true);
+		ThemeManager.setAnimationClock(clock::get);
+		sunburst.setCenter(this.research);
+		ui.frame();
+		clock.addAndGet(100_000_000L);
+		ui.frame();
+		assertTrue(sunburst.isZooming());
+		sunburst.setCenter(this.ops);
+		assertSame(this.ops, sunburst.getCenter());
+		assertTrue(sunburst.isZooming());
+		// a click in the middle of the animation is ignored: what it hits is not what is drawn
+		click(sunburst, sunburst.getSectionPosition(this.teamX));
+		assertSame(this.ops, sunburst.getCenter());
+		ui.frame();
+		clock.addAndGet(2_000_000_000L);
+		ui.frame();
+		assertFalse(sunburst.isZooming());
+		click(sunburst, sunburst.getSectionPosition(this.teamX));
+		assertSame(this.teamX, sunburst.getCenter());
 	}
 
 	@Test

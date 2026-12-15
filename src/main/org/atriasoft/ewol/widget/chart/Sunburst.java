@@ -2,6 +2,7 @@ package org.atriasoft.ewol.widget.chart;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -183,9 +184,18 @@ public final class Sunburst extends AbstractBox {
 	private final Map<ChartNode, ChartNode> parents = new IdentityHashMap<>();
 	private final Map<ChartNode, Integer> depths = new IdentityHashMap<>();
 	private final Map<ChartNode, Integer> tops = new IdentityHashMap<>();
+	/** The levels of the subtree of each node (itself included), read once by {@link #index}. */
+	private final Map<ChartNode, Integer> heights = new IdentityHashMap<>();
+	/** The plot (bands, labels) must be built again; the hover and the choice change the overlay only. */
+	private boolean plotDirty = true;
+	private float[] builtGeo = null;
+	private int builtState = -1;
+	private int plotBuilds = 0;
 	private List<Section> sections = null;
 	private List<Section> zoomFrom = null;
 	private boolean zoomPending = false;
+	/** The progress of the zoom at the last frame (0 to 1): what the mix on screen is made of. */
+	private float zoomShown = 1.0f;
 	private long zoomStart = -1;
 
 	/** An empty sunburst. */
@@ -237,6 +247,7 @@ public final class Sunburst extends AbstractBox {
 		this.parents.clear();
 		this.depths.clear();
 		this.tops.clear();
+		this.heights.clear();
 		if (root != null) {
 			index(root, null, 0, -1);
 		}
@@ -245,18 +256,22 @@ public final class Sunburst extends AbstractBox {
 		this.hover = null;
 		this.zoomFrom = null;
 		this.sections = null;
-		requestRedraw();
+		requestPlot();
 	}
 
-	private void index(final ChartNode node, final ChartNode parent, final int depth, final int top) {
+	/** Index a node and what is under it; returns its height (the levels of the subtree, itself included). */
+	private int index(final ChartNode node, final ChartNode parent, final int depth, final int top) {
 		this.parents.put(node, parent);
 		this.depths.put(node, depth);
 		this.tops.put(node, top);
 		int rank = 0;
+		int deepest = 0;
 		for (final ChartNode child : node.getChildren()) {
-			index(child, node, depth + 1, depth == 0 ? rank : top);
+			deepest = Math.max(deepest, index(child, node, depth + 1, depth == 0 ? rank : top));
 			rank++;
 		}
+		this.heights.put(node, deepest + 1);
+		return deepest + 1;
 	}
 
 	/** @return the number of rings drawn, 1 to 4 */
@@ -272,7 +287,7 @@ public final class Sunburst extends AbstractBox {
 		this.rings = Math.max(1, Math.min(MAX_RINGS, rings));
 		this.sections = null;
 		this.zoomFrom = null;
-		requestRedraw();
+		requestPlot();
 	}
 
 	/** @return the node at the centre (the root when not zoomed), null without data */
@@ -303,7 +318,7 @@ public final class Sunburst extends AbstractBox {
 	 */
 	public void setSelected(final ChartNode node) {
 		this.selected = node;
-		requestRedraw();
+		requestOverlay();
 	}
 
 	/**
@@ -313,7 +328,7 @@ public final class Sunburst extends AbstractBox {
 	public void setValueFormat(final DoubleFunction<String> format) {
 		this.valueFormat = format;
 		this.placedFor = null;
-		requestRedraw();
+		requestPlot();
 	}
 
 	/**
@@ -322,7 +337,7 @@ public final class Sunburst extends AbstractBox {
 	 */
 	public void setEmptyText(final String text) {
 		this.emptyText = text;
-		requestRedraw();
+		requestPlot();
 	}
 
 	/** @return the message shown without data */
@@ -359,11 +374,7 @@ public final class Sunburst extends AbstractBox {
 	}
 
 	private void walk(final List<Section> out, final ChartNode node, final double start, final double end, final int ring) {
-		double sum = 0.0;
-		for (final ChartNode child : node.getChildren()) {
-			sum += child.getValue();
-		}
-		final double total = Math.max(node.getValue(), sum);
+		final double total = node.getTotal();
 		if (total <= 0.0) {
 			return;
 		}
@@ -390,7 +401,7 @@ public final class Sunburst extends AbstractBox {
 		if (this.center == null) {
 			return 1;
 		}
-		return Math.max(1, Math.min(this.rings, this.center.getDepth() - 1));
+		return Math.max(1, Math.min(this.rings, this.heights.getOrDefault(this.center, 1) - 1));
 	}
 
 	private boolean hasData() {
@@ -446,10 +457,10 @@ public final class Sunburst extends AbstractBox {
 		out.add(format(node.getValue()));
 		final ChartNode parent = this.parents.get(node);
 		if (parent != null && parent != this.root) {
-			out.add(ETranslate.tr("ewol.sunburst.ofParent", percent(node.getValue(), parent.getValue()), parent.getName()));
+			out.add(ETranslate.tr("ewol.sunburst.ofParent", percent(node.getValue(), parent.getTotal()), parent.getName()));
 		}
 		if (node != this.root) {
-			out.add(ETranslate.tr("ewol.sunburst.ofTotal", percent(node.getValue(), this.root.getValue())));
+			out.add(ETranslate.tr("ewol.sunburst.ofTotal", percent(node.getValue(), this.root.getTotal())));
 		}
 		return out;
 	}
@@ -503,8 +514,14 @@ public final class Sunburst extends AbstractBox {
 		return new Vector2f(at[0], at[1]);
 	}
 
-	/** The section at a local point, null for none (the centre and the outside are none). */
+	/**
+	 * The section at a local point, null for none (the centre, the outside, and any point while a zoom runs: the clicks
+	 * and the hover wait for the end of the animation, the layout of its target is not the one on screen).
+	 */
 	private Section sectionAt(final float x, final float y) {
+		if (this.zoomFrom != null) {
+			return null;
+		}
 		final float[] geo = geometry(getStyle(), getStyleState());
 		final double dx = x - geo[0];
 		final double dy = y - geo[1];
@@ -693,6 +710,37 @@ public final class Sunburst extends AbstractBox {
 		this.overlayText.draw(true);
 	}
 
+	/**
+	 * Ask for the plot and the overlay to be built again (data, rings, zoom, value format, theme). A change of the size or of
+	 * the style state needs no call: the plot is also built again when its geometry or the state is not the built one.
+	 */
+	private void requestPlot() {
+		this.plotDirty = true;
+		super.requestRedraw();
+	}
+
+	/** Ask for the overlay only (the highlight and the tooltip: hover, choice): the plot is kept. */
+	private void requestOverlay() {
+		super.requestRedraw();
+	}
+
+	/** The pointer moves over the widget (called at every move): only the overlay changes; the plot follows the style state itself. */
+	@Override
+	protected void onHoverChange(final boolean hovered) {
+		requestOverlay();
+	}
+
+	@Override
+	protected void onThemeChange() {
+		super.onThemeChange();
+		this.plotDirty = true;
+	}
+
+	/** @return how many times the plot was built (a test checks that a hover does not build it again) */
+	int plotBuildCount() {
+		return this.plotBuilds;
+	}
+
 	@Override
 	protected void onRegenerateDisplay() {
 		if (!consumeRedraw()) {
@@ -707,8 +755,15 @@ public final class Sunburst extends AbstractBox {
 		final Style style = getStyle();
 		final int state = getStyleState();
 		final float progress = zoomProgress(style, state);
+		this.zoomShown = progress;
 		final float[] geo = geometry(style, state);
-		buildPlot(style, state, geo, progress);
+		if (this.plotDirty || progress < 1.0f || state != this.builtState || !Arrays.equals(geo, this.builtGeo)) {
+			buildPlot(style, state, geo, progress);
+			this.plotBuilds++;
+			this.plotDirty = false;
+			this.builtGeo = geo;
+			this.builtState = state;
+		}
 		buildOverlay(style, state, geo);
 		if (progress < 1.0f) {
 			requestRedraw();
@@ -752,6 +807,7 @@ public final class Sunburst extends AbstractBox {
 			if (old == null) {
 				mixed.alpha = progress;
 			} else {
+				mixed.alpha = old.alpha + (section.alpha - old.alpha) * progress;
 				mixed.a0 = old.a0 + (section.a0 - old.a0) * progress;
 				mixed.a1 = old.a1 + (section.a1 - old.a1) * progress;
 				mixed.u0 = old.u0 + (section.u0 - old.u0) * progress;
@@ -761,7 +817,7 @@ public final class Sunburst extends AbstractBox {
 		}
 		for (final Section old : before.values()) {
 			final Section gone = old.copy();
-			gone.alpha = 1.0f - progress;
+			gone.alpha = old.alpha * (1.0f - progress);
 			out.add(0, gone);
 		}
 		return out;
@@ -815,6 +871,7 @@ public final class Sunburst extends AbstractBox {
 		final Color separator = style.color("separator-color", state, Color.NONE);
 		final float separatorWidth = px(style.number("separator-width", state, 1.5f));
 		if (separatorWidth > 0.0f && separator.a() > 0.0f) {
+			final Map<Group, Section> last = lastOfGroups(list);
 			for (final Section section : list) {
 				final float inner = geo[3] + section.u0 * geo[4] + gap * 0.5f;
 				final float outer = Math.min(geo[2] + 1.0f, geo[3] + section.u1 * geo[4] - gap * 0.5f);
@@ -823,7 +880,7 @@ public final class Sunburst extends AbstractBox {
 				}
 				for (int edge = 0; edge < 2; edge++) {
 					final float angle = edge == 0 ? section.a0 : section.a1;
-					if (edge == 1 && !lastOfParent(section, list)) {
+					if (edge == 1 && last.get(new Group(section.parent, section.ring, section.alpha)) != section) {
 						continue;
 					}
 					final float[] from = point(geo, inner, angle);
@@ -870,15 +927,18 @@ public final class Sunburst extends AbstractBox {
 				if (turned) {
 					text.setRotation(place.angle(), place.x(), place.y());
 				}
-				// the block of lines is centred on the box: two lines, or the name alone half a line lower
-				final float top = place.withValue() ? place.y() : place.y() - place.lineHeight() * 0.5f;
-				print(text, section.node.getName(), color, place.x() - place.nameWidth() * 0.5f, top);
-				if (place.withValue()) {
-					print(text, format(section.node.getValue()), color, place.x() - place.valueWidth() * 0.5f,
-							top - place.lineHeight());
-				}
-				if (turned) {
-					text.clearRotation();
+				try {
+					// the block of lines is centred on the box: two lines, or the name alone half a line lower
+					final float top = place.withValue() ? place.y() : place.y() - place.lineHeight() * 0.5f;
+					print(text, section.node.getName(), color, place.x() - place.nameWidth() * 0.5f, top);
+					if (place.withValue()) {
+						print(text, format(section.node.getValue()), color, place.x() - place.valueWidth() * 0.5f,
+								top - place.lineHeight());
+					}
+				} finally {
+					if (turned) {
+						text.clearRotation();
+					}
 				}
 			}
 		}
@@ -889,14 +949,20 @@ public final class Sunburst extends AbstractBox {
 		}
 	}
 
-	private static boolean lastOfParent(final Section section, final List<Section> list) {
-		for (final Section other : list) {
-			if (other != section && other.parent == section.parent && other.ring == section.ring && other.a0 >= section.a1 - 1e-6f
-					&& other.alpha == section.alpha) {
-				return false;
+	/** The sections that share a parent, a ring and an opacity: the last of them closes the group with a separator. */
+	private record Group(ChartNode parent, int ring, float alpha) {}
+
+	/** The last section (the largest start) of each group, in one pass. */
+	private static Map<Group, Section> lastOfGroups(final List<Section> list) {
+		final Map<Group, Section> last = new HashMap<>();
+		for (final Section section : list) {
+			final Group group = new Group(section.parent, section.ring, section.alpha);
+			final Section known = last.get(group);
+			if (known == null || section.a0 > known.a0) {
+				last.put(group, section);
 			}
 		}
-		return true;
+		return last;
 	}
 
 	private void buildOverlay(final Style style, final int state, final float[] geo) {
@@ -929,7 +995,7 @@ public final class Sunburst extends AbstractBox {
 		final float boxWidth = widest + 2 * pad;
 		final float boxHeight = lines.size() * line + 2 * pad;
 		final Vector2f anchor = this.hover != null ? new Vector2f(this.hoverX, this.hoverY) : middle(found, geo);
-		final float gap = px(10.0f);
+		final float gap = px(style.number("tooltip-gap", state, 10.0f));
 		float boxX = anchor.x() + gap;
 		if (boxX + boxWidth > this.size.x()) {
 			boxX = anchor.x() - gap - boxWidth;
@@ -976,12 +1042,15 @@ public final class Sunburst extends AbstractBox {
 		if (target == this.center) {
 			return;
 		}
-		this.zoomFrom = ThemeManager.isAnimations() ? sections() : null;
+		// during a zoom the layout on screen is the mix of both ends: the next zoom starts from it, not from the target
+		final List<Section> onScreen = this.zoomFrom != null ? drawn(this.zoomShown) : sections();
+		this.zoomFrom = ThemeManager.isAnimations() ? onScreen : null;
+		this.zoomShown = 0.0f;
 		this.zoomPending = this.zoomFrom != null;
 		this.center = target;
 		this.sections = null;
 		this.hover = null;
-		requestRedraw();
+		requestPlot();
 	}
 
 	private boolean goUp() {
@@ -1011,7 +1080,7 @@ public final class Sunburst extends AbstractBox {
 		this.hover = node;
 		this.hoverX = x;
 		this.hoverY = y;
-		requestRedraw();
+		requestOverlay();
 	}
 
 	@Override
@@ -1098,7 +1167,7 @@ public final class Sunburst extends AbstractBox {
 			}
 			if (next.node != this.selected) {
 				this.selected = next.node;
-				requestRedraw();
+				requestOverlay();
 			}
 			return true;
 		}
