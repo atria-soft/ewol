@@ -1,5 +1,6 @@
 package org.atriasoft.ewol.widget.console;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -341,6 +342,33 @@ class ConsoleTest {
 		this.console.wrap(true);
 		this.ui.frame();
 		assertEquals(wrapped, this.console.log().rowCount());
+	}
+
+	@Test
+	void theRowTableFollowsAppendsTrimsAndWidthChangesLikeAFullRebuild() {
+		start();
+		final ConsoleLog log = this.console.log();
+		for (int iii = 0; iii < 60; iii++) {
+			log.add(ConsoleLevel.INFO, ("word" + iii + " ").repeat(5 + (iii * 7) % 40));
+		}
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after the first lines");
+		final int rowsBefore = log.rowCount();
+		log.add(ConsoleLevel.INFO, "z".repeat(700));
+		log.append(ConsoleLevel.INFO, "short");
+		log.append(ConsoleLevel.INFO, "long ".repeat(80));
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after an append");
+		assertTrue(log.rowCount() > rowsBefore + 3);
+		log.setMaxLines(40);
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after a trim");
+		log.add(ConsoleLevel.INFO, "after the trim ".repeat(30));
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after an append following a trim");
+		this.ui.resize(500, 600).frame();
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after a narrower window");
+		log.add(ConsoleLevel.INFO, "again ".repeat(60));
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "after an append at the new width");
+		log.setWrap(false);
+		assertArrayEquals(log.rowTableRebuilt(), log.rowTable(), "wrap off");
+		assertEquals(log.size(), log.rowCount());
 	}
 
 	/** @return the rows of {@link ConsoleLog#wrapRows} as texts */
