@@ -97,7 +97,7 @@ public final class Timeline extends MultiContainer {
 		/** The item, null for the pending one. */
 		final TimelineItem item;
 		/** The index in the order of adding, -1 for the pending item. */
-		final int index;
+		int index;
 		final Label label;
 		final Label title;
 		final Widget body;
@@ -173,8 +173,14 @@ public final class Timeline extends MultiContainer {
 	private final List<Entry> entries = new ArrayList<>();
 	private Entry pendingEntry = null;
 	private String pendingText = null;
+	/** One line of each style a title can have: the dot is centred on the first line of the text it belongs to. */
 	private final Label probe = Label.create("Ag").style(TITLE_STYLE);
+	private final Label pendingProbe = Label.create("Ag").style(DESCRIPTION_STYLE);
+	private float titleLine = 0.0f;
+	private float pendingLine = 0.0f;
 	private final CompositingGC shapes = new CompositingGC();
+	/** The pieces of the line as the last drawing made them. */
+	private final List<LineSegment> drawnSegments = new ArrayList<>();
 	private boolean horizontal = false;
 	private TimelineSide side = TimelineSide.AFTER;
 	private boolean reverse = false;
@@ -257,7 +263,10 @@ public final class Timeline extends MultiContainer {
 		this.entries.remove(index);
 		renumber();
 		this.hover = -1;
-		if (this.cursor >= this.entries.size()) {
+		if (this.cursor > index) {
+			// the item of the cursor is the same one, one place down
+			this.cursor--;
+		} else if (this.cursor >= this.entries.size()) {
 			this.cursor = this.entries.isEmpty() ? -1 : this.entries.size() - 1;
 		}
 		refresh();
@@ -272,14 +281,9 @@ public final class Timeline extends MultiContainer {
 	}
 
 	private void renumber() {
-		final List<Entry> copy = new ArrayList<>(this.entries);
-		this.entries.clear();
-		for (final Entry old : copy) {
-			// the widgets of an item are the ones it had, only its number changes: build it again
-			this.entries.add(new Entry(old.item, this.entries.size(), null));
-		}
-		for (final Entry entry : this.entries) {
-			applyTone(entry);
+		// the widgets of an item are the ones it had, only its number changes
+		for (int position = 0; position < this.entries.size(); position++) {
+			this.entries.get(position).index = position;
 		}
 	}
 
@@ -416,9 +420,12 @@ public final class Timeline extends MultiContainer {
 		return this.hover;
 	}
 
-	/** @return whether the pending dot pulses (it has a pending item and the animations are on) */
+	/**
+	 * @return whether the pending dot pulses: it has a pending item, the animations are on and the timeline is in the
+	 *         window that is displayed (a timer out of it waits, nothing moves)
+	 */
 	public boolean isPulsing() {
-		return this.timer != null;
+		return this.timer != null && isInDisplayedWindow();
 	}
 
 	/**
@@ -437,6 +444,22 @@ public final class Timeline extends MultiContainer {
 	private Vector2f dotCenter(final Entry entry) {
 		final Vector2f start = this.origin.add(this.offset);
 		return new Vector2f(start.x() + entry.dotX, start.y() + this.size.y() - entry.dotY);
+	}
+
+	/**
+	 * One stretch of the line between two dots, as the last drawing made it.
+	 * @param from where it starts (the edge of a dot), in the coordinates of the window
+	 * @param to where it ends (the edge of the next dot), in the coordinates of the window
+	 * @param dashed whether it is the dashed stretch that leads to the pending item
+	 * @param pieces the number of rectangles drawn (one for a solid stretch)
+	 * @param color the colour it is drawn in
+	 */
+	public record LineSegment(Vector2f from, Vector2f to, boolean dashed, int pieces, Color color) {
+	}
+
+	/** @return the stretches of the line drawn by the last drawing, in the order shown (what is on screen, not what is planned) */
+	public List<LineSegment> getLineSegments() {
+		return List.copyOf(this.drawnSegments);
 	}
 
 	/** @return the centre of the first dot shown (where the line starts), in the coordinates of the window */
@@ -557,14 +580,17 @@ public final class Timeline extends MultiContainer {
 		}
 	}
 
-	/** Wrap the texts of an item at a width. */
-	private static void wrapTexts(final Entry entry, final float width) {
+	/**
+	 * Wrap the texts of an item: the title and the description at the width of the column of the texts, the label at the
+	 * width of its own column (it is on the other side of the line).
+	 */
+	private static void wrapTexts(final Entry entry, final float width, final float labelWidth) {
 		wrap(entry.title, entry.titleNatural, width);
 		if (entry.bodyIsText) {
 			wrap(entry.body, entry.bodyNatural, width);
 		}
 		if (entry.label != null) {
-			wrap(entry.label, entry.labelNatural, width);
+			wrap(entry.label, entry.labelNatural, labelWidth);
 		}
 	}
 
@@ -578,7 +604,9 @@ public final class Timeline extends MultiContainer {
 		final float dot = metric("dot-size", DEFAULT_DOT_SIZE);
 		final float iconDot = metric("icon-dot-size", DEFAULT_ICON_DOT_SIZE);
 		this.probe.measure();
-		final float firstLine = this.probe.getMeasuredMinSize().y();
+		this.pendingProbe.measure();
+		this.titleLine = this.probe.getMeasuredMinSize().y();
+		this.pendingLine = this.pendingProbe.getMeasuredMinSize().y();
 		float dotColumn = 0.0f;
 		for (final Entry entry : order) {
 			entry.dotSize = entry.icon != null ? iconDot : dot;
@@ -586,28 +614,38 @@ public final class Timeline extends MultiContainer {
 			measureNatural(entry);
 		}
 		if (this.horizontal) {
-			planHorizontal(order, dotColumn, firstLine);
+			planHorizontal(order, dotColumn);
 		} else {
-			planVertical(order, dotColumn, firstLine, width);
+			planVertical(order, dotColumn, width);
 		}
 	}
 
-	private void planVertical(final List<Entry> order, final float dotColumn, final float firstLine, final float width) {
+	/** The height of the first line of the title of an item: the dot is centred on it (the pending text has its own style). */
+	private float firstLine(final Entry entry) {
+		return entry.isPending() ? this.pendingLine : this.titleLine;
+	}
+
+	private void planVertical(final List<Entry> order, final float dotColumn, final float width) {
 		final float gap = metric("gap", DEFAULT_GAP);
 		final float itemGap = metric("item-gap", DEFAULT_ITEM_GAP);
 		final float cap = metric("item-width", DEFAULT_ITEM_WIDTH);
 		float labelWidth = 0.0f;
 		float contentNatural = 0.0f;
+		// a content widget cannot wrap: its width is a floor of the column, the cap does not apply to it
+		float widgetFloor = 0.0f;
 		boolean hasLabels = false;
 		for (final Entry entry : order) {
 			if (entry.label != null) {
 				hasLabels = true;
 				labelWidth = Math.max(labelWidth, entry.labelNatural);
 			}
+			if (entry.body != null && !entry.bodyIsText) {
+				widgetFloor = Math.max(widgetFloor, entry.body.getMeasuredMinSize().x());
+			}
 			contentNatural = Math.max(contentNatural, Math.max(entry.titleNatural, entry.bodyIsText ? entry.bodyNatural
 					: entry.body != null ? entry.body.getMeasuredMinSize().x() : 0.0f));
 		}
-		final float least = Math.min(contentNatural, cap);
+		final float least = Math.max(Math.min(contentNatural, cap), widgetFloor);
 		final float labelColumn = hasLabels ? labelWidth : 0.0f;
 		float leftWidth;
 		float rightWidth;
@@ -642,9 +680,11 @@ public final class Timeline extends MultiContainer {
 			entry.after = isAfter(position);
 			final float columnX = entry.after ? rightStart : 0.0f;
 			final float columnWidth = entry.after ? rightWidth : leftWidth;
-			wrapTexts(entry, columnWidth);
+			// the label is in the column across the line: as wide as the widest label (AFTER, BEFORE), never narrower than its text
+			wrapTexts(entry, columnWidth, entry.after ? leftWidth : rightWidth);
 			final float blockWidth = entry.textWidth();
 			final float blockX = entry.after ? columnX : columnX + columnWidth - blockWidth;
+			final float firstLine = firstLine(entry);
 			final float center = Math.max(firstLine / 2.0f, entry.dotSize / 2.0f);
 			final float textTop = center - firstLine / 2.0f;
 			// on the side before the line the texts hug the line: each one ends where the block ends
@@ -678,7 +718,7 @@ public final class Timeline extends MultiContainer {
 		return left + (left > 0.0f ? gap : 0.0f) + dotColumn + (right > 0.0f ? gap : 0.0f) + right;
 	}
 
-	private void planHorizontal(final List<Entry> order, final float dotColumn, final float firstLine) {
+	private void planHorizontal(final List<Entry> order, final float dotColumn) {
 		final float gap = metric("gap", DEFAULT_GAP);
 		final float itemGap = metric("item-gap", DEFAULT_ITEM_GAP);
 		final float column = metric("item-width", DEFAULT_ITEM_WIDTH);
@@ -687,7 +727,7 @@ public final class Timeline extends MultiContainer {
 		for (int position = 0; position < order.size(); position++) {
 			final Entry entry = order.get(position);
 			entry.after = isAfter(position);
-			wrapTexts(entry, column);
+			wrapTexts(entry, column, column);
 			final float content = entry.textHeight();
 			final float labelHeight = entry.label == null ? 0.0f : entry.label.getMeasuredMinSize().y();
 			if (entry.after) {
@@ -731,6 +771,14 @@ public final class Timeline extends MultiContainer {
 	protected void onDispose() {
 		stopTimer();
 		super.onDispose();
+	}
+
+	@Override
+	protected void removeParent() {
+		// taken out of its parent, nothing shows it: the timer of a widget out of the window only waits, so drop it here
+		// (added again, the layout it asks for starts a new one)
+		stopTimer();
+		super.removeParent();
 	}
 
 	@Override
@@ -855,6 +903,7 @@ public final class Timeline extends MultiContainer {
 		}
 		this.shapes.clear();
 		this.shapes.setPaintStrokeWidth(0.0f);
+		this.drawnSegments.clear();
 		final List<Entry> order = shown();
 		drawHover();
 		drawLines(order);
@@ -891,22 +940,43 @@ public final class Timeline extends MultiContainer {
 					Color.NONE);
 			this.shapes.setPaintFillColor(color);
 			this.shapes.setPaintStrokeColor(Color.NONE);
+			final float begin;
+			final float end;
+			final float across;
 			if (this.horizontal) {
-				segment(from.dotX + from.dotSize / 2.0f, to.dotX - to.dotSize / 2.0f, from.dotY, lineWidth, dash, pendingSegment, true);
+				begin = from.dotX + from.dotSize / 2.0f;
+				end = to.dotX - to.dotSize / 2.0f;
+				across = from.dotY;
 			} else {
-				segment(from.dotY + from.dotSize / 2.0f, to.dotY - to.dotSize / 2.0f, from.dotX, lineWidth, dash, pendingSegment, false);
+				begin = from.dotY + from.dotSize / 2.0f;
+				end = to.dotY - to.dotSize / 2.0f;
+				across = from.dotX;
+			}
+			final int pieces = segment(begin, end, across, lineWidth, dash, pendingSegment, this.horizontal);
+			if (pieces > 0) {
+				final Vector2f start = this.origin.add(this.offset);
+				final Vector2f first = this.horizontal ? new Vector2f(start.x() + begin, start.y() + this.size.y() - across)
+						: new Vector2f(start.x() + across, start.y() + this.size.y() - begin);
+				final Vector2f last = this.horizontal ? new Vector2f(start.x() + end, start.y() + this.size.y() - across)
+						: new Vector2f(start.x() + across, start.y() + this.size.y() - end);
+				this.drawnSegments.add(new LineSegment(first, last, pendingSegment, pieces, color));
 			}
 		}
 	}
 
-	/** A piece of the line, solid or dashed, from one distance to another along the line. */
-	private void segment(final float begin, final float end, final float across, final float lineWidth, final float dash,
+	/**
+	 * A piece of the line, solid or dashed, from one distance to another along the line.
+	 * @return the number of rectangles drawn (one for a solid piece)
+	 */
+	private int segment(final float begin, final float end, final float across, final float lineWidth, final float dash,
 			final boolean dashed, final boolean alongX) {
 		if (end - begin <= 0.0f) {
-			return;
+			return 0;
 		}
+		int pieces = 0;
 		final float step = dashed ? Math.max(1.0f, dash) : end - begin;
 		for (float at = begin; at < end; at += dashed ? step * 2.0f : step) {
+			pieces++;
 			final float length = Math.min(step, end - at);
 			if (alongX) {
 				this.shapes.addRectangle(new Vector2f(at, fy(across) - lineWidth / 2.0f), new Vector2f(length, lineWidth), Insets.ZERO,
@@ -916,6 +986,7 @@ public final class Timeline extends MultiContainer {
 						Insets.ZERO, BorderRadius.ZERO);
 			}
 		}
+		return pieces;
 	}
 
 	private void drawDot(final Entry entry) {

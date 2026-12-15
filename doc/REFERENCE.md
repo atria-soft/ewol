@@ -821,7 +821,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Build | `new Timeline()`, `Timeline.create()` |
 | Events | `onActivate(IntConsumer)` (`Timeline.ACTIVATE`) |
 | Properties | `activatable(boolean)`, `contentSide(TimelineSide)`, `horizontal(boolean)`, `item(String)`, `item(String, String)`, `item(String, String, String)`, `item(TimelineItem)`, `pending(String)`, `reverse(boolean)`, `setItemTone(int, TimelineTone)` |
-| Reads | `getActiveItem()`: `int`, `getContentSide()`: `TimelineSide`, `getHoverIndex()`: `int`, `getItemCount()`: `int`, `getLineEnd()`: `Vector2f`, `getLineStart()`: `Vector2f`, `getPending()`: `String`, `isActivatable()`: `boolean`, `isHorizontal()`: `boolean`, `isPulsing()`: `boolean`, `isReverse()`: `boolean` |
+| Reads | `getActiveItem()`: `int`, `getContentSide()`: `TimelineSide`, `getHoverIndex()`: `int`, `getItemCount()`: `int`, `getLineEnd()`: `Vector2f`, `getLineSegments()`: `List<Timeline.LineSegment>`, `getLineStart()`: `Vector2f`, `getPending()`: `String`, `isActivatable()`: `boolean`, `isHorizontal()`: `boolean`, `isPulsing()`: `boolean`, `isReverse()`: `boolean` |
 | Actions | `addItem(TimelineItem)`, `clearItems()`, `getDotCenter(int)`: `Vector2f`, `getItem(int)`: `TimelineItem`, `removeItem(int)` |
 
 ### Form

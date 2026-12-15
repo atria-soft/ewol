@@ -1680,9 +1680,11 @@
 			"dash": 4,
 		},
 		// The dot of an item, by tone (the neutral one is "Timeline.dot"): its fill, its ring, and the color of its icon.
+		// The neutral fill is the surface, not surfaceVariant: that one is the background of a hovered item, where the fill
+		// would vanish.
 		"Timeline.dot": {
 			"extends": "Box",
-			"background": "@surfaceVariant",
+			"background": "@surface",
 			"text-color": "@textMuted",
 			"border-color": "@borderStrong",
 			"border-width": "@border-width",
@@ -1716,10 +1718,11 @@
 			"border-color": "@primary",
 			"border-width": 2,
 		},
-		// The line between two dots; the one that leads to the pending item is dashed.
+		// The line between two dots; the one that leads to the pending item is dashed. borderStrong (3:1 on the surface:
+		// 3.0 light, 3.6 dark and medieval), not border (1.3:1, a line nobody sees).
 		"Timeline.line": {
 			"extends": "Box",
-			"background": "@border",
+			"background": "@borderStrong",
 			"border-width": 0,
 			"padding": 0,
 			"margin": 0,
