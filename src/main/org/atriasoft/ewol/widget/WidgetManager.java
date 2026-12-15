@@ -208,6 +208,20 @@ public class WidgetManager {
 		}
 	}
 
+	/** @return the position of the last move of the hover pointer, in the coordinates of the window */
+	public Vector2f getHoverPosition() {
+		return this.hoverPosition;
+	}
+
+	/**
+	 * The layout changed under a pointer that did not move: hover is computed again at the position of its last move,
+	 * with the widget now under it (null for none), as after a move.
+	 * @param target the widget under the pointer now, null when the pointer is on none of the caller's widgets
+	 */
+	public void hoverRefresh(final Widget target) {
+		setHovered(hoveredFrom(target, this.hoverPosition));
+	}
+
 	/** The widget under the pointer and each parent the pointer is inside, the deepest first. */
 	private static List<Widget> hoveredFrom(final Widget target, final Vector2f pos) {
 		final List<Widget> over = new ArrayList<>();

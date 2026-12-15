@@ -119,6 +119,8 @@ public final class TabView extends CompoundWidget {
 	private final List<Tab> items = new ArrayList<>();
 	/** The tab to scroll into view at the next layout, null for none. */
 	private Button reveal;
+	/** A tab was removed under a resting pointer: the hover is computed again at the next layout. */
+	private boolean hoverStale = false;
 	private TabPlacement placement = TabPlacement.TOP;
 	private boolean closableTabs;
 	/** Measures the text of a tab of a side bar (never shown). */
@@ -277,6 +279,8 @@ public final class TabView extends CompoundWidget {
 	 */
 	public void removeTab(final int index) {
 		checkIndex(index, "removeTab");
+		// a pointer that rests on the bar: the tab that slides under it must be hovered once the bar is laid out again
+		this.hoverStale = this.bar.isHovered();
 		final Button button = this.tabs.remove(index);
 		this.items.remove(index);
 		activeStrip().remove(button);
@@ -959,6 +963,20 @@ public final class TabView extends CompoundWidget {
 		}
 	}
 
+	/** The bar moved to the top or the bottom: a text cut for a side bar is whole again, with the tooltip it had. */
+	private void uncutTabs() {
+		for (final Tab tab : this.items) {
+			if (tab.cut) {
+				tab.cut = false;
+				tab.cutText = null;
+				if (tab.label != null) {
+					tab.label.setText(tab.text);
+				}
+				tab.button.setTooltip(tab.iconOnly ? tab.text : null);
+			}
+		}
+	}
+
 	private float textWidth(final String text) {
 		this.probe.setText(text);
 		this.probe.measure();
@@ -987,6 +1005,8 @@ public final class TabView extends CompoundWidget {
 		}
 		if (this.placement.isSide()) {
 			fitSideTabs();
+		} else {
+			uncutTabs();
 		}
 		super.measure();
 	}
@@ -1064,6 +1084,30 @@ public final class TabView extends CompoundWidget {
 			this.reveal = null;
 			activeScroller().scrollToShow(button);
 		}
+		if (this.hoverStale) {
+			this.hoverStale = false;
+			refreshHover();
+		}
+	}
+
+	/**
+	 * A tab went away under a pointer that rests: the tab now under it is hovered (its cross shows) and the others are
+	 * not, as after a move of the pointer.
+	 */
+	private void refreshHover() {
+		final WidgetManager manager = getWidgetManager();
+		final Vector2f pos = manager.getHoverPosition();
+		Widget target = null;
+		for (final Tab tab : this.items) {
+			if (tab.button.isHoverHit(pos)) {
+				target = tab.button;
+				break;
+			}
+		}
+		if (target == null) {
+			target = this.bar.isHoverHit(pos) ? this.bar : this;
+		}
+		manager.hoverRefresh(target);
 	}
 
 	/** The cross of a tab under the pointer, null when the pointer is on none (or the cross is hidden). */

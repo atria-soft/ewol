@@ -279,9 +279,10 @@ class TabViewSideTest {
 		ui.frame();
 		final Icon other = ui.findAll(Icon.class).get(1);
 		assertNotEquals(chosen, other.getTint());
+		final Color enabled = other.getTint();
 		tabs.setTabDisabled(1, true);
 		ui.frame();
-		assertNotEquals(other.getTint(), chosen);
+		assertNotEquals(enabled, other.getTint(), "a disabled tab dims its icon with its text");
 		tabs.setTabIcon(0, null);
 		ui.frame();
 		assertNull(tabs.getTabIcon(0));
@@ -364,6 +365,48 @@ class TabViewSideTest {
 		assertEquals(2, tabs.getTabCount());
 		assertEquals(List.of(0, 2), closes);
 		assertEquals("Audio", tabs.getTabText(0));
+		assertEquals(0, tabs.getSelectedIndex(), "the page shown was the one removed: the one after it comes");
+		assertEquals(List.of(), changes, "a removal of the code is not a choice of the user");
+		assertTrue(pageLabel(ui, "Two").isVisible(), "the page of the tab that came is shown");
+		assertTrue(ui.findAll(Label.class, label -> "Three".equals(label.getText())).isEmpty(), "the other page stays hidden");
+		assertTrue(ui.findAll(Label.class, label -> "One".equals(label.getText())).isEmpty(), "the page removed is gone");
+	}
+
+	@Test
+	void aTabThatSlidesUnderARestingPointerShowsItsCrossAndTheOneLeftHidesIt() {
+		final TabView tabs = TabView.create().closableTabs(true)
+				.tab("Alpha", page("One"))
+				.tab("Bravo", page("Two"))
+				.tab("Charlie", page("Three"))
+				.tab("Delta", page("Four"));
+		final HeadlessUi ui = show(tabs);
+		tabs.select(3);
+		ui.frame();
+		final Button bravo = ui.button("Bravo");
+		ui.hover(bravo);
+		assertFalse(hidden(crosses(ui).get(1)), "the pointer is on Bravo");
+		final Vector2f at = new Vector2f(bravo.getOrigin().x() + bravo.getSize().x() / 2.0f,
+				bravo.getOrigin().y() + bravo.getSize().y() / 2.0f);
+		tabs.removeTab(0);
+		ui.frame();
+		ui.frame();
+		final List<Button> buttons = ui.findAll(Button.class);
+		final List<Icon> crosses = crosses(ui);
+		assertEquals(3, buttons.size());
+		int under = -1;
+		for (int iii = 0; iii < buttons.size(); iii++) {
+			final Button button = buttons.get(iii);
+			if (at.x() >= button.getOrigin().x() && at.x() <= button.getOrigin().x() + button.getSize().x()
+					&& at.y() >= button.getOrigin().y() && at.y() <= button.getOrigin().y() + button.getSize().y()) {
+				under = iii;
+			}
+		}
+		assertNotEquals(-1, under, "the pointer is over a tab");
+		assertNotEquals(0, under, "and it is not Bravo, which slid away");
+		for (int iii = 0; iii < buttons.size(); iii++) {
+			final boolean expected = iii == tabs.getSelectedIndex() || iii == under;
+			assertEquals(expected, !hidden(crosses.get(iii)), "the cross of the tab " + iii);
+		}
 	}
 
 	@Test
@@ -418,6 +461,7 @@ class TabViewSideTest {
 				.tab("Notes.txt", "file", page("Things to do"))
 				.tab("Readme.md", "file", page("How to build it"));
 		final Button add = Button.icon("add").tooltip("New file");
+		add.onClick(() -> files.tab("New.txt", "file", page("A new file")));
 		files.afterTabs(add);
 		files.minSize(380, 160);
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Tabs").size(520, 320)
@@ -428,8 +472,41 @@ class TabViewSideTest {
 		ui.checkLayout();
 		ui.click(ui.button("Notes.txt"));
 		ui.click(add);
-		assertEquals(3, files.getTabCount());
+		assertEquals(4, files.getTabCount(), "the button adds a tab");
+		assertEquals("New.txt", files.getTabText(3));
+		for (int iii = 0; iii < 10; iii++) {
+			ui.frame();
+		}
 		ui.checkLayout();
+		assertTrue(ui.button("New.txt").getSize().x() > 0.0f, "the new tab is laid out");
+		final float width = ui.button("New.txt").getSize().x();
+		for (int iii = 0; iii < 10; iii++) {
+			ui.frame();
+		}
+		assertEquals(width, ui.button("New.txt").getSize().x(), 0.01f, "the layout settled");
+	}
+
+	@Test
+	void aTextCutForASideBarIsWholeAgainOnATopBarWithNoTooltip() {
+		final String longText = "A very long title of a tab that cannot fit in the bar of a view at the side";
+		final TabView tabs = TabView.create()
+				.tab("Short", page("One"))
+				.tab(longText, page("Two"))
+				.tabsAt(TabPlacement.LEFT);
+		final HeadlessUi ui = show(tabs);
+		final Button longTab = ui.findAll(Button.class).get(1);
+		assertTrue(((Label) longTab.getContent()).getText().endsWith("…"));
+		assertEquals(longText, longTab.getTooltip());
+		tabs.setTabPlacement(TabPlacement.TOP);
+		ui.frame();
+		ui.frame();
+		assertEquals(longText, ((Label) longTab.getContent()).getText(), "the text is not cut any more");
+		assertNull(longTab.getTooltip(), "and the tooltip that carried it is gone");
+		tabs.setTabPlacement(TabPlacement.RIGHT);
+		ui.frame();
+		ui.frame();
+		assertTrue(((Label) longTab.getContent()).getText().endsWith("…"), "a side again: cut again");
+		assertEquals(longText, longTab.getTooltip());
 	}
 
 	@Test
