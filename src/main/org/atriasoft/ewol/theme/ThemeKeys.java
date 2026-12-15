@@ -278,6 +278,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "TabView.tab", "gap", Type.NUMBER, "6");
 		key(WIDGETS, "TabView.tab", "icon-size", Type.NUMBER, "16");
 		key(WIDGETS, "TabView.tab", "close-size", Type.NUMBER, "14");
+		key(WIDGETS, "TabView.tab", "font-size", Type.NUMBER, "12");
 		key(WIDGETS, "Breadcrumb", "separator-text", Type.PARSED, "\"chevron\", \"/\"");
 		key(WIDGETS, "Breadcrumb.item", "gap", Type.NUMBER, "6");
 		key(WIDGETS, "Accordion.header", "gap", Type.NUMBER, "8");
@@ -521,6 +522,7 @@ public final class ThemeKeys {
 		colors("ShortcutBadge", "badge-background", "badge-border-color", "badge-text-color");
 		colors("MenuSeparator", "line-color");
 		words(WIDGETS, "MenuItem", "shortcut-style", "keys", "text");
+		key(WIDGETS, "MenuBar.button", "font-size", Type.NUMBER, "12");
 		key(WIDGETS, "Tooltip", "max-width", Type.NUMBER, "320");
 		key(WIDGETS, "DragGhost", "ghost-gap", Type.NUMBER, "12");
 		key(WIDGETS, "DragGhost", "threshold", Type.NUMBER, "4");

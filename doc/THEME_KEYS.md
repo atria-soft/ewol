@@ -113,7 +113,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+33] | `15` | Label, inherited from any style, QrCode, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
+| `font-size` | number | `20` (Label.title) [+35] | `15` | Label, inherited from any style, TabView.tab, QrCode, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid, MenuBar.button |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) [+3] | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |

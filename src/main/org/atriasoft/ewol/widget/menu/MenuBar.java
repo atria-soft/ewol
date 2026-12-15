@@ -129,7 +129,6 @@ public final class MenuBar extends LinearLayout {
 		btn.setTabStop(false);
 
 		final Label labelWidget = new Label(label);
-		labelWidget.setFontSize(12);
 		labelWidget.setAlign(Alignment.CENTER);
 		btn.setContent(labelWidget);
 

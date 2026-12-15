@@ -152,7 +152,6 @@ public final class TabView extends CompoundWidget {
 		this.sideTabsAndAfter.add(this.sideScroller);
 		this.sideLine.stretch();
 		this.sideLine.add(this.sideTabsAndAfter);
-		this.probe.setFontSize(12);
 		this.bar.setStyleName(BAR_STYLE);
 		this.bar.stretch();
 		this.frame.setStyleName(PAGE_STYLE);
@@ -838,6 +837,8 @@ public final class TabView extends CompoundWidget {
 				tab.button.setText(tab.text);
 			}
 			tab.label = (Label) tab.button.getContent();
+			// the size of the text is the font-size of the style of the tab, inherited by its label
+			tab.label.setFontSize(0.0f);
 		} else {
 			final Row row = Row.create();
 			tab.row = row;
@@ -851,7 +852,6 @@ public final class TabView extends CompoundWidget {
 			}
 			if (!tab.iconOnly) {
 				tab.label = new Label(tab.text);
-				tab.label.setFontSize(12);
 				tab.label.setGrow(1.0f);
 				row.add(tab.label);
 			}
