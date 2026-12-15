@@ -111,12 +111,12 @@ public final class GalleryLists {
 				new Supply("Glue", 3, false), new Supply("Tape", 5, false), new Supply("Scissors", 2, true),
 				new Supply("Stapler", 1, false));
 		final Table<Supply> table = Table.<Supply>create().editable(true).rows(supplies)
-				.column(TableColumn.<Supply>of("Item", supply -> supply.name).width(100)
+				.column(TableColumn.<Supply>of("Item", supply -> supply.name).width(75)
 						.editor(CellEditor.<Supply>text((supply, text) -> supply.name = text)
 								.validate(text -> text.isBlank() ? "A name is needed" : null)))
-				.column(TableColumn.<Supply>of("Done", supply -> supply.done ? "yes" : "no").width(70)
+				.column(TableColumn.<Supply>of("Done", supply -> supply.done ? "yes" : "no").width(60)
 						.editor(CellEditor.<Supply>bool(supply -> supply.done, (supply, done) -> supply.done = done)))
-				.column(TableColumn.<Supply>of("Qty", supply -> String.valueOf((int) supply.quantity)).width(70)
+				.column(TableColumn.<Supply>of("Qty", supply -> String.valueOf((int) supply.quantity)).width(55)
 						.editor(CellEditor.<Supply>number(supply -> supply.quantity, (supply, quantity) -> supply.quantity = quantity)
 								.range(0, 999).decimals(0)))
 				.onCellEdit(edit -> status.setText("Column " + edit.column() + ": " + edit.oldText() + " -> " + edit.newText()));
@@ -127,7 +127,8 @@ public final class GalleryLists {
 
 	private static void tableEditScenario(final GalleryDriver user) {
 		user.pause(Duration.ofMillis(300));
-		// keys only (no cell is a widget to click): Down chooses the first row, F2 edits the name, Tab goes to the quantity
+		// the click on the middle of the table lands on a check cell (the Done column spans it) and toggles that row, which
+		// also gives the table the focus; then the keys: Down chooses the first row, F2 edits the name, Tab goes to the quantity
 		user.click(user.find(Table.class)).pause(Duration.ofMillis(700));
 		user.press("down").press("F2").pause(Duration.ofMillis(500));
 		user.type("Pencils").pause(Duration.ofMillis(500));
