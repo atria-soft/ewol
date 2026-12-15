@@ -121,7 +121,14 @@
 	document.querySelectorAll("[data-theme-button]").forEach(function (button) {
 		button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-button")); });
 	});
-	document.getElementById("search").addEventListener("input", filter);
+	var search = document.getElementById("search");
+	search.addEventListener("input", filter);
+	// ?q=TEXT fills the search at load (a link to a search, and a way to test it)
+	var asked = new URLSearchParams(location.search).get("q");
+	if (asked) {
+		search.value = asked;
+		filter();
+	}
 	setTheme(theme);
 	if (location.hash) {
 		var target = document.getElementById(location.hash.substring(1));

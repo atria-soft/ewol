@@ -40,12 +40,12 @@ import sample.atriasoft.ewol.gallery.GalleryEntry;
  *
  * <p>It opens a window: run it with {@code tools/site-capture.sh}, which gives it a virtual X server and the software
  * OpenGL of Mesa (the same pictures on every machine). Options: {@code --out=DIR}, {@code --only=ID[,ID]},
- * {@code --theme=light|dark|medieval[,...]}, {@code --no-gif}. Exit status: 0 when every picture is made, 1 when one
+ * {@code --theme=light|dark[,...]}, {@code --no-gif}. Exit status: 0 when every picture is made, 1 when one
  * entry failed (the others are written all the same), 2 for a bad option.</p>
  */
 public final class SiteCapture {
 	/** The themes of the site, in the order of its switch. */
-	static final List<String> THEMES = List.of("light", "dark", "medieval");
+	static final List<String> THEMES = List.of("light", "dark");
 	/** The room around the canvas of an entry, in logical pixels: a popup that opens below it stays in the window. */
 	private static final int PAD = 24;
 	/** The frames drawn before the picture of an entry: the layout and the first drawings are settled. */
@@ -175,7 +175,6 @@ public final class SiteCapture {
 	private static void applyTheme(final String theme) {
 		switch (theme) {
 			case "dark" -> ThemeManager.set(Theme.DARK);
-			case "medieval" -> ThemeManager.load(Showcase.MEDIEVAL_PACK);
 			default -> ThemeManager.set(Theme.LIGHT);
 		}
 	}

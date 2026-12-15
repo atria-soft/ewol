@@ -6,7 +6,7 @@
 #
 #   --no-build        use what is already compiled (target/classes, samples/target/site-classes, target/showcase-cp.txt)
 #   --only=ID[,ID]    only these entries (the others keep their pictures in DIR); the page lists every entry
-#   --theme=T[,T]     only these themes: light, dark, medieval (default: the three)
+#   --theme=T[,T]     only these themes: light, dark (default: both)
 #   --no-gif          stills only
 #   --out=DIR         where the site is written (default: target/site)
 #
