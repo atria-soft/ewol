@@ -2348,6 +2348,69 @@ public final class Tables {
   Page Down, Home and End move it; Enter or a double click fires `onActivate`. `onSelectionChange` and `onActivate`
   report the user; `setSelectedRows`, `clearSelection` and `setRows` fire nothing. `emptyText(...)` is shown while
   there is no row (by default "No items", translated).
+- **Editing.** `editable(true)` and a `CellEditor` on a column (`TableColumn.editor(...)`) make its cells editable:
+  `CellEditor.text(setter)` (with `validate(text -> message or null)`), `number(getter, setter)` (`range`, `step`,
+  `decimals`), `choice(items, getter, label, setter)` and `bool(getter, setter)`. F2 on the selected row, or a double
+  click on a cell, puts the editor over the cell; Enter writes it, Tab and Shift+Tab write it and go to the next or
+  previous editable cell, Escape drops it, and a click elsewhere, a scroll that hides the row, a sort or the loss of the
+  focus write it. A text the validation refuses keeps the editor open, red, with the message under the cell. A bool
+  cell is a check mark that a click or Space toggles. The setter has written the row when `onCellEdit` reports
+  (`CellEdit(row, column, oldText, newText)`): the user's edits only, never a setter called by the code. Enter and a
+  double click on a cell that is not editable stay `onActivate`.
+
+<!-- example: EditableTable.java -->
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.CellEditor;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Table;
+import org.atriasoft.ewol.widget.TableColumn;
+import org.atriasoft.ewol.widget.Window;
+
+public final class EditableTable {
+	static final class Task {
+		String title;
+		double hours;
+		String priority;
+		boolean done;
+
+		Task(final String title, final double hours, final String priority, final boolean done) {
+			this.title = title;
+			this.hours = hours;
+			this.priority = priority;
+			this.done = done;
+		}
+	}
+
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final List<Task> tasks = new ArrayList<>(List.of(new Task("Write the guide", 3, "High", false), new Task("Fix the theme", 1.5, "Low", true)));
+		final Label log = Label.create("Nothing edited yet");
+		// a column is edited when it has an editor: text, number, choice or check mark; F2 or a double click starts, Enter writes, Escape drops
+		final Table<Task> table = Table.<Task>create().editable(true).rows(tasks).grow()
+				.column(TableColumn.<Task>of("Title", task -> task.title).width(200)
+						.editor(CellEditor.<Task>text((task, text) -> task.title = text).validate(text -> text.isBlank() ? "A title is needed" : null)))
+				.column(TableColumn.<Task>of("Hours", task -> String.valueOf(task.hours)).width(80)
+						.editor(CellEditor.<Task>number(task -> task.hours, (task, hours) -> task.hours = hours).range(0, 100).step(0.5).decimals(1)))
+				.column(TableColumn.<Task>of("Priority", task -> task.priority).width(100)
+						.editor(CellEditor.<Task, String>choice(List.of("Low", "Normal", "High"), task -> task.priority, value -> value,
+								(task, value) -> task.priority = value)))
+				.column(TableColumn.<Task>of("Done", task -> task.done ? "yes" : "no").width(60)
+						.editor(CellEditor.<Task>bool(task -> task.done, (task, done) -> task.done = done)));
+		// the setter has already written the row when this is told, and only the user's edits are told, never a setter of the code
+		table.onCellEdit(edit -> log.setText("Column " + edit.column() + ": " + edit.oldText() + " -> " + edit.newText()));
+		return Window.create("Editable table").size(520, 320).content(Column.of(table, log.stretch()));
+	}
+}
+```
+
 - `Toolbar`: `button(id, icon, label, action)` (the label is the tooltip, the keys follow it: `Save [Ctrl+S]`),
   `toggle(id, icon, label, keys, on, onChange)`, `separator()`, `spacer()` (pushes what follows to the end) and
   `widget(...)`. The id finds an item again: `getItemWidget`, `setToggled`, `setItemDisabled`, `setItemVisible`; the
