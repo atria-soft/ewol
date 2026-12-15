@@ -5,7 +5,9 @@
  */
 package org.atriasoft.ewol.widget.meta;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
@@ -17,6 +19,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.internal.WidgetInternals;
@@ -58,6 +61,9 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	private boolean closed = false;
 	private Predicate<EventEntry> keyHandler = null;
 	private Predicate<Vector2f> passFilter = null;
+	private BooleanSupplier anchorShown = null;
+	/** The watch of the anchor, while the popup is shown. */
+	private Subscription anchorWatch = null;
 
 	public MultiSelectPopup() {
 		setFocusable(true);
@@ -167,6 +173,34 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	}
 
 	/**
+	 * The popup closes itself when its anchor (the field that opened it) is no longer shown in the window: hidden, or
+	 * with a parent that is, taken out of its parent or destroyed. It is checked once a frame, between two frames
+	 * (never in a measure, a layout or a draw), from the moment the popup is shown. Call before {@link #show(Window)}.
+	 * @param shown tells whether the anchor is shown now; null never closes the popup by itself (default)
+	 */
+	public void setAnchorShown(final BooleanSupplier shown) {
+		this.anchorShown = shown;
+	}
+
+	private void watchAnchor() {
+		stopWatchingAnchor();
+		if (this.anchorShown != null) {
+			this.anchorWatch = every(Duration.ZERO, () -> {
+				if (!this.closed && !this.anchorShown.getAsBoolean()) {
+					close();
+				}
+			});
+		}
+	}
+
+	private void stopWatchingAnchor() {
+		if (this.anchorWatch != null) {
+			this.anchorWatch.unsubscribe();
+			this.anchorWatch = null;
+		}
+	}
+
+	/**
 	 * Set the anchor position (where the field is).
 	 * @param origin bottom-left corner of the anchor
 	 * @param size size of the anchor
@@ -202,6 +236,7 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 		}
 		this.closed = false;
 		WidgetInternals.addPopup(window, this);
+		watchAnchor();
 		return this;
 	}
 
@@ -228,6 +263,7 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 			return;
 		}
 		this.closed = true;
+		stopWatchingAnchor();
 		WidgetInternals.removePopup(window, this);
 		emit(CLOSE, result);
 	}

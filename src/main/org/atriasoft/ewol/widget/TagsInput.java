@@ -11,9 +11,11 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.TextBase;
+import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
@@ -48,7 +50,13 @@ import org.slf4j.LoggerFactory;
  * first separator. Leaving the field adds the text ({@link #setAddOnBlur(boolean)}). Backspace in an empty text
  * removes the last tag; Left and Right (empty text) move a cursor over the tags, which shows as the {@code checked}
  * state of a chip, and Delete or Backspace removes the tag of the cursor; Enter, F2 or a double click on a tag takes
- * its text back into the field to edit it (the tag leaves the list: one {@link #CHANGE}).</p>
+ * its text back into the field to edit it (the tag leaves the list: one {@link #CHANGE}, which also tells the text
+ * typed before, added as a tag first; when that text is refused nothing happens). On the "+N" chip they do nothing.
+ * Any edit of the text takes the cursor off the tags: the keys of the cursor act on a tag only while the text is
+ * empty.</p>
+ *
+ * <p><b>Width.</b> A tag is one line and is cut where the field ends: a field that keeps its minimum width cuts the
+ * long tags of free text. Give such a field the width of its row with {@link #stretch()}.</p>
  *
  * <p><b>Refusals.</b> A text is refused when a tag already has it ({@link #setCaseSensitive(boolean)}), when
  * {@link #setMaxTags(int) the maximum} is reached, when it is not one of the suggestions of a field that is
@@ -105,6 +113,8 @@ public final class TagsInput extends AbstractBox {
 	/** The text was refused: the invalid look and the reason as tooltip last until the text changes. */
 	private boolean refused = false;
 	private String tooltipBackup = null;
+	/** The tooltip the refusal set: the one to take back (an application may have set its own since). */
+	private String refusalTooltip = null;
 	private boolean destroying = false;
 	/** Whether the field was drawn disabled (by itself or by a widget around it): a change closes the list. */
 	private boolean disabledShown = false;
@@ -266,7 +276,8 @@ public final class TagsInput extends AbstractBox {
 
 	/**
 	 * The rule of the application: it is given the normalised text and answers null to accept it, or the reason to
-	 * refuse it (shown as the tooltip of the text).
+	 * refuse it (shown as the tooltip of the text). A validator that throws refuses the text too, with a generic reason
+	 * ({@code ewol.tags.invalid}); the throwable is logged as a warning.
 	 * @param validator the validator, null accepts everything
 	 */
 	public void setValidator(final Function<String, String> validator) {
@@ -470,6 +481,7 @@ public final class TagsInput extends AbstractBox {
 		popup.setWidthTexts(List.of());
 		popup.setKeyHandler(this::handleKey);
 		popup.setPassFilter(this::passesOutsideClick);
+		popup.setAnchorShown(this::isInDisplayedWindow);
 		popup.anchorPosition(this.origin, this.size);
 		popup.onToggle(this::takeSuggestion);
 		popup.onClose((final CloseResult result) -> listClosed());
@@ -585,6 +597,11 @@ public final class TagsInput extends AbstractBox {
 			return;
 		}
 		this.text = newText;
+		if (this.chipCursor >= 0) {
+			// any edit of the text takes the cursor off the tags (a refused duplicate had put it there)
+			this.chipCursor = -1;
+			showCursor();
+		}
 		clearRefusal();
 		updateTextLabel();
 		requestRedraw();
@@ -677,12 +694,22 @@ public final class TagsInput extends AbstractBox {
 			return new TagRefusal(normalized, TagRefusal.Reason.NOT_SUGGESTED, ETranslate.tr("ewol.tags.notSuggested", normalized));
 		}
 		if (this.validator != null) {
-			final String reason = this.validator.apply(normalized);
+			final String reason = validate(normalized);
 			if (reason != null && !reason.isEmpty()) {
 				return new TagRefusal(normalized, TagRefusal.Reason.INVALID, reason);
 			}
 		}
 		return null;
+	}
+
+	/** The validator's answer; a validator that throws refuses the text with a generic reason (and the throwable is logged). */
+	private String validate(final String normalized) {
+		try {
+			return this.validator.apply(normalized);
+		} catch (final Throwable ex) {
+			LOGGER.warn("{}: the validator failed on \"{}\": the text is refused", getId(), normalized, ex);
+			return ETranslate.tr("ewol.tags.invalid", normalized);
+		}
 	}
 
 	/** Add a text as a tag when it passes; a refusal is shown and told. No change event, no refresh. */
@@ -691,13 +718,7 @@ public final class TagsInput extends AbstractBox {
 		if (normalized.isEmpty()) {
 			return Outcome.EMPTY;
 		}
-		final TagRefusal refusal;
-		try {
-			refusal = refusalOf(normalized);
-		} catch (final Throwable ex) {
-			LOGGER.error("{}: the validator failed", getId(), ex);
-			return Outcome.REFUSED;
-		}
+		final TagRefusal refusal = refusalOf(normalized);
 		if (refusal != null) {
 			announce(refusal);
 			return Outcome.REFUSED;
@@ -717,11 +738,14 @@ public final class TagsInput extends AbstractBox {
 			this.tooltipBackup = getTooltip();
 		}
 		this.refused = true;
+		this.refusalTooltip = refusal.message();
 		setTooltip(refusal.message());
 		if (refusal.reason() == TagRefusal.Reason.DUPLICATE) {
 			final int index = indexOfTag(refusal.text());
-			if (index >= 0) {
-				moveCursor(index);
+			final int stops = cursorStops();
+			if (index >= 0 && stops > 0) {
+				// a tag folded behind the "+N" chip: the cursor stops on that chip
+				moveCursor(Math.min(index, stops - 1));
 			}
 		}
 		followSound();
@@ -733,8 +757,12 @@ public final class TagsInput extends AbstractBox {
 			return;
 		}
 		this.refused = false;
-		setTooltip(this.tooltipBackup);
+		// the tooltip an application set since (in onRefuse, say) is its own: only the refusal's own is taken back
+		if (Objects.equals(getTooltip(), this.refusalTooltip)) {
+			setTooltip(this.tooltipBackup);
+		}
 		this.tooltipBackup = null;
+		this.refusalTooltip = null;
 		followSound();
 		requestRedraw();
 	}
@@ -744,25 +772,32 @@ public final class TagsInput extends AbstractBox {
 	}
 
 	/**
-	 * Add the text typed as a tag. The text goes when the tag is added, stays when it is refused.
-	 * @return true when a tag was added
+	 * Add the text typed as a tag, without a refresh of the chips and without the change event. The text goes when the
+	 * tag is added (or is nothing but spaces), stays when it is refused.
+	 * @return ADDED, REFUSED, or EMPTY (nothing to add: no text, or nothing but spaces)
 	 */
-	private boolean commitText() {
+	private Outcome addTypedText() {
 		if (this.text.isEmpty()) {
-			return false;
+			return Outcome.EMPTY;
 		}
 		final Outcome outcome = tryAdd(this.text);
-		if (outcome == Outcome.EMPTY) {
+		if (outcome != Outcome.REFUSED) {
 			setText("");
-			return false;
 		}
-		if (outcome == Outcome.REFUSED) {
-			return false;
+		return outcome;
+	}
+
+	/**
+	 * Add the text typed as a tag, and tell it ({@link #CHANGE}) when it was added.
+	 * @return what became of the text
+	 */
+	private Outcome commitText() {
+		final Outcome outcome = addTypedText();
+		if (outcome == Outcome.ADDED) {
+			refresh();
+			emitChange();
 		}
-		setText("");
-		refresh();
-		emitChange();
-		return true;
+		return outcome;
 	}
 
 	private void removeTagByUser(final int index) {
@@ -782,12 +817,16 @@ public final class TagsInput extends AbstractBox {
 		}
 	}
 
-	/** The text of a tag goes back into the field to be edited: the tag leaves the list. */
+	/**
+	 * The text of a tag goes back into the field to be edited: the tag leaves the list. A text typed before is added as a
+	 * tag first (the edit would lose it); when it is refused nothing happens. Either way the user gets one
+	 * {@link #CHANGE}, the list as the edit leaves it.
+	 */
 	private void editTag(final int index) {
 		if (index < 0 || index >= this.tags.size() || isDisabled()) {
 			return;
 		}
-		if (!this.text.isEmpty() && !commitText()) {
+		if (addTypedText() == Outcome.REFUSED) {
 			// what was typed is neither added nor empty: the edit would lose it
 			return;
 		}
@@ -951,6 +990,27 @@ public final class TagsInput extends AbstractBox {
 	}
 
 	/**
+	 * Enter with nothing to add: it is not ours. With the list open the list holds the focus, so the key would stop at
+	 * the window and never reach what the field is in (the default button of a dialog): the list is closed, the focus
+	 * is the field's again, and the key is offered from the field as if the list had not been there.
+	 * @param event the Enter
+	 * @param wasOpen whether the list was open
+	 * @return true when something around used the key
+	 */
+	private boolean passEnterOn(final EventEntry event, final boolean wasOpen) {
+		if (!wasOpen) {
+			return false;
+		}
+		closeList();
+		return WidgetInternals.systemEventEntry(this, new EntrySystem(event));
+	}
+
+	/** @return true for the character of Ctrl+V: the letter (whatever the case), or the control character SYN */
+	private static boolean isPasteKey(final Character value) {
+		return value != null && (Character.toLowerCase(value) == 'v' || value == 0x16);
+	}
+
+	/**
 	 * A key, for the field and (through the list, which has the focus while it is open) for the list.
 	 * @param event the key
 	 * @return true when the field used it
@@ -964,12 +1024,22 @@ public final class TagsInput extends AbstractBox {
 		final boolean alt = special != null && special.getAlt();
 		final boolean open = this.openPopup != null;
 		final KeyKeyboard type = event.type();
+		if (open && !isInDisplayedWindow()) {
+			// the field was hidden or taken out of the window with its list open: the list goes, the key is not for us
+			closeList();
+			return false;
+		}
+		if (open && ctrl && !alt && type == KeyKeyboard.CHARACTER && isPasteKey(event.getChar())) {
+			// the list holds the focus: the shortcut of the field (Ctrl+V) is not on the path of the key, so it is done here
+			pasteClipboard();
+			return true;
+		}
 		if (type == KeyKeyboard.DOWN) {
 			if (open) {
 				// the list moves its highlight
 				return false;
 			}
-			if (this.chipCursor >= 0) {
+			if (this.chipCursor >= 0 && this.text.isEmpty()) {
 				return false;
 			}
 			updateSuggestions(this.text.isEmpty());
@@ -978,7 +1048,11 @@ public final class TagsInput extends AbstractBox {
 		if (type == KeyKeyboard.UP) {
 			return false;
 		}
-		if (type == KeyKeyboard.F2 && this.chipCursor >= 0 && this.chipCursor < this.tags.size()) {
+		// the cursor is on a tag: only while the text is empty (a refused duplicate leaves it there with the text)
+		final boolean onTag = this.text.isEmpty() && this.chipCursor >= 0 && this.chipCursor < this.flow.getShownCount()
+				&& this.chipCursor < this.tags.size();
+		final boolean onMore = this.text.isEmpty() && this.chipCursor >= 0 && !onTag;
+		if (type == KeyKeyboard.F2 && onTag) {
 			closeList();
 			editTag(this.chipCursor);
 			return true;
@@ -988,7 +1062,7 @@ public final class TagsInput extends AbstractBox {
 			moveCursor(this.chipCursor < 0 ? cursorStops() - 1 : Math.max(0, this.chipCursor - 1));
 			return true;
 		}
-		if (type == KeyKeyboard.RIGHT && this.chipCursor >= 0) {
+		if (type == KeyKeyboard.RIGHT && this.text.isEmpty() && this.chipCursor >= 0) {
 			moveCursor(this.chipCursor + 1);
 			return true;
 		}
@@ -1022,8 +1096,12 @@ public final class TagsInput extends AbstractBox {
 			return false;
 		}
 		if (event.isEnter()) {
-			if (this.chipCursor >= 0 && this.chipCursor < this.tags.size()) {
+			if (onTag) {
 				editTag(this.chipCursor);
+				return true;
+			}
+			if (onMore) {
+				// the "+N" chip stands for tags that are not shown: nothing to edit there (as in a MultiSelect)
 				return true;
 			}
 			if (open && this.openPopup.getHighlightedOption() >= 0) {
@@ -1032,10 +1110,14 @@ public final class TagsInput extends AbstractBox {
 			}
 			if (this.text.isEmpty()) {
 				// nothing to add: Enter is the window's (the default button of a form)
-				closeList();
-				return false;
+				return passEnterOn(event, open);
 			}
-			if (commitText()) {
+			final Outcome outcome = commitText();
+			if (outcome == Outcome.EMPTY) {
+				// nothing but spaces: nothing to add either, Enter is the window's
+				return passEnterOn(event, open);
+			}
+			if (outcome == Outcome.ADDED) {
 				closeList();
 			}
 			return true;
@@ -1053,11 +1135,12 @@ public final class TagsInput extends AbstractBox {
 			return true;
 		}
 		if (value == DELETE) {
-			if (this.chipCursor >= 0) {
-				removeCursorTag();
+			if (onTag) {
+				removeTagByUser(this.chipCursor);
 				return true;
 			}
-			return false;
+			// on the "+N" chip it does nothing; with a text typed it is not for the tags
+			return onMore;
 		}
 		if (alt || Character.isISOControl(value) || !Character.isDefined(value)) {
 			return false;
@@ -1067,7 +1150,7 @@ public final class TagsInput extends AbstractBox {
 			showCursor();
 		}
 		if (this.separators.indexOf(value) >= 0) {
-			if (commitText()) {
+			if (commitText() == Outcome.ADDED) {
 				closeList();
 			}
 			return true;

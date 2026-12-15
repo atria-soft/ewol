@@ -838,6 +838,7 @@ public final class MultiSelect<T> extends AbstractBox {
 		popup.setEmptyText(ETranslate.tr("ewol.multiselect.empty"));
 		popup.setKeyHandler(this::handleKey);
 		popup.setPassFilter(this::passesOutsideClick);
+		popup.setAnchorShown(this::isInDisplayedWindow);
 		popup.anchorPosition(this.origin, this.size);
 		popup.onToggle(this::toggleByUser);
 		popup.onClose((final CloseResult result) -> listClosed());

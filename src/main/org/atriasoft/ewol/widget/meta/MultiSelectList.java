@@ -56,6 +56,8 @@ public final class MultiSelectList extends ScrollableWidget {
 	private String emptyText = "";
 	private int highlighted = -1;
 	private boolean autoHighlight = true;
+	/** The row under the mouse, drawn as a highlight but not the target of Enter (a list that does not auto-highlight). */
+	private int hovered = -1;
 	private float rowHeight = 32.0f;
 	// in pixels of the screen, from the style (logical pixels there)
 	private float padX = 10.0f;
@@ -88,6 +90,7 @@ public final class MultiSelectList extends ScrollableWidget {
 		this.rows.clear();
 		this.rows.addAll(rows);
 		this.highlighted = -1;
+		this.hovered = -1;
 		if (keep >= 0 && this.autoHighlight) {
 			this.highlighted = rowOfOption(keep);
 			if (this.highlighted >= 0 && !this.rows.get(this.highlighted).selectable()) {
@@ -310,6 +313,13 @@ public final class MultiSelectList extends ScrollableWidget {
 		}
 	}
 
+	private void hover(final int row) {
+		if (row != this.hovered) {
+			this.hovered = row;
+			requestRedraw();
+		}
+	}
+
 	@Override
 	protected boolean onEventInput(final EventInput event) {
 		final Vector2f rel = relativePosition(event.pos());
@@ -318,6 +328,7 @@ public final class MultiSelectList extends ScrollableWidget {
 			return true;
 		}
 		if (event.status() == KeyStatus.leave) {
+			hover(-1);
 			return false;
 		}
 		final int row = SelectListModel.rowAt(this.size.y() - rel.y() + this.scrollOrigin.y(), this.rowHeight,
@@ -325,7 +336,12 @@ public final class MultiSelectList extends ScrollableWidget {
 		final boolean usable = row >= 0 && this.rows.get(row).selectable();
 		if (event.inputId() == 0) {
 			if (usable && !event.pos().equals(this.lastMouse)) {
-				highlight(row);
+				if (this.autoHighlight) {
+					highlight(row);
+				} else {
+					// the mouse only shows the row: Enter acts on what the keys highlighted
+					hover(row);
+				}
 			}
 			this.lastMouse = event.pos();
 			return false;
@@ -423,9 +439,11 @@ public final class MultiSelectList extends ScrollableWidget {
 			final MultiSelectRow row = this.rows.get(this.highlighted);
 			if (row.selectable()) {
 				emit(TOGGLE, row.option());
+				return true;
 			}
 		}
-		return true;
+		// a list that highlights nothing by itself (suggestions): Enter with nothing highlighted is not ours, it goes on
+		return value == ' ' || this.autoHighlight;
 	}
 
 	// ========================================================================
@@ -493,7 +511,7 @@ public final class MultiSelectList extends ScrollableWidget {
 			final MultiSelectRow row = this.rows.get(index);
 			final float bottom = Math.round(this.size.y() + scroll - (index + 1) * this.rowHeight);
 			final float textY = bottom + Math.round((this.rowHeight - textHeight) * 0.5f);
-			if (index == this.highlighted && row.selectable()) {
+			if ((index == this.highlighted || index == this.hovered) && row.selectable()) {
 				this.base.setColor(hover);
 				this.base.setPos(new Vector2f(0.0f, bottom));
 				this.base.rectangleRadius(new Vector2f(right, bottom + this.rowHeight), radius);

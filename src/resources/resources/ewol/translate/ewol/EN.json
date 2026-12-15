@@ -149,6 +149,7 @@
 	"ewol.tags.duplicate": "“{0}” is already there",
 	"ewol.tags.max": "No more than {0} tags",
 	"ewol.tags.notSuggested": "“{0}” is not one of the suggestions",
+	"ewol.tags.invalid": "“{0}” is not valid",
 	"ewol.textfield.show": "Show the text",
 	"ewol.textfield.hide": "Hide the text",
 	"ewol.form.required": "Required",

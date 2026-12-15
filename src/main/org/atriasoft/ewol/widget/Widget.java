@@ -375,7 +375,7 @@ public class Widget extends EwolObject {
 	 *         ({@link #displaysChild(Widget)}), and the top of the chain is the current window. The way up is
 	 *         {@link #displayParent()}: the parent, or the overlay an overlay's frame is shown by
 	 */
-	private boolean isInDisplayedWindow() {
+	final boolean isInDisplayedWindow() {
 		Widget widget = this;
 		int depth = 0;
 		while (widget != null && depth++ < MAX_DISPLAY_DEPTH) {
