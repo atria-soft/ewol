@@ -6,6 +6,7 @@ import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.FontFamily;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.widget.FocusCause;
@@ -40,6 +41,10 @@ final class CodeView extends ScrollableWidget {
 	private String fontFamily = null;
 	private int fontSize = -1;
 	private float cell = 8.0f;
+	/** The kinds of token drawn in bold (the theme's {@code token-*-bold}), by ordinal. */
+	private final boolean[] bold = new boolean[TokenKind.values().length];
+	/** The bold face of the font has the width of the regular one. */
+	private boolean boldFits = false;
 	private float lineHeightPx = 16.0f;
 
 	/** Where the selection starts and where it ends (the end moves with the cursor): offsets in the text. */
@@ -112,6 +117,7 @@ final class CodeView extends ScrollableWidget {
 			this.text.setFont(name, size);
 			this.numbers.setFont(name, size);
 		}
+		this.boldFits = boldKeepsTheWidth();
 		final float width = Math.max(1.0f, this.text.calculateSizeChar('M').x());
 		final float height = Math.max(1.0f, this.text.getHeight());
 		if (width == this.cell && height == this.lineHeightPx) {
@@ -675,6 +681,9 @@ final class CodeView extends ScrollableWidget {
 		for (int iii = 0; iii < kinds.length; iii++) {
 			colours[iii] = kinds[iii].styleKey() == null ? plain : style.color(kinds[iii].styleKey(), state, plain);
 		}
+		for (int iii = 0; iii < kinds.length; iii++) {
+			this.bold[iii] = kinds[iii].boldKey() != null && style.bool(kinds[iii].boldKey(), state, false);
+		}
 		final Color selection = style.color("selection-color", state, Color.OLIVE);
 		final Color highlight = style.color("highlight-color", state, Color.NONE);
 		final Color gutterBack = style.color("gutter-color", state, Color.NONE);
@@ -798,20 +807,25 @@ final class CodeView extends ScrollableWidget {
 				break;
 			}
 			if (token.start() > pos) {
-				printRun(display, pos, token.start(), x0, rowBottom, plain);
+				printRun(display, pos, token.start(), x0, rowBottom, plain, false);
 			}
 			final int start = Math.max(token.start(), pos);
 			final int end = Math.min(token.end(), to);
-			printRun(display, start, end, x0, rowBottom, colours[token.kind().ordinal()]);
+			printRun(display, start, end, x0, rowBottom, colours[token.kind().ordinal()],
+						this.bold[token.kind().ordinal()]);
 			pos = end;
 		}
 		if (pos < to) {
-			printRun(display, pos, to, x0, rowBottom, plain);
+			printRun(display, pos, to, x0, rowBottom, plain, false);
 		}
 	}
 
+	/**
+	 * Print a run of one colour. A bold run takes the bold face of the font when it has the width of the regular one
+	 * (the columns keep their place), else it is printed twice, the second time one pixel to the right.
+	 */
 	private void printRun(final String display, final int from, final int to, final float x0, final float rowBottom,
-			final Color colour) {
+			final Color colour, final boolean bold) {
 		if (to <= from) {
 			return;
 		}
@@ -819,9 +833,54 @@ final class CodeView extends ScrollableWidget {
 		if (run.isBlank()) {
 			return;
 		}
+		final float x = x0 + from * this.cell;
 		this.text.setColor(colour);
-		this.text.setPos(new Vector2f(x0 + from * this.cell, rowBottom));
+		if (!bold) {
+			this.text.setPos(new Vector2f(x, rowBottom));
+			this.text.print(run);
+			return;
+		}
+		if (this.boldFits) {
+			this.text.setFontMode(FontMode.BOLD);
+			this.text.setPos(new Vector2f(x, rowBottom));
+			this.text.print(run);
+			this.text.setFontMode(FontMode.REGULAR);
+			return;
+		}
+		this.text.setPos(new Vector2f(x, rowBottom));
 		this.text.print(run);
+		this.text.setPos(new Vector2f(x + Math.max(1.0f, px(1.0f)), rowBottom));
+		this.text.print(run);
+	}
+
+	/**
+	 * Whether the bold face of the font keeps the width of the regular one, on a few letters of different widths in
+	 * a proportional font: a monospace font with its bold face does.
+	 */
+	private boolean boldKeepsTheWidth() {
+		final String probes = "Mi.l W";
+		for (int iii = 0; iii < probes.length(); iii++) {
+			this.text.setFontMode(FontMode.REGULAR);
+			final float regular = this.text.calculateSizeChar(probes.charAt(iii)).x();
+			this.text.setFontMode(FontMode.BOLD);
+			final float bolder = this.text.calculateSizeChar(probes.charAt(iii)).x();
+			if (Math.abs(regular - bolder) > 0.01f) {
+				this.text.setFontMode(FontMode.REGULAR);
+				return false;
+			}
+		}
+		this.text.setFontMode(FontMode.REGULAR);
+		return true;
+	}
+
+	/** @return true when the theme draws this kind of token in bold (known after a first draw) */
+	boolean isBold(final TokenKind kind) {
+		return this.bold[kind.ordinal()];
+	}
+
+	/** @return true when the bold runs use the bold face of the font, false when they are printed twice */
+	boolean boldUsesTheFace() {
+		return this.boldFits;
 	}
 
 	private void drawCaret() {

@@ -186,6 +186,15 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `button-color` | color | `mix(@surface, @text, 0.10)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `button-done-color` | color | `alpha(@success, 0.28)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `button-text-color` | color | `@text` (CodeBlock) | `"#3B82F6"` | CodeBlock |
+| `token-keyword-bold` | boolean | `true` (CodeBlock) | `true` | CodeBlock |
+| `token-type-bold` | boolean | `true` (CodeBlock) | `true` | CodeBlock |
+| `token-constant-bold` | boolean | - | `true` | CodeBlock |
+| `token-string-bold` | boolean | - | `true` | CodeBlock |
+| `token-number-bold` | boolean | - | `true` | CodeBlock |
+| `token-comment-bold` | boolean | - | `true` | CodeBlock |
+| `token-annotation-bold` | boolean | - | `true` | CodeBlock |
+| `token-operator-bold` | boolean | - | `true` | CodeBlock |
+| `token-punctuation-bold` | boolean | - | `true` | CodeBlock |
 | `code-padding` | number | `8` (CodeBlock) | `8` | CodeBlock |
 | `button-radius` | number | `4` (CodeBlock) | `4` | CodeBlock |
 | `button-padding` | number | `8` (CodeBlock) | `8` | CodeBlock |

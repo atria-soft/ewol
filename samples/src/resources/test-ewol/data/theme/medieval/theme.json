@@ -190,6 +190,8 @@
 			"text-color": "#EADDC0",
 			"token-keyword": "#E6B84F",
 			"token-type": "#7FB7BE",
+			"token-keyword-bold": true,
+			"token-type-bold": true,
 			"token-constant": "#C99AD1",
 			"token-string": "#A9C56B",
 			"token-number": "#E08E5A",

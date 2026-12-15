@@ -135,6 +135,20 @@ class CodeBlockTest {
 	}
 
 	@Test
+	void keywordsAndTypesAreBoldInTheStockThemeAndTheColumnsKeepTheirGrid() {
+		final CodeBlock block = CodeBlock.of("public class A { // c\n}", "java");
+		final HeadlessUi ui = show(block);
+		ui.frame();
+		assertTrue(block.view().isBold(TokenKind.KEYWORD));
+		assertTrue(block.view().isBold(TokenKind.TYPE));
+		assertFalse(block.view().isBold(TokenKind.COMMENT));
+		assertFalse(block.view().isBold(TokenKind.PLAIN));
+		// FreeMonoBold is 12.0 px wide where FreeMono is 12.6 at this size: the face does not keep the grid, the
+		// run is drawn twice (1 px apart) instead
+		assertFalse(block.view().boldUsesTheFace());
+	}
+
+	@Test
 	void highlightedLinesAreNumberedFromOne() {
 		final CodeBlock block = CodeBlock.of("a\nb\nc\nd", "java").highlight(2, 4);
 		assertEquals(List.of(2, 4), block.getHighlight());

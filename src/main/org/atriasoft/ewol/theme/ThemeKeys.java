@@ -251,6 +251,10 @@ public final class ThemeKeys {
 				"token-annotation", "token-operator", "token-punctuation", "highlight-color", "gutter-color", "gutter-line-color",
 				"line-number-color", "line-number-active-color", "title-text-color", "button-color", "button-done-color",
 				"button-text-color");
+		for (final String kind : new String[] { "keyword", "type", "constant", "string", "number", "comment", "annotation",
+				"operator", "punctuation" }) {
+			key(WIDGETS, "CodeBlock", "token-" + kind + "-bold", Type.BOOLEAN, "true");
+		}
 		key(WIDGETS, "CodeBlock", "code-padding", Type.NUMBER, "8");
 		key(WIDGETS, "CodeBlock", "button-radius", Type.NUMBER, "4");
 		key(WIDGETS, "CodeBlock", "button-padding", Type.NUMBER, "8");

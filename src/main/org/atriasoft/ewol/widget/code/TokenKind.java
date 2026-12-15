@@ -34,6 +34,14 @@ public enum TokenKind {
 	}
 
 	/**
+	 * @return the key of the theme that draws this kind in bold ({@code token-keyword-bold}, a boolean), null for
+	 *         {@link #PLAIN}
+	 */
+	public String boldKey() {
+		return this == PLAIN ? null : styleKey() + "-bold";
+	}
+
+	/**
 	 * Read the name of a kind in a language file.
 	 * @param name the name, in any case ({@code "keyword"})
 	 * @return the kind

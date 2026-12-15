@@ -273,6 +273,8 @@
 			"title-padding": 6,
 			"token-keyword": "#6F42C1",
 			"token-type": "#0E7490",
+			"token-keyword-bold": true,
+			"token-type-bold": true,
 			"token-constant": "#9A3412",
 			"token-string": "#0A7B3E",
 			"token-number": "#B45309",
