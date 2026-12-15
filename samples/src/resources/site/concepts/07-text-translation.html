@@ -1,0 +1,69 @@
+<section class="concept" id="text">
+<h2>Text and translation</h2>
+<p>A <code>Label</code> shows its text as it is. <code>markup(text)</code> reads a few tags: <code>&lt;b&gt;</code>, <code>&lt;i&gt;</code>, <code>&lt;font color='...'&gt;</code> and <code>&lt;br/&gt;</code>. A text that comes from the user goes through <code>TextBase.escapeMarkup</code> first. The default font is FreeSans, 12 logical pixels; the theme can give another size to a style.</p>
+<pre class="code" data-java>Label.create(userName),                                     // plain text: shown as it is
+Label.create("").markup("&lt;b&gt;Bold&lt;/b&gt;, &lt;i&gt;italic&lt;/i&gt;, &lt;font color='red'&gt;red&lt;/font&gt;"),
+Label.create("").markup("Hello &lt;b&gt;" + TextBase.escapeMarkup(userName) + "&lt;/b&gt;"),   // a user text in markup
+Label.title("A title"), Label.heading("A heading"), Label.muted("A quiet note"),
+Label.create("Large").fontSize(24)                         // logical pixels</pre>
+<p>A label is as wide as its text. Its size follows the text, the font and the language: never give a text a fixed width.</p>
+
+<h3>Translated texts</h3>
+<p>The texts of an application live in JSON files, one per language: <code>translate/myapp/EN.json</code>, <code>FR.json</code>. A key is lower-case words joined by dots, starting with the owner of the text: <code>myapp.files.title</code>. Register the folder once at the start.</p>
+<pre class="code" data-java>Uri.setApplication(Main.class, "my-app/");
+ETranslate.addPath("myapp", new Uri("TRANSLATE", "myapp"));   // my-app/translate/myapp/&lt;LANG&gt;.json</pre>
+<p>There are two ways to show a translated text. They differ in what happens when the language changes.</p>
+<table>
+<tr><th>Form</th><th>For</th><th>When the language changes</th></tr>
+<tr><td><code>"_T{myapp.hello}"</code></td><td>A plain text, given to a widget.</td><td>The widget translates it again by itself, and the window is laid out again.</td></tr>
+<tr><td><code>ETranslate.tr(key, args...)</code>, <code>trn(key, count)</code></td><td>A text with arguments (<code>{0}</code>, <code>{1}</code>) or a count.</td><td>It is a plain string: write it again in an <code>onLanguageChange</code> listener.</td></tr>
+</table>
+<pre class="code" data-java>final Label count = Label.create(ETranslate.trn("guide.files", files));
+ETranslate.onLanguageChange(count, (label, language) -&gt; label.setText(ETranslate.trn("guide.files", files)));
+final Window window = Window.create(ETranslate.tr("guide.title")).size(400, 220).content(Column.of(
+		Label.create("_T{guide.hello}"),             // a _T{key} marker follows the language by itself
+		count,
+		Row.of(Button.create("English", () -&gt; ETranslate.setLanguage("EN")),
+				Button.create("Français", () -&gt; ETranslate.setLanguage("FR"))).gap(8)
+).gap(8).padding(12));
+// use the owner it is given (self), never capture the window itself
+ETranslate.onLanguageChange(window, (self, language) -&gt; self.title(ETranslate.tr("guide.title")));</pre>
+<p>A count uses two keys, <code>base.one</code> and <code>base.other</code>. A key missing in a language comes from English. A key that no language has shows as itself, so the gap is seen on screen.</p>
+
+<h3>Which language</h3>
+<figure class="diagram">
+<svg viewBox="0 0 880 150" role="img" aria-labelledby="text-lang-title">
+<title id="text-lang-title">The language: the one the application set, else the property ewol.lang, else the language of the session on Linux, else the language of the machine, else English.</title>
+<defs>
+<marker id="text-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="4" y="10" width="156" height="96" rx="8" class="dg-accent-box"/>
+<text x="82" y="38" text-anchor="middle" class="dg-label dg-strong">1. The app</text>
+<text x="82" y="62" text-anchor="middle" class="dg-small dg-mono">setLanguage("fr")</text>
+<text x="82" y="84" text-anchor="middle" class="dg-small">from a menu, live</text>
+<rect x="184" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="262" y="38" text-anchor="middle" class="dg-label dg-strong">2. A property</text>
+<text x="262" y="62" text-anchor="middle" class="dg-small dg-mono">-Dewol.lang=fr</text>
+<text x="262" y="84" text-anchor="middle" class="dg-small">at start</text>
+<rect x="364" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="442" y="38" text-anchor="middle" class="dg-label dg-strong">3. The session</text>
+<text x="442" y="62" text-anchor="middle" class="dg-small">Linux: the desktop</text>
+<text x="442" y="84" text-anchor="middle" class="dg-small">changes it, live</text>
+<rect x="544" y="10" width="156" height="96" rx="8" class="dg-box"/>
+<text x="622" y="38" text-anchor="middle" class="dg-label dg-strong">4. The machine</text>
+<text x="622" y="62" text-anchor="middle" class="dg-small">the JVM's locale</text>
+<text x="622" y="84" text-anchor="middle" class="dg-small">at start</text>
+<rect x="724" y="10" width="152" height="96" rx="8" class="dg-fill"/>
+<text x="800" y="38" text-anchor="middle" class="dg-label dg-strong">5. English</text>
+<text x="800" y="62" text-anchor="middle" class="dg-small">when nothing</text>
+<text x="800" y="84" text-anchor="middle" class="dg-small">else says</text>
+<line x1="161" y1="58" x2="182" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="341" y1="58" x2="362" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="521" y1="58" x2="542" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<line x1="701" y1="58" x2="722" y2="58" class="dg-arrow" marker-end="url(#text-ah)"/>
+<text x="440" y="136" text-anchor="middle" class="dg-small">The first one that gives a language wins.</text>
+</svg>
+<figcaption>How ewol picks the language. A change while the application runs relays out the window and calls the <code>onLanguageChange</code> listeners, with no restart.</figcaption>
+</figure>
+<p>Dates, numbers and sizes follow the language too: <code>2.3 MB</code> in English, <code>2,3 Mo</code> in French.</p>
+</section>

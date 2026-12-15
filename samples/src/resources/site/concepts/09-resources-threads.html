@@ -1,0 +1,111 @@
+<section class="concept" id="threads">
+<h2>Threads and resources</h2>
+<h3>One UI thread</h3>
+<p>Every widget call happens on the UI thread: building a widget, the listeners, the timers, the layout and the draw. A slow task, such as reading a file or asking a server, runs on a thread of its own. It hands its results back with <code>Ewol.runLater(...)</code>, which runs the task on the UI thread at the next frame, before the drawing. Tasks run in the order they were posted.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 250" role="img" aria-labelledby="threads-lanes-title">
+<title id="threads-lanes-title">Two threads. The UI thread runs a click listener that starts a worker thread. The worker does the slow work and calls Ewol.runLater twice; each task runs on the UI thread at the next frame and changes the widgets there.</title>
+<defs>
+<marker id="threads-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="threads-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<text x="4" y="28" class="dg-label dg-strong">UI thread</text>
+<line x1="130" y1="50" x2="872" y2="50" class="dg-line"/>
+<rect x="130" y="30" width="170" height="40" rx="6" class="dg-box"/>
+<text x="215" y="55" text-anchor="middle" class="dg-small">onClick: disable, start</text>
+<rect x="470" y="30" width="170" height="40" rx="6" class="dg-accent-box"/>
+<text x="555" y="55" text-anchor="middle" class="dg-small">setProgress(done)</text>
+<rect x="690" y="30" width="182" height="40" rx="6" class="dg-accent-box"/>
+<text x="781" y="55" text-anchor="middle" class="dg-small">setItems, enable, toast</text>
+
+<text x="4" y="176" class="dg-label dg-strong">Worker</text>
+<line x1="215" y1="160" x2="872" y2="160" class="dg-line"/>
+<rect x="300" y="140" width="180" height="40" rx="6" class="dg-fill"/>
+<text x="390" y="165" text-anchor="middle" class="dg-small">load, slowly</text>
+<rect x="500" y="140" width="180" height="40" rx="6" class="dg-fill"/>
+<text x="590" y="165" text-anchor="middle" class="dg-small">load, slowly</text>
+
+<path d="M215,71 V138" class="dg-arrow" marker-end="url(#threads-ah)"/>
+<text x="225" y="112" class="dg-small">new Thread(...)</text>
+<path d="M480,139 L540,73" class="dg-arrow-accent" marker-end="url(#threads-ah-accent)"/>
+<path d="M680,139 L740,73" class="dg-arrow-accent" marker-end="url(#threads-ah-accent)"/>
+<text x="520" y="122" class="dg-small dg-accent-text">runLater</text>
+<text x="720" y="122" class="dg-small dg-accent-text">runLater</text>
+<text x="4" y="226" class="dg-small">The worker never touches a widget. With <tspan class="dg-mono">-ea</tspan>, a widget built or changed from another thread throws at once,</text>
+<text x="4" y="244" class="dg-small">instead of failing at random later.</text>
+</svg>
+<figcaption>A slow load. The worker only computes; each change to a widget goes back to the UI thread through <code>Ewol.runLater</code>.</figcaption>
+</figure>
+
+<pre class="code" data-java>load.onClick(() -&gt; {
+	load.setDisabled(true);
+	// the slow work on a thread of its own; every widget call goes back to the UI thread
+	new Thread(() -&gt; {
+		final List&lt;String&gt; loaded = new ArrayList&lt;&gt;();
+		for (int iii = 1; iii &lt;= 20; iii++) {
+			loaded.add("Item " + iii);
+			sleep(50);                                   // the slow part
+			final float done = iii / 20.0f;
+			Ewol.runLater(() -&gt; progress.setProgress(done));
+		}
+		Ewol.runLater(() -&gt; {
+			items.setItems(loaded);
+			load.setDisabled(false);
+			Toast.info("Loaded", loaded.size() + " items").show();
+		});
+	}, "loader").start();
+});</pre>
+
+<h3>Timers</h3>
+<ul>
+<li><code>widget.every(period, action)</code> is a timer held by the widget. It runs only while the widget is shown, and goes with it. Use it to refresh a widget, a clock for example.</li>
+<li><code>Ewol.every(period, action)</code> is a timer of the application. It runs until you call <code>unsubscribe()</code> on what it returns. Never use it to refresh a widget.</li>
+</ul>
+<pre class="code" data-java>final Label clock = Label.muted("");
+clock.every(Duration.ofSeconds(1),
+		() -&gt; clock.setText(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))));</pre>
+<p>A few calls are safe from any thread, because they only post work to the UI thread: <code>Ewol.runLater</code>, and switching or loading a theme.</p>
+
+<h3>Resources: an owner each</h3>
+<p>A texture, a font or a colour file lives on the graphics device, and must be released once. Widgets have no destruction step: a widget taken out of the tree can be put back later, so it ends only when the garbage collector collects it. ewol ties each resource to an <strong>owner</strong> instead.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 190" role="img" aria-labelledby="threads-own-title">
+<title id="threads-own-title">A widget owns its resources. Each one is released once: when the owner replaces it, when the owner knows it is dead, or when the owner is collected. The device then destroys it at a later frame.</title>
+<defs>
+<marker id="threads-oh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="threads-oh-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="50" width="170" height="70" rx="8" class="dg-box"/>
+<text x="89" y="80" text-anchor="middle" class="dg-label dg-strong">Widget</text>
+<text x="89" y="102" text-anchor="middle" class="dg-small dg-mono">own(resource)</text>
+
+<rect x="250" y="6" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="33" class="dg-small">replaced by another one</text>
+<rect x="250" y="62" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="89" class="dg-small">the owner knows it is dead</text>
+<rect x="250" y="118" width="290" height="44" rx="6" class="dg-box"/>
+<text x="266" y="145" class="dg-small">the owner is collected (a Cleaner)</text>
+
+<rect x="610" y="50" width="266" height="70" rx="8" class="dg-accent-box"/>
+<text x="743" y="80" text-anchor="middle" class="dg-label dg-strong">Released once</text>
+<text x="743" y="102" text-anchor="middle" class="dg-small">destroyed at a later frame</text>
+
+<path d="M175,85 H210 V28 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M210,85 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M210,85 V140 H248" class="dg-arrow" marker-end="url(#threads-oh)"/>
+<path d="M541,28 H575 V85 H608" class="dg-arrow-accent" marker-end="url(#threads-oh-accent)"/>
+<path d="M541,84 H608" class="dg-arrow-accent"/>
+<path d="M541,140 H575 V86" class="dg-arrow-accent"/>
+<text x="4" y="184" class="dg-small">A widget that is still drawn is reachable, so it is never collected, and its resources stay.</text>
+</svg>
+<figcaption>The life of a resource. The first of the three events releases it; the device destroys it later, at a frame that is drawn.</figcaption>
+</figure>
+<ul>
+<li>A widget gives its resources to <code>own(...)</code>. The compositings it draws with own theirs already.</li>
+<li>Never release a resource because a widget left its parent: it may come back.</li>
+<li>Resources with a cache are made by a factory, never by <code>new</code>: <code>ResourceColorFile.create(uri)</code>. One <code>release()</code> answers each <code>create()</code>.</li>
+</ul>
+<pre class="code" data-java>this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/Label.json", "ewol")));</pre>
+</section>

@@ -1,0 +1,113 @@
+<section class="concept" id="events">
+<h2>Events and focus</h2>
+<p>gale hands ewol two kinds of input: the pointer (mouse, touch, wheel) and the keys. They take different paths. The pointer goes to the widget under it. The keys go to the widget that has the focus.</p>
+
+<h3>The pointer: which widget is under it</h3>
+<p>The window looks for the widget under the pointer from the top layer down. The first layer that holds a widget at that point wins. A pop-up is a wall: while one is open, nothing under it gets the mouse.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 330" role="img" aria-labelledby="events-hit-title">
+<title id="events-hit-title">The window asks its layers from the top down: toasts, popovers, the top pop-up, the floating panels, then the content. Then the event goes through the containers of the target, the outermost first, down to the target.</title>
+<defs>
+<marker id="events-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="events-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<text x="190" y="22" text-anchor="middle" class="dg-label dg-strong">1. Find the target</text>
+<rect x="20" y="36" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="63" class="dg-label">Toasts</text>
+<rect x="20" y="88" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="115" class="dg-label">Popovers</text>
+<rect x="20" y="140" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="167" class="dg-label">The top pop-up</text>
+<text x="344" y="167" text-anchor="end" class="dg-small">stops here if open</text>
+<rect x="20" y="192" width="340" height="44" rx="6" class="dg-box"/>
+<text x="36" y="219" class="dg-label">Floating panels</text>
+<text x="344" y="219" text-anchor="end" class="dg-small">front one first</text>
+<rect x="20" y="244" width="340" height="44" rx="6" class="dg-accent-box"/>
+<text x="36" y="271" class="dg-label">Content</text>
+<text x="344" y="271" text-anchor="end" class="dg-small dg-accent-text">target found</text>
+<line x1="6" y1="40" x2="6" y2="284" class="dg-arrow" marker-end="url(#events-ah)"/>
+<text x="190" y="314" text-anchor="middle" class="dg-small">asked from the top down</text>
+
+<line x1="362" y1="266" x2="478" y2="266" class="dg-arrow-accent" marker-end="url(#events-ah-accent)"/>
+
+<text x="680" y="22" text-anchor="middle" class="dg-label dg-strong">2. Through its containers</text>
+<rect x="500" y="36" width="360" height="252" rx="8" class="dg-box"/>
+<text x="516" y="60" class="dg-label">Column</text>
+<rect x="520" y="72" width="320" height="200" rx="8" class="dg-box"/>
+<text x="536" y="96" class="dg-label">Row</text>
+<rect x="540" y="108" width="280" height="148" rx="8" class="dg-accent-box"/>
+<text x="556" y="132" class="dg-label dg-accent-text">Button: the target</text>
+<text x="556" y="166" class="dg-small">1. Column.onEventInput</text>
+<text x="556" y="188" class="dg-small">2. Row.onEventInput</text>
+<text x="556" y="210" class="dg-small dg-accent-text">3. Button.onEventInput</text>
+<text x="556" y="238" class="dg-small">the first that returns true stops it</text>
+<text x="680" y="314" text-anchor="middle" class="dg-small">the outermost container first, the target last</text>
+</svg>
+<figcaption>A click: first find the widget under the pointer, then hand the event to each of its containers and to the widget. A container can take an event before its children see it.</figcaption>
+</figure>
+<p>A widget that returns <code>null</code> from the search lets the pointer through, to what is below it. A disabled widget is skipped: its <code>onEventInput</code> does not run.</p>
+
+<h3>The keys: who gets a key press</h3>
+<p>A key press is offered to a list of takers, in order. The first one that uses the key ends the trip.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 402" role="img" aria-labelledby="events-keys-title">
+<title id="events-keys-title">The path of a key: a widget that captures keys, F12 for the inspector, the shortcuts of the window, the shortcuts of the focused widget and of its containers, the focused widget itself, the items of the menu bar, then Tab.</title>
+<defs>
+<marker id="events-kh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="events-kh-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="20" y="6" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="31" class="dg-label">A field that waits for a key to bind</text>
+<rect x="20" y="56" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="81" class="dg-label">F12: the widget inspector</text>
+<rect x="20" y="106" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="131" class="dg-label"><tspan class="dg-mono">window.shortcut(...)</tspan></text>
+<rect x="20" y="156" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="181" class="dg-label"><tspan class="dg-mono">widget.shortcut(...)</tspan>: focused, then containers</text>
+<rect x="20" y="206" width="420" height="40" rx="6" class="dg-accent-box"/>
+<text x="36" y="231" class="dg-label dg-accent-text">The focused widget: onEventEntry</text>
+<rect x="20" y="256" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="281" class="dg-label">The shortcuts of the menu bar items</text>
+<rect x="20" y="306" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="331" class="dg-label">Tab and Shift+Tab move the focus</text>
+<line x1="230" y1="46" x2="230" y2="54" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="96" x2="230" y2="104" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="146" x2="230" y2="154" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="196" x2="230" y2="204" class="dg-arrow-accent" marker-end="url(#events-kh-accent)"/>
+<line x1="230" y1="246" x2="230" y2="254" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="296" x2="230" y2="304" class="dg-arrow" marker-end="url(#events-kh)"/>
+<text x="20" y="376" class="dg-small">Each step runs only if the steps above it left the key.</text>
+<text x="470" y="131" class="dg-small">skipped for a key the focused field</text>
+<text x="470" y="149" class="dg-small">edits with: a letter, Delete, the arrows</text>
+<text x="470" y="181" class="dg-small">the nearest container first;</text>
+<text x="470" y="199" class="dg-small">not under an open pop-up</text>
+<text x="470" y="231" class="dg-small dg-accent-text">through its containers, outermost first</text>
+<text x="470" y="281" class="dg-small">a press with Ctrl, Alt, Meta or an F key</text>
+<text x="470" y="331" class="dg-small">inside the scope: the top pop-up,</text>
+<text x="470" y="349" class="dg-small">or a trapped FocusScope, or the window</text>
+</svg>
+<figcaption>The path of a key press. A dialog keeps the keys while it is open: the shortcuts of the window and of what is under it do not run, those of the dialog and of its content do.</figcaption>
+</figure>
+
+<pre class="code" data-java>final Label status = Label.create("Ready");
+final TextField name = TextField.create().placeholder("Name");
+// works while the field, or any widget inside the column, has the focus
+final Column form = Column.of(name, status).gap(8);
+form.shortcut("ctrl+s", () -&gt; status.setText("Saved"));
+// works anywhere in the window
+return Window.create("Shortcuts").size(400, 200)
+		.content(form.padding(12))
+		.shortcut("F5", () -&gt; status.setText("Refreshed"));</pre>
+<p>A shortcut is its keys joined by <code>+</code>: <code>ctrl+s</code>, <code>Ctrl+Shift+Z</code>, <code>F2</code>, <code>escape</code>. The modifiers must match exactly: <code>ctrl+s</code> is not Ctrl+Shift+S.</p>
+
+<h3>The focus</h3>
+<ul>
+<li><strong>Tab stops</strong> are the form widgets: fields, buttons, boxes, lists, sliders. A widget of your own becomes one with <code>tabStop(true)</code>.</li>
+<li><strong>The scope</strong> of Tab is the top pop-up if one is open, else the content of the window. Inside a popover, Tab stays in the popover. <code>FocusScope.of(container).trap(true)</code> keeps Tab inside a container.</li>
+<li><strong>A closed pop-up</strong> gives the focus back to the widget that had it before.</li>
+<li><strong>The focus ring</strong> shows for the keyboard and for <code>requestFocus()</code>, not after a click on the widget.</li>
+<li><code>onFocus</code> and <code>onBlur</code> tell you when a widget gains or loses the focus.</li>
+</ul>
+</section>

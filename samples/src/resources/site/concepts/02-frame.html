@@ -1,0 +1,87 @@
+<section class="concept" id="frame">
+<h2>The life of a frame</h2>
+<p>One thread runs the interface: the UI thread. It turns gale's loop. Each turn handles what came in, then draws a frame if something changed. A turn with nothing to redraw draws nothing at all, so an idle window costs almost nothing.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 290" role="img" aria-labelledby="frame-loop-title">
+<title id="frame-loop-title">One turn of the loop: queued actions, the UiLoop, the regeneration of the widgets that asked, the check for something to draw, then the draw.</title>
+<defs>
+<marker id="frame-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="frame-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="156" height="120" rx="8" class="dg-box"/>
+<text x="82" y="46" text-anchor="middle" class="dg-label dg-strong">Queued actions</text>
+<text x="82" y="72" text-anchor="middle" class="dg-small">keys, pointer, wheel</text>
+<text x="82" y="92" text-anchor="middle" class="dg-small">a new window size</text>
+<text x="82" y="112" text-anchor="middle" class="dg-small">the layout, if asked:</text>
+<text x="82" y="130" text-anchor="middle" class="dg-small">measure, then place</text>
+
+<rect x="178" y="20" width="156" height="120" rx="8" class="dg-box"/>
+<text x="256" y="46" text-anchor="middle" class="dg-label dg-strong">UiLoop</text>
+<text x="256" y="72" text-anchor="middle" class="dg-small">Ewol.runLater tasks</text>
+<text x="256" y="92" text-anchor="middle" class="dg-small">frame listeners</text>
+<text x="256" y="112" text-anchor="middle" class="dg-small">timers that are due</text>
+
+<rect x="352" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
+<text x="430" y="46" text-anchor="middle" class="dg-label dg-strong">Regenerate</text>
+<text x="430" y="72" text-anchor="middle" class="dg-small">each widget that</text>
+<text x="430" y="92" text-anchor="middle" class="dg-small">called requestRedraw</text>
+<text x="430" y="112" text-anchor="middle" class="dg-small">rebuilds its drawing</text>
+
+<rect x="526" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
+<text x="604" y="46" text-anchor="middle" class="dg-label dg-strong">Anything new?</text>
+<text x="604" y="72" text-anchor="middle" class="dg-small">a widget changed,</text>
+<text x="604" y="92" text-anchor="middle" class="dg-small">or an animation runs</text>
+<text x="604" y="122" text-anchor="middle" class="dg-small">no: no frame at all</text>
+
+<rect x="700" y="20" width="176" height="120" rx="8" class="dg-accent-box"/>
+<text x="788" y="46" text-anchor="middle" class="dg-label dg-strong">Draw</text>
+<text x="788" y="72" text-anchor="middle" class="dg-small">a frame of the device</text>
+<text x="788" y="92" text-anchor="middle" class="dg-small">uploads, then the</text>
+<text x="788" y="112" text-anchor="middle" class="dg-small">window's layers</text>
+<text x="788" y="130" text-anchor="middle" class="dg-small">submit, present</text>
+
+<line x1="161" y1="80" x2="176" y2="80" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<line x1="335" y1="80" x2="350" y2="80" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<line x1="509" y1="80" x2="524" y2="80" class="dg-arrow-accent" marker-end="url(#frame-ah-accent)"/>
+<line x1="683" y1="80" x2="698" y2="80" class="dg-arrow-accent" marker-end="url(#frame-ah-accent)"/>
+
+<path d="M788,141 V196 H82 V143" class="dg-arrow" marker-end="url(#frame-ah)"/>
+<path d="M604,141 V194" class="dg-arrow dg-dashed"/>
+<text x="440" y="216" text-anchor="middle" class="dg-small">next turn of the loop</text>
+
+<rect x="4" y="236" width="872" height="46" rx="8" class="dg-fill"/>
+<text x="20" y="264" class="dg-label">One thread, one lock: the inputs, your listeners, the timers, the layout and the draw never run at the same time.</text>
+</svg>
+<figcaption>A turn of the UI thread. The accent marks the path of a redraw: only the widgets that asked rebuild their drawing, and a turn with nothing new skips the frame.</figcaption>
+</figure>
+
+<h3>Two kinds of change</h3>
+<p>A widget tells ewol what changed with one of two calls. The widgets of ewol make these calls themselves: <code>setText</code> on a label or <code>setValue</code> on a slider does it for you.</p>
+<table>
+<tr><th>Call</th><th>When to use it</th><th>What happens</th></tr>
+<tr><td><code>requestRedraw()</code></td><td>The look changed, not the size.</td><td>The widget is marked. At the next frame its <code>onRegenerateDisplay</code> runs, and the frame is drawn.</td></tr>
+<tr><td><code>requestLayout()</code></td><td>A size may have changed.</td><td>A layout of the whole window is queued. Many calls before the next turn give one layout.</td></tr>
+</table>
+
+<h3>Inside a widget</h3>
+<p>A widget that draws itself splits the work in two. <code>onRegenerateDisplay</code> rebuilds its compositings, only when <code>consumeRedraw()</code> says something changed: <code>clear()</code>, the shapes, then <code>flush()</code>, which uploads them. <code>onDraw</code> runs at every drawn frame and only replays them with <code>draw()</code>.</p>
+<pre class="code" data-java>@Override
+protected void onRegenerateDisplay() {
+	if (!consumeRedraw()) {                     // true after a change, a resize or a theme switch
+		return;
+	}
+	final Vector2f size = getSize();            // pixels of the screen; (0, 0) is the bottom left corner
+	this.painter.clear();
+	this.painter.setPaintFillColor(ThemeManager.color("primary", Color.BLUE));
+	this.painter.addRectangle(Vector2f.ZERO, new Vector2f((float) (size.x() * this.value), size.y()));
+	this.painter.flush();
+}
+
+@Override
+protected void onDraw() {
+	this.painter.draw();
+}</pre>
+<p>Keep the costly part where it belongs. A part that rarely changes goes in its own compositing, rebuilt only when it changes. A text whose vertices did not change is not uploaded again.</p>
+<p>The window draws its layers from the bottom up: the main content, the floating panels, the pop-ups, the popovers, the toasts, the tooltip, the ghost of a drag and drop, and last the widget inspector (F12). The section on overlays shows them.</p>
+</section>

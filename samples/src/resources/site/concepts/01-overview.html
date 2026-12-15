@@ -1,0 +1,106 @@
+<section class="concept" id="overview">
+<h2>Overview: the layers</h2>
+<p>ewol is a widget toolkit written in Java. Your application builds a tree of widgets. ewol lays the tree out, draws it, and sends the keyboard and the mouse to the right widget.</p>
+<p>ewol sits on gale. gale opens the window, reads the inputs, runs the frame loop and gives a render API. The render API has three backends: Vulkan, OpenGL and null. Vulkan is the default. When Vulkan cannot run, gale takes OpenGL by itself.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 482" role="img" aria-labelledby="overview-layers-title">
+<title id="overview-layers-title">The layers: your application on ewol, ewol on gale, gale on its render backends; etk, esignal, esvg and jackson beside them.</title>
+<defs>
+<marker id="overview-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="1" y="8" width="658" height="64" rx="8" class="dg-box"/>
+<text x="330" y="36" text-anchor="middle" class="dg-label dg-strong">Your application</text>
+<text x="330" y="58" text-anchor="middle" class="dg-small">Ewol.run, a Window, widgets, listeners</text>
+<line x1="330" y1="73" x2="330" y2="96" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="100" width="658" height="150" rx="8" class="dg-accent-box"/>
+<text x="16" y="124" class="dg-label dg-strong dg-accent-text">ewol</text>
+<rect x="14" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="114" y="155" text-anchor="middle" class="dg-label">Widget tree, layout</text>
+<text x="114" y="174" text-anchor="middle" class="dg-small">containers, slots</text>
+<rect x="230" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="330" y="155" text-anchor="middle" class="dg-label">Events, focus</text>
+<text x="330" y="174" text-anchor="middle" class="dg-small">keys, pointer, shortcuts</text>
+<rect x="446" y="134" width="200" height="50" rx="6" class="dg-box"/>
+<text x="546" y="155" text-anchor="middle" class="dg-label">Themes</text>
+<text x="546" y="174" text-anchor="middle" class="dg-small">palette, metrics, styles</text>
+<rect x="14" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="114" y="213" text-anchor="middle" class="dg-label">Text, translation</text>
+<text x="114" y="232" text-anchor="middle" class="dg-small">fonts, markup, languages</text>
+<rect x="230" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="330" y="213" text-anchor="middle" class="dg-label">Overlays</text>
+<text x="330" y="232" text-anchor="middle" class="dg-small">dialogs, menus, toasts</text>
+<rect x="446" y="192" width="200" height="50" rx="6" class="dg-box"/>
+<text x="546" y="213" text-anchor="middle" class="dg-label">Drawing</text>
+<text x="546" y="232" text-anchor="middle" class="dg-small">UiFrame, compositings</text>
+<line x1="330" y1="251" x2="330" y2="270" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="274" width="658" height="88" rx="8" class="dg-box"/>
+<text x="16" y="296" class="dg-label dg-strong">gale</text>
+<rect x="14" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="114" y="325" text-anchor="middle" class="dg-label">Window, frame loop</text>
+<text x="114" y="344" text-anchor="middle" class="dg-small">SDL3, or headless</text>
+<rect x="230" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="330" y="325" text-anchor="middle" class="dg-label">Inputs</text>
+<text x="330" y="344" text-anchor="middle" class="dg-small">keys, pointer, wheel</text>
+<rect x="446" y="304" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="546" y="325" text-anchor="middle" class="dg-label">Render API</text>
+<text x="546" y="344" text-anchor="middle" class="dg-small">device, frames, passes</text>
+<line x1="330" y1="363" x2="330" y2="386" class="dg-arrow" marker-end="url(#overview-ah)"/>
+
+<rect x="1" y="390" width="658" height="88" rx="8" class="dg-box"/>
+<text x="16" y="412" class="dg-label dg-strong">Backends</text>
+<text x="104" y="412" class="dg-small">runtime scope, one chosen at start</text>
+<rect x="14" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="114" y="441" text-anchor="middle" class="dg-label">Vulkan</text>
+<text x="114" y="460" text-anchor="middle" class="dg-small">the default</text>
+<rect x="230" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="330" y="441" text-anchor="middle" class="dg-label">OpenGL</text>
+<text x="330" y="460" text-anchor="middle" class="dg-small">the automatic fallback</text>
+<rect x="446" y="420" width="200" height="50" rx="6" class="dg-fill"/>
+<text x="546" y="441" text-anchor="middle" class="dg-label">null</text>
+<text x="546" y="460" text-anchor="middle" class="dg-small">draws nothing</text>
+
+<rect x="690" y="100" width="189" height="378" rx="8" class="dg-box"/>
+<text x="706" y="124" class="dg-label dg-strong">Beside them</text>
+<text x="706" y="162" class="dg-label">etk</text>
+<text x="706" y="182" class="dg-small">maths, colours, URIs</text>
+<text x="706" y="228" class="dg-label">esignal</text>
+<text x="706" y="248" class="dg-small">signals, inside ewol</text>
+<text x="706" y="294" class="dg-label">esvg</text>
+<text x="706" y="314" class="dg-small">SVG images</text>
+<text x="706" y="360" class="dg-label">jackson</text>
+<text x="706" y="380" class="dg-small">JSON: themes, texts,</text>
+<text x="706" y="398" class="dg-small">colour files</text>
+</svg>
+<figcaption>Your code talks to ewol. gale stays underneath: an interface made of ewol's widgets never touches the render API.</figcaption>
+</figure>
+
+<h3>What each layer does</h3>
+<ul>
+<li><strong>Your application</strong> calls <code>Ewol.run</code>, builds a <code>Window</code> and its widgets, and listens to them.</li>
+<li><strong>ewol</strong> holds the widgets and their layout, the events and the keyboard focus, the themes, the text and its translation, and the overlays: dialogs, menus, popovers, toasts and tooltips. It draws through gale's render API.</li>
+<li><strong>gale</strong> owns the window (SDL3, or a headless window with no screen), the inputs, the frame loop and the GPU resources.</li>
+<li><strong>etk</strong> gives the maths types (<code>Vector2f</code>, <code>Color</code>) and the URIs of the resources. <strong>esignal</strong> carries signals inside ewol; your code sees them as <code>onX</code> methods on the widgets.</li>
+</ul>
+
+<h3>A first window</h3>
+<p><code>Ewol.run</code> starts gale and ewol, then runs your lambda on the UI thread once the context is ready. Build widgets there or later. A widget needs the context: one built before <code>Ewol.run</code>, or in a static field, throws an <code>IllegalStateException</code>.</p>
+<pre class="code" data-java>public final class Hello {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -&gt; app.show(window()));
+	}
+
+	static Window window() {
+		final Label greeting = Label.create("Hello, world!");
+		return Window.create("Hello").size(400, 200).content(
+				Column.of(
+						greeting,
+						Button.primary("Click me", () -&gt; greeting.setText("Clicked!"))
+				).gap(8).padding(12));
+	}
+}</pre>
+<p>Your project depends on ewol. It also takes gale's three backends, <code>gale-gl</code>, <code>gale-vk</code> and <code>gale-null</code>, at runtime scope. <code>-Dgale.backend=gl</code>, <code>vulkan</code> or <code>null</code> forces one backend. <code>-Dgale.window=headless</code> opens no window on the screen.</p>
+<p>An application that needs <code>onPause</code>, <code>onResume</code> or <code>onStop</code> implements <code>EwolApplication</code> and starts with <code>Ewol.run(args, new MyApplication())</code>.</p>
+</section>

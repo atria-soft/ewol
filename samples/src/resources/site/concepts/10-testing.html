@@ -1,0 +1,86 @@
+<section class="concept" id="testing">
+<h2>Testing an interface</h2>
+<p><code>HeadlessUi</code> shows a window with no screen, under a plain <code>mvn test</code> with JUnit, and drives it as a user would: it clicks, types and presses keys. The widgets are the real ones. The layout, the hit test, the focus, the shortcuts and the listeners all run as they do on a screen. Only the drawing is left out.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 236" role="img" aria-labelledby="testing-flow-title">
+<title id="testing-flow-title">A JUnit test calls HeadlessUi. HeadlessUi builds the window, shows it and lays it out, then each action goes through the same path as a user's input and runs one frame. The test then checks the widgets.</title>
+<defs>
+<marker id="testing-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="testing-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="190" height="150" rx="8" class="dg-box"/>
+<text x="99" y="48" text-anchor="middle" class="dg-label dg-strong">Your JUnit test</text>
+<text x="99" y="76" text-anchor="middle" class="dg-small dg-mono">show(App::window)</text>
+<text x="99" y="98" text-anchor="middle" class="dg-small dg-mono">click, type, press</text>
+<text x="99" y="120" text-anchor="middle" class="dg-small dg-mono">find, findById</text>
+<text x="99" y="142" text-anchor="middle" class="dg-small">then assert</text>
+
+<rect x="250" y="20" width="260" height="150" rx="8" class="dg-accent-box"/>
+<text x="380" y="48" text-anchor="middle" class="dg-label dg-strong">HeadlessUi</text>
+<text x="380" y="76" text-anchor="middle" class="dg-small">a window with no screen</text>
+<text x="380" y="98" text-anchor="middle" class="dg-small">the test thread is the UI thread</text>
+<text x="380" y="120" text-anchor="middle" class="dg-small">animations off</text>
+<text x="380" y="142" text-anchor="middle" class="dg-small">each action runs one frame</text>
+
+<rect x="566" y="20" width="310" height="150" rx="8" class="dg-box"/>
+<text x="721" y="48" text-anchor="middle" class="dg-label dg-strong">The real path of an input</text>
+<text x="721" y="76" text-anchor="middle" class="dg-small">hit test, focus, shortcuts</text>
+<text x="721" y="98" text-anchor="middle" class="dg-small">listeners, runLater tasks, timers</text>
+<text x="721" y="120" text-anchor="middle" class="dg-small">layout</text>
+<text x="721" y="142" text-anchor="middle" class="dg-small">no drawing</text>
+
+<line x1="195" y1="80" x2="248" y2="80" class="dg-arrow-accent" marker-end="url(#testing-ah-accent)"/>
+<line x1="511" y1="80" x2="564" y2="80" class="dg-arrow-accent" marker-end="url(#testing-ah-accent)"/>
+<line x1="564" y1="130" x2="513" y2="130" class="dg-arrow" marker-end="url(#testing-ah)"/>
+<line x1="248" y1="130" x2="197" y2="130" class="dg-arrow" marker-end="url(#testing-ah)"/>
+<text x="440" y="208" text-anchor="middle" class="dg-small">A click on a hidden widget, or on one under a dialog, fails: it goes through the hit test, as the mouse does.</text>
+</svg>
+<figcaption>A test drives the window through the same path as a user. The actions in the accent colour go in; the test reads the widgets that come back.</figcaption>
+</figure>
+
+<pre class="code" data-java>@Test
+void theNameIsRequired() {
+	// built, shown at its size and laid out; it fails here if a widget gets no room or is cut
+	final HeadlessUi ui = HeadlessUi.show(Forms::window);
+	final TextField name = ui.findById(TextField.class, "name");  // its id(...) in Forms
+	assertTrue(ui.button("Save").isDisabled());                   // nothing modified: nothing to save
+	ui.click(ui.findAll(TextField.class).get(1)).type("alice@example.com");
+	assertFalse(ui.button("Save").isDisabled());                  // modified: Save is enabled
+	ui.click(ui.button("Save"));                                  // checks: the name is required
+	assertTrue(name.isInvalid());
+	ui.clear(name).type("Alice").press("enter");
+	assertFalse(name.isInvalid());
+}</pre>
+
+<h3>What to know</h3>
+<ul>
+<li><strong>Act as the user.</strong> A setter calls no listener, so a test that calls <code>setSelectedIndex</code> tests nothing. Use <code>select(list, item)</code>, <code>click</code>, <code>type</code>, <code>press("ctrl+s")</code>.</li>
+<li><strong>The pop-up on top first.</strong> <code>find</code>, <code>findById</code>, <code>findAll</code> and <code>button</code> look in the top pop-up first, then in the window. They see the shown widgets only.</li>
+<li><strong>Time.</strong> <code>waitUntil(condition, timeout)</code> waits for the result of another thread. <code>waitFor(duration)</code> lets time pass, for a toast that leaves or the delay of a tooltip.</li>
+<li><strong>One window at a time.</strong> The window, the theme and the language are shared by the process: tests run one after the other, and <code>HeadlessUi.reset()</code> in an <code>@AfterEach</code> gives back the defaults.</li>
+<li><strong>No picture.</strong> <code>HeadlessUi</code> draws nothing, so it has no screenshot. A picture needs a real window.</li>
+</ul>
+
+<h3>The layout, as text</h3>
+<p><code>HeadlessUi.show</code> already fails when the layout cuts a widget, and names the line that built it. <code>ui.dump()</code> goes further: it writes the layout as text, one line per widget shown, indented by depth.</p>
+<pre class="code">Class#name  x,y wxh  min wxh  "text"  .styleClass [state]  FLAGS</pre>
+<p>The numbers are logical pixels, and y grows upward. <code>ui.dumpProblems()</code> lists only the widgets with a flag, each with its path, and ends with <code>N widgets, M problems</code>.</p>
+<table>
+<tr><th>Flag</th><th>The widget...</th></tr>
+<tr><td><code>CUT</code></td><td>is smaller than the least size it needs.</td></tr>
+<tr><td><code>OUT</code></td><td>sticks out of its container.</td></tr>
+<tr><td><code>OVERLAP</code></td><td>overlaps a sibling, in a container that does not stack them.</td></tr>
+<tr><td><code>TEXT</code></td><td>has a text wider than itself.</td></tr>
+<tr><td><code>CONTRAST</code></td><td>has a text under 4.5:1 against its background.</td></tr>
+<tr><td><code>FOCUS-HIDDEN</code></td><td>has the focus but is hidden, or out of the window.</td></tr>
+</table>
+<p><code>show</code> fails on <code>CUT</code> and <code>OUT</code> only. The other flags are for the eye: an overlap or a pale text can be wanted.</p>
+<pre class="code" data-java>@Test
+void theSettingsWindowHasNoProblemOfLayout() {
+	final HeadlessUi ui = HeadlessUi.show(Dialogs::window);
+	// only the widgets with a flag, each with its path, then "N widgets, M problems"
+	final String problems = ui.dumpProblems();
+	assertTrue(problems.endsWith(", 0 problems"), problems);
+}</pre>
+</section>

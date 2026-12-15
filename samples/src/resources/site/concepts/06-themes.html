@@ -1,0 +1,100 @@
+<section class="concept" id="themes">
+<h2>Themes</h2>
+<p>A widget does not hold its colours. Its background, borders, corner radius, padding and text colour come from the current theme. Switch the theme, and the whole tree restyles, lays out again and redraws.</p>
+<p>A theme holds three things:</p>
+<ul>
+<li>a <strong>palette</strong>: named colours, such as <code>surface</code>, <code>text</code>, <code>primary</code>, <code>success</code>;</li>
+<li><strong>metrics</strong>: named sizes, such as <code>radius</code>, <code>border-width</code>, <code>padding-x</code>, in logical pixels;</li>
+<li><strong>styles</strong>: for each widget, the values of its keys (<code>background</code>, <code>border-color</code>, <code>text-color</code>...), with a value per state.</li>
+</ul>
+<p>Two themes are built in: <code>light</code>, the default, and <code>dark</code>. <code>ThemeManager.set(Theme.DARK)</code> switches live. <code>ThemeManager.followSystem()</code> follows the light or dark choice of the desktop. Both may be called from any thread.</p>
+
+<h3>Which style a widget takes</h3>
+<figure class="diagram">
+<svg viewBox="0 0 880 226" role="img" aria-labelledby="themes-lookup-title">
+<title id="themes-lookup-title">The style of a widget: the name the code gave, else the implicit style of the widget, else the style named after its class, else the one of its first ewol superclass, else Widget.</title>
+<defs>
+<marker id="themes-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+</defs>
+<rect x="4" y="10" width="158" height="96" rx="8" class="dg-accent-box"/>
+<text x="83" y="38" text-anchor="middle" class="dg-label dg-strong">1. A name</text>
+<text x="83" y="62" text-anchor="middle" class="dg-small">set by the code:</text>
+<text x="83" y="84" text-anchor="middle" class="dg-small dg-mono">Button.primary</text>
+<rect x="184" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="263" y="38" text-anchor="middle" class="dg-label dg-strong">2. Implicit</text>
+<text x="263" y="62" text-anchor="middle" class="dg-small">a button holding an</text>
+<text x="263" y="84" text-anchor="middle" class="dg-small">icon only: <tspan class="dg-mono">Button.icon</tspan></text>
+<rect x="364" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="443" y="38" text-anchor="middle" class="dg-label dg-strong">3. Its class</text>
+<text x="443" y="62" text-anchor="middle" class="dg-small"><tspan class="dg-mono">Button</tspan>, or <tspan class="dg-mono">Lamp</tspan> if</text>
+<text x="443" y="84" text-anchor="middle" class="dg-small">your app defines it</text>
+<rect x="544" y="10" width="158" height="96" rx="8" class="dg-box"/>
+<text x="623" y="38" text-anchor="middle" class="dg-label dg-strong">4. Superclass</text>
+<text x="623" y="62" text-anchor="middle" class="dg-small">the first one of ewol:</text>
+<text x="623" y="84" text-anchor="middle" class="dg-small"><tspan class="dg-mono">MyButton</tspan> takes <tspan class="dg-mono">Button</tspan></text>
+<rect x="724" y="10" width="152" height="96" rx="8" class="dg-box"/>
+<text x="800" y="38" text-anchor="middle" class="dg-label dg-strong">5. Widget</text>
+<text x="800" y="62" text-anchor="middle" class="dg-small">the style of</text>
+<text x="800" y="84" text-anchor="middle" class="dg-small">every widget</text>
+<line x1="163" y1="58" x2="182" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="343" y1="58" x2="362" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="523" y1="58" x2="542" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<line x1="703" y1="58" x2="722" y2="58" class="dg-arrow" marker-end="url(#themes-ah)"/>
+<text x="440" y="130" text-anchor="middle" class="dg-small">The first one that exists wins.</text>
+
+<text x="4" y="168" class="dg-label dg-strong">States: the first one set gives the value</text>
+<rect x="4" y="182" width="94" height="34" rx="6" class="dg-accent-box"/>
+<text x="51" y="204" text-anchor="middle" class="dg-small">disabled</text>
+<rect x="104" y="182" width="86" height="34" rx="6" class="dg-box"/>
+<text x="147" y="204" text-anchor="middle" class="dg-small">invalid</text>
+<rect x="196" y="182" width="112" height="34" rx="6" class="dg-box"/>
+<text x="252" y="204" text-anchor="middle" class="dg-small">drop-refused</text>
+<rect x="314" y="182" width="86" height="34" rx="6" class="dg-box"/>
+<text x="357" y="204" text-anchor="middle" class="dg-small">drop-ok</text>
+<rect x="406" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="451" y="204" text-anchor="middle" class="dg-small">pressed</text>
+<rect x="502" y="182" width="80" height="34" rx="6" class="dg-box"/>
+<text x="542" y="204" text-anchor="middle" class="dg-small">hover</text>
+<rect x="588" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="633" y="204" text-anchor="middle" class="dg-small">checked</text>
+<rect x="684" y="182" width="90" height="34" rx="6" class="dg-box"/>
+<text x="729" y="204" text-anchor="middle" class="dg-small">focused</text>
+<rect x="780" y="182" width="96" height="34" rx="6" class="dg-fill"/>
+<text x="828" y="204" text-anchor="middle" class="dg-small">base value</text>
+</svg>
+<figcaption>Top: how a widget finds its style. Bottom: a disabled button that the pointer hovers takes the disabled value, because disabled comes first.</figcaption>
+</figure>
+<p>A style named <code>A.b</code> takes the keys of <code>A</code> it does not set, unless it says <code>extends</code>. The style of a class of your own replaces the one of its ewol superclass: to keep the look of a button, it says <code>extend("Button")</code>.</p>
+
+<h3>A style of your own</h3>
+<p>A style reads the palette with <code>@name</code>, so it follows a switch of theme. A value your code sets on the widget wins over the theme, before and after a switch. Setting <code>null</code> gives the property back to the theme.</p>
+<pre class="code" data-java>// a style of the application: it survives a switch of theme and follows the new palette
+ThemeManager.defineStyle("Button.success", StyleDefinition.create()
+		.extend("Button.primary")
+		.set("background", "@success")
+		.set(StyleState.HOVER, "background", "mix(@base, @shade, 0.12)"));
+final Button save = Button.create("Save").style("Button.success");
+// a value the application sets wins over the theme
+final Label warning = Label.create("Unsaved changes").textColor(Color.ORANGE);
+// switch the theme, live
+ThemeManager.set(Theme.DARK);</pre>
+
+<h3>A theme file</h3>
+<p>A theme is a JSON file. It names only what changes from the theme it extends.</p>
+<pre class="code">{
+	"name": "mine",
+	"extends": "dark",
+	"palette": { "primary": "#7C3AED" },
+	"metrics": { "radius": 6 },
+	"styles": {
+		"Button": { "border-radius": "@radius-large" },
+		"cta": { "extends": "Button.primary", "background": "@success",
+			"states": { "hover": { "background": "mix(@base, @shade, 0.12)" } } }
+	}
+}</pre>
+<p><code>ThemeManager.load(uri)</code> reads it and switches to it in one call. A theme pack is a folder, or a <code>.zip</code>, holding a <code>theme.json</code> and its own files: frames drawn from images, a font, sounds. The same call loads it. A theme that cannot be read leaves the current one in place.</p>
+
+<h3>In a widget you write</h3>
+<p>A widget of your own reads its style when it rebuilds its drawing, so it follows the theme at no cost:</p>
+<pre class="code" data-java>final Color background = getStyle().color("background", getStyleState(), Color.WHITE);</pre>
+</section>

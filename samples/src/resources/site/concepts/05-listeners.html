@@ -1,0 +1,83 @@
+<section class="concept" id="listeners">
+<h2>Listening to a widget</h2>
+<p>A widget tells you what the user did through its events. <code>onChange</code> on a field, <code>onClick</code> on a button, <code>onSubmit</code> when Enter is pressed in a text field. Each one takes a lambda.</p>
+<p>One rule shapes everything: <strong>setters never emit</strong>. Only the user's input does. When your code calls <code>setText</code> or <code>setValue</code>, no listener runs. So a listener that sets a value never starts a loop, and you never need to guard against your own changes.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 236" role="img" aria-labelledby="listeners-flow-title">
+<title id="listeners-flow-title">The user's input changes the value, then emits the event, which runs the listeners. A setter called by the code changes the value and redraws, but emits nothing.</title>
+<defs>
+<marker id="listeners-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="listeners-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="190" height="64" rx="8" class="dg-accent-box"/>
+<text x="99" y="48" text-anchor="middle" class="dg-label dg-strong">The user</text>
+<text x="99" y="70" text-anchor="middle" class="dg-small">drags the slider</text>
+<rect x="4" y="150" width="190" height="64" rx="8" class="dg-box"/>
+<text x="99" y="178" text-anchor="middle" class="dg-label dg-strong">Your code</text>
+<text x="99" y="200" text-anchor="middle" class="dg-small">volume.setValue(50)</text>
+
+<rect x="260" y="85" width="190" height="64" rx="8" class="dg-box"/>
+<text x="355" y="113" text-anchor="middle" class="dg-label dg-strong">The value</text>
+<text x="355" y="135" text-anchor="middle" class="dg-small">changes, redraws</text>
+
+<rect x="520" y="20" width="160" height="64" rx="8" class="dg-accent-box"/>
+<text x="600" y="48" text-anchor="middle" class="dg-label dg-strong">emit(CHANGE)</text>
+<text x="600" y="70" text-anchor="middle" class="dg-small">from input only</text>
+<rect x="720" y="20" width="156" height="64" rx="8" class="dg-accent-box"/>
+<text x="798" y="48" text-anchor="middle" class="dg-label dg-strong">Listeners</text>
+<text x="798" y="70" text-anchor="middle" class="dg-small">onChange, subscribe</text>
+<rect x="520" y="150" width="356" height="64" rx="8" class="dg-fill"/>
+<text x="698" y="178" text-anchor="middle" class="dg-label">No event</text>
+<text x="698" y="200" text-anchor="middle" class="dg-small">a listener that sets a value cannot loop</text>
+
+<path d="M194,52 H226 V104 H258" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+<path d="M194,182 H226 V130 H258" class="dg-arrow" marker-end="url(#listeners-ah)"/>
+<path d="M450,104 H484 V52 H518" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+<path d="M450,130 H484 V182 H518" class="dg-arrow dg-dashed" marker-end="url(#listeners-ah)"/>
+<line x1="681" y1="52" x2="718" y2="52" class="dg-arrow-accent" marker-end="url(#listeners-ah-accent)"/>
+</svg>
+<figcaption>Two ways to change a value. Only the path of the user's input, in the accent colour, reaches the listeners.</figcaption>
+</figure>
+
+<h3>onX or subscribe</h3>
+<p><code>onX(listener)</code> adds a listener for the life of the widget, and returns the widget so a chain keeps going. <code>subscribe(EVENT, listener)</code> does the same, and returns a <code>Subscription</code>. Its <code>unsubscribe()</code> removes the listener.</p>
+<pre class="code" data-java>final TextField name = TextField.create().placeholder("Your name")
+		.onChange(text -&gt; status.setText("Typing: " + text))       // each change made by the user
+		.onSubmit(text -&gt; status.setText("Hello " + text));        // Enter
+final ProgressBar level = ProgressBar.create().progress(0.5f);
+final Slider volume = Slider.create().range(0, 100).value(50);
+// subscribe(...) instead of onChange(...): the Subscription removes the listener
+final Subscription following = volume.subscribe(Slider.CHANGE,
+		value -&gt; level.setProgress(value.floatValue() / 100));
+final Button reset = Button.create("Reset", () -&gt; {
+	name.setText("");          // setters never emit: no onChange runs here
+	volume.setValue(50);
+});
+final Button stop = Button.danger("Stop following", following::unsubscribe);</pre>
+
+<h3>An event of your own</h3>
+<p>A widget you write declares its events as constants, and sends them with <code>emit</code> from the user's input only. Its setter redraws and emits nothing, as ewol's widgets do.</p>
+<pre class="code" data-java>public static final WidgetEvent&lt;Double&gt; CHANGE = WidgetEvent.of(Gauge.class, "CHANGE");
+
+public Gauge onChange(final Consumer&lt;Double&gt; listener) {
+	subscribe(CHANGE, listener);
+	return this;
+}
+
+@Override
+protected boolean onEventInput(final EventInput event) {
+	if (event.inputId() == 1 &amp;&amp; event.status() == KeyStatus.pressSingle) {   // 1: the left button
+		value(relativePosition(event.pos()).x() / getSize().x());
+		emit(CHANGE, this.value);               // only the user's input emits
+		return true;
+	}
+	return false;
+}</pre>
+
+<h3>Listening to the whole application</h3>
+<p>Two changes concern every widget: the language and the theme. <code>ETranslate.onLanguageChange</code> and <code>ThemeManager.onChange</code> take an <strong>owner</strong> and a listener. The owner is held weakly: when it is collected, the listener goes with it. The listener gets the owner back as its first argument.</p>
+<pre class="code" data-java>// use the owner it is given (self), never capture the window itself: that would keep it alive
+ETranslate.onLanguageChange(window, (self, language) -&gt; self.title(ETranslate.tr("guide.title")));</pre>
+<p>Never capture the owner in the lambda, nor a widget that holds it, such as its window. The listener would keep the owner alive, and it would never go. Widgets inside the owner and plain values are fine to capture. Both calls also return a <code>Subscription</code>.</p>
+</section>
