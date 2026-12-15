@@ -699,8 +699,9 @@ public final class OnboardingTour {
   other over the window. `Tour.create().step(TourStep)...`, then `start()` (or `start(Window)`, `start(index)`). A step
   is `TourStep.at(widget)`, `TourStep.at(id)` (the widget is looked up in the window when the step shows) or
   `TourStep.centered()` (no target); on it `title`, `text`, `content(widget)`, `position(PopoverPosition)` (`AUTO` by
-  default: the side with the most room), `beforeShow(Runnable)` (run before the target is looked up: open the tab or
-  the panel that holds it) and `nextText(text)` (the label of the Next button).
+  default: as a popover, the first side with room (below, above, right, left), else the one with the most),
+  `beforeShow(Runnable)` (run before the target is looked up: open the tab or the panel that holds it; a target it
+  just showed gets a frame or two to be laid out) and `nextText(text)` (the label of the Next button).
 - The window is dimmed (`veil(false)` leaves it as it is) with a hole around the target, and a card with an arrow
   toward the target holds the title, the text, one dot per step and the buttons Skip (not on the last step), Previous
   (not on the first), Next (Finish on the last one) and a close cross. A target that is not found or not shown puts

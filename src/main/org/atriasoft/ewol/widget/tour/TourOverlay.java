@@ -12,12 +12,17 @@ import java.util.List;
 import org.atriasoft.etk.BorderRadius;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
+import org.atriasoft.etk.math.Matrix4f;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.OverlayMotion;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.object.EwolObject;
+import org.atriasoft.ewol.render.UiFrame;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
@@ -55,9 +60,11 @@ final class TourOverlay extends Popup {
 	private static final float ARROW_OVERLAP = 1.0f;
 	private static final float ARROW_TIP_BORDER = 2.24f;
 	private static final float ARROW_SIDE_BORDER = 1.12f;
-	private static final float CLOSE_WIDTH = 40.0f;
 	private static final float DOT_PITCH = 1.75f;
 	private static final float WINDOW_INSET = 8.0f;
+	/** The frames a target that has no size yet (its page was just shown) waits for the layout of the window. */
+	private static final int LAYOUT_FRAMES = 2;
+	private static final float MIN_CARD_WIDTH = 80.0f;
 
 	/** A rectangle in the pixels of the overlay (its bottom left corner, y up). */
 	private record Rect(float x, float y, float w, float h) {
@@ -81,13 +88,19 @@ final class TourOverlay extends Popup {
 			return new Rect(this.x + (other.x - this.x) * ratio, this.y + (other.y - this.y) * ratio,
 					this.w + (other.w - this.w) * ratio, this.h + (other.h - this.h) * ratio);
 		}
+
+		/** The place of this rectangle moved toward the one of the other, with the size of the other. */
+		Rect slide(final Rect other, final float ratio) {
+			return new Rect(this.x + (other.x - this.x) * ratio, this.y + (other.y - this.y) * ratio, other.w, other.h);
+		}
 	}
 
 	/** Where the hole (null: none) and the card (the visible frame, not its margin) are, and the side of the card. */
 	private record Placement(Rect hole, Rect card, PopoverPosition side) {
+		/** The hole glides in place and size; the card only in place (it has its size from the start, so has its arrow). */
 		Placement lerp(final Placement goal, final float ratio) {
 			final Rect holeNow = this.hole == null || goal.hole == null ? goal.hole : this.hole.lerp(goal.hole, ratio);
-			return new Placement(holeNow, this.card.lerp(goal.card, ratio), goal.side);
+			return new Placement(holeNow, this.card.slide(goal.card, ratio), goal.side);
 		}
 	}
 
@@ -103,9 +116,19 @@ final class TourOverlay extends Popup {
 	private final CompositingGC arrowShapes = new CompositingGC();
 	private final CompositingGC spotShapes = new CompositingGC();
 	private Subscription follow = null;
-	private Widget focusBefore = null;
 	private Widget target = null;
+	/** The target of the step when it was found shown but not laid out yet (its page just shown), waiting for the layout. */
+	private Widget pendingTarget = null;
+	private int pendingFrames = 0;
+	/** The target was lost (removed, hidden with a parent) while its step shows: told once. */
+	private boolean lostWarned = false;
 	private int shownStep = -1;
+	/** The width of the card (logical pixels) the card was built for. */
+	private float builtWidth = 0.0f;
+	/** The arrow drawn (tip, then the two points of its base), null for none: what the tests read. */
+	private Vector2f[] arrowPoints = null;
+	private List<float[]> veilRects = List.of();
+	private float holeRadius = 0.0f;
 	private Rect lastTarget = null;
 	private Vector2f lastWindow = Vector2f.ZERO;
 	private Placement shown = null;
@@ -129,7 +152,7 @@ final class TourOverlay extends Popup {
 		this.cross = Button.icon("close", () -> tour.userSkip()).variant(ButtonVariant.FLAT);
 		this.cross.id("ewol-tour-close");
 		this.cross.tooltip(ETranslate.tr("ewol.tour.close"));
-		this.body.gap(8.0f).stretch();
+		this.body.stretch();
 		this.dots.stretch();
 	}
 
@@ -149,10 +172,11 @@ final class TourOverlay extends Popup {
 	protected void onShowing() {
 		sizePercent(100.0f, 100.0f);
 		windowMargin(0.0f);
-		this.focusBefore = getWidgetManager() == null ? null : getWidgetManager().focusGet();
 		this.shown = null;
 		this.gliding = false;
 		this.shownStep = -1;
+		this.target = null;
+		this.pendingTarget = null;
 	}
 
 	@Override
@@ -168,13 +192,17 @@ final class TourOverlay extends Popup {
 			this.follow = null;
 		}
 		this.target = null;
+		this.pendingTarget = null;
 		this.shownStep = -1;
 		this.body.clear();
-		if (this.focusBefore != null && !this.focusBefore.isDisposed()) {
-			this.focusBefore.requestFocus();
-		}
-		this.focusBefore = null;
+		// the focus went back where it was when the pop-up left the window (Window.focusAfterRemoval: only to a widget
+		// still shown and enabled), before this call
 		this.tour.overlayClosed(this);
+	}
+
+	/** @return whether this overlay is on its window and that window is the one displayed */
+	boolean isDisplayed() {
+		return !isDisposed() && isShowing() && WidgetInternals.isInDisplayedWindow(this);
 	}
 
 	/** Escape ends the tour, as a Skip, unless the tour says it does not. */
@@ -236,17 +264,17 @@ final class TourOverlay extends Popup {
 				LOGGER.error("Tour step {}: beforeShow threw", index, ex);
 			}
 		}
+		if (!this.tour.owns(this, index)) {
+			// the action closed the tour (or went to another step): nothing is left to show here
+			return;
+		}
 		this.shownStep = index;
-		this.target = resolveTarget(step, index);
+		this.lostWarned = false;
+		this.pendingTarget = null;
+		this.target = lookUpTarget(step, index);
 		rebuildCard(index);
 		this.lastTarget = null;
-		if (this.shown != null && ThemeManager.isAnimations() && moveMillis() > 0.0f) {
-			this.glideFrom = this.shown;
-			this.glideStart = ThemeManager.animationTime();
-			this.gliding = true;
-		} else {
-			this.gliding = false;
-		}
+		startGlide();
 		if (this.target != null) {
 			scrollIntoView(this.target);
 		}
@@ -256,7 +284,23 @@ final class TourOverlay extends Popup {
 		this.next.requestFocus();
 	}
 
-	private Widget resolveTarget(final TourStep step, final int index) {
+	/** Glide from the place shown to the one of the step, when the theme animates. */
+	private void startGlide() {
+		if (this.shown != null && ThemeManager.isAnimations() && moveMillis() > 0.0f) {
+			this.glideFrom = this.shown;
+			this.glideStart = ThemeManager.animationTime();
+			this.gliding = true;
+		} else {
+			this.gliding = false;
+		}
+	}
+
+	/**
+	 * The target of the step, null for a centred card. A target that is shown but has no size yet (a page just selected by
+	 * {@code beforeShow}, which the window has not laid out) is not given up: the window lays it out in the frames that
+	 * follow, and {@link #tick()} takes it then.
+	 */
+	private Widget lookUpTarget(final TourStep step, final int index) {
 		if (step.isCentered()) {
 			return null;
 		}
@@ -266,22 +310,31 @@ final class TourOverlay extends Popup {
 			final EwolObject object = window == null ? null : window.findById(step.targetId());
 			found = object instanceof final Widget widget ? widget : null;
 		}
-		if (found == null || !isShownInWindow(found)) {
-			this.tour.warn("Tour step " + index + ": the target " + (step.target() != null ? "widget" : "'" + step.targetId() + "'")
-					+ " is not found or not shown, its card is centred");
+		if (found != null && isShownInWindow(found)) {
+			return found;
+		}
+		if (found != null && isDisplayed(found)) {
+			this.pendingTarget = found;
+			this.pendingFrames = LAYOUT_FRAMES;
 			return null;
 		}
-		return found;
+		warnMissing(step, index);
+		return null;
 	}
 
-	/** The widget is under the window, and it and every widget around it is shown and has a size. */
-	private boolean isShownInWindow(final Widget widget) {
+	private void warnMissing(final TourStep step, final int index) {
+		this.tour.warn("Tour step " + index + ": the target " + (step.target() != null ? "widget" : "'" + step.targetId() + "'")
+				+ " is not found or not shown, its card is centred");
+	}
+
+	/** The widget is under the window, shown (it and every widget around it, and the window displayed), size aside. */
+	private boolean isDisplayed(final Widget widget) {
 		final Window window = getShownWindow();
-		if (window == null || widget.isDisposed()) {
+		if (window == null || widget.isDisposed() || !WidgetInternals.isInDisplayedWindow(widget)) {
 			return false;
 		}
 		final List<Widget> path = new ArrayList<>();
-		if (!pathTo(window.getChildren(), widget, path, 0)) {
+		if (!pathTo(WidgetInternals.treeChildren(window), widget, path, 0)) {
 			return false;
 		}
 		for (final Widget it : path) {
@@ -289,8 +342,37 @@ final class TourOverlay extends Popup {
 				return false;
 			}
 		}
+		return true;
+	}
+
+	/** The widget is shown (see {@link #isDisplayed(Widget)}) and has a size. */
+	private boolean isShownInWindow(final Widget widget) {
+		if (!isDisplayed(widget)) {
+			return false;
+		}
 		final Vector2f size = widget.getSize();
 		return size.x() > 0.0f && size.y() > 0.0f;
+	}
+
+	/** A target waiting for the layout of the window: taken when it has a size, given up (warning, centred card) after a few frames. */
+	private void takePendingTarget() {
+		final Widget widget = this.pendingTarget;
+		if (widget == null) {
+			return;
+		}
+		if (isShownInWindow(widget)) {
+			this.pendingTarget = null;
+			this.target = widget;
+			scrollIntoView(widget);
+			startGlide();
+			applyPlacement();
+			return;
+		}
+		this.pendingFrames--;
+		if (this.pendingFrames <= 0 || !isDisplayed(widget)) {
+			this.pendingTarget = null;
+			warnMissing(this.tour.steps().get(this.shownStep), this.shownStep);
+		}
 	}
 
 	private static boolean pathTo(final List<Widget> children, final Widget widget, final List<Widget> path, final int depth) {
@@ -302,7 +384,8 @@ final class TourOverlay extends Popup {
 				continue;
 			}
 			path.add(child);
-			if (child == widget || pathTo(child.getChildren(), widget, path, depth + 1)) {
+			// the tree walk of ewol, which goes through the parts of a compound widget (the pages of a tab view) too
+			if (child == widget || pathTo(WidgetInternals.treeChildren(child), widget, path, depth + 1)) {
 				return true;
 			}
 			path.remove(path.size() - 1);
@@ -317,7 +400,7 @@ final class TourOverlay extends Popup {
 			return;
 		}
 		final List<Widget> path = new ArrayList<>();
-		if (!pathTo(window.getChildren(), widget, path, 0)) {
+		if (!pathTo(WidgetInternals.treeChildren(window), widget, path, 0)) {
 			return;
 		}
 		for (int iii = path.size() - 1; iii >= 0; iii--) {
@@ -332,14 +415,20 @@ final class TourOverlay extends Popup {
 		final boolean last = index + 1 >= this.tour.steps().size();
 		final float scale = Math.max(0.001f, px(1.0f));
 		final Insets room = this.card.getBorderAggregation();
-		final float cardWidth = getStyle().number("card-width", StyleState.NORMAL, 320.0f);
-		final float inner = Math.max(80.0f, cardWidth - (room.left() + room.right()) / scale - 2.0f);
+		final float cardWidth = cardWidth();
+		this.builtWidth = cardWidth;
+		final float inner = Math.max(MIN_CARD_WIDTH, cardWidth - (room.left() + room.right()) / scale - 2.0f);
+		final float gap = getStyle().number("section-gap", StyleState.NORMAL, 8.0f);
 		this.card.minWidth(cardWidth);
 		this.body.clear();
+		this.body.gap(gap);
+		// the room of the cross is its own (its icon, its padding): measured, so that the title stops before it
+		WidgetInternals.measure(this.cross);
+		final float closeWidth = this.cross.getMeasuredMinSize().x() / scale;
 		final Row header = Row.create();
 		if (!step.title().isEmpty()) {
 			final Label title = Label.heading(step.title());
-			title.maxWidth(inner - CLOSE_WIDTH);
+			title.maxWidth(Math.max(MIN_CARD_WIDTH * 0.5f, inner - closeWidth));
 			header.add(title);
 		}
 		header.add(Spacer.flex(), this.cross);
@@ -354,7 +443,7 @@ final class TourOverlay extends Popup {
 			this.body.add(step.content());
 		}
 		final float dot = getStyle().number("dot-size", StyleState.NORMAL, 8.0f);
-		this.dots.minSize(dot * DOT_PITCH * this.tour.steps().size(), dot + 4.0f);
+		this.dots.minSize(dot * DOT_PITCH * this.tour.steps().size(), dot + getStyle().number("dots-padding", StyleState.NORMAL, 4.0f));
 		this.body.add(this.dots);
 		this.dots.requestRedraw();
 		final Row footer = Row.create();
@@ -367,8 +456,22 @@ final class TourOverlay extends Popup {
 		}
 		this.next.setText(step.nextText() != null ? step.nextText() : ETranslate.tr(last ? "ewol.tour.finish" : "ewol.tour.next"));
 		footer.add(this.next);
-		footer.gap(8.0f).stretch();
+		footer.gap(gap).stretch();
 		this.body.add(footer);
+	}
+
+	/**
+	 * The width of the card in logical pixels: the one of the style, less than the window when it is narrower than the
+	 * card with its inset on each side.
+	 */
+	private float cardWidth() {
+		final float styled = getStyle().number("card-width", StyleState.NORMAL, 320.0f);
+		final float windowWidth = getSize().x();
+		if (windowWidth <= 0.0f) {
+			return styled;
+		}
+		final float scale = Math.max(0.001f, px(1.0f));
+		return Math.max(MIN_CARD_WIDTH, Math.min(styled, windowWidth / scale - 2.0f * WINDOW_INSET));
 	}
 
 	// ========================================================================
@@ -382,7 +485,7 @@ final class TourOverlay extends Popup {
 	/** The rectangle of the target with the room of the spot around it, in the pixels of the overlay; null when none. */
 	private Rect targetRect() {
 		final Widget widget = this.target;
-		if (widget == null || widget.isDisposed() || !widget.isVisible()) {
+		if (widget == null || !isStillShown(widget)) {
 			return null;
 		}
 		final Vector2f size = widget.getSize();
@@ -394,16 +497,31 @@ final class TourOverlay extends Popup {
 		return new Rect(origin.x() - pad, origin.y() - pad, size.x() + 2.0f * pad, size.y() + 2.0f * pad);
 	}
 
+	/** The target is still in the window shown: not destroyed, taken out of the tree, nor under a widget that hides it. */
+	private boolean isStillShown(final Widget widget) {
+		return !widget.isDisposed() && widget.isVisible() && WidgetInternals.isInDisplayedWindow(widget);
+	}
+
 	private void tick() {
 		try {
 			if (this.shownStep < 0 || isDisposed()) {
 				return;
 			}
+			takePendingTarget();
+			if (Math.abs(cardWidth() - this.builtWidth) > 0.5f) {
+				// the window got narrower or wider than the card: the card is built again for it (here, not in a layout)
+				rebuildCard(this.shownStep);
+				requestLayout();
+			}
+			final Rect now = targetRect();
+			if (this.target != null && now == null && !this.lostWarned && !isStillShown(this.target)) {
+				this.lostWarned = true;
+				this.tour.warn("Tour step " + this.shownStep + ": the target left the window (removed, hidden or destroyed), its card is centred");
+			}
 			if (this.gliding) {
 				applyPlacement();
 				return;
 			}
-			final Rect now = targetRect();
 			if (now == null ? this.lastTarget != null : !now.equals(this.lastTarget) || !getSize().equals(this.lastWindow)) {
 				applyPlacement();
 			}
@@ -429,7 +547,9 @@ final class TourOverlay extends Popup {
 		this.lastWindow = window;
 		final Insets margin = this.card.getMarginPx();
 		final Vector2f measured = this.card.getMeasuredMinSize();
-		final float visibleWidth = Math.max(0.0f, measured.x() - margin.left() - margin.right());
+		// never wider than the window less its inset on each side (a window narrower than the card)
+		final float visibleWidth = Math.max(0.0f,
+				Math.min(measured.x() - margin.left() - margin.right(), window.x() - 2.0f * px(WINDOW_INSET)));
 		final float visibleHeight = Math.max(0.0f, measured.y() - margin.top() - margin.bottom());
 		final Placement goal = compute(targetNow, window, visibleWidth, visibleHeight);
 		Placement now = goal;
@@ -466,8 +586,8 @@ final class TourOverlay extends Popup {
 			}
 		}
 		if (hole == null) {
-			final Rect centred = new Rect(Math.max(0.0f, (width - cardWidth) * 0.5f), Math.max(0.0f, (height - cardHeight) * 0.5f), cardWidth,
-					cardHeight);
+			final Rect centred = new Rect(Math.max(0.0f, (width - cardWidth) * 0.5f),
+					Math.min(height - cardHeight, Math.max(0.0f, (height - cardHeight) * 0.5f)), cardWidth, cardHeight);
 			return new Placement(null, centred, null);
 		}
 		final float arrow = px(getStyle().number("arrow-size", StyleState.NORMAL, 8.0f));
@@ -495,12 +615,16 @@ final class TourOverlay extends Popup {
 				break;
 		}
 		final float inset = px(WINDOW_INSET);
+		// the left and top edges stay in the window: a card taller than the window overflows at the bottom
 		cardX = Math.max(inset, Math.min(cardX, width - cardWidth - inset));
-		cardY = Math.max(inset, Math.min(cardY, height - cardHeight - inset));
+		cardY = Math.min(height - cardHeight - inset, Math.max(inset, cardY));
 		return new Placement(hole, new Rect(cardX, cardY, cardWidth, cardHeight), side);
 	}
 
-	/** The side of the target the card is on: the one asked for, or by AUTO the first with room (below, above, right, left). */
+	/**
+	 * The side of the target the card is on: the one asked for, or by AUTO the one a popover takes: the first side with
+	 * room for the card and its arrow (below, above, right, left), else the side with the most room.
+	 */
 	private static PopoverPosition resolveSide(final PopoverPosition asked, final Rect hole, final float width, final float height,
 			final float cardWidth, final float cardHeight, final float arrow) {
 		if (asked != null && asked != PopoverPosition.AUTO) {
@@ -551,17 +675,42 @@ final class TourOverlay extends Popup {
 		this.veilShapes.draw(true);
 	}
 
+	/**
+	 * The overlay and the card first, then the ring of the spot and the arrow over them: the arrow starts on the border of
+	 * the card (its base covers it), so it is drawn after the card, as a popover draws its own.
+	 */
 	@Override
-	protected void onDraw() {
-		super.onDraw();
-		this.spotShapes.draw(true);
-		this.arrowShapes.draw(true);
+	protected void systemDraw(final DrawProperty displayProp) {
+		super.systemDraw(displayProp);
+		if (!isVisible()) {
+			return;
+		}
+		final DrawProperty clip = clipOf(displayProp);
+		if (clip.size().x() <= 0 || clip.size().y() <= 0) {
+			return;
+		}
+		OverlayMotion.setViewPort(this, clip.origin(), clip.size());
+		final int downOffsetX = (int) (getOrigin().x() - clip.origin().x());
+		final int downOffsetY = (int) (getOrigin().y() - clip.origin().y());
+		UiFrame.push();
+		try {
+			UiFrame.projection(Matrix4f.createMatrixOrtho(-clip.size().x() / 2, clip.size().x() / 2, -clip.size().y() / 2, clip.size().y() / 2,
+					-500, 500));
+			UiFrame.camera(Matrix4f.createMatrixTranslate(cameraTranslation(clip.size().x(), clip.size().y(), Vector2f.ZERO, downOffsetX,
+					downOffsetY)));
+			this.spotShapes.draw(true);
+			this.arrowShapes.draw(true);
+		} finally {
+			UiFrame.pop();
+		}
 	}
 
 	private void rebuildShapes() {
 		this.veilShapes.clear();
 		this.arrowShapes.clear();
 		this.spotShapes.clear();
+		this.arrowPoints = null;
+		this.veilRects = List.of();
 		final Vector2f window = getSize();
 		if (this.shown == null || window.x() <= 0.0f || window.y() <= 0.0f) {
 			this.veilShapes.flush();
@@ -573,15 +722,27 @@ final class TourOverlay extends Popup {
 		final Color veilColor = ThemeManager.style(VEIL_STYLE).color("background", StyleState.NORMAL, Color.NONE);
 		final float radius = hole == null ? 0.0f
 				: Math.max(0.0f, Math.min(px(getStyle().number("spot-radius", StyleState.NORMAL, 6.0f)), Math.min(hole.w, hole.h) * 0.5f));
+		this.holeRadius = radius;
 		if (this.tour.hasVeil()) {
 			this.veilShapes.setColor(veilColor);
+			final List<float[]> rects = new ArrayList<>();
 			if (hole == null) {
-				quad(this.veilShapes, 0.0f, 0.0f, window.x(), window.y());
+				rects.add(new float[] { 0.0f, 0.0f, window.x(), window.y() });
 			} else {
-				quad(this.veilShapes, 0.0f, 0.0f, window.x(), hole.y);
-				quad(this.veilShapes, 0.0f, hole.top(), window.x(), window.y());
-				quad(this.veilShapes, 0.0f, hole.y, hole.x, hole.top());
-				quad(this.veilShapes, hole.right(), hole.y, window.x(), hole.top());
+				rects.add(new float[] { 0.0f, 0.0f, window.x(), hole.y });
+				rects.add(new float[] { 0.0f, hole.top(), window.x(), window.y() });
+				rects.add(new float[] { 0.0f, hole.y, hole.x, hole.top() });
+				rects.add(new float[] { hole.right(), hole.y, window.x(), hole.top() });
+			}
+			final List<float[]> drawn = new ArrayList<>();
+			for (final float[] rect : rects) {
+				if (rect[2] > rect[0] && rect[3] > rect[1]) {
+					quad(this.veilShapes, rect[0], rect[1], rect[2], rect[3]);
+					drawn.add(rect);
+				}
+			}
+			this.veilRects = List.copyOf(drawn);
+			if (hole != null) {
 				if (radius > 0.0f) {
 					corner(this.veilShapes, hole.x, hole.y, hole.x + radius, hole.y + radius, radius, 180.0f);
 					corner(this.veilShapes, hole.right(), hole.y, hole.right() - radius, hole.y + radius, radius, 270.0f);
@@ -608,6 +769,19 @@ final class TourOverlay extends Popup {
 		this.arrowShapes.flush();
 	}
 
+	/** @return what the last drawing put on the window, null when nothing is placed yet (the tests read it) */
+	Tour.Drawn drawn() {
+		final Placement placed = this.shown;
+		if (placed == null) {
+			return null;
+		}
+		final Rect hole = placed.hole;
+		final Rect frame = placed.card;
+		return new Tour.Drawn(this.veilRects, hole == null ? null : new float[] { hole.x, hole.y, hole.right(), hole.top() }, this.holeRadius,
+				new float[] { frame.x, frame.y, frame.right(), frame.top() }, placed.side,
+				this.arrowPoints == null ? List.of() : List.of(this.arrowPoints));
+	}
+
 	private Color spotColor() {
 		return ThemeManager.style(SPOT_STYLE).color("border-color", StyleState.NORMAL, Color.NONE);
 	}
@@ -627,7 +801,7 @@ final class TourOverlay extends Popup {
 			final int count = TourOverlay.this.tour.steps().size();
 			final Style cardStyle = ThemeManager.style(CARD_STYLE);
 			final Color text = cardStyle.color("text-color", StyleState.NORMAL, Color.NONE);
-			final Color idle = new Color(text.r(), text.g(), text.b(), text.a() * 0.3f);
+			final Color idle = new Color(text.r(), text.g(), text.b(), text.a() * TourOverlay.this.getStyle().number("dot-idle-opacity", StyleState.NORMAL, 0.3f));
 			final float dot = px(TourOverlay.this.getStyle().number("dot-size", StyleState.NORMAL, 8.0f));
 			final float pitch = dot * DOT_PITCH;
 			final float total = pitch * count - (pitch - dot);
@@ -659,7 +833,7 @@ final class TourOverlay extends Popup {
 		final Rect frame = this.shown.card;
 		final Style cardStyle = ThemeManager.style(CARD_STYLE);
 		final float arrow = px(getStyle().number("arrow-size", StyleState.NORMAL, 8.0f));
-		final float baseHalf = arrow;
+		final float baseHalf = arrow * 0.5f;
 		final float borderWidth = px(cardStyle.number("border-width", StyleState.NORMAL, 0.0f));
 		final float corner = px(cardStyle.radius("border-radius", StyleState.NORMAL, BorderRadius.ZERO).getMax());
 		final float margin = baseHalf + corner;
@@ -699,6 +873,7 @@ final class TourOverlay extends Popup {
 		final Vector2f inner = edge.less(outward.multiply(px(ARROW_OVERLAP)));
 		final Vector2f base1 = inner.less(along.multiply(baseHalf));
 		final Vector2f base2 = inner.add(along.multiply(baseHalf));
+		this.arrowPoints = new Vector2f[] { tip, base1, base2 };
 		if (borderWidth > 0.0f) {
 			this.arrowShapes.setColor(cardStyle.color("border-color", StyleState.NORMAL, Color.NONE));
 			vertex(this.arrowShapes, tip.add(outward.multiply(borderWidth * ARROW_TIP_BORDER)));

@@ -95,6 +95,8 @@ public final class WidgetInternals {
 		LayoutFacts layoutFacts(Widget widget);
 
 		void drawPendingFocusRing();
+
+		boolean isInDisplayedWindow(Widget widget);
 	}
 
 	private static Access access = null;
@@ -377,5 +379,15 @@ public final class WidgetInternals {
 	 */
 	public static void drawPendingFocusRing() {
 		get().drawPendingFocusRing();
+	}
+
+	/**
+	 * Whether a widget is in the window that is displayed: neither it nor a widget that holds it is destroyed, hidden or
+	 * taken out of its parent, every widget on the way up shows the one below it, and the top is the current window.
+	 * @param widget the widget
+	 * @return true when it is displayed
+	 */
+	public static boolean isInDisplayedWindow(final Widget widget) {
+		return get().isInDisplayedWindow(widget);
 	}
 }

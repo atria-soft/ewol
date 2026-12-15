@@ -9,8 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.widget.CloseResult;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -228,14 +230,32 @@ public final class Tour {
 		}
 	}
 
-	/** @return whether the tour is shown */
+	/** @return whether the tour is shown: false once its window was replaced or destroyed, whatever became of its pop-up */
 	public boolean isRunning() {
-		return this.overlay != null;
+		return this.overlay != null && this.overlay.isDisplayed();
 	}
 
 	/** @return the index of the step shown, -1 when the tour is not running */
 	public int getCurrent() {
-		return this.overlay == null ? -1 : this.current;
+		return isRunning() ? this.current : -1;
+	}
+
+	/**
+	 * What the tour drew in its last frame, in pixels of the window (bottom left origin, y up): for the tests of the
+	 * geometry, not for an application. A rectangle is {left, bottom, right, top}.
+	 * @param veil the rectangles of the dimming around the hole (they do not overlap; the corners of the hole are fans on top)
+	 * @param hole the hole around the target, null when the card is centred
+	 * @param spotRadius the radius of the corners of the hole
+	 * @param card the frame of the card
+	 * @param side the side of the target the card is on, null when centred
+	 * @param arrow the tip then the two points of the base of the arrow of the card, empty when none
+	 */
+	public record Drawn(List<float[]> veil, float[] hole, float spotRadius, float[] card, PopoverPosition side, List<Vector2f> arrow) {
+	}
+
+	/** @return what the last frame drew, null when the tour is not running or nothing is placed yet (for the tests) */
+	public Drawn getDrawn() {
+		return isRunning() ? this.overlay.drawn() : null;
 	}
 
 	private void checkIndex(final int index, final String call) {
@@ -277,6 +297,11 @@ public final class Tour {
 		}
 	}
 
+	/** @return whether the overlay is the one of the tour and it shows this step (a {@code beforeShow} may have closed the tour) */
+	boolean owns(final TourOverlay shown, final int index) {
+		return this.overlay == shown && this.current == index;
+	}
+
 	void warn(final String message) {
 		LOGGER.warn(message);
 	}
@@ -284,16 +309,23 @@ public final class Tour {
 	/** Next or Right: the next step, and the event. */
 	void userNext() {
 		if (this.overlay != null && this.current + 1 < this.steps.size()) {
-			goToStep(this.current + 1);
-			emitStep(this.current);
+			final int index = this.current + 1;
+			goToStep(index);
+			// a beforeShow that closed the tour (or went elsewhere) ends the move: no event
+			if (this.overlay != null && this.current == index) {
+				emitStep(index);
+			}
 		}
 	}
 
 	/** Previous or Left: the previous step, and the event. */
 	void userPrevious() {
 		if (this.overlay != null && this.current > 0) {
-			goToStep(this.current - 1);
-			emitStep(this.current);
+			final int index = this.current - 1;
+			goToStep(index);
+			if (this.overlay != null && this.current == index) {
+				emitStep(index);
+			}
 		}
 	}
 

@@ -98,8 +98,9 @@ public final class TourStep {
 	}
 
 	/**
-	 * Where the card goes around the target; {@link PopoverPosition#AUTO} (the default) takes the side with the most
-	 * room (below, above, right, left), whatever the position the card stays inside the window.
+	 * Where the card goes around the target; {@link PopoverPosition#AUTO} (the default) chooses as a popover does: the
+	 * first side with room for the card and its arrow (below, above, right, left), else the side with the most room.
+	 * Whatever the position the card stays inside the window.
 	 * @param newPosition the side of the target the card is on (null: AUTO)
 	 * @return this step
 	 */

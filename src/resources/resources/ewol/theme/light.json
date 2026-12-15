@@ -2440,7 +2440,9 @@
 		// A tour (steps that point at the widgets of a window): the overlay is the whole window and draws nothing itself.
 		// "spot-padding" and "spot-radius" are the room and the corners of the hole around the target, "card-width" the
 		// width of the card (logical pixels), "move-animation" the glide (milliseconds) from a step to the next one,
-		// "arrow-size" the arrow of the card toward the target and "dot-size" the dots of the footer.
+		// "arrow-size" the arrow of the card toward the target, "dot-size" the dots of the footer ("dots-padding" the room
+		// added to their row, "dot-idle-opacity" the opacity of the dots of the other steps) and "section-gap" the space
+		// between the title, the text, the content, the dots and the buttons of the card.
 		"Tour": {
 			"extends": "Box",
 			"background": "transparent",
@@ -2453,6 +2455,9 @@
 			"move-animation": 200,
 			"arrow-size": 8,
 			"dot-size": 8,
+			"dots-padding": 4,
+			"dot-idle-opacity": 0.3,
+			"section-gap": 8,
 		},
 		// The dimmed window around the hole (its "background" is the dimming)
 		"Tour.veil": {

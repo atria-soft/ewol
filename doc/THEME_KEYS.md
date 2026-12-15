@@ -234,6 +234,9 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `card-width` | number | `320` (Tour) | `320` | Tour |
 | `move-animation` | number | `200` (Tour) | `200` | Tour |
 | `arrow-size` | number | `8` (Tour) | `8` | Tour |
+| `dots-padding` | number | `4` (Tour) | `4` | Tour |
+| `dot-idle-opacity` | number | `0.3` (Tour) | `0.3` | Tour |
+| `section-gap` | number | `8` (Tour) | `8` | Tour |
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |

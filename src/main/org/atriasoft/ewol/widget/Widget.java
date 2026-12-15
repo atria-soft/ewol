@@ -864,6 +864,11 @@ public class Widget extends EwolObject {
 		public void drawPendingFocusRing() {
 			Widget.drawPendingFocusRing();
 		}
+
+		@Override
+		public boolean isInDisplayedWindow(final Widget widget) {
+			return widget.isInDisplayedWindow();
+		}
 	}
 
 	static {
