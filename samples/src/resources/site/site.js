@@ -1,12 +1,14 @@
 (function () {
 	"use strict";
 	var data = JSON.parse(document.getElementById("site-data").textContent);
-	var themeNames = data.themes;
+	var page = document.body.getAttribute("data-page");
+	var themeNames = data.themes || ["light", "dark"];
 	var theme = document.documentElement.getAttribute("data-theme");
 	if (themeNames.indexOf(theme) < 0) {
 		theme = themeNames[0];
 	}
-	var cards = [];
+	// what the search filters: { node, section, text, refresh }
+	var items = [];
 
 	function element(tag, className, text) {
 		var node = document.createElement(tag);
@@ -15,25 +17,39 @@
 		return node;
 	}
 
-	function show(card) {
-		var shot = card.entry.images[theme];
-		var image = card.image;
+	function copyButton(source) {
+		var copy = element("button", "copy", "Copy");
+		copy.type = "button";
+		copy.addEventListener("click", function () {
+			if (navigator.clipboard) {
+				navigator.clipboard.writeText(source()).then(function () {
+					copy.textContent = "Copied";
+					setTimeout(function () { copy.textContent = "Copy"; }, 1500);
+				});
+			}
+		});
+		return copy;
+	}
+
+	function show(item) {
+		var shot = item.entry.images[theme];
+		var image = item.image;
 		if (!shot) {
 			image.removeAttribute("src");
 			image.alt = "";
-			card.badge.hidden = true;
+			item.badge.hidden = true;
 			return;
 		}
 		image.src = shot.gif || shot.png;
 		image.width = shot.width;
 		image.height = shot.height;
-		image.alt = card.entry.title + " in the " + theme + " theme";
-		card.badge.hidden = !shot.gif;
+		image.alt = item.entry.title + " in the " + theme + " theme";
+		item.badge.hidden = !shot.gif;
 	}
 
-	function build() {
+	function buildComponents() {
 		var host = document.getElementById("cards");
-		var side = document.getElementById("families");
+		var side = document.getElementById("side");
 		data.families.forEach(function (family) {
 			var entries = data.entries.filter(function (entry) { return entry.family === family.id; });
 			var section = element("section", "family");
@@ -61,22 +77,12 @@
 				var pre = element("pre", "code");
 				pre.innerHTML = entry.codeHtml;
 				details.appendChild(pre);
-				var copy = element("button", "copy", "Copy");
-				copy.type = "button";
-				copy.addEventListener("click", function () {
-					if (navigator.clipboard) {
-						navigator.clipboard.writeText(entry.code).then(function () {
-							copy.textContent = "Copied";
-							setTimeout(function () { copy.textContent = "Copy"; }, 1500);
-						});
-					}
-				});
-				details.appendChild(copy);
+				details.appendChild(copyButton(function () { return entry.code; }));
 				card.appendChild(details);
 				grid.appendChild(card);
-				var record = { entry: entry, node: card, image: image, badge: badge, section: section,
-					text: (entry.id + " " + entry.title + " " + entry.description).toLowerCase() };
-				cards.push(record);
+				var record = { entry: entry, node: card, image: image, badge: badge, section: family.id,
+					text: (entry.id + " " + entry.title + " " + entry.description).toLowerCase(), refresh: show };
+				items.push(record);
 				show(record);
 			});
 			section.appendChild(grid);
@@ -89,6 +95,56 @@
 		});
 	}
 
+	function buildExamples() {
+		var host = document.getElementById("examples");
+		var side = document.getElementById("side");
+		var sections = {};
+		data.examples.forEach(function (example) {
+			var section = sections[example.sectionId];
+			if (!section) {
+				var node = element("section", "family");
+				node.id = "s-" + example.sectionId;
+				var heading = element("h2");
+				var guideLink = element("a", "", example.section);
+				guideLink.href = example.url.replace(/#.*$/, "") + "#" + example.sectionId;
+				heading.appendChild(guideLink);
+				node.appendChild(heading);
+				host.appendChild(node);
+				var entry = element("a");
+				entry.href = "#" + node.id;
+				entry.appendChild(element("span", "", example.section));
+				var count = element("small", "", "0");
+				entry.appendChild(count);
+				side.appendChild(entry);
+				section = sections[example.sectionId] = { node: node, count: count, total: 0 };
+			}
+			section.total += 1;
+			section.count.textContent = String(section.total);
+			var card = element("article", "example");
+			card.id = example.id;
+			var head = element("header");
+			var title = element("h3");
+			// the title is the heading of the guide; when it is the section itself the file names the example
+			var same = example.title === example.section;
+			var anchor = element("a", "", same ? example.id : example.title);
+			anchor.href = "#" + example.id;
+			title.appendChild(anchor);
+			head.appendChild(title);
+			if (!same) { head.appendChild(element("code", "file", example.file)); }
+			var guide = element("a", "guide", "Read it in the guide");
+			guide.href = example.url;
+			head.appendChild(guide);
+			var pre = element("pre", "code");
+			pre.innerHTML = example.codeHtml;
+			head.appendChild(copyButton(function () { return pre.textContent; }));
+			card.appendChild(head);
+			card.appendChild(pre);
+			section.node.appendChild(card);
+			items.push({ node: card, section: "s-" + example.sectionId,
+				text: (example.title + " " + example.section + " " + example.file + " " + example.text).toLowerCase() });
+		});
+	}
+
 	function setTheme(name) {
 		theme = name;
 		document.documentElement.setAttribute("data-theme", name);
@@ -96,38 +152,46 @@
 		document.querySelectorAll("[data-theme-button]").forEach(function (button) {
 			button.setAttribute("aria-pressed", String(button.getAttribute("data-theme-button") === name));
 		});
-		cards.forEach(show);
+		items.forEach(function (item) { if (item.refresh) { item.refresh(item); } });
 	}
 
 	function filter() {
 		var wanted = document.getElementById("search").value.trim().toLowerCase();
 		var shown = 0;
 		var sections = {};
-		cards.forEach(function (card) {
-			var match = !wanted || card.text.indexOf(wanted) >= 0;
-			card.node.hidden = !match;
-			sections[card.entry.family] = (sections[card.entry.family] || 0) + (match ? 1 : 0);
+		items.forEach(function (item) {
+			var match = !wanted || item.text.indexOf(wanted) >= 0;
+			item.node.hidden = !match;
+			sections[item.section] = (sections[item.section] || 0) + (match ? 1 : 0);
 			shown += match ? 1 : 0;
 		});
 		document.querySelectorAll(".family").forEach(function (section) {
 			section.hidden = !sections[section.id];
 		});
+		// the side menu follows: a section with nothing left is not offered
+		document.querySelectorAll("#side a").forEach(function (link) {
+			link.hidden = !sections[link.getAttribute("href").substring(1)];
+		});
 		document.getElementById("none").hidden = shown > 0;
 	}
 
-	build();
-	document.getElementById("version").textContent = data.version;
-	document.getElementById("generated").textContent = data.generated;
+	if (page === "components") {
+		buildComponents();
+	} else if (page === "examples") {
+		buildExamples();
+	}
 	document.querySelectorAll("[data-theme-button]").forEach(function (button) {
 		button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-button")); });
 	});
 	var search = document.getElementById("search");
-	search.addEventListener("input", filter);
-	// ?q=TEXT fills the search at load (a link to a search, and a way to test it)
-	var asked = new URLSearchParams(location.search).get("q");
-	if (asked) {
-		search.value = asked;
-		filter();
+	if (search) {
+		search.addEventListener("input", filter);
+		// ?q=TEXT fills the search at load (a link to a search, and a way to test it)
+		var asked = new URLSearchParams(location.search).get("q");
+		if (asked) {
+			search.value = asked;
+			filter();
+		}
 	}
 	setTheme(theme);
 	if (location.hash) {

@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
@@ -28,13 +30,17 @@ import sample.atriasoft.ewol.gallery.GalleryEntry;
 import sample.atriasoft.ewol.gallery.GalleryFamily;
 
 /**
- * Writes the page of the site from the pictures {@link SiteCapture} made: {@code index.html} (with its data inside, so
- * that it opens from a file), {@code style.css}, {@code site.js} and {@code site.json}. Self-contained: no CDN, no
- * framework. A picture that does not exist is left out of the page, so a partial capture (one entry, one theme) leaves
- * a page that works with what the folder holds.
+ * Writes the pages of the site from the pictures {@link SiteCapture} made: {@code index.html} (the components),
+ * {@code concepts.html} and {@code examples.html}, which share one header and footer ({@code layout.html}), with their
+ * data inside so that they open from a file, then {@code style.css}, {@code site.js} and {@code site.json}.
+ * Self-contained: no CDN, no framework. A picture that does not exist is left out of the page, so a partial capture (one
+ * entry, one theme) and a run with no capture at all ({@code --page-only}) leave pages that work with what the folder
+ * holds.
  */
 final class SiteWriter {
 	private static final String RESOURCES = "/site/";
+	private static final String CONCEPTS_CSS = "concepts.css";
+	private static final Pattern KEY = Pattern.compile("\\{\\{([A-Z_]+)\\}\\}");
 	private static final String HELLO = """
 			public static void main(final String[] args) {
 				Ewol.run(args, app -> app.show(Window.create("Hello").size(400, 200).content(
@@ -46,14 +52,33 @@ final class SiteWriter {
 	private SiteWriter() {
 	}
 
+	/** A page of the site: its tab, its text, and what the shared layout needs. */
+	private record Page(String file, String id, String tab, String title, String description, String body,
+			String searchLabel, String sideLabel) {
+	}
+
+	private static final List<Page> PAGES = List.of(
+			new Page("index.html", "components", "Components", "ewol: a widget toolkit for Java",
+					"Every component of ewol, a widget toolkit for Java desktop applications drawn with OpenGL, in two themes, with the code that builds it.",
+					"components.html", "Search a component", "Families"),
+			new Page("concepts.html", "concepts", "Concepts", "ewol: how it works",
+					"How ewol works: the layers, the frame, the widget tree and its layout, the events, the themes, with diagrams.",
+					"concepts.html", null, "Concepts"),
+			new Page("examples.html", "examples", "Examples", "ewol: examples of the guide",
+					"The code examples of the ewol guide, compiled and run by its tests: copy them.",
+					"examples.html", "Search an example", "Guide sections"));
+
 	/**
-	 * Write the page.
+	 * Write the pages.
 	 * @param out the folder of the site (its {@code img} folder holds the pictures)
 	 * @param entries the entries of the gallery, in the order of the page
 	 * @param themes the themes of the pictures, in the order of the switch
+	 * @param repo the root of the ewol repository: its {@code doc/GUIDE.md} and {@code src/test/guide} give the examples
+	 * @param ref the git reference (a branch or a tag) the links to the docs of the repository point to
 	 * @throws IOException when a file can not be read or written
 	 */
-	static void write(final Path out, final List<GalleryEntry> entries, final List<String> themes) throws IOException {
+	static void write(final Path out, final List<GalleryEntry> entries, final List<String> themes, final Path repo,
+			final String ref) throws IOException {
 		final Map<String, Object> site = new LinkedHashMap<>();
 		site.put("title", "ewol");
 		site.put("version", System.getProperty("site.version", "unknown"));
@@ -99,24 +124,141 @@ final class SiteWriter {
 			list.add(item);
 		}
 		site.put("entries", list);
+
+		final List<Map<String, Object>> examples = new ArrayList<>();
+		for (final GuideExamples.GuideExample example : GuideExamples.read(repo)) {
+			final Map<String, Object> item = new LinkedHashMap<>();
+			item.put("id", example.file().replace(".java", ""));
+			item.put("file", example.file());
+			item.put("title", example.title());
+			item.put("section", example.section());
+			item.put("sectionId", example.sectionId());
+			item.put("url", guideUrl(ref) + "#" + example.anchor());
+			item.put("codeHtml", highlight(java, example.code()));
+			item.put("text", example.code());
+			examples.add(item);
+		}
+		final Map<String, Object> examplesData = new LinkedHashMap<>();
+		examplesData.put("version", site.get("version"));
+		examplesData.put("generated", site.get("generated"));
+		examplesData.put("themes", themes);
+		examplesData.put("examples", examples);
+
 		final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-		Files.writeString(out.resolve("site.json"), mapper.writeValueAsString(site) + "\n", StandardCharsets.UTF_8);
-		// inside a script element: the only sequence that ends it is </, written as <\/ (a valid escape in JSON)
-		final String inline = new ObjectMapper().writeValueAsString(site).replace("</", "<\\/");
+		final Map<String, Object> all = new LinkedHashMap<>(site);
+		all.put("guideExamples", examples.stream().map(item -> {
+			final Map<String, Object> copy = new LinkedHashMap<>(item);
+			copy.remove("codeHtml");
+			return copy;
+		}).toList());
+		Files.writeString(out.resolve("site.json"), mapper.writeValueAsString(all) + "\n", StandardCharsets.UTF_8);
+
+		final List<SiteConcepts.Concept> concepts = SiteConcepts.load(java);
 		final Map<String, String> colors = new LinkedHashMap<>();
 		for (final String theme : themes) {
 			colors.put(theme, background(out, entries, theme));
 		}
-		final String index = resource("index.html").replace("{{HELLO}}", highlight(java, HELLO))
-				.replace("{{DATA}}", inline);
-		Files.writeString(out.resolve("index.html"), index, StandardCharsets.UTF_8);
-		String style = resource("style.css");
-		for (final String theme : themes) {
-			style = style.replace("{{BG_" + theme.toUpperCase(Locale.ROOT) + "}}", colors.get(theme));
+		final Map<String, String> shared = new LinkedHashMap<>();
+		shared.put("REF", ref);
+		shared.put("VERSION", String.valueOf(site.get("version")));
+		shared.put("GENERATED", String.valueOf(site.get("generated")));
+		shared.put("THEMES_JSON", inline(themes));
+		shared.put("THEME_BUTTONS", themeButtons(themes));
+		final boolean conceptCss = resourceExists(CONCEPTS_CSS);
+		for (final Page page : PAGES) {
+			final Map<String, String> values = new LinkedHashMap<>(shared);
+			values.put("HELLO", highlight(java, HELLO));
+			values.put("PAGE", page.id());
+			values.put("TITLE", page.title());
+			values.put("DESCRIPTION", page.description());
+			values.put("TABS", tabs(page));
+			values.put("SEARCH", page.searchLabel() == null ? ""
+					: "\t\t<input id=\"search\" type=\"search\" placeholder=\"" + page.searchLabel() + "\" aria-label=\""
+							+ page.searchLabel() + "\" autocomplete=\"off\">");
+			values.put("SIDE_LABEL", page.sideLabel());
+			values.put("EXTRA_CSS", page.id().equals("concepts") && conceptCss
+					? "<link rel=\"stylesheet\" href=\"" + CONCEPTS_CSS + "\">" : "");
+			String side = "";
+			String data = "{}";
+			if (page.id().equals("components")) {
+				data = inline(site);
+			} else if (page.id().equals("examples")) {
+				data = inline(examplesData);
+			} else {
+				final StringBuilder sections = new StringBuilder();
+				final StringBuilder menu = new StringBuilder();
+				for (final SiteConcepts.Concept concept : concepts) {
+					sections.append(concept.html().strip()).append('\n');
+					menu.append("<a href=\"#").append(concept.id()).append("\"><span>").append(concept.title())
+							.append("</span></a>");
+				}
+				side = menu.toString();
+				values.put("SECTIONS", concepts.isEmpty() ? "\t\t<p class=\"none\">The concepts come later.</p>"
+						: sections.toString());
+			}
+			values.put("SIDE", side);
+			values.put("DATA", data);
+			values.put("MAIN", render(resource(page.body()), values));
+			Files.writeString(out.resolve(page.file()), render(resource("layout.html"), values), StandardCharsets.UTF_8);
 		}
-		Files.writeString(out.resolve("style.css"), style, StandardCharsets.UTF_8);
+		final Map<String, String> bg = new LinkedHashMap<>();
+		for (final String theme : themes) {
+			bg.put("BG_" + theme.toUpperCase(Locale.ROOT), colors.get(theme));
+		}
+		Files.writeString(out.resolve("style.css"), render(resource("style.css"), bg), StandardCharsets.UTF_8);
 		Files.writeString(out.resolve("site.js"), resource("site.js"), StandardCharsets.UTF_8);
-		System.out.println("site: page written in " + out + " (" + list.size() + " entries)");
+		if (conceptCss) {
+			Files.writeString(out.resolve(CONCEPTS_CSS), resource(CONCEPTS_CSS), StandardCharsets.UTF_8);
+		}
+		System.out.println("site: pages written in " + out + " (" + list.size() + " entries, " + examples.size()
+				+ " examples, " + concepts.size() + " concepts)");
+	}
+
+	private static String guideUrl(final String ref) {
+		return "https://github.com/atria-soft/ewol/blob/" + ref + "/doc/GUIDE.md";
+	}
+
+	/** The tabs of the header: a link each, the one of the page marked. */
+	private static String tabs(final Page current) {
+		final StringBuilder html = new StringBuilder();
+		for (final Page page : PAGES) {
+			html.append("\t\t<a href=\"").append(page.file()).append('"');
+			if (page == current) {
+				html.append(" aria-current=\"page\"");
+			}
+			html.append('>').append(page.tab()).append("</a>\n");
+		}
+		return html.toString().stripTrailing();
+	}
+
+	private static String themeButtons(final List<String> themes) {
+		final StringBuilder html = new StringBuilder();
+		for (final String theme : themes) {
+			html.append("\t\t\t<button type=\"button\" data-theme-button=\"").append(theme).append("\">")
+					.append(Character.toUpperCase(theme.charAt(0))).append(theme.substring(1)).append("</button>\n");
+		}
+		return html.toString().stripTrailing();
+	}
+
+	/** JSON for the inside of a script element: the only sequence that ends it is </, written as <\/ (a valid escape in JSON). */
+	private static String inline(final Object value) throws IOException {
+		return new ObjectMapper().writeValueAsString(value).replace("</", "<\\/");
+	}
+
+	/** The template with each {@code {{KEY}}} replaced, in one pass (what a value holds is never read as a key). */
+	private static String render(final String template, final Map<String, String> values) {
+		final Matcher matcher = KEY.matcher(template);
+		final StringBuilder out = new StringBuilder();
+		while (matcher.find()) {
+			final String value = values.get(matcher.group(1));
+			matcher.appendReplacement(out, Matcher.quoteReplacement(value == null ? matcher.group() : value));
+		}
+		matcher.appendTail(out);
+		return out.toString();
+	}
+
+	private static boolean resourceExists(final String name) {
+		return SiteWriter.class.getResource(RESOURCES + name) != null;
 	}
 
 	/** The color the pictures of a theme have around them: the corner of the first picture, as {@code #rrggbb}. */

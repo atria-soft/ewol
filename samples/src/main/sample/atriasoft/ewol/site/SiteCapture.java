@@ -40,7 +40,10 @@ import sample.atriasoft.ewol.gallery.GalleryEntry;
  *
  * <p>It opens a window: run it with {@code tools/site-capture.sh}, which gives it a virtual X server and the software
  * OpenGL of Mesa (the same pictures on every machine). Options: {@code --out=DIR}, {@code --only=ID[,ID]},
- * {@code --theme=light|dark[,...]}, {@code --no-gif}. Exit status: 0 when every picture is made, 1 when one
+ * {@code --theme=light|dark[,...]}, {@code --no-gif}, {@code --repo=DIR} (the ewol repository, for the examples of the
+ * guide; default: the current folder), {@code --ref=REF} (the branch or tag the links to the docs point to; default
+ * {@code develop}), {@code --page-only} (no window and no picture: the pages are written again from the pictures
+ * already in the folder). Exit status: 0 when every picture is made, 1 when one
  * entry failed (the others are written all the same), 2 for a bad option.</p>
  */
 public final class SiteCapture {
@@ -59,11 +62,16 @@ public final class SiteCapture {
 	private final Set<String> only;
 	private final List<String> themes;
 	private final boolean gifs;
+	private final Path repo;
+	private final String ref;
 	private final List<String> failures = new ArrayList<>();
 	private final Map<String, BufferedImage> backgrounds = new HashMap<>();
 	private EwolContext context;
 
-	private SiteCapture(final Path out, final Set<String> only, final List<String> themes, final boolean gifs) {
+	private SiteCapture(final Path out, final Set<String> only, final List<String> themes, final boolean gifs,
+			final Path repo, final String ref) {
+		this.repo = repo;
+		this.ref = ref;
 		this.out = out;
 		this.only = only;
 		this.themes = themes;
@@ -77,6 +85,9 @@ public final class SiteCapture {
 		final Set<String> only = new HashSet<>();
 		List<String> themes = THEMES;
 		boolean gifs = true;
+		boolean pageOnly = false;
+		Path repo = Path.of(".");
+		String ref = "develop";
 		for (final String arg : args) {
 			if (arg.startsWith("--out=")) {
 				out = Path.of(arg.substring("--out=".length()));
@@ -92,9 +103,16 @@ public final class SiteCapture {
 				}
 			} else if (arg.equals("--no-gif")) {
 				gifs = false;
+			} else if (arg.equals("--page-only")) {
+				pageOnly = true;
+			} else if (arg.startsWith("--repo=")) {
+				repo = Path.of(arg.substring("--repo=".length()));
+			} else if (arg.startsWith("--ref=")) {
+				ref = arg.substring("--ref=".length());
 			} else {
 				System.err.println("site: unknown option " + arg
-						+ "\nusage: SiteCapture [--out=DIR] [--only=ID[,ID]] [--theme=T[,T]] [--no-gif]");
+						+ "\nusage: SiteCapture [--out=DIR] [--only=ID[,ID]] [--theme=T[,T]] [--no-gif]"
+						+ " [--page-only] [--repo=DIR] [--ref=REF]");
 				System.exit(2);
 			}
 		}
@@ -108,10 +126,14 @@ public final class SiteCapture {
 				System.exit(2);
 			}
 		}
-		final SiteCapture capture = new SiteCapture(out.toAbsolutePath(), only, themes, gifs);
+		final SiteCapture capture = new SiteCapture(out.toAbsolutePath(), only, themes, gifs, repo.toAbsolutePath(), ref);
 		Ewol.init();
 		Uri.setApplication(Showcase.class, "test-ewol/");
 		Showcase.addTranslations();
+		if (pageOnly) {
+			pageOnly(capture);
+			return;
+		}
 		final int code = Ewol.run(new String[0], context -> {
 			capture.context = context;
 			context.setSize(new Vector2f(GalleryEntry.DEFAULT_CANVAS_WIDTH + 2 * PAD,
@@ -131,6 +153,19 @@ public final class SiteCapture {
 		if (code != 0) {
 			System.exit(code);
 		}
+	}
+
+	/** The pages again from the pictures of the folder: no window, no capture. */
+	private static void pageOnly(final SiteCapture capture) {
+		try {
+			ETranslate.setLanguage(LANGUAGE);
+			SiteWriter.write(capture.out, Gallery.entries(), THEMES, capture.repo, capture.ref);
+		} catch (final Throwable ex) {
+			System.err.println("site: the pages could not be written: " + ex);
+			ex.printStackTrace();
+			System.exit(2);
+		}
+		System.exit(0);
 	}
 
 	/** The work, on its own thread: the UI thread keeps drawing. */
@@ -158,7 +193,7 @@ public final class SiteCapture {
 				}
 			}
 			Ui.run(() -> applyTheme("light"));
-			SiteWriter.write(this.out, Gallery.entries(), THEMES);
+			SiteWriter.write(this.out, Gallery.entries(), THEMES, this.repo, this.ref);
 			status = this.failures.isEmpty() ? 0 : 1;
 			if (!this.failures.isEmpty()) {
 				System.err.println("site: " + this.failures.size() + " failures:");

@@ -59,6 +59,7 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans 
 	display: flex;
 	align-items: center;
 	gap: 1rem;
+	min-height: 3.6rem;
 	padding: 0.6rem 1rem 0.6rem 0.5rem;
 	background: var(--bg);
 	border-bottom: 1px solid var(--line);
@@ -74,8 +75,20 @@ code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans 
 	color: var(--fg);
 	font: inherit;
 }
+.tabs { display: flex; gap: 0.25rem; align-self: stretch; margin-left: 1rem; }
+.tabs a {
+	display: flex;
+	align-items: center;
+	padding: 0 0.8rem;
+	border-bottom: 3px solid transparent;
+	color: var(--muted);
+	font-weight: 600;
+	text-decoration: none;
+}
+.tabs a:hover { color: var(--fg); }
+.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); }
 .tools { margin-left: auto; display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.themes { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.themes { flex: none; display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .themes button {
 	padding: 0.35rem 0.8rem;
 	border: 0;
@@ -175,10 +188,32 @@ details .code { margin-top: 0.5rem; }
 	font-size: 0.8rem;
 	cursor: pointer;
 }
+/* the examples of the guide */
+.family h2 a { color: inherit; text-decoration: none; }
+.family h2 a:hover { text-decoration: underline; }
+.example { margin: 0 0 1.25rem; }
+.example header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
+.example h3 { margin: 0; font-family: var(--font-title); font-size: 1.05rem; }
+.example h3 a { color: inherit; text-decoration: none; }
+.example h3 a:hover { text-decoration: underline; }
+.example .file { color: var(--muted); font-size: 0.85rem; }
+.example .guide { font-size: 0.9rem; }
+.example .copy { margin: 0 0 0 auto; }
+/* the concepts: prose keeps a readable measure, left-aligned; the rest takes the width */
+.concept { margin-bottom: 2.5rem; }
+.concept h2 { font-family: var(--font-title); margin: 2.2rem 0 0.8rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.concept p, .concept ul, .concept ol { max-width: 80ch; }
+.concept table { border-collapse: collapse; margin: 1rem 0; }
+.concept th, .concept td { padding: 0.35rem 0.8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.concept figure { margin: 1.25rem 0; }
+.concept figure svg { display: block; max-width: 100%; height: auto; }
+.concept figcaption { margin-top: 0.4rem; color: var(--muted); font-size: 0.9rem; max-width: 80ch; }
 .none { color: var(--muted); }
-footer { padding: 1.5rem; text-align: center; color: var(--muted); border-top: 1px solid var(--line); }
+footer { padding: 1.5rem; color: var(--muted); border-top: 1px solid var(--line); }
 @media (max-width: 800px) {
 	.side { display: none; }
 	.top { flex-wrap: wrap; }
-	#search { order: 3; max-width: none; flex-basis: 100%; }
+	.tabs { margin-left: 0; }
+	.tools { flex-basis: 100%; margin-left: 0; }
+	#search { flex: 1; }
 }

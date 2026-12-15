@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="stylesheet" href="style.css">
+{{EXTRA_CSS}}
+<script>
+// the theme is applied before the page is drawn: no flash of the wrong one
+(function () {
+	var saved = null;
+	try { saved = localStorage.getItem("ewol-site-theme"); } catch (e) { }
+	var asked = new URLSearchParams(location.search).get("theme");
+	var known = {{THEMES_JSON}};
+	// a theme the site does not show (a saved "medieval", a wrong ?theme=) falls back to the one of the system
+	var theme = known.indexOf(asked) >= 0 ? asked : known.indexOf(saved) >= 0 ? saved
+		: (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+	document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+</head>
+<body data-page="{{PAGE}}">
+<header class="top">
+	<a class="brand" href="index.html">EWOL</a>
+	<nav class="tabs" aria-label="Pages">
+{{TABS}}
+	</nav>
+	<div class="tools">
+{{SEARCH}}
+		<div class="themes" role="group" aria-label="Theme">
+{{THEME_BUTTONS}}
+		</div>
+	</div>
+</header>
+<div class="layout" id="top">
+	<nav class="side" id="side" aria-label="{{SIDE_LABEL}}">{{SIDE}}</nav>
+	<main>
+{{MAIN}}
+	</main>
+</div>
+<footer>ewol {{VERSION}} &middot; generated on {{GENERATED}} by <code>tools/site-capture.sh</code></footer>
+<script id="site-data" type="application/json">{{DATA}}</script>
+<script src="site.js"></script>
+</body>
+</html>
