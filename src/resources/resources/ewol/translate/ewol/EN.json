@@ -284,4 +284,7 @@
 	"ewol.console.help.help": "List the commands, or tell what one does",
 	"ewol.console.help.clear": "Empty the log",
 	"ewol.table.empty": "No items",
+	"ewol.property.search": "Search properties",
+	"ewol.property.empty": "No property matches",
+	"ewol.property.reset": "Reset to default",
 	"ewol.toolbar.more": "More"}

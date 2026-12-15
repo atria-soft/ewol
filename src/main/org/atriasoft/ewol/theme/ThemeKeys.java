@@ -462,6 +462,12 @@ public final class ThemeKeys {
 		colors("SplitPane", "separator", "separator-hover", "separator-drag");
 		key(WIDGETS, "SplitPane", "separator-line", Type.NUMBER, "1");
 		key(WIDGETS, "SplitPane", "separator-line-active", Type.NUMBER, "3");
+		colors("PropertyGrid", "name-color", "stripe-color", "separator-color", "section-background", "section-text-color",
+				"section-chevron-color", "axis-x-color", "axis-y-color", "axis-z-color", "modified-color", "handle-color",
+				"handle-hover-color");
+		key(WIDGETS, "PropertyGrid", "name-share", Type.NUMBER, "40");
+		key(WIDGETS, "PropertyGrid", "row-padding", Type.NUMBER, "3");
+		key(WIDGETS, "PropertyGrid", "handle-width", Type.NUMBER, "3");
 		colors("Resizable", "grip", "grip-hover", "grip-drag");
 		key(WIDGETS, "Resizable", "grip-size", Type.NUMBER, "8");
 		key(WIDGETS, "Resizable", "grip-length", Type.NUMBER, "28");

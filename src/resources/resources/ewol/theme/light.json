@@ -397,6 +397,25 @@
 			"open-animation": "fade scale(0.97) 100ms ease-out",
 			"close-animation": "fade 80ms ease-in",
 		},
+		// The property grid (PropertyGrid): names left (name-share % of the width), editors right, striped rows, the
+		// headers of the sections, the letters of the axes of a vector and the handle that moves the split
+		"PropertyGrid": {
+			"name-color": "@text",
+			"modified-color": "@primaryText",
+			"name-share": 40,
+			"row-padding": 3,
+			"stripe-color": "alpha(#000000, 0.03)",
+			"separator-color": "@border",
+			"section-background": "@surfaceVariant",
+			"section-text-color": "@text",
+			"section-chevron-color": "@textMuted",
+			"axis-x-color": "#C0392B",
+			"axis-y-color": "#2E8B57",
+			"axis-z-color": "#2F6DB5",
+			"handle-color": "alpha(@border, 0.0)",
+			"handle-hover-color": "@primary",
+			"handle-width": 3,
+		},
 		// The console (Console): a monospace log, one color for each level, the prompt and the input line under it
 		"Console": {
 			"extends": "Box",

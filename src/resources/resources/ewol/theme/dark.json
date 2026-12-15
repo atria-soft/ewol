@@ -75,6 +75,13 @@
 			"highlight-color": "alpha(@primary, 0.22)",
 			"gutter-color": "alpha(#FFFFFF, 0.04)",
 		},
+		// The property grid on a dark ground: light stripes, the axes a step lighter
+		"PropertyGrid": {
+			"stripe-color": "alpha(#FFFFFF, 0.04)",
+			"axis-x-color": "#E8736A",
+			"axis-y-color": "#6CC38A",
+			"axis-z-color": "#6FA3E6",
+		},
 		// The console on a dark ground: darker than the surface, the warning and the success a step lighter (the rest
 		// follows the palette)
 		"Console": {
