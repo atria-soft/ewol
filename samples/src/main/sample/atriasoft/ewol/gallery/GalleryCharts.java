@@ -26,7 +26,8 @@ public final class GalleryCharts {
 		return List.of(
 				new GalleryEntry("chartbars", family, source, GalleryCharts::chartBars),
 				new GalleryEntry("chartline", family, source, GalleryCharts::chartLine),
-				new GalleryEntry("sunburst", family, source, GalleryCharts::sunburst).scenario(GalleryCharts::sunburstScenario));
+				new GalleryEntry("sunburst", family, source, GalleryCharts::sunburst).scenario(GalleryCharts::sunburstScenario)
+							.canvas(560, 560));
 	}
 
 	static Widget sunburst() {
@@ -42,7 +43,7 @@ public final class GalleryCharts {
 		final Sunburst chart = Sunburst.create(budget).rings(3).id("sunburst")
 				.valueFormat(value -> Math.round(value) + " k")
 				.onSelect(node -> status.setText(node.getName() + ": " + Math.round(node.getValue()) + " k"));
-		chart.minSize(380, 340);
+		chart.minSize(520, 500);
 		return Column.of(chart, status).gap(8);
 		// gallery:end
 	}

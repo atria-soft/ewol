@@ -56,7 +56,7 @@ final class ShowcaseChartsPage extends ShowcasePage {
 						ChartNode.of("Team Y", ChartNode.of("Cloud", 9), ChartNode.of(tr("showcase.charts.sunburst.tools"), 6))));
 		final Sunburst chart = Sunburst.create(budget).rings(3).valueFormat(value -> Math.round(value) + " k€")
 				.onSelect(node -> events.setText(tr("showcase.charts.event.select", node.getName())));
-		chart.stretch().height(CHART_HEIGHT + 100.0f);
+		chart.stretch().height(CHART_HEIGHT + 240.0f);
 		final ButtonGroup rings = ButtonGroup.single("1", "2", "3", "4").select(2).onChange(index -> chart.setRings(index + 1));
 		return section(tr("showcase.charts.sunburst"),
 				Label.muted(tr("showcase.charts.sunburst.text")),
