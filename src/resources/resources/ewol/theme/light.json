@@ -1656,10 +1656,11 @@
 			"text-color": "@textDisabled",
 			"border-color": "@border",
 		},
-		// The lines between two steps: after a step that is done, in the accent.
+		// The lines between two steps: after a step that is done, in the accent. borderStrong (3:1 on the surface), not
+		// border (1.3:1, a line nobody sees), as "Timeline.line".
 		"Stepper.line": {
 			"extends": "Box",
-			"background": "@border",
+			"background": "@borderStrong",
 			"border-width": 0,
 			"padding": 0,
 			"margin": 0,
@@ -2454,13 +2455,16 @@
 		// width of the card (logical pixels), "move-animation" the glide (milliseconds) from a step to the next one,
 		// "arrow-size" the arrow of the card toward the target, "dot-size" the dots of the footer ("dots-padding" the room
 		// added to their row, "dot-idle-opacity" the opacity of the dots of the other steps) and "section-gap" the space
-		// between the title, the text, the content, the dots and the buttons of the card.
+		// between the title, the text, the content, the dots and the buttons of the card. The veil, the card and the arrow
+		// fade in and out together ("open-animation", "close-animation"; none when the animations are off).
 		"Tour": {
 			"extends": "Box",
 			"background": "transparent",
 			"border-width": 0,
 			"padding": 0,
 			"margin": 0,
+			"open-animation": "fade 150ms ease-out",
+			"close-animation": "fade 100ms ease-in",
 			"spot-padding": 6,
 			"spot-radius": 6,
 			"card-width": 320,
@@ -2480,11 +2484,13 @@
 			"border-color": "@primary",
 			"border-width": 2,
 		},
-		// The card of a step, a raised frame like a popover; its margin holds the shadow
+		// The card of a step, a raised frame like a popover; its margin holds the shadow. Its "border-color" is also the
+		// stroke of the arrow, which stands on the veil: it reaches 3:1 against the veil over the window, so it is the text
+		// color here (the border of a popover, 1.3:1, vanishes on the veil), and borderStrong in dark and medieval.
 		"Tour.card": {
 			"extends": "Box",
 			"background": "@surfaceRaised",
-			"border-color": "@border",
+			"border-color": "@text",
 			"border-width": "@border-width",
 			"border-radius": "@radius-medium",
 			"padding": [12, 16],

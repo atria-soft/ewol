@@ -112,6 +112,10 @@
 			"background": "mix(@surface, @text, 0.10)",
 			"highlight": "mix(@surface, @text, 0.22)",
 		},
+		// The card of a tour and the arrow stroked as it: borderStrong is 4:1 against the dark veil (border is 1.6:1)
+		"Tour.card": {
+			"border-color": "@borderStrong",
+		},
 		// A QR code stays dark on light on the dark surfaces (a reader expects it): near black on near white
 		"QrCode": {
 			"dark-color": "#111318",

@@ -135,8 +135,8 @@ Transitions between states and the opening of overlays (THEMES.md, "Motion and s
 | `transition-duration` | text | - | `"150ms, 0.3s"` | every box |
 | `transition-timing-function` | text | - | `"ease-out"` | every box |
 | `transition-delay` | text | - | `"50ms"` | every box |
-| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+7] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
-| `close-animation` | text | `fade 90ms ease-in` (Popup) [+8] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
+| `open-animation` | text | `fade scale(0.96) 120ms ease-out` (Popup) [+8] | `"fade scale(0.96) 150ms ease-out"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette, Tour |
+| `close-animation` | text | `fade 90ms ease-in` (Popup) [+9] | `"fade 100ms ease-in"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette, Tour |
 | `slide-animation` | text | `slide 200ms ease-out` (Accordion) [+4] | `"slide 300ms ease-in-out", "none"` | Carousel, Accordion, Drawer, Drawer.veil, Sidebar |
 
 ## Sound
@@ -147,8 +147,8 @@ The sounds of the interface, played by the application's `SoundPlayer` (a path i
 |-----|------|---------|---------|---------|
 | `sound-hover` | text | - | `"url(sounds/hover.wav)"` | Button, every box under the pointer |
 | `sound-click` | text | - | `"sounds/click.wav"` | Button, MenuItem |
-| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
-| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette |
+| `sound-open` | text | - | `"url(sounds/open.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette, Tour |
+| `sound-close` | text | - | `"url(sounds/close.wav)"` | Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette, Tour |
 | `sound-error` | text | - | `"none"` | TextField, TextArea, NumberField |
 
 ## Keys of a widget

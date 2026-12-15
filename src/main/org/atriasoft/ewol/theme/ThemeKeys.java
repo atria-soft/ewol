@@ -218,7 +218,7 @@ public final class ThemeKeys {
 		key(MOTION, box, Transition.DURATION_KEY, Type.PARSED, "\"150ms, 0.3s\"");
 		key(MOTION, box, Transition.TIMING_KEY, Type.PARSED, "\"ease-out\"");
 		key(MOTION, box, Transition.DELAY_KEY, Type.PARSED, "\"50ms\"");
-		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette";
+		final String overlays = "Popup, Dialog, Menu, SelectPopup, Popover, Toast, RadialMenu, CommandPalette, Tour";
 		key(MOTION, overlays, OpenAnimation.OPEN_KEY, Type.PARSED, "\"fade scale(0.96) 150ms ease-out\"");
 		key(MOTION, overlays, OpenAnimation.CLOSE_KEY, Type.PARSED, "\"fade 100ms ease-in\"");
 		key(MOTION, "Carousel", OpenAnimation.SLIDE_KEY, Type.PARSED, "\"slide 300ms ease-in-out\", \"none\"");

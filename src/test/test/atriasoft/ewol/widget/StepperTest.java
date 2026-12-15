@@ -11,11 +11,15 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.Contrast;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Box;
@@ -29,6 +33,9 @@ import org.junit.jupiter.api.Test;
 
 /** The stepper: the states of the steps, STEP_SELECT for the user only, the linear mode, the keys, both directions. */
 class StepperTest {
+	/** The medieval pack of the Showcase, from the root of ewol (where the tests run). */
+	private static final Path MEDIEVAL = Path.of("samples/src/resources/test-ewol/data/theme/medieval");
+
 	@BeforeAll
 	static void setUpClass() {
 		HeadlessUi.start();
@@ -234,5 +241,26 @@ class StepperTest {
 		assertEquals(1, ui.findAll(Label.class, label -> "Three items".equals(label.getText())).size());
 		assertFalse(ui.findAll(Label.class, label -> "1".equals(label.getText())).size() > 0, "the icon replaces the number");
 		assertEquals(1, ui.findAll(Label.class, label -> "2".equals(label.getText())).size());
+	}
+
+	private static void assertLineReads(final String theme) {
+		final Color line = ThemeManager.style("Stepper.line").color("background", StyleState.NORMAL, null);
+		assertEquals(ThemeManager.color("borderStrong", null), line, theme + ": the line is borderStrong, as the line of a Timeline");
+		final float ratio = Contrast.ratio(line, ThemeManager.color("surface", null));
+		assertTrue(ratio >= 2.9f, theme + ": the line is at least 3:1 on the surface: " + ratio);
+		assertEquals(line, ThemeManager.style("Timeline.line").color("background", StyleState.NORMAL, null), theme);
+	}
+
+	@Test
+	void theLineBetweenTwoStepsReadsOnTheSurfaceInEachTheme() {
+		try {
+			assertLineReads("light");
+			ThemeManager.set("dark");
+			assertLineReads("dark");
+			ThemeManager.load(MEDIEVAL);
+			assertLineReads("medieval");
+		} finally {
+			ThemeManager.reset();
+		}
 	}
 }

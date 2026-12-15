@@ -62,8 +62,11 @@ final class TourOverlay extends Popup {
 	private static final float ARROW_SIDE_BORDER = 1.12f;
 	private static final float DOT_PITCH = 1.75f;
 	private static final float WINDOW_INSET = 8.0f;
-	/** The frames a target that has no size yet (its page was just shown) waits for the layout of the window. */
-	private static final int LAYOUT_FRAMES = 2;
+	/**
+	 * The frames at most a target that has no size yet (its page was just shown) waits for the layout of the window: it is
+	 * looked up again at each of them. A bound of the code, not a theme key.
+	 */
+	private static final int LOOKUP_FRAMES = 10;
 	private static final float MIN_CARD_WIDTH = 80.0f;
 
 	/** A rectangle in the pixels of the overlay (its bottom left corner, y up). */
@@ -304,22 +307,27 @@ final class TourOverlay extends Popup {
 		if (step.isCentered()) {
 			return null;
 		}
-		Widget found = step.target();
-		if (found == null) {
-			final Window window = getShownWindow();
-			final EwolObject object = window == null ? null : window.findById(step.targetId());
-			found = object instanceof final Widget widget ? widget : null;
-		}
+		final Widget found = findTarget(step);
 		if (found != null && isShownInWindow(found)) {
 			return found;
 		}
 		if (found != null && isDisplayed(found)) {
 			this.pendingTarget = found;
-			this.pendingFrames = LAYOUT_FRAMES;
+			this.pendingFrames = LOOKUP_FRAMES;
 			return null;
 		}
 		warnMissing(step, index);
 		return null;
+	}
+
+	/** The widget of the step: the one it holds, else the one of its id in the window (null when there is none). */
+	private Widget findTarget(final TourStep step) {
+		if (step.target() != null) {
+			return step.target();
+		}
+		final Window window = getShownWindow();
+		final EwolObject object = window == null ? null : window.findById(step.targetId());
+		return object instanceof final Widget widget ? widget : null;
 	}
 
 	private void warnMissing(final TourStep step, final int index) {
@@ -354,12 +362,17 @@ final class TourOverlay extends Popup {
 		return size.x() > 0.0f && size.y() > 0.0f;
 	}
 
-	/** A target waiting for the layout of the window: taken when it has a size, given up (warning, centred card) after a few frames. */
+	/**
+	 * A target waiting for the layout of the window: looked up again at each frame, taken when it has a size, given up
+	 * (warning, centred card) after {@link #LOOKUP_FRAMES} frames.
+	 */
 	private void takePendingTarget() {
-		final Widget widget = this.pendingTarget;
-		if (widget == null) {
+		if (this.pendingTarget == null) {
 			return;
 		}
+		final Widget again = this.shownStep >= 0 ? findTarget(this.tour.steps().get(this.shownStep)) : null;
+		final Widget widget = again != null ? again : this.pendingTarget;
+		this.pendingTarget = widget;
 		if (isShownInWindow(widget)) {
 			this.pendingTarget = null;
 			this.target = widget;

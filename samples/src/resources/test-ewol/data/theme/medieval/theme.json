@@ -256,6 +256,16 @@
 		"Skeleton": {
 			"highlight": "mix(@surface, @gold, 0.40)",
 		},
+		// The dot of a timeline in gold, its ring too when it is the pending one (the dark red of the primary gives 2.2:1 on
+		// the dark wood, the gold more than 3:1), its icon in ink
+		"Timeline.dot.primary": {
+			"background": "@gold",
+			"text-color": "@ink",
+			"border-color": "@gold",
+		},
+		"Timeline.dot.pending": {
+			"border-color": "@gold",
+		},
 		// The series of a chart in the inks and dyes of the parchment age, readable on the dark wood
 		"Chart": {
 			"series-0": "@gold",

@@ -701,13 +701,14 @@ public final class OnboardingTour {
   `TourStep.centered()` (no target); on it `title`, `text`, `content(widget)`, `position(PopoverPosition)` (`AUTO` by
   default: as a popover, the first side with room (below, above, right, left), else the one with the most),
   `beforeShow(Runnable)` (run before the target is looked up: open the tab or the panel that holds it; a target it
-  just showed gets a frame or two to be laid out) and `nextText(text)` (the label of the Next button).
+  just showed is looked up again at each frame, ten at most, until it has a size) and `nextText(text)` (the label of the Next button).
 - The window is dimmed (`veil(false)` leaves it as it is) with a hole around the target, and a card with an arrow
   toward the target holds the title, the text, one dot per step and the buttons Skip (not on the last step), Previous
   (not on the first), Next (Finish on the last one) and a close cross. A target that is not found or not shown puts
   the card in the middle with no hole, and logs one warning. The target is scrolled into view first; the hole and the
   card follow it when the window or a scroll view moves it, and glide from a step to the next one (at once when the
-  animations are off).
+  animations are off). The veil and the card fade in and out (`open-animation`, `close-animation` of `Tour`; not
+  when the animations are off).
 - The tour is modal: a click on the veil or in the hole does nothing, the focus stays in the card (Next has it when a
   step shows), Left and Right move between the steps and Escape ends the tour (`closeOnEscape(false)` turns that off).
 - `onStepChange(index -> ...)` (the new index), `onFinish(() -> ...)` and `onSkip(index -> ...)` (the index left by

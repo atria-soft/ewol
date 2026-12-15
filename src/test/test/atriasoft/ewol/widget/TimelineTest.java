@@ -12,12 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Column;
@@ -826,5 +828,24 @@ class TimelineTest {
 		assertTrue(contrast(line, surface) >= 2.9f, "the line is at least 3:1 on the surface: " + contrast(line, surface));
 		final Color hover = ThemeManager.style("Timeline.item").color("background", StyleState.HOVER, null);
 		assertNotEquals(hover, surface, "the fill of the neutral dot is not the background of a hovered item");
+	}
+
+	@Test
+	void theDotOfTheMedievalThemeReachesThreeToOneOnTheWood() {
+		try {
+			ThemeManager.load(Path.of("samples/src/resources/test-ewol/data/theme/medieval"));
+			final Color ground = ThemeManager.color("background", null);
+			final Color surface = ThemeManager.color("surface", null);
+			final Color dot = ThemeManager.style("Timeline.dot.primary").color("background", StyleState.NORMAL, null);
+			final Color ring = ThemeManager.style("Timeline.dot.pending").color("border-color", StyleState.NORMAL, null);
+			for (final Color shown : new Color[] { dot, ring }) {
+				assertTrue(Contrast.ratio(shown, ground) >= 3.0f, "on the window: " + Contrast.ratio(shown, ground));
+				assertTrue(Contrast.ratio(shown, surface) >= 3.0f, "on the surface: " + Contrast.ratio(shown, surface));
+			}
+			final Color icon = ThemeManager.style("Timeline.dot.primary").color("text-color", StyleState.NORMAL, null);
+			assertTrue(Contrast.ratio(icon, dot) >= 4.5f, "the icon reads on the dot: " + Contrast.ratio(icon, dot));
+		} finally {
+			ThemeManager.reset();
+		}
 	}
 }

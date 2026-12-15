@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,8 +19,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.Contrast;
+import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
@@ -481,6 +486,108 @@ class TourTest {
 		}
 		assertEquals(1, warnings().size(), "one warning: " + warnings());
 		assertTrue(tour.getDrawn().hole() == null, "centred, no hole");
+	}
+
+	/** A column with a button and a target of no size (shown, but laid out at 0x0) the tour is asked to point at. */
+	private HeadlessUi showWithAnEmptyTarget(final Spacer late) {
+		final Column content = Column.of(this.first = Button.create("First").id("first"), late, Spacer.flex());
+		return showContent(content, 800, 600);
+	}
+
+	@Test
+	void aTargetWithoutSizeIsLookedUpAgainEachFrameUntilItHasOne() {
+		final Spacer late = Spacer.create().id("late").maxSize(0.0f, 0.0f);
+		final HeadlessUi ui = showWithAnEmptyTarget(late);
+		final Tour tour = Tour.create().step(TourStep.at("late").title("Late"));
+		tour.start(ui.getWindow());
+		for (int i = 0; i < 6; i++) {
+			ui.frame();
+		}
+		assertTrue(warnings().isEmpty(), "still waiting for a size, no warning: " + warnings());
+		assertTrue(tour.getDrawn().hole() == null, "no hole while the target has no size");
+		late.clearMaxSize().minSize(120.0f, 40.0f);
+		for (int i = 0; i < 4; i++) {
+			ui.frame();
+		}
+		assertTrue(warnings().isEmpty(), "the target got its size: " + warnings());
+		final Tour.Drawn drawn = tour.getDrawn();
+		assertTrue(drawn != null && drawn.hole() != null, "a hole around the target once it has a size");
+		assertInside(frameOf(late), drawn.hole(), "the target");
+	}
+
+	@Test
+	void aTargetThatStaysWithoutSizeIsGivenUpAfterTenFramesWithOneWarning() {
+		final Spacer late = Spacer.create().id("late").maxSize(0.0f, 0.0f);
+		final HeadlessUi ui = showWithAnEmptyTarget(late);
+		final Tour tour = Tour.create().step(TourStep.at("late").title("Late"));
+		tour.start(ui.getWindow());
+		for (int i = 0; i < 7; i++) {
+			ui.frame();
+		}
+		assertTrue(warnings().isEmpty(), "under ten frames, the tour still waits: " + warnings());
+		for (int i = 0; i < 8; i++) {
+			ui.frame();
+		}
+		assertEquals(1, warnings().size(), "one warning once given up: " + warnings());
+		assertTrue(tour.getDrawn().hole() == null, "centred, no hole");
+		assertTrue(label(ui, "Late") != null, "the step shows");
+	}
+
+	private static void assertArrowReadsOnTheVeil(final String theme) {
+		final Color border = ThemeManager.style("Tour.card").color("border-color", StyleState.NORMAL, Color.NONE);
+		final Color veil = ThemeManager.style("Tour.veil").color("background", StyleState.NORMAL, Color.NONE);
+		for (final String ground : new String[] { "background", "surface" }) {
+			final Color under = Contrast.over(veil, ThemeManager.color(ground, null));
+			final float ratio = Contrast.ratio(border, under);
+			assertTrue(ratio >= 3.0f, theme + ": the border of the card and the arrow reach 3:1 on the veil over the " + ground + ": " + ratio);
+		}
+	}
+
+	@Test
+	void theArrowAndTheBorderOfTheCardReadOnTheVeilInEachTheme() {
+		final Path medieval = Path.of("samples/src/resources/test-ewol/data/theme/medieval");
+		try {
+			assertArrowReadsOnTheVeil("light");
+			ThemeManager.set("dark");
+			assertArrowReadsOnTheVeil("dark");
+			ThemeManager.load(medieval);
+			assertArrowReadsOnTheVeil("medieval");
+		} finally {
+			ThemeManager.reset();
+		}
+	}
+
+	@Test
+	void theVeilAndTheCardFadeInAndOutWhenTheAnimationsAreOn() {
+		final HeadlessUi ui = show();
+		ThemeManager.setAnimations(true);
+		try {
+			final Tour tour = Tour.create().step(TourStep.at("first").title("Fade"));
+			tour.start(ui.getWindow());
+			ui.frame();
+			assertTrue(OverlayMotion.isRunning(), "the tour fades in");
+			ui.waitFor(Duration.ofMillis(400));
+			ui.frame();
+			assertFalse(OverlayMotion.isRunning(), "shown");
+			tour.close();
+			assertTrue(OverlayMotion.isRunning(), "the tour fades out as a ghost");
+			ui.waitFor(Duration.ofMillis(400));
+			ui.frame();
+			assertFalse(OverlayMotion.isRunning(), "gone");
+		} finally {
+			OverlayMotion.clear();
+		}
+	}
+
+	@Test
+	void theTourDoesNotFadeWhenTheAnimationsAreOff() {
+		final HeadlessUi ui = show();
+		final Tour tour = Tour.create().step(TourStep.at("first").title("Plain"));
+		tour.start(ui.getWindow());
+		ui.frame();
+		assertFalse(OverlayMotion.isRunning(), "no fade in");
+		tour.close();
+		assertFalse(OverlayMotion.isRunning(), "no fade out");
 	}
 
 	@Test
