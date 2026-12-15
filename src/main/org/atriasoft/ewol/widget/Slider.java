@@ -361,8 +361,15 @@ public class Slider extends Widget {
 		}
 	}
 
-	/** A step of a key or of the wheel: a change of its own, ended at once. */
+	/**
+	 * A step of a key or of the wheel: a change of its own, ended at once. During a drag it is part of the drag (the
+	 * pointer is still down): only the value is set, and the release ends the whole change, once.
+	 */
 	private void stepByUser(final double value) {
+		if (this.isDragging) {
+			setUserValue(value);
+			return;
+		}
 		this.changedByUser = false;
 		setUserValue(value);
 		endChange();
