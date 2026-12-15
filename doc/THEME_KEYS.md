@@ -113,7 +113,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+29] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu |
+| `font-size` | number | `20` (Label.title) [+30] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) [+3] | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -224,7 +224,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
-| `min-width` | number | `320` (CommandList) [+10] | `160` | Sidebar, Chart, Sunburst, ImageCropper, SignaturePad, MapView, CommandList, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `min-width` | number | `240` (PropertyGrid) [+11] | `160` | Sidebar, Chart, Sunburst, ImageCropper, SignaturePad, MapView, CommandList, PropertyGrid, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
 | `max-width` | number | `640` (CommandPalette) [+2] | `480` | Sidebar, CommandPalette, Tooltip |
 | `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
 | `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart, Sunburst |
@@ -257,7 +257,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `label-light` | color | `#FFFFFF` (Sunburst) | `"#3B82F6"` | Sunburst |
 | `ring-gap` | number | `2` (Sunburst) | `2` | Sunburst |
 | `centre-share` | number | `0.22` (Sunburst) | `0.22` | Sunburst |
-| `separator-width` | number | `1.5` (Sunburst) | `1.5` | Sunburst |
+| `separator-width` | number | `1` (PropertyGrid) [+1] | `1.5` | Sunburst, PropertyGrid |
 | `shade-step` | number | `0.16` (Sunburst) | `0.16` | Sunburst |
 | `label-padding` | number | `3` (Sunburst) [+2] | `3` | Sunburst, MapView, ProgressBar |
 | `label-min-size` | number | `8` (Sunburst) | `8` | Sunburst |
@@ -443,6 +443,15 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `name-share` | number | `40` (PropertyGrid) | `40` | PropertyGrid |
 | `row-padding` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
 | `handle-width` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
+| `name-gap` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
+| `editor-gap` | number | `4` (PropertyGrid) | `4` | PropertyGrid |
+| `editor-min-width` | number | `20` (PropertyGrid) | `20` | PropertyGrid |
+| `column-min-width` | number | `60` (PropertyGrid) | `60` | PropertyGrid |
+| `name-min-width` | number | `24` (PropertyGrid) | `24` | PropertyGrid |
+| `text-indent` | number | `22` (PropertyGrid) | `22` | PropertyGrid |
+| `chevron-size` | number | `4` (PropertyGrid) | `4` | PropertyGrid |
+| `chevron-width` | number | `1.5` (PropertyGrid) | `1.5` | PropertyGrid |
+| `chevron-x` | number | `10` (PropertyGrid) | `10` | PropertyGrid |
 | `grip` | color | `@borderStrong` (Resizable) | `"#3B82F6"` | Resizable |
 | `grip-hover` | color | `@primaryText` (Resizable) | `"#3B82F6"` | Resizable |
 | `grip-drag` | color | `@primary` (Resizable) | `"#3B82F6"` | Resizable |

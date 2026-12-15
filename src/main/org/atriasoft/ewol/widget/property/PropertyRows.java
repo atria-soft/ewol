@@ -14,7 +14,6 @@ import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
-import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
@@ -69,13 +68,13 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		}
 	}
 
-	private static final float MIN_WIDTH = 240.0f;
 	private final List<Section> sections = new ArrayList<>();
 	private final Map<String, Boolean> folds = new HashMap<>();
 	private final CompositingGC backgroundDraw = new CompositingGC();
 	private Consumer<PropertyChange> listener = null;
 	private Consumer<Boolean> emptyListener = null;
 	private String query = "";
+	/** The share a drag of the split set, -1 while the user never dragged: the theme gives it then (read each time). */
 	private float share = -1.0f;
 	private boolean dragging = false;
 	private boolean hover = false;
@@ -95,7 +94,15 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 
 	/** @return the share of the width the names take (0 to 1) */
 	float share() {
-		return this.share;
+		if (this.share >= 0.0f) {
+			return this.share;
+		}
+		return getStyle().number("name-share", getStyleState(), 40.0f) / 100.0f;
+	}
+
+	/** @return a length of the theme (a number of logical pixels), in pixels of the screen */
+	private float metric(final String key, final float fallback) {
+		return px(getStyle().number(key, getStyleState(), fallback));
 	}
 
 	void addLoose(final Property<?> property) {
@@ -153,7 +160,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		final PropertyEditor<T> editor = property.createEditor(this);
 		name.setScrub(editor.nameScrub());
 		final Button reset = Button.icon("history", () -> resetRow(property));
-		reset.setTooltip(ETranslate.tr("ewol.property.reset"));
+		reset.setTooltip("_T{ewol.property.reset}");
 		final Row row = new Row(property, name, editor, reset);
 		row.error.setVisible(false);
 		// the children stay in the order they are drawn in (the loose rows, then each section: its header and its rows),
@@ -403,22 +410,23 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				total += row.height;
 			}
 		}
-		this.minSize = new Vector2f(px(MIN_WIDTH), total);
+		this.minSize = new Vector2f(metric("min-width", 240.0f), total);
 		this.maxSize = new Vector2f(Float.MAX_VALUE, total);
 	}
 
 	private float splitX() {
-		if (this.share < 0.0f) {
-			this.share = getStyle().number("name-share", getStyleState(), 40.0f) / 100.0f;
-		}
-		final float min = Math.min(px(60.0f), this.size.x() * 0.3f);
-		return Math.max(min, Math.min(this.size.x() - min, this.size.x() * this.share));
+		// 0.3: a column never takes more than a third of a narrow grid for its minimum
+		final float min = Math.min(metric("column-min-width", 60.0f), this.size.x() * 0.3f);
+		return Math.max(min, Math.min(this.size.x() - min, this.size.x() * share()));
 	}
 
 	@Override
 	protected void onLayout() {
 		final float pad = padding();
 		final float split = splitX();
+		final float nameGap = metric("name-gap", 3.0f);
+		final float editorGap = metric("editor-gap", 4.0f);
+		final float editorMin = metric("editor-min-width", 20.0f);
 		final Vector2f base = this.origin.add(this.offset);
 		float top = this.size.y();
 		for (final Section section : this.sections) {
@@ -432,7 +440,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				}
 				top -= row.height;
 				final float bottom = base.y() + top + (row.height - row.mainHeight);
-				placeChild(row.name, new Vector2f(base.x(), bottom), new Vector2f(split - px(3.0f), row.mainHeight));
+				placeChild(row.name, new Vector2f(base.x(), bottom), new Vector2f(split - nameGap, row.mainHeight));
 				float right = this.size.x() - pad;
 				if (row.property.defaultOrNull() != null) {
 					final float resetWidth = row.reset.getMeasuredMinSize().x();
@@ -440,7 +448,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 							row.reset.getMeasuredMinSize());
 					right -= resetWidth + pad;
 				}
-				final float left = split + px(4.0f);
+				final float left = split + editorGap;
 				final List<PropertyEditor.Part> parts = row.editor.parts();
 				float fixed = 0.0f;
 				int flexCount = 0;
@@ -451,7 +459,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 						fixed += part.widget().getMeasuredMinSize().x() + pad;
 					}
 				}
-				final float flexWidth = flexCount == 0 ? 0.0f : Math.max(px(20.0f), (right - left - fixed - pad * (flexCount - 1)) / flexCount);
+				final float flexWidth = flexCount == 0 ? 0.0f : Math.max(editorMin, (right - left - fixed - pad * (flexCount - 1)) / flexCount);
 				float x = left;
 				for (final PropertyEditor.Part part : parts) {
 					final Vector2f min = part.widget().getMeasuredMinSize();
@@ -497,7 +505,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		}
 		final float split = splitX();
 		this.backgroundDraw.setPaintFillColor(style.color("separator-color", state, Color.NONE));
-		this.backgroundDraw.addRectangle(new Vector2f(split, 0.0f), new Vector2f(px(1.0f), this.size.y()));
+		this.backgroundDraw.addRectangle(new Vector2f(split, 0.0f), new Vector2f(metric("separator-width", 1.0f), this.size.y()));
 		final float handle = px(style.number("handle-width", state, 3.0f));
 		this.backgroundDraw.setPaintFillColor(style.color(this.hover || this.dragging ? "handle-hover-color" : "handle-color", state, Color.NONE));
 		this.backgroundDraw.addRectangle(new Vector2f(split - handle * 0.5f, 0.0f), new Vector2f(handle, this.size.y()));
@@ -511,7 +519,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 
 	private boolean overHandle(final Vector2f pos) {
 		final float x = pos.x() - this.origin.x() - this.offset.x();
-		return Math.abs(x - splitX()) <= px(3.0f);
+		return Math.abs(x - splitX()) <= metric("handle-width", 3.0f);
 	}
 
 	@Override

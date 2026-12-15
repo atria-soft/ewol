@@ -415,6 +415,18 @@
 			"handle-color": "alpha(@border, 0.0)",
 			"handle-hover-color": "@primary",
 			"handle-width": 3,
+			"font-size": 13,
+			"min-width": 240,
+			"name-gap": 3,
+			"editor-gap": 4,
+			"editor-min-width": 20,
+			"column-min-width": 60,
+			"separator-width": 1,
+			"name-min-width": 24,
+			"text-indent": 22,
+			"chevron-size": 4,
+			"chevron-width": 1.5,
+			"chevron-x": 10,
 		},
 		// The console (Console): a monospace log, one color for each level, the prompt and the input line under it
 		"Console": {

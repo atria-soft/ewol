@@ -468,6 +468,18 @@ public final class ThemeKeys {
 		key(WIDGETS, "PropertyGrid", "name-share", Type.NUMBER, "40");
 		key(WIDGETS, "PropertyGrid", "row-padding", Type.NUMBER, "3");
 		key(WIDGETS, "PropertyGrid", "handle-width", Type.NUMBER, "3");
+		key(WIDGETS, "PropertyGrid", "font-size", Type.NUMBER, "13");
+		key(WIDGETS, "PropertyGrid", "min-width", Type.NUMBER, "240");
+		key(WIDGETS, "PropertyGrid", "name-gap", Type.NUMBER, "3");
+		key(WIDGETS, "PropertyGrid", "editor-gap", Type.NUMBER, "4");
+		key(WIDGETS, "PropertyGrid", "editor-min-width", Type.NUMBER, "20");
+		key(WIDGETS, "PropertyGrid", "column-min-width", Type.NUMBER, "60");
+		key(WIDGETS, "PropertyGrid", "separator-width", Type.NUMBER, "1");
+		key(WIDGETS, "PropertyGrid", "name-min-width", Type.NUMBER, "24");
+		key(WIDGETS, "PropertyGrid", "text-indent", Type.NUMBER, "22");
+		key(WIDGETS, "PropertyGrid", "chevron-size", Type.NUMBER, "4");
+		key(WIDGETS, "PropertyGrid", "chevron-width", Type.NUMBER, "1.5");
+		key(WIDGETS, "PropertyGrid", "chevron-x", Type.NUMBER, "10");
 		colors("Resizable", "grip", "grip-hover", "grip-drag");
 		key(WIDGETS, "Resizable", "grip-size", Type.NUMBER, "8");
 		key(WIDGETS, "Resizable", "grip-length", Type.NUMBER, "28");

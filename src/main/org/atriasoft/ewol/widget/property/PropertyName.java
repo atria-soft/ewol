@@ -100,7 +100,7 @@ final class PropertyName extends Widget {
 		prepare();
 		final Vector2f size = this.textDraw.calculateSize(this.text);
 		final float pad = px(getStyle().number("row-padding", getStyleState(), 2.0f));
-		this.minSize = new Vector2f(this.axis >= 0 ? size.x() + pad * 2 : px(24.0f), size.y() + pad * 2);
+		this.minSize = new Vector2f(this.axis >= 0 ? size.x() + pad * 2 : px(getStyle().number("name-min-width", getStyleState(), 24.0f)), size.y() + pad * 2);
 		this.maxSize = new Vector2f(Float.MAX_VALUE, size.y() + pad * 2);
 	}
 
