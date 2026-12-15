@@ -394,6 +394,11 @@ public final class MenuItem extends Widget {
 
 	@Override
 	protected void onRegenerateDisplay() {
+		// the language changed since the text was translated (as Label does): the item is measured again, with the new text
+		if (this.text.refresh()) {
+			requestRedraw();
+			requestLayout();
+		}
 		if (!consumeRedraw()) {
 			return;
 		}

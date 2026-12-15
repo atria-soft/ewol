@@ -6,6 +6,7 @@
 package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.RadioButton;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.TagsInput;
@@ -115,6 +117,19 @@ class TranslatedTextsTest {
 		final HeadlessUi ui = show(Column.of(item));
 		assertEquals(CANCEL, item.getText(), "the text given is kept");
 		followsTheLanguage(ui, () -> List.of(item.getDisplayedText()));
+	}
+
+	@Test
+	void aMenuItemAlreadyLaidOutIsLaidOutAgainWhenTheLanguageChanges() {
+		final MenuItem item = MenuItem.create(CANCEL);
+		final HeadlessUi ui = show(Row.of(item));
+		final float english = item.getSize().x();
+		ETranslate.setLanguage("FR");
+		// nothing reads the item's text: only its own frame follows the language
+		ui.frame();
+		ui.frame();
+		assertNotEquals(english, item.getSize().x(), 0.01f, "the item is measured again with the French text");
+		assertEquals("Annuler", item.getDisplayedText());
 	}
 
 	@Test
