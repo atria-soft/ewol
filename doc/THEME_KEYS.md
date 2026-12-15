@@ -270,6 +270,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `handle-hit` | number | `18` (ImageCropper) | `18` | ImageCropper |
 | `frame-width` | number | `2` (ImageCropper) [+1] | `2` | ImageCropper, DragGhost |
 | `max-zoom` | number | `16` (ImageCropper) | `16` | ImageCropper |
+| `rotate-ring` | number | `30` (ImageCropper) | `30` | ImageCropper |
 | `pen-color` | color | `@text` (SignaturePad) | `"#3B82F6"` | SignaturePad |
 | `baseline-color` | color | `alpha(@borderStrong, 0.7)` (SignaturePad) | `"#3B82F6"` | SignaturePad |
 | `hint-color` | color | `@textMuted` (SignaturePad) [+1] | `"#3B82F6"` | SignaturePad, RadialMenu |

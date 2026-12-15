@@ -81,7 +81,7 @@ final class ShowcaseMediaPage extends ShowcasePage {
 	private static Widget cropperSection() {
 		final Label crop = Label.muted(tr("showcase.media.crop.none"));
 		final Image preview = Image.create().width(PREVIEW_SIZE).height(PREVIEW_SIZE);
-		final ImageCropper cropper = ImageCropper.create(landscape()).minCropSize(24).id("cropper");
+		final ImageCropper cropper = ImageCropper.create(landscape()).minCropSize(24).id("cropper").angleControls(true);
 		cropper.stretch().height(CROP_HEIGHT);
 		cropper.setCrop(110, 70, 400, 250);
 		final Runnable refresh = () -> {
@@ -90,6 +90,7 @@ final class ShowcaseMediaPage extends ShowcasePage {
 			preview.setSource(thumbnail(cropper.crop()));
 		};
 		cropper.onCropChange(frame -> refresh.run());
+		cropper.onAngleChange(angle -> refresh.run());
 		refresh.run();
 		final ButtonGroup ratio = ButtonGroup.single(tr("showcase.media.ratio.free"), "1:1", "4:3", "16:9").id("ratio")
 				.select(0).onChange(index -> {

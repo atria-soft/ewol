@@ -34,7 +34,8 @@ public final class Media {
 	static Window window() {
 		final Label status = Label.muted("Nothing yet").id("status");
 		// the frame of the crop, in pixels of the image; the events are the user's, the setters are silent
-		final ImageCropper cropper = ImageCropper.create(picture()).minCropSize(20).id("cropper")
+		// angleControls adds a slider and a reset under the image: the picture turns under the upright frame
+		final ImageCropper cropper = ImageCropper.create(picture()).minCropSize(20).id("cropper").angleControls(true)
 				.onCropChange(crop -> status.setText("Crop " + crop.width + " x " + crop.height + " at " + crop.x + ", " + crop.y));
 		final ButtonGroup ratio = ButtonGroup.single("Free", "1:1", "16:9").id("ratio")
 				.onChange(index -> cropper.setAspectRatio(index == 1 ? 1.0 : index == 2 ? 16.0 / 9.0 : 0.0));

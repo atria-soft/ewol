@@ -1773,9 +1773,23 @@ resize it, a drag inside moves it, the part outside is dimmed. Colors and sizes 
   application. Zoomed, a drag outside the frame (or the middle button) pans the view. Zoom and pan never emit.
 - **Turns**: `rotateRight()`, `rotateLeft()`, `flipHorizontal()`, `flipVertical()` turn the image, and the frame
   with it; the image is changed in place (`getImage()` is the image as shown).
+- **A free angle**: `angle(degrees)` / `setAngle(degrees)` (silent) and `getAngle()` turn the image under the
+  upright frame, from -45 to 45 degrees (clockwise; a value outside is clamped), the straightening of a photo
+  editor. The frame is shrunk or moved so that its four corners stay inside the turned image (the ratio is kept), also
+  while the user drags or resizes it. A flip negates the angle, a new image resets it. The user turns the image by a
+  drag in the ring beyond a corner of the frame (`rotate-ring` of the style, 30 px; the cursor turns) and by the keys
+  `[` and `]` (1 degree), `{` and `}` or Shift with them (0.1 degree). `angleControls(true)` adds a slider
+  (-45 to 45, with its value) and a reset button under the image; they are off by default, so the layout of a cropper
+  is unchanged unless the application asks.
+- **`crop()` at an angle**: the quarter turns and the flips come first (they change the image), then the free angle
+  about the center of that image. The result is the turned image cut by the frame, sampled bilinearly at the
+  resolution of the source (`ImageCropper.crop(image, degrees, area)` does the same on any image). At 0 degrees it is
+  the exact pixels of the image.
 - **Keyboard** (a tab stop): the arrows move the frame, Shift+arrows resize it from its bottom right corner,
-  Alt+arrows pan, `+` and `-` zoom, `0` resets the view, `r` and `R` turn right and left, `h` and `v` flip.
-- **Event**: `onCropChange(Rectangle)`, each time a drag or a key changed the frame. A disabled cropper shows the
+  Alt+arrows pan, `+` and `-` zoom, `0` resets the view, `r` and `R` turn right and left, `h` and `v` flip,
+  `[`, `]`, `{`, `}` turn by a free angle.
+- **Events**: `onCropChange(Rectangle)`, each time a drag or a key changed the frame, and `onAngleChange(Double)`, each
+  time the user changed the angle (drag, keys, slider, reset). A disabled cropper shows the
   image and takes no input; without an image it shows "No image to crop" (translated).
 
 The toolbar is the application's: buttons that call `zoomIn()`, `rotateRight()`, `setAspectRatio(...)`.
@@ -1832,7 +1846,8 @@ public final class Media {
 	static Window window() {
 		final Label status = Label.muted("Nothing yet").id("status");
 		// the frame of the crop, in pixels of the image; the events are the user's, the setters are silent
-		final ImageCropper cropper = ImageCropper.create(picture()).minCropSize(20).id("cropper")
+		// angleControls adds a slider and a reset under the image: the picture turns under the upright frame
+		final ImageCropper cropper = ImageCropper.create(picture()).minCropSize(20).id("cropper").angleControls(true)
 				.onCropChange(crop -> status.setText("Crop " + crop.width + " x " + crop.height + " at " + crop.x + ", " + crop.y));
 		final ButtonGroup ratio = ButtonGroup.single("Free", "1:1", "16:9").id("ratio")
 				.onChange(index -> cropper.setAspectRatio(index == 1 ? 1.0 : index == 2 ? 16.0 / 9.0 : 0.0));

@@ -709,9 +709,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Build | `new ImageCropper()`, `ImageCropper.create()`, `ImageCropper.create(BufferedImage)` |
-| Events | `onCropChange(Consumer<Rectangle>)` (`ImageCropper.CROP_CHANGE`) |
-| Properties | `aspectRatio(double)`, `frame(Rectangle)`, `image(BufferedImage)`, `minCropSize(int)`, `setCrop(Rectangle)`, `setCrop(int, int, int, int)`, `viewZoom(double)` |
-| Reads | `getAspectRatio()`: `double`, `getCrop()`: `Rectangle`, `getImage()`: `BufferedImage`, `getMinCropSize()`: `int`, `getViewZoom()`: `double` |
+| Events | `onAngleChange(Consumer<Double>)` (`ImageCropper.ANGLE_CHANGE`), `onCropChange(Consumer<Rectangle>)` (`ImageCropper.CROP_CHANGE`) |
+| Properties | `angle(double)`, `angleControls(boolean)`, `aspectRatio(double)`, `frame(Rectangle)`, `image(BufferedImage)`, `minCropSize(int)`, `setCrop(Rectangle)`, `setCrop(int, int, int, int)`, `viewZoom(double)` |
+| Reads | `getAngle()`: `double`, `getAspectRatio()`: `double`, `getCrop()`: `Rectangle`, `getImage()`: `BufferedImage`, `getMinCropSize()`: `int`, `getViewZoom()`: `double`, `isAngleControls()`: `boolean` |
 | Actions | `crop()`: `BufferedImage`, `flipHorizontal()`, `flipVertical()`, `resetView()`, `rotateLeft()`, `rotateRight()`, `zoomIn()`, `zoomOut()` |
 
 ### MapView

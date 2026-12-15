@@ -30,7 +30,7 @@ public final class GalleryMedia {
 		final GalleryFamily family = GalleryFamily.MEDIA;
 		final Class<?> source = GalleryMedia.class;
 		return List.of(
-				new GalleryEntry("imagecropper", family, source, GalleryMedia::imageCropper),
+				new GalleryEntry("imagecropper", family, source, GalleryMedia::imageCropper).scenario(GalleryMedia::imageCropperScenario),
 				new GalleryEntry("signaturepad", family, source, GalleryMedia::signaturePad),
 				new GalleryEntry("mapview", family, source, GalleryMedia::mapView).scenario(GalleryMedia::mapViewScenario));
 	}
@@ -60,6 +60,21 @@ public final class GalleryMedia {
 		user.type("+").pause(Duration.ofMillis(700));
 	}
 
+	private static void imageCropperScenario(final GalleryDriver user) {
+		final ImageCropper cropper = user.findById(ImageCropper.class, "cropper");
+		user.pause(Duration.ofMillis(400));
+		user.click(cropper);
+		for (int i = 0; i < 12; i++) {
+			user.type("]").pause(Duration.ofMillis(90));
+		}
+		user.pause(Duration.ofMillis(600));
+		for (int i = 0; i < 20; i++) {
+			user.type("[").pause(Duration.ofMillis(70));
+		}
+		user.pause(Duration.ofMillis(600));
+		user.click(user.button("Reset")).pause(Duration.ofMillis(700));
+	}
+
 	static Widget imageCropper() {
 		// gallery:begin imagecropper
 		final BufferedImage picture = new BufferedImage(400, 240, BufferedImage.TYPE_INT_ARGB);
@@ -68,9 +83,11 @@ public final class GalleryMedia {
 		graphics.fillRect(0, 0, 400, 240);
 		graphics.dispose();
 		final Label status = Label.muted("Drag the frame");
-		final ImageCropper cropper = ImageCropper.create(picture).minCropSize(20)
-				.onCropChange(crop -> status.setText("Crop " + crop.width + " x " + crop.height));
-		cropper.minSize(360, 220);
+		// angleControls: a slider and a reset under the image; [ and ] turn it by a degree, a drag beyond a corner turns it too
+		final ImageCropper cropper = ImageCropper.create(picture).minCropSize(20).id("cropper").angleControls(true)
+				.onCropChange(crop -> status.setText("Crop " + crop.width + " x " + crop.height))
+				.onAngleChange(angle -> status.setText("Angle " + String.format("%.1f", angle)));
+		cropper.minSize(360, 250);
 		final ButtonGroup ratio = ButtonGroup.single("Free", "1:1", "16:9")
 				.onChange(index -> cropper.setAspectRatio(index == 1 ? 1.0 : index == 2 ? 16.0 / 9.0 : 0.0));
 		ratio.setSelectedIndex(0);
