@@ -204,6 +204,8 @@
 	"showcase.gallery.signaturepad.desc": "Une surface pour signer au pointeur, avec annulation et export en image.",
 	"showcase.gallery.mapview.title": "MapView",
 	"showcase.gallery.mapview.desc": "Une carte à tuiles : glisser, zoomer, marqueurs et tracé. Montrée sur la source de test.",
+	"showcase.gallery.qrcode.title": "QrCode",
+	"showcase.gallery.qrcode.desc": "Le code QR d'un texte, encodé par ewol lui-même ; il suit le texte et grandit en pixels entiers.",
 
 	"showcase.gallery.codeblock.title": "CodeBlock",
 	"showcase.gallery.codeblock.desc": "Du code source coloré selon son langage, avec une ligne en relief et un bouton de copie.",

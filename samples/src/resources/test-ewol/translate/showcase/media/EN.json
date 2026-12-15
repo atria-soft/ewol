@@ -6,6 +6,7 @@
 	"showcase.media.help.4": "Tab to the image: arrows move the frame, <b>Shift</b>+arrows resize it, <b>+</b> / <b>-</b> zoom.",
 	"showcase.media.help.5": "Sign with the pointer; <b>Ctrl+Z</b> undoes a stroke, <b>Delete</b> clears it all.",
 	"showcase.media.help.6": "<b>Export</b> gives a transparent image tight on the ink; try <b>Variable width</b> and a fast stroke.",
+	"showcase.media.help.7": "Type in the <b>QR code</b> field: the code follows; a higher <b>level</b> survives more damage but needs a larger code.",
 	"showcase.media.cropper": "Image cropper",
 	"showcase.media.ratio": "Ratio",
 	"showcase.media.ratio.free": "Free",
@@ -25,5 +26,14 @@
 	"showcase.media.sign.undone": "Last stroke removed",
 	"showcase.media.sign.cleared": "Cleared",
 	"showcase.media.sign.empty": "Nothing to export",
-	"showcase.media.sign.exported": "Exported {0} x {1} pixels"
+	"showcase.media.sign.exported": "Exported {0} x {1} pixels",
+	"showcase.media.qr": "QR code",
+	"showcase.media.qr.text": "Text",
+	"showcase.media.qr.level": "Error correction",
+	"showcase.media.qr.low": "Low (7 %)",
+	"showcase.media.qr.medium": "Medium (15 %)",
+	"showcase.media.qr.quartile": "Quartile (25 %)",
+	"showcase.media.qr.high": "High (30 %)",
+	"showcase.media.qr.info": "Version {0}, {1} × {1} modules, mask {2}, level {3}",
+	"showcase.media.qr.tooLong": "Too long: no version holds this text at this level"
 }

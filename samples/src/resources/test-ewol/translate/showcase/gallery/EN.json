@@ -202,6 +202,8 @@
 	"showcase.gallery.propertygrid.desc": "An inspector of typed rows bound to an object by getters and setters: folding sections, search, defaults, validation.",
 	"showcase.gallery.mapview.title": "MapView",
 	"showcase.gallery.mapview.desc": "A slippy map of tiles: drag, zoom, markers and a track. Shown on the debug source.",
+	"showcase.gallery.qrcode.title": "QrCode",
+	"showcase.gallery.qrcode.desc": "The QR code of a text, encoded by ewol itself; it follows the text and grows on whole pixels.",
 
 	"showcase.gallery.codeblock.title": "CodeBlock",
 	"showcase.gallery.codeblock.desc": "Source code coloured by its language, with a highlighted line and a copy button.",

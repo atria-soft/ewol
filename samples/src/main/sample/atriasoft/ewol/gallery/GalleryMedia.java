@@ -12,6 +12,7 @@ import org.atriasoft.ewol.widget.ButtonGroup;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.map.GeoPoint;
 import org.atriasoft.ewol.widget.map.MapMarker;
@@ -20,6 +21,9 @@ import org.atriasoft.ewol.widget.map.MapView;
 import org.atriasoft.ewol.widget.map.TileSources;
 import org.atriasoft.ewol.widget.media.ImageCropper;
 import org.atriasoft.ewol.widget.media.SignaturePad;
+import org.atriasoft.ewol.widget.qr.QrCode;
+import org.atriasoft.ewol.widget.qr.QrErrorCorrection;
+import org.atriasoft.ewol.widget.qr.QrMatrix;
 
 /** The gallery entries about pictures and handwriting. */
 public final class GalleryMedia {
@@ -32,7 +36,42 @@ public final class GalleryMedia {
 		return List.of(
 				new GalleryEntry("imagecropper", family, source, GalleryMedia::imageCropper).scenario(GalleryMedia::imageCropperScenario),
 				new GalleryEntry("signaturepad", family, source, GalleryMedia::signaturePad),
-				new GalleryEntry("mapview", family, source, GalleryMedia::mapView).scenario(GalleryMedia::mapViewScenario));
+				new GalleryEntry("mapview", family, source, GalleryMedia::mapView).scenario(GalleryMedia::mapViewScenario),
+				new GalleryEntry("qrcode", family, source, GalleryMedia::qrCode).scenario(GalleryMedia::qrCodeScenario));
+	}
+
+	static Widget qrCode() {
+		// gallery:begin qrcode
+		// encoded by ewol itself (ISO/IEC 18004), when the text changes; the modules stay whole pixels as it grows
+		final QrCode code = QrCode.create("ewol").errorCorrection(QrErrorCorrection.MEDIUM).id("qrcode");
+		final Label info = Label.muted("");
+		final Runnable describe = () -> {
+			final QrMatrix matrix = code.getMatrix();
+			info.setText(matrix == null ? "Too long"
+					: "Version " + matrix.getVersion() + ", " + matrix.getSize() + " x " + matrix.getSize() + ", mask "
+							+ matrix.getMask() + ", level " + matrix.getErrorCorrection());
+		};
+		describe.run();
+		final TextField text = TextField.create().id("qrText").stretch();
+		text.setText(code.getText());
+		text.onChange(value -> {
+			code.setText(value);
+			describe.run();
+		});
+		code.minSize(240, 240);
+		return Column.of(text, code.grow().stretch(), info).gap(8);
+		// gallery:end
+	}
+
+	private static void qrCodeScenario(final GalleryDriver user) {
+		final TextField text = user.findById(TextField.class, "qrText");
+		user.pause(Duration.ofMillis(400));
+		user.click(text);
+		user.press("ctrl+a").press("backspace").pause(Duration.ofMillis(300));
+		for (final char letter : "https://github.com/atria-soft/ewol".toCharArray()) {
+			user.type(String.valueOf(letter)).pause(Duration.ofMillis(60));
+		}
+		user.pause(Duration.ofMillis(800));
 	}
 
 	static Widget mapView() {

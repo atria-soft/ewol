@@ -6,6 +6,7 @@
 	"showcase.media.help.4": "Tab vers l'image : flèches = déplacer le cadre, <b>Maj</b>+flèches = le redimensionner, <b>+</b> / <b>-</b> = zoom.",
 	"showcase.media.help.5": "Signez au pointeur ; <b>Ctrl+Z</b> annule un trait, <b>Suppr</b> efface tout.",
 	"showcase.media.help.6": "<b>Exporter</b> donne une image transparente ajustée à l'encre ; essayez <b>Largeur variable</b> avec un trait rapide.",
+	"showcase.media.help.7": "Tapez dans le champ du <b>code QR</b> : le code suit ; un <b>niveau</b> plus haut résiste à plus de dégâts mais demande un code plus grand.",
 	"showcase.media.cropper": "Recadrage d'image",
 	"showcase.media.ratio": "Ratio",
 	"showcase.media.ratio.free": "Libre",
@@ -25,5 +26,14 @@
 	"showcase.media.sign.undone": "Dernier trait retiré",
 	"showcase.media.sign.cleared": "Effacé",
 	"showcase.media.sign.empty": "Rien à exporter",
-	"showcase.media.sign.exported": "Exporté : {0} x {1} pixels"
+	"showcase.media.sign.exported": "Exporté : {0} x {1} pixels",
+	"showcase.media.qr": "Code QR",
+	"showcase.media.qr.text": "Texte",
+	"showcase.media.qr.level": "Correction d'erreurs",
+	"showcase.media.qr.low": "Faible (7 %)",
+	"showcase.media.qr.medium": "Moyenne (15 %)",
+	"showcase.media.qr.quartile": "Quartile (25 %)",
+	"showcase.media.qr.high": "Haute (30 %)",
+	"showcase.media.qr.info": "Version {0}, {1} × {1} modules, masque {2}, niveau {3}",
+	"showcase.media.qr.tooLong": "Trop long : aucune version ne tient ce texte à ce niveau"
 }

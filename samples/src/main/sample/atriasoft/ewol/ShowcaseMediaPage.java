@@ -17,20 +17,61 @@ import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Image;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Select;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.media.ImageCropper;
 import org.atriasoft.ewol.widget.media.SignaturePad;
+import org.atriasoft.ewol.widget.qr.QrCode;
+import org.atriasoft.ewol.widget.qr.QrErrorCorrection;
+import org.atriasoft.ewol.widget.qr.QrMatrix;
 
 /** Media: crop an image (a frame with eight handles, a ratio, zoom, turns) and sign with the pointer. */
 final class ShowcaseMediaPage extends ShowcasePage {
 	private static final float CROP_HEIGHT = 300.0f;
 	private static final float PAD_HEIGHT = 160.0f;
 	private static final float PREVIEW_SIZE = 140.0f;
+	private static final float QR_HEIGHT = 240.0f;
 
 	@Override
 	void fill(final List<Widget> sections) {
 		sections.add(cropperSection());
 		sections.add(signatureSection());
+		sections.add(qrCodeSection());
+	}
+
+	/** What the code is made of, or that the text does not fit. */
+	private static String describe(final QrMatrix matrix) {
+		if (matrix == null) {
+			return tr("showcase.media.qr.tooLong");
+		}
+		return tr("showcase.media.qr.info", matrix.getVersion(), matrix.getSize(), matrix.getMask(),
+				matrix.getErrorCorrection().name().charAt(0));
+	}
+
+	private static Widget qrCodeSection() {
+		final QrErrorCorrection[] levels = QrErrorCorrection.values();
+		final QrCode code = QrCode.create("https://github.com/atria-soft/ewol").errorCorrection(QrErrorCorrection.QUARTILE)
+				.id("qrcode");
+		final Label info = Label.muted(describe(code.getMatrix())).id("qrInfo");
+		final TextField text = TextField.create().id("qrText").stretch();
+		text.setText(code.getText());
+		text.onChange(value -> {
+			code.setText(value);
+			info.setText(describe(code.getMatrix()));
+		});
+		final Select<String> level = Select.create(tr("showcase.media.qr.low"), tr("showcase.media.qr.medium"),
+				tr("showcase.media.qr.quartile"), tr("showcase.media.qr.high")).id("qrLevel")
+				.selectedIndex(QrErrorCorrection.QUARTILE.ordinal()).onChange((index, label) -> {
+					code.setErrorCorrection(levels[index]);
+					info.setText(describe(code.getMatrix()));
+				});
+		code.grow().stretch().height(QR_HEIGHT);
+		return section(tr("showcase.media.qr"),
+				row(Label.muted(tr("showcase.media.qr.text")), text),
+				row(Label.muted(tr("showcase.media.qr.level")), level),
+				code,
+				info);
 	}
 
 	/** A picture drawn here, so the page needs no file: a sky, a sun, hills, a house. */
