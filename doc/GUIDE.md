@@ -1775,9 +1775,12 @@ resize it, a drag inside moves it, the part outside is dimmed. Colors and sizes 
   with it; the image is changed in place (`getImage()` is the image as shown).
 - **A free angle**: `angle(degrees)` / `setAngle(degrees)` (silent) and `getAngle()` turn the image under the
   upright frame, from -45 to 45 degrees (clockwise; a value outside is clamped), the straightening of a photo
-  editor. The frame is shrunk or moved so that its four corners stay inside the turned image (the ratio is kept), also
-  while the user drags or resizes it. A flip negates the angle, a new image resets it. The user turns the image by a
-  drag in the ring beyond a corner of the frame (`rotate-ring` of the style, 30 px; the cursor turns) and by the keys
+  editor. The frame is the one asked for (by the user or the code) cut down to the largest one of the same ratio whose
+  four corners stay inside the turned image, so it shrinks and moves with the angle and comes back to what was asked
+  when the angle goes back to 0 (the angle itself stops where the minimum crop size no longer fits). A flip negates the
+  angle, a new image resets it. The user turns the image by a
+  drag in the ring beyond a corner of the frame (`rotate-ring` of the style, 30 px; the cursor turns; `rotateByDrag(false)`
+  turns it off and the drag beside a corner then resizes as before) and by the keys
   `[` and `]` (1 degree), `{` and `}` or Shift with them (0.1 degree). `angleControls(true)` adds a slider
   (-45 to 45, with its value) and a reset button under the image; they are off by default, so the layout of a cropper
   is unchanged unless the application asks.
