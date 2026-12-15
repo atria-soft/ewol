@@ -152,6 +152,13 @@ public class CompositingText extends TextBase {
 		// set the color
 		this.colors.clear();
 		this.effectClipEnabled = false;
+		this.rotated = false;
+	}
+
+	@Override
+	public void reset() {
+		super.reset();
+		this.rotated = false;
 	}
 
 	/**
@@ -301,8 +308,10 @@ public class CompositingText extends TextBase {
 	/**
 	 * Turn what is printed next by an angle around a point: the positions of the glyph quads are turned as they are
 	 * added (the matrix of the compositing is one for the whole draw, so it cannot turn one text differently from the
-	 * next). Call {@link #clearRotation()} after the print; a compositing that never calls this is untouched. The glyphs
-	 * of a fill gradient are not turned.
+	 * next). Call {@link #clearRotation()} after the print (in a {@code finally}); a compositing that never calls this is
+	 * untouched, and {@link #clear()} and {@link #reset()} clear it. The glyphs of a fill gradient are not turned, and the
+	 * clipping of the compositing is not applied to a turned text (neither the cut of a glyph nor the skip of one that is
+	 * outside): keep a turned text inside its area.
 	 * @param angle the angle in radians, counter-clockwise (y up)
 	 * @param originX the x of the point the text turns around
 	 * @param originY the y of the point the text turns around
@@ -384,11 +393,13 @@ public class CompositingText extends TextBase {
 				this.effectClipStart = this.clippingPosStart;
 				this.effectClipStop = this.clippingPosStop;
 			}
-			if (this.clippingEnable && (dxB + reach < this.clippingPosStart.x() || dxA - reach > this.clippingPosStop.x()
+			// the CPU clipping and the cull work on the upright quad: a turned text (setRotation) is not clipped by them
+			final boolean clipHere = this.clippingEnable && !this.rotated;
+			if (clipHere && (dxB + reach < this.clippingPosStart.x() || dxA - reach > this.clippingPosStop.x()
 					|| dyC + reach < this.clippingPosStart.y() || dyD - reach > this.clippingPosStop.y())) {
 				// Nothing to display ...
 			} else {
-				if (this.clippingEnable && !clipOnGpu) {
+				if (clipHere && !clipOnGpu) {
 					// generate a positions...
 					final float texSizeX = tuB - tuA;
 					if (dxA < this.clippingPosStart.x()) {

@@ -60,6 +60,43 @@ class TextRotationTest {
 	}
 
 	@Test
+	void clearAndResetTurnTheTextStraightAgain() {
+		final Quads text = new Quads();
+		text.setFont("FreeSherif", 14);
+		text.setRotation(1.0f, 50.0f, 60.0f);
+		text.clear();
+		text.setPos(new Vector2f(30, 60));
+		text.print("Ag");
+		final List<Vector3f> afterClear = text.positions();
+		final List<Vector3f> straight = print(0.0f, false).positions();
+		assertEquals(straight.get(0).x(), afterClear.get(0).x(), 0.0f);
+		assertEquals(straight.get(0).y(), afterClear.get(0).y(), 0.0f);
+		text.setRotation(1.0f, 50.0f, 60.0f);
+		text.reset();
+		text.clear();
+		text.setPos(new Vector2f(30, 60));
+		text.print("Ag");
+		assertEquals(straight.get(0).x(), text.positions().get(0).x(), 0.0f);
+	}
+
+	@Test
+	void aTurnedTextIsNotCulledByTheClippingOfTheUprightQuad() {
+		final Quads text = new Quads();
+		text.setFont("FreeSherif", 14);
+		text.clear();
+		// the clip box is far from the straight text: an upright print draws nothing, a turned one is not cut by it
+		text.setClipping(new Vector2f(500, 500), new Vector2f(600, 600));
+		text.setPos(new Vector2f(30, 60));
+		text.print("Ag");
+		assertEquals(0, text.positions().size(), "upright and out of the clip: skipped");
+		text.setRotation(0.5f, 50.0f, 60.0f);
+		text.setPos(new Vector2f(30, 60));
+		text.print("Ag");
+		text.clearRotation();
+		assertTrue(text.positions().size() > 0, "turned: the clipping is not applied");
+	}
+
+	@Test
 	void aPrintAfterTheResetIsStraightAgain() {
 		final Quads text = print(1.2f, true);
 		text.clear();
