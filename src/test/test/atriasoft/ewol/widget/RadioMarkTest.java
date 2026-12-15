@@ -56,6 +56,8 @@ class RadioMarkTest {
 		final Style style = ThemeManager.style("RadioMark");
 		assertEquals(2.0f, style.number("ring-width", StyleState.NORMAL, 0.0f), 1e-6f);
 		assertEquals(0.5f, style.number("dot-scale", StyleState.NORMAL, 0.0f), 1e-6f);
+		assertEquals(2.0f, style.number("focus-offset", StyleState.NORMAL, 0.0f), 1e-6f, "the focus ring lies 2 out of the frame");
+		assertEquals(0.0f, style.number("outline-offset", StyleState.FOCUSED, 0.0f), 1e-6f, "no literal offset left in the focused state");
 		assertEquals(0.0f, style.color("halo-color", StyleState.NORMAL, Color.NONE).a(), 1e-6f, "no halo at rest");
 		assertTrue(style.color("halo-color", StyleState.HOVER, null).a() > 0.0f, "a halo under the pointer");
 		assertEquals(style.color("dot-color", StyleState.CHECKED, null), style.color("ring-color", StyleState.CHECKED, null),

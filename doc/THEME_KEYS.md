@@ -72,7 +72,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `margin` | insets | `0` (Panel) [+77] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+33] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+37] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+33] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+32] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+12] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+12] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+12] | `[0, 2]` | every box |
@@ -207,6 +207,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `halo-color` | color | `transparent` (RadioMark) | `"#3B82F6"` | RadioMark |
 | `ring-width` | number | `2` (RadioMark) [+5] | `2` | RadioMark, Avatar, AvatarGroup, AngleSlider |
 | `dot-scale` | number | `0.5` (RadioMark) | `0.5` | RadioMark |
+| `focus-offset` | number | `2` (RadioMark) | `2` | RadioMark |
 | `knob-color` | color | `@onPrimary` (SwitchMark) | `"#3B82F6"` | SwitchMark |
 | `track-width` | number | `36` (SwitchMark) [+1] | `36` | SwitchMark, MapView |
 | `track-height` | number | `20` (SwitchMark) | `20` | SwitchMark |

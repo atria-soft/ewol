@@ -28,7 +28,8 @@ import org.slf4j.LoggerFactory;
  * checked, which the hover of the pointer does not change. The dot ({@code dot-color}) is {@code dot-scale} of the
  * ring's radius; it grows from nothing when the user checks the mark, and shrinks back when its group unchecks it, with
  * the item of the {@code transition} that names {@code dot} (none when the animations are off). Under the pointer, a
- * halo of {@code halo-color} fills the padding around the ring.</p>
+ * halo of {@code halo-color} fills the padding around the ring. The focus ring (the outline of the {@code focused}
+ * state) lies {@code focus-offset} out of the frame, which holds the halo: it replaces {@code outline-offset}.</p>
  *
  * <p>Event: {@link #CHANGE} ({@link #onChange}), when the user checks it (a click); {@link #setChecked(boolean)}
  * never emits.</p>
@@ -40,6 +41,8 @@ public final class RadioMark extends AbstractBox {
 	/** The ring and the dot when the theme sets no {@code ring-width} / {@code dot-scale}. */
 	private static final float DEFAULT_RING_WIDTH = 2.0f;
 	private static final float DEFAULT_DOT_SCALE = 0.5f;
+	/** The distance of the focus ring to the frame when the theme sets no {@code focus-offset}. */
+	private static final float DEFAULT_FOCUS_OFFSET = 2.0f;
 
 	private final CompositingGC compositingCircle = new CompositingGC();
 
@@ -84,6 +87,12 @@ public final class RadioMark extends AbstractBox {
 			followSound();
 			requestRedraw();
 		}
+	}
+
+	/** The ring of the focus lies {@code focus-offset} out of the frame (a frame that holds the halo of the hover). */
+	@Override
+	float outlineOffset() {
+		return getStyle().number("focus-offset", getStyleState(), DEFAULT_FOCUS_OFFSET);
 	}
 
 	@Override

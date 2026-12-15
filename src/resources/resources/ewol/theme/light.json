@@ -590,6 +590,9 @@
 			"ring-width": 2,
 			"ring-color": "@borderStrong",
 			"ring-fill": "@surface",
+			// the focus ring lies this far out of the frame, which holds the halo (padding 3): around the halo, not
+			// farther. Not @focus-ring-offset: a theme value has no arithmetic to take the padding off
+			"focus-offset": 2,
 			// the dot, a part of the ring's radius, grows with the "dot" item of the transition
 			"dot-color": "@primary",
 			"dot-scale": 0.5,
@@ -598,9 +601,7 @@
 				// a faint halo of the accent; a checked ring keeps its accent under the pointer
 				"hover": { "ring-color": "mix(@base, @text, 0.35)", "halo-color": "alpha(@primary, 0.16)" },
 				"checked": { "ring-color": "@primary" },
-				// where it was when the frame had no room for the halo: around the halo, not farther. A literal, not
-				// @focus-ring-offset: the frame now holds the halo (padding 3), and a theme value has no arithmetic to take it off
-				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width" },
 				// a group the user must answer (Form.error)
 				"invalid": { "ring-color": "@danger" },
 				"disabled": { "ring-color": "@border", "ring-fill": "@disabled", "dot-color": "@textDisabled", "halo-color": "transparent" },

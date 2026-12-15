@@ -1675,7 +1675,7 @@ public class Widget extends EwolObject {
 		if (width <= 0.0f || color.a() <= 0.0f) {
 			return;
 		}
-		final float offset = px(style.number("outline-offset", state, 0.0f));
+		final float offset = px(outlineOffset());
 		final Vector2f ringStart = start.less(offset, offset);
 		target.setPaintFillColor(Color.NONE);
 		target.setPaintStrokeColor(color);
@@ -1691,7 +1691,17 @@ public class Widget extends EwolObject {
 		if (!isFocusRingShown()) {
 			return 0.0f;
 		}
-		return Math.max(0.0f, px(getStyle().number("outline-offset", getStyleState(), 0.0f)));
+		return Math.max(0.0f, px(outlineOffset()));
+	}
+
+	/**
+	 * How far out of its frame the outline (the focus ring) of the style lies, in logical pixels: the
+	 * {@code outline-offset} of the style in the current state. A widget whose theme names this distance with another
+	 * key ({@link RadioMark}: {@code focus-offset}) overrides it.
+	 * @return the offset of the outline
+	 */
+	float outlineOffset() {
+		return getStyle().number("outline-offset", getStyleState(), 0.0f);
 	}
 
 	/**

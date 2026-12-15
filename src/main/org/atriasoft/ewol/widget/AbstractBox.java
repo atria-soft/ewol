@@ -667,6 +667,12 @@ public abstract class AbstractBox extends CompoundWidget {
 		return Vector2f.ZERO;
 	}
 
+	/** The outline offset of a box follows a transition between two states, as its other keys. */
+	@Override
+	float outlineOffset() {
+		return themeNumber("outline-offset", 0.0f);
+	}
+
 	/** The ring lies around the frame: the margin between the frame and the widget's edges takes it first. */
 	@Override
 	protected float focusRingOverflow() {
@@ -749,7 +755,7 @@ public abstract class AbstractBox extends CompoundWidget {
 		if (width <= 0.0f || color == null || color.a() <= 0.0f) {
 			return;
 		}
-		final float offset = px(themeNumber("outline-offset", 0.0f));
+		final float offset = px(outlineOffset());
 		if (this.shapeOutline != null) {
 			target.setPaintStrokeColor(color);
 			target.shapeRing(this.shapeOutline, offset, width);

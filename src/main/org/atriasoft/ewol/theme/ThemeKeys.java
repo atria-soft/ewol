@@ -264,6 +264,7 @@ public final class ThemeKeys {
 		colors("RadioMark", "ring-color", "ring-fill", "dot-color", "halo-color");
 		key(WIDGETS, "RadioMark", "ring-width", Type.NUMBER, "2");
 		key(WIDGETS, "RadioMark", "dot-scale", Type.NUMBER, "0.5");
+		key(WIDGETS, "RadioMark", "focus-offset", Type.NUMBER, "2");
 		colors("SwitchMark", "knob-color");
 		key(WIDGETS, "SwitchMark", "track-width", Type.NUMBER, "36");
 		key(WIDGETS, "SwitchMark", "track-height", Type.NUMBER, "20");

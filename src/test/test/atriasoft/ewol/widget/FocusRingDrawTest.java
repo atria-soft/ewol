@@ -114,7 +114,8 @@ class FocusRingDrawTest {
 	private static void checkBoxRing(final HeadlessUi ui, final Button away, final AbstractBox box) {
 		final SoftwareRaster with = checkDrawsTheRing(ui, away, box);
 		final Color focus = box.getStyle().color("outline-color", box.getStyleState(), Color.NONE);
-		final float offset = box.getStyle().number("outline-offset", box.getStyleState(), 0.0f);
+		// a radio mark gives the distance of its ring with its own key
+		final float offset = box.getStyle().number(box instanceof RadioMark ? "focus-offset" : "outline-offset", box.getStyleState(), 0.0f);
 		final float width = box.getStyle().number("outline-width", box.getStyleState(), 0.0f);
 		final Insets margin = box.getMarginPx();
 		// the middle of the band, on the left side, halfway up
