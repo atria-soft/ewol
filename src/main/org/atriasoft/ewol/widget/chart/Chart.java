@@ -12,6 +12,8 @@ import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeCap;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeJoin;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
@@ -1310,26 +1312,18 @@ public final class Chart extends AbstractBox {
 				new Vector2f(xa, ya), color);
 	}
 
-	/** A thick path: a quad a segment, a disc at each joint when there are few. */
+	/**
+	 * A thick path, one anti-aliased stroke: round joints when its points are few (they show), sharp ones on a dense
+	 * or smoothed path.
+	 */
 	private void drawPath(final List<float[]> path, final float width, final Color color, final boolean joints) {
-		final float half = width * 0.5f;
-		for (int iii = 0; iii < path.size() - 1; iii++) {
-			final float[] a = path.get(iii);
-			final float[] b = path.get(iii + 1);
-			final float dx = b[0] - a[0];
-			final float dy = b[1] - a[1];
-			final float length = (float) Math.sqrt(dx * dx + dy * dy);
-			if (length < 1e-3f) {
-				continue;
-			}
-			final float nx = -dy / length * half;
-			final float ny = dx / length * half;
-			this.plot.gradientQuad(new Vector2f(a[0] - nx, a[1] - ny), color, new Vector2f(b[0] - nx, b[1] - ny), color,
-					new Vector2f(b[0] + nx, b[1] + ny), color, new Vector2f(a[0] + nx, a[1] + ny), color);
-			if (joints && iii > 0 && width > 1.5f) {
-				disc(this.plot, color, a[0], a[1], half);
-			}
+		final float[] xy = new float[path.size() * 2];
+		for (int iii = 0; iii < path.size(); iii++) {
+			xy[2 * iii] = path.get(iii)[0];
+			xy[2 * iii + 1] = path.get(iii)[1];
 		}
+		this.plot.setColor(color);
+		this.plot.polyline(xy, width, joints ? StrokeJoin.ROUND : StrokeJoin.MITER, StrokeCap.BUTT);
 	}
 
 	private void buildOverlay(final Frame current, final Style style, final int state) {

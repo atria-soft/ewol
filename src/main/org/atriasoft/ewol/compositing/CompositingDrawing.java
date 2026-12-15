@@ -491,36 +491,240 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	 */
 	public void lineTo(final Vector3f dest) {
 		resetCount();
-		internalSetColor(this.color);
-		// LOGGER.trace("DrawLine : " + this.position + " to " + dest);
 		if (this.position.x() == dest.x() && this.position.y() == dest.y() && this.position.z() == dest.z()) {
-			// LOGGER.warn("Try to draw a line width 0");
+			internalSetColor(this.color);
 			return;
 		}
-		// theta = tan-1(oposer/adjacent)
-		float theta = 0;
-		if (this.position.x() <= dest.x()) {
-			theta = FMath.atan((dest.y() - this.position.y()) / (dest.x() - this.position.x()));
-		} else {
-			theta = FMath.PI + FMath.atan((dest.y() - this.position.y())) / (dest.x() - this.position.x());
-		}
-		if (theta < 0) {
-			theta += 2 * FMath.PI;
-		} else if (theta > 2 * FMath.PI) {
-			theta -= 2 * FMath.PI;
-		}
-		// LOGGER.debug("theta = " + (theta*180/(FMath.PI)) + " deg." );
-		final float offsety = FMath.sin(theta - FMath.PI / 2) * (this.thickness / 2);
-		final float offsetx = FMath.cos(theta - FMath.PI / 2) * (this.thickness / 2);
-		setPoint(new Vector3f(this.position.x() - offsetx, this.position.y() - offsety, this.position.z()));
-		setPoint(new Vector3f(this.position.x() + offsetx, this.position.y() + offsety, this.position.z()));
-		setPoint(new Vector3f(dest.x() + offsetx, dest.y() + offsety, this.position.z()));
-		
-		setPoint(new Vector3f(dest.x() + offsetx, dest.y() + offsety, dest.z()));
-		setPoint(new Vector3f(dest.x() - offsetx, dest.y() - offsety, dest.z()));
-		setPoint(new Vector3f(this.position.x() - offsetx, this.position.y() - offsety, dest.z()));
-		// update the system position :
+		polyline(new float[] { this.position.x(), this.position.y(), dest.x(), dest.y() }, this.thickness, StrokeJoin.MITER,
+				StrokeCap.BUTT);
+		internalSetColor(this.color);
 		this.position = dest;
+	}
+
+	// ------------------------------------------------------------------------------------------------------------
+	// Strokes: a line of a width along a path, with the ramp of one pixel of the rounded shapes on each side (opaque
+	// half a pixel inside its edge, clear half a pixel outside), at its ends too, whatever the samples of the window.
+	// The path is one ribbon of cross-sections (two rails of each side: the inner edge of the ramp and its clear outer
+	// edge): two segments meet at a joint without a seam nor an overlap. A line thinner than a pixel is drawn one pixel
+	// wide with its alpha scaled down, so that it keeps its ink.
+	// ------------------------------------------------------------------------------------------------------------
+
+	/** How two segments of a stroke meet. */
+	public enum StrokeJoin {
+		/** A sharp corner, cut flat (a bevel) when its miter would be longer than four half widths. */
+		MITER,
+		/** A round corner. */
+		ROUND
+	}
+
+	/** How a stroke ends. */
+	public enum StrokeCap {
+		/** Flat, at the end point. */
+		BUTT,
+		/** A half disc around the end point. */
+		ROUND
+	}
+
+	/**
+	 * A cross-section of a stroke: its center, the vector that moves a point by one along the left side (its normal, or
+	 * a miter at a joint), the one of the right side, and whether the section is clear (the outer end of a flat cap).
+	 */
+	private record StrokeSection(float x, float y, float lx, float ly, float rx, float ry, boolean clear) {
+	}
+
+	/**
+	 * Stroke a path of the color of {@link #setColor(Color)}, anti-aliased: the edges fade over one pixel.
+	 * @param xy the points of the path: x0, y0, x1, y1... (a point equal to the one before, or not finite, is skipped)
+	 * @param width the width of the line, in pixels
+	 * @param join how its segments meet
+	 * @param cap how it ends
+	 */
+	public void polyline(final float[] xy, final float width, final StrokeJoin join, final StrokeCap cap) {
+		resetCount();
+		if (xy == null || !(width > 0.0f)) {
+			return;
+		}
+		final int given = xy.length / 2;
+		final float[] px = new float[given];
+		final float[] py = new float[given];
+		int count = 0;
+		for (int iii = 0; iii < given; iii++) {
+			final float x = xy[2 * iii];
+			final float y = xy[2 * iii + 1];
+			if (!Float.isFinite(x) || !Float.isFinite(y)) {
+				continue;
+			}
+			if (count > 0 && Math.abs(x - px[count - 1]) < 1.0e-4f && Math.abs(y - py[count - 1]) < 1.0e-4f) {
+				continue;
+			}
+			px[count] = x;
+			py[count] = y;
+			count++;
+		}
+		if (count < 2) {
+			return;
+		}
+		final float half = width * 0.5f;
+		final float inner = Math.max(0.0f, half - AA_HALF);
+		final float outer = Math.max(half, AA_HALF) + AA_HALF;
+		final Color core = withAlpha(this.color, Math.min(1.0f, width));
+		final Color clear = withZeroAlpha(this.color);
+		final int segments = count - 1;
+		final float[] dx = new float[segments];
+		final float[] dy = new float[segments];
+		final float[] length = new float[segments];
+		for (int iii = 0; iii < segments; iii++) {
+			final float ex = px[iii + 1] - px[iii];
+			final float ey = py[iii + 1] - py[iii];
+			length[iii] = (float) Math.sqrt(ex * ex + ey * ey);
+			dx[iii] = ex / length[iii];
+			dy[iii] = ey / length[iii];
+		}
+		final int arcSteps = arcSegments(outer);
+		// the start
+		StrokeSection previous;
+		if (cap == StrokeCap.ROUND) {
+			strokeRoundCap(px[0], py[0], -dy[0], dx[0], inner, outer, core, clear, 2 * arcSteps);
+			previous = new StrokeSection(px[0], py[0], -dy[0], dx[0], dy[0], -dx[0], false);
+		} else {
+			final float shift = Math.min(AA_HALF, length[0] * 0.5f);
+			previous = new StrokeSection(px[0] - dx[0] * AA_HALF, py[0] - dy[0] * AA_HALF, -dy[0], dx[0], dy[0], -dx[0], true);
+			previous = strokeTo(previous, new StrokeSection(px[0] + dx[0] * shift, py[0] + dy[0] * shift, -dy[0], dx[0], dy[0],
+					-dx[0], false), inner, outer, core, clear);
+		}
+		// the joints
+		for (int iii = 1; iii < segments; iii++) {
+			previous = strokeJoint(previous, px[iii], py[iii], dx[iii - 1], dy[iii - 1], dx[iii], dy[iii],
+					0.5f * Math.min(length[iii - 1], length[iii]), join, arcSteps, inner, outer, core, clear);
+		}
+		// the end
+		final int last = segments - 1;
+		final float ex = px[count - 1];
+		final float ey = py[count - 1];
+		if (cap == StrokeCap.ROUND) {
+			strokeTo(previous, new StrokeSection(ex, ey, -dy[last], dx[last], dy[last], -dx[last], false), inner, outer, core,
+					clear);
+			strokeRoundCap(ex, ey, dy[last], -dx[last], inner, outer, core, clear, 2 * arcSteps);
+		} else {
+			final float shift = Math.min(AA_HALF, length[last] * 0.5f);
+			previous = strokeTo(previous, new StrokeSection(ex - dx[last] * shift, ey - dy[last] * shift, -dy[last], dx[last],
+					dy[last], -dx[last], false), inner, outer, core, clear);
+			strokeTo(previous, new StrokeSection(ex + dx[last] * AA_HALF, ey + dy[last] * AA_HALF, -dy[last], dx[last], dy[last],
+					-dx[last], true), inner, outer, core, clear);
+		}
+	}
+
+	/**
+	 * The sections of a joint, drawn from the one before: one at a miter, two at a bevel, one per step of the arc of a
+	 * round joint. The inner side of the turn takes the miter, its recess along the segments kept within the given
+	 * limit (a very sharp turn between short segments would fold the ribbon over itself).
+	 */
+	private StrokeSection strokeJoint(final StrokeSection previous, final float x, final float y, final float d0x,
+			final float d0y, final float d1x, final float d1y, final float recessLimit, final StrokeJoin join, final int arcSteps,
+			final float inner, final float outer, final Color core, final Color clear) {
+		final float n0x = -d0y;
+		final float n0y = d0x;
+		final float n1x = -d1y;
+		final float n1y = d1x;
+		final float cross = d0x * d1y - d0y * d1x;
+		final float dot = d0x * d1x + d0y * d1y;
+		if (Math.abs(cross) < 1.0e-6f && dot > 0.0f) {
+			return strokeTo(previous, new StrokeSection(x, y, n0x, n0y, -n0x, -n0y, false), inner, outer, core, clear);
+		}
+		final boolean leftTurn = cross >= 0.0f;
+		final float side = leftTurn ? 1.0f : -1.0f;
+		// the miter of the left side: it moves both left edges by one (inward on a left turn, outward on a right one)
+		final float denominator = 1.0f + dot;
+		final float mx;
+		final float my;
+		if (denominator > 1.0e-6f) {
+			mx = (n0x + n1x) / denominator;
+			my = (n0y + n1y) / denominator;
+		} else {
+			// a U-turn: the inner side is back along the path, as far as the limit lets it
+			mx = (d1x - d0x) * 1.0e6f * side;
+			my = (d1y - d0y) * 1.0e6f * side;
+		}
+		// the inner side of the turn
+		float ix = mx * side;
+		float iy = my * side;
+		final float recess = Math.abs(ix * d0x + iy * d0y) * outer;
+		if (recess > recessLimit) {
+			final float scale = recessLimit / recess;
+			ix *= scale;
+			iy *= scale;
+		}
+		final float miterLength2 = mx * mx + my * my;
+		if (join == StrokeJoin.MITER && miterLength2 <= MITER_LIMIT * MITER_LIMIT) {
+			final StrokeSection section = leftTurn ? new StrokeSection(x, y, ix, iy, -mx, -my, false)
+					: new StrokeSection(x, y, mx, my, ix, iy, false);
+			return strokeTo(previous, section, inner, outer, core, clear);
+		}
+		// a bevel, or the steps of an arc, on the outer side
+		final float angle = Math.abs((float) Math.atan2(cross, dot)) * side;
+		final float step = FMath.PI * 0.5f / arcSteps;
+		final int steps = join == StrokeJoin.ROUND ? Math.max(1, (int) Math.ceil(Math.abs(angle) / step)) : 1;
+		StrokeSection current = previous;
+		for (int kkk = 0; kkk <= steps; kkk++) {
+			final float turn = angle * kkk / steps;
+			final float cos = (float) Math.cos(turn);
+			final float sin = (float) Math.sin(turn);
+			// the normal of the first segment turned toward the one of the second
+			final float nx = n0x * cos - n0y * sin;
+			final float ny = n0x * sin + n0y * cos;
+			final StrokeSection section = leftTurn ? new StrokeSection(x, y, ix, iy, -nx, -ny, false)
+					: new StrokeSection(x, y, nx, ny, ix, iy, false);
+			current = strokeTo(current, section, inner, outer, core, clear);
+		}
+		return current;
+	}
+
+	/** The ribbon between two sections: the left ramp, the core, the right ramp. */
+	private StrokeSection strokeTo(final StrokeSection from, final StrokeSection to, final float inner, final float outer,
+			final Color core, final Color clear) {
+		final Color fromColor = from.clear() ? clear : core;
+		final Color toColor = to.clear() ? clear : core;
+		final float fromLeftX = from.x() + from.lx() * inner;
+		final float fromLeftY = from.y() + from.ly() * inner;
+		final float fromRightX = from.x() + from.rx() * inner;
+		final float fromRightY = from.y() + from.ry() * inner;
+		final float toLeftX = to.x() + to.lx() * inner;
+		final float toLeftY = to.y() + to.ly() * inner;
+		final float toRightX = to.x() + to.rx() * inner;
+		final float toRightY = to.y() + to.ry() * inner;
+		quad(from.x() + from.lx() * outer, from.y() + from.ly() * outer, clear, fromLeftX, fromLeftY, fromColor, toLeftX, toLeftY,
+				toColor, to.x() + to.lx() * outer, to.y() + to.ly() * outer, clear);
+		if (inner > 0.0f) {
+			quad(fromLeftX, fromLeftY, fromColor, fromRightX, fromRightY, fromColor, toRightX, toRightY, toColor, toLeftX, toLeftY,
+					toColor);
+		}
+		quad(fromRightX, fromRightY, fromColor, from.x() + from.rx() * outer, from.y() + from.ry() * outer, clear,
+				to.x() + to.rx() * outer, to.y() + to.ry() * outer, clear, toRightX, toRightY, toColor);
+		return to;
+	}
+
+	/**
+	 * A round cap: half a disc around a point, its core and its ramp, from the side (ux, uy) turning counter-clockwise
+	 * to the opposite side.
+	 */
+	private void strokeRoundCap(final float x, final float y, final float ux, final float uy, final float inner,
+			final float outer, final Color core, final Color clear, final int steps) {
+		float ax = ux;
+		float ay = uy;
+		for (int kkk = 1; kkk <= steps; kkk++) {
+			final float turn = FMath.PI * kkk / steps;
+			final float cos = (float) Math.cos(turn);
+			final float sin = (float) Math.sin(turn);
+			final float bx = ux * cos - uy * sin;
+			final float by = ux * sin + uy * cos;
+			if (inner > 0.0f) {
+				triangle(x, y, core, x + ax * inner, y + ay * inner, core, x + bx * inner, y + by * inner, core);
+			}
+			quad(x + ax * inner, y + ay * inner, core, x + ax * outer, y + ay * outer, clear, x + bx * outer, y + by * outer, clear,
+					x + bx * inner, y + by * inner, core);
+			ax = bx;
+			ay = by;
+		}
 	}
 	
 	public void rectangle(final float xxx, final float yyy) {

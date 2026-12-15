@@ -21,6 +21,8 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeCap;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeJoin;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingIcons;
 import org.atriasoft.ewol.compositing.CompositingImage;
@@ -1263,25 +1265,17 @@ public final class MapView extends AbstractBox {
 				continue;
 			}
 			final Color color = line.color() == null ? themeColor : line.color();
-			final float half = Math.max(0.5f, px(line.width() > 0.0f ? line.width() : themeWidth) * 0.5f);
-			Vector2f previous = null;
+			final float width = Math.max(1.0f, px(line.width() > 0.0f ? line.width() : themeWidth));
+			final float[] xy = new float[line.points().size() * 2];
+			int index = 0;
 			for (final GeoPoint point : line.points()) {
 				final Vector2f at = screenPosition(point);
-				if (previous != null) {
-					final float dx = at.x() - previous.x();
-					final float dy = at.y() - previous.y();
-					final float length = (float) Math.hypot(dx, dy);
-					if (length > 0.01f) {
-						final float nx = -dy / length * half;
-						final float ny = dx / length * half;
-						this.overlay.gradientQuad(new Vector2f(previous.x() + nx, previous.y() + ny), color,
-								new Vector2f(previous.x() - nx, previous.y() - ny), color, new Vector2f(at.x() - nx, at.y() - ny), color,
-								new Vector2f(at.x() + nx, at.y() + ny), color);
-					}
-				}
-				disc(at.x(), at.y(), half, color);
-				previous = at;
+				xy[index++] = at.x();
+				xy[index++] = at.y();
 			}
+			// one anti-aliased stroke, round at its joints and ends: no overlap where two segments meet
+			this.overlay.setColor(color);
+			this.overlay.polyline(xy, width, StrokeJoin.ROUND, StrokeCap.ROUND);
 		}
 	}
 
