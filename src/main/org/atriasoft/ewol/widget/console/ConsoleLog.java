@@ -7,7 +7,9 @@ package org.atriasoft.ewol.widget.console;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
@@ -52,10 +54,17 @@ final class ConsoleLog extends ScrollableWidget {
 	private boolean dragging = false;
 	/** Long lines wrap on the width (continuation rows indented) unless false: they are clipped. */
 	private boolean wrap = true;
-	/** The first row of each line, and the total at the end; rebuilt when {@link #rowsDirty} or the width changed. */
-	private int[] rowStart = new int[1];
-	private boolean rowsDirty = true;
+	/**
+	 * The first row of each line, and the total after the last valid one. Only the first {@link #rowsFilled} lines (and
+	 * the entry after them) are valid: an append extends the table, a trim shifts it, a change of width, prompt or wrap
+	 * starts it again.
+	 */
+	private int[] rowStart = new int[16];
+	private int rowsFilled = 0;
 	private int rowsCols = -1;
+	private int rowsPrompt = -1;
+	/** The wrap of the lines that need more than a row, at {@link #rowsCols}; a line is a record: keyed by identity. */
+	private final Map<ConsoleLine, int[]> wrapCache = new IdentityHashMap<>();
 	private float[] markRect = null;
 
 	private String fontFamily = null;
@@ -109,7 +118,6 @@ final class ConsoleLog extends ScrollableWidget {
 	/** Add a line without trimming: {@link #endBatch()} follows (once for a batch, not once for each line). */
 	void append(final ConsoleLevel level, final String line) {
 		this.lines.add(new ConsoleLine(level, line));
-		this.rowsDirty = true;
 		if (!this.stick) {
 			this.unread++;
 		}
@@ -128,8 +136,16 @@ final class ConsoleLog extends ScrollableWidget {
 		}
 		ensureRows();
 		final int goneRows = this.rowStart[over];
+		for (int iii = 0; iii < over; iii++) {
+			this.wrapCache.remove(this.lines.get(iii));
+		}
 		this.lines.subList(0, over).clear();
-		this.rowsDirty = true;
+		// the rows of the lines that stay do not change: shift the table
+		final int kept = this.rowsFilled - over;
+		for (int iii = 0; iii <= kept; iii++) {
+			this.rowStart[iii] = this.rowStart[iii + over] - goneRows;
+		}
+		this.rowsFilled = Math.max(0, kept);
 		if (!this.stick) {
 			// what is on screen stays where it is
 			this.scrollOrigin = this.scrollOrigin.withY(Math.max(0.0f, this.scrollOrigin.y() - goneRows * this.lineHeightPx));
@@ -148,7 +164,8 @@ final class ConsoleLog extends ScrollableWidget {
 
 	void clear() {
 		this.lines.clear();
-		this.rowsDirty = true;
+		this.wrapCache.clear();
+		this.rowsFilled = 0;
 		this.stick = true;
 		this.unread = 0;
 		this.scrollOrigin = Vector2f.ZERO;
@@ -433,7 +450,7 @@ final class ConsoleLog extends ScrollableWidget {
 			final boolean input = line.level() == ConsoleLevel.INPUT;
 			final int prefix = input ? prompt.length() : 0;
 			final String content = line.text();
-			final int[] parts = this.wrap ? wrapRows(content, Math.max(1, cols - prefix), Math.max(1, cols - CONTINUATION_INDENT)) : null;
+			final int[] parts = wrapOf(line);
 			final int rows = parts == null ? 1 : parts.length / 2;
 			for (int part = 0; part < rows; part++) {
 				final int row = this.rowStart[index] + part;
@@ -484,7 +501,8 @@ final class ConsoleLog extends ScrollableWidget {
 	void setWrap(final boolean wrap) {
 		if (this.wrap != wrap) {
 			this.wrap = wrap;
-			this.rowsDirty = true;
+			this.rowsFilled = 0;
+			this.wrapCache.clear();
 			requestRedraw();
 		}
 	}
@@ -503,18 +521,57 @@ final class ConsoleLog extends ScrollableWidget {
 		return new Vector2f(getOrigin().x() + textLeft() + 4.0f, getOrigin().y() + textTop() - (shown + 0.5f) * this.lineHeightPx);
 	}
 
-	/** The rows of a line at the width of the view (needs {@link #ensureRows()} first for the columns). */
-	private int rowsOf(final ConsoleLine line) {
+	/**
+	 * The rows of a line at the width of the view, as {@link #wrapRows} gives them, or null when the line holds one row
+	 * (wrap off, or short). Cached for each line until the width, the prompt or the wrap change (needs
+	 * {@link #ensureRows()} first for the columns).
+	 */
+	private int[] wrapOf(final ConsoleLine line) {
 		if (!this.wrap) {
-			return 1;
+			return null;
 		}
 		final int cols = this.rowsCols;
-		final int prefix = line.level() == ConsoleLevel.INPUT ? this.owner.promptText().length() : 0;
+		final int prefix = line.level() == ConsoleLevel.INPUT ? this.rowsPrompt : 0;
 		final int first = Math.max(1, cols - prefix);
 		if (line.text().length() <= first) {
-			return 1;
+			return null;
 		}
-		return wrapRows(line.text(), first, Math.max(1, cols - CONTINUATION_INDENT)).length / 2;
+		int[] parts = this.wrapCache.get(line);
+		if (parts == null) {
+			parts = wrapRows(line.text(), first, Math.max(1, cols - CONTINUATION_INDENT));
+			this.wrapCache.put(line, parts);
+		}
+		return parts;
+	}
+
+	/** The rows of a line at the width of the view. */
+	private int rowsOf(final ConsoleLine line) {
+		final int[] parts = wrapOf(line);
+		return parts == null ? 1 : parts.length / 2;
+	}
+
+	/** @return a copy of the table of the first rows of the lines, with the total at the end (the tests) */
+	int[] rowTable() {
+		ensureRows();
+		return Arrays.copyOf(this.rowStart, this.lines.size() + 1);
+	}
+
+	/** @return the table of a full rebuild, with the same rules, for the lines now there (the tests) */
+	int[] rowTableRebuilt() {
+		ensureRows();
+		final int[] table = new int[this.lines.size() + 1];
+		final int prefix = this.owner.promptText().length();
+		final int cols = columns();
+		int total = 0;
+		for (int iii = 0; iii < this.lines.size(); iii++) {
+			table[iii] = total;
+			final ConsoleLine line = this.lines.get(iii);
+			final int first = Math.max(1, cols - (line.level() == ConsoleLevel.INPUT ? prefix : 0));
+			total += !this.wrap || line.text().length() <= first ? 1
+					: wrapRows(line.text(), first, Math.max(1, cols - CONTINUATION_INDENT)).length / 2;
+		}
+		table[this.lines.size()] = total;
+		return table;
 	}
 
 	/**
@@ -571,18 +628,27 @@ final class ConsoleLog extends ScrollableWidget {
 	/** Compute where the rows of each line start, when the lines or the width changed. */
 	private void ensureRows() {
 		final int cols = columns();
-		if (!this.rowsDirty && cols == this.rowsCols && this.rowStart.length == this.lines.size() + 1) {
-			return;
+		final int prompt = this.owner.promptText().length();
+		if (cols != this.rowsCols || prompt != this.rowsPrompt) {
+			this.rowsCols = cols;
+			this.rowsPrompt = prompt;
+			this.rowsFilled = 0;
+			this.wrapCache.clear();
 		}
-		this.rowsCols = cols;
-		this.rowsDirty = false;
-		this.rowStart = new int[this.lines.size() + 1];
-		int total = 0;
-		for (int iii = 0; iii < this.lines.size(); iii++) {
-			this.rowStart[iii] = total;
-			total += rowsOf(this.lines.get(iii));
+		final int count = this.lines.size();
+		if (this.rowsFilled > count) {
+			this.rowsFilled = 0;
 		}
-		this.rowStart[this.lines.size()] = total;
+		if (this.rowStart.length < count + 1) {
+			this.rowStart = Arrays.copyOf(this.rowStart, Math.max(count + 1, this.rowStart.length * 2));
+		}
+		if (this.rowsFilled == 0) {
+			this.rowStart[0] = 0;
+		}
+		for (int iii = this.rowsFilled; iii < count; iii++) {
+			this.rowStart[iii + 1] = this.rowStart[iii] + rowsOf(this.lines.get(iii));
+		}
+		this.rowsFilled = count;
 	}
 
 	/** @return the number of rows of all the lines */
