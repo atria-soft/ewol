@@ -274,7 +274,8 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		property.write(value);
 		setError(row, null);
 		if (this.listener != null) {
-			this.listener.accept(new PropertyChange(property, old, value));
+			// the value the setter kept (it may round or clamp what it was given): undo compares the getter with it
+			this.listener.accept(new PropertyChange(property, old, property.readBack(value)));
 		}
 		for (final Section section : this.sections) {
 			for (final Row other : section.rows) {

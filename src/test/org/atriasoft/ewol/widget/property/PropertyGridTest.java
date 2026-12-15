@@ -869,6 +869,27 @@ class PropertyGridTest {
 	}
 
 	@Test
+	void undoWorksWhenTheSetterTransformsTheValue() {
+		final int[] value = { 2 };
+		// the setter keeps even numbers only: 7 becomes 6
+		showRows(Property.integer("Even", () -> value[0], newValue -> value[0] = newValue / 2 * 2).range(0, 100));
+		final NumberField field = this.ui.find(NumberField.class);
+		this.ui.click(field);
+		this.ui.press("ctrl+a");
+		this.ui.type("7");
+		this.ui.press("enter");
+		this.ui.frame();
+		assertEquals(6, value[0]);
+		assertEquals(1, this.changes.size());
+		final PropertyChange change = this.changes.get(0);
+		assertEquals(2, change.oldValue());
+		assertEquals(6, change.newValue(), "the change holds the value the getter reads back after the setter");
+		assertTrue(change.canUndo());
+		assertTrue(change.undo());
+		assertEquals(2, value[0]);
+	}
+
+	@Test
 	void everyKindOverridesTheCommonCallsWithItsOwnType() {
 		final List<Method> common = new ArrayList<>();
 		for (final Method method : Property.class.getDeclaredMethods()) {

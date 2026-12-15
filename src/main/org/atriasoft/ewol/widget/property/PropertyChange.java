@@ -12,7 +12,8 @@ package org.atriasoft.ewol.widget.property;
  * {@link Integer} for an integer row, a {@code Vector3f} for a vector, an angle in degrees as a {@link Double}).
  * @param property the property that changed
  * @param oldValue the value the getter gave before the edit
- * @param newValue the value given to the setter
+ * @param newValue the value the getter gives after the setter was called: the value the user gave, or what the setter
+ *        made of it when it rounds or clamps it (the value given to the setter for a row without a getter)
  */
 public record PropertyChange(Property<?> property, Object oldValue, Object newValue) {
 

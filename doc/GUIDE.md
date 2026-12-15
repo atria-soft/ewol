@@ -2439,7 +2439,8 @@ public final class PropertyGrids {
   message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value.
 - A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
 - `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
-  the end of a scrub), which is what an undo stack wants: `change.undo()` gives the old value back to the setter (and
+  the end of a scrub), which is what an undo stack wants; `newValue` is what the getter reads back
+  after the setter (a setter that rounds or clamps is undone all the same). `change.undo()` gives the old value back to the setter (and
   emits no change), then call `grid.refresh()` to show it. It applies the checks of an edit and returns `false`,
   writing nothing, when the row has no setter or is not enabled now, when the rule of `validate` refuses the old value,
   or when the getter no longer gives the value of the change (a later edit would be overwritten: undo in the reverse

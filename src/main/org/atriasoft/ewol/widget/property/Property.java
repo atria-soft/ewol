@@ -324,6 +324,14 @@ public abstract class Property<T> {
 		return this.getter == null ? null : this.getter.get();
 	}
 
+	/**
+	 * The value the property has after a write of {@code written}: the getter read back, or {@code written} for a row
+	 * without a getter.
+	 */
+	T readBack(final T written) {
+		return this.getter == null ? written : this.getter.get();
+	}
+
 	void write(final T value) {
 		if (this.setter != null) {
 			this.setter.accept(value);
