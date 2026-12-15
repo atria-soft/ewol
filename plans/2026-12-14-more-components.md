@@ -30,9 +30,11 @@ How the lots run (2026-12-14):
 | M3 | `PropertyGrid` (an inspector: typed rows by section) | The editors (eMapFactory, ege labs) |
 | M4 | `TabView` left placement, icon tabs, closable tabs (left by C1); `Table` cell editing (left by C6) | Leftovers |
 | M5 | `TagsInput` (free tags as chips), `Timeline` (events on a line), `Tour` (onboarding steps pointing at widgets) | Common in applications |
+| M6 | `QrCode` (package `widget.qr`, its own encoder: no zxing) | Asked by the user (2026-12-15) |
+| D | The known defects left by M1 to M5 and F | Asked by the user (2026-12-15) |
 
-Not planned: the gamepad of `RadialMenu` (C7) needs gale to read gamepads first; the QR code waits for the module
-decision (zxing).
+Not planned: the gamepad of `RadialMenu` (C7) needs gale to read gamepads first. The QR code was waiting for the
+module decision (zxing): the user decided (2026-12-15) to write it without zxing (lot M6).
 
 ## M1 — MapView
 
@@ -184,3 +186,58 @@ over the three.
 | Showcase and gallery | `TagsInput` on `ShowcaseFormPage` (suggestions, a validator, a maximum) and gallery `GalleryInputs` id `tagsinput` with a scenario (type, comma, a refused duplicate, Backspace); `Timeline` on `ShowcaseStepsPage` (vertical alternate with labels and a pending item, horizontal, activatable) and gallery `GalleryNavigation` id `timeline`; `Tour` on `ShowcaseStepsPage` (a button starts a tour of that page) and gallery `GalleryNavigation` id `tour` with a scenario (start, next, next, finish) |
 | Tests | `TagsInputTest` (Enter, separators, paste, normalising, each refusal and its event, Backspace and the chip cursor, editing a chip, suggestions with the keys and the mouse, `onlySuggested`, focus loss, `maxLines`, no event from a setter), `TimelineTest` (vertical, horizontal, each side, labels, icons, tones, pending, reverse, activation by click and keys, no focus without a listener), `TourTest` (steps by widget and by id, centred step, missing target, the hole and the card placed by the target and following it after a resize, the buttons, keys, the events and their absence from the code, modality, `beforeShow`); a guide example per widget; REFERENCE and THEMES regenerated |
 | Done (2026-12-15) | Built as decided, with these changes after the review. TagsInput: a text edit resets the chip cursor and the chip keys act only on an empty text; the list closes when the field is hidden (`MultiSelectPopup.setAnchorShown`); Enter with nothing to add goes on to the window (a default button), also with the list open; a hovered row is not the target of Enter; a validator that throws refuses (`ewol.tags.invalid`); `editsTextWith` claims the keys of the text, so a window shortcut does not run under the field. Timeline: `Timeline.line` is `@borderStrong` (3:1), the neutral dot `@surface`; the pulse stops when the timeline leaves its window; public `getLineSegments()` for the tests. Tour: a target shown by `beforeShow` is looked up again for 2 frames; the window restores the focus; the arrow is drawn over the card, the ring under it; the card is capped to the window; AUTO is the rule of `Popover` (first side with room, else the most room); `next`/`previous`/`goTo` act only while the tour is displayed; theme keys `dots-padding`, `dot-idle-opacity`, `section-gap`; public `getDrawn()` for the tests. Gallery ids `tagsinput`, `timeline`, `tour`. Left: the suggestion list takes the focus (the field keeps the keys through it); `addTag`/`setTags` skip the validator; a paste gives one `REFUSE` per refused part; a long tag is cut without an ellipsis; a hovered row looks like the highlighted one; `Stepper.line` is still `@border`; medieval `@primary` gives 2.2:1 for the dot; the dark arrow of Tour is faint on the veil; Tour has no opening animation and is not in `REFERENCE.md` (a controller, not a widget) |
+
+## M6 — QrCode
+
+The user decided (2026-12-15): the QR code is written in ewol, without zxing (no new dependency). Decisions
+(2026-12-15, by Claude, open to the user's change). One agent builds it on the branch `m6`; one review.
+
+| Subject | Decision |
+|---------|----------|
+| Package | `org.atriasoft.ewol.widget.qr`, nothing else in ewol imports it: `QrEncoder` (pure Java, no ewol type), `QrMatrix`, `QrErrorCorrection` (`LOW`, `MEDIUM`, `QUARTILE`, `HIGH`), `QrDataTooLongException`, and the widget `QrCode` |
+| Standard | Model 2 codes of ISO/IEC 18004, versions 1 to 40, written from the standard: Reed-Solomon over GF(256) (polynomial 0x11D), the blocks and their interleaving for each version and level, the finder, separator, timing and alignment patterns, the dark module, the format information (BCH (15,5), mask 0x5412) and the version information (BCH (18,6), versions 7 and up), the 8 masks |
+| Modes | Numeric, alphanumeric and byte. One segment, in the narrowest mode that holds the whole text (digits only: numeric; the 45 characters of the alphanumeric set: alphanumeric; else byte, the UTF-8 of the text without an ECI header, which the readers of phones take); `encode(byte[])` for raw bytes. Not now: Kanji, ECI, mixed segments, structured append, Micro QR, FNC1 |
+| Encoder API | `QrEncoder.encode(String text, QrErrorCorrection level)`: the smallest version that holds it, the mask of lowest penalty, the level boosted. A builder for the rest: `QrEncoder.create().errorCorrection(level).minVersion(n).maxVersion(n).mask(m)` (0 to 7, or -1: by penalty, the default) `.boostErrorCorrection(boolean)` (default true: the level is raised while the data still fits the version chosen) `.encode(text or bytes)`. The penalty is the 4 rules of the standard (N1 to N4, weights 3, 3, 40, 10); on a tie the lowest mask |
+| QrMatrix | Immutable: `getSize()` (17 + 4 × version), `getVersion()`, `getErrorCorrection()` (the level used, after the boost), `getMask()`, `isDark(x, y)` (false outside); `toImage(moduleSize, quietZone, dark, light)` gives a `BufferedImage` (`java.awt.image` only) for an application that saves a PNG through `ImageIO`; `equals`, `hashCode`, and `toString()` as lines of `#` and `.` (tests, logs) |
+| Errors | A text over the capacity of `maxVersion` at the level asked (before any boost) throws `QrDataTooLongException` (an `IllegalArgumentException`) that gives the bits needed and the bits available; a null text throws `NullPointerException`; an empty text is valid (version 1) |
+| Widget | `QrCode` (a `Widget`): `QrCode.create(text)`, `text` / `setText` / `getText`, `errorCorrection` / `setErrorCorrection` / `getErrorCorrection` (`MEDIUM` by default), `quietZone(int)` (in modules; the theme's by default, 4 as the standard asks), `getMatrix()` (null when the text is too long). No focus, no input, no event. Encoded again only when the text or the level changes, never at a frame or a layout |
+| Drawing | The dark modules on a light square that holds the quiet zone, in `dark-color` and `light-color` of the theme, always dark on light whatever the theme (an inverted code is read by fewer phones: the dark theme puts a light square on its dark page). Each module is a whole number of physical pixels (no blur, no seam): module = floor(min(width, height) / (size + 2 × quiet zone)), the code centred, its origin on a whole pixel; one rectangle for each horizontal run of dark modules, without an antialiased fringe (sharp edges). Minimal size: (size + 2 × quiet zone) × `module-size`, so the widget never asks less than a phone reads; with `expand` / `fill` it grows as `Image` does, the modules square |
+| Too long | `getMatrix()` is null and the widget shows `ewol.qrcode.tooLong` ("Too long for a QR code", "Trop long pour un code QR") centred in its area, in the colour of a disabled text; an application checks `getMatrix()` |
+| Theme | Style `QrCode`: `dark-color`, `light-color`, `module-size` (3), `quiet-zone` (4), `radius` (the corners of the light square, 0). Light: black on white; dark: near black on near white (the square stands out on the dark page); medieval: dark ink on parchment. The two colours keep a contrast of 7:1 at least in each theme (tested) |
+| Showcase | Page `media`: a section "QR code" with a text field bound live (a URL by default), a select of the level, a label read from `getMatrix()` ("Version 3, 29 × 29 modules, mask 5, level Q"), and the code (expanding). Gallery `GalleryMedia`, entry `qrcode`, with a scenario (a text typed, the code follows) |
+| Tests | No zxing and no network. Golden matrices from an independent encoder: Nayuki's `qrcodegen` (C++, package `qrcodegencpp-cmake` of the dev machine), through a small generator kept in `tools/qr-golden/` (how to build and run it written at its top), its outputs committed in `src/testResources/qr/` (one text file per case): each mode, each level, versions 1, 2, 6, 7 (the first with version information), 10, 14, 27 and 40, each of the 8 masks fixed, the mask chosen by penalty (the penalties must agree), a UTF-8 text, the empty text; compared bit for bit. Also: the code words of the worked example of the standard ("01234567", 1-M), the 32 format words, the version words 7 to 40, the capacities (40-L: 7089 digits, 4296 alphanumerics, 2953 bytes; one more throws), the boost. The widget through `HeadlessUi`: whole-pixel modules, centred, quiet zone, theme colours, a text too long, no encoding at a layout, minimal size, no focus |
+| Check | Outside the repository (zxing stays out of it): the captures of the gallery entry, in the three themes, decoded by the `ZXingReader` of the dev machine, give back the text |
+| Docs | A GUIDE section with its example, REFERENCE, THEMES and I18N rows |
+
+## D — The known defects of M1 to M5 and F
+
+Asked by the user (2026-12-15): fix the defects left by the lots of this plan (the "Left" of each lot). After M6, on
+the branch `d`, in three parts one after the other (one agent each), one review over the three. Each defect gets a
+test that fails before its fix, where a test can see it. Decisions (2026-12-15, by Claude, open to the user's change).
+
+| # | Defect | Fix |
+|---|--------|-----|
+| D1a | TagsInput: the suggestion list takes the focus (the field keeps the keys only through it) | The field keeps the focus while its list is open, the list never takes it (as a combo box); check `MultiSelect`, which shares `MultiSelectPopup`, and fix both the same way |
+| D1b | TagsInput: a long tag is cut without an ellipsis | The text of a chip ends with "…" when cut (`ChipFlow`, `Chip`), its whole text in the tooltip |
+| D1c | TagsInput / MultiSelect list: a hovered row looks like the highlighted one | The hover look differs from the highlight of the keyboard cursor (theme state of the list row); light, dark, medieval |
+| D1d | TagsInput: a paste gives one `REFUSE` per refused part | One `REFUSE` for the paste, its reason the first refusal (`TagsRefusal` keeps the parts refused) |
+| D2a | `Stepper.line` is still `@border` (1.3:1) | `@borderStrong` as `Timeline.line` (3:1), the pending part as now |
+| D2b | Timeline in medieval: the `@primary` dot gives 2.2:1 | A medieval override of the dot that reaches 3:1 on the parchment |
+| D2c | Tour: the arrow is faint on the veil in the dark theme | The arrow takes the card's border colour and a stroke that reaches 3:1 against the veil in each theme (theme keys of `Tour.card`) |
+| D2d | Tour: no opening or closing animation | The veil and the card fade in and out (the theme's animation setting; none when animations are off) |
+| D2e | Tour: the deferred lookup of a target is 2 frames (a constant) | Looked up again until the target has a size, for 10 frames at most (a bound, not a theme key), then the step shows centred |
+| D3a | Table: a press on a widget outside the table that takes no focus does not end the edit | A window hook for a press anywhere (`Window`, before dispatch, no event eaten): the table ends its edit when the press is outside the editor |
+| D3b | TreeView: the horizontal scrollbar may cover the editor of the last row | The visible area of the rows excludes the scrollbar: a row being edited is scrolled above it |
+| D3c | `TabView` and `MenuBar` set a font size of 12 in the code | A theme key (`font-size` of the tab and menu bar styles), the value 12 kept in the stock themes |
+| D3d | The gallery scenario `tableedit`: its first step lands on Done | The scenario edits a cell first, as written |
+| D3e | PropertyGrid: `PropertyChange.undo()` refuses when the setter transforms the value | The change keeps the value read back through the getter after the set; `undo` compares the getter with it |
+| D3f | PropertyGrid: a slider row emits one change per move of a drag | One `PropertyChange` at the end of the drag (old value: the one before the drag); the setter still follows the drag live |
+| D3g | PropertyGrid: Escape during a scrub works only while the name has the focus | The scrub grabs Escape at the window while it runs |
+| D3h | Only `TextField`, `Label` and the tooltip translate `_T{key}` | Every widget that shows a text it was given translates it the same way (buttons, check boxes, radio buttons, menu items, tab titles, list rows of the stock models, select items): one helper, a test per widget |
+| D4a | ImageCropper: the edge of an image turned by a free angle is not antialiased | The turned image gets an antialiased edge (a transparent fringe of one texel, or the edge drawn by the shapes' fringe), whatever the backend |
+| D4b | The Sunburst GIF ends on the root view | The scenario ends on a zoomed ring held for a second, then the loop goes back to the root |
+| D4c | `RadioMark`: the offset of its focus ring is a literal 2 | A theme key (`focus-offset`), 2 in the stock themes |
+| D4d | `showcase-dump --all` still finds CONTRAST problems (the medieval calendar days, muted texts) | Fixed in the themes until `--all` reports 0 problems, without `--ignore` |
+
+Kept as they are (decisions, not defects): `addTag` / `setTags` skip the validator (a setter of the code is trusted, as
+in every ewol widget); the angle controls of `ImageCropper` are off by default (an existing layout stays unchanged).
