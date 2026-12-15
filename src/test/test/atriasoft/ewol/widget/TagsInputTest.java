@@ -1,0 +1,608 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package test.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.internal.WidgetInternals;
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.Chip;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.MultiSelect;
+import org.atriasoft.ewol.widget.TagRefusal;
+import org.atriasoft.ewol.widget.TagsInput;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
+import org.atriasoft.ewol.widget.meta.MultiSelectRow;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The field of tags: typing, the separators, the paste, the normalising, the four refusals and their event, the chip
+ * cursor, editing a tag, the suggestions with the keys and the mouse, only suggested, leaving the field, the lines of
+ * chips; the setters emit nothing.
+ */
+class TagsInputTest {
+	@BeforeAll
+	static void setUpClass() {
+		HeadlessUi.start();
+	}
+
+	private static final class Probe {
+		final List<List<String>> changes = new ArrayList<>();
+		final List<TagRefusal> refusals = new ArrayList<>();
+	}
+
+	private static TagsInput field(final Probe probe) {
+		final TagsInput input = TagsInput.create();
+		input.onChange((final List<String> tags) -> probe.changes.add(tags));
+		input.onRefuse((final TagRefusal refusal) -> probe.refusals.add(refusal));
+		return input;
+	}
+
+	private static HeadlessUi show(final TagsInput input) {
+		input.stretch();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400).content(Column.of(input)));
+		input.requestFocus();
+		ui.frame();
+		return ui;
+	}
+
+	private static List<String> labels(final MultiSelectPopup popup) {
+		final List<String> out = new ArrayList<>();
+		for (final MultiSelectRow row : popup.getRows()) {
+			out.add(row.label());
+		}
+		return out;
+	}
+
+	/** Put a text on the clipboard the way a user does: copy it from a field. */
+	private static void copyText(final HeadlessUi ui, final TextField source, final String text) {
+		source.setText(text);
+		source.requestFocus();
+		ui.frame();
+		source.selectAll();
+		ui.press("ctrl+c");
+	}
+
+	// ========================================================================
+	// Typing
+	// ========================================================================
+
+	@Test
+	void enterAddsTheTypedTextAsATag() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		final HeadlessUi ui = show(input);
+		ui.type("java");
+		assertEquals("java", input.getText());
+		assertTrue(probe.changes.isEmpty(), "typing is not a change");
+		ui.press("enter");
+		assertEquals(List.of("java"), input.getTags());
+		assertEquals("", input.getText());
+		assertEquals(1, probe.changes.size());
+		assertEquals(List.of("java"), probe.changes.get(0));
+	}
+
+	@Test
+	void aSeparatorAddsTheTextAndIsNotKept() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		final HeadlessUi ui = show(input);
+		ui.type("one,two;three");
+		assertEquals(List.of("one", "two"), input.getTags());
+		assertEquals("three", input.getText());
+		assertEquals(2, probe.changes.size());
+		ui.type(",");
+		assertEquals(List.of("one", "two", "three"), input.getTags());
+		// a separator alone adds nothing
+		ui.type(",");
+		assertEquals(3, input.getTags().size());
+		assertEquals("", input.getText());
+	}
+
+	@Test
+	void theSeparatorsAreSettable() {
+		final TagsInput input = field(new Probe()).separators(" ");
+		final HeadlessUi ui = show(input);
+		ui.type("a,b c");
+		assertEquals(List.of("a,b"), input.getTags());
+		assertEquals("c", input.getText());
+	}
+
+	@Test
+	void anEmptyEnterAddsNothingAndGoesToTheWindow() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		final HeadlessUi ui = show(input);
+		ui.press("enter");
+		assertTrue(input.getTags().isEmpty());
+		assertTrue(probe.changes.isEmpty());
+		assertTrue(probe.refusals.isEmpty());
+	}
+
+	@Test
+	void theTextIsNormalised() {
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = show(input);
+		ui.type("  big    data  ");
+		ui.press("enter");
+		assertEquals(List.of("big data"), input.getTags());
+	}
+
+	@Test
+	void aNormalizerOfTheApplicationReplacesTheDefault() {
+		final TagsInput input = field(new Probe()).normalizer(text -> text.trim().toLowerCase());
+		final HeadlessUi ui = show(input);
+		ui.type("JAVA");
+		ui.press("enter");
+		assertEquals(List.of("java"), input.getTags());
+	}
+
+	@Test
+	void settersAndCodeCallsEmitNothing() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		input.setTags(List.of("a", "b", "A", " ", "c"));
+		assertEquals(List.of("a", "b", "c"), input.getTags());
+		assertTrue(input.addTag("d"));
+		assertFalse(input.addTag("D"), "a duplicate");
+		assertTrue(input.removeTag("a"));
+		assertFalse(input.removeTag("zzz"));
+		input.tags("x", "y");
+		assertEquals(List.of("x", "y"), input.getTags());
+		assertTrue(probe.changes.isEmpty());
+		assertTrue(probe.refusals.isEmpty());
+	}
+
+	@Test
+	void anInvalidMaxIsRefused() {
+		assertThrows(IllegalArgumentException.class, () -> TagsInput.create().maxTags(-1));
+		assertThrows(IllegalArgumentException.class, () -> TagsInput.create().maxLines(-1));
+	}
+
+	// ========================================================================
+	// Paste
+	// ========================================================================
+
+	@Test
+	void aPasteIsCutAtTheSeparatorsAndTheLineEnds() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		final TextField source = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(source, input)));
+		copyText(ui, source, "red, green;blue");
+		input.requestFocus();
+		ui.frame();
+		ui.press("ctrl+v");
+		assertEquals(List.of("red", "green", "blue"), input.getTags());
+		assertEquals(1, probe.changes.size(), "one change for the whole paste");
+		assertEquals("", input.getText());
+	}
+
+	@Test
+	void theRefusedPartsOfAPasteStayInTheText() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("red");
+		final TextField source = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(source, input)));
+		copyText(ui, source, "red,green,Red,blue");
+		input.requestFocus();
+		ui.frame();
+		ui.press("ctrl+v");
+		assertEquals(List.of("red", "green", "blue"), input.getTags());
+		assertEquals("red,Red", input.getText());
+		assertEquals(2, probe.refusals.size());
+		assertEquals(TagRefusal.Reason.DUPLICATE, probe.refusals.get(0).reason());
+		assertEquals(1, probe.changes.size());
+	}
+
+	// ========================================================================
+	// Refusals
+	// ========================================================================
+
+	@Test
+	void aDuplicateIsRefusedWhateverTheCase() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("java", "ui");
+		final HeadlessUi ui = show(input);
+		ui.type("JAVA");
+		ui.press("enter");
+		assertEquals(List.of("java", "ui"), input.getTags());
+		assertEquals("JAVA", input.getText(), "the text stays");
+		assertEquals(1, probe.refusals.size());
+		final TagRefusal refusal = probe.refusals.get(0);
+		assertEquals(TagRefusal.Reason.DUPLICATE, refusal.reason());
+		assertEquals("JAVA", refusal.text());
+		assertNotNull(refusal.message());
+		assertEquals(0, input.getChipCursor(), "the cursor goes to the tag that is there");
+		assertEquals(refusal.message(), input.getTooltip());
+		assertEquals(refusal.message(), input.getRefusalMessage());
+		assertTrue(probe.changes.isEmpty());
+		// the refusal ends when the text changes
+		ui.type("x");
+		assertNull(input.getRefusalMessage());
+	}
+
+	@Test
+	void theCaseCountsWhenAsked() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).caseSensitive(true).tags("java");
+		final HeadlessUi ui = show(input);
+		ui.type("Java");
+		ui.press("enter");
+		assertEquals(List.of("java", "Java"), input.getTags());
+		assertTrue(probe.refusals.isEmpty());
+	}
+
+	@Test
+	void theMaximumRefusesOneMore() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).maxTags(2);
+		final HeadlessUi ui = show(input);
+		ui.type("a,b,c");
+		ui.press("enter");
+		assertEquals(List.of("a", "b"), input.getTags());
+		assertEquals("c", input.getText());
+		assertEquals(1, probe.refusals.size());
+		assertEquals(TagRefusal.Reason.MAX_REACHED, probe.refusals.get(0).reason());
+		assertTrue(probe.refusals.get(0).message().contains("2"));
+	}
+
+	@Test
+	void theValidatorGivesTheReason() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).validator(text -> text.length() < 3 ? "Too short" : null);
+		final HeadlessUi ui = show(input);
+		ui.type("ab");
+		ui.press("enter");
+		assertTrue(input.getTags().isEmpty());
+		assertEquals(1, probe.refusals.size());
+		assertEquals(TagRefusal.Reason.INVALID, probe.refusals.get(0).reason());
+		assertEquals("Too short", probe.refusals.get(0).message());
+		assertEquals("Too short", input.getTooltip());
+		ui.type("c");
+		ui.press("enter");
+		assertEquals(List.of("abc"), input.getTags());
+		assertNull(input.getRefusalMessage());
+	}
+
+	@Test
+	void aTextOutsideTheSuggestionsIsRefusedWhenOnlySuggested() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).suggestions(List.of("java", "jvm")).onlySuggested(true);
+		final HeadlessUi ui = show(input);
+		ui.type("python");
+		ui.press("enter");
+		assertTrue(input.getTags().isEmpty());
+		assertEquals(1, probe.refusals.size());
+		assertEquals(TagRefusal.Reason.NOT_SUGGESTED, probe.refusals.get(0).reason());
+	}
+
+	// ========================================================================
+	// The chip cursor and the edit
+	// ========================================================================
+
+	@Test
+	void backspaceInAnEmptyTextRemovesTheLastTag() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("a", "b");
+		final HeadlessUi ui = show(input);
+		ui.type("c");
+		ui.press("backspace");
+		assertEquals("", input.getText());
+		assertEquals(List.of("a", "b"), input.getTags(), "the first Backspace takes the letter");
+		assertTrue(probe.changes.isEmpty());
+		ui.press("backspace");
+		assertEquals(List.of("a"), input.getTags());
+		assertEquals(1, probe.changes.size());
+	}
+
+	@Test
+	void leftAndRightMoveTheCursorAndDeleteRemoves() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("a", "b", "c");
+		final HeadlessUi ui = show(input);
+		assertEquals(-1, input.getChipCursor());
+		ui.press("left");
+		assertEquals(2, input.getChipCursor());
+		ui.press("left");
+		assertEquals(1, input.getChipCursor());
+		assertTrue(ui.findAll(Chip.class).get(1).isChecked());
+		ui.press("right");
+		assertEquals(2, input.getChipCursor());
+		ui.press("left");
+		ui.press("delete");
+		assertEquals(List.of("a", "c"), input.getTags());
+		assertEquals(1, probe.changes.size());
+		assertEquals(-1, input.getChipCursor());
+		// Backspace on the cursor removes its tag too
+		ui.press("left");
+		ui.press("left");
+		ui.press("backspace");
+		assertEquals(List.of("c"), input.getTags());
+		// right past the last tag goes back to the text
+		ui.press("left");
+		ui.press("right");
+		assertEquals(-1, input.getChipCursor());
+	}
+
+	@Test
+	void enterOnATagPutsItsTextBackInTheField() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("one", "two");
+		final HeadlessUi ui = show(input);
+		ui.press("left");
+		ui.press("left");
+		ui.press("enter");
+		assertEquals(List.of("two"), input.getTags());
+		assertEquals("one", input.getText());
+		assertEquals(1, probe.changes.size());
+		assertEquals(-1, input.getChipCursor());
+		ui.type("1");
+		ui.press("enter");
+		assertEquals(List.of("two", "one1"), input.getTags());
+	}
+
+	@Test
+	void f2AndADoubleClickEditATag() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("one", "two");
+		final HeadlessUi ui = show(input);
+		ui.press("left");
+		ui.press("F2");
+		assertEquals(List.of("one"), input.getTags());
+		assertEquals("two", input.getText());
+		ui.press("enter");
+		assertEquals(List.of("one", "two"), input.getTags());
+		probe.changes.clear();
+		final Chip chip = ui.findAll(Chip.class).get(0);
+		ui.doubleClick(new Vector2f(chip.getOrigin().x() + 10, chip.getOrigin().y() + chip.getSize().y() / 2));
+		assertEquals(List.of("two"), input.getTags());
+		assertEquals("one", input.getText());
+		assertEquals(1, probe.changes.size());
+	}
+
+	@Test
+	void theCrossOfAChipRemovesItsTag() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("one", "two");
+		final HeadlessUi ui = show(input);
+		final Chip chip = ui.findAll(Chip.class).get(0);
+		// the cross is at the right end of the chip: walk in from the edge until it takes the click
+		final float right = chip.getOrigin().x() + chip.getSize().x();
+		for (float x = right - 2; x > right - 40 && input.getTags().size() == 2; x -= 3) {
+			ui.click(new Vector2f(x, chip.getOrigin().y() + chip.getSize().y() / 2));
+		}
+		assertEquals(List.of("two"), input.getTags());
+		assertEquals(1, probe.changes.size());
+	}
+
+	// ========================================================================
+	// Suggestions
+	// ========================================================================
+
+	private static TagsInput suggested(final Probe probe) {
+		return field(probe).suggestions(List.of("Java", "JavaScript", "Jakarta", "Kotlin", "Été"));
+	}
+
+	@Test
+	void theListFiltersWhileTypingAndNothingIsHighlighted() {
+		final Probe probe = new Probe();
+		final TagsInput input = suggested(probe).tags("Kotlin");
+		final HeadlessUi ui = show(input);
+		ui.type("jav");
+		assertTrue(input.isPopupOpen());
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertEquals(List.of("Java", "JavaScript"), labels(popup));
+		assertEquals(-1, popup.getHighlightedOption());
+		assertEquals(0, popup.getRows().get(0).matchStart());
+		assertEquals(3, popup.getRows().get(0).matchLength());
+		// Enter adds the typed text, not a suggestion
+		ui.press("enter");
+		assertEquals(List.of("Kotlin", "jav"), input.getTags());
+		assertFalse(input.isPopupOpen());
+		// accents are ignored, the tags already there are left out
+		ui.type("ete");
+		assertEquals(List.of("Été"), labels(ui.find(MultiSelectPopup.class)));
+		ui.press("escape");
+		assertFalse(input.isPopupOpen());
+		assertEquals("ete", input.getText());
+		ui.press("escape");
+		assertEquals("", input.getText());
+		ui.type("kot");
+		assertFalse(input.isPopupOpen(), "Kotlin is a tag already: nothing to suggest");
+	}
+
+	@Test
+	void downAndEnterTakeASuggestion() {
+		final Probe probe = new Probe();
+		final TagsInput input = suggested(probe);
+		final HeadlessUi ui = show(input);
+		ui.type("ja");
+		ui.press("down");
+		assertEquals(0, ui.find(MultiSelectPopup.class).getHighlightedOption());
+		ui.press("down");
+		ui.press("up");
+		ui.press("enter");
+		assertEquals(List.of("Java"), input.getTags());
+		assertEquals("", input.getText());
+		assertEquals(1, probe.changes.size());
+		assertFalse(input.isPopupOpen());
+		assertSame(input, ui.getFocusedWidget(), "the focus comes back to the field");
+	}
+
+	@Test
+	void downInAnEmptyTextOpensAllTheSuggestions() {
+		final TagsInput input = suggested(new Probe());
+		final HeadlessUi ui = show(input);
+		ui.press("down");
+		assertTrue(input.isPopupOpen());
+		assertEquals(5, ui.find(MultiSelectPopup.class).getRows().size());
+	}
+
+	@Test
+	void theListHoldsAtMostMaxSuggestions() {
+		final List<String> many = new ArrayList<>();
+		for (int iii = 0; iii < 20; iii++) {
+			many.add("item" + iii);
+		}
+		final TagsInput input = field(new Probe()).suggestions(many);
+		final HeadlessUi ui = show(input);
+		ui.type("item");
+		assertEquals(8, ui.find(MultiSelectPopup.class).getRows().size());
+	}
+
+	@Test
+	void aClickTakesASuggestion() {
+		final Probe probe = new Probe();
+		final TagsInput input = suggested(probe);
+		final HeadlessUi ui = show(input);
+		ui.type("ja");
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		ui.click(WidgetInternals.rowClickPoint(popup, Integer.valueOf(1)));
+		assertEquals(List.of("JavaScript"), input.getTags());
+		assertEquals(1, probe.changes.size());
+		assertFalse(input.isPopupOpen());
+	}
+
+	@Test
+	void theFunctionOfSuggestionsWins() {
+		final TagsInput input = suggested(new Probe()).suggest(text -> List.of(text + "-one", text + "-two"));
+		final HeadlessUi ui = show(input);
+		ui.type("x");
+		assertEquals(List.of("x-one", "x-two"), labels(ui.find(MultiSelectPopup.class)));
+	}
+
+	@Test
+	void onlySuggestedHighlightsTheFirstAtOnce() {
+		final Probe probe = new Probe();
+		final TagsInput input = suggested(probe).onlySuggested(true);
+		final HeadlessUi ui = show(input);
+		ui.type("jak");
+		assertEquals(0, ui.find(MultiSelectPopup.class).getHighlightedOption());
+		ui.press("enter");
+		assertEquals(List.of("Jakarta"), input.getTags());
+		ui.type("zzz");
+		ui.press("enter");
+		assertEquals(List.of("Jakarta"), input.getTags());
+		assertEquals(1, probe.refusals.size());
+	}
+
+	@Test
+	void tabTakesTheHighlightedSuggestionElseMovesOn() {
+		final Probe probe = new Probe();
+		final TagsInput input = suggested(probe);
+		final TextField other = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(input, other)));
+		input.requestFocus();
+		ui.frame();
+		ui.type("ko");
+		ui.press("down");
+		ui.press("tab");
+		assertEquals(List.of("Kotlin"), input.getTags());
+		assertSame(input, ui.getFocusedWidget(), "Tab took the suggestion, the focus stays");
+		ui.type("zz");
+		ui.press("down");
+		assertFalse(input.isPopupOpen());
+		ui.press("tab");
+		assertSame(other, ui.getFocusedWidget());
+	}
+
+	// ========================================================================
+	// Focus, lines
+	// ========================================================================
+
+	@Test
+	void leavingTheFieldAddsTheText() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe);
+		final TextField other = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(input, other)));
+		input.requestFocus();
+		ui.frame();
+		ui.type("blur");
+		ui.press("tab");
+		assertSame(other, ui.getFocusedWidget());
+		assertEquals(List.of("blur"), input.getTags());
+		assertEquals(1, probe.changes.size());
+	}
+
+	@Test
+	void leavingTheFieldKeepsTheTextWhenAddOnBlurIsOff() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).addOnBlur(false);
+		final TextField other = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(input, other)));
+		input.requestFocus();
+		ui.frame();
+		ui.type("blur");
+		ui.press("tab");
+		assertTrue(input.getTags().isEmpty());
+		assertEquals("blur", input.getText());
+	}
+
+	@Test
+	void maxLinesFoldsTheChipsInAMoreChip() {
+		final TagsInput free = field(new Probe());
+		final TagsInput folded = field(new Probe()).maxLines(1);
+		final List<String> names = new ArrayList<>();
+		for (int iii = 0; iii < 20; iii++) {
+			names.add("tag-number-" + iii);
+		}
+		free.tags(names);
+		folded.tags(names);
+		free.stretch();
+		folded.stretch();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 1200)
+				.content(Column.of(free, folded)));
+		ui.frame();
+		assertEquals(20, free.getShownChipCount(), "by default every chip shows");
+		assertTrue(free.getChipLines() > 1);
+		assertEquals(1, folded.getChipLines());
+		assertTrue(folded.getShownChipCount() < 20);
+		assertEquals(20, folded.getTags().size());
+	}
+
+	@Test
+	void aDisabledFieldTakesNoKey() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("a");
+		input.setDisabled(true);
+		final HeadlessUi ui = show(input);
+		ui.type("x");
+		assertEquals("", input.getText());
+		assertEquals(List.of("a"), input.getTags());
+	}
+
+	@Test
+	void theLoadOfAMultiSelectIsUntouchedByTheAutoHighlight() {
+		final MultiSelect<String> select = MultiSelect.<String>create().option("a", "Alpha").option("b", "Beta");
+		select.stretch();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("MultiSelect").size(500, 400)
+				.content(Column.of(select)));
+		select.requestFocus();
+		ui.frame();
+		ui.press("down");
+		assertEquals(0, ui.find(MultiSelectPopup.class).getHighlightedOption());
+	}
+}

@@ -67,6 +67,7 @@ import org.atriasoft.ewol.widget.KeyField;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
+import org.atriasoft.ewol.widget.TagsInput;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.RadioGroup;
@@ -219,6 +220,7 @@ class FluentListenerTest {
 		widgets.add(SkeletonLoader.of(Skeleton.lines(1)));
 		widgets.add(Select.<String>create());
 		widgets.add(MultiSelect.<String>create());
+		widgets.add(TagsInput.create());
 		widgets.add(SplitPane.create());
 		widgets.add(Resizable.create());
 		widgets.add(FileUpload.create());
