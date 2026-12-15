@@ -7,20 +7,27 @@ package org.atriasoft.ewol.widget.property;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -190,6 +197,7 @@ class PropertyGridTest {
 	void theSearchHidesTheRowsThatDoNotMatch() {
 		show(true);
 		final TextField search = this.ui.findAll(TextField.class).get(0);
+		assertEquals(2, this.ui.findAll(Switch.class).size());
 		this.ui.click(search);
 		assertTrue(search.isFocused());
 		this.ui.type("lock");
@@ -197,12 +205,381 @@ class PropertyGridTest {
 		assertEquals("lock", search.getText());
 		final PropertySectionHeader header = this.ui.find(PropertySectionHeader.class);
 		assertTrue(header.isVisible());
-		assertEquals(1, this.ui.findAll(Switch.class).size());
+		final List<Switch> switches = this.ui.findAll(Switch.class);
+		assertEquals(1, switches.size());
+		final Switch locked = switches.get(0);
+		this.ui.click(locked);
+		this.ui.frame();
+		assertTrue(this.model.locked);
+		assertEquals("Locked", this.changes.get(0).property().name());
 		this.ui.clear(search);
 		this.ui.click(search);
 		this.ui.type("zzz");
 		this.ui.frame();
 		assertFalse(header.isVisible());
+		assertEquals(0, this.ui.findAll(Switch.class).size());
+		assertEquals(1, this.ui.findAll(Label.class, label -> ETranslate.tr("ewol.property.empty").equals(label.getText()))
+				.size());
+	}
+
+	/** A grid of a few rows of one kind that the tests of the disabled and read only rows share. */
+	private void showRows(final Property<?>... properties) {
+		this.model = new Model();
+		this.changes.clear();
+		this.grid = PropertyGrid.create();
+		this.grid.add(properties);
+		this.grid.onChange(change -> this.changes.add(change));
+		this.ui = HeadlessUi.show(() -> Window.create("Grid").size(900, 600).content(this.grid)).frame();
+	}
+
+	private PropertyName nameOf(final String text) {
+		return this.ui.findAll(PropertyName.class, candidate -> text.equals(candidate.shownText())).get(0);
+	}
+
+	private Vector2f centerOf(final PropertyName name) {
+		return new Vector2f(name.getOrigin().x() + 6.0f, name.getOrigin().y() + name.getSize().y() * 0.5f);
+	}
+
+	/** Press on a name and move the pointer by 5 pixels. */
+	private Vector2f startScrub(final PropertyName name) {
+		final Vector2f point = centerOf(name);
+		this.ui.pointerMove(point);
+		this.ui.pointerDown(point);
+		this.ui.pointerDrag(new Vector2f(point.x() + 5.0f, point.y()));
+		return point;
+	}
+
+	private void moveWith(final KeySpecial special, final Vector2f point) {
+		EwolContext.getContext().onPointer(special, KeyType.mouse, 1, point, KeyStatus.move);
+		this.ui.frame();
+	}
+
+	@Test
+	void aScrubOnADisabledOrReadOnlyRowChangesNothing() {
+		final boolean[] enabled = { false };
+		showRows(Property.integer("Count", () -> this.model.count, value -> {
+			this.model.count = value;
+			this.model.setterCalls++;
+		}).range(0, 100).enabled(() -> enabled[0]), Property.number("Fixed", () -> 2.0, null).range(0, 10));
+		for (final String row : new String[] { "Count", "Fixed" }) {
+			final PropertyName name = nameOf(row);
+			this.ui.pointerMove(centerOf(name));
+			assertTrue(this.ui.cursor() != Cursor.resizeColumn);
+			final Vector2f point = startScrub(name);
+			this.ui.pointerUp(new Vector2f(point.x() + 5.0f, point.y()));
+			assertEquals(3, this.model.count);
+			assertEquals(0, this.model.setterCalls);
+			assertTrue(this.changes.isEmpty());
+		}
+		assertEquals(2.0, this.ui.findAll(NumberField.class).get(1).getValue());
+		// the same row enabled again scrubs
+		enabled[0] = true;
+		this.grid.refresh();
+		this.ui.frame();
+		final PropertyName name = nameOf("Count");
+		this.ui.pointerMove(centerOf(name));
+		assertEquals(Cursor.resizeColumn, this.ui.cursor());
+		final Vector2f point = startScrub(name);
+		this.ui.pointerUp(new Vector2f(point.x() + 5.0f, point.y()));
+		assertEquals(8, this.model.count);
+		assertEquals(1, this.changes.size());
+	}
+
+	@Test
+	void aDisabledRowGivesNothingToTheSetterEvenWhenCommitIsAsked() {
+		final boolean[] enabled = { false };
+		final Property<Integer> count = Property.integer("Count", () -> this.model.count, value -> {
+			this.model.count = value;
+			this.model.setterCalls++;
+		}).enabled(() -> enabled[0]);
+		showRows(count, Property.info("Read only", () -> "fixed"));
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		assertFalse(rows.commit(count, 50));
+		assertEquals(3, this.model.count);
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.changes.isEmpty());
+		enabled[0] = true;
+		assertTrue(rows.commit(count, 50));
+		assertEquals(50, this.model.count);
+		assertEquals(1, this.changes.size());
+	}
+
+	@Test
+	void escapeDuringAScrubBringsTheValueBackAndTellsNobody() {
+		show(false);
+		final PropertyName name = nameOf("Count");
+		final Vector2f point = startScrub(name);
+		this.ui.pointerDrag(new Vector2f(point.x() + 10.0f, point.y()));
+		assertEquals(13, this.ui.findAll(NumberField.class).get(0).getValue());
+		this.ui.press("escape");
+		this.ui.frame();
+		assertEquals(3, this.ui.findAll(NumberField.class).get(0).getValue());
+		this.ui.pointerUp(new Vector2f(point.x() + 10.0f, point.y()));
+		this.ui.frame();
+		assertEquals(3, this.model.count);
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void shiftSlowsAndCtrlSpeedsTheScrub() {
+		show(false);
+		final PropertyName name = nameOf("Count");
+		final Vector2f point = centerOf(name);
+		this.ui.pointerMove(point);
+		this.ui.pointerDown(point);
+		final KeySpecial shift = new KeySpecial();
+		shift.setShiftLeft(true);
+		moveWith(shift, new Vector2f(point.x() + 20.0f, point.y()));
+		assertEquals(5, this.ui.findAll(NumberField.class).get(0).getValue());
+		final KeySpecial ctrl = new KeySpecial();
+		ctrl.setCtrlLeft(true);
+		moveWith(ctrl, new Vector2f(point.x() + 23.0f, point.y()));
+		assertEquals(35, this.ui.findAll(NumberField.class).get(0).getValue());
+		this.ui.pointerUp(new Vector2f(point.x() + 23.0f, point.y()));
+		assertEquals(35, this.model.count);
+		assertEquals(1, this.changes.size());
+	}
+
+	@Test
+	void anAbortedPressEndsTheScrubWithoutAValue() {
+		show(false);
+		final PropertyName name = nameOf("Count");
+		final Vector2f point = startScrub(name);
+		assertEquals(8, this.ui.findAll(NumberField.class).get(0).getValue());
+		EwolContext.getContext().transferInput(name, this.ui.find(PropertyRows.class));
+		this.ui.frame();
+		assertEquals(3, this.ui.findAll(NumberField.class).get(0).getValue());
+		this.ui.pointerUp(new Vector2f(point.x() + 5.0f, point.y()));
+		assertEquals(3, this.model.count);
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void anAbortedPressEndsTheSplitDragAndTheNextClickReachesAnEditor() {
+		show(false);
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		final float splitX = rows.getOrigin().x() + rows.getSize().x() * rows.share();
+		final float y = rows.getOrigin().y() + rows.getSize().y() - 2.0f;
+		this.ui.pointerMove(new Vector2f(splitX, y));
+		this.ui.pointerDown(new Vector2f(splitX, y));
+		this.ui.pointerDrag(new Vector2f(splitX + 40.0f, y));
+		final float moved = rows.share();
+		EwolContext.getContext().transferInput(rows, nameOf("Count"));
+		this.ui.frame();
+		this.ui.pointerUp(new Vector2f(splitX + 40.0f, y));
+		this.ui.pointerMove(new Vector2f(splitX + 80.0f, y));
+		this.ui.pointerDrag(new Vector2f(splitX + 120.0f, y));
+		assertEquals(moved, rows.share());
+		final TextField field = this.ui.find(TextField.class);
+		this.ui.click(field);
+		assertTrue(field.isFocused());
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void refreshNeverGivesADraftToTheSetterWhenARowGetsDisabled() {
+		final boolean[] enabled = { true };
+		showRows(Property.integer("Count", () -> this.model.count, value -> {
+			this.model.count = value;
+			this.model.setterCalls++;
+		}).range(0, 100).enabled(() -> enabled[0]), Property.bool("Visible", () -> this.model.visible, null));
+		final NumberField count = this.ui.findAll(NumberField.class).get(0);
+		this.ui.click(count);
+		this.ui.press("ctrl+a");
+		this.ui.type("42");
+		enabled[0] = false;
+		this.grid.refresh();
+		this.ui.frame();
+		this.ui.frame();
+		assertEquals(0, this.model.setterCalls);
+		assertEquals(3, this.model.count);
+		assertTrue(this.changes.isEmpty());
+		assertEquals(3, count.getValue());
+	}
+
+	@Test
+	void aFieldThatLosesItsDisabledStateDropsItsDraftAfterAnotherRowCommits() {
+		final boolean[] enabled = { true };
+		final Property<Boolean> visible = Property.bool("Visible", () -> this.model.visible, value -> {
+			this.model.visible = value;
+			enabled[0] = false;
+		});
+		showRows(Property.integer("Count", () -> this.model.count, value -> {
+			this.model.count = value;
+			this.model.setterCalls++;
+		}).range(0, 100).enabled(() -> enabled[0]), visible);
+		final NumberField count = this.ui.findAll(NumberField.class).get(0);
+		this.ui.click(count);
+		this.ui.press("ctrl+a");
+		this.ui.type("42");
+		// another row is committed (by a shortcut, a script) and turns the row of the field off
+		assertTrue(this.ui.find(PropertyRows.class).commit(visible, Boolean.FALSE));
+		this.ui.frame();
+		this.ui.frame();
+		assertEquals(0, this.model.setterCalls);
+		assertEquals(3, this.model.count);
+		assertEquals(3, count.getValue());
+		assertEquals(1, this.changes.size());
+		assertEquals("Visible", this.changes.get(0).property().name());
+	}
+
+	@Test
+	void theFocusLeavesAFieldWhoseSectionIsFolded() {
+		this.model = new Model();
+		this.changes.clear();
+		this.grid = PropertyGrid.create();
+		this.grid.section("Notes", Property.text("Note", () -> this.model.label, value -> {
+			this.model.label = value;
+			this.model.setterCalls++;
+		}));
+		this.grid.onChange(change -> this.changes.add(change));
+		this.ui = HeadlessUi.show(() -> Window.create("Grid").size(900, 600).content(this.grid)).frame();
+		final TextField field = this.ui.find(TextField.class);
+		this.ui.click(field);
+		this.ui.type("x");
+		assertTrue(field.isFocused());
+		this.grid.collapsed("Notes", true);
+		this.ui.frame();
+		assertFalse(field.isFocused());
+		assertEquals(this.ui.find(PropertySectionHeader.class), this.ui.getFocusedWidget());
+		this.ui.type("y");
+		this.ui.frame();
+		assertEquals("box", this.model.label);
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.changes.isEmpty());
+		this.grid.collapsed("Notes", false);
+		this.ui.frame();
+		assertEquals("box", this.ui.find(TextField.class).getText());
+	}
+
+	@Test
+	void theFocusLeavesAFieldThatTheSearchFiltersOut() {
+		show(true);
+		final TextField field = this.ui.findAll(TextField.class).get(1);
+		this.ui.click(field);
+		this.ui.type("x");
+		assertTrue(field.isFocused());
+		this.ui.find(PropertyRows.class).setQuery("zzz");
+		this.ui.frame();
+		assertFalse(field.isFocused());
+		assertTrue(this.ui.getFocusedWidget() == null);
+		this.ui.type("y");
+		this.ui.frame();
+		assertEquals("box", this.model.label);
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void theFocusLeavesAFieldWhoseVisibleSupplierTurnsFalse() {
+		final boolean[] visible = { true };
+		showRows(Property.text("Label", () -> this.model.label, value -> {
+			this.model.label = value;
+			this.model.setterCalls++;
+		}).visible(() -> visible[0]));
+		final TextField field = this.ui.find(TextField.class);
+		this.ui.click(field);
+		this.ui.type("x");
+		visible[0] = false;
+		this.grid.refresh();
+		this.ui.frame();
+		assertFalse(field.isFocused());
+		this.ui.type("y");
+		this.ui.frame();
+		assertEquals(0, this.model.setterCalls);
+		assertTrue(this.ui.findAll(TextField.class).isEmpty());
+		visible[0] = true;
+		this.grid.refresh();
+		this.ui.frame();
+		assertEquals("box", this.ui.find(TextField.class).getText());
+	}
+
+	@Test
+	void theTabOrderIsTheDisplayOrder() {
+		this.model = new Model();
+		this.grid = PropertyGrid.create();
+		this.grid.section("A", Property.bool("A1", () -> true, null));
+		this.grid.section("B", Property.bool("B1", () -> true, null));
+		this.grid.add(Property.bool("Loose", () -> true, null));
+		this.grid.section("A", Property.bool("A2", () -> true, null));
+		this.ui = HeadlessUi.show(() -> Window.create("Grid").size(900, 600).content(this.grid)).frame();
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		final List<Widget> order = new ArrayList<>(rows.getChildren());
+		final int loose = order.indexOf(nameOf("Loose"));
+		final int headerA = order.indexOf(headerOf("A"));
+		final int a1 = order.indexOf(nameOf("A1"));
+		final int a2 = order.indexOf(nameOf("A2"));
+		final int headerB = order.indexOf(headerOf("B"));
+		final int b1 = order.indexOf(nameOf("B1"));
+		assertTrue(loose >= 0 && loose < headerA);
+		assertTrue(headerA < a1 && a1 < a2 && a2 < headerB && headerB < b1);
+	}
+
+	private PropertySectionHeader headerOf(final String title) {
+		return this.ui.findAll(PropertySectionHeader.class, header -> title.equals(header.title())).get(0);
+	}
+
+	@Test
+	void aColourThatDoesNotParseShowsAMessageAndKeepsTheSetterAway() {
+		final int[] calls = { 0 };
+		showRows(Property.color("Tint", () -> Color.BLUE, value -> calls[0]++));
+		final TextField field = this.ui.find(TextField.class);
+		this.ui.click(field);
+		this.ui.clear(field);
+		this.ui.type("nope");
+		this.ui.press("enter");
+		this.ui.frame();
+		final String message = ETranslate.tr("ewol.property.invalidColor");
+		assertFalse("ewol.property.invalidColor".equals(message));
+		assertEquals(1, this.ui.findAll(Label.class, label -> message.equals(label.getText())).size());
+		assertEquals(0, calls[0]);
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void theSuppliersShowHideAndDisableTheRows() {
+		final boolean[] flags = { true, true };
+		showRows(Property.text("Label", () -> this.model.label, value -> this.model.label = value)
+				.visible(() -> flags[0]),
+				Property.bool("Visible", () -> this.model.visible, value -> this.model.visible = value)
+						.enabled(() -> flags[1]));
+		assertEquals(1, this.ui.findAll(TextField.class).size());
+		assertFalse(this.ui.find(Switch.class).isDisabled());
+		flags[0] = false;
+		flags[1] = false;
+		this.grid.refresh();
+		this.ui.frame();
+		assertEquals(0, this.ui.findAll(TextField.class).size());
+		assertTrue(this.ui.find(Switch.class).isDisabled());
+	}
+
+	@Test
+	void aReadOnlyRowShowsItsValueAndAcceptsNoChange() {
+		show(false);
+		assertEquals(1, this.ui.findAll(Label.class, label -> "fixed".equals(label.getText())).size());
+		final PropertyName name = nameOf("Read only");
+		this.ui.pointerMove(centerOf(name));
+		assertTrue(this.ui.cursor() != Cursor.resizeColumn);
+		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void aModifiedRowIsMarkedAndItsResetButtonComesAndGoes() {
+		show(false);
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		assertFalse(rows.resetOf("Count").isVisible());
+		assertFalse(nameOf("Count").isModified());
+		this.model.count = 9;
+		this.grid.refresh();
+		this.ui.frame();
+		assertTrue(rows.resetOf("Count").isVisible());
+		assertTrue(nameOf("Count").isModified());
+		this.ui.click(rows.resetOf("Count"));
+		this.ui.frame();
+		assertFalse(rows.resetOf("Count").isVisible());
+		assertFalse(nameOf("Count").isModified());
 	}
 
 	@Test
@@ -217,7 +594,8 @@ class PropertyGridTest {
 		this.ui.drag(new Vector2f(splitX, y), new Vector2f(splitX + 100.0f, y));
 		this.ui.frame();
 		assertTrue(rows.share() > before);
-		assertNull(this.changes.isEmpty() ? null : null);
+		assertTrue(this.changes.isEmpty());
+		assertEquals(0, this.model.setterCalls);
 	}
 
 	@Test
