@@ -62,6 +62,7 @@ import org.atriasoft.ewol.widget.SkeletonLoader;
 import org.atriasoft.ewol.widget.SortDirection;
 import org.atriasoft.ewol.widget.StatusBar;
 import org.atriasoft.ewol.widget.Table;
+import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.Toolbar;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.ProgressBar;
@@ -269,6 +270,20 @@ class GuideExamplesTest {
 		tips.select(2);
 		ui.frame();
 		ui.find(Label.class, label -> label.getText().equals("Tip: the arrow keys move a focused carousel"));
+	}
+
+	@Test
+	void tabsOnTheSide() {
+		final HeadlessUi ui = HeadlessUi.show(TabsOnTheSide::window);
+		ui.click(ui.button("Notes.txt"));
+		ui.find(Label.class, label -> label.getText().equals("Things to do"));
+		ui.click(ui.find(Button.class, button -> "New file".equals(button.getTooltip())));
+		ui.find(Label.class, label -> label.getText().equals("An empty file"));
+		final TabView files = ui.find(TabView.class);
+		assertEquals(4, files.getTabCount());
+		ui.middleClick(ui.button("Notes.txt"));
+		assertEquals(3, files.getTabCount());
+		ui.find(Label.class, label -> label.getText().equals("Closed Notes.txt"));
 	}
 
 	@Test

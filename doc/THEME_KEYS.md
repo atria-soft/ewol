@@ -66,9 +66,9 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `background` | color or gradient | `@background` (Window) [+116] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-color` | color or gradient | `@border` (Panel) [+69] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+83] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+92] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+106] | `[6, 12]` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+87] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+94] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+110] | `[6, 12]` | every box |
 | `margin` | insets | `0` (Panel) [+68] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+30] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+33] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
@@ -79,7 +79,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+22] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
+| `gap` | number | `@label-gap` (CheckBox) [+23] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar, TabView.tab, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
 
 ## Shapes
 
@@ -216,7 +216,10 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `period` | number | `900` (Spinner) [+2] | `900` | Spinner, Skeleton, ProgressCircle |
 | `arc-color` | color | `@primary` (Spinner) [+2] | `"#3B82F6"` | Spinner, ProgressCircle, AngleSlider |
 | `track-color` | color | `alpha(@primary, 0.2)` (Spinner) [+5] | `"#3B82F6"` | Spinner, MapView, Slider, ProgressBar, ProgressCircle, AngleSlider |
-| `close-size` | number | `14` (Chip) | `14` | Chip |
+| `close-size` | number | `14` (Chip) [+1] | `14` | Chip, TabView.tab |
+| `side-min-width` | number | `80` (TabView.bar) | `80` | TabView.bar |
+| `side-max-width` | number | `220` (TabView.bar) | `220` | TabView.bar |
+| `icon-size` | number | `16` (CommandList) [+2] | `16` | TabView.tab, RadialMenu, CommandList |
 | `separator-text` | text | `chevron` (Breadcrumb) | `"chevron", "/"` | Breadcrumb |
 | `circle-size` | number | `28` (Stepper) | `28` | Stepper |
 | `line-width` | number | `2` (Chart) [+3] | `2` | Stepper, Chart, Toolbar.separator, DragGhost |
@@ -334,7 +337,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `inner-radius` | number | `56` (RadialMenu) | `56` | RadialMenu |
 | `outer-radius` | number | `150` (RadialMenu) | `150` | RadialMenu |
 | `edge-margin` | number | `8` (RadialMenu) | `8` | RadialMenu |
-| `icon-size` | number | `16` (CommandList) [+1] | `28` | RadialMenu, CommandList |
 | `center-font-size` | number | `15` (RadialMenu) | `15` | RadialMenu |
 | `hint-font-size` | number | `11` (RadialMenu) | `11` | RadialMenu |
 | `slice-color` | color | `alpha(@surfaceRaised, 0.94)` (RadialMenu) | `"#3B82F6"` | RadialMenu |

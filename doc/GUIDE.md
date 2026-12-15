@@ -453,6 +453,57 @@ public final class Pages {
   a page: it follows the last tab while the tabs fit, then stays at the right end of the strip while they scroll) and
   `barEnd(widget)` at the far right (a gear, a menu). A button there is a tab stop of its own, after the tab of the
   bar; `null` empties a slot. A page added by the user and shown with `select` scrolls its tab into view.
+- The bar can stand on any side: `tabsAt(TabPlacement.LEFT)` (or `RIGHT`, `BOTTOM`, `TOP`; `tabsAtBottom(true)` is
+  `BOTTOM`). A bar at a side is a column of tabs, the text aligned to the start, as wide as its widest tab between the
+  theme keys `side-min-width` and `side-max-width` (a longer text is cut with an ellipsis and shown whole in a
+  tooltip). It scrolls with the wheel, Up/Down/Home/End move along it, `afterTabs` goes under the last tab and
+  `barEnd` at its foot.
+- A tab can have an icon (`tab(text, icon, page)`, `setTabIcon(index, icon)`) or only an icon
+  (`iconTab(icon, text, page)`, the text is its tooltip and `getTabText` keeps it). A closable tab
+  (`setTabClosable(index, true)`, or `closableTabs(true)` for the tabs added after it) has a cross on the tab shown
+  and on the tab under the pointer; the click on the cross, a middle click on the tab and the Delete key on the bar
+  run `onClose(index)`, for the user only. The view never removes the tab itself: the application calls
+  `removeTab(index)` (or keeps it, to ask first).
+
+<!-- example: TabsOnTheSide.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TabPlacement;
+import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.Window;
+
+public final class TabsOnTheSide {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.create("Open");
+		// the bar at the left: a column of tabs; closable tabs show a cross on the tab shown and under the pointer
+		final TabView files = TabView.create()
+				.tabsAt(TabPlacement.LEFT)
+				.closableTabs(true)
+				.tab("Main.java", "file", Label.create("class Main {}"))
+				.tab("Notes.txt", "file", Label.create("Things to do"))
+				.iconTab("settings", "Settings", Label.create("The settings"));
+		// the view never removes a tab itself: the application decides, and the next tab comes
+		files.onClose(index -> {
+			status.setText("Closed " + files.getTabText(index));
+			files.removeTab(index);
+		});
+		// a "+" under the last tab
+		files.afterTabs(Button.icon("add", () -> {
+			files.tab("New " + (files.getTabCount() + 1), "file", Label.create("An empty file"));
+			files.select(files.getTabCount() - 1);
+		}).tooltip("New file"));
+		return Window.create("Tabs on the side").size(520, 320)
+				.content(Column.of(files.grow(), status).gap(8).padding(12));
+	}
+}
+```
 - `Carousel`: `slide(page)` adds a slide; arrows and dots move between them, and Left/Right/Home/End when it has the
   focus. `wrap(true)` goes around the ends; `autoPlay(Duration)` moves to the next slide on a period (looping),
   paused while the pointer is over the carousel or the focus is inside it, and restarted by any choice of the user.

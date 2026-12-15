@@ -172,10 +172,10 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Build | `new TabView()`, `TabView.create()` |
-| Events | `onChange(IntConsumer)` (`TabView.CHANGE`) |
-| Properties | `afterTabs(Widget)`, `barEnd(Widget)`, `select(int)`, `setSelectedIndex(int)`, `setTabText(int, String)`, `tab(String, Widget)`, `tabDisabled(int, boolean)`, `tabsAtBottom(boolean)` |
-| Reads | `getAfterTabs()`: `Widget`, `getBarEnd()`: `Widget`, `getSelectedIndex()`: `int`, `getTabCount()`: `int`, `isTabsAtBottom()`: `boolean` |
-| Actions | `addTab(String, Widget)`, `getTabText(int)`: `String`, `isTabDisabled(int)`: `boolean`, `removeTab(int)` |
+| Events | `onChange(IntConsumer)` (`TabView.CHANGE`), `onClose(IntConsumer)` (`TabView.CLOSE`) |
+| Properties | `afterTabs(Widget)`, `barEnd(Widget)`, `closableTabs(boolean)`, `iconTab(String, String, Widget)`, `select(int)`, `setSelectedIndex(int)`, `setTabIcon(int, String)`, `setTabPlacement(TabPlacement)`, `setTabText(int, String)`, `tab(String, String, Widget)`, `tab(String, Widget)`, `tabClosable(int, boolean)`, `tabDisabled(int, boolean)`, `tabsAt(TabPlacement)`, `tabsAtBottom(boolean)` |
+| Reads | `getAfterTabs()`: `Widget`, `getBarEnd()`: `Widget`, `getSelectedIndex()`: `int`, `getTabCount()`: `int`, `getTabPlacement()`: `TabPlacement`, `isClosableTabs()`: `boolean`, `isTabsAtBottom()`: `boolean` |
+| Actions | `addIconTab(String, String, Widget)`, `addTab(String, String, Widget)`, `addTab(String, Widget)`, `getTabIcon(int)`: `String`, `getTabText(int)`: `String`, `isTabClosable(int)`: `boolean`, `isTabDisabled(int)`: `boolean`, `removeTab(int)` |
 
 ### Carousel
 
