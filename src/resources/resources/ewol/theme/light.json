@@ -539,7 +539,8 @@
 				// a faint halo of the accent; a checked ring keeps its accent under the pointer
 				"hover": { "ring-color": "mix(@base, @text, 0.35)", "halo-color": "alpha(@primary, 0.16)" },
 				"checked": { "ring-color": "@primary" },
-				// where it was when the frame had no room for the halo: around the halo, not farther
+				// where it was when the frame had no room for the halo: around the halo, not farther. A literal, not
+				// @focus-ring-offset: the frame now holds the halo (padding 3), and a theme value has no arithmetic to take it off
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": 2 },
 				// a group the user must answer (Form.error)
 				"invalid": { "ring-color": "@danger" },

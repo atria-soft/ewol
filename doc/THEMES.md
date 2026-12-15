@@ -632,7 +632,10 @@ logical pixels when the chooser opens, and `indent`, 12: narrower levels so a de
   state, drawn on the cursor's frame). A ring outside the frame takes no room in the layout (as a CSS outline): it is
   drawn over the rest of the window, so a control held tight (a box in a row, a button at the edge of a dialog, two
   buttons that touch) shows the whole ring; only a scrolled view still cuts it at its edge. A theme that wants
-  another ring changes the palette entry `focus` or the metric `focus-ring-offset`.
+  another ring changes the palette entry `focus` or the metric `focus-ring-offset`. The `RadioMark` is the exception:
+  its frame holds the halo of the hover (`padding` 3), so its ring sits at a literal `outline-offset` of 2, which does
+  not follow `focus-ring-offset` (a theme value has no arithmetic to take the padding off); a theme that changes the
+  metric sets the `outline-offset` of the `RadioMark` `focused` state too.
 - **Focus ring and the pointer.** The `focused` state of a `Button`, a `CheckMark`, a `RadioMark`, a `SwitchMark`,
   a `Chip`, a `Rating`, a `ColorPicker`, a `Carousel`, a tab, a `Select` and a `Slider` is set when the focus came
   from the keyboard or the code, not from a click (the ring tells the keyboard user where the keys go). A text field
