@@ -63,19 +63,19 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+126] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+77] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+117] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+92] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+95] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+117] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+75] | `[4, 8, 12, 8]` | every box |
+| `background` | color or gradient | `@background` (Window) [+129] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+79] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+118] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+95] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+96] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+119] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+77] | `[4, 8, 12, 8]` | every box |
 | `outline-color` | color | `@focus` (Button) [+33] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-width` | number | `@outline-width` (Button) [+37] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `outline-offset` | number | `@focus-ring-offset` (Button) [+33] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+11] | `"@shadow"` | every box |
-| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+11] | `12` | every box |
-| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+11] | `[0, 2]` | every box |
+| `shadow-color` | color | `@shadow` (SelectPopup.frame) [+12] | `"@shadow"` | every box |
+| `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+12] | `12` | every box |
+| `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+12] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
@@ -224,11 +224,16 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `circle-size` | number | `28` (Stepper) | `28` | Stepper |
 | `line-width` | number | `2` (Chart) [+4] | `2` | Stepper, Timeline, Chart, Toolbar.separator, DragGhost |
 | `line-length` | number | `24` (Stepper) | `24` | Stepper |
-| `dot-size` | number | `12` (Timeline) [+1] | `12` | Timeline, StatusBar.grip |
+| `dot-size` | number | `12` (Timeline) [+2] | `12` | Timeline, Tour, StatusBar.grip |
 | `icon-dot-size` | number | `24` (Timeline) | `24` | Timeline |
 | `item-gap` | number | `16` (Timeline) | `16` | Timeline |
 | `item-width` | number | `180` (Timeline) | `180` | Timeline |
 | `dash` | number | `4` (Timeline) | `4` | Timeline |
+| `spot-padding` | number | `6` (Tour) | `6` | Tour |
+| `spot-radius` | number | `6` (Tour) | `6` | Tour |
+| `card-width` | number | `320` (Tour) | `320` | Tour |
+| `move-animation` | number | `200` (Tour) | `200` | Tour |
+| `arrow-size` | number | `8` (Tour) | `8` | Tour |
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |

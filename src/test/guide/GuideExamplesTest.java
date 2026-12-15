@@ -1052,6 +1052,28 @@ class GuideExamplesTest {
 	}
 
 	@Test
+	void onboardingTour() {
+		final HeadlessUi ui = HeadlessUi.show(OnboardingTour::window);
+		final Label status = ui.findById(Label.class, "status");
+		assertEquals("Not started", status.getText());
+		ui.click(ui.findById(Button.class, "start"));
+		ui.frame();
+		ui.press("right");
+		assertEquals("Step 2", status.getText());
+		ui.press("right");
+		ui.frame();
+		assertEquals("Step 3", status.getText());
+		ui.click(ui.findById(Button.class, "ewol-tour-next"));
+		ui.frame();
+		assertEquals("Finished", status.getText());
+		ui.click(ui.findById(Button.class, "start"));
+		ui.frame();
+		ui.press("escape");
+		assertEquals("Left at step 1", status.getText());
+		ui.checkLayout();
+	}
+
+	@Test
 	void dates() {
 		final HeadlessUi ui = HeadlessUi.show(Dates::window);
 		final Label status = ui.findById(Label.class, "status");

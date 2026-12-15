@@ -656,6 +656,65 @@ public final class TimelineHistory {
   Up and Down (Left and Right when horizontal) move it, Home and End go to the ends, Enter and Space activate.
   `getActiveItem()` is the item of the cursor. A timeline with no listener takes no focus and has no hover.
 
+### Tour
+
+<!-- example: OnboardingTour.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
+import org.atriasoft.ewol.widget.Spacer;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.tour.Tour;
+import org.atriasoft.ewol.widget.tour.TourStep;
+
+public final class OnboardingTour {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Not started").id("status");
+		final TextField search = TextField.create().placeholder("Search").id("search");
+		final Button save = Button.create("Save").id("save");
+		// steps point at a widget, at an id (looked up when the step shows) or at nothing (centred in the window)
+		final Tour tour = Tour.create()
+				.step(TourStep.centered().title("Welcome").text("A short visit of this window."))
+				.step(TourStep.at(search).title("Search").text("Type here to find anything."))
+				.step(TourStep.at("save").title("Save").text("Your work is kept here.").nextText("Done"))
+				.onStepChange(index -> status.setText("Step " + (index + 1)))   // only when the user moves, not from the code
+				.onSkip(index -> status.setText("Left at step " + (index + 1)))
+				.onFinish(() -> status.setText("Finished"));
+		final Button start = Button.create("Start the tour", () -> tour.start()).id("start");
+		return Window.create("Tour").size(560, 320)
+				.content(Column.of(Row.of(search, Spacer.flex(), save), Spacer.flex(), status, start).gap(14).padding(14));
+	}
+}
+```
+
+- `Tour` (package `org.atriasoft.ewol.widget.tour`) is a controller, not a widget: it shows the steps one after the
+  other over the window. `Tour.create().step(TourStep)...`, then `start()` (or `start(Window)`, `start(index)`). A step
+  is `TourStep.at(widget)`, `TourStep.at(id)` (the widget is looked up in the window when the step shows) or
+  `TourStep.centered()` (no target); on it `title`, `text`, `content(widget)`, `position(PopoverPosition)` (`AUTO` by
+  default: the side with the most room), `beforeShow(Runnable)` (run before the target is looked up: open the tab or
+  the panel that holds it) and `nextText(text)` (the label of the Next button).
+- The window is dimmed (`veil(false)` leaves it as it is) with a hole around the target, and a card with an arrow
+  toward the target holds the title, the text, one dot per step and the buttons Skip (not on the last step), Previous
+  (not on the first), Next (Finish on the last one) and a close cross. A target that is not found or not shown puts
+  the card in the middle with no hole, and logs one warning. The target is scrolled into view first; the hole and the
+  card follow it when the window or a scroll view moves it, and glide from a step to the next one (at once when the
+  animations are off).
+- The tour is modal: a click on the veil or in the hole does nothing, the focus stays in the card (Next has it when a
+  step shows), Left and Right move between the steps and Escape ends the tour (`closeOnEscape(false)` turns that off).
+- `onStepChange(index -> ...)` (the new index), `onFinish(() -> ...)` and `onSkip(index -> ...)` (the index left by
+  Skip, the cross or Escape) run on a user action only: `next()`, `previous()`, `goTo(index)` and `close()` from the
+  code emit nothing. `isRunning()` and `getCurrent()` tell where it is. The theme keys are `spot-padding`,
+  `spot-radius`, `card-width`, `move-animation` (on `Tour`), the styles `Tour.veil`, `Tour.spot` and `Tour.card`; the
+  texts are `ewol.tour.*`.
+
 ## 5. Input widgets: values and events
 
 Every property has `getX()` / `setX(v)` (`isX()` for a boolean) and a fluent `x(v)` that returns the widget, so a
