@@ -2,6 +2,7 @@ package guide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -87,6 +88,7 @@ import org.atriasoft.ewol.widget.meta.TooltipManager;
 import org.atriasoft.ewol.widget.chart.Chart;
 import org.atriasoft.ewol.widget.media.ImageCropper;
 import org.atriasoft.ewol.widget.media.SignaturePad;
+import org.atriasoft.ewol.widget.qr.QrCode;
 import org.atriasoft.gale.Gale;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.context.GaleContext;
@@ -1187,6 +1189,25 @@ class GuideExamplesTest {
 		assertTrue(status.getText().startsWith("Signature "));
 		ui.click(ui.findById(Button.class, "undo"));
 		assertTrue(pad.isEmpty());
+		ui.checkLayout();
+	}
+
+	@Test
+	void qrCodes() {
+		final HeadlessUi ui = HeadlessUi.show(QrCodes::window);
+		final QrCode code = ui.findById(QrCode.class, "code");
+		final Label info = ui.findById(Label.class, "info");
+		assertEquals("Version 4, 33 x 33, level HIGH", info.getText(), "the level raised while the data fits");
+		assertTrue(code.getSize().x() > 33 * 3, "the code grows with the room");
+		final TextField text = ui.findById(TextField.class, "text");
+		ui.clear(text);
+		ui.type("HELLO");
+		assertEquals("HELLO", code.getText());
+		assertEquals("Version 1, 21 x 21, level HIGH", info.getText());
+		code.setText("x".repeat(1700));
+		assertNull(code.getMatrix(), "more than version 40 holds at level QUARTILE");
+		assertEquals("Too long", QrCodes.describe(code.getMatrix()));
+		ui.frame();
 		ui.checkLayout();
 	}
 

@@ -2121,7 +2121,61 @@ public final class Media {
 }
 ```
 
-The QR code is not part of the package: it needs a library (zxing) that the core of ewol does not carry.
+### A QR code: `QrCode`
+
+`QrCode` (package `org.atriasoft.ewol.widget.qr`, a leaf: nothing else of ewol uses it) draws the QR code of a text
+with ewol's own encoder (`QrEncoder`, ISO/IEC 18004, versions 1 to 40, no library). The text is encoded when it or the
+level changes (`setText`, `setErrorCorrection`, MEDIUM by default; the level is raised while the data still fits),
+never at a layout or a frame. `getMatrix()` gives the code (`getVersion()`, `getSize()`, `getMask()`,
+`getErrorCorrection()`, `isDark(x, y)`, `toImage(...)` for a file), null when the text is too long: the widget then
+shows "Too long for a QR code" in the language of the application.
+
+The code is dark on light in every theme (a reader expects it; style `QrCode`: `dark-color`, `light-color`, 7:1 at
+least). Its least size is the code and its quiet zone (`quietZone(int)`, 4 modules by the theme) at `module-size`
+pixels a module; with `grow()` and `stretch()` it fills the room it is given, a module always a whole number of
+pixels and the code centred on whole pixels, so that a phone reads it sharp. It takes no focus and no input.
+`QrEncoder.encode(text, level)` alone gives a `QrMatrix` without a widget.
+
+<!-- example: QrCodes.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TextField;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.qr.QrCode;
+import org.atriasoft.ewol.widget.qr.QrErrorCorrection;
+import org.atriasoft.ewol.widget.qr.QrMatrix;
+
+public final class QrCodes {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	/** What a code is made of, or why there is none. */
+	static String describe(final QrMatrix matrix) {
+		if (matrix == null) {
+			return "Too long";
+		}
+		return "Version " + matrix.getVersion() + ", " + matrix.getSize() + " x " + matrix.getSize() + ", level "
+				+ matrix.getErrorCorrection();
+	}
+
+	static Window window() {
+		// the code of a text, encoded when the text or the level changes; it grows with the room, its modules whole pixels
+		final QrCode code = QrCode.create("https://github.com/atria-soft/ewol")
+				.errorCorrection(QrErrorCorrection.QUARTILE).id("code");
+		final Label info = Label.muted(describe(code.getMatrix())).id("info");
+		final TextField text = TextField.create().id("text").stretch();
+		text.setText(code.getText());
+		text.onChange(value -> {
+			code.setText(value);
+			info.setText(describe(code.getMatrix()));
+		});
+		return Window.create("QR code").size(420, 520).content(Column.of(text, code.grow().stretch(), info).gap(10).padding(14));
+	}
+}
+```
 
 ### A map: `MapView`
 
