@@ -286,6 +286,13 @@ public final class ThemeKeys {
 		key(WIDGETS, "Stepper", "line-width", Type.NUMBER, "2");
 		key(WIDGETS, "Stepper", "line-length", Type.NUMBER, "24");
 		key(WIDGETS, "Stepper", "gap", Type.NUMBER, "8");
+		key(WIDGETS, "Timeline", "dot-size", Type.NUMBER, "12");
+		key(WIDGETS, "Timeline", "icon-dot-size", Type.NUMBER, "24");
+		key(WIDGETS, "Timeline", "line-width", Type.NUMBER, "2");
+		key(WIDGETS, "Timeline", "gap", Type.NUMBER, "12");
+		key(WIDGETS, "Timeline", "item-gap", Type.NUMBER, "16");
+		key(WIDGETS, "Timeline", "item-width", Type.NUMBER, "180");
+		key(WIDGETS, "Timeline", "dash", Type.NUMBER, "4");
 		key(WIDGETS, "Drawer", "size", Type.NUMBER, "320");
 		key(WIDGETS, "FloatingPanel", "animation-duration", Type.NUMBER, "160");
 		key(WIDGETS, "Sidebar", "width", Type.NUMBER, "256");

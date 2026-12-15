@@ -1662,6 +1662,98 @@
 			"padding": 0,
 			"margin": 0,
 		},
+		// A timeline: "dot-size", "icon-dot-size" (a dot that holds an icon), "line-width", "gap" (between the line and the
+		// texts), "item-gap" (between two items), "item-width" (the column of a horizontal one, the widest text of a
+		// vertical one) and "dash" (the dashes of the line to the pending item) are metrics.
+		"Timeline": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"dot-size": 12,
+			"icon-dot-size": 24,
+			"line-width": 2,
+			"gap": 12,
+			"item-gap": 16,
+			"item-width": 180,
+			"dash": 4,
+		},
+		// The dot of an item, by tone (the neutral one is "Timeline.dot"): its fill, its ring, and the color of its icon.
+		"Timeline.dot": {
+			"extends": "Box",
+			"background": "@surfaceVariant",
+			"text-color": "@textMuted",
+			"border-color": "@borderStrong",
+			"border-width": "@border-width",
+			"padding": 0,
+			"margin": 0,
+		},
+		"Timeline.dot.primary": {
+			"background": "@primary",
+			"text-color": "@onPrimary",
+			"border-color": "@primary",
+		},
+		"Timeline.dot.success": {
+			"background": "@success",
+			"text-color": "@onSuccess",
+			"border-color": "@success",
+		},
+		"Timeline.dot.warning": {
+			"background": "@warning",
+			"text-color": "@onWarning",
+			"border-color": "@warning",
+		},
+		"Timeline.dot.danger": {
+			"background": "@danger",
+			"text-color": "@onDanger",
+			"border-color": "@danger",
+		},
+		// The dot of the pending item: hollow, its ring is what pulses.
+		"Timeline.dot.pending": {
+			"background": "transparent",
+			"text-color": "@textMuted",
+			"border-color": "@primary",
+			"border-width": 2,
+		},
+		// The line between two dots; the one that leads to the pending item is dashed.
+		"Timeline.line": {
+			"extends": "Box",
+			"background": "@border",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+		},
+		"Timeline.line.pending": {
+			"background": "@borderStrong",
+		},
+		"Timeline.label": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+			"font-size": 12,
+		},
+		"Timeline.title": {
+			"extends": "Widget",
+			"text-color": "@text",
+		},
+		"Timeline.description": {
+			"extends": "Widget",
+			"text-color": "@textMuted",
+			"font-size": 12,
+		},
+		// An item of an activatable timeline: the look under the pointer, and the focus ring of the item of the cursor.
+		"Timeline.item": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"border-radius": "@radius",
+			"padding": 0,
+			"margin": 0,
+			"states": {
+				"hover": { "background": "@surfaceVariant" },
+				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
+			},
+		},
 		// A carousel: no frame of its own, a focus ring when the keyboard reaches it; its pages slide.
 		"Carousel": {
 			"extends": "Box",
