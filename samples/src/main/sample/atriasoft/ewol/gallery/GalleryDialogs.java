@@ -14,6 +14,7 @@ import org.atriasoft.ewol.widget.Popup;
 import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.command.Command;
 import org.atriasoft.ewol.widget.command.CommandPalette;
 import org.atriasoft.ewol.widget.console.Console;
@@ -42,6 +43,8 @@ public final class GalleryDialogs {
 						.scenario(GalleryDialogs::commandPaletteScenario),
 				new GalleryEntry("console", family, source, GalleryDialogs::console)
 						.scenario(GalleryDialogs::consoleScenario),
+				new GalleryEntry("consoledropdown", family, source, GalleryDialogs::consoleDropDown)
+						.scenario(GalleryDialogs::consoleDropDownScenario),
 				new GalleryEntry("popover", family, source, GalleryDialogs::popover),
 				new GalleryEntry("popovertrigger", family, source, GalleryDialogs::popoverTrigger)
 						.scenario(GalleryDialogs::popoverTriggerScenario),
@@ -92,18 +95,50 @@ public final class GalleryDialogs {
 		console.info("Type help, or col + Tab");
 		console.warn("The queue is slow");
 		console.error("A job failed");
-		// as a drop-down over a window: console.dropDown(window)
+		// a long line wraps on the width, its continuation rows indented (console.wrap(false) clips it)
+		console.warn("The nightly import of the whole catalogue ran for much longer than planned and was stopped before the end");
 		console.stretch().minHeight(220);
 		return console;
 		// gallery:end
 	}
 
 	private static void consoleScenario(final GalleryDriver user) {
+		final Console console = user.find(Console.class);
+		// the lines are selected by a drag over the rows
+		user.drag(console, 0.0f, 60.0f).pause(Duration.ofMillis(800));
 		user.click(user.find(TextField.class)).pause(Duration.ofMillis(500));
 		user.type("col").pause(Duration.ofMillis(500));
 		user.press("tab").pause(Duration.ofMillis(500));
 		user.type("gr").press("tab").pause(Duration.ofMillis(500));
 		user.press("enter").pause(Duration.ofMillis(800));
+	}
+
+	private static void consoleDropDownScenario(final GalleryDriver user) {
+		user.click(user.button("Toggle the console")).pause(Duration.ofMillis(120));
+		user.pause(Duration.ofMillis(1200));
+		user.type("echo hello").press("enter").pause(Duration.ofMillis(700));
+		user.press("escape").pause(Duration.ofMillis(120));
+		user.pause(Duration.ofMillis(900));
+	}
+
+	static Widget consoleDropDown() {
+		// gallery:begin consoledropdown
+		final Console console = Console.create()
+				.command("echo", "Print the words", call -> call.print(String.join(" ", call.args())));
+		console.info("A drop-down console: the key under Escape, or the button");
+		final Button toggle = Button.create("Toggle the console");
+		final boolean[] bound = { false };
+		toggle.onClick(() -> {
+			final Window window = toggle.getWindow();
+			if (!bound[0]) {
+				// bound once to the window: the key under Escape then toggles it too, Escape closes it
+				console.dropDown(window);
+				bound[0] = true;
+			}
+			console.toggleDropDown(window);
+		});
+		return toggle;
+		// gallery:end
 	}
 
 	static Widget dialog() {

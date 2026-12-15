@@ -147,6 +147,8 @@
 	"showcase.gallery.popup.desc": "Any content over the window, closed by a click outside.",
 	"showcase.gallery.commandpalette.title": "CommandPalette",
 	"showcase.gallery.commandpalette.desc": "The Ctrl+K search of an application: fuzzy match, shortcuts, a second step of choices.",
+	"showcase.gallery.consoledropdown.title": "Console drop-down",
+	"showcase.gallery.consoledropdown.desc": "The console slides from the top of the window on a key (or a button), and slides back on Escape.",
 	"showcase.gallery.console.title": "Console",
 	"showcase.gallery.console.desc": "A log with levels and a command line: history, Tab completion, a drop-down over the window.",
 	"showcase.gallery.dialog.title": "Dialog",

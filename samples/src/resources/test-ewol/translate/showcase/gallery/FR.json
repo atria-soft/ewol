@@ -149,6 +149,8 @@
 	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
 	"showcase.gallery.commandpalette.title": "CommandPalette",
 	"showcase.gallery.commandpalette.desc": "La recherche Ctrl+K d'une application : recherche floue, raccourcis, seconde étape de choix.",
+	"showcase.gallery.consoledropdown.title": "Console en tiroir",
+	"showcase.gallery.consoledropdown.desc": "La console glisse du haut de la fenêtre sur une touche (ou un bouton), et remonte avec Échap.",
 	"showcase.gallery.console.title": "Console",
 	"showcase.gallery.console.desc": "Un journal à niveaux et une ligne de commande : historique, complétion par Tab, un tiroir au-dessus de la fenêtre.",
 	"showcase.gallery.dialog.title": "Dialog",
