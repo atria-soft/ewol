@@ -13,6 +13,7 @@ import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.RadioGroup;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
+import org.atriasoft.ewol.widget.TagsInput;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -50,6 +51,13 @@ final class ShowcaseFormPage extends ShowcasePage {
 			narrow.addOption(MultiSelect.Option.of(cityName, cityName));
 		}
 		narrow.setChosen(List.of("Amsterdam", "Barcelona", "Copenhagen", "Reykjavik", "Ljubljana", "Bucharest", "Oslo"));
+		// free tags: typed, with suggestions; then a validator and a maximum
+		final TagsInput labels = TagsInput.create().placeholder(tr("showcase.form.labels.placeholder"))
+				.suggestions(List.of("bug", "feature", "documentation", "design", "performance", "security"))
+				.tags("feature");
+		final TagsInput ruled = TagsInput.create().placeholder(tr("showcase.form.labels.rule.placeholder"))
+				.maxTags(5)
+				.validator(text -> text.chars().anyMatch(Character::isDigit) ? tr("showcase.form.labels.digit") : null);
 		final CheckBox news = CheckBox.create(tr("showcase.form.news"));
 		final String[] sizes = { tr("showcase.form.size.small"), tr("showcase.form.size.medium"),
 				tr("showcase.form.size.large") };
@@ -72,6 +80,8 @@ final class ShowcaseFormPage extends ShowcasePage {
 				field(tr("showcase.form.city"), city),
 				field(tr("showcase.form.tags"), visited),
 				field(tr("showcase.form.tags2"), narrow),
+				field(tr("showcase.form.labels"), labels),
+				field(tr("showcase.form.labels.rule"), ruled),
 				field(tr("showcase.form.news.label"), news),
 				field(tr("showcase.form.size"), size),
 				field(tr("showcase.form.volume"), volume),

@@ -52,6 +52,8 @@
 	"showcase.gallery.select.desc": "Une liste déroulante : un choix parmi beaucoup.",
 	"showcase.gallery.multiselect.title": "MultiSelect",
 	"showcase.gallery.multiselect.desc": "Plusieurs choix dans une liste groupée, jusqu'à un maximum.",
+	"showcase.gallery.tagsinput.title": "TagsInput",
+	"showcase.gallery.tagsinput.desc": "Des étiquettes de texte libre : Entrée ou une virgule en ajoute une, suggestions, maximum et refus.",
 	"showcase.gallery.colorpicker.title": "ColorPicker",
 	"showcase.gallery.colorpicker.desc": "Choisit une couleur sur un plan, une barre et des champs.",
 	"showcase.gallery.fileupload.title": "FileUpload",

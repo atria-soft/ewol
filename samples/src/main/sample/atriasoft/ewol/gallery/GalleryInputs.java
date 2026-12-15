@@ -25,6 +25,7 @@ import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.Switch;
+import org.atriasoft.ewol.widget.TagsInput;
 import org.atriasoft.ewol.widget.TextArea;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
@@ -56,6 +57,8 @@ public final class GalleryInputs {
 				new GalleryEntry("radiogroup", family, source, GalleryInputs::radioGroup),
 				new GalleryEntry("select", family, source, GalleryInputs::select).scenario(GalleryInputs::selectScenario),
 				new GalleryEntry("multiselect", family, source, GalleryInputs::multiSelect),
+				new GalleryEntry("tagsinput", family, source, GalleryInputs::tagsInput)
+						.scenario(GalleryInputs::tagsInputScenario),
 				new GalleryEntry("colorpicker", family, source, GalleryInputs::colorPicker),
 				new GalleryEntry("fileupload", family, source, GalleryInputs::fileUpload),
 				new GalleryEntry("form", family, source, GalleryInputs::form),
@@ -207,6 +210,19 @@ public final class GalleryInputs {
 		// gallery:end
 	}
 
+	static Widget tagsInput() {
+		// gallery:begin tagsinput
+		final Label status = Label.muted("1 label: java");
+		final TagsInput labels = TagsInput.create()
+				.suggestions(List.of("java", "jvm", "javascript", "kotlin", "rust"))
+				.maxTags(5).placeholder("Add a label").minWidth(300)
+				.onChange(tags -> status.setText(tags.size() + " label(s): " + String.join(", ", tags)))
+				.onRefuse(refusal -> status.setText(refusal.message()));
+		labels.setTags(List.of("java"));
+		return Column.of(labels, status).gap(8);
+		// gallery:end
+	}
+
 	static Widget colorPicker() {
 		// gallery:begin colorpicker
 		final Label status = Label.muted("Pick a color");
@@ -281,6 +297,17 @@ public final class GalleryInputs {
 	private static void sliderScenario(final GalleryDriver user) {
 		user.drag(user.find(Slider.class), 70, 0).pause(Duration.ofMillis(400));
 		user.drag(user.find(Slider.class), -120, 0).pause(Duration.ofMillis(700));
+	}
+
+	private static void tagsInputScenario(final GalleryDriver user) {
+		user.click(user.find(TagsInput.class)).pause(Duration.ofMillis(400));
+		user.type("rust").pause(Duration.ofMillis(500));
+		user.type(",").pause(Duration.ofMillis(600));
+		user.type("Java").pause(Duration.ofMillis(400));
+		user.press("escape").pause(Duration.ofMillis(300));
+		user.press("enter").pause(Duration.ofMillis(900));
+		user.press("escape").pause(Duration.ofMillis(300));
+		user.press("backspace").pause(Duration.ofMillis(800));
 	}
 
 	private static void selectScenario(final GalleryDriver user) {

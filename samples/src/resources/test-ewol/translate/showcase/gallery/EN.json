@@ -52,6 +52,8 @@
 	"showcase.gallery.select.desc": "A drop-down list: one choice among many.",
 	"showcase.gallery.multiselect.title": "MultiSelect",
 	"showcase.gallery.multiselect.desc": "Several choices from a grouped list, up to a maximum.",
+	"showcase.gallery.tagsinput.title": "TagsInput",
+	"showcase.gallery.tagsinput.desc": "Free text tags: Enter or a comma adds one, suggestions, a maximum and refusals.",
 	"showcase.gallery.colorpicker.title": "ColorPicker",
 	"showcase.gallery.colorpicker.desc": "Picks a color on a plane, a bar and fields.",
 	"showcase.gallery.fileupload.title": "FileUpload",
