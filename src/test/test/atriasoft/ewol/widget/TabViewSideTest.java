@@ -411,6 +411,28 @@ class TabViewSideTest {
 	}
 
 	@Test
+	void aClosableSideBarInAColumnSettles() {
+		final Label status = Label.muted("Nothing closed");
+		final TabView files = TabView.create().tabsAt(TabPlacement.LEFT).closableTabs(true)
+				.tab("Main.java", "file", page("class Main {}"))
+				.tab("Notes.txt", "file", page("Things to do"))
+				.tab("Readme.md", "file", page("How to build it"));
+		final Button add = Button.icon("add").tooltip("New file");
+		files.afterTabs(add);
+		files.minSize(380, 160);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Tabs").size(520, 320)
+				.content(Column.of(files, status).gap(8)));
+		for (int iii = 0; iii < 10; iii++) {
+			ui.frame();
+		}
+		ui.checkLayout();
+		ui.click(ui.button("Notes.txt"));
+		ui.click(add);
+		assertEquals(3, files.getTabCount());
+		ui.checkLayout();
+	}
+
+	@Test
 	void aCloseCrossWorksOnASideBar() {
 		final List<Integer> closes = new ArrayList<>();
 		final TabView tabs = TabView.create().closableTabs(true)

@@ -92,6 +92,7 @@ public final class TabView extends CompoundWidget {
 	private static final float DEFAULT_ICON_SIZE = 16.0f;
 	private static final float DEFAULT_CLOSE_SIZE = 14.0f;
 	private static final float DEFAULT_GAP = 6.0f;
+	private static final String CLOSE_ICON = "close";
 	private static final String ELLIPSIS = "…";
 
 	private final Column main = Column.create();
@@ -121,7 +122,7 @@ public final class TabView extends CompoundWidget {
 	private TabPlacement placement = TabPlacement.TOP;
 	private boolean closableTabs;
 	/** Measures the text of a tab of a side bar (never shown). */
-	private final Label probe = new Label("");
+	private final Label probe = new Probe();
 
 	/**
 	 * An empty tab view: add its pages with {@link #tab(String, Widget)}.
@@ -247,7 +248,7 @@ public final class TabView extends CompoundWidget {
 		}
 		final Button button = Button.create(text);
 		button.setStyleName(tabStyle());
-		button.stretch(this.placement.isSide());
+		button.stretch();
 		final Tab tab = new Tab(button, text == null ? "" : text);
 		tab.iconName = icon;
 		tab.iconOnly = iconOnly && icon != null;
@@ -530,7 +531,7 @@ public final class TabView extends CompoundWidget {
 		this.frame.setStyleName(pageStyle());
 		for (final Tab tab : this.items) {
 			tab.button.setStyleName(tabStyle());
-			tab.button.stretch(side);
+			tab.button.stretch();
 			styleLabel(tab);
 		}
 		requestLayout();
@@ -731,6 +732,26 @@ public final class TabView extends CompoundWidget {
 	// ========================================================================
 
 	/**
+	 * A label that only measures texts: changing its text must not ask the window for a layout, or measuring the
+	 * tabs of a side bar would ask for another layout at every one.
+	 */
+	private static final class Probe extends Label {
+		Probe() {
+			super("");
+		}
+
+		@Override
+		public void requestLayout() {
+			// nothing is shown: nobody has to lay out
+		}
+
+		@Override
+		public void requestRedraw() {
+			// nothing is shown: nobody has to redraw
+		}
+	}
+
+	/**
 	 * The strip of the tabs: as wide as its tabs at most, so that the slot after it follows the last tab; narrower
 	 * when they do not fit, and it scrolls.
 	 */
@@ -830,7 +851,7 @@ public final class TabView extends CompoundWidget {
 				row.add(tab.label);
 			}
 			if (tab.closable) {
-				tab.cross = Icon.create("close").secondaryTint(Color.NONE);
+				tab.cross = Icon.create(CLOSE_ICON).secondaryTint(Color.NONE);
 				tab.cross.setStyleName(CLOSE_STYLE);
 				tab.cross.setAlign(Alignment.CENTER);
 				tab.cross.setTooltip("_T{ewol.tabview.close}");
@@ -857,6 +878,8 @@ public final class TabView extends CompoundWidget {
 		}
 		final boolean show = !tab.button.isDisabled() && (tab.button.isChecked() || tab.hover);
 		tab.cross.setTint(show ? null : Color.NONE);
+		// a tint cannot hide an icon (its alpha is ignored): a hidden cross draws no icon, and keeps its minimum size
+		tab.cross.setIcon(show ? CLOSE_ICON : "");
 		tab.crossShown = show;
 	}
 
