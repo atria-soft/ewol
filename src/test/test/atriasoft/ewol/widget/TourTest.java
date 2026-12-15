@@ -680,7 +680,8 @@ class TourTest {
 	@Test
 	void aTourIsNotRunningOnceItsWindowIsReplaced() {
 		final HeadlessUi ui = show();
-		final Tour tour = threeSteps();
+		final AtomicInteger shownLast = new AtomicInteger();
+		final Tour tour = threeSteps().step(TourStep.centered().title("Last").beforeShow(shownLast::incrementAndGet));
 		tour.start(ui.getWindow());
 		ui.frame();
 		assertTrue(tour.isRunning());
@@ -689,6 +690,12 @@ class TourTest {
 		assertFalse(tour.isRunning());
 		assertEquals(-1, tour.getCurrent());
 		assertTrue(tour.getDrawn() == null);
+		// the tour of a window not displayed does not move: no step of it runs on the hidden window
+		tour.goTo(3);
+		tour.next();
+		tour.previous();
+		assertEquals(0, shownLast.get());
+		assertEquals(-1, tour.getCurrent());
 	}
 
 	@Test

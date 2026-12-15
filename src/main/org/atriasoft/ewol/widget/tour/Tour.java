@@ -194,28 +194,31 @@ public final class Tour {
 		}
 	}
 
-	/** Go to the next step (the last one stays: it ends with {@link #close()} or its Finish button). No event. */
+	/**
+	 * Go to the next step (the last one stays: it ends with {@link #close()} or its Finish button). No event. Nothing
+	 * when the tour is not running ({@link #isRunning()}: a tour whose window is not the one displayed stays where it is).
+	 */
 	public void next() {
-		if (this.overlay != null && this.current + 1 < this.steps.size()) {
+		if (isRunning() && this.current + 1 < this.steps.size()) {
 			goToStep(this.current + 1);
 		}
 	}
 
-	/** Go to the previous step (the first one stays). No event. */
+	/** Go to the previous step (the first one stays). No event. Nothing when the tour is not running. */
 	public void previous() {
-		if (this.overlay != null && this.current > 0) {
+		if (isRunning() && this.current > 0) {
 			goToStep(this.current - 1);
 		}
 	}
 
 	/**
-	 * Go to a step. No event. Nothing when the tour is not running.
+	 * Go to a step. No event. Nothing when the tour is not running ({@link #isRunning()}).
 	 * @param index the step
 	 * @throws IllegalArgumentException when there is no such step
 	 */
 	public void goTo(final int index) {
 		checkIndex(index, "goTo");
-		if (this.overlay != null) {
+		if (isRunning()) {
 			goToStep(index);
 		}
 	}
@@ -230,7 +233,10 @@ public final class Tour {
 		}
 	}
 
-	/** @return whether the tour is shown: false once its window was replaced or destroyed, whatever became of its pop-up */
+	/**
+	 * @return whether the tour is shown: its pop-up is on a window and that window is the one displayed (false while
+	 *         another window is displayed, and once its window was destroyed)
+	 */
 	public boolean isRunning() {
 		return this.overlay != null && this.overlay.isDisplayed();
 	}

@@ -673,11 +673,13 @@ final class TourOverlay extends Popup {
 	protected void onDrawBox() {
 		super.onDrawBox();
 		this.veilShapes.draw(true);
+		// the ring of the spot under the card: a card pushed onto the hole (a window too small) hides it
+		this.spotShapes.draw(true);
 	}
 
 	/**
-	 * The overlay and the card first, then the ring of the spot and the arrow over them: the arrow starts on the border of
-	 * the card (its base covers it), so it is drawn after the card, as a popover draws its own.
+	 * The overlay and the card first, then the arrow over them: the arrow starts on the border of the card (its base
+	 * covers it), so it is drawn after the card, as a popover draws its own.
 	 */
 	@Override
 	protected void systemDraw(final DrawProperty displayProp) {
@@ -698,7 +700,6 @@ final class TourOverlay extends Popup {
 					-500, 500));
 			UiFrame.camera(Matrix4f.createMatrixTranslate(cameraTranslation(clip.size().x(), clip.size().y(), Vector2f.ZERO, downOffsetX,
 					downOffsetY)));
-			this.spotShapes.draw(true);
 			this.arrowShapes.draw(true);
 		} finally {
 			UiFrame.pop();
