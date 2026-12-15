@@ -524,6 +524,37 @@ public class ScrollableWidget extends Widget {
 	}
 
 	/**
+	 * Whether a scrollbar is drawn under a position: the arrow shows there, whatever the cursor of the widget (the text
+	 * cursor of a text area is for its text, not for its bars).
+	 * @param pos the position, in the coordinates of the window
+	 * @return true over the vertical bar or the horizontal one, when it is shown
+	 */
+	private boolean isOverScrollbar(final Vector2f pos) {
+		if (this.scrollMode == ScrollMode.GAME || this.maxSize.equals(Vector2f.ZERO)) {
+			return false;
+		}
+		final Vector2f relative = relativePosition(pos);
+		final float inset = scrollbarInset();
+		final float bar = px(SCROLLBAR_WIDTH);
+		if ((this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0)
+				&& relative.x() >= this.size.x() - inset - bar) {
+			return true;
+		}
+		// the horizontal bar lies at the bottom of the widget (y goes up, as in the drawing)
+		return (this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0)
+				&& relative.y() <= inset + bar;
+	}
+
+	/** The arrow over a scrollbar, the cursor of the widget everywhere else. */
+	@Override
+	protected Cursor getCursorAt(final Vector2f pos) {
+		if (isOverScrollbar(pos)) {
+			return Cursor.arrow;
+		}
+		return super.getCursorAt(pos);
+	}
+
+	/**
 	 * The room kept between the edges of the widget and its scrollbars: a widget that draws its own frame gives the
 	 * width of the frame, and the bars lie inside it. None by default: the bars touch the edges.
 	 * @return the room, in pixels of the screen

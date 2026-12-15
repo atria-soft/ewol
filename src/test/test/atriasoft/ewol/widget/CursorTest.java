@@ -87,6 +87,20 @@ class CursorTest {
 	}
 
 	@Test
+	void theScrollbarOfATextAreaIsAnArrow() {
+		final TextArea area = TextArea.create().readOnly(true).wrap(false)
+				.text("line\n".repeat(80) + "a very long line ".repeat(30));
+		this.ui = HeadlessUi.show(Window.create("area").content(Column.of(area)).size(400, 300));
+		final float midY = area.getOrigin().y() + area.getSize().y() * 0.5f;
+		this.ui.pointerMove(new Vector2f(area.getOrigin().x() + 60, midY));
+		assertEquals(Cursor.text, this.ui.cursor(), "on the text");
+		this.ui.pointerMove(new Vector2f(area.getOrigin().x() + area.getSize().x() - 3, midY));
+		assertEquals(Cursor.arrow, this.ui.cursor(), "on the vertical bar");
+		this.ui.pointerMove(new Vector2f(area.getOrigin().x() + 60, area.getOrigin().y() + 3));
+		assertEquals(Cursor.arrow, this.ui.cursor(), "on the horizontal bar");
+	}
+
+	@Test
 	void theDarkThemeAndTheLightOneGiveTheSameCursors() {
 		ThemeManager.set("dark");
 		show();
