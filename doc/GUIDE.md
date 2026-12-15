@@ -682,6 +682,7 @@ public final class Inputs {
 | `ColorPicker` | `getValue()`: `Color` | `onChange(Color)` |
 | `Select<T>`, `RadioGroup<T>` | `getValue()`: T | `onChange(T)`, `onIndexChange(int)` |
 | `MultiSelect<T>` | `getChosen()`: `List<T>`, in the order chosen | `onChange(List<T>)` |
+| `TagsInput` | `getTags()`: `List<String>`, in the order added | `onChange(List<String>)`, `onRefuse(TagRefusal)` |
 | `ListView<T>` | `getSelectedItem()`: T | `onSelect(T)`, `onActivate(T)` |
 | `TreeView<T>` | `getSelectedNode()`: `TreeNode<T>` | `onSelect`, `onActivate`, `onExpand`, `onCollapse` |
 | `Section` | `isChecked()` (checkable) | `onCheckedChange(Boolean)` |
@@ -1401,6 +1402,68 @@ public final class MultiChoice {
 				.onChange(chosen -> status.setText(chosen.isEmpty() ? "Nothing chosen" : String.join(", ", chosen)));
 		skills.setChosen(List.of("java"));                      // a setter never emits: the status is not touched
 		return Window.create("Multiple choice").size(460, 440).content(Column.of(skills, status).gap(14).padding(14));
+	}
+}
+```
+
+### Free tags: `TagsInput`
+
+A field of free text tags, next to `MultiSelect`: the chips are the same and wrap the same way, but the user types
+them. Any text is a tag, within the rules the application gives.
+
+- **Tags**: `tags("a", "b")` / `setTags(list)` / `getTags()` (in the order added), `addTag` / `removeTag` from code.
+  The code calls never emit, and skip the rules of the user (validator, suggestions, maximum): only an empty text and
+  a duplicate are left out.
+- **Typing**: Enter or a separator (`separators(",;")` by default) adds the text as a tag, after `normalizer` (default:
+  trimmed, the runs of spaces made one). An empty text adds nothing, and Enter goes on to the window (the default
+  button of a form). A paste is cut at the separators and the line ends, each part is checked alone, the parts refused
+  stay in the text. Leaving the field adds the text (`addOnBlur(false)` to keep it).
+- **Keyboard**: one tab stop, the field. **Backspace** in an empty text removes the last tag; **Left**/**Right** put
+  a cursor on the tags (the `checked` state of the chip), **Delete** or **Backspace** removes the one under it;
+  **Enter**, **F2** or a double click on a tag puts its text back in the field to edit it (the tag leaves the list).
+- **Refusals**: a duplicate (`caseSensitive(false)` by default), one more than `maxTags(n)`, a text that is not a
+  suggestion with `onlySuggested(true)`, a text the `validator` answers a reason for. The text stays, the field takes
+  the invalid look and the reason as tooltip until the text changes; a duplicate also puts the cursor on the tag that is
+  there. `onRefuse(TagRefusal)` tells it (`text`, `reason`, `message`).
+- **Suggestions**: `suggestions(list)` or `suggest(text -> list)` open a list under the field while a text is typed
+  (**Down** in an empty text shows all): case and accents ignored, the match highlighted, the tags already there left
+  out, `max-suggestions` of the theme (8) at most. The keyboard stays with the field: **Up**/**Down** move the
+  highlight, **Enter** or **Tab** takes the highlighted one, a click takes one, **Escape** closes the list and a
+  second one clears the text. Nothing is highlighted before Down, so Enter adds the text as typed (with
+  `onlySuggested`, the first suggestion is highlighted at once).
+- **Events**: `onChange(List<String>)` and `onRefuse(TagRefusal)` fire for the user only. `maxLines(n)` is the one of
+  `MultiSelect`, but all the chips show by default (0), the field growing with them.
+
+<!-- example: TagLabels.java -->
+```java
+import java.util.List;
+
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.TagsInput;
+import org.atriasoft.ewol.widget.Window;
+
+public final class TagLabels {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("No label").id("status");
+		final Label refused = Label.muted("").id("refused");
+		// free texts as chips: Enter or a comma adds one, a suggestion list helps, a validator and a maximum refuse
+		final TagsInput labels = TagsInput.create()
+				.suggestions(List.of("bug", "feature", "docs", "ui", "ux", "performance"))
+				.validator(text -> text.length() > 16 ? "16 characters at most" : null)
+				.maxTags(5)
+				.placeholder("Add a label")
+				.stretch()
+				.id("labels")
+				.onChange(tags -> status.setText(tags.isEmpty() ? "No label" : String.join(", ", tags)))
+				.onRefuse(refusal -> refused.setText(refusal.message()));
+		labels.setTags(List.of("bug"));                         // a setter never emits: the status is not touched
+		return Window.create("Labels").size(460, 440).content(Column.of(labels, status, refused).gap(14).padding(14));
 	}
 }
 ```

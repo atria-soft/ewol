@@ -53,6 +53,7 @@ import org.atriasoft.ewol.widget.Sidebar;
 import org.atriasoft.ewol.widget.SidebarItem;
 import org.atriasoft.ewol.widget.ListView;
 import org.atriasoft.ewol.widget.MultiSelect;
+import org.atriasoft.ewol.widget.TagsInput;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.PinInput;
 import org.atriasoft.ewol.widget.RadialMenu;
@@ -1001,6 +1002,30 @@ class GuideExamplesTest {
 		ui.frame();
 		ui.press("backspace");
 		assertEquals("java, rust", status.getText());
+		ui.checkLayout();
+	}
+
+	@Test
+	void tagLabels() {
+		final HeadlessUi ui = HeadlessUi.show(TagLabels::window);
+		final TagsInput labels = ui.findById(TagsInput.class, "labels");
+		final Label status = ui.findById(Label.class, "status");
+		final Label refused = ui.findById(Label.class, "refused");
+		assertEquals(List.of("bug"), labels.getTags());
+		assertEquals("No label", status.getText(), "a setter never emits");
+		labels.requestFocus();
+		ui.frame();
+		ui.type("ui,docs,");
+		assertEquals("bug, ui, docs", status.getText());
+		ui.type("UI");
+		ui.press("enter");
+		assertTrue(refused.getText().contains("UI"), "a duplicate is told");
+		ui.type("x");
+		ui.press("escape");
+		ui.press("escape");
+		ui.type("a very long label indeed");
+		ui.press("enter");
+		assertEquals("16 characters at most", refused.getText());
 		ui.checkLayout();
 	}
 
