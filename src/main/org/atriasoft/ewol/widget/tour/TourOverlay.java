@@ -57,6 +57,7 @@ final class TourOverlay extends Popup {
 	private static final float ARROW_SIDE_BORDER = 1.12f;
 	private static final float CLOSE_WIDTH = 40.0f;
 	private static final float DOT_PITCH = 1.75f;
+	private static final float WINDOW_INSET = 8.0f;
 
 	/** A rectangle in the pixels of the overlay (its bottom left corner, y up). */
 	private record Rect(float x, float y, float w, float h) {
@@ -93,7 +94,7 @@ final class TourOverlay extends Popup {
 	private final Tour tour;
 	private final Box card = new Box();
 	private final Column body = Column.create();
-	private final Spacer dots = Spacer.create();
+	private final StepDots dots = new StepDots();
 	private final Button skip;
 	private final Button previous;
 	private final Button next;
@@ -129,6 +130,7 @@ final class TourOverlay extends Popup {
 		this.cross.id("ewol-tour-close");
 		this.cross.tooltip(ETranslate.tr("ewol.tour.close"));
 		this.body.gap(8.0f).stretch();
+		this.dots.stretch();
 	}
 
 	private void nextPressed() {
@@ -354,6 +356,7 @@ final class TourOverlay extends Popup {
 		final float dot = getStyle().number("dot-size", StyleState.NORMAL, 8.0f);
 		this.dots.minSize(dot * DOT_PITCH * this.tour.steps().size(), dot + 4.0f);
 		this.body.add(this.dots);
+		this.dots.requestRedraw();
 		final Row footer = Row.create();
 		if (!last) {
 			footer.add(this.skip);
@@ -491,8 +494,9 @@ final class TourOverlay extends Popup {
 				cardY = hole.y - arrow - cardHeight;
 				break;
 		}
-		cardX = Math.max(0.0f, Math.min(cardX, width - cardWidth));
-		cardY = Math.max(0.0f, Math.min(cardY, height - cardHeight));
+		final float inset = px(WINDOW_INSET);
+		cardX = Math.max(inset, Math.min(cardX, width - cardWidth - inset));
+		cardY = Math.max(inset, Math.min(cardY, height - cardHeight - inset));
 		return new Placement(hole, new Rect(cardX, cardY, cardWidth, cardHeight), side);
 	}
 
@@ -597,7 +601,6 @@ final class TourOverlay extends Popup {
 						new Insets(edge), new BorderRadius(radius + edge));
 			}
 		}
-		drawDots(spotColor());
 		this.spotShapes.flush();
 		if (hole != null && this.shown.side != null) {
 			drawArrow(hole);
@@ -609,25 +612,45 @@ final class TourOverlay extends Popup {
 		return ThemeManager.style(SPOT_STYLE).color("border-color", StyleState.NORMAL, Color.NONE);
 	}
 
-	/** One dot per step, the current one filled, centred in the room the card keeps for them. */
-	private void drawDots(final Color active) {
-		final int count = this.tour.steps().size();
-		final Style cardStyle = ThemeManager.style(CARD_STYLE);
-		final Color text = cardStyle.color("text-color", StyleState.NORMAL, Color.NONE);
-		final Color idle = new Color(text.r(), text.g(), text.b(), text.a() * 0.3f);
-		final float size = px(getStyle().number("dot-size", StyleState.NORMAL, 8.0f));
-		final float pitch = size * DOT_PITCH;
-		final Vector2f holderOrigin = this.dots.getOrigin().less(getOrigin());
-		final Vector2f holderSize = this.dots.getSize();
-		final float total = pitch * count - (pitch - size);
-		final float startX = holderOrigin.x() + (holderSize.x() - total) * 0.5f;
-		final float startY = holderOrigin.y() + (holderSize.y() - size) * 0.5f;
-		for (int iii = 0; iii < count; iii++) {
-			final boolean current = iii == this.shownStep;
-			this.spotShapes.setPaintFillColor(current ? active : Color.NONE);
-			this.spotShapes.setPaintStrokeColor(current ? active : idle);
-			this.spotShapes.addRectangle(new Vector2f(startX + iii * pitch, startY), new Vector2f(size, size), new Insets(px(1.0f)),
-					new BorderRadius(size * 0.5f));
+	/** One dot per step, the current one filled, centred in its row: a widget of the card, so that it is drawn with the card. */
+	private final class StepDots extends Spacer {
+		private final CompositingGC dotShapes = new CompositingGC();
+
+		@Override
+		protected void onDraw() {
+			this.dotShapes.draw(true);
+		}
+
+		@Override
+		protected void onRegenerateDisplay() {
+			this.dotShapes.clear();
+			final int count = TourOverlay.this.tour.steps().size();
+			final Style cardStyle = ThemeManager.style(CARD_STYLE);
+			final Color text = cardStyle.color("text-color", StyleState.NORMAL, Color.NONE);
+			final Color idle = new Color(text.r(), text.g(), text.b(), text.a() * 0.3f);
+			final float dot = px(TourOverlay.this.getStyle().number("dot-size", StyleState.NORMAL, 8.0f));
+			final float pitch = dot * DOT_PITCH;
+			final float total = pitch * count - (pitch - dot);
+			final float startX = (getSize().x() - total) * 0.5f;
+			final float centerY = getSize().y() * 0.5f;
+			for (int iii = 0; iii < count; iii++) {
+				this.dotShapes.setColor(iii == TourOverlay.this.shownStep ? spotColor() : idle);
+				disc(this.dotShapes, startX + iii * pitch + dot * 0.5f, centerY, dot * 0.5f);
+			}
+			this.dotShapes.flush();
+		}
+	}
+
+	/** A filled disc: a fan of triangles around its centre. */
+	private static void disc(final CompositingGC shapes, final float centerX, final float centerY, final float radius) {
+		final Vector2f center = new Vector2f(centerX, centerY);
+		Vector2f previous = arcPoint(centerX, centerY, radius, 0.0f);
+		for (int iii = 1; iii <= 4 * CORNER_SEGMENTS; iii++) {
+			final Vector2f point = arcPoint(centerX, centerY, radius, 90.0f * iii / CORNER_SEGMENTS);
+			vertex(shapes, center);
+			vertex(shapes, previous);
+			vertex(shapes, point);
+			previous = point;
 		}
 	}
 
