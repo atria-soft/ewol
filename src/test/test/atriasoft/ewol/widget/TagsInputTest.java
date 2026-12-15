@@ -31,6 +31,8 @@ import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
 import org.atriasoft.ewol.widget.meta.MultiSelectRow;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeySpecial;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -986,5 +988,171 @@ class TagsInputTest {
 		assertEquals(List.of("a"), input.getTags());
 		assertEquals("", input.getText());
 		assertTrue(probe.changes.isEmpty());
+	}
+
+	// ========================================================================
+	// The keys of the field against the shortcuts of the window
+	// ========================================================================
+
+	private static HeadlessUi showWithShortcuts(final TagsInput input, final AtomicInteger letter,
+			final AtomicInteger backspace, final AtomicInteger enter, final AtomicInteger paste) {
+		input.stretch();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(input, TextField.create()))
+				.shortcut("x", letter::incrementAndGet)
+				.shortcut("backspace", backspace::incrementAndGet)
+				.shortcut("enter", enter::incrementAndGet)
+				.shortcut("ctrl+v", paste::incrementAndGet));
+		input.requestFocus();
+		ui.frame();
+		return ui;
+	}
+
+	@Test
+	void typingARunsNoWindowShortcutWhileTheListIsClosed() {
+		final AtomicInteger letter = new AtomicInteger();
+		final AtomicInteger backspace = new AtomicInteger();
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = showWithShortcuts(input, letter, backspace, new AtomicInteger(), new AtomicInteger());
+		ui.type("xax");
+		assertEquals("xax", input.getText());
+		ui.press("backspace");
+		assertEquals("xa", input.getText());
+		ui.press("left");
+		ui.press("right");
+		assertEquals(0, letter.get(), "the letter is typed, the window's shortcut does not run");
+		assertEquals(0, backspace.get(), "Backspace edits the field");
+	}
+
+	@Test
+	void typingRunsNoWindowShortcutWhileTheListIsOpen() {
+		final AtomicInteger letter = new AtomicInteger();
+		final AtomicInteger backspace = new AtomicInteger();
+		final TagsInput input = field(new Probe()).suggestions(List.of("xylophone", "xerox", "yacht"));
+		final HeadlessUi ui = showWithShortcuts(input, letter, backspace, new AtomicInteger(), new AtomicInteger());
+		ui.type("x");
+		assertTrue(input.isPopupOpen());
+		assertSame(ui.find(MultiSelectPopup.class), ui.getFocusedWidget(), "the list holds the focus");
+		ui.type("ex");
+		assertEquals("xex", input.getText());
+		ui.press("backspace");
+		assertEquals("xe", input.getText());
+		assertEquals(0, letter.get());
+		assertEquals(0, backspace.get());
+	}
+
+	@Test
+	void backspaceIsTheFieldsEvenWithNothingToErase() {
+		final AtomicInteger backspace = new AtomicInteger();
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), backspace, new AtomicInteger(),
+				new AtomicInteger());
+		// the field claims Backspace as a key of its text: the window's shortcut never runs while it has the focus
+		ui.press("backspace");
+		assertEquals(0, backspace.get());
+		assertTrue(input.getTags().isEmpty());
+	}
+
+	@Test
+	void enterWithAnEmptyOrBlankTextIsTheWindowsAndWithATextIsTheFields() {
+		final AtomicInteger enter = new AtomicInteger();
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), enter,
+				new AtomicInteger());
+		ui.press("enter");
+		assertEquals(1, enter.get(), "nothing to add: Enter is the window's");
+		ui.type("ab");
+		ui.press("enter");
+		assertEquals(1, enter.get(), "a text to add: Enter is the field's");
+		assertEquals(List.of("ab"), input.getTags());
+		ui.type(" ");
+		ui.press("enter");
+		assertEquals(2, enter.get(), "a text of spaces: nothing to add, Enter is the window's");
+		assertEquals(List.of("ab"), input.getTags());
+	}
+
+	@Test
+	void enterOnAChipIsTheFieldsNotTheWindows() {
+		final AtomicInteger enter = new AtomicInteger();
+		final TagsInput input = field(new Probe()).tags("one");
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), enter,
+				new AtomicInteger());
+		ui.press("left");
+		assertEquals(0, input.getChipCursor());
+		ui.press("enter");
+		assertEquals(0, enter.get(), "Enter on a tag edits it");
+		assertEquals("one", input.getText());
+	}
+
+	@Test
+	void enterWithTheListOpenIsTheFieldsOnlyForAHighlightedSuggestion() {
+		final AtomicInteger enter = new AtomicInteger();
+		final TagsInput input = field(new Probe()).suggestions(List.of("Java", "Jakarta"));
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), enter,
+				new AtomicInteger());
+		ui.press("down");
+		assertTrue(input.isPopupOpen());
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertEquals(-1, popup.getHighlightedOption());
+		assertFalse(WidgetInternals.editsTextWith(popup, new KeySpecial(), '\n', KeyKeyboard.CHARACTER),
+				"nothing to take: Enter is not a key of the text");
+		ui.press("down");
+		ui.press("down");
+		assertTrue(popup.getHighlightedOption() >= 0);
+		assertTrue(WidgetInternals.editsTextWith(popup, new KeySpecial(), '\n', KeyKeyboard.CHARACTER));
+		ui.press("enter");
+		assertEquals(0, enter.get(), "a highlighted suggestion is taken by Enter, not the window's");
+		assertEquals(1, input.getTags().size());
+	}
+
+	@Test
+	void theListAnswersLikeTheFieldForTheKeysOfTheText() {
+		final TagsInput input = field(new Probe()).suggestions(List.of("xylophone", "xerox"));
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), new AtomicInteger(),
+				new AtomicInteger());
+		ui.type("x");
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		final KeySpecial none = new KeySpecial();
+		// a held key repeats only when the focused widget edits with it: the list answers for the field
+		assertTrue(WidgetInternals.editsTextWith(popup, none, 'a', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(popup, none, (char) 0x08, KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(popup, none, (char) 0x7F, KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(popup, none, ',', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(popup, none, null, KeyKeyboard.LEFT));
+		assertFalse(WidgetInternals.editsTextWith(popup, none, null, KeyKeyboard.UP));
+		assertFalse(WidgetInternals.editsTextWith(popup, none, '\t', KeyKeyboard.CHARACTER));
+		// a select without owner keeps the default: it types nothing
+		assertFalse(WidgetInternals.editsTextWith(MultiSelectPopup.create(), none, 'a', KeyKeyboard.CHARACTER));
+	}
+
+	@Test
+	void theFieldClaimsItsKeysAndLeavesTheOtherShortcutsToTheWindow() {
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), new AtomicInteger(),
+				new AtomicInteger());
+		final KeySpecial none = new KeySpecial();
+		assertTrue(WidgetInternals.editsTextWith(input, none, 'x', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, null, KeyKeyboard.RIGHT));
+		assertFalse(WidgetInternals.editsTextWith(input, none, '\n', KeyKeyboard.CHARACTER), "no text: Enter is the window's");
+		assertFalse(WidgetInternals.editsTextWith(input, none, '\t', KeyKeyboard.CHARACTER));
+		assertFalse(WidgetInternals.editsTextWith(input, none, null, KeyKeyboard.UP));
+		ui.type("a");
+		assertTrue(WidgetInternals.editsTextWith(input, none, '\n', KeyKeyboard.CHARACTER));
+	}
+
+	@Test
+	void ctrlVPastesIntoTheFieldAndRunsNoWindowShortcut() {
+		final AtomicInteger paste = new AtomicInteger();
+		final TagsInput input = field(new Probe());
+		final TextField source = TextField.create();
+		input.stretch();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(source, input)).shortcut("ctrl+v", paste::incrementAndGet));
+		copyText(ui, source, "red,green");
+		input.requestFocus();
+		ui.frame();
+		ui.press("ctrl+v");
+		assertEquals(List.of("red", "green"), input.getTags());
+		assertEquals(0, paste.get(), "Ctrl+V is the field's");
 	}
 }

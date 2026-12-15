@@ -60,6 +60,7 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	private Vector2f popupSize = Vector2f.ZERO;
 	private boolean closed = false;
 	private Predicate<EventEntry> keyHandler = null;
+	private EditsText editsText = null;
 	private Predicate<Vector2f> passFilter = null;
 	private BooleanSupplier anchorShown = null;
 	/** The watch of the anchor, while the popup is shown. */
@@ -161,6 +162,32 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	 */
 	public void setKeyHandler(final Predicate<EventEntry> handler) {
 		this.keyHandler = handler;
+	}
+
+	/** Tells whether a key is text for the owner of the popup (see {@link #setEditsText}). */
+	@FunctionalInterface
+	public interface EditsText {
+		/**
+		 * @param special the modifiers held
+		 * @param unicodeValue the character typed (null for none)
+		 * @param kbMove the key
+		 * @return true when the owner types with this key
+		 */
+		boolean test(KeySpecial special, Character unicodeValue, KeyKeyboard kbMove);
+	}
+
+	/**
+	 * The keys the owner types with, for the window: while the popup has the focus, the shortcuts of the window leave
+	 * these keys alone (see {@link Widget#editsTextWith}). Nothing by default.
+	 * @param predicate asked for each key, returns true for a key of text; null for none
+	 */
+	public void setEditsText(final EditsText predicate) {
+		this.editsText = predicate;
+	}
+
+	@Override
+	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+		return !this.closed && this.editsText != null && this.editsText.test(special, unicodeValue, kbMove);
 	}
 
 	/**

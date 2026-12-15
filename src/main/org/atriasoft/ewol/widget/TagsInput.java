@@ -480,6 +480,7 @@ public final class TagsInput extends AbstractBox {
 		popup.setListStyle("TagsInput.list");
 		popup.setWidthTexts(List.of());
 		popup.setKeyHandler(this::handleKey);
+		popup.setEditsText(this::editsTextWith);
 		popup.setPassFilter(this::passesOutsideClick);
 		popup.setAnchorShown(this::isInDisplayedWindow);
 		popup.anchorPosition(this.origin, this.size);
@@ -966,6 +967,47 @@ public final class TagsInput extends AbstractBox {
 			return super.onEventEntry(event);
 		}
 		return true;
+	}
+
+	/**
+	 * The keys of the field (see {@link Widget#editsTextWith}): a character that is text, a separator, Backspace and
+	 * Delete, Left and Right (they move the chip cursor), Ctrl+V, and Enter only when the field uses it (a text that is
+	 * not blank, the chip cursor on a tag or on the "+N" chip, a suggestion highlighted): with nothing to add Enter is
+	 * the window's, as {@code handleKey} leaves it. The list of suggestions, which holds the focus while it is open,
+	 * answers the same.
+	 */
+	@Override
+	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
+		if (isDisabled()) {
+			return false;
+		}
+		if (special != null && !special.getAltGr() && (special.getCtrl() || special.getAlt() || special.getMeta())) {
+			return kbMove == KeyKeyboard.CHARACTER && !special.getAlt() && isPasteKey(unicodeValue);
+		}
+		if (kbMove != KeyKeyboard.CHARACTER) {
+			return kbMove == KeyKeyboard.LEFT || kbMove == KeyKeyboard.RIGHT;
+		}
+		if (unicodeValue == null) {
+			return false;
+		}
+		final char typed = unicodeValue;
+		if (typed == '\n' || typed == '\r') {
+			return usesEnter();
+		}
+		return typed == BACKSPACE || typed == DELETE || this.separators.indexOf(typed) >= 0
+				|| TextEditing.isText(typed, special);
+	}
+
+	/** @return true when Enter does something in the field (it is not the window's) */
+	private boolean usesEnter() {
+		if (!this.text.isBlank()) {
+			return true;
+		}
+		if (this.openPopup != null && this.openPopup.getHighlightedOption() >= 0) {
+			return true;
+		}
+		// the cursor is on a tag or on the "+N" chip, only while the text is empty
+		return this.text.isEmpty() && this.chipCursor >= 0;
 	}
 
 	@Override
