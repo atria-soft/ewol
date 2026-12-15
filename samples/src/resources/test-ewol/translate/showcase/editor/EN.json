@@ -33,5 +33,17 @@
 	"showcase.editor.status.unsorted": "Not sorted",
 	"showcase.editor.status.sorted": "Sorted by {0}, {1}",
 	"showcase.editor.dir.up": "ascending",
-	"showcase.editor.dir.down": "descending"
+	"showcase.editor.dir.down": "descending",
+	"showcase.editor.edit.title": "Editable cells",
+	"showcase.editor.edit.help": "F2 or a double click edits a cell: Enter writes it, Tab goes to the next cell, Escape drops it. A click on a check mark toggles it.",
+	"showcase.editor.edit.col.name": "Name",
+	"showcase.editor.edit.col.qty": "Quantity",
+	"showcase.editor.edit.col.kind": "Kind",
+	"showcase.editor.edit.col.done": "Done",
+	"showcase.editor.edit.kind.fruit": "Fruit",
+	"showcase.editor.edit.kind.tool": "Tool",
+	"showcase.editor.edit.kind.book": "Book",
+	"showcase.editor.edit.blank": "A name is needed",
+	"showcase.editor.edit.none": "No edit yet",
+	"showcase.editor.edit.log": "Column {0}: \"{1}\" became \"{2}\""
 }

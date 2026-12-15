@@ -33,5 +33,17 @@
 	"showcase.editor.status.unsorted": "Non trié",
 	"showcase.editor.status.sorted": "Trié par {0}, {1}",
 	"showcase.editor.dir.up": "croissant",
-	"showcase.editor.dir.down": "décroissant"
+	"showcase.editor.dir.down": "décroissant",
+	"showcase.editor.edit.title": "Cellules éditables",
+	"showcase.editor.edit.help": "F2 ou un double clic modifie une cellule : Entrée l'écrit, Tab passe à la suivante, Échap l'abandonne. Un clic sur une case à cocher la bascule.",
+	"showcase.editor.edit.col.name": "Nom",
+	"showcase.editor.edit.col.qty": "Quantité",
+	"showcase.editor.edit.col.kind": "Genre",
+	"showcase.editor.edit.col.done": "Fait",
+	"showcase.editor.edit.kind.fruit": "Fruit",
+	"showcase.editor.edit.kind.tool": "Outil",
+	"showcase.editor.edit.kind.book": "Livre",
+	"showcase.editor.edit.blank": "Un nom est nécessaire",
+	"showcase.editor.edit.none": "Aucune modification",
+	"showcase.editor.edit.log": "Colonne {0} : « {1} » devient « {2} »"
 }

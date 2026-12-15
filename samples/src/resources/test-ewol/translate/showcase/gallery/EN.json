@@ -87,6 +87,8 @@
 	"showcase.gallery.treeview.desc": "A tree of nodes that fold and unfold.",
 	"showcase.gallery.table.title": "Table",
 	"showcase.gallery.table.desc": "Rows and columns: sorted by a click on the header, with a multiple selection.",
+	"showcase.gallery.tableedit.title": "Table (editable cells)",
+	"showcase.gallery.tableedit.desc": "Cells edited in place: a text, a number, a check mark; F2 or a double click starts, Enter writes, Tab goes to the next cell.",
 	"showcase.gallery.toolbar.title": "Toolbar",
 	"showcase.gallery.toolbar.desc": "Icon buttons, a separator and a toggle, each with a tooltip.",
 	"showcase.gallery.statusbar.title": "StatusBar",

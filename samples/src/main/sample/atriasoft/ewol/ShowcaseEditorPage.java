@@ -9,6 +9,7 @@ import java.util.Random;
 
 import org.atriasoft.etranslate.Formats;
 import org.atriasoft.ewol.widget.Alignment;
+import org.atriasoft.ewol.widget.CellEditor;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.SortDirection;
@@ -96,6 +97,53 @@ final class ShowcaseEditorPage extends ShowcasePage {
 		});
 		sections.add(section(tr("showcase.editor.title"), row(Label.create(tr("showcase.editor.narrow")), width, widthText),
 				tools, this.table, this.status.stretch(), Label.muted(tr("showcase.editor.note", Formats.number(ROWS)))));
+		fillEditable(sections);
+	}
+
+	/** A row of the editable table: written by the editors of its cells. */
+	private static final class Item {
+		private String name;
+		private double quantity;
+		private String kind;
+		private boolean done;
+
+		Item(final String name, final double quantity, final String kind, final boolean done) {
+			this.name = name;
+			this.quantity = quantity;
+			this.kind = kind;
+			this.done = done;
+		}
+	}
+
+	/** The section of the editable table: a text, a number, a choice and a check mark, and the log of what the user edited. */
+	private void fillEditable(final List<Widget> sections) {
+		final List<Item> items = new ArrayList<>(List.of(new Item("Apple", 12, "fruit", false), new Item("Hammer", 2, "tool", true),
+				new Item("Atlas", 1, "book", false), new Item("Pear", 7, "fruit", true), new Item("Saw", 1, "tool", false)));
+		final List<String> kinds = List.of("fruit", "tool", "book");
+		final Label log = Label.muted(tr("showcase.editor.edit.none"));
+		final List<String> lines = new ArrayList<>();
+		final Table<Item> editable = Table.<Item>create().editable(true).rows(items).stretch().height(170)
+				.column(TableColumn.<Item>of(tr("showcase.editor.edit.col.name"), item -> item.name).width(180)
+						.comparator(Comparator.comparing((final Item item) -> item.name))
+						.editor(CellEditor.<Item>text((item, text) -> item.name = text)
+								.validate(text -> text.isBlank() ? tr("showcase.editor.edit.blank") : null)))
+				.column(TableColumn.<Item>of(tr("showcase.editor.edit.col.qty"), item -> String.valueOf((int) item.quantity)).width(100)
+						.align(Alignment.RIGHT).comparator(Comparator.comparingDouble((final Item item) -> item.quantity))
+						.editor(CellEditor.<Item>number(item -> item.quantity, (item, value) -> item.quantity = value).range(0, 999).decimals(0)))
+				.column(TableColumn.<Item>of(tr("showcase.editor.edit.col.kind"), item -> tr("showcase.editor.edit.kind." + item.kind))
+						.width(120)
+						.editor(CellEditor.<Item, String>choice(kinds, item -> item.kind, kind -> tr("showcase.editor.edit.kind." + kind),
+								(item, kind) -> item.kind = kind)))
+				.column(TableColumn.<Item>of(tr("showcase.editor.edit.col.done"), item -> item.done ? "1" : "0").width(70)
+						.editor(CellEditor.<Item>bool(item -> item.done, (item, value) -> item.done = value)));
+		editable.onCellEdit(edit -> {
+			lines.add(0, tr("showcase.editor.edit.log", edit.column(), edit.oldText(), edit.newText()));
+			while (lines.size() > 4) {
+				lines.remove(lines.size() - 1);
+			}
+			log.setText(String.join("\n", lines));
+		});
+		sections.add(section(tr("showcase.editor.edit.title"), Label.muted(tr("showcase.editor.edit.help")), editable, log));
 	}
 
 	private void filter(final String text) {

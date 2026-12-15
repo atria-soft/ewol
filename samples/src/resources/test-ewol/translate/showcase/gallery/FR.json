@@ -89,6 +89,8 @@
 	"showcase.gallery.treeview.desc": "Un arbre de nœuds qui se replient et se déplient.",
 	"showcase.gallery.table.title": "Table",
 	"showcase.gallery.table.desc": "Des lignes et des colonnes : triées par un clic sur l'en-tête, avec une sélection multiple.",
+	"showcase.gallery.tableedit.title": "Table (cellules éditables)",
+	"showcase.gallery.tableedit.desc": "Des cellules modifiées sur place : un texte, un nombre, une case à cocher ; F2 ou un double clic commence, Entrée écrit, Tab passe à la cellule suivante.",
 	"showcase.gallery.toolbar.title": "Toolbar",
 	"showcase.gallery.toolbar.desc": "Des boutons à icône, un séparateur et une bascule, chacun avec une info-bulle.",
 	"showcase.gallery.statusbar.title": "StatusBar",

@@ -1,9 +1,11 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import org.atriasoft.ewol.widget.CellEditor;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
@@ -28,6 +30,8 @@ public final class GalleryLists {
 				new GalleryEntry("listview", family, source, GalleryLists::listView),
 				new GalleryEntry("treeview", family, source, GalleryLists::treeView),
 				new GalleryEntry("table", family, source, GalleryLists::table),
+				new GalleryEntry("tableedit", family, source, GalleryLists::tableEdit)
+						.scenario(GalleryLists::tableEditScenario),
 				new GalleryEntry("toolbar", family, source, GalleryLists::toolbar),
 				new GalleryEntry("statusbar", family, source, GalleryLists::statusBar));
 	}
@@ -85,6 +89,51 @@ public final class GalleryLists {
 		planets.minHeight(160);
 		return Column.of(planets, status).gap(8);
 		// gallery:end
+	}
+
+	/** One row of the editable table of the gallery. */
+	private static final class Supply {
+		private String name;
+		private double quantity;
+		private boolean done;
+
+		Supply(final String name, final double quantity, final boolean done) {
+			this.name = name;
+			this.quantity = quantity;
+			this.done = done;
+		}
+	}
+
+	static Widget tableEdit() {
+		// gallery:begin tableedit
+		final Label status = Label.muted("F2 or a double click edits a cell");
+		final List<Supply> supplies = List.of(new Supply("Paper", 20, false), new Supply("Pens", 8, true),
+				new Supply("Glue", 3, false), new Supply("Tape", 5, false), new Supply("Scissors", 2, true),
+				new Supply("Stapler", 1, false));
+		final Table<Supply> table = Table.<Supply>create().editable(true).rows(supplies)
+				.column(TableColumn.<Supply>of("Item", supply -> supply.name).width(80)
+						.editor(CellEditor.<Supply>text((supply, text) -> supply.name = text)
+								.validate(text -> text.isBlank() ? "A name is needed" : null)))
+				.column(TableColumn.<Supply>of("Done", supply -> supply.done ? "yes" : "no").width(55)
+						.editor(CellEditor.<Supply>bool(supply -> supply.done, (supply, done) -> supply.done = done)))
+				.column(TableColumn.<Supply>of("Qty", supply -> String.valueOf((int) supply.quantity)).width(60)
+						.editor(CellEditor.<Supply>number(supply -> supply.quantity, (supply, quantity) -> supply.quantity = quantity)
+								.range(0, 999).decimals(0)))
+				.onCellEdit(edit -> status.setText("Column " + edit.column() + ": " + edit.oldText() + " -> " + edit.newText()));
+		table.minHeight(190);
+		return Column.of(table, status).gap(8);
+		// gallery:end
+	}
+
+	private static void tableEditScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(300));
+		// a click on the check cell of a row toggles it, then the keys: F2 edits the name, Tab goes to the quantity
+		user.click(user.find(Table.class)).pause(Duration.ofMillis(700));
+		user.press("down").press("F2").pause(Duration.ofMillis(500));
+		user.type("Pencils").pause(Duration.ofMillis(500));
+		user.press("tab").pause(Duration.ofMillis(500));
+		user.type("12").pause(Duration.ofMillis(500));
+		user.press("enter").pause(Duration.ofMillis(900));
 	}
 
 	static Widget toolbar() {
