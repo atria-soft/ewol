@@ -588,6 +588,39 @@ class TableEditTest {
 	}
 
 	@Test
+	void aPressOnAWidgetOutsideThatTakesNoFocusWritesTheEdit() {
+		final List<Item> rows = items(5);
+		final Label outside = Label.create("Outside").minHeight(40);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table, outside);
+		ui.doubleClick(cell(table, rows.get(1), NAME));
+		ui.type("Bob");
+		ui.click(outside);
+		assertFalse(table.isEditing(), "a press outside the table ends the edit, even on a widget that takes no focus");
+		assertEquals("Bob", rows.get(1).name);
+		assertEquals(1, this.events.size());
+	}
+
+	@Test
+	void theEditorOfTheLastRowIsScrolledAboveTheHorizontalScrollbar() {
+		final List<Item> rows = items(30);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(260, 200).content(Column.of(table)));
+		@SuppressWarnings("unchecked")
+		final TreeView<Item> tree = ui.find(TreeView.class);
+		assertTrue(tree.isOnScrollbar(new Vector2f(table.getOrigin().x() + 5.0f, table.getOrigin().y() + 1.0f)),
+				"the columns are wider than the table: the horizontal scrollbar is shown");
+		table.focusRows();
+		ui.press("end");
+		ui.press("F2");
+		final Widget editor = editor(table);
+		ui.frame();
+		final Vector2f low = new Vector2f(editor.getOrigin().x() + 5.0f, editor.getOrigin().y() + 1.0f);
+		assertFalse(tree.isOnScrollbar(low), "the scrollbar does not cover the editor of the last row");
+		assertTrue(tree.isNodeShown(tree.getSelectedNode()), "the row of the edit is wholly shown, above the scrollbar");
+	}
+
+	@Test
 	void aPressOnTheScrollbarLeavesTheEditOpen() {
 		final List<Item> rows = items(100);
 		final Table<Item> table = table(rows);

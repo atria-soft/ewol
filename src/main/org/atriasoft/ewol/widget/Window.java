@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
@@ -19,6 +20,7 @@ import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.internal.OverlayMotion;
 import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.render.UiFrame;
@@ -80,6 +82,12 @@ public class Window extends Widget {
 	private final Map<FloatingPanel, WeakReference<Widget>> focusBeforePanel = new IdentityHashMap<>();
 
 	private final WidgetInspector widgetInspector = new WidgetInspector();
+
+	/** A listener of the presses anywhere in the window, and the widget it belongs to (weakly held). */
+	private record PressWatch(WeakReference<Widget> owner, Consumer<Vector2f> listener) {}
+
+	/** The listeners of {@link #watchPresses}: told of each press before it is dispatched. */
+	private final List<PressWatch> pressWatches = new ArrayList<>();
 
 	/**
 	 * Proxy widget that captures all input events and forwards them to the
@@ -1099,6 +1107,71 @@ public class Window extends Widget {
 			return this.popoverManager.closeTopmostByKey();
 		}
 		return super.onEventEntry(event);
+	}
+
+	// ========================================================================
+	// Presses anywhere
+	// ========================================================================
+
+	/**
+	 * Hear every press of a pointer button in the window, wherever it lands, before it is dispatched (an inline editor
+	 * ends its edit when the press is outside it, even on a widget that takes no focus). The listener eats nothing: the
+	 * press goes on to the widget under it. It is removed by the subscription, or once its widget left the window
+	 * (destroyed or taken out); it is not called while its widget is hidden.
+	 * @param owner the widget the listener belongs to
+	 * @param listener called with the position of the press (absolute, in the window)
+	 * @return the subscription that removes the listener
+	 */
+	Subscription watchPresses(final Widget owner, final Consumer<Vector2f> listener) {
+		final PressWatch watch = new PressWatch(new WeakReference<>(owner), listener);
+		this.pressWatches.add(watch);
+		return () -> this.pressWatches.remove(watch);
+	}
+
+	/**
+	 * A press of a pointer button, before it is dispatched: the listeners of {@link #watchPresses} hear it.
+	 * @param pos the position of the press, absolute in the window
+	 */
+	void pressed(final Vector2f pos) {
+		if (this.pressWatches.isEmpty()) {
+			return;
+		}
+		for (final PressWatch watch : List.copyOf(this.pressWatches)) {
+			final Widget owner = watch.owner().get();
+			if (owner == null || !holds(owner)) {
+				this.pressWatches.remove(watch);
+				continue;
+			}
+			if (!owner.isInDisplayedWindow() || !this.pressWatches.contains(watch)) {
+				continue;
+			}
+			try {
+				watch.listener().accept(pos);
+			} catch (final Throwable error) {
+				LOGGER.error("Window: a listener of the presses failed", error);
+			}
+		}
+	}
+
+	/** @return the number of listeners of the presses kept now (for the tests) */
+	int pressWatchCount() {
+		return this.pressWatches.size();
+	}
+
+	/** Whether a widget is in this window (hidden or not), through its parents or the overlay that shows it. */
+	private boolean holds(final Widget widget) {
+		Widget up = widget;
+		int depth = 0;
+		while (up != null && depth++ < 256) {
+			if (up == this) {
+				return true;
+			}
+			if (up.isDisposed()) {
+				return false;
+			}
+			up = up.displayParent();
+		}
+		return false;
 	}
 
 	// ========================================================================

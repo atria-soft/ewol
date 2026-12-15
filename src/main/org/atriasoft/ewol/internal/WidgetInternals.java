@@ -6,12 +6,14 @@
 package org.atriasoft.ewol.internal;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.InputSystem;
+import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
@@ -97,6 +99,10 @@ public final class WidgetInternals {
 		void drawPendingFocusRing();
 
 		boolean isInDisplayedWindow(Widget widget);
+
+		Subscription watchPresses(Window window, Widget owner, Consumer<Vector2f> listener);
+
+		void pressed(Window window, Vector2f pos);
 	}
 
 	private static Access access = null;
@@ -389,5 +395,26 @@ public final class WidgetInternals {
 	 */
 	public static boolean isInDisplayedWindow(final Widget widget) {
 		return get().isInDisplayedWindow(widget);
+	}
+
+	/**
+	 * Hear every press of a pointer button in a window, before it is dispatched, eating none (an inline editor of
+	 * another package ends its edit on a press outside it): see {@code Window.watchPresses}.
+	 * @param window the window
+	 * @param owner the widget the listener belongs to: the listener goes once it left the window
+	 * @param listener called with the position of the press, absolute in the window
+	 * @return the subscription that removes the listener
+	 */
+	public static Subscription watchPresses(final Window window, final Widget owner, final Consumer<Vector2f> listener) {
+		return get().watchPresses(window, owner, listener);
+	}
+
+	/**
+	 * A press of a pointer button, before the input manager dispatches it: the listeners of {@link #watchPresses} hear it.
+	 * @param window the window shown
+	 * @param pos the position of the press, absolute in the window
+	 */
+	public static void pressed(final Window window, final Vector2f pos) {
+		get().pressed(window, pos);
 	}
 }

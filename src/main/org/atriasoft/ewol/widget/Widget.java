@@ -869,6 +869,16 @@ public class Widget extends EwolObject {
 		public boolean isInDisplayedWindow(final Widget widget) {
 			return widget.isInDisplayedWindow();
 		}
+
+		@Override
+		public Subscription watchPresses(final Window window, final Widget owner, final Consumer<Vector2f> listener) {
+			return window.watchPresses(owner, listener);
+		}
+
+		@Override
+		public void pressed(final Window window, final Vector2f pos) {
+			window.pressed(pos);
+		}
 	}
 
 	static {

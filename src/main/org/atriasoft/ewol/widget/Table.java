@@ -122,6 +122,8 @@ public final class Table<R> extends CompoundWidget {
 		private boolean focused = false;
 		/** Whether the end of the edit is asked for the next frame (the cell is no more shown). */
 		private boolean endPosted = false;
+		/** The listener of the presses anywhere in the window, null when the table is in none. */
+		private Subscription presses = null;
 
 		Edit(final RowNode<R> node, final int column, final CellEditor.Session session, final String oldText) {
 			this.node = node;
@@ -744,6 +746,10 @@ public final class Table<R> extends CompoundWidget {
 		if (this.watch == null) {
 			this.watch = Ewol.every(Duration.ZERO, this::watchShown);
 		}
+		final Window window = getWindow();
+		if (window != null) {
+			edit.presses = window.watchPresses(this, (final Vector2f pos) -> pressedAnywhere(edit, pos));
+		}
 		widget.measure();
 		requestRedraw();
 		if (this.view.getSelectedNode() != node) {
@@ -840,6 +846,10 @@ public final class Table<R> extends CompoundWidget {
 		}
 		this.editing = null;
 		stopWatch();
+		if (edit.presses != null) {
+			edit.presses.unsubscribe();
+			edit.presses = null;
+		}
 		this.view.setFocusHeldByEditor(false);
 		this.pendingMove = 0;
 		if (widget instanceof final Select<?> select) {
@@ -885,6 +895,26 @@ public final class Table<R> extends CompoundWidget {
 			return;
 		}
 		if (edit.session.widget() instanceof final Select<?> select && select.isPopupOpen()) {
+			return;
+		}
+		endEdit();
+	}
+
+	/**
+	 * A press somewhere in the window, before it is dispatched: one outside the table ends the edit, even on a widget that
+	 * takes no focus (a press in the table is the table's: a row, the scrollbar, the header). The open list of a choice
+	 * editor takes the presses itself.
+	 */
+	private void pressedAnywhere(final Edit<R> edit, final Vector2f pos) {
+		if (this.editing != edit) {
+			return;
+		}
+		if (edit.session.widget() instanceof final Select<?> select && select.isPopupOpen()) {
+			return;
+		}
+		final Vector2f origin = getOrigin();
+		final Vector2f size = getSize();
+		if (pos.x() >= origin.x() && pos.x() < origin.x() + size.x() && pos.y() >= origin.y() && pos.y() < origin.y() + size.y()) {
 			return;
 		}
 		endEdit();

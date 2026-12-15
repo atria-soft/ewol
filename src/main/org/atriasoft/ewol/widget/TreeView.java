@@ -473,9 +473,19 @@ public final class TreeView<T> extends ScrollableWidget {
 			return false;
 		}
 		final float rowHeightNow = effectiveRowHeight();
-		final float view = this.size.y() - headerHeightNow(rowHeightNow);
+		final float view = rowsViewHeight(rowHeightNow);
 		final float top = row * rowHeightNow;
 		return top >= this.scrollOrigin.y() && top + rowHeightNow <= this.scrollOrigin.y() + view;
+	}
+
+	/** The height the horizontal scrollbar takes at the bottom of the view, 0 when it is not drawn. */
+	private float horizontalBarHeight() {
+		return this.size.x() < this.maxSize.x() || this.scrollOrigin.x() != 0.0f ? scrollbarInset() + px(SCROLLBAR_WIDTH) : 0.0f;
+	}
+
+	/** The height in which the rows are seen: under the header, above the horizontal scrollbar. */
+	private float rowsViewHeight(final float rowHeightNow) {
+		return this.size.y() - headerHeightNow(rowHeightNow) - horizontalBarHeight();
 	}
 
 	/**
@@ -502,14 +512,15 @@ public final class TreeView<T> extends ScrollableWidget {
 	}
 
 	/**
-	 * The part of the view that shows rows (under the header, left of the vertical scrollbar).
+	 * The part of the view that shows rows (under the header, left of the vertical scrollbar, above the horizontal one).
 	 * @return x, y (the bottom left corner), width and height, in pixels of the screen
 	 */
 	float[] rowsArea() {
 		final float rowHeightNow = effectiveRowHeight();
-		final float view = Math.max(0.0f, this.size.y() - headerHeightNow(rowHeightNow));
+		final float view = Math.max(0.0f, rowsViewHeight(rowHeightNow));
 		final float bar = scrollbarShown() == 1 ? scrollbarInset() + px(SCROLLBAR_WIDTH) : 0.0f;
-		return new float[] { this.origin.x(), this.origin.y(), Math.max(0.0f, this.size.x() - bar), view };
+		final float bottomBar = Math.min(horizontalBarHeight(), Math.max(0.0f, this.size.y() - headerHeightNow(rowHeightNow)));
+		return new float[] { this.origin.x(), this.origin.y() + bottomBar, Math.max(0.0f, this.size.x() - bar), view };
 	}
 
 	private float[] cellRect(final TreeNode<?> node, final int column, final boolean clipRow) {
@@ -518,7 +529,10 @@ public final class TreeView<T> extends ScrollableWidget {
 			return null;
 		}
 		final float rowHeightNow = effectiveRowHeight();
-		final float view = this.size.y() - headerHeightNow(rowHeightNow);
+		// the rows start under the header; they are seen down to the top of the horizontal scrollbar
+		final float rowsTop = this.size.y() - headerHeightNow(rowHeightNow);
+		final float bottomBar = horizontalBarHeight();
+		final float view = rowsTop - bottomBar;
 		final float top = row * rowHeightNow;
 		if (view <= 0.0f || top + rowHeightNow <= this.scrollOrigin.y() || top >= this.scrollOrigin.y() + view) {
 			return null;
@@ -535,11 +549,11 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (right - left <= 0.0f) {
 			return null;
 		}
-		float bottom = view + this.scrollOrigin.y() - top - rowHeightNow;
+		float bottom = rowsTop + this.scrollOrigin.y() - top - rowHeightNow;
 		float height = rowHeightNow;
 		if (clipRow) {
-			final float shownBottom = Math.max(bottom, 0.0f);
-			final float shownTop = Math.min(bottom + rowHeightNow, view);
+			final float shownBottom = Math.max(bottom, bottomBar);
+			final float shownTop = Math.min(bottom + rowHeightNow, rowsTop);
 			bottom = shownBottom;
 			height = shownTop - shownBottom;
 		}
@@ -1864,8 +1878,8 @@ public final class TreeView<T> extends ScrollableWidget {
 	 */
 	private void ensureRowVisible(final int row) {
 		final float rowHeight = effectiveRowHeight();
-		final float header = headerHeightNow(rowHeight);
-		final float view = Math.max(rowHeight, this.size.y() - header);
+		// a row is shown above the horizontal scrollbar (the editor of a table on the last row is not covered)
+		final float view = Math.max(rowHeight, rowsViewHeight(rowHeight));
 		final float top = row * rowHeight;
 		final float bottom = top + rowHeight;
 		float scroll = this.scrollOrigin.y();
@@ -2319,7 +2333,7 @@ public final class TreeView<T> extends ScrollableWidget {
 	@Override
 	boolean autoScroll(final float dy) {
 		final float rowHeight = effectiveRowHeight();
-		final float view = Math.max(rowHeight, this.size.y() - headerHeightNow(rowHeight));
+		final float view = Math.max(rowHeight, rowsViewHeight(rowHeight));
 		final float max = Math.max(0.0f, this.visibleRows.size() * rowHeight - view);
 		final float before = this.scrollOrigin.y();
 		final float after = Math.max(0.0f, Math.min(max, before + dy));

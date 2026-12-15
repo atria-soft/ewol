@@ -536,6 +536,11 @@ class InputManager {
 		final Window tmpWindows = this.context.getWindow();
 
 		eventTable[pointerID].isDown = isDown;
+		if (isDown && tmpWindows != null && pos != null && grabRequested() == null) {
+			// the window hears the press wherever it lands, before the widget under it does (no event eaten); a grabbed
+			// pointer has no position in the window
+			WidgetInternals.pressed(tmpWindows, pos);
+		}
 		if (isDown) {
 			if (eventTable[pointerID].isUsed) {
 				// we have an event previously ... check delay between click and offset position
