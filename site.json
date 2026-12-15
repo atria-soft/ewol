@@ -2153,6 +2153,33 @@
       }
     }
   }, {
+    "id" : "qrcode",
+    "family" : "media",
+    "title" : "QrCode",
+    "description" : "The QR code of a text, encoded by ewol itself; it follows the text and grows on whole pixels.",
+    "code" : "// encoded by ewol itself (ISO/IEC 18004), when the text changes; the modules stay whole pixels as it grows\nfinal QrCode code = QrCode.create(\"ewol\").errorCorrection(QrErrorCorrection.MEDIUM).id(\"qrcode\");\nfinal Label info = Label.muted(\"\");\nfinal Runnable describe = () -> {\n\tfinal QrMatrix matrix = code.getMatrix();\n\tinfo.setText(matrix == null ? \"Too long\"\n\t\t\t: \"Version \" + matrix.getVersion() + \", \" + matrix.getSize() + \" x \" + matrix.getSize() + \", mask \"\n\t\t\t\t\t+ matrix.getMask() + \", level \" + matrix.getErrorCorrection());\n};\ndescribe.run();\nfinal TextField text = TextField.create().id(\"qrText\").stretch();\ntext.setText(code.getText());\ntext.onChange(value -> {\n\tcode.setText(value);\n\tdescribe.run();\n});\ncode.minSize(240, 240);\nreturn Column.of(text, code.grow().stretch(), info).gap(8);\n",
+    "codeHtml" : "<span class=\"tk-comment\">// encoded by ewol itself (ISO/IEC 18004), when the text changes; the modules stay whole pixels as it grows</span>\n<span class=\"tk-keyword\">final</span> <span class=\"tk-type\">QrCode</span> code <span class=\"tk-operator\">=</span> <span class=\"tk-type\">QrCode</span><span class=\"tk-punctuation\">.</span>create<span class=\"tk-punctuation\">(</span><span class=\"tk-string\">\"ewol\"</span><span class=\"tk-punctuation\">).</span>errorCorrection<span class=\"tk-punctuation\">(</span><span class=\"tk-type\">QrErrorCorrection</span><span class=\"tk-punctuation\">.</span>MEDIUM<span class=\"tk-punctuation\">).</span>id<span class=\"tk-punctuation\">(</span><span class=\"tk-string\">\"qrcode\"</span><span class=\"tk-punctuation\">);</span>\n<span class=\"tk-keyword\">final</span> <span class=\"tk-type\">Label</span> info <span class=\"tk-operator\">=</span> <span class=\"tk-type\">Label</span><span class=\"tk-punctuation\">.</span>muted<span class=\"tk-punctuation\">(</span><span class=\"tk-string\">\"\"</span><span class=\"tk-punctuation\">);</span>\n<span class=\"tk-keyword\">final</span> <span class=\"tk-type\">Runnable</span> describe <span class=\"tk-operator\">=</span> <span class=\"tk-punctuation\">()</span> <span class=\"tk-operator\">-&gt;</span> <span class=\"tk-punctuation\">{</span>\n\t<span class=\"tk-keyword\">final</span> <span class=\"tk-type\">QrMatrix</span> matrix <span class=\"tk-operator\">=</span> code<span class=\"tk-punctuation\">.</span>getMatrix<span class=\"tk-punctuation\">();</span>\n\tinfo<span class=\"tk-punctuation\">.</span>setText<span class=\"tk-punctuation\">(</span>matrix <span class=\"tk-operator\">==</span> <span class=\"tk-constant\">null</span> <span class=\"tk-operator\">?</span> <span class=\"tk-string\">\"Too long\"</span>\n\t\t\t<span class=\"tk-operator\">:</span> <span class=\"tk-string\">\"Version \"</span> <span class=\"tk-operator\">+</span> matrix<span class=\"tk-punctuation\">.</span>getVersion<span class=\"tk-punctuation\">()</span> <span class=\"tk-operator\">+</span> <span class=\"tk-string\">\", \"</span> <span class=\"tk-operator\">+</span> matrix<span class=\"tk-punctuation\">.</span>getSize<span class=\"tk-punctuation\">()</span> <span class=\"tk-operator\">+</span> <span class=\"tk-string\">\" x \"</span> <span class=\"tk-operator\">+</span> matrix<span class=\"tk-punctuation\">.</span>getSize<span class=\"tk-punctuation\">()</span> <span class=\"tk-operator\">+</span> <span class=\"tk-string\">\", mask \"</span>\n\t\t\t\t\t<span class=\"tk-operator\">+</span> matrix<span class=\"tk-punctuation\">.</span>getMask<span class=\"tk-punctuation\">()</span> <span class=\"tk-operator\">+</span> <span class=\"tk-string\">\", level \"</span> <span class=\"tk-operator\">+</span> matrix<span class=\"tk-punctuation\">.</span>getErrorCorrection<span class=\"tk-punctuation\">());</span>\n<span class=\"tk-punctuation\">};</span>\ndescribe<span class=\"tk-punctuation\">.</span>run<span class=\"tk-punctuation\">();</span>\n<span class=\"tk-keyword\">final</span> <span class=\"tk-type\">TextField</span> text <span class=\"tk-operator\">=</span> <span class=\"tk-type\">TextField</span><span class=\"tk-punctuation\">.</span>create<span class=\"tk-punctuation\">().</span>id<span class=\"tk-punctuation\">(</span><span class=\"tk-string\">\"qrText\"</span><span class=\"tk-punctuation\">).</span>stretch<span class=\"tk-punctuation\">();</span>\ntext<span class=\"tk-punctuation\">.</span>setText<span class=\"tk-punctuation\">(</span>code<span class=\"tk-punctuation\">.</span>getText<span class=\"tk-punctuation\">());</span>\ntext<span class=\"tk-punctuation\">.</span>onChange<span class=\"tk-punctuation\">(</span>value <span class=\"tk-operator\">-&gt;</span> <span class=\"tk-punctuation\">{</span>\n\tcode<span class=\"tk-punctuation\">.</span>setText<span class=\"tk-punctuation\">(</span>value<span class=\"tk-punctuation\">);</span>\n\tdescribe<span class=\"tk-punctuation\">.</span>run<span class=\"tk-punctuation\">();</span>\n<span class=\"tk-punctuation\">});</span>\ncode<span class=\"tk-punctuation\">.</span>minSize<span class=\"tk-punctuation\">(</span><span class=\"tk-number\">240</span><span class=\"tk-punctuation\">,</span> <span class=\"tk-number\">240</span><span class=\"tk-punctuation\">);</span>\n<span class=\"tk-keyword\">return</span> <span class=\"tk-type\">Column</span><span class=\"tk-punctuation\">.</span>of<span class=\"tk-punctuation\">(</span>text<span class=\"tk-punctuation\">,</span> code<span class=\"tk-punctuation\">.</span>grow<span class=\"tk-punctuation\">().</span>stretch<span class=\"tk-punctuation\">(),</span> info<span class=\"tk-punctuation\">).</span>gap<span class=\"tk-punctuation\">(</span><span class=\"tk-number\">8</span><span class=\"tk-punctuation\">);</span>",
+    "images" : {
+      "light" : {
+        "png" : "img/qrcode-light.png",
+        "width" : 584,
+        "height" : 337,
+        "gif" : "img/qrcode-light.gif"
+      },
+      "dark" : {
+        "png" : "img/qrcode-dark.png",
+        "width" : 584,
+        "height" : 337,
+        "gif" : "img/qrcode-dark.gif"
+      },
+      "medieval" : {
+        "png" : "img/qrcode-medieval.png",
+        "width" : 584,
+        "height" : 337,
+        "gif" : "img/qrcode-medieval.gif"
+      }
+    }
+  }, {
     "id" : "codeblock",
     "family" : "code",
     "title" : "CodeBlock",
