@@ -460,9 +460,23 @@ public final class Sunburst extends AbstractBox {
 			out.add(ETranslate.tr("ewol.sunburst.ofParent", percent(node.getValue(), parent.getTotal()), parent.getName()));
 		}
 		if (node != this.root) {
-			out.add(ETranslate.tr("ewol.sunburst.ofTotal", percent(node.getValue(), this.root.getTotal())));
+			out.add(ETranslate.tr("ewol.sunburst.ofTotal", percent(shareOfTotal(node), 1.0)));
 		}
 		return out;
+	}
+
+	/** The share of the circle a node takes: the product of its shares of each parent, as the angles are laid out. */
+	private double shareOfTotal(final ChartNode node) {
+		double share = 1.0;
+		ChartNode at = node;
+		ChartNode parent = this.parents.get(at);
+		while (parent != null) {
+			final double total = parent.getTotal();
+			share *= total <= 0.0 ? 0.0 : at.getValue() / total;
+			at = parent;
+			parent = this.parents.get(at);
+		}
+		return share;
 	}
 
 	/** @return the lines of the tooltip shown now (the section under the pointer, else the chosen one), empty for none */
@@ -727,6 +741,7 @@ public final class Sunburst extends AbstractBox {
 	/** The pointer moves over the widget (called at every move): only the overlay changes; the plot follows the style state itself. */
 	@Override
 	protected void onHoverChange(final boolean hovered) {
+		super.onHoverChange(hovered);
 		requestOverlay();
 	}
 
@@ -783,6 +798,8 @@ public final class Sunburst extends AbstractBox {
 		final float elapsed = (ThemeManager.animationTime() - this.zoomStart) / 1_000_000.0f;
 		if (duration <= 0.0f || elapsed >= duration || !ThemeManager.isAnimations()) {
 			this.zoomFrom = null;
+			// the end state (final bands, labels) must be drawn once
+			this.plotDirty = true;
 			return 1.0f;
 		}
 		final float t = Math.max(0.0f, elapsed / duration);

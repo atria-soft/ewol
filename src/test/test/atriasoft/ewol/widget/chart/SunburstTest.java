@@ -360,6 +360,34 @@ class SunburstTest {
 		assertEquals("60% of P", sunburst.getTooltipLines(big).get(2));
 		assertEquals(0.6f, info(sunburst, big).share() / info(sunburst, parent).share(), 1e-4f);
 		assertEquals("100% of the total", sunburst.getTooltipLines(parent).get(2));
+		// the share of the circle, not 300%
+		assertEquals("60% of the total", sunburst.getTooltipLines(big).get(3));
+	}
+
+	@Test
+	void theEndOfAnAnimatedZoomIsDrawnWithItsLabels() throws ReflectiveOperationException {
+		final Sunburst sunburst = Sunburst.create(this.budget);
+		final HeadlessUi ui = show(sunburst);
+		final AtomicLong clock = new AtomicLong(1_000_000_000L);
+		ThemeManager.setAnimations(true);
+		ThemeManager.setAnimationClock(clock::get);
+		sunburst.setCenter(this.research);
+		ui.frame();
+		clock.addAndGet(100_000_000L);
+		ui.frame();
+		assertTrue(sunburst.isZooming());
+		final Method count = Sunburst.class.getDeclaredMethod("plotBuildCount");
+		count.setAccessible(true);
+		final int during = (Integer) count.invoke(sunburst);
+		clock.addAndGet(2_000_000_000L);
+		ui.frame();
+		assertFalse(sunburst.isZooming());
+		assertTrue((Integer) count.invoke(sunburst) > during, "the plot is built again at progress 1");
+		boolean anyLabel = false;
+		for (final Sunburst.SectionInfo info : sunburst.getSections()) {
+			anyLabel |= info.labelDrawn();
+		}
+		assertTrue(anyLabel, "the labels are drawn at the end of the zoom");
 	}
 
 	@Test
