@@ -3,6 +3,8 @@ package sample.atriasoft.ewol;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,6 +24,7 @@ import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Table;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.chart.Sunburst;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -181,6 +184,19 @@ class GalleryTest {
 		assertFalse(columns.isEmpty(), "the scenario edits cells");
 		assertEquals(0, columns.get(0), "its first edit is a name, not a toggle of Done: " + columns);
 		assertFalse(columns.contains(1), "nothing toggles Done: " + columns);
+	}
+
+	@Test
+	void theSunburstScenarioEndsOnAZoomedRing() {
+		final GalleryEntry entry = Gallery.entries().stream().filter(item -> "sunburst".equals(item.id())).findFirst()
+				.orElseThrow();
+		final HeadlessUi ui = HeadlessUi.showUnchecked(Window.create(entry.id())
+				.size(entry.width() + 48, entry.height() + 48).content(Column.of(entry.build()).padding(24)));
+		final Sunburst chart = ui.find(Sunburst.class);
+		assertSame(chart.getRoot(), chart.getCenter(), "the chart starts on its root");
+		entry.scenario().play(new HeadlessGalleryDriver(ui));
+		assertNotNull(chart.getCenter());
+		assertNotSame(chart.getRoot(), chart.getCenter(), "the film ends on a zoomed ring, not on the root view");
 	}
 
 	@Test

@@ -52,8 +52,8 @@ public final class GalleryCharts {
 		final Sunburst chart = user.findById(Sunburst.class, "sunburst");
 		user.click(chart).pause(Duration.ofMillis(400));
 		user.press("right").pause(Duration.ofMillis(500));
-		user.press("enter").pause(Duration.ofMillis(900));
-		user.press("escape").pause(Duration.ofMillis(900));
+		// the film ends on the zoomed ring, held about a second; the loop then goes back to the root (a new chart)
+		user.press("enter").pause(Duration.ofMillis(1000));
 	}
 
 	static Widget chartBars() {
