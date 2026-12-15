@@ -63,23 +63,23 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `background` | color or gradient | `@background` (Window) [+116] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+71] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-width` | insets | `@border-width` (Panel) [+87] | `[4, 8]` | every box |
-| `border-radius` | radius | `@radius-large` (Panel) [+94] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+113] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+71] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+32] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+36] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+32] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `background` | color or gradient | `@background` (Window) [+126] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+77] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `text-color` | color or gradient | `@text` (Window) [+117] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-width` | insets | `@border-width` (Panel) [+92] | `[4, 8]` | every box |
+| `border-radius` | radius | `@radius-large` (Panel) [+95] | `[6, 6, 0, 0]` | every box |
+| `padding` | insets | `@panel-padding` (Panel) [+117] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+75] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+33] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+37] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+33] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+11] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+11] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+11] | `[0, 2]` | every box |
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+23] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar, TabView.tab, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
+| `gap` | number | `@label-gap` (CheckBox) [+24] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar, TabView.tab, Breadcrumb.item, Accordion.header, Pagination, Stepper, Timeline, Sidebar.item, RadialMenu |
 
 ## Shapes
 
@@ -113,7 +113,7 @@ The font and the effects of a text (THEMES.md, "Text"), inherited: a label takes
 
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
-| `font-size` | number | `20` (Label.title) [+30] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
+| `font-size` | number | `20` (Label.title) [+32] | `15` | Label, inherited from any style, ProgressBar, ProgressCircle, AngleSlider, RadialMenu, PropertyGrid |
 | `font-bold` | boolean | `true` (Label.title) [+15] | `true` | Label, inherited from any style |
 | `font-family` | text | `monospace` (CodeBlock) [+3] | `"url(fonts/medieval.svg), \"FreeSherif\", serif"` | Label, inherited from any style |
 | `font-weight` | text | - | `"bold", "600"` | Label, inherited from any style |
@@ -222,8 +222,13 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `icon-size` | number | `16` (CommandList) [+2] | `16` | TabView.tab, RadialMenu, CommandList |
 | `separator-text` | text | `chevron` (Breadcrumb) | `"chevron", "/"` | Breadcrumb |
 | `circle-size` | number | `28` (Stepper) | `28` | Stepper |
-| `line-width` | number | `2` (Chart) [+3] | `2` | Stepper, Chart, Toolbar.separator, DragGhost |
+| `line-width` | number | `2` (Chart) [+4] | `2` | Stepper, Timeline, Chart, Toolbar.separator, DragGhost |
 | `line-length` | number | `24` (Stepper) | `24` | Stepper |
+| `dot-size` | number | `12` (Timeline) [+1] | `12` | Timeline, StatusBar.grip |
+| `icon-dot-size` | number | `24` (Timeline) | `24` | Timeline |
+| `item-gap` | number | `16` (Timeline) | `16` | Timeline |
+| `item-width` | number | `180` (Timeline) | `180` | Timeline |
+| `dash` | number | `4` (Timeline) | `4` | Timeline |
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
@@ -374,7 +379,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `length` | number | `16` (Toolbar.separator) | `16` | Toolbar.separator |
 | `inset` | number | `2` (Toolbar.separator) | `2` | Toolbar.separator |
 | `grip-color` | color | `@borderStrong` (StatusBar.grip) | `"#3B82F6"` | StatusBar.grip |
-| `dot-size` | number | `2` (StatusBar.grip) | `2` | StatusBar.grip |
 | `dot-gap` | number | `4` (StatusBar.grip) | `4` | StatusBar.grip |
 | `indent` | number | `14` (MultiSelectList) [+2] | `20` | TreeView, MultiSelectList |
 | `sort-arrow-size` | number | `10` (TreeView) | `10` | TreeView |

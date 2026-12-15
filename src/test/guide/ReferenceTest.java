@@ -51,6 +51,7 @@ import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.code.CodeBlock;
 import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.TagsInput;
+import org.atriasoft.ewol.widget.Timeline;
 import org.atriasoft.ewol.widget.ColorPicker;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Dialog;
@@ -146,7 +147,7 @@ class ReferenceTest {
 			Sidebar.class, SidebarGroup.class, SidebarItem.class,
 			Spacer.class, Label.class,
 			Button.class, TextField.class, TextArea.class, NumberField.class, CheckBox.class, Switch.class, RadioButton.class,
-			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ProgressCircle.class, Spinner.class, AngleSlider.class, RadialMenu.class, Timer.class, RelativeTimeLabel.class, Badge.class, Chip.class, CodeBlock.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, Chart.class, Sunburst.class, ImageCropper.class, MapView.class, CommandPalette.class, Console.class, SignaturePad.class, ColorPicker.class, Select.class, MultiSelect.class, TagsInput.class, Form.class, ListView.class,
+			RadioGroup.class, Slider.class, KeyField.class, ProgressBar.class, ProgressCircle.class, Spinner.class, AngleSlider.class, RadialMenu.class, Timer.class, RelativeTimeLabel.class, Badge.class, Chip.class, CodeBlock.class, Rating.class, Avatar.class, AvatarGroup.class, ButtonGroup.class, InputGroup.class, PinInput.class, Calendar.class, DateField.class, DatePicker.class, DateInput.class, Skeleton.class, SkeletonLoader.class, Chart.class, Sunburst.class, ImageCropper.class, MapView.class, CommandPalette.class, Console.class, SignaturePad.class, ColorPicker.class, Select.class, MultiSelect.class, TagsInput.class, Timeline.class, Form.class, ListView.class,
 			TreeView.class, Table.class, Toolbar.class, StatusBar.class, Icon.class, Image.class, SvgLabel.class, Popup.class, Dialog.class, PromptDialog.class,
 			ColorPickerDialog.class, FileChooser.class, Menu.class, MenuBar.class, MenuItem.class, MenuSeparator.class,
 			Popover.class, PopoverTrigger.class, Toast.class, FileUpload.class, FloatingPanel.class);

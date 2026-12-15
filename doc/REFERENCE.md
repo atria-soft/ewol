@@ -812,6 +812,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getChipCursor()`: `int`, `getChipLines()`: `int`, `getMaxLines()`: `int`, `getMaxTags()`: `int`, `getPlaceholder()`: `String`, `getRefusalMessage()`: `String`, `getSeparators()`: `String`, `getShownChipCount()`: `int`, `getSuggestions()`: `List<String>`, `getTags()`: `List<String>`, `getText()`: `String`, `isAddOnBlur()`: `boolean`, `isCaseSensitive()`: `boolean`, `isInvalid()`: `boolean`, `isOnlySuggested()`: `boolean`, `isPopupOpen()`: `boolean` |
 | Actions | `addTag(String)`: `boolean`, `closeList()`, `removeTag(String)`: `boolean` |
 
+### Timeline
+
+`org.atriasoft.ewol.widget.Timeline`, final, extends `MultiContainer`
+
+| | |
+|---|---|
+| Build | `new Timeline()`, `Timeline.create()` |
+| Events | `onActivate(IntConsumer)` (`Timeline.ACTIVATE`) |
+| Properties | `activatable(boolean)`, `contentSide(TimelineSide)`, `horizontal(boolean)`, `item(String)`, `item(String, String)`, `item(String, String, String)`, `item(TimelineItem)`, `pending(String)`, `reverse(boolean)`, `setItemTone(int, TimelineTone)` |
+| Reads | `getActiveItem()`: `int`, `getContentSide()`: `TimelineSide`, `getHoverIndex()`: `int`, `getItemCount()`: `int`, `getLineEnd()`: `Vector2f`, `getLineStart()`: `Vector2f`, `getPending()`: `String`, `isActivatable()`: `boolean`, `isHorizontal()`: `boolean`, `isPulsing()`: `boolean`, `isReverse()`: `boolean` |
+| Actions | `addItem(TimelineItem)`, `clearItems()`, `getDotCenter(int)`: `Vector2f`, `getItem(int)`: `TimelineItem`, `removeItem(int)` |
+
 ### Form
 
 `org.atriasoft.ewol.widget.Form`, final, extends `CompoundWidget`
