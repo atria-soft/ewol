@@ -904,7 +904,10 @@ public class Window extends Widget {
 		this.popUpWidgetList.add(widget);
 		widget.setParent(this);
 		// force the focus on the basic widget ==> this remove many time the virual keyboard area
-		widget.requestFocus();
+		// (a pop-up that cannot take it, a suggestion list, leaves it to its owner: asking would only take it from it)
+		if (widget.isFocusable()) {
+			widget.requestFocus();
+		}
 		// Regenerate the size calculation :
 		onLayout();
 		// TODO : it is dangerous to access directly to the system ...

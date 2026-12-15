@@ -708,14 +708,22 @@ public final class MultiSelect<T> extends AbstractBox {
 
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
-		if (isDisabled() || this.openPopup != null || !handleKey(event)) {
+		if (isDisabled()) {
 			return super.onEventEntry(event);
 		}
-		return true;
+		if (handleKey(event)) {
+			return true;
+		}
+		// the popup never has the focus: the keys the select did not use are the list's (arrows, Enter, Space)
+		final MultiSelectPopup popup = this.openPopup;
+		if (popup != null && popup.handleListKey(event)) {
+			return true;
+		}
+		return super.onEventEntry(event);
 	}
 
 	/**
-	 * A key, for the field and (through the popup, which has the focus) for the open list.
+	 * A key, for the field; the keys it leaves go on to the open list.
 	 * @param event the key
 	 * @return true when the select used it
 	 */
@@ -836,7 +844,6 @@ public final class MultiSelect<T> extends AbstractBox {
 		final MultiSelectPopup popup = MultiSelectPopup.create();
 		popup.setWidthTexts(allLabels());
 		popup.setEmptyText(ETranslate.tr("ewol.multiselect.empty"));
-		popup.setKeyHandler(this::handleKey);
 		popup.setPassFilter(this::passesOutsideClick);
 		popup.setAnchorShown(this::isInDisplayedWindow);
 		popup.anchorPosition(this.origin, this.size);

@@ -479,8 +479,6 @@ public final class TagsInput extends AbstractBox {
 		popup.setAutoHighlight(false);
 		popup.setListStyle("TagsInput.list");
 		popup.setWidthTexts(List.of());
-		popup.setKeyHandler(this::handleKey);
-		popup.setEditsText(this::editsTextWith);
 		popup.setPassFilter(this::passesOutsideClick);
 		popup.setAnchorShown(this::isInDisplayedWindow);
 		popup.anchorPosition(this.origin, this.size);
@@ -963,18 +961,26 @@ public final class TagsInput extends AbstractBox {
 
 	@Override
 	protected boolean onEventEntry(final EventEntry event) {
-		if (isDisabled() || this.openPopup != null || !handleKey(event)) {
+		if (isDisabled() || !isInDisplayedWindow()) {
+			// a field that was hidden while it had the focus (the list never takes it) answers no key
 			return super.onEventEntry(event);
 		}
-		return true;
+		if (handleKey(event)) {
+			return true;
+		}
+		// the list never has the focus: the keys the field did not use are the list's (arrows, Enter, Space)
+		final MultiSelectPopup popup = this.openPopup;
+		if (popup != null && popup.handleListKey(event)) {
+			return true;
+		}
+		return super.onEventEntry(event);
 	}
 
 	/**
 	 * The keys of the field (see {@link Widget#editsTextWith}): a character that is text, a separator, Backspace and
 	 * Delete, Left and Right (they move the chip cursor), Ctrl+V, and Enter only when the field uses it (a text that is
 	 * not blank, the chip cursor on a tag or on the "+N" chip, a suggestion highlighted): with nothing to add Enter is
-	 * the window's, as {@code handleKey} leaves it. The list of suggestions, which holds the focus while it is open,
-	 * answers the same.
+	 * the window's, as {@code handleKey} leaves it. The field keeps the focus while the list of suggestions is open.
 	 */
 	@Override
 	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
@@ -1020,9 +1026,12 @@ public final class TagsInput extends AbstractBox {
 	@Override
 	protected void onLostFocus() {
 		super.onLostFocus();
-		if (this.destroying || isDisposed() || this.openPopup != null) {
-			// the list of suggestions takes the focus while it is open
+		if (this.destroying || isDisposed()) {
 			return;
+		}
+		if (this.openPopup != null) {
+			// the focus went elsewhere (a click, a script) with the list open: the list goes, as the text is committed
+			closeList();
 		}
 		if (this.addOnBlur && !isDisabled() && !this.text.isEmpty()) {
 			commitText();
@@ -1032,9 +1041,9 @@ public final class TagsInput extends AbstractBox {
 	}
 
 	/**
-	 * Enter with nothing to add: it is not ours. With the list open the list holds the focus, so the key would stop at
-	 * the window and never reach what the field is in (the default button of a dialog): the list is closed, the focus
-	 * is the field's again, and the key is offered from the field as if the list had not been there.
+	 * Enter with nothing to add: it is not ours. With the list open the shortcuts of what the field is in stay silent (a
+	 * pop-up holds the keyboard), so the key would never reach the default button of a dialog: the list is closed, and
+	 * the key is offered from the field as if the list had not been there.
 	 * @param event the Enter
 	 * @param wasOpen whether the list was open
 	 * @return true when something around used the key
@@ -1053,7 +1062,7 @@ public final class TagsInput extends AbstractBox {
 	}
 
 	/**
-	 * A key, for the field and (through the list, which has the focus while it is open) for the list.
+	 * A key, for the field; the keys it leaves go on to the list when it is open.
 	 * @param event the key
 	 * @return true when the field used it
 	 */
@@ -1072,7 +1081,7 @@ public final class TagsInput extends AbstractBox {
 			return false;
 		}
 		if (open && ctrl && !alt && type == KeyKeyboard.CHARACTER && isPasteKey(event.getChar())) {
-			// the list holds the focus: the shortcut of the field (Ctrl+V) is not on the path of the key, so it is done here
+			// the shortcut of the field (Ctrl+V) stays silent under the open list, so it is done here
 			pasteClipboard();
 			return true;
 		}

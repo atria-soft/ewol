@@ -214,6 +214,24 @@ class MultiSelectTest {
 	}
 
 	@Test
+	void theFieldKeepsTheFocusWhileTheListIsOpen() {
+		final List<List<String>> changes = new ArrayList<>();
+		final MultiSelect<String> select = seasons(changes);
+		final HeadlessUi ui = show(select);
+		select.requestFocus();
+		ui.frame();
+		ui.press("down");
+		assertTrue(select.isPopupOpen());
+		assertSame(select, ui.getFocusedWidget(), "the list is not a focus holder: the field keeps the keyboard");
+		assertFalse(ui.find(MultiSelectPopup.class).isFocusable());
+		ui.press("down");
+		assertSame(select, ui.getFocusedWidget());
+		ui.press("enter");
+		assertEquals(1, select.getChosen().size(), "the keys of the list reach it through the field");
+		assertSame(select, ui.getFocusedWidget());
+	}
+
+	@Test
 	void enterOpensTheClosedList() {
 		final MultiSelect<String> select = seasons(new ArrayList<>());
 		final HeadlessUi ui = show(select);

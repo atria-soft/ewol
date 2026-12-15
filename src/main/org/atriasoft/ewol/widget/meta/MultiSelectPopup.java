@@ -39,8 +39,9 @@ import org.atriasoft.gale.key.KeyStatus;
  * there is no room), as wide as the field at least. Unlike the popup of a {@code Select}, a choice does not close it:
  * the owner gives it the new rows. Escape, Alt+Up, Alt+Down and a click outside close it.
  *
- * <p>The popup has the keyboard focus: its owner sees every key first ({@link #setKeyHandler}: it types the search
- * there), then the list (arrows, Home/End, Page up/down, Enter, Space).</p>
+ * <p>The popup never takes the keyboard focus, as the list of a combo box: its owner keeps it and sees every key first
+ * (it types the search there), then gives the keys it did not use to the list ({@link #handleListKey}: arrows,
+ * Home/End, Page up/down, Enter, Space).</p>
  */
 public final class MultiSelectPopup extends Widget implements Overlay {
 	private static final float POPUP_MIN_WIDTH = 120.0f;
@@ -59,15 +60,13 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	private Vector2f popupOrigin = Vector2f.ZERO;
 	private Vector2f popupSize = Vector2f.ZERO;
 	private boolean closed = false;
-	private Predicate<EventEntry> keyHandler = null;
-	private EditsText editsText = null;
 	private Predicate<Vector2f> passFilter = null;
 	private BooleanSupplier anchorShown = null;
 	/** The watch of the anchor, while the popup is shown. */
 	private Subscription anchorWatch = null;
 
 	public MultiSelectPopup() {
-		setFocusable(true);
+		setFocusable(false);
 		setMaxClickCount(1);
 		setStretch(true);
 		this.popupBox = new Box() {
@@ -157,37 +156,27 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 	}
 
 	/**
-	 * The owner takes the keys first.
-	 * @param handler gets each key, returns true when it used it; null for none
+	 * A key the owner of the popup (which has the focus) did not use: the list takes it. Alt+Up and Alt+Down close the
+	 * list, the others are the keys of its rows (arrows, Home/End, Page up/down, Enter, Space).
+	 * @param event the key
+	 * @return true when the list used it
 	 */
-	public void setKeyHandler(final Predicate<EventEntry> handler) {
-		this.keyHandler = handler;
-	}
-
-	/** Tells whether a key is text for the owner of the popup (see {@link #setEditsText}). */
-	@FunctionalInterface
-	public interface EditsText {
-		/**
-		 * @param special the modifiers held
-		 * @param unicodeValue the character typed (null for none)
-		 * @param kbMove the key
-		 * @return true when the owner types with this key
-		 */
-		boolean test(KeySpecial special, Character unicodeValue, KeyKeyboard kbMove);
-	}
-
-	/**
-	 * The keys the owner types with, for the window: while the popup has the focus, the shortcuts of the window leave
-	 * these keys alone (see {@link Widget#editsTextWith}). Nothing by default.
-	 * @param predicate asked for each key, returns true for a key of text; null for none
-	 */
-	public void setEditsText(final EditsText predicate) {
-		this.editsText = predicate;
-	}
-
-	@Override
-	protected boolean editsTextWith(final KeySpecial special, final Character unicodeValue, final KeyKeyboard kbMove) {
-		return !this.closed && this.editsText != null && this.editsText.test(special, unicodeValue, kbMove);
+	public boolean handleListKey(final EventEntry event) {
+		if (this.closed) {
+			return false;
+		}
+		final KeySpecial special = event.specialKey();
+		if (special != null && special.getAlt() && event.status() == KeyStatus.down
+				&& (event.type() == KeyKeyboard.UP || event.type() == KeyKeyboard.DOWN)) {
+			close();
+			return true;
+		}
+		if (event.status() == KeyStatus.down && event.type() == KeyKeyboard.CHARACTER && event.getChar() != null
+				&& event.getChar() == 0x1B) {
+			close();
+			return true;
+		}
+		return this.list.onKey(event);
 	}
 
 	/**
@@ -440,28 +429,6 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 			return true;
 		}
 		return false;
-	}
-
-	@Override
-	protected boolean onEventEntry(final EventEntry event) {
-		if (this.closed) {
-			return false;
-		}
-		final KeySpecial special = event.specialKey();
-		if (special != null && special.getAlt() && event.status() == KeyStatus.down
-				&& (event.type() == KeyKeyboard.UP || event.type() == KeyKeyboard.DOWN)) {
-			close();
-			return true;
-		}
-		if (this.keyHandler != null && this.keyHandler.test(event)) {
-			return true;
-		}
-		if (event.status() == KeyStatus.down && event.type() == KeyKeyboard.CHARACTER && event.getChar() != null
-				&& event.getChar() == 0x1B) {
-			close();
-			return true;
-		}
-		return this.list.onKey(event);
 	}
 
 	// ========================================================================

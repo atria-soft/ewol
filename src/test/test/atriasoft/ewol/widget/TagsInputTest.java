@@ -488,6 +488,23 @@ class TagsInputTest {
 	}
 
 	@Test
+	void theListNeverTakesTheFocusNotEvenForAClickOnARow() {
+		final TagsInput input = suggested(new Probe());
+		final HeadlessUi ui = show(input);
+		ui.type("ja");
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertSame(input, ui.getFocusedWidget(), "the field keeps the focus while the list opens");
+		assertFalse(popup.isFocusable());
+		ui.pointerMove(WidgetInternals.rowClickPoint(popup, Integer.valueOf(1)));
+		assertSame(input, ui.getFocusedWidget(), "a hovered row does not take it");
+		ui.click(WidgetInternals.rowClickPoint(popup, Integer.valueOf(1)));
+		assertEquals(List.of("JavaScript"), input.getTags());
+		assertSame(input, ui.getFocusedWidget(), "nor does a click on a row: the field types on");
+		ui.type("x");
+		assertEquals("x", input.getText());
+	}
+
+	@Test
 	void theFunctionOfSuggestionsWins() {
 		final TagsInput input = suggested(new Probe()).suggest(text -> List.of(text + "-one", text + "-two"));
 		final HeadlessUi ui = show(input);
@@ -1032,7 +1049,7 @@ class TagsInputTest {
 		final HeadlessUi ui = showWithShortcuts(input, letter, backspace, new AtomicInteger(), new AtomicInteger());
 		ui.type("x");
 		assertTrue(input.isPopupOpen());
-		assertSame(ui.find(MultiSelectPopup.class), ui.getFocusedWidget(), "the list holds the focus");
+		assertSame(input, ui.getFocusedWidget(), "the list never takes the focus");
 		ui.type("ex");
 		assertEquals("xex", input.getText());
 		ui.press("backspace");
@@ -1094,35 +1111,35 @@ class TagsInputTest {
 		assertTrue(input.isPopupOpen());
 		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
 		assertEquals(-1, popup.getHighlightedOption());
-		assertFalse(WidgetInternals.editsTextWith(popup, new KeySpecial(), '\n', KeyKeyboard.CHARACTER),
+		assertFalse(WidgetInternals.editsTextWith(input, new KeySpecial(), '\n', KeyKeyboard.CHARACTER),
 				"nothing to take: Enter is not a key of the text");
 		ui.press("down");
 		ui.press("down");
 		assertTrue(popup.getHighlightedOption() >= 0);
-		assertTrue(WidgetInternals.editsTextWith(popup, new KeySpecial(), '\n', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, new KeySpecial(), '\n', KeyKeyboard.CHARACTER));
 		ui.press("enter");
 		assertEquals(0, enter.get(), "a highlighted suggestion is taken by Enter, not the window's");
 		assertEquals(1, input.getTags().size());
 	}
 
 	@Test
-	void theListAnswersLikeTheFieldForTheKeysOfTheText() {
+	void theFieldAnswersForTheKeysOfTheTextWhileTheListIsOpen() {
 		final TagsInput input = field(new Probe()).suggestions(List.of("xylophone", "xerox"));
 		final HeadlessUi ui = showWithShortcuts(input, new AtomicInteger(), new AtomicInteger(), new AtomicInteger(),
 				new AtomicInteger());
 		ui.type("x");
-		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertTrue(input.isPopupOpen());
+		assertSame(input, ui.getFocusedWidget(), "the field keeps the focus: a held key repeats as it edits with it");
 		final KeySpecial none = new KeySpecial();
-		// a held key repeats only when the focused widget edits with it: the list answers for the field
-		assertTrue(WidgetInternals.editsTextWith(popup, none, 'a', KeyKeyboard.CHARACTER));
-		assertTrue(WidgetInternals.editsTextWith(popup, none, (char) 0x08, KeyKeyboard.CHARACTER));
-		assertTrue(WidgetInternals.editsTextWith(popup, none, (char) 0x7F, KeyKeyboard.CHARACTER));
-		assertTrue(WidgetInternals.editsTextWith(popup, none, ',', KeyKeyboard.CHARACTER));
-		assertTrue(WidgetInternals.editsTextWith(popup, none, null, KeyKeyboard.LEFT));
-		assertFalse(WidgetInternals.editsTextWith(popup, none, null, KeyKeyboard.UP));
-		assertFalse(WidgetInternals.editsTextWith(popup, none, '\t', KeyKeyboard.CHARACTER));
-		// a select without owner keeps the default: it types nothing
-		assertFalse(WidgetInternals.editsTextWith(MultiSelectPopup.create(), none, 'a', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, 'a', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, (char) 0x08, KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, (char) 0x7F, KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, ',', KeyKeyboard.CHARACTER));
+		assertTrue(WidgetInternals.editsTextWith(input, none, null, KeyKeyboard.LEFT));
+		assertFalse(WidgetInternals.editsTextWith(input, none, null, KeyKeyboard.UP));
+		assertFalse(WidgetInternals.editsTextWith(input, none, '\t', KeyKeyboard.CHARACTER));
+		// the list itself types nothing, and never takes the focus
+		assertFalse(WidgetInternals.editsTextWith(ui.find(MultiSelectPopup.class), none, 'a', KeyKeyboard.CHARACTER));
 	}
 
 	@Test
