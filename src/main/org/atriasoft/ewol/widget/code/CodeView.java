@@ -111,15 +111,20 @@ final class CodeView extends ScrollableWidget {
 		final int size = Math.max(0, Math.round(style.number("font-size", this.owner.getStyleState(), 0.0f)));
 		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
 		final String name = family instanceof final FontFamily fonts ? fonts.pick() : "";
+		boolean fontChanged = false;
 		if (size != this.fontSize || !name.equals(this.fontFamily)) {
 			this.fontSize = size;
 			this.fontFamily = name;
 			this.text.setFont(name, size);
 			this.numbers.setFont(name, size);
+			fontChanged = true;
 		}
-		this.boldFits = boldKeepsTheWidth();
 		final float width = Math.max(1.0f, this.text.calculateSizeChar('M').x());
 		final float height = Math.max(1.0f, this.text.getHeight());
+		if (fontChanged || width != this.cell) {
+			// the probe costs a dozen measures and mode switches: only when the font, or what it measures, is another
+			this.boldFits = boldKeepsTheWidth();
+		}
 		if (width == this.cell && height == this.lineHeightPx) {
 			return false;
 		}
