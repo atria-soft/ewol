@@ -8,6 +8,7 @@ package org.atriasoft.ewol.widget.meta.colorpicker;
 import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
@@ -62,7 +63,8 @@ public final class ColorField extends TextField {
 		float width = digits * widest + px(2.0f);
 		final String help = getPlaceholder();
 		if (help != null && !help.isEmpty()) {
-			width = Math.max(width, measureText(help) + px(2.0f));
+			// the text in the language of the moment (a placeholder may be a _T{key})
+			width = Math.max(width, measureText(ETranslate.get(help)) + px(2.0f));
 		}
 		return width;
 	}
