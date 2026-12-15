@@ -210,6 +210,7 @@
 	"ewol.mapview.source.debug": "Debug grid",
 	"ewol.signaturepad.hint": "Sign here",
 	"ewol.qrcode.tooLong": "Too long for a QR code",
+	"ewol.qrcode.tooSmall": "Too small for this QR code",
 	"ewol.format.bytes.si.0": "B",
 	"ewol.format.bytes.si.1": "kB",
 	"ewol.format.bytes.si.2": "MB",

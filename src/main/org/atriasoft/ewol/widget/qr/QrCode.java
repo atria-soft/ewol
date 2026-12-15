@@ -22,15 +22,17 @@ import org.atriasoft.gale.context.Cursor;
  * whatever the theme. A module is a whole number of pixels of the screen and the code sits on whole pixels, so that a
  * reader sees sharp modules; it grows with the room it is given, its modules square. The text is encoded when it or the
  * level changes, never at a layout or a frame. A text too long for a code ({@link #getMatrix()} null) shows "Too long
- * for a QR code" in the language of the application. It takes no focus and no input.
+ * for a QR code" in the language of the application; a widget too small for the code (under one pixel a module) draws
+ * no code and shows "Too small for this QR code" ({@link #getMatrix()} still returns the code). It takes no focus and no
+ * input.
  *
  * <p>Theme style {@code QrCode}: {@code dark-color}, {@code light-color}, {@code module-size} (the side of a module at
  * the least size, in logical pixels), {@code quiet-zone} (in modules, when {@link #quietZone(int)} is not set),
- * {@code radius} (the corners of the light square), {@code message-color} and {@code font-size} (the message of a text
- * too long).</p>
+ * {@code radius} (the corners of the light square; 0 when the quiet zone is 0), {@code message-color} and
+ * {@code font-size} (the messages: text too long, widget too small).</p>
  */
 public final class QrCode extends Widget {
-	private String text = "";
+	private String text;
 	private QrErrorCorrection errorCorrection = QrErrorCorrection.MEDIUM;
 	private int quietZone = -1;
 	private QrMatrix matrix;
@@ -38,25 +40,30 @@ public final class QrCode extends Widget {
 	// what the last drawing used, for the tests: the side of a module (pixels of the screen) and the light square
 	private int drawnModule = 0;
 	private Vector2f drawnOrigin = Vector2f.ZERO;
+	private float drawnRadius = 0.0f;
+	private boolean tooSmall = false;
 
 	private final CompositingGC shapes = new CompositingGC();
 	private final CompositingText message = new CompositingText();
 
 	public QrCode() {
+		this("");
+	}
+
+	private QrCode(final String text) {
+		this.text = text;
 		setFocusable(false);
 		setTabStop(false);
 		encode();
 	}
 
 	/**
-	 * A QR code of a text, at level MEDIUM.
+	 * A QR code of a text, at level MEDIUM (encoded once).
 	 * @param text the text (null is the empty text)
 	 * @return the widget
 	 */
 	public static QrCode create(final String text) {
-		final QrCode code = new QrCode();
-		code.setText(text);
-		return code;
+		return new QrCode(text == null ? "" : text);
 	}
 
 	private void encode() {
@@ -176,6 +183,16 @@ public final class QrCode extends Widget {
 		return this.drawnOrigin;
 	}
 
+	/** The corner radius of the light square in the last drawing, in pixels of the screen (0 without a quiet zone). */
+	float getDrawnRadius() {
+		return this.drawnRadius;
+	}
+
+	/** Whether the last drawing showed "too small" instead of the code (the widget is smaller than the code). */
+	boolean isTooSmall() {
+		return this.tooSmall;
+	}
+
 	/** The side of the light square in modules: the code and its quiet zone on both sides. */
 	private int sideModules() {
 		return this.matrix.getSize() + 2 * getQuietZone();
@@ -220,19 +237,27 @@ public final class QrCode extends Widget {
 		this.message.clear();
 		this.drawnModule = 0;
 		this.drawnOrigin = Vector2f.ZERO;
-		if (this.matrix != null) {
-			drawCode(style, state);
-		} else {
-			this.message.setFontSize(Math.max(1, Math.round(style.number("font-size", state, 14.0f))));
-			final String text = messageText();
-			final Vector2f measured = this.message.calculateSize(text);
-			this.message.setColor(style.color("message-color", state, Color.GRAY));
-			this.message.setPos(new Vector2f(snap(this.origin.x(), (this.size.x() - measured.x()) * 0.5f),
-					snap(this.origin.y(), (this.size.y() - measured.y()) * 0.5f)));
-			this.message.print(text);
+		this.drawnRadius = 0.0f;
+		this.tooSmall = false;
+		if (this.matrix == null) {
+			drawMessage(style, state, "ewol.qrcode.tooLong");
+		} else if (!drawCode(style, state)) {
+			this.tooSmall = true;
+			drawMessage(style, state, "ewol.qrcode.tooSmall");
 		}
 		this.shapes.flush();
 		this.message.flush();
+	}
+
+	/** A message centred in the widget, in the theme's message style. */
+	private void drawMessage(final Style style, final int state, final String key) {
+		this.message.setFontSize(Math.max(1, Math.round(style.number("font-size", state, 14.0f))));
+		final String text = ETranslate.tr(key);
+		final Vector2f measured = this.message.calculateSize(text);
+		this.message.setColor(style.color("message-color", state, Color.GRAY));
+		this.message.setPos(new Vector2f(snap(this.origin.x(), (this.size.x() - measured.x()) * 0.5f),
+				snap(this.origin.y(), (this.size.y() - measured.y()) * 0.5f)));
+		this.message.print(text);
 	}
 
 	/** A local position that lands on a whole pixel of the screen once the origin of the widget is added. */
@@ -240,11 +265,15 @@ public final class QrCode extends Widget {
 		return Math.round(origin + local) - origin;
 	}
 
-	private void drawCode(final Style style, final int state) {
+	/** @return false when the widget is smaller than the code at one pixel a module: nothing is drawn */
+	private boolean drawCode(final Style style, final int state) {
 		final int size = this.matrix.getSize();
 		final int quiet = getQuietZone();
 		final int side = sideModules();
-		final int module = Math.max(1, (int) Math.floor(Math.min(this.size.x(), this.size.y()) / side));
+		final int module = (int) Math.floor(Math.min(this.size.x(), this.size.y()) / side);
+		if (module < 1) {
+			return false;
+		}
 		final float extent = (float) side * module;
 		final float left = snap(this.origin.x(), (this.size.x() - extent) * 0.5f);
 		final float bottom = snap(this.origin.y(), (this.size.y() - extent) * 0.5f);
@@ -253,7 +282,9 @@ public final class QrCode extends Widget {
 		// the light square, quiet zone included
 		this.shapes.setPaintStrokeWidth(0.0f);
 		this.shapes.setPaintFillColor(style.color("light-color", state, Color.WHITE));
-		final float radius = Math.max(0.0f, px(style.number("radius", state, 0.0f)));
+		// no rounded corners without a quiet zone: they would leave the square corners of the finder patterns out
+		final float radius = quiet == 0 ? 0.0f : Math.max(0.0f, px(style.number("radius", state, 0.0f)));
+		this.drawnRadius = radius;
 		this.shapes.addRectangle(new Vector2f(left, bottom), new Vector2f(extent, extent), new Vector2f(radius, radius));
 		// the dark modules: one plain rectangle (no antialiased fringe) for each horizontal run, row 0 at the top
 		this.shapes.setPaintFillColor(style.color("dark-color", state, Color.BLACK));
@@ -273,6 +304,7 @@ public final class QrCode extends Widget {
 						new Vector2f((float) (column - start) * module, module));
 			}
 		}
+		return true;
 	}
 
 	@Override

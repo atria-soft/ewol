@@ -19,6 +19,8 @@ import java.nio.file.Path;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.Contrast;
 import org.atriasoft.ewol.theme.Style;
@@ -48,6 +50,7 @@ class QrCodeTest {
 	void tearDown() {
 		ThemeManager.reset();
 		HeadlessUi.reset();
+		Ewol.setUiScale(1.0f);
 		ETranslate.setLanguage(null);
 	}
 
@@ -187,8 +190,75 @@ class QrCodeTest {
 	}
 
 	@Test
-	void theTextIsEncodedOnlyWhenItOrTheLevelChanges() {
+	void aWidgetSmallerThanItsCodeDrawsNoCodeAndSaysSo() {
 		final QrCode code = QrCode.create(URL);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("QR").size(400, 300).content(Column.of(code.maxSize(20, 20))));
+		assertTrue(Math.min(code.getSize().x(), code.getSize().y()) < side(code), "the widget is smaller than the code: " + code.getSize());
+		assertTrue(code.isTooSmall());
+		assertEquals(0, code.getDrawnModule());
+		assertEquals(0, SoftwareRaster.of(code, QrCode.class, "shapes").size(), "no module drawn");
+		assertNotNull(code.getMatrix(), "the text fits a code: only the room is missing");
+		assertEquals(QrEncoder.encode(URL, QrErrorCorrection.MEDIUM), code.getMatrix());
+		assertEquals("Too small for this QR code", ETranslate.tr("ewol.qrcode.tooSmall"));
+		ETranslate.setLanguage("FR");
+		assertEquals("Trop petit pour ce code QR", ETranslate.tr("ewol.qrcode.tooSmall"));
+		// given room, the code comes back
+		code.maxSize(1000, 1000).grow().stretch();
+		ui.frame();
+		assertFalse(code.isTooSmall());
+		assertTrue(code.getDrawnModule() >= 1);
+		assertDrawn(code);
+	}
+
+	@Test
+	void theCodeIsMadeOfWholePixelsAtAFractionalOriginAndAUiScale() {
+		Ewol.setUiScale(1.5f);
+		final QrCode code = QrCode.create(URL);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("QR").size(400, 300).content(Column.of(code.grow().stretch())));
+		ui.checkLayout();
+		assertEquals((float) side(code) * Math.round(1.5f * 3), code.getMeasuredMinSize().x(), 0.0f, "the least size follows the UI scale");
+		// the layout puts widgets on whole pixels: place this one by hand, at a fractional origin and size
+		WidgetInternals.setOrigin(code, new Vector2f(10.5f, 20.25f));
+		WidgetInternals.setSize(code, new Vector2f(251.3f, 233.7f));
+		WidgetInternals.onLayout(code);
+		code.requestRedraw();
+		WidgetInternals.systemRegenerateDisplay(code);
+		final Vector2f origin = code.getOrigin();
+		assertNotEquals(Math.round(origin.x()), origin.x(), 1e-3f, "the widget is at a fractional origin: " + origin);
+		final int module = code.getDrawnModule();
+		final int side = side(code);
+		assertEquals((int) Math.floor(Math.min(code.getSize().x(), code.getSize().y()) / side), module);
+		assertTrue(module >= 1);
+		final Vector2f drawn = code.getDrawnOrigin();
+		assertEquals(Math.round(origin.x() + drawn.x()), origin.x() + drawn.x(), 1e-3f);
+		assertEquals(Math.round(origin.y() + drawn.y()), origin.y() + drawn.y(), 1e-3f);
+		final float extent = (float) side * module;
+		assertEquals((code.getSize().x() - extent) * 0.5f, drawn.x(), 1.0f);
+		assertEquals((code.getSize().y() - extent) * 0.5f, drawn.y(), 1.0f);
+		assertDrawn(code);
+	}
+
+	@Test
+	void withoutAQuietZoneTheLightSquareHasNoRoundedCorners() {
+		ThemeManager.load(MEDIEVAL);
+		final QrCode code = QrCode.create("HELLO");
+		final HeadlessUi ui = show(code, 300, 300);
+		assertEquals(4, code.getQuietZone());
+		assertTrue(code.getDrawnRadius() > 0.0f, "the medieval theme rounds the light square");
+		code.quietZone(0);
+		ui.frame();
+		assertEquals(0.0f, code.getDrawnRadius(), 0.0f);
+		assertTrue(code.getDrawnModule() >= 1);
+		code.quietZone(-1);
+		ui.frame();
+		assertTrue(code.getDrawnRadius() > 0.0f);
+	}
+
+	@Test
+	void theTextIsEncodedOnlyWhenItOrTheLevelChanges() {
+		assertEquals(1, new QrCode().getEncodeCount(), "one encoding from the construction");
+		final QrCode code = QrCode.create(URL);
+		assertEquals(1, code.getEncodeCount(), "create(text) encodes once");
 		final HeadlessUi ui = show(code, 300, 300);
 		final int count = code.getEncodeCount();
 		final QrMatrix matrix = code.getMatrix();

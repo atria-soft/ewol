@@ -2128,7 +2128,8 @@ with ewol's own encoder (`QrEncoder`, ISO/IEC 18004, versions 1 to 40, no librar
 level changes (`setText`, `setErrorCorrection`, MEDIUM by default; the level is raised while the data still fits),
 never at a layout or a frame. `getMatrix()` gives the code (`getVersion()`, `getSize()`, `getMask()`,
 `getErrorCorrection()`, `isDark(x, y)`, `toImage(...)` for a file), null when the text is too long: the widget then
-shows "Too long for a QR code" in the language of the application.
+shows "Too long for a QR code" in the language of the application. A widget smaller than the code (under one pixel a
+module) draws no code and shows "Too small for this QR code" instead; `getMatrix()` still returns the code.
 
 The code is dark on light in every theme (a reader expects it; style `QrCode`: `dark-color`, `light-color`, 7:1 at
 least). Its least size is the code and its quiet zone (`quietZone(int)`, 4 modules by the theme) at `module-size`
