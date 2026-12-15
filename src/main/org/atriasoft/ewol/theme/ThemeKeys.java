@@ -177,7 +177,7 @@ public final class ThemeKeys {
 		key(BOX, box, "glow-color", Type.COLOR, "\"alpha(@primary, 0.6)\"");
 		key(BOX, box, "glow-blur", Type.NUMBER, "10");
 		key(BOX, box, "glow-spread", Type.NUMBER, "2");
-		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Toolbar",
+		key(BOX, "CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar",
 				"gap",
 				Type.NUMBER, "8");
 
@@ -304,6 +304,19 @@ public final class ThemeKeys {
 		key(WIDGETS, "Chart", "tooltip-padding", Type.NUMBER, "8");
 		key(WIDGETS, "Chart", "tooltip-radius", Type.NUMBER, "6");
 		key(WIDGETS, "Chart", "grow-duration", Type.NUMBER, "300");
+		colors("Sunburst", "series-0", "series-1", "series-2", "series-3", "series-4", "series-5", "series-6", "series-7",
+				"highlight-color", "tooltip-background", "tooltip-color", "separator-color", "centre-color", "shade-color",
+				"label-dark", "label-light");
+		key(WIDGETS, "Sunburst", "min-width", Type.NUMBER, "240");
+		key(WIDGETS, "Sunburst", "min-height", Type.NUMBER, "240");
+		key(WIDGETS, "Sunburst", "ring-gap", Type.NUMBER, "2");
+		key(WIDGETS, "Sunburst", "centre-share", Type.NUMBER, "0.22");
+		key(WIDGETS, "Sunburst", "separator-width", Type.NUMBER, "1.5");
+		key(WIDGETS, "Sunburst", "shade-step", Type.NUMBER, "0.16");
+		key(WIDGETS, "Sunburst", "label-padding", Type.NUMBER, "3");
+		key(WIDGETS, "Sunburst", "zoom-duration", Type.NUMBER, "300");
+		key(WIDGETS, "Sunburst", "tooltip-padding", Type.NUMBER, "8");
+		key(WIDGETS, "Sunburst", "tooltip-radius", Type.NUMBER, "6");
 		colors("ImageCropper", "shade-color", "frame-color", "handle-color", "handle-border-color", "grid-color", "image-tint");
 		key(WIDGETS, "ImageCropper", "min-width", Type.NUMBER, "240");
 		key(WIDGETS, "ImageCropper", "min-height", Type.NUMBER, "180");

@@ -79,7 +79,7 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | `glow-color` | color | `alpha(@text, 0.18)` (SwitchMark) | `"alpha(@primary, 0.6)"` | every box |
 | `glow-blur` | number | `4` (SwitchMark) | `10` | every box |
 | `glow-spread` | number | `1` (SwitchMark) | `2` | every box |
-| `gap` | number | `@label-gap` (CheckBox) [+22] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Timer, FileUpload, FileUpload.row, Toolbar, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
+| `gap` | number | `@label-gap` (CheckBox) [+22] | `8` | CheckBox, RadioButton, Switch, KeyField, Section, Dialog.footer, ColorPicker.swatches, Spinner, Chip, Rating, PinInput, Calendar, Chart, Sunburst, Timer, FileUpload, FileUpload.row, Toolbar, Breadcrumb.item, Accordion.header, Pagination, Stepper, Sidebar.item, RadialMenu |
 
 ## Shapes
 
@@ -177,7 +177,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `token-annotation` | color | `#9D174D` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-operator` | color | `#374151` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `token-punctuation` | color | `#4B5563` (CodeBlock) | `"#3B82F6"` | CodeBlock |
-| `highlight-color` | color | `alpha(@primary, 0.12)` (CodeBlock) [+1] | `"#3B82F6"` | CodeBlock, Chart |
+| `highlight-color` | color | `alpha(@primary, 0.12)` (CodeBlock) [+1] | `"#3B82F6"` | CodeBlock, Chart, Sunburst |
 | `gutter-color` | color | `alpha(#000000, 0.035)` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `gutter-line-color` | color | `@border` (CodeBlock) | `"#3B82F6"` | CodeBlock |
 | `line-number-color` | color | `@textMuted` (CodeBlock) | `"#3B82F6"` | CodeBlock |
@@ -224,33 +224,43 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `animation-duration` | number | `160` (FloatingPanel) | `160` | FloatingPanel |
 | `width` | number | `240` (FileChooser.tree) [+1] | `256` | Sidebar, FileChooser.tree |
 | `rail-width` | number | `56` (Sidebar) [+2] | `56` | Sidebar, Sidebar.floating, Sidebar.inset |
-| `min-width` | number | `320` (CommandList) [+9] | `160` | Sidebar, Chart, ImageCropper, SignaturePad, MapView, CommandList, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
+| `min-width` | number | `320` (CommandList) [+10] | `160` | Sidebar, Chart, Sunburst, ImageCropper, SignaturePad, MapView, CommandList, ColorPicker.plane, ColorPicker.preview, ColorPicker.well, DateInput.segment |
 | `max-width` | number | `640` (CommandPalette) [+2] | `480` | Sidebar, CommandPalette, Tooltip |
 | `breakpoint` | number | `720` (Sidebar) | `720` | Sidebar |
-| `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart |
-| `series-1` | color | `#EA580C` (Chart) | `"#3B82F6"` | Chart |
-| `series-2` | color | `#16A34A` (Chart) | `"#3B82F6"` | Chart |
-| `series-3` | color | `#DC2626` (Chart) | `"#3B82F6"` | Chart |
-| `series-4` | color | `#7C3AED` (Chart) | `"#3B82F6"` | Chart |
-| `series-5` | color | `#0891B2` (Chart) | `"#3B82F6"` | Chart |
-| `series-6` | color | `#CA8A04` (Chart) | `"#3B82F6"` | Chart |
-| `series-7` | color | `#DB2777` (Chart) | `"#3B82F6"` | Chart |
+| `series-0` | color | `#2563EB` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-1` | color | `#EA580C` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-2` | color | `#16A34A` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-3` | color | `#DC2626` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-4` | color | `#7C3AED` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-5` | color | `#0891B2` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-6` | color | `#CA8A04` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `series-7` | color | `#DB2777` (Chart) | `"#3B82F6"` | Chart, Sunburst |
 | `axis-color` | color | `@borderStrong` (Chart) | `"#3B82F6"` | Chart |
 | `grid-color` | color | `alpha(@borderStrong, 0.22)` (Chart) [+1] | `"#3B82F6"` | Chart, ImageCropper |
 | `title-color` | color | `@text` (Chart) | `"#3B82F6"` | Chart |
 | `hidden-color` | color | `@textDisabled` (Chart) | `"#3B82F6"` | Chart |
 | `crosshair-color` | color | `alpha(@text, 0.45)` (Chart) | `"#3B82F6"` | Chart |
-| `tooltip-background` | color | `@tooltip` (Chart) | `"#3B82F6"` | Chart |
-| `tooltip-color` | color | `@onTooltip` (Chart) | `"#3B82F6"` | Chart |
-| `min-height` | number | `140` (Chart) [+6] | `140` | Chart, ImageCropper, SignaturePad, MapView, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
+| `tooltip-background` | color | `@tooltip` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `tooltip-color` | color | `@onTooltip` (Chart) | `"#3B82F6"` | Chart, Sunburst |
+| `min-height` | number | `140` (Chart) [+7] | `140` | Chart, Sunburst, ImageCropper, SignaturePad, MapView, ColorPicker.plane, ColorPicker.preview, ColorPicker.well |
 | `point-radius` | number | `3` (Chart) | `3` | Chart |
 | `area-opacity` | number | `0.18` (Chart) | `0.18` | Chart |
 | `bar-width` | number | `0.7` (Chart) | `0.7` | Chart |
 | `swatch-size` | number | `10` (Chart) | `10` | Chart |
-| `tooltip-padding` | number | `8` (Chart) | `8` | Chart |
-| `tooltip-radius` | number | `6` (Chart) | `6` | Chart |
+| `tooltip-padding` | number | `8` (Chart) | `8` | Chart, Sunburst |
+| `tooltip-radius` | number | `6` (Chart) | `6` | Chart, Sunburst |
 | `grow-duration` | number | `300` (Chart) | `300` | Chart |
-| `shade-color` | color | `alpha(#000000, 0.55)` (ImageCropper) | `"#3B82F6"` | ImageCropper |
+| `separator-color` | color | `@background` (Sunburst) | `"#3B82F6"` | Sunburst |
+| `centre-color` | color | `@surface` (Sunburst) | `"#3B82F6"` | Sunburst |
+| `shade-color` | color | `#FFFFFF` (Sunburst) [+1] | `"#3B82F6"` | Sunburst, ImageCropper |
+| `label-dark` | color | `#0F172A` (Sunburst) | `"#3B82F6"` | Sunburst |
+| `label-light` | color | `#FFFFFF` (Sunburst) | `"#3B82F6"` | Sunburst |
+| `ring-gap` | number | `2` (Sunburst) | `2` | Sunburst |
+| `centre-share` | number | `0.22` (Sunburst) | `0.22` | Sunburst |
+| `separator-width` | number | `1.5` (Sunburst) | `1.5` | Sunburst |
+| `shade-step` | number | `0.16` (Sunburst) | `0.16` | Sunburst |
+| `label-padding` | number | `3` (Sunburst) [+2] | `3` | Sunburst, MapView, ProgressBar |
+| `zoom-duration` | number | `300` (Sunburst) | `300` | Sunburst |
 | `frame-color` | color | `#FFFFFF` (ImageCropper) | `"#3B82F6"` | ImageCropper |
 | `handle-color` | color | `#FFFFFF` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
 | `handle-border-color` | color | `alpha(#000000, 0.65)` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
@@ -278,7 +288,6 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `marker-size` | number | `14` (MapView) | `14` | MapView |
 | `scale-width` | number | `100` (MapView) | `100` | MapView |
 | `attribution-font-size` | number | `11` (MapView) | `11` | MapView |
-| `label-padding` | number | `3` (MapView) [+1] | `3` | MapView, ProgressBar |
 | `marker-border-width` | number | `2` (MapView) | `2` | MapView |
 | `scale-margin` | number | `6` (MapView) | `6` | MapView |
 | `scale-line-width` | number | `2` (MapView) | `2` | MapView |

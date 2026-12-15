@@ -169,6 +169,8 @@
 	"ewol.code.copied": "Copié",
 	"ewol.code.line-numbers": "Numéros de ligne",
 	"ewol.chart.empty": "Aucune donnée à afficher",
+	"ewol.sunburst.ofParent": "{0} de {1}",
+	"ewol.sunburst.ofTotal": "{0} du total",
 	"ewol.timer.start": "Démarrer",
 	"ewol.timer.pause": "Pause",
 	"ewol.timer.resume": "Reprendre",

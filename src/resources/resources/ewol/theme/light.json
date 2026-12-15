@@ -690,6 +690,28 @@
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 			},
 		},
+		// A sunburst: the palette, the tooltip and the highlight of "Chart"; the first ring takes "series-N", the rings
+		// under it the colour of their parent mixed with "shade-color" by "shade-step" a ring; "label-dark" and
+		// "label-light" are the label colours (the one that contrasts with the section is used), "separator-color"
+		// and "separator-width" the thin line between sections, "ring-gap" the empty width between rings, "centre-share"
+		// the share of the radius of the centre disc, "label-padding" the room kept round a label, "zoom-duration"
+		// (ms) the zoom into a section (when the theme animates)
+		"Sunburst": {
+			"extends": "Chart",
+			"min-width": 240,
+			"min-height": 240,
+			"ring-gap": 2,
+			"centre-share": 0.22,
+			"separator-width": 1.5,
+			"separator-color": "@background",
+			"centre-color": "@surface",
+			"shade-color": "#FFFFFF",
+			"shade-step": 0.16,
+			"label-dark": "#0F172A",
+			"label-light": "#FFFFFF",
+			"label-padding": 3,
+			"zoom-duration": 300,
+		},
 		// The crop frame over an image: "shade-color" dims what is outside it, "frame-color" is its edge, the eight
 		// handles are squares of "handle-size" with a "handle-border-color" edge (a pointer grabs them within
 		// "handle-hit"), "grid-color" the thirds shown while dragging; "image-tint" multiplies the picture (dimmed when disabled);

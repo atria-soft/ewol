@@ -95,6 +95,10 @@
 			"grid-color": "alpha(@borderStrong, 0.30)",
 			"highlight-color": "alpha(#FFFFFF, 0.22)",
 		},
+		// The sunburst of the dark surfaces: the rings under the first get darker, not lighter
+		"Sunburst": {
+			"shade-color": "#0B1020",
+		},
 		// The placeholders of a skeleton: a grey a step above the surface, the shimmer band a step lighter again
 		"Skeleton": {
 			"background": "mix(@surface, @text, 0.10)",
