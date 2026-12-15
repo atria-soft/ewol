@@ -734,7 +734,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 |---|---|
 | Build | `new Console()`, `Console.create()` |
 | Events | `onInput(Consumer<String>)` (`Console.INPUT`) |
-| Properties | `command(String, String, Consumer<ConsoleCall>)`, `command(String, String, Consumer<ConsoleCall>, Function<List<String>, List<String>>)`, `debug(String)`, `dropDown(Window)`, `dropDown(Window, String...)`, `error(String)`, `fallback(Consumer<ConsoleCall>)`, `info(String)`, `input(String)`, `log(ConsoleLevel, String)`, `maxLines(int)`, `setHistory(List<String>)`, `warn(String)` |
+| Properties | `command(String, String, Consumer<ConsoleCall>)`, `command(String, String, Consumer<ConsoleCall>, Function<List<String>, List<String>>)`, `debug(String)`, `dropDown(Window)`, `dropDown(Window, String...)`, `error(String)`, `fallback(Consumer<ConsoleCall>)`, `info(String)`, `input(String)`, `log(ConsoleLevel, String)`, `maxLines(int)`, `setHistory(List<String>)`, `warn(String)`, `wrap(boolean)` |
 | Reads | `getInput()`: `String`, `getMaxLines()`: `int`, `isDropDownOpen()`: `boolean`, `isSticking()`: `boolean` |
 | Actions | `clear()`, `commands()`: `List<ConsoleCommand>`, `focusInput()`, `history()`: `List<String>`, `lines()`: `List<ConsoleLine>`, `removeDropDown()`, `scrollToBottom()`, `selectAll()`, `selectedText()`: `String`, `submit(String)`, `toggleDropDown(Window)`, `unreadLines()`: `int` |
 
