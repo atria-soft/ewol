@@ -8,14 +8,19 @@ import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Pagination;
+import org.atriasoft.ewol.widget.ScrollView;
 import org.atriasoft.ewol.widget.Slider;
 import org.atriasoft.ewol.widget.StepState;
 import org.atriasoft.ewol.widget.Stepper;
+import org.atriasoft.ewol.widget.Timeline;
+import org.atriasoft.ewol.widget.TimelineItem;
+import org.atriasoft.ewol.widget.TimelineSide;
+import org.atriasoft.ewol.widget.TimelineTone;
 import org.atriasoft.ewol.widget.Widget;
 
 /**
  * Steps and places: an accordion (one section open, or several), a breadcrumb that folds its middle items into a menu
- * when it is short of room, a pagination (ellipses, compact, page sizes) and a wizard driven by a stepper.
+ * when it is short of room, a pagination (ellipses, compact, page sizes), a wizard driven by a stepper and timelines.
  */
 final class ShowcaseStepsPage extends ShowcasePage {
 	private static final float CRUMB_MAX = 640.0f;
@@ -27,6 +32,7 @@ final class ShowcaseStepsPage extends ShowcasePage {
 		sections.add(breadcrumbSection());
 		sections.add(paginationSection());
 		sections.add(wizardSection());
+		sections.add(timelineSection());
 	}
 
 	private static Widget accordionSection() {
@@ -96,5 +102,33 @@ final class ShowcaseStepsPage extends ShowcasePage {
 		vertical.setCurrent(1);
 		return section(tr("showcase.steps.wizard"), wizard, buttons(back, next), row(linear, failed), told,
 				Label.heading(tr("showcase.steps.vertical")), vertical);
+	}
+
+	private static Widget timelineSection() {
+		final Label told = Label.muted(tr("showcase.steps.events.none"));
+		final Timeline history = Timeline.create().contentSide(TimelineSide.ALTERNATE)
+				.item(tr("showcase.steps.history.t1"), tr("showcase.steps.history.order"), tr("showcase.steps.history.order.text"))
+				.item(TimelineItem.create(tr("showcase.steps.history.packed")).label(tr("showcase.steps.history.t2"))
+						.tone(TimelineTone.SUCCESS).icon("check"))
+				.item(TimelineItem.create(tr("showcase.steps.history.delayed")).label(tr("showcase.steps.history.t3"))
+						.description(tr("showcase.steps.history.delayed.text")).tone(TimelineTone.WARNING))
+				.pending(tr("showcase.steps.history.delivery"));
+		final CheckBox reversed = CheckBox.create(tr("showcase.steps.history.reverse"));
+		reversed.onChange(history::setReverse);
+		final CheckBox waiting = CheckBox.create(tr("showcase.steps.history.pending")).checked(true);
+		waiting.onChange(on -> history.setPending(on ? tr("showcase.steps.history.delivery") : null));
+		final Timeline years = Timeline.create().horizontal(true)
+				.item(tr("showcase.steps.years.y1"), tr("showcase.steps.years.start"), tr("showcase.steps.years.start.text"))
+				.item(tr("showcase.steps.years.y2"), tr("showcase.steps.years.grow"), tr("showcase.steps.years.grow.text"))
+				.item(tr("showcase.steps.years.y3"), tr("showcase.steps.years.ship"), tr("showcase.steps.years.ship.text"))
+				.item(tr("showcase.steps.years.y4"), tr("showcase.steps.years.stable"), tr("showcase.steps.years.stable.text"));
+		final Timeline clickable = Timeline.create().contentSide(TimelineSide.AFTER)
+				.item(tr("showcase.steps.history.t1"), tr("showcase.steps.history.order"))
+				.item(tr("showcase.steps.history.t2"), tr("showcase.steps.history.packed"))
+				.item(tr("showcase.steps.history.t3"), tr("showcase.steps.history.delayed"))
+				.onActivate(index -> told.setText(tr("showcase.steps.events.event", index + 1)));
+		return section(tr("showcase.steps.timeline"), history, row(reversed, waiting),
+				Label.heading(tr("showcase.steps.horizontal")), ScrollView.create().content(years),
+				Label.heading(tr("showcase.steps.activatable")), clickable, told);
 	}
 }

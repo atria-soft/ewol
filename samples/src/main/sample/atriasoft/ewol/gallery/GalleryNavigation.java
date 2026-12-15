@@ -25,6 +25,10 @@ import org.atriasoft.ewol.widget.SidebarVariant;
 import org.atriasoft.ewol.widget.Stepper;
 import org.atriasoft.ewol.widget.TabPlacement;
 import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.Timeline;
+import org.atriasoft.ewol.widget.TimelineItem;
+import org.atriasoft.ewol.widget.TimelineSide;
+import org.atriasoft.ewol.widget.TimelineTone;
 import org.atriasoft.ewol.widget.Widget;
 
 /** The gallery entries that move the user between places: tabs, slides, steps, pages, side panels. */
@@ -46,6 +50,7 @@ public final class GalleryNavigation {
 				new GalleryEntry("breadcrumb", family, source, GalleryNavigation::breadcrumb),
 				new GalleryEntry("pagination", family, source, GalleryNavigation::pagination),
 				new GalleryEntry("stepper", family, source, GalleryNavigation::stepper),
+				new GalleryEntry("timeline", family, source, GalleryNavigation::timeline),
 				new GalleryEntry("drawer", family, source, GalleryNavigation::drawer),
 				new GalleryEntry("sidebar", family, source, GalleryNavigation::sidebar));
 	}
@@ -141,6 +146,20 @@ public final class GalleryNavigation {
 				.onStepSelect(index -> status.setText("Step " + (index + 1) + " chosen"));
 		final Row buttons = Row.of(Button.create("Back", wizard::previous), Button.create("Next", wizard::next)).gap(8);
 		return Column.of(wizard, buttons, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget timeline() {
+		// gallery:begin timeline
+		final Label status = Label.muted("Click an event");
+		final Timeline history = Timeline.create().contentSide(TimelineSide.ALTERNATE)
+				.item("09:00", "Order received", "Paid by card")
+				.item(TimelineItem.create("Packed").label("10:30").tone(TimelineTone.SUCCESS).icon("check"))
+				.item(TimelineItem.create("Delayed").label("14:15").description("Waiting for the carrier")
+						.tone(TimelineTone.WARNING))
+				.pending("Delivery")
+				.onActivate(index -> status.setText("Event " + (index + 1)));
+		return Column.of(history, status).gap(8);
 		// gallery:end
 	}
 

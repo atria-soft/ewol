@@ -146,6 +146,8 @@
 	"showcase.gallery.pagination.desc": "Des pages avec des points de suspension, première et dernière, et une taille de page.",
 	"showcase.gallery.stepper.title": "Stepper",
 	"showcase.gallery.stepper.desc": "Les étapes d'un assistant, avec leurs états.",
+	"showcase.gallery.timeline.title": "Chronologie",
+	"showcase.gallery.timeline.desc": "Des événements sur une ligne : libellés, tons, icônes, un élément en attente, des deux côtés.",
 	"showcase.gallery.drawer.title": "Drawer",
 	"showcase.gallery.drawer.desc": "Un panneau qui glisse sur le contenu, fermé par Échap ou un clic à côté.",
 	"showcase.gallery.sidebar.title": "Sidebar",
