@@ -1698,6 +1698,59 @@ public final class Charts {
 }
 ```
 
+### Sunburst: a pie on several rings
+
+`Sunburst` (package `org.atriasoft.ewol.widget.chart`) draws a tree of `ChartNode` (a name, and a value or children)
+as a pie chart on 1 to 4 rings. It is a widget of its own and not a `ChartType`: a `Chart` is made of categories,
+series and axes, a tree has none of them; the sunburst takes the palette, the tooltip and the highlight of the
+`Chart` style.
+
+- **The tree**: `ChartNode.of("Lab A", 40)` is a leaf, `ChartNode.of("Research", a, b)` is the sum of its children
+  (`setValue` gives a parent a value of its own: the children then take their share of it). The root is the centre;
+  its children are the first ring. `setRings(n)` draws 1 to 4 rings, **the levels under the last one are not drawn**
+  (a zoom brings them in). The angle of a section is its share of its parent. A change of the nodes is read by
+  `setRoot(root)` again.
+- **Colors**: the first ring takes the palette (`series-0..7`), the rings under it the colour of their parent, lighter
+  (or darker on the dark themes) ring after ring (`shade-color`, `shade-step`).
+- **Labels**: a section shows its name and its value (as `valueFormat` writes it, the format of the chart by
+  default) when they fit, straight and centred; otherwise only the tooltip has them: the name, the value, the share of
+  its parent and of the total.
+- **Zoom**: a click on a section makes it the centre (a leaf is only selected), a click on the centre goes up one
+  level; Left and Right move between the sections of a ring, Up goes to the parent, Down to the first child, Enter
+  zooms in, Backspace or Escape goes up. The zoom is an animation when the animations of the theme are on, a jump
+  otherwise. `setCenter(node)` zooms from the code.
+- **Event**: `onSelect(ChartNode)`, for the user's actions only (a click, Enter, Backspace, Escape); `setCenter`,
+  `setSelected`, `setRoot` and `setRings` emit nothing. It is a tab stop.
+
+<!-- example: Sunbursts.java -->
+```java
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.chart.ChartNode;
+import org.atriasoft.ewol.widget.chart.Sunburst;
+
+public final class Sunbursts {
+	public static void main(final String[] args) {
+		Ewol.run(args, app -> app.show(window()));
+	}
+
+	static Window window() {
+		final Label status = Label.muted("Click a section").id("status");
+		// a tree: a parent is the sum of its children; the root is the centre, its children the first ring
+		final ChartNode budget = ChartNode.of("Budget",
+				ChartNode.of("Research", ChartNode.of("Lab A", 40), ChartNode.of("Lab B", 25)),
+				ChartNode.of("Sales", ChartNode.of("North", 18), ChartNode.of("South", 12)),
+				ChartNode.of("Ops", ChartNode.of("Team X", ChartNode.of("Item 1", 10), ChartNode.of("Item 2", 5)), ChartNode.of("Team Y", 15)));
+		// up to 4 rings; a click zooms into a section, the centre goes up; onSelect is for the user's actions only
+		final Sunburst chart = Sunburst.create(budget).rings(3).valueFormat(value -> Math.round(value) + " k€").id("sunburst")
+				.onSelect(node -> status.setText(node.getName() + ": " + Math.round(node.getValue()) + " k€"));
+		return Window.create("Sunburst").size(480, 520).content(Column.of(chart.grow().stretch(), status).gap(12).padding(14));
+	}
+}
+```
+
 ### Media: crop an image, sign
 
 Two widgets of the package `org.atriasoft.ewol.widget.media`; nothing of ewol uses them. Both emit their events for

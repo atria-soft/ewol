@@ -690,6 +690,18 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Reads | `getCrosshairValues()`: `List<String>`, `getEmptyText()`: `String`, `getLegend()`: `LegendPosition`, `getModel()`: `ChartModel`, `getPoint()`: `int`, `getPointCount()`: `int`, `getType()`: `ChartType`, `getXAxis()`: `ChartScale.Ticks`, `getXTitle()`: `String`, `getYAxis()`: `ChartScale.Ticks`, `getYTitle()`: `String`, `isArea()`: `boolean`, `isGrowing()`: `boolean`, `isShowPoints()`: `boolean`, `isSmooth()`: `boolean`, `isStacked()`: `boolean` |
 | Actions | `getLegendItemPosition(int)`: `Vector2f`, `getPointPosition(int)`: `Vector2f` |
 
+### Sunburst
+
+`org.atriasoft.ewol.widget.chart.Sunburst`, final, extends `AbstractBox`
+
+| | |
+|---|---|
+| Build | `new Sunburst()`, `Sunburst.create()`, `Sunburst.create(ChartNode)` |
+| Events | `onSelect(Consumer<ChartNode>)` (`Sunburst.SELECT`) |
+| Properties | `center(ChartNode)`, `emptyText(String)`, `rings(int)`, `root(ChartNode)`, `selected(ChartNode)`, `valueFormat(DoubleFunction<String>)` |
+| Reads | `getCenter()`: `ChartNode`, `getCenterPosition()`: `Vector2f`, `getEmptyText()`: `String`, `getRings()`: `int`, `getRoot()`: `ChartNode`, `getSections()`: `List<Sunburst.SectionInfo>`, `getSelected()`: `ChartNode`, `getTooltipLines()`: `List<String>`, `isZooming()`: `boolean` |
+| Actions | `getSectionPosition(ChartNode)`: `Vector2f`, `getTooltipLines(ChartNode)`: `List<String>` |
+
 ### ImageCropper
 
 `org.atriasoft.ewol.widget.media.ImageCropper`, final, extends `AbstractBox`
