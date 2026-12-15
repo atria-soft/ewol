@@ -59,7 +59,7 @@ final class SiteWriter {
 
 	private static final List<Page> PAGES = List.of(
 			new Page("index.html", "components", "Components", "ewol: a widget toolkit for Java",
-					"Every component of ewol, a widget toolkit for Java desktop applications drawn with OpenGL, in two themes, with the code that builds it.",
+					"Every component of ewol, a widget toolkit for Java desktop applications drawn on the GPU (Vulkan or OpenGL), in two themes, with the code that builds it.",
 					"components.html", "Search a component", "Families"),
 			new Page("concepts.html", "concepts", "Concepts", "ewol: how it works",
 					"How ewol works: the layers, the frame, the widget tree and its layout, the events, the themes, with diagrams.",
