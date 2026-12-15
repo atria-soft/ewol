@@ -60,4 +60,23 @@ class WindowPressWatchTest {
 		assertEquals(1, heard.size(), "the widget left the window: its listener is gone");
 		assertEquals(0, ui.getWindow().pressWatchCount(), "the listener was removed, not only silenced");
 	}
+
+	@Test
+	void aGrabOfEscapeTakesTheKeyFromTheFocusedWidgetUntilItIsRemoved() {
+		final List<String> heard = new ArrayList<>();
+		final Label owner = Label.create("Owner");
+		final Button button = Button.create("Go");
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Escape").size(400, 300).content(Column.of(owner, button)));
+		ui.getWindow().shortcut("escape", () -> heard.add("window"));
+		button.requestFocus(FocusCause.POINTER);
+		ui.frame();
+		final Subscription grab = ui.getWindow().grabEscape(owner, () -> heard.add("grab"));
+		ui.press("escape");
+		assertEquals(List.of("grab"), heard, "the grab runs before the shortcuts of the window");
+		grab.unsubscribe();
+		heard.clear();
+		ui.press("escape");
+		assertEquals(List.of("window"), heard, "a removed grab takes nothing");
+		assertEquals(0, ui.getWindow().escapeGrabCount());
+	}
 }

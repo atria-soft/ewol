@@ -28,6 +28,7 @@ import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Slider;
@@ -316,6 +317,39 @@ class PropertyGridTest {
 		assertTrue(rows.commit(count, 50));
 		assertEquals(50, this.model.count);
 		assertEquals(1, this.changes.size());
+	}
+
+	@Test
+	void escapeCancelsAScrubWhateverWidgetHasTheFocus() {
+		this.model = new Model();
+		this.changes.clear();
+		this.grid = PropertyGrid.create();
+		this.grid.add(Property.integer("Count", () -> this.model.count, value -> {
+			this.model.count = value;
+			this.model.setterCalls++;
+		}));
+		this.grid.onChange(change -> this.changes.add(change));
+		final Button outside = Button.create("Outside");
+		this.ui = HeadlessUi.show(() -> Window.create("Grid").size(900, 600).content(Column.of(outside, this.grid)))
+				.frame();
+		final PropertyName name = nameOf("Count");
+		final Vector2f point = startScrub(name);
+		this.ui.pointerDrag(new Vector2f(point.x() + 10.0f, point.y()));
+		assertEquals(13, this.ui.find(NumberField.class).getValue());
+		// the focus leaves the grid while the drag runs (moved by code): Escape still cancels the drag
+		outside.requestFocus(FocusCause.POINTER);
+		this.ui.frame();
+		assertTrue(outside.isFocused());
+		this.ui.press("escape");
+		this.ui.frame();
+		assertEquals(3, this.ui.find(NumberField.class).getValue());
+		assertFalse(name.isScrubbing());
+		this.ui.pointerUp(new Vector2f(point.x() + 10.0f, point.y()));
+		this.ui.frame();
+		assertEquals(3, this.model.count);
+		assertTrue(this.changes.isEmpty());
+		// the grab ended with the drag: Escape goes to the focused widget again
+		assertFalse(WidgetInternals.escapeKey(outside.getWindow(), true));
 	}
 
 	@Test

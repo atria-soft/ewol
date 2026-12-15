@@ -103,6 +103,10 @@ public final class WidgetInternals {
 		Subscription watchPresses(Window window, Widget owner, Consumer<Vector2f> listener);
 
 		void pressed(Window window, Vector2f pos);
+
+		Subscription grabEscape(Window window, Widget owner, Runnable action);
+
+		boolean escapeKey(Window window, boolean pressed);
 	}
 
 	private static Access access = null;
@@ -416,5 +420,26 @@ public final class WidgetInternals {
 	 */
 	public static void pressed(final Window window, final Vector2f pos) {
 		get().pressed(window, pos);
+	}
+
+	/**
+	 * Take Escape at a window while a gesture runs, whatever widget has the focus: see {@code Window.grabEscape}.
+	 * @param window the window
+	 * @param owner the widget the grab belongs to: the grab goes once it left the window
+	 * @param action what Escape runs
+	 * @return the subscription that removes the grab
+	 */
+	public static Subscription grabEscape(final Window window, final Widget owner, final Runnable action) {
+		return get().grabEscape(window, owner, action);
+	}
+
+	/**
+	 * A key Escape, before anything else of the window sees it: the last grab of {@link #grabEscape} runs.
+	 * @param window the window shown
+	 * @param pressed whether Escape is pressed (else released)
+	 * @return whether the key was taken
+	 */
+	public static boolean escapeKey(final Window window, final boolean pressed) {
+		return get().escapeKey(window, pressed);
 	}
 }

@@ -2436,7 +2436,8 @@ public final class PropertyGrids {
   its rows (click, Enter, Space, Left, Right); `collapsed(title, true)` starts it folded. One level only.
 - Text and number fields commit on Enter or when they lose the focus (Escape brings the old value back); the other
   editors commit at once. A rule of `validate` that returns a message keeps the setter from being called and shows the
-  message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value.
+  message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value;
+  Escape cancels the scrub (the value of the object comes back, nobody is told), wherever the focus is.
 - A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
 - `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
   the end of a scrub, the end of a slider drag: the setter follows the drag, one change comes at its end with the

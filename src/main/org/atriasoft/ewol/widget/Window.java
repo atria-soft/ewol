@@ -89,6 +89,12 @@ public class Window extends Widget {
 	/** The listeners of {@link #watchPresses}: told of each press before it is dispatched. */
 	private final List<PressWatch> pressWatches = new ArrayList<>();
 
+	/** The grabs of {@link #grabEscape} (a listener of no position): the last one runs on Escape. */
+	private final List<PressWatch> escapeGrabs = new ArrayList<>();
+
+	/** Whether the last press of Escape ran a grab: its release is taken too. */
+	private boolean escapeTaken = false;
+
 	/**
 	 * Proxy widget that captures all input events and forwards them to the
 	 * WidgetInspector when inspection mode is active.
@@ -1156,6 +1162,59 @@ public class Window extends Widget {
 	/** @return the number of listeners of the presses kept now (for the tests) */
 	int pressWatchCount() {
 		return this.pressWatches.size();
+	}
+
+	// ========================================================================
+	// Escape held by a gesture
+	// ========================================================================
+
+	/**
+	 * Take Escape at the window while a gesture runs (a drag of a value that Escape cancels), whatever widget has the
+	 * focus: the press of Escape runs the action of the last grab still held (once its widget left the window, a grab
+	 * is dropped) and goes no further, its release with it. Asked before the shortcuts and the focused widget, after
+	 * a drag and drop (which Escape cancels first).
+	 * @param owner the widget the grab belongs to
+	 * @param action what Escape runs (it usually ends the gesture and removes the grab)
+	 * @return the subscription that removes the grab
+	 */
+	Subscription grabEscape(final Widget owner, final Runnable action) {
+		final PressWatch grab = new PressWatch(new WeakReference<>(owner), pos -> action.run());
+		this.escapeGrabs.add(grab);
+		return () -> this.escapeGrabs.remove(grab);
+	}
+
+	/**
+	 * A key, before anything else of the window sees it: Escape runs the last grab of {@link #grabEscape}.
+	 * @param pressed whether the key is pressed (a release of Escape is taken when a grab ran on its press)
+	 * @return whether the key was taken
+	 */
+	boolean escapeKey(final boolean pressed) {
+		if (!pressed) {
+			final boolean taken = this.escapeTaken;
+			this.escapeTaken = false;
+			return taken;
+		}
+		for (int iii = this.escapeGrabs.size() - 1; iii >= 0; iii--) {
+			final PressWatch grab = this.escapeGrabs.get(iii);
+			final Widget owner = grab.owner().get();
+			if (owner == null || !holds(owner)) {
+				this.escapeGrabs.remove(iii);
+				continue;
+			}
+			this.escapeTaken = true;
+			try {
+				grab.listener().accept(null);
+			} catch (final Throwable error) {
+				LOGGER.error("Window: a grab of Escape failed", error);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/** @return the number of grabs of Escape kept now (for the tests) */
+	int escapeGrabCount() {
+		return this.escapeGrabs.size();
 	}
 
 	/** Whether a widget is in this window (hidden or not), through its parents or the overlay that shows it. */

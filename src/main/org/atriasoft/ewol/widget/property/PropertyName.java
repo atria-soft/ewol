@@ -11,6 +11,8 @@ import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.FocusCause;
@@ -41,6 +43,8 @@ final class PropertyName extends Widget {
 	/** The widget that had the focus when the press came, null when none. */
 	private Widget focusBefore = null;
 	private Supplier<Widget> focusTarget = null;
+	/** The grab of Escape at the window while a drag runs (Escape cancels it whatever has the focus), null when none. */
+	private Subscription escapeGrab = null;
 
 	/**
 	 * @param text the name, or the letter of the axis
@@ -73,7 +77,7 @@ final class PropertyName extends Widget {
 
 	void setScrub(final PropertyEditor.Scrub scrub) {
 		this.scrub = scrub;
-		// focusable, never a tab stop: while the name is dragged it holds the focus, so that Escape reaches the rows
+		// focusable, never a tab stop: while the name is dragged it holds the focus (Escape is grabbed at the window)
 		setFocusable(scrub != null);
 	}
 
@@ -182,11 +186,19 @@ final class PropertyName extends Widget {
 			return false;
 		}
 		this.dragging = false;
+		releaseEscape();
 		if (this.scrub != null) {
 			this.scrub.cancel();
 		}
 		dropFocus();
 		return true;
+	}
+
+	private void releaseEscape() {
+		if (this.escapeGrab != null) {
+			this.escapeGrab.unsubscribe();
+			this.escapeGrab = null;
+		}
 	}
 
 	/**
@@ -239,10 +251,15 @@ final class PropertyName extends Widget {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
-			// the focus (not a tab stop) is how Escape, which goes to the focused widget and its parents, reaches the rows
 			this.focusBefore = getWidgetManager().focusGet();
 			requestFocus(FocusCause.POINTER);
 			this.dragging = true;
+			// Escape cancels the drag wherever the focus went (a field of the row that kept it, a focus moved by code)
+			releaseEscape();
+			final Window window = getWindow();
+			if (window != null) {
+				this.escapeGrab = WidgetInternals.grabEscape(window, this, this::cancelScrub);
+			}
 			this.startValue = this.scrub.start();
 			this.accumulated = this.startValue;
 			this.lastX = event.pos().x();
@@ -267,6 +284,7 @@ final class PropertyName extends Widget {
 		}
 		if (event.status() == KeyStatus.up) {
 			this.dragging = false;
+			releaseEscape();
 			dropFocus();
 			this.scrub.commit(this.accumulated);
 			return true;

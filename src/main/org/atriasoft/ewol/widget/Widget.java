@@ -879,6 +879,16 @@ public class Widget extends EwolObject {
 		public void pressed(final Window window, final Vector2f pos) {
 			window.pressed(pos);
 		}
+
+		@Override
+		public Subscription grabEscape(final Window window, final Widget owner, final Runnable action) {
+			return window.grabEscape(owner, action);
+		}
+
+		@Override
+		public boolean escapeKey(final Window window, final boolean pressed) {
+			return window.escapeKey(pressed);
+		}
 	}
 
 	static {
