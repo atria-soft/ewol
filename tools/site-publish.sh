@@ -2,10 +2,12 @@
 # Publishes the showcase site of ewol (GitHub Pages): makes it with tools/site-capture.sh, copies it into a worktree of the
 # branch gh-pages (target/gh-pages) and commits it there. The pictures live on that branch only, never on develop.
 #
-#   ewol/tools/site-publish.sh [--push] [--no-capture] [SITE-CAPTURE OPTIONS...]     (from any folder)
+#   ewol/tools/site-publish.sh [--push] [--no-capture] [--release=V] [SITE-CAPTURE OPTIONS...]     (from any folder)
 #
 #   --push         push gh-pages to origin after the commit (without it, the branch is only committed here)
 #   --no-capture   publish what target/site already holds
+#   --release=V    the site of the release V (tools/on-release.sh, run by 'deliver push'): the pages show V and their
+#                  links to the docs point to the tag vV
 #
 # The branch is created empty (orphan, with a .nojekyll file) the first time. Each publication is one commit
 # "[DOC] Showcase site for ewol VERSION" that replaces the whole content of the branch. A second run that makes the
@@ -15,11 +17,13 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 push=
 capture=1
+release=
 args=()
 for arg in "$@"; do
 	case "$arg" in
 		--push) push=1 ;;
 		--no-capture) capture= ;;
+		--release=*) release=${arg#--release=}; args+=("--version=$release" "--ref=v$release") ;;
 		-h | --help)
 			awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
 			exit 0
@@ -37,7 +41,7 @@ if [ -n "$capture" ]; then
 	}
 fi
 [ -f "$SITE/index.html" ] || { echo "site-publish: $SITE/index.html does not exist, run without --no-capture" >&2; exit 1; }
-VERSION=$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)
+VERSION=${release:-$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)}
 
 cd "$ROOT" || exit 1
 # the worktree of gh-pages: the branch is made orphan the first time

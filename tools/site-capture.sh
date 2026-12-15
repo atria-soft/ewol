@@ -3,7 +3,7 @@
 # dark), a GIF for the entries that have a scenario, and the three pages (index.html: the components, concepts.html,
 # examples.html: the examples of doc/GUIDE.md) with style.css, site.js and site.json.
 #
-#   ewol/tools/site-capture.sh [--no-build] [--only=ID[,ID]] [--theme=T[,T]] [--no-gif] [--page-only] [--ref=REF] [--out=DIR]   (from any folder)
+#   ewol/tools/site-capture.sh [--no-build] [--only=ID[,ID]] [--theme=T[,T]] [--no-gif] [--page-only] [--ref=REF] [--version=V] [--out=DIR]   (from any folder)
 #
 #   --no-build        use what is already compiled (target/classes, samples/target/site-classes, target/showcase-cp.txt)
 #   --only=ID[,ID]    only these entries (the others keep their pictures in DIR); the page lists every entry
@@ -11,6 +11,7 @@
 #   --no-gif          stills only
 #   --page-only       write the pages again from the pictures already in DIR: no window, no Xvfb, no capture (seconds)
 #   --ref=REF         the branch or tag the links to the docs of the repository point to (default: develop)
+#   --version=V       the version the pages show (default: version.txt; a release gives its own)
 #   --out=DIR         where the site is written (default: target/site)
 #
 # Without --page-only, the window (the SDL3 window of gale, with its own OpenGL context, one sample like the AWT canvas it replaced: tools/sdl-window-env.sh)
@@ -39,12 +40,14 @@ export MAVEN_OPTS="${MAVEN_OPTS:--Xmx1g}"
 
 build=1
 page_only=
+version=
 app_args=()
 out=$ROOT/target/site
 for arg in "$@"; do
 	case "$arg" in
 		--no-build) build= ;;
 		--out=*) out=${arg#--out=} ;;
+		--version=*) version=${arg#--version=} ;;
 		--page-only) page_only=1; app_args+=("$arg") ;;
 		-h | --help)
 			awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
@@ -94,7 +97,7 @@ if [ -n "$build" ]; then
 fi
 [ -f "$CLASSES/.stamp" ] || { echo "site-capture: nothing is compiled yet, run it once without --no-build" >&2; exit 2; }
 
-VERSION=$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)
+VERSION=${version:-$(cat "$ROOT/version.txt" 2> /dev/null || echo unknown)}
 CP="$CLASSES:$SAMPLES/src/resources:$SAMPLES/src/main:$ROOT/target/classes:$(cat "$CP_FILE")"
 common=(-Dslf4j.internal.verbosity=WARN "-Dlogback.configurationFile=$SAMPLES/src/resources/showcase-logback.xml"
 	"-Dsite.version=$VERSION" -Djava.awt.headless=true)
