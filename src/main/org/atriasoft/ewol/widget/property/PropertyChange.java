@@ -14,4 +14,14 @@ package org.atriasoft.ewol.widget.property;
  * @param oldValue the value the getter gave before the edit
  * @param newValue the value given to the setter
  */
-public record PropertyChange(Property<?> property, Object oldValue, Object newValue) {}
+public record PropertyChange(Property<?> property, Object oldValue, Object newValue) {
+
+	/**
+	 * Give the old value back to the setter of the property, to undo this change. It is no edit of the user: the grid
+	 * emits no {@link PropertyGrid#onChange change} for it. The grid does not know the object changed under it: call
+	 * {@link PropertyGrid#refresh()} afterwards to show the value. A read only property is left as it is.
+	 */
+	public void undo() {
+		this.property.writeObject(this.oldValue);
+	}
+}

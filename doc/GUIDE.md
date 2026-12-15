@@ -2070,10 +2070,13 @@ annotation.
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.property.Property;
+import org.atriasoft.ewol.widget.property.PropertyChange;
 import org.atriasoft.ewol.widget.property.PropertyGrid;
 
 public final class PropertyGrids {
@@ -2096,6 +2099,7 @@ public final class PropertyGrids {
 	static Window window() {
 		final Light light = new Light();
 		final Label last = Label.create("Nothing changed yet");
+		final PropertyChange[] lastChange = new PropertyChange[1];
 		final PropertyGrid grid = PropertyGrid.create()
 				.add(Property.text("Name", () -> light.name, text -> light.name = text)
 						.validate(text -> text.isBlank() ? "A name is needed" : null))     // a message keeps the setter from being called
@@ -2104,10 +2108,20 @@ public final class PropertyGrids {
 						Property.choice("Kind", Kind.class, () -> light.kind, value -> light.kind = value),
 						Property.color("Color", () -> light.color, value -> light.color = value),
 						Property.slider("Intensity", () -> light.intensity, value -> light.intensity = value)
-								.range(0, 2).step(0.05).decimals(2).defaultValue(0.8).help("1 is the sun at noon"),
+								.help("1 is the sun at noon").defaultValue(0.8).range(0, 2).step(0.05).decimals(2),
 						Property.vector3("Position", () -> light.position, value -> light.position = value).step(0.1))
-				.onChange(change -> last.setText(change.property().name() + ": " + change.oldValue() + " -> " + change.newValue()));
-		return Window.create("Properties").size(420, 420).content(Column.of(grid.grow(), last).gap(8).padding(12));
+				.onChange(change -> {
+					lastChange[0] = change;
+					last.setText(change.property().name() + ": " + change.oldValue() + " -> " + change.newValue());
+				});
+		final Button undo = Button.create("Undo", () -> {
+			if (lastChange[0] != null) {
+				lastChange[0].undo();     // the setter gets the old value, the grid emits nothing
+				grid.refresh();           // the grid reads the getters again
+				lastChange[0] = null;
+			}
+		});
+		return Window.create("Properties").size(420, 420).content(Column.of(grid.grow(), Row.of(last.grow(), undo)).gap(8).padding(12));
 	}
 }
 ```
@@ -2116,8 +2130,9 @@ public final class PropertyGrids {
   enum class), `color`, `vector2`, `vector3`, `angle` (degrees), `info` (a read only text), `action` (a button) and
   `custom(name, widget)`. The name is given translated. A `null` setter makes a read only row.
 - The kinds that need it take `range(min, max)`, `step`, `decimals` and `unit` (numbers), `alpha(true)` (colors) and
-  `label(function)` (choices). Call them first: `help(text)` (the tooltip of the name), `enabled(supplier)`,
-  `visible(supplier)`, `defaultValue(v)` and `validate(rule)` come back as a plain `Property`.
+  `label(function)` (choices). With `help(text)` (the tooltip of the name), `enabled(supplier)`, `visible(supplier)`,
+  `defaultValue(v)` and `validate(rule)` they chain in any order. A `null` name, getter, list, widget or action is
+  refused at once (`NullPointerException` with a message).
 - `add(rows...)` puts rows above the first section; `section(title, rows...)` adds a header with a chevron that folds
   its rows (click, Enter, Space, Left, Right); `collapsed(title, true)` starts it folded. One level only.
 - Text and number fields commit on Enter or when they lose the focus (Escape brings the old value back); the other
@@ -2125,8 +2140,9 @@ public final class PropertyGrids {
   message under the row. Dragging the name of a numeric row (or the X, Y, Z letter of a vector) scrubs its value.
 - A row with a `defaultValue` shows its name in the modified style while it differs, with a reset button.
 - `onChange(listener)` gets a `PropertyChange(property, oldValue, newValue)` for a user action only (an edit, a reset,
-  the end of a scrub), which is what an undo stack wants: undo calls the setter, then `grid.refresh()`. The getters are
-  read when the grid is built, after every edit and on `refresh()`; `refresh()` calls no setter and emits nothing.
+  the end of a scrub), which is what an undo stack wants: `change.undo()` gives the old value back to the setter (and
+  emits no change), then call `grid.refresh()` to show it. The getters are read when the grid is built, after every
+  edit and on `refresh()`; `refresh()` calls no setter and emits nothing.
 - `searchable(true)` adds a search field over the names and the helps. The user drags the line between names and
   editors to change the split (`name-share` in the theme). Its look is the theme's (`PropertyGrid` in `THEMES.md`), its
   texts the keys `ewol.property.*` (`I18N.md`).

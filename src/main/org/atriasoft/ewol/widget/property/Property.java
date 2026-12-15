@@ -28,10 +28,12 @@ import org.atriasoft.ewol.widget.Widget;
  *     Property.vector3("Position", () -> this.position, value -> this.position = value),
  *     Property.angle("Rotation", () -> this.rotation, value -> this.rotation = value).defaultValue(0.0));
  * }</pre>
- * The name is given translated by the application. A property without a setter is read only. The methods that
- * belong to a kind of row ({@code range}, {@code step}, {@code unit}...) come first in a chain, the common ones
- * ({@link #help}, {@link #enabled}, {@link #visible}, {@link #defaultValue}, {@link #validate}) after them.
- * There is no reflection and no annotation: the application says what to read and what to write.
+ * The name is given translated by the application. A property without a setter is read only. The methods of a
+ * kind of row ({@code range}, {@code step}, {@code unit}...) and the common ones ({@link #help}, {@link #enabled},
+ * {@link #visible}, {@link #defaultValue}, {@link #validate}) chain in any order: each keeps the type of the row.
+ * A name, a getter, a list of items, a widget or an action that is null is refused at once
+ * ({@link NullPointerException} with a message). There is no reflection and no annotation: the application says
+ * what to read and what to write.
  * @param <T> the type of the value
  */
 public abstract class Property<T> {
@@ -45,9 +47,14 @@ public abstract class Property<T> {
 	private Function<T, String> validator = null;
 
 	Property(final String name, final Supplier<T> getter, final Consumer<T> setter) {
-		this.name = name == null ? "" : name;
+		this.name = Objects.requireNonNull(name, "the name of a property is required");
 		this.getter = getter;
 		this.setter = setter;
+	}
+
+	/** The getter of a row that reads a value: required (the setter may be null for a read only row). */
+	private static <X> Supplier<X> required(final Supplier<X> getter) {
+		return Objects.requireNonNull(getter, "the getter of a property is required");
 	}
 
 	/**
@@ -58,7 +65,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static Property<String> text(final String name, final Supplier<String> getter, final Consumer<String> setter) {
-		return new TextProperty(name, getter, setter);
+		return new TextProperty(name, required(getter), setter);
 	}
 
 	/**
@@ -69,7 +76,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static Property<Boolean> bool(final String name, final Supplier<Boolean> getter, final Consumer<Boolean> setter) {
-		return new BoolProperty(name, getter, setter);
+		return new BoolProperty(name, required(getter), setter);
 	}
 
 	/**
@@ -80,7 +87,7 @@ public abstract class Property<T> {
 	 * @return the property, to give a {@link Numeric#range range}, a {@link Numeric#step step} or a {@link Numeric#unit unit}
 	 */
 	public static Numeric<Integer> integer(final String name, final Supplier<Integer> getter, final Consumer<Integer> setter) {
-		return new Numeric<>(name, getter, setter, true);
+		return new Numeric<>(name, required(getter), setter, true);
 	}
 
 	/**
@@ -92,7 +99,7 @@ public abstract class Property<T> {
 	 *         {@link Numeric#decimals decimals} or a {@link Numeric#unit unit}
 	 */
 	public static Numeric<Double> number(final String name, final Supplier<Double> getter, final Consumer<Double> setter) {
-		return new Numeric<>(name, getter, setter, false);
+		return new Numeric<>(name, required(getter), setter, false);
 	}
 
 	/**
@@ -103,7 +110,7 @@ public abstract class Property<T> {
 	 * @return the property, to give a {@link SliderRow#range range}
 	 */
 	public static SliderRow slider(final String name, final Supplier<Double> getter, final Consumer<Double> setter) {
-		return new SliderRow(name, getter, setter);
+		return new SliderRow(name, required(getter), setter);
 	}
 
 	/**
@@ -117,7 +124,8 @@ public abstract class Property<T> {
 	 */
 	public static <V> Choice<V> choice(final String name, final Supplier<V> getter, final Consumer<V> setter,
 			final List<? extends V> items) {
-		return new Choice<>(name, getter, setter, new ArrayList<V>(items));
+		Objects.requireNonNull(items, "the items of a choice are required");
+		return new Choice<>(name, required(getter), setter, new ArrayList<V>(items));
 	}
 
 	/**
@@ -131,7 +139,8 @@ public abstract class Property<T> {
 	 */
 	public static <E extends Enum<E>> Choice<E> choice(final String name, final Class<E> type, final Supplier<E> getter,
 			final Consumer<E> setter) {
-		final Choice<E> out = new Choice<>(name, getter, setter, List.of(type.getEnumConstants()));
+		Objects.requireNonNull(type, "the enum of a choice is required");
+		final Choice<E> out = new Choice<>(name, required(getter), setter, List.of(type.getEnumConstants()));
 		out.label(Enum::name);
 		return out;
 	}
@@ -145,7 +154,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static ColorRow color(final String name, final Supplier<Color> getter, final Consumer<Color> setter) {
-		return new ColorRow(name, getter, setter);
+		return new ColorRow(name, required(getter), setter);
 	}
 
 	/**
@@ -156,7 +165,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static VectorRow<Vector2f> vector2(final String name, final Supplier<Vector2f> getter, final Consumer<Vector2f> setter) {
-		return new VectorRow<>(name, getter, setter, 2, value -> new double[] { value.x(), value.y() },
+		return new VectorRow<>(name, required(getter), setter, 2, value -> new double[] { value.x(), value.y() },
 				parts -> new Vector2f((float) parts[0], (float) parts[1]));
 	}
 
@@ -168,7 +177,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static VectorRow<Vector3f> vector3(final String name, final Supplier<Vector3f> getter, final Consumer<Vector3f> setter) {
-		return new VectorRow<>(name, getter, setter, 3, value -> new double[] { value.x(), value.y(), value.z() },
+		return new VectorRow<>(name, required(getter), setter, 3, value -> new double[] { value.x(), value.y(), value.z() },
 				parts -> new Vector3f((float) parts[0], (float) parts[1], (float) parts[2]));
 	}
 
@@ -180,7 +189,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static AngleRow angle(final String name, final Supplier<Double> getter, final Consumer<Double> setter) {
-		return new AngleRow(name, getter, setter);
+		return new AngleRow(name, required(getter), setter);
 	}
 
 	/**
@@ -190,7 +199,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static Property<String> info(final String name, final Supplier<String> getter) {
-		return new InfoProperty(name, getter);
+		return new InfoProperty(name, required(getter));
 	}
 
 	/**
@@ -201,6 +210,8 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static Property<Void> action(final String name, final String buttonText, final Runnable action) {
+		Objects.requireNonNull(buttonText, "the text of the button is required");
+		Objects.requireNonNull(action, "the action of the button is required");
 		return new ActionProperty(name, buttonText, action);
 	}
 
@@ -212,6 +223,7 @@ public abstract class Property<T> {
 	 * @return the property
 	 */
 	public static Property<Void> custom(final String name, final Widget widget) {
+		Objects.requireNonNull(widget, "the widget of a custom row is required");
 		return new CustomProperty(name, widget);
 	}
 
@@ -225,7 +237,7 @@ public abstract class Property<T> {
 	 * @return this property
 	 */
 	public Property<T> help(final String text) {
-		this.help = text;
+		this.help = Objects.requireNonNull(text, "the help of a property is required");
 		return this;
 	}
 
@@ -236,7 +248,7 @@ public abstract class Property<T> {
 	 * @return this property
 	 */
 	public Property<T> enabled(final BooleanSupplier enabled) {
-		this.enabled = enabled;
+		this.enabled = Objects.requireNonNull(enabled, "the condition of enabled is required");
 		return this;
 	}
 
@@ -246,7 +258,7 @@ public abstract class Property<T> {
 	 * @return this property
 	 */
 	public Property<T> visible(final BooleanSupplier visible) {
-		this.visible = visible;
+		this.visible = Objects.requireNonNull(visible, "the condition of visible is required");
 		return this;
 	}
 
@@ -257,7 +269,7 @@ public abstract class Property<T> {
 	 * @return this property
 	 */
 	public Property<T> defaultValue(final T value) {
-		this.defaultValue = value;
+		this.defaultValue = Objects.requireNonNull(value, "the default value of a property is required");
 		return this;
 	}
 
@@ -269,7 +281,7 @@ public abstract class Property<T> {
 	 * @return this property
 	 */
 	public Property<T> validate(final Function<T, String> rule) {
-		this.validator = rule;
+		this.validator = Objects.requireNonNull(rule, "the rule of a property is required");
 		return this;
 	}
 
@@ -313,6 +325,12 @@ public abstract class Property<T> {
 		if (this.setter != null) {
 			this.setter.accept(value);
 		}
+	}
+
+	/** Write a value the grid holds as an object (the old value of a {@link PropertyChange}). */
+	@SuppressWarnings("unchecked")
+	void writeObject(final Object value) {
+		write((T) value);
 	}
 
 	boolean isEnabledNow() {
@@ -499,6 +517,41 @@ public abstract class Property<T> {
 			return (N) Double.valueOf(value);
 		}
 
+		/** {@inheritDoc} */
+		@Override
+		public Numeric<N> help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Numeric<N> enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Numeric<N> visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Numeric<N> defaultValue(final N value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Numeric<N> validate(final Function<N, String> rule) {
+			super.validate(rule);
+			return this;
+		}
+
 		@Override
 		PropertyEditor<N> createEditor(final PropertyHost host) {
 			return new PropertyEditors.NumericEditor<>(this, host);
@@ -561,6 +614,41 @@ public abstract class Property<T> {
 			return this.decimals;
 		}
 
+		/** {@inheritDoc} */
+		@Override
+		public SliderRow help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public SliderRow enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public SliderRow visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public SliderRow defaultValue(final Double value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public SliderRow validate(final Function<Double, String> rule) {
+			super.validate(rule);
+			return this;
+		}
+
 		@Override
 		PropertyEditor<Double> createEditor(final PropertyHost host) {
 			return new PropertyEditors.SliderEditor(this, host);
@@ -586,7 +674,7 @@ public abstract class Property<T> {
 		 * @return this property
 		 */
 		public Choice<V> label(final Function<? super V, String> label) {
-			this.label = label;
+			this.label = Objects.requireNonNull(label, "the label function of a choice is required");
 			return this;
 		}
 
@@ -596,6 +684,41 @@ public abstract class Property<T> {
 
 		Function<? super V, String> labelFunction() {
 			return this.label;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Choice<V> help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Choice<V> enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Choice<V> visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Choice<V> defaultValue(final V value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public Choice<V> validate(final Function<V, String> rule) {
+			super.validate(rule);
+			return this;
 		}
 
 		@Override
@@ -623,6 +746,41 @@ public abstract class Property<T> {
 
 		boolean hasAlpha() {
 			return this.alpha;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public ColorRow help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public ColorRow enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public ColorRow visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public ColorRow defaultValue(final Color value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public ColorRow validate(final Function<Color, String> rule) {
+			super.validate(rule);
+			return this;
 		}
 
 		@Override
@@ -709,6 +867,41 @@ public abstract class Property<T> {
 			return this.decimals;
 		}
 
+		/** {@inheritDoc} */
+		@Override
+		public VectorRow<V> help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public VectorRow<V> enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public VectorRow<V> visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public VectorRow<V> defaultValue(final V value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public VectorRow<V> validate(final Function<V, String> rule) {
+			super.validate(rule);
+			return this;
+		}
+
 		@Override
 		PropertyEditor<V> createEditor(final PropertyHost host) {
 			return new PropertyEditors.VectorEditor<>(this, host);
@@ -755,6 +948,41 @@ public abstract class Property<T> {
 
 		double step() {
 			return this.step;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public AngleRow help(final String text) {
+			super.help(text);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public AngleRow enabled(final BooleanSupplier enabled) {
+			super.enabled(enabled);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public AngleRow visible(final BooleanSupplier visible) {
+			super.visible(visible);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public AngleRow defaultValue(final Double value) {
+			super.defaultValue(value);
+			return this;
+		}
+
+		/** {@inheritDoc} */
+		@Override
+		public AngleRow validate(final Function<Double, String> rule) {
+			super.validate(rule);
+			return this;
 		}
 
 		@Override

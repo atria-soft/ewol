@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget.property;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -14,8 +15,12 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.theme.StyleDefinition;
+import org.atriasoft.ewol.theme.Theme;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
@@ -33,6 +38,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class PropertyGridTest {
+	private enum Kind { A, B }
+
 	/** The object the grid edits. */
 	private static final class Model {
 		private String label = "box";
@@ -218,7 +225,7 @@ class PropertyGridTest {
 		this.ui.frame();
 		assertFalse(header.isVisible());
 		assertEquals(0, this.ui.findAll(Switch.class).size());
-		assertEquals(1, this.ui.findAll(Label.class, label -> ETranslate.tr("ewol.property.empty").equals(label.getText()))
+		assertEquals(1, this.ui.findAll(Label.class, label -> ETranslate.tr("ewol.property.empty").equals(label.getDisplayedText()))
 				.size());
 	}
 
@@ -354,6 +361,96 @@ class PropertyGridTest {
 		assertEquals(3, this.model.count);
 		assertEquals(0, this.model.setterCalls);
 		assertTrue(this.changes.isEmpty());
+	}
+
+	@Test
+	void theSplitFollowsTheThemeUntilTheUserDragsIt() {
+		show(false);
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		final float themed = rows.share();
+		assertEquals(0.4f, themed, 0.001f);
+		try {
+			ThemeManager.defineStyle("PropertyGrid", StyleDefinition.create().set("name-share", 70.0f));
+			this.ui.frame();
+			assertEquals(0.7f, rows.share(), 0.001f, "the share read from the theme follows a theme change");
+			final float splitX = rows.getOrigin().x() + rows.getSize().x() * rows.share();
+			final float y = rows.getOrigin().y() + rows.getSize().y() - 2.0f;
+			this.ui.pointerMove(new Vector2f(splitX, y));
+			this.ui.pointerDown(new Vector2f(splitX, y));
+			this.ui.pointerDrag(new Vector2f(splitX - 60.0f, y));
+			this.ui.pointerUp(new Vector2f(splitX - 60.0f, y));
+			final float dragged = rows.share();
+			assertTrue(dragged < 0.7f, "the drag moved the split: " + dragged);
+			ThemeManager.defineStyle("PropertyGrid", StyleDefinition.create().set("name-share", 30.0f));
+			this.ui.frame();
+			assertEquals(dragged, rows.share(), 0.001f, "a share set by a drag stays");
+		} finally {
+			ThemeManager.set(Theme.LIGHT);
+		}
+	}
+
+	@Test
+	void undoGivesTheOldValueToTheSetterWithoutAnyEvent() {
+		show(false);
+		this.ui.click(this.ui.findAll(Switch.class).get(0));
+		this.ui.frame();
+		assertFalse(this.model.visible);
+		assertEquals(1, this.changes.size());
+		this.changes.get(0).undo();
+		assertTrue(this.model.visible, "the setter got the old value");
+		assertEquals(1, this.changes.size(), "undo emits no change");
+		this.grid.refresh();
+		this.ui.frame();
+		assertTrue(this.ui.findAll(Switch.class).get(0).isChecked(), "the grid shows it after a refresh");
+		assertEquals(1, this.changes.size());
+	}
+
+	@Test
+	void theCommonCallsKeepTheTypeOfTheRowInAnyOrder() {
+		final Property.Numeric<Double> before = Property.number("A", () -> 1.0, value -> { }).defaultValue(1.0).range(0, 10)
+				.help("h").enabled(() -> true).visible(() -> true).validate(value -> null).step(0.5);
+		final Property.Numeric<Double> after = Property.number("A", () -> 1.0, value -> { }).range(0, 10).step(0.5)
+				.defaultValue(1.0).help("h").enabled(() -> true).visible(() -> true).validate(value -> null);
+		final Property.SliderRow slider = Property.slider("S", () -> 0.5, value -> { }).help("h").defaultValue(0.5).range(0, 1);
+		final Property.Choice<String> choice = Property.choice("C", () -> "a", value -> { }, List.of("a", "b")).help("h")
+				.label(String::toUpperCase).defaultValue("a");
+		final Property.ColorRow color = Property.color("K", () -> Color.RED, value -> { }).defaultValue(Color.RED).alpha(true);
+		final Property.VectorRow<Vector3f> vector = Property.vector3("V", () -> new Vector3f(1, 2, 3), value -> { })
+				.help("h").step(0.1).decimals(1);
+		final Property.AngleRow angle = Property.angle("R", () -> 0.0, value -> { }).visible(() -> true).range(0, 90);
+		assertEquals("h", before.help());
+		assertEquals("h", after.help());
+		assertEquals("h", slider.help());
+		assertEquals("h", choice.help());
+		assertEquals("h", vector.help());
+		assertEquals("R", angle.name());
+		assertEquals("K", color.name());
+	}
+
+	@Test
+	void aNullArgumentIsRefusedWithAMessage() {
+		assertThrows(NullPointerException.class, () -> Property.text(null, () -> "", value -> { }));
+		assertThrows(NullPointerException.class, () -> Property.text("T", null, value -> { }));
+		assertThrows(NullPointerException.class, () -> Property.number("N", null, value -> { }));
+		assertThrows(NullPointerException.class, () -> Property.choice("C", () -> "a", value -> { }, null));
+		assertThrows(NullPointerException.class, () -> Property.choice("C", (Class<Kind>) null, () -> Kind.A, value -> { }));
+		assertThrows(NullPointerException.class, () -> Property.action("A", "Go", null));
+		assertThrows(NullPointerException.class, () -> Property.custom("W", null));
+		final Property<String> text = Property.text("T", () -> "", value -> { });
+		assertThrows(NullPointerException.class, () -> text.validate(null));
+		assertThrows(NullPointerException.class, () -> text.enabled(null));
+		assertThrows(NullPointerException.class, () -> text.visible(null));
+		assertThrows(NullPointerException.class, () -> text.defaultValue(null));
+		assertThrows(NullPointerException.class, () -> text.help(null));
+		final NullPointerException failure = assertThrows(NullPointerException.class, () -> Property.bool("B", null, null));
+		assertTrue(failure.getMessage().contains("getter"), failure.getMessage());
+	}
+
+	@Test
+	void theSearchPlaceholderAndTheEmptyTextAreTranslatedKeys() {
+		show(true);
+		assertEquals("_T{ewol.property.search}", this.ui.find(TextField.class, field -> field.getPlaceholder() != null
+				&& field.getPlaceholder().startsWith("_T{")).getPlaceholder());
 	}
 
 	@Test
@@ -533,7 +630,7 @@ class PropertyGridTest {
 		this.ui.frame();
 		final String message = ETranslate.tr("ewol.property.invalidColor");
 		assertFalse("ewol.property.invalidColor".equals(message));
-		assertEquals(1, this.ui.findAll(Label.class, label -> message.equals(label.getText())).size());
+		assertEquals(1, this.ui.findAll(Label.class, label -> message.equals(label.getDisplayedText())).size());
 		assertEquals(0, calls[0]);
 		assertTrue(this.changes.isEmpty());
 	}
