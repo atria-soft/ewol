@@ -278,7 +278,6 @@
 		"ImageCropper": {
 			"frame-color": "@gold",
 			"handle-color": "@goldLight",
-			"rotate-ring": 30,
 		},
 		"SignaturePad": {
 			"pen-color": "@goldLight",

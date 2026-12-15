@@ -262,6 +262,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `label-padding` | number | `3` (Sunburst) [+2] | `3` | Sunburst, MapView, ProgressBar |
 | `label-min-size` | number | `8` (Sunburst) | `8` | Sunburst |
 | `zoom-duration` | number | `300` (Sunburst) | `300` | Sunburst |
+| `tooltip-gap` | number | `10` (Sunburst) | `10` | Sunburst |
 | `frame-color` | color | `#FFFFFF` (ImageCropper) | `"#3B82F6"` | ImageCropper |
 | `handle-color` | color | `#FFFFFF` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
 | `handle-border-color` | color | `alpha(#000000, 0.65)` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
@@ -271,6 +272,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `frame-width` | number | `2` (ImageCropper) [+1] | `2` | ImageCropper, DragGhost |
 | `max-zoom` | number | `16` (ImageCropper) | `16` | ImageCropper |
 | `rotate-ring` | number | `30` (ImageCropper) | `30` | ImageCropper |
+| `controls-gap` | number | `8` (ImageCropper) | `8` | ImageCropper |
+| `controls-offset` | number | `4` (ImageCropper) | `4` | ImageCropper |
 | `pen-color` | color | `@text` (SignaturePad) | `"#3B82F6"` | SignaturePad |
 | `baseline-color` | color | `alpha(@borderStrong, 0.7)` (SignaturePad) | `"#3B82F6"` | SignaturePad |
 | `hint-color` | color | `@textMuted` (SignaturePad) [+1] | `"#3B82F6"` | SignaturePad, RadialMenu |

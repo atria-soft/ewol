@@ -318,6 +318,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "Sunburst", "zoom-duration", Type.NUMBER, "300");
 		key(WIDGETS, "Sunburst", "tooltip-padding", Type.NUMBER, "8");
 		key(WIDGETS, "Sunburst", "tooltip-radius", Type.NUMBER, "6");
+		key(WIDGETS, "Sunburst", "tooltip-gap", Type.NUMBER, "10");
 		colors("ImageCropper", "shade-color", "frame-color", "handle-color", "handle-border-color", "grid-color", "image-tint");
 		key(WIDGETS, "ImageCropper", "min-width", Type.NUMBER, "240");
 		key(WIDGETS, "ImageCropper", "min-height", Type.NUMBER, "180");
@@ -326,6 +327,8 @@ public final class ThemeKeys {
 		key(WIDGETS, "ImageCropper", "frame-width", Type.NUMBER, "2");
 		key(WIDGETS, "ImageCropper", "max-zoom", Type.NUMBER, "16");
 		key(WIDGETS, "ImageCropper", "rotate-ring", Type.NUMBER, "30");
+		key(WIDGETS, "ImageCropper", "controls-gap", Type.NUMBER, "8");
+		key(WIDGETS, "ImageCropper", "controls-offset", Type.NUMBER, "4");
 		colors("SignaturePad", "pen-color", "baseline-color", "hint-color");
 		key(WIDGETS, "SignaturePad", "min-width", Type.NUMBER, "240");
 		key(WIDGETS, "SignaturePad", "min-height", Type.NUMBER, "120");

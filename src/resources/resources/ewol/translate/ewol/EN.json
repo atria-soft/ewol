@@ -170,7 +170,7 @@
 	"ewol.code.line-numbers": "Line numbers",
 	"ewol.sunburst.ofParent": "{0} of {1}",
 	"ewol.sunburst.ofTotal": "{0} of the total",
-	"ewol.chart.empty":"No data to show",
+	"ewol.chart.empty": "No data to show",
 	"ewol.timer.start": "Start",
 	"ewol.timer.pause": "Pause",
 	"ewol.timer.resume": "Resume",

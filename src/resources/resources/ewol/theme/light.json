@@ -695,8 +695,8 @@
 		// "label-light" are the label colours (the one that contrasts with the section is used), "separator-color"
 		// and "separator-width" the thin line between sections, "ring-gap" the empty width between rings, "centre-share"
 		// the share of the radius of the centre disc, "label-padding" the room kept round a label, "label-min-size" the smallest font size
-			// a label is shrunk to before it is left to the tooltip, "zoom-duration"
-		// (ms) the zoom into a section (when the theme animates)
+		// a label is shrunk to before it is left to the tooltip, "zoom-duration"
+		// (ms) the zoom into a section (when the theme animates), "tooltip-gap" the distance of the tooltip from the pointer
 		"Sunburst": {
 			"extends": "Chart",
 			"min-width": 240,
@@ -713,6 +713,7 @@
 			"label-padding": 3,
 			"label-min-size": 8,
 			"zoom-duration": 300,
+			"tooltip-gap": 10,
 		},
 		// The crop frame over an image: "shade-color" dims what is outside it, "frame-color" is its edge, the eight
 		// handles are squares of "handle-size" with a "handle-border-color" edge (a pointer grabs them within
@@ -741,6 +742,8 @@
 			"frame-width": 2,
 			"max-zoom": 16,
 			"rotate-ring": 30,
+			"controls-gap": 8,
+			"controls-offset": 4,
 			"states": {
 				"focused": { "outline-color": "@focus", "outline-width": "@outline-width", "outline-offset": "@focus-ring-offset" },
 				"disabled": { "image-tint": "alpha(#FFFFFF, 0.45)", "shade-color": "alpha(@disabled, 0.7)", "frame-color": "@textDisabled", "handle-color": "@disabled", "handle-border-color": "@border" },
