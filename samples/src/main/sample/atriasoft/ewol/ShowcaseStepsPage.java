@@ -5,6 +5,7 @@ import java.util.List;
 import org.atriasoft.ewol.widget.Accordion;
 import org.atriasoft.ewol.widget.Breadcrumb;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.ButtonVariant;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Pagination;
@@ -17,10 +18,14 @@ import org.atriasoft.ewol.widget.TimelineItem;
 import org.atriasoft.ewol.widget.TimelineSide;
 import org.atriasoft.ewol.widget.TimelineTone;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.meta.PopoverPosition;
+import org.atriasoft.ewol.widget.tour.Tour;
+import org.atriasoft.ewol.widget.tour.TourStep;
 
 /**
  * Steps and places: an accordion (one section open, or several), a breadcrumb that folds its middle items into a menu
- * when it is short of room, a pagination (ellipses, compact, page sizes), a wizard driven by a stepper and timelines.
+ * when it is short of room, a pagination (ellipses, compact, page sizes), a wizard driven by a stepper, timelines, and a
+ * tour of the page.
  */
 final class ShowcaseStepsPage extends ShowcasePage {
 	private static final float CRUMB_MAX = 640.0f;
@@ -33,6 +38,25 @@ final class ShowcaseStepsPage extends ShowcasePage {
 		sections.add(paginationSection());
 		sections.add(wizardSection());
 		sections.add(timelineSection());
+		sections.add(tourSection());
+	}
+
+	private static Widget tourSection() {
+		final Label told = Label.muted(tr("showcase.steps.events.none"));
+		final Button start = Button.create(tr("showcase.steps.tour.start")).variant(ButtonVariant.PRIMARY).id("showcaseTourStart");
+		// steps by id (the widgets of the sections above, looked up when each step shows), centred, and by widget
+		final Tour tour = Tour.create()
+				.step(TourStep.centered().title(tr("showcase.steps.tour.welcome")).text(tr("showcase.steps.tour.welcome.text")))
+				.step(TourStep.at("showcaseFaq").title(tr("showcase.steps.tour.faq")).text(tr("showcase.steps.tour.faq.text")))
+				.step(TourStep.at("showcaseCrumb").title(tr("showcase.steps.tour.crumb")).text(tr("showcase.steps.tour.crumb.text")))
+				.step(TourStep.at("showcaseWizard").title(tr("showcase.steps.tour.wizard")).text(tr("showcase.steps.tour.wizard.text")))
+				.step(TourStep.at(start).title(tr("showcase.steps.tour.again")).text(tr("showcase.steps.tour.again.text"))
+						.position(PopoverPosition.TOP).nextText(tr("showcase.steps.tour.done")))
+				.onStepChange(index -> told.setText(tr("showcase.steps.events.tourStep", index + 1)))
+				.onFinish(() -> told.setText(tr("showcase.steps.events.tourFinish")))
+				.onSkip(index -> told.setText(tr("showcase.steps.events.tourSkip", index + 1)));
+		start.onClick(() -> tour.start());
+		return section(tr("showcase.steps.tour"), start, told);
 	}
 
 	private static Widget accordionSection() {
@@ -47,6 +71,7 @@ final class ShowcaseStepsPage extends ShowcasePage {
 		faq.setSectionDisabled(3, true);
 		faq.setOpen(0, true);
 		faq.minWidth(460);
+		faq.id("showcaseFaq");
 		final CheckBox several = CheckBox.create(tr("showcase.steps.multiple"));
 		several.onChange(faq::setMultiple);
 		final CheckBox keepOne = CheckBox.create(tr("showcase.steps.keepone"));
@@ -62,6 +87,7 @@ final class ShowcaseStepsPage extends ShowcasePage {
 				Breadcrumb.Item.of(tr("showcase.steps.crumb.ewol")), Breadcrumb.Item.of(tr("showcase.steps.crumb.widgets")),
 				Breadcrumb.Item.of(tr("showcase.steps.crumb.breadcrumb"))));
 		path.maxWidth(CRUMB_MAX);
+		path.id("showcaseCrumb");
 		final Slider width = Slider.create().range(CRUMB_MIN, CRUMB_MAX).value(CRUMB_MAX);
 		width.onChange(value -> path.setMaxWidth(value.floatValue()));
 		width.minWidth(220);
@@ -89,6 +115,7 @@ final class ShowcaseStepsPage extends ShowcasePage {
 				.step(tr("showcase.steps.wizard.payment"), tr("showcase.steps.wizard.payment.text"))
 				.step(tr("showcase.steps.wizard.done"), null, "check")
 				.onStepSelect(index -> told.setText(tr("showcase.steps.events.step", index + 1)));
+		wizard.id("showcaseWizard");
 		final Button back = Button.create(tr("showcase.steps.back"), wizard::previous);
 		final Button next = Button.create(tr("showcase.steps.next"), wizard::next);
 		final CheckBox linear = CheckBox.create(tr("showcase.steps.linear"));

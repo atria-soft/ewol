@@ -148,6 +148,8 @@
 	"showcase.gallery.stepper.desc": "Les étapes d'un assistant, avec leurs états.",
 	"showcase.gallery.timeline.title": "Chronologie",
 	"showcase.gallery.timeline.desc": "Des événements sur une ligne : libellés, tons, icônes, un élément en attente, des deux côtés.",
+	"showcase.gallery.tour.title": "Visite guidée",
+	"showcase.gallery.tour.desc": "Des étapes qui pointent des widgets : une fenêtre assombrie avec un trou autour de la cible et une carte à côté.",
 	"showcase.gallery.drawer.title": "Drawer",
 	"showcase.gallery.drawer.desc": "Un panneau qui glisse sur le contenu, fermé par Échap ou un clic à côté.",
 	"showcase.gallery.sidebar.title": "Sidebar",

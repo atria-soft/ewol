@@ -146,6 +146,8 @@
 	"showcase.gallery.stepper.desc": "The steps of a wizard, with their states.",
 	"showcase.gallery.timeline.title": "Timeline",
 	"showcase.gallery.timeline.desc": "Events on a line: labels, tones, icons, a pending item, on both sides.",
+	"showcase.gallery.tour.title": "Tour",
+	"showcase.gallery.tour.desc": "Steps that point at widgets: a dimmed window with a hole around the target and a card beside it.",
 	"showcase.gallery.drawer.title": "Drawer",
 	"showcase.gallery.drawer.desc": "A panel that slides over the content, closed by Escape or a click outside.",
 	"showcase.gallery.sidebar.title": "Sidebar",

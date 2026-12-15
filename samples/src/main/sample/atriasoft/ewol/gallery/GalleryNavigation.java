@@ -29,7 +29,10 @@ import org.atriasoft.ewol.widget.Timeline;
 import org.atriasoft.ewol.widget.TimelineItem;
 import org.atriasoft.ewol.widget.TimelineSide;
 import org.atriasoft.ewol.widget.TimelineTone;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.tour.Tour;
+import org.atriasoft.ewol.widget.tour.TourStep;
 
 /** The gallery entries that move the user between places: tabs, slides, steps, pages, side panels. */
 public final class GalleryNavigation {
@@ -51,6 +54,8 @@ public final class GalleryNavigation {
 				new GalleryEntry("pagination", family, source, GalleryNavigation::pagination),
 				new GalleryEntry("stepper", family, source, GalleryNavigation::stepper),
 				new GalleryEntry("timeline", family, source, GalleryNavigation::timeline),
+				new GalleryEntry("tour", family, source, GalleryNavigation::tour)
+						.scenario(GalleryNavigation::tourScenario),
 				new GalleryEntry("drawer", family, source, GalleryNavigation::drawer),
 				new GalleryEntry("sidebar", family, source, GalleryNavigation::sidebar));
 	}
@@ -163,6 +168,22 @@ public final class GalleryNavigation {
 		// gallery:end
 	}
 
+	static Widget tour() {
+		// gallery:begin tour
+		final Label status = Label.muted("Start the tour");
+		final TextField search = TextField.create().placeholder("Search").id("gallerySearch");
+		final Button save = Button.create("Save").id("gallerySave");
+		final Tour visit = Tour.create()
+				.step(TourStep.centered().title("Welcome").text("A short visit of this form."))
+				.step(TourStep.at(search).title("Search").text("Type here to find anything."))
+				.step(TourStep.at("gallerySave").title("Save").text("Your work is kept here."))
+				.onStepChange(index -> status.setText("Step " + (index + 1)))
+				.onFinish(() -> status.setText("Tour finished"));
+		final Button start = Button.create("Start the tour", () -> visit.start());
+		return Column.of(Row.of(search, save).gap(8), start, status).gap(8);
+		// gallery:end
+	}
+
 	static Widget drawer() {
 		// gallery:begin drawer
 		final Drawer drawer = new Drawer().side(DrawerSide.RIGHT).mode(DrawerMode.OVER).panelSize(200)
@@ -193,6 +214,14 @@ public final class GalleryNavigation {
 		menu.minSize(420, 260);
 		return menu;
 		// gallery:end
+	}
+
+	private static void tourScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(300));
+		user.click(user.button("Start the tour")).pause(Duration.ofMillis(900));
+		user.click(user.button("Next")).pause(Duration.ofMillis(900));
+		user.click(user.button("Next")).pause(Duration.ofMillis(900));
+		user.click(user.button("Finish")).pause(Duration.ofMillis(700));
 	}
 
 	private static void tabViewScenario(final GalleryDriver user) {

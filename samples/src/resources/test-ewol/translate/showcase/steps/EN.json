@@ -79,5 +79,22 @@
 	"showcase.steps.years.ship": "Release",
 	"showcase.steps.years.ship.text": "The first applications use it",
 	"showcase.steps.years.stable": "Stable",
-	"showcase.steps.years.stable.text": "A guide, a reference and tests"
+	"showcase.steps.years.stable.text": "A guide, a reference and tests",
+	"showcase.steps.help.8": "<b>Tour</b>: steps that point at widgets of this page. <b>Left</b> and <b>Right</b> move between steps, <b>Escape</b> ends the tour.",
+	"showcase.steps.tour": "Tour",
+	"showcase.steps.tour.start": "Start the tour",
+	"showcase.steps.tour.welcome": "Welcome",
+	"showcase.steps.tour.welcome.text": "A short visit of this page: each step points at a widget and the page stays dimmed around it.",
+	"showcase.steps.tour.faq": "The accordion",
+	"showcase.steps.tour.faq.text": "Found by its id when the step shows: sections open one at a time here.",
+	"showcase.steps.tour.crumb": "The breadcrumb",
+	"showcase.steps.tour.crumb.text": "It folds its middle items into a menu when it is short of room.",
+	"showcase.steps.tour.wizard": "The wizard",
+	"showcase.steps.tour.wizard.text": "A stepper driven by the two buttons under it.",
+	"showcase.steps.tour.again": "This button",
+	"showcase.steps.tour.again.text": "The last step points at the widget itself. Start the tour again whenever you like.",
+	"showcase.steps.tour.done": "Done",
+	"showcase.steps.events.tourStep": "The tour went to step {0}",
+	"showcase.steps.events.tourFinish": "The tour is finished",
+	"showcase.steps.events.tourSkip": "The tour was left at step {0}"
 }

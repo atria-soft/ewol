@@ -79,5 +79,22 @@
 	"showcase.steps.years.ship": "Publication",
 	"showcase.steps.years.ship.text": "Les premières applications l'utilisent",
 	"showcase.steps.years.stable": "Stable",
-	"showcase.steps.years.stable.text": "Un guide, une référence et des tests"
+	"showcase.steps.years.stable.text": "Un guide, une référence et des tests",
+	"showcase.steps.help.8": "<b>Visite</b> : des étapes qui pointent des widgets de cette page. <b>Gauche</b> et <b>Droite</b> changent d'étape, <b>Échap</b> termine la visite.",
+	"showcase.steps.tour": "Visite guidée",
+	"showcase.steps.tour.start": "Lancer la visite",
+	"showcase.steps.tour.welcome": "Bienvenue",
+	"showcase.steps.tour.welcome.text": "Une courte visite de cette page : chaque étape pointe un widget et la page reste assombrie autour.",
+	"showcase.steps.tour.faq": "L'accordéon",
+	"showcase.steps.tour.faq.text": "Trouvé par son identifiant à l'affichage de l'étape : une section s'ouvre à la fois ici.",
+	"showcase.steps.tour.crumb": "Le fil d'Ariane",
+	"showcase.steps.tour.crumb.text": "Il replie ses éléments du milieu dans un menu quand la place manque.",
+	"showcase.steps.tour.wizard": "L'assistant",
+	"showcase.steps.tour.wizard.text": "Un stepper piloté par les deux boutons dessous.",
+	"showcase.steps.tour.again": "Ce bouton",
+	"showcase.steps.tour.again.text": "La dernière étape pointe le widget lui-même. Relancez la visite quand vous voulez.",
+	"showcase.steps.tour.done": "Terminé",
+	"showcase.steps.events.tourStep": "La visite est passée à l'étape {0}",
+	"showcase.steps.events.tourFinish": "La visite est terminée",
+	"showcase.steps.events.tourSkip": "La visite a été quittée à l'étape {0}"
 }
