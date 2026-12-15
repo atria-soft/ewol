@@ -536,9 +536,9 @@ class InputManager {
 		final Window tmpWindows = this.context.getWindow();
 
 		eventTable[pointerID].isDown = isDown;
-		if (isDown && tmpWindows != null && pos != null && grabRequested() == null) {
+		if (isDown && tmpWindows != null && pos != null && grabRequested() == null && pointerID != 4 && pointerID != 5) {
 			// the window hears the press wherever it lands, before the widget under it does (no event eaten); a grabbed
-			// pointer has no position in the window
+			// pointer has no position in the window; a step of the wheel (inputs 4 and 5) is no press of a button
 			WidgetInternals.pressed(tmpWindows, pos);
 		}
 		if (isDown) {

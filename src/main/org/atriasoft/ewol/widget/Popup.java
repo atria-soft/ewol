@@ -505,7 +505,7 @@ public class Popup extends Box implements Overlay {
 					+ "first");
 		}
 		onShowing();
-		window.addPopup(this);
+		window.addPopup(this, false);
 		onShown();
 		return this;
 	}

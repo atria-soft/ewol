@@ -473,9 +473,13 @@ public class EwolContext extends GaleApplication {
 			return;
 		}
 		// Escape held by a gesture (a scrub of a property grid cancelled by Escape), whatever has the focus
-		if (type == KeyKeyboard.CHARACTER && value != null && value == 0x1B && state != KeyStatus.downRepeat
-				&& WidgetInternals.escapeKey(this.windowsCurrent, state == KeyStatus.down)) {
-			return;
+		if (type == KeyKeyboard.CHARACTER && value != null && value == 0x1B) {
+			// the press runs the grab; the repeats of a press the grab took are taken too, until the release
+			final boolean taken = state == KeyStatus.downRepeat ? WidgetInternals.escapeHeld(this.windowsCurrent)
+					: WidgetInternals.escapeKey(this.windowsCurrent, state == KeyStatus.down);
+			if (taken) {
+				return;
+			}
 		}
 		// a widget that records a key (a KeyField waiting for one) takes every key first: no shortcut, no inspector
 		final Widget capturing = this.widgetManager.focusGet();

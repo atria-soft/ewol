@@ -251,7 +251,7 @@ public final class MultiSelectPopup extends Widget implements Overlay {
 			throw new IllegalStateException("The list is shown over another window: close() it first");
 		}
 		this.closed = false;
-		WidgetInternals.addPopup(window, this);
+		WidgetInternals.addPopupKeepingFocus(window, this);
 		watchAnchor();
 		return this;
 	}

@@ -76,7 +76,7 @@ public final class WidgetInternals {
 
 		void onEventClipboard(Widget widget, ClipboardList clipboard);
 
-		void addPopup(Window window, Widget popup);
+		void addPopup(Window window, Widget popup, boolean keepsOwnerFocus);
 
 		void focusAfterLayerClosed(Window window, Widget layer, Widget before);
 
@@ -107,6 +107,8 @@ public final class WidgetInternals {
 		Subscription grabEscape(Window window, Widget owner, Runnable action);
 
 		boolean escapeKey(Window window, boolean pressed);
+
+		boolean escapeHeld(Window window);
 	}
 
 	private static Access access = null;
@@ -245,7 +247,16 @@ public final class WidgetInternals {
 	 * @param popup the pop-up
 	 */
 	public static void addPopup(final Window window, final Widget popup) {
-		get().addPopup(window, popup);
+		get().addPopup(window, popup, false);
+	}
+
+	/**
+	 * Put a suggestion list on a window: the focus stays on the field that owns it (the list is no focus target).
+	 * @param window the window
+	 * @param list the list
+	 */
+	public static void addPopupKeepingFocus(final Window window, final Widget list) {
+		get().addPopup(window, list, true);
 	}
 
 	/**
@@ -441,5 +452,14 @@ public final class WidgetInternals {
 	 */
 	public static boolean escapeKey(final Window window, final boolean pressed) {
 		return get().escapeKey(window, pressed);
+	}
+
+	/**
+	 * The repeat of a key Escape that a grab took on its press: taken too, until the release.
+	 * @param window the window shown
+	 * @return whether the repeat is taken
+	 */
+	public static boolean escapeHeld(final Window window) {
+		return get().escapeHeld(window);
 	}
 }

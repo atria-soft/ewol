@@ -836,8 +836,8 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
-		public void addPopup(final Window window, final Widget popup) {
-			window.addPopup(popup);
+		public void addPopup(final Window window, final Widget popup, final boolean keepsOwnerFocus) {
+			window.addPopup(popup, keepsOwnerFocus);
 		}
 
 		@Override
@@ -888,6 +888,11 @@ public class Widget extends EwolObject {
 		@Override
 		public boolean escapeKey(final Window window, final boolean pressed) {
 			return window.escapeKey(pressed);
+		}
+
+		@Override
+		public boolean escapeHeld(final Window window) {
+			return window.escapeHeld();
 		}
 	}
 
@@ -1675,7 +1680,7 @@ public class Widget extends EwolObject {
 		if (width <= 0.0f || color.a() <= 0.0f) {
 			return;
 		}
-		final float offset = px(outlineOffset());
+		final float offset = px(outlineOffset(style, state));
 		final Vector2f ringStart = start.less(offset, offset);
 		target.setPaintFillColor(Color.NONE);
 		target.setPaintStrokeColor(color);
@@ -1700,8 +1705,19 @@ public class Widget extends EwolObject {
 	 * key ({@link RadioMark}: {@code focus-offset}) overrides it.
 	 * @return the offset of the outline
 	 */
-	float outlineOffset() {
-		return getStyle().number("outline-offset", getStyleState(), 0.0f);
+	final float outlineOffset() {
+		return outlineOffset(getStyle(), getStyleState());
+	}
+
+	/**
+	 * The same for a style and a state given (the ones {@link #drawFocusRing} draws with): a widget that names this
+	 * distance another way overrides this one.
+	 * @param style the style to read
+	 * @param state the state to read it in
+	 * @return the offset of the outline
+	 */
+	float outlineOffset(final Style style, final int state) {
+		return style.number("outline-offset", state, 0.0f);
 	}
 
 	/**

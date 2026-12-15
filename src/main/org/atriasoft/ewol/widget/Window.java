@@ -18,6 +18,7 @@ import org.atriasoft.etk.math.Vector2i;
 import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.Subscription;
@@ -83,8 +84,12 @@ public class Window extends Widget {
 
 	private final WidgetInspector widgetInspector = new WidgetInspector();
 
-	/** A listener of the presses anywhere in the window, and the widget it belongs to (weakly held). */
-	private record PressWatch(WeakReference<Widget> owner, Consumer<Vector2f> listener) {}
+	/**
+	 * A listener of the presses anywhere in the window, and the widget it belongs to. The widget is held strongly (its
+	 * listener holds it anyway, a weak reference never cleared): an entry goes once {@link #dropGoneWatches} sees the
+	 * widget out of the window.
+	 */
+	private record PressWatch(Widget owner, Consumer<Vector2f> listener) {}
 
 	/** The listeners of {@link #watchPresses}: told of each press before it is dispatched. */
 	private final List<PressWatch> pressWatches = new ArrayList<>();
@@ -265,6 +270,7 @@ public class Window extends Widget {
 
 	@Override
 	protected void onRegenerateDisplay() {
+		dropGoneWatches();
 		// what is built again under the pop-up with a blurred veil makes its image again (see Backdrop)
 		final Popup backdropTarget = Backdrop.targetOf(this.popUpWidgetList);
 		final long regenerations = Widget.regenerations();
@@ -899,15 +905,17 @@ public class Window extends Widget {
 			overlay.show(this);
 			return;
 		}
-		addPopup(widget);
+		addPopup(widget, false);
 	}
 
 	/**
 	 * Put a pop-up on the window: an {@link Overlay} calls it from its {@code show} (internal; the public way is
 	 * {@link #showPopup(Widget)} or {@code overlay.show()}). It gets the focus; a widget already shown does not move.
 	 * @param widget the pop-up (not null)
+	 * @param keepsOwnerFocus true for a suggestion list ({@code MultiSelectPopup}), which leaves the focus to its field;
+	 *                        false for a pop-up that is modal, which takes the keyboard even when it is not focusable
 	 */
-	void addPopup(final Widget widget) {
+	void addPopup(final Widget widget, final boolean keepsOwnerFocus) {
 		if (widget == null) {
 			throw new IllegalArgumentException("addPopup(widget): the widget is null");
 		}
@@ -918,8 +926,8 @@ public class Window extends Widget {
 		this.popUpWidgetList.add(widget);
 		widget.setParent(this);
 		// force the focus on the basic widget ==> this remove many time the virual keyboard area
-		// (a pop-up that cannot take it, a suggestion list, leaves it to its owner: asking would only take it from it)
-		if (widget.isFocusable()) {
+		// (a suggestion list leaves it to its owner: asking would only take it from it)
+		if (!keepsOwnerFocus) {
 			widget.requestFocus();
 		}
 		// Regenerate the size calculation :
@@ -1129,7 +1137,7 @@ public class Window extends Widget {
 	 * @return the subscription that removes the listener
 	 */
 	Subscription watchPresses(final Widget owner, final Consumer<Vector2f> listener) {
-		final PressWatch watch = new PressWatch(new WeakReference<>(owner), listener);
+		final PressWatch watch = new PressWatch(owner, listener);
 		this.pressWatches.add(watch);
 		return () -> this.pressWatches.remove(watch);
 	}
@@ -1143,8 +1151,8 @@ public class Window extends Widget {
 			return;
 		}
 		for (final PressWatch watch : List.copyOf(this.pressWatches)) {
-			final Widget owner = watch.owner().get();
-			if (owner == null || !holds(owner)) {
+			final Widget owner = watch.owner();
+			if (!holds(owner)) {
 				this.pressWatches.remove(watch);
 				continue;
 			}
@@ -1178,7 +1186,7 @@ public class Window extends Widget {
 	 * @return the subscription that removes the grab
 	 */
 	Subscription grabEscape(final Widget owner, final Runnable action) {
-		final PressWatch grab = new PressWatch(new WeakReference<>(owner), pos -> action.run());
+		final PressWatch grab = new PressWatch(owner, pos -> action.run());
 		this.escapeGrabs.add(grab);
 		return () -> this.escapeGrabs.remove(grab);
 	}
@@ -1196,8 +1204,7 @@ public class Window extends Widget {
 		}
 		for (int iii = this.escapeGrabs.size() - 1; iii >= 0; iii--) {
 			final PressWatch grab = this.escapeGrabs.get(iii);
-			final Widget owner = grab.owner().get();
-			if (owner == null || !holds(owner)) {
+			if (!holds(grab.owner())) {
 				this.escapeGrabs.remove(iii);
 				continue;
 			}
@@ -1209,7 +1216,35 @@ public class Window extends Widget {
 			}
 			return true;
 		}
+		if (getWidgetManager().focusGet() == null && !this.popUpWidgetList.isEmpty()) {
+			// a modal pop-up with nothing to focus (a plain Popup around a text) has the keyboard: Escape reaches it
+			final Widget top = this.popUpWidgetList.get(this.popUpWidgetList.size() - 1);
+			final EntrySystem entry = new EntrySystem(KeyKeyboard.CHARACTER, KeyStatus.down, new KeySpecial(), (char) 0x1B, false);
+			if (top.systemEventEntry(entry)) {
+				this.escapeTaken = true;
+				return true;
+			}
+		}
 		return false;
+	}
+
+	/** @return whether the repeat of Escape is taken: the press ran a grab, and the key is not released yet */
+	boolean escapeHeld() {
+		return this.escapeTaken;
+	}
+
+	/**
+	 * Drop the watches of the presses and the grabs of Escape whose widget left the window (taken out, or an ancestor
+	 * of it), without waiting for a press: a table removed while it was edited, a row removed during a scrub. Called at
+	 * each frame.
+	 */
+	private void dropGoneWatches() {
+		if (!this.pressWatches.isEmpty()) {
+			this.pressWatches.removeIf(watch -> !holds(watch.owner()));
+		}
+		if (!this.escapeGrabs.isEmpty()) {
+			this.escapeGrabs.removeIf(grab -> !holds(grab.owner()));
+		}
 	}
 
 	/** @return the number of grabs of Escape kept now (for the tests) */

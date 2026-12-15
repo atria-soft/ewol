@@ -669,7 +669,7 @@ public abstract class AbstractBox extends CompoundWidget {
 
 	/** The outline offset of a box follows a transition between two states, as its other keys. */
 	@Override
-	float outlineOffset() {
+	float outlineOffset(final Style style, final int state) {
 		return themeNumber("outline-offset", 0.0f);
 	}
 

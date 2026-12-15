@@ -91,8 +91,8 @@ public final class RadioMark extends AbstractBox {
 
 	/** The ring of the focus lies {@code focus-offset} out of the frame (a frame that holds the halo of the hover). */
 	@Override
-	float outlineOffset() {
-		return getStyle().number("focus-offset", getStyleState(), DEFAULT_FOCUS_OFFSET);
+	float outlineOffset(final Style style, final int state) {
+		return style.number("focus-offset", state, DEFAULT_FOCUS_OFFSET);
 	}
 
 	@Override
