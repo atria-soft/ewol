@@ -10,6 +10,7 @@ import java.util.List;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.etk.util.Dynamic;
 import org.atriasoft.ewol.compositing.tools.TextDecoration;
 import org.atriasoft.ewol.resource.UiVertices;
@@ -20,6 +21,8 @@ import org.slf4j.LoggerFactory;
 
 public abstract class TextBase extends Compositing {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TextBase.class);
+	/** Width of the caret outside the insert mode, in pixels. */
+	private static final float CARET_WIDTH = 2.0f;
 	// previously this line and the center is perform with this one)
 	protected AlignMode alignment = AlignMode.DISABLE; // !< Current Alignment mode (justify/left/right ...)
 	protected boolean clippingEnable = false; // !< true if the clipping must be activated
@@ -961,9 +964,11 @@ public abstract class TextBase extends Compositing {
 		if (isInsertMode) {
 			this.vectorialDraw.rectangleWidth(new Vector2f(cursorSize, fontHeigh));
 		} else {
-			this.vectorialDraw.setThickness(2);
-			this.vectorialDraw.lineRel(new Vector2f(0, fontHeigh));
-			this.vectorialDraw.setThickness(0);
+			// a hard-edged bar of 2 px centred on the position (a stroke would ramp its edges, and blur a caret)
+			final Vector3f start = this.vectorialDraw.getPos();
+			this.vectorialDraw.setPos(start.x() - CARET_WIDTH * 0.5f, start.y());
+			this.vectorialDraw.rectangleWidth(new Vector2f(CARET_WIDTH, fontHeigh));
+			this.vectorialDraw.setPos(start.x(), start.y() + fontHeigh);
 		}
 	}
 

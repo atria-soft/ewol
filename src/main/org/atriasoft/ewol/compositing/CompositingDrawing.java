@@ -486,7 +486,10 @@ public abstract class CompositingDrawing extends CompositingDraw {
 	}
 	
 	/**
-	 * draw a line to a specific position
+	 * draw a line to a specific position, as an antialiased stroke of the current thickness (see {@link #polyline}): its
+	 * edges ramp over a pixel, so a thin axis-aligned line is soft; draw a crisp bar with {@link #rectangleWidth}.
+	 * The line is flat: the z of the position and of {@code dest} is ignored (the 3D overloads keep it as the position
+	 * only, and no caller draws a line out of the plane z = 0).
 	 * @param dest Position of the end of the line.
 	 */
 	public void lineTo(final Vector3f dest) {
