@@ -219,7 +219,7 @@ public final class QrEncoder {
 			}
 		}
 		if (version < 0) {
-			throw new QrDataTooLongException(segment.sizeBits(this.maxVersion),dataCodewords(this.maxVersion, this.errorCorrection) * 8);
+			throw new QrDataTooLongException(segment.sizeBits(this.maxVersion), dataCodewords(this.maxVersion, this.errorCorrection) * 8);
 		}
 		QrErrorCorrection level = this.errorCorrection;
 		if (this.boostErrorCorrection) {
