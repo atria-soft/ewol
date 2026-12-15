@@ -37,10 +37,18 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   headless); a public widget missing from `doc/REFERENCE.md` fails `ReferenceTest`. Change the example file, then
   run with `-Dewol.guide.update=true`.
 - `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
-- The showcase site (GitHub Pages, English, 3 themes): `tools/site-capture.sh [--no-build] [--only=ID] [--theme=T] [--no-gif] [--out=DIR]` draws every
+- The showcase site (GitHub Pages, English, two themes `light` and `dark`, three tabs: Components `index.html`, Concepts `concepts.html`, Examples `examples.html`): `tools/site-capture.sh [--no-build] [--only=ID] [--theme=T] [--no-gif] [--page-only] [--ref=REF] [--out=DIR]` draws every
   gallery entry in a real window (own Xvfb, Mesa llvmpipe; `samples/.../site/SiteCapture`), trims the pictures, films the entries
-  that have a scenario (`GalleryEntry.scenario`, `GalleryDriver`; GIF by `ffmpeg`) and writes the page (`SiteWriter`, templates in
-  `samples/src/resources/site/`) into `target/site/`. `tools/site-publish.sh [--push]` commits it on the branch `gh-pages`
+  that have a scenario (`GalleryEntry.scenario`, `GalleryDriver`; GIF by `ffmpeg`) and writes the pages (`SiteWriter`: the shell `layout.html`
+  and a body fragment per tab, `samples/src/resources/site/`) into `target/site/`. `--page-only` writes the pages alone (no window, no
+  Xvfb, no capture): the pictures already in `target/site/img` are used, a missing one is left out. `tools/site-serve.sh [--port=N] [--out=DIR]`
+  serves the folder on 127.0.0.1 with the JDK's `jwebserver` (it runs `site-capture.sh --page-only` first when there is no `index.html` and pictures exist).
+  The Examples tab comes from `doc/GUIDE.md` (`--repo=DIR`, default the current folder): each `<!-- example: File.java -->` marker gives a card
+  (title of the nearest heading above, code of `src/test/guide/File.java`, Copy button, link to the guide at `--ref`, default `develop`).
+  The Concepts tab is assembled by `SiteWriter` from `samples/src/resources/site/concepts/NN-name.html`, joined in file-name order; each fragment is exactly
+  one `<section class="concept" id="name">` starting with `<h2>Title</h2>` (the side menu has one link per section); a `<pre class="code" data-java>`
+  holds escaped Java and comes out highlighted; the optional `samples/src/resources/site/concepts.css` is copied and linked from `concepts.html` only.
+  `tools/site-publish.sh [--push]` commits the site on the branch `gh-pages`
   (worktree `target/gh-pages`); the pictures never go to `develop`. Date entries show the day of the capture.
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.
