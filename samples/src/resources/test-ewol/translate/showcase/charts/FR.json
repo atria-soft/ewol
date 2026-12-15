@@ -47,5 +47,18 @@
 	"showcase.charts.live.text": "Une minuterie ajoute une valeur quatre fois par seconde ; le graphique garde les 80 dernières.",
 	"showcase.charts.load": "Charge",
 	"showcase.charts.average": "Moyenne",
-	"showcase.charts.pause": "Pause"
+	"showcase.charts.pause": "Pause",
+	"showcase.charts.sunburst": "Sunburst",
+	"showcase.charts.sunburst.text": "Un arbre de valeurs sur 1 à 4 anneaux : <b>cliquez</b> une section pour zoomer, le <b>centre</b> remonte ; flèches, Entrée et Retour arrière marchent aussi.",
+	"showcase.charts.sunburst.rings": "Anneaux",
+	"showcase.charts.sunburst.none": "Cliquez une section, ou survolez-la pour ses parts",
+	"showcase.charts.sunburst.budget": "Budget",
+	"showcase.charts.sunburst.research": "Recherche",
+	"showcase.charts.sunburst.sales": "Ventes",
+	"showcase.charts.sunburst.ops": "Exploitation",
+	"showcase.charts.sunburst.staff": "Personnel",
+	"showcase.charts.sunburst.gear": "Matériel",
+	"showcase.charts.sunburst.ads": "Publicité",
+	"showcase.charts.sunburst.travel": "Déplacements",
+	"showcase.charts.sunburst.tools": "Outils"
 }

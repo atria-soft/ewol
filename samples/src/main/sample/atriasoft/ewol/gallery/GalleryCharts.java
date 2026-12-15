@@ -1,5 +1,6 @@
 package sample.atriasoft.ewol.gallery;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.ewol.widget.ButtonGroup;
@@ -8,9 +9,11 @@ import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.chart.Chart;
 import org.atriasoft.ewol.widget.chart.ChartModel;
+import org.atriasoft.ewol.widget.chart.ChartNode;
 import org.atriasoft.ewol.widget.chart.ChartSeries;
 import org.atriasoft.ewol.widget.chart.ChartType;
 import org.atriasoft.ewol.widget.chart.LegendPosition;
+import org.atriasoft.ewol.widget.chart.Sunburst;
 
 /** The gallery entries that draw data. */
 public final class GalleryCharts {
@@ -22,7 +25,34 @@ public final class GalleryCharts {
 		final Class<?> source = GalleryCharts.class;
 		return List.of(
 				new GalleryEntry("chartbars", family, source, GalleryCharts::chartBars),
-				new GalleryEntry("chartline", family, source, GalleryCharts::chartLine));
+				new GalleryEntry("chartline", family, source, GalleryCharts::chartLine),
+				new GalleryEntry("sunburst", family, source, GalleryCharts::sunburst).scenario(GalleryCharts::sunburstScenario));
+	}
+
+	static Widget sunburst() {
+		// gallery:begin sunburst
+		final Label status = Label.muted("Click a section to zoom, the centre goes up");
+		final ChartNode budget = ChartNode.of("Budget",
+				ChartNode.of("Research", ChartNode.of("Lab A", ChartNode.of("Staff", 28), ChartNode.of("Gear", 12)),
+						ChartNode.of("Lab B", ChartNode.of("Staff", 16), ChartNode.of("Gear", 9))),
+				ChartNode.of("Sales", ChartNode.of("North", ChartNode.of("Ads", 11), ChartNode.of("Travel", 7)),
+						ChartNode.of("South", ChartNode.of("Ads", 8), ChartNode.of("Travel", 4))),
+				ChartNode.of("Ops", ChartNode.of("Team X", ChartNode.of("Cloud", 10), ChartNode.of("Tools", 5)),
+						ChartNode.of("Team Y", ChartNode.of("Cloud", 9), ChartNode.of("Tools", 6))));
+		final Sunburst chart = Sunburst.create(budget).rings(3).id("sunburst")
+				.valueFormat(value -> Math.round(value) + " k")
+				.onSelect(node -> status.setText(node.getName() + ": " + Math.round(node.getValue()) + " k"));
+		chart.minSize(380, 340);
+		return Column.of(chart, status).gap(8);
+		// gallery:end
+	}
+
+	private static void sunburstScenario(final GalleryDriver user) {
+		final Sunburst chart = user.findById(Sunburst.class, "sunburst");
+		user.click(chart).pause(Duration.ofMillis(400));
+		user.press("right").pause(Duration.ofMillis(500));
+		user.press("enter").pause(Duration.ofMillis(900));
+		user.press("escape").pause(Duration.ofMillis(900));
 	}
 
 	static Widget chartBars() {

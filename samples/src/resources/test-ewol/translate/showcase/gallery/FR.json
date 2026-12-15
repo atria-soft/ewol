@@ -183,6 +183,8 @@
 	"showcase.gallery.chartbars.desc": "Des barres groupées ou empilées, une ligne par-dessus, une légende qui cache une série.",
 	"showcase.gallery.chartline.title": "Chart, ligne",
 	"showcase.gallery.chartline.desc": "Des points x et y sur une ligne avec une aire, lissée, avec un réticule.",
+	"showcase.gallery.sunburst.title": "Sunburst",
+	"showcase.gallery.sunburst.desc": "Un camembert sur plusieurs anneaux depuis un arbre de valeurs : un clic sur une section zoome, le centre remonte.",
 
 	"showcase.gallery.imagecropper.title": "ImageCropper",
 	"showcase.gallery.imagecropper.desc": "Cadre une partie d'une image : ratio, zoom et rotation.",

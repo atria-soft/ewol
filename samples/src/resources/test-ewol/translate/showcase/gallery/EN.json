@@ -181,6 +181,8 @@
 	"showcase.gallery.chartbars.desc": "Bars grouped or stacked, a line over them, a legend that hides a series.",
 	"showcase.gallery.chartline.title": "Chart, line",
 	"showcase.gallery.chartline.desc": "Points x and y on a line with an area, smoothed, with a crosshair.",
+	"showcase.gallery.sunburst.title": "Sunburst",
+	"showcase.gallery.sunburst.desc": "A pie on several rings from a tree of values: click a section to zoom, the centre goes up.",
 
 	"showcase.gallery.imagecropper.title": "ImageCropper",
 	"showcase.gallery.imagecropper.desc": "Frames a part of a picture: ratio, zoom and rotation.",

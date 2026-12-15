@@ -47,5 +47,18 @@
 	"showcase.charts.live.text": "A timer adds a value four times a second; the chart keeps the last 80.",
 	"showcase.charts.load": "Load",
 	"showcase.charts.average": "Average",
-	"showcase.charts.pause": "Pause"
+	"showcase.charts.pause": "Pause",
+	"showcase.charts.sunburst": "Sunburst",
+	"showcase.charts.sunburst.text": "A tree of values on 1 to 4 rings: <b>click</b> a section to zoom, the <b>centre</b> goes up; Arrows, Enter and Backspace work too.",
+	"showcase.charts.sunburst.rings": "Rings",
+	"showcase.charts.sunburst.none": "Click a section, or hover it for its shares",
+	"showcase.charts.sunburst.budget": "Budget",
+	"showcase.charts.sunburst.research": "Research",
+	"showcase.charts.sunburst.sales": "Sales",
+	"showcase.charts.sunburst.ops": "Ops",
+	"showcase.charts.sunburst.staff": "Staff",
+	"showcase.charts.sunburst.gear": "Gear",
+	"showcase.charts.sunburst.ads": "Ads",
+	"showcase.charts.sunburst.travel": "Travel",
+	"showcase.charts.sunburst.tools": "Tools"
 }

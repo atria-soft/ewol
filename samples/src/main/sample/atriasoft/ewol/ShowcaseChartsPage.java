@@ -14,9 +14,11 @@ import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.chart.Chart;
 import org.atriasoft.ewol.widget.chart.ChartModel;
+import org.atriasoft.ewol.widget.chart.ChartNode;
 import org.atriasoft.ewol.widget.chart.ChartSeries;
 import org.atriasoft.ewol.widget.chart.ChartType;
 import org.atriasoft.ewol.widget.chart.LegendPosition;
+import org.atriasoft.ewol.widget.chart.Sunburst;
 
 /**
  * Charts: bars grouped or stacked, lines with their options, bars and a line together, fixed and automatic limits, a
@@ -37,6 +39,30 @@ final class ShowcaseChartsPage extends ShowcasePage {
 		sections.add(mixedSection());
 		sections.add(limitsSection());
 		sections.add(liveSection());
+		sections.add(sunburstSection());
+	}
+
+	private static Widget sunburstSection() {
+		final Label events = Label.muted(tr("showcase.charts.sunburst.none"));
+		final ChartNode budget = ChartNode.of(tr("showcase.charts.sunburst.budget"),
+				ChartNode.of(tr("showcase.charts.sunburst.research"),
+						ChartNode.of("Lab A", ChartNode.of(tr("showcase.charts.sunburst.staff"), 28), ChartNode.of(tr("showcase.charts.sunburst.gear"), 12)),
+						ChartNode.of("Lab B", ChartNode.of(tr("showcase.charts.sunburst.staff"), 16), ChartNode.of(tr("showcase.charts.sunburst.gear"), 9))),
+				ChartNode.of(tr("showcase.charts.sunburst.sales"),
+						ChartNode.of("North", ChartNode.of(tr("showcase.charts.sunburst.ads"), 11), ChartNode.of(tr("showcase.charts.sunburst.travel"), 7)),
+						ChartNode.of("South", ChartNode.of(tr("showcase.charts.sunburst.ads"), 8), ChartNode.of(tr("showcase.charts.sunburst.travel"), 4))),
+				ChartNode.of(tr("showcase.charts.sunburst.ops"),
+						ChartNode.of("Team X", ChartNode.of("Cloud", 10), ChartNode.of(tr("showcase.charts.sunburst.tools"), 5)),
+						ChartNode.of("Team Y", ChartNode.of("Cloud", 9), ChartNode.of(tr("showcase.charts.sunburst.tools"), 6))));
+		final Sunburst chart = Sunburst.create(budget).rings(3).valueFormat(value -> Math.round(value) + " k€")
+				.onSelect(node -> events.setText(tr("showcase.charts.event.select", node.getName())));
+		chart.stretch().height(CHART_HEIGHT + 100.0f);
+		final ButtonGroup rings = ButtonGroup.single("1", "2", "3", "4").select(2).onChange(index -> chart.setRings(index + 1));
+		return section(tr("showcase.charts.sunburst"),
+				Label.muted(tr("showcase.charts.sunburst.text")),
+				row(Label.muted(tr("showcase.charts.sunburst.rings")), rings),
+				events,
+				chart);
 	}
 
 	/** The first months of the year, in the language of the moment. */
