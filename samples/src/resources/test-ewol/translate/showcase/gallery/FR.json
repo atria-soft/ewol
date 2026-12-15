@@ -130,6 +130,8 @@
 
 	"showcase.gallery.tabview.title": "TabView",
 	"showcase.gallery.tabview.desc": "Des onglets, une page à la fois.",
+	"showcase.gallery.tabviewside.title": "TabView (barre latérale, onglets fermables)",
+	"showcase.gallery.tabviewside.desc": "Une barre sur le côté, des onglets avec icône, une croix qui demande la fermeture et un plus qui ajoute.",
 	"showcase.gallery.carousel.title": "Carousel",
 	"showcase.gallery.carousel.desc": "Des diapositives avec flèches et points, qui peuvent boucler.",
 	"showcase.gallery.accordion.title": "Accordion",

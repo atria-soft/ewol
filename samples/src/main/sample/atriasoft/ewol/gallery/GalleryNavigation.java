@@ -3,6 +3,7 @@ package sample.atriasoft.ewol.gallery;
 import java.time.Duration;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.ewol.widget.Accordion;
 import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.Breadcrumb;
@@ -11,6 +12,7 @@ import org.atriasoft.ewol.widget.Carousel;
 import org.atriasoft.ewol.widget.CheckBox;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Drawer;
+import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.DrawerMode;
 import org.atriasoft.ewol.widget.DrawerSide;
 import org.atriasoft.ewol.widget.Label;
@@ -21,6 +23,7 @@ import org.atriasoft.ewol.widget.SidebarGroup;
 import org.atriasoft.ewol.widget.SidebarItem;
 import org.atriasoft.ewol.widget.SidebarVariant;
 import org.atriasoft.ewol.widget.Stepper;
+import org.atriasoft.ewol.widget.TabPlacement;
 import org.atriasoft.ewol.widget.TabView;
 import org.atriasoft.ewol.widget.Widget;
 
@@ -35,6 +38,8 @@ public final class GalleryNavigation {
 		return List.of(
 				new GalleryEntry("tabview", family, source, GalleryNavigation::tabView)
 						.scenario(GalleryNavigation::tabViewScenario),
+				new GalleryEntry("tabviewside", family, source, GalleryNavigation::tabViewSide)
+						.scenario(GalleryNavigation::tabViewSideScenario),
 				new GalleryEntry("carousel", family, source, GalleryNavigation::carousel),
 				new GalleryEntry("accordion", family, source, GalleryNavigation::accordion)
 						.scenario(GalleryNavigation::accordionScenario),
@@ -54,6 +59,29 @@ public final class GalleryNavigation {
 				.tab("Billing", Label.create("Nothing to pay."))
 				.onChange(index -> status.setText("Tab " + index));
 		return Column.of(tabs, status).gap(8);
+		// gallery:end
+	}
+
+	static Widget tabViewSide() {
+		// gallery:begin tabviewside
+		final Label status = Label.muted("Nothing closed");
+		final TabView files = TabView.create().tabsAt(TabPlacement.LEFT).closableTabs(true)
+				.tab("Main.java", "file", Label.create("class Main {}"))
+				.tab("Notes.txt", "file", Label.create("Things to do"))
+				.tab("Readme.md", "file", Label.create("How to build it"));
+		// the cross only asks: the application removes the tab
+		files.onClose(index -> {
+			status.setText("Closed " + files.getTabText(index));
+			files.removeTab(index);
+		});
+		final Button add = Button.icon("add").tooltip("New file");
+		add.onClick(() -> {
+			files.tab("New " + (files.getTabCount() + 1), "file", Label.create("An empty file"));
+			files.select(files.getTabCount() - 1);
+		});
+		files.afterTabs(add);
+		files.minSize(380, 160);
+		return Column.of(files, status).gap(8);
 		// gallery:end
 	}
 
@@ -152,6 +180,15 @@ public final class GalleryNavigation {
 		user.pause(Duration.ofMillis(300));
 		user.click(user.button("Security")).pause(Duration.ofMillis(700));
 		user.click(user.button("Billing")).pause(Duration.ofMillis(700));
+	}
+
+	private static void tabViewSideScenario(final GalleryDriver user) {
+		user.pause(Duration.ofMillis(300));
+		user.click(user.button("Notes.txt")).pause(Duration.ofMillis(700));
+		// the cross of the tab shown (the other crosses are hidden)
+		user.click(user.find(Icon.class, icon -> "_T{ewol.tabview.close}".equals(icon.getTooltip())
+				&& !Color.NONE.equals(icon.getTint()))).pause(Duration.ofMillis(700));
+		user.click(user.find(Button.class, button -> "New file".equals(button.getTooltip()))).pause(Duration.ofMillis(900));
 	}
 
 	private static void accordionScenario(final GalleryDriver user) {

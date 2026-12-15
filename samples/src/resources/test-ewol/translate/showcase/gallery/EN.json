@@ -128,6 +128,8 @@
 
 	"showcase.gallery.tabview.title": "TabView",
 	"showcase.gallery.tabview.desc": "Tabs, one page at a time.",
+	"showcase.gallery.tabviewside.title": "TabView (side bar, closable tabs)",
+	"showcase.gallery.tabviewside.desc": "A bar at the side, tabs with an icon, a cross that asks to close and a plus that adds.",
 	"showcase.gallery.carousel.title": "Carousel",
 	"showcase.gallery.carousel.desc": "Slides with arrows and dots, that can wrap around.",
 	"showcase.gallery.accordion.title": "Accordion",
