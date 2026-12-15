@@ -43,7 +43,7 @@ you read here works as written. The API of each widget, generated from the code,
 	<dependency>
 		<groupId>org.atriasoft</groupId>
 		<artifactId>ewol</artifactId>
-		<version>0.1.0</version>
+		<version>0.2.0-SNAPSHOT</version>
 	</dependency>
 	<!-- optional: where the logs of ewol go (slf4j); without it slf4j warns once and logs nothing -->
 	<dependency>
