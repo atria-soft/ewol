@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.FMath;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.compositing.GuiShapeMode;
 import org.atriasoft.ewol.event.EventEntry;
@@ -103,6 +104,8 @@ public class TextField extends AbstractBox {
 
 	/// Text to display when nothing in in the entry (decorated text...)
 	private String propertyTextWhenNothing = null;
+	/** The revision of the translations the placeholder was last drawn with: a language change draws it again. */
+	private int placeholderRevision = -1;
 
 	private String propertyValue = ""; //!< string that must be displayed
 	/** Enter goes on to the widgets around (the default button of a dialog) once the entry has validated. */
@@ -227,6 +230,11 @@ public class TextField extends AbstractBox {
 
 	@Override
 	protected void measure() {
+		if (this.placeholderRevision != ETranslate.getRevision()) {
+			// the language changed: a placeholder with a _T{key} follows it
+			this.placeholderRevision = ETranslate.getRevision();
+			onChangePropertyTextWhenNothing();
+		}
 		final Icon eye = shownEye();
 		if (eye == null) {
 			measure(new Vector2f(getNaturalTextWidth(), this.text.getHeight()));
@@ -350,7 +358,7 @@ public class TextField extends AbstractBox {
 	protected float getNaturalTextWidth() {
 		float width = px(NATURAL_TEXT_WIDTH);
 		if (this.propertyTextWhenNothing != null && !this.propertyTextWhenNothing.isEmpty()) {
-			width = Math.max(width, measureText(this.propertyTextWhenNothing));
+			width = Math.max(width, measureText(ETranslate.get(this.propertyTextWhenNothing)));
 		}
 		return width;
 	}
@@ -811,7 +819,7 @@ public class TextField extends AbstractBox {
 			this.text.print(valueToDisplay);
 		} else if (this.propertyTextWhenNothing != null) {
 			this.text.setDefaultColorFg(style.color("placeholder-color", state, textColor));
-			this.text.printDecorated(this.propertyTextWhenNothing);
+			this.text.printDecorated(ETranslate.get(this.propertyTextWhenNothing));
 		}
 		this.text.setClippingMode(false);
 		this.text.flush();
@@ -1115,7 +1123,7 @@ public class TextField extends AbstractBox {
 
 	/**
 	 * Fluent method to set placeholder text.
-	 * @param text the placeholder text
+	 * @param text the placeholder text ({@code _T{key}} is translated, and follows the language)
 	 * @return this entry for chaining
 	 */
 	public TextField placeholder(final String text) {

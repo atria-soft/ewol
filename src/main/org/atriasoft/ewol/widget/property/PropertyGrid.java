@@ -7,7 +7,6 @@ package org.atriasoft.ewol.widget.property;
 
 import java.util.function.Consumer;
 
-import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.event.WidgetEvent;
 import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.Column;
@@ -37,11 +36,12 @@ public final class PropertyGrid extends CompoundWidget {
 
 	private final PropertyRows rows = new PropertyRows();
 	private final TextField search = TextField.create();
-	private final Label empty = Label.muted(ETranslate.tr("ewol.property.empty"));
+	private final Label empty = Label.muted("_T{ewol.property.empty}");
 
 	private PropertyGrid() {
 		setStyleName("PropertyGrid");
-		this.search.placeholder(ETranslate.tr("ewol.property.search"));
+		this.search.placeholder("_T{ewol.property.search}");
+		this.search.stretch();
 		this.search.setVisible(false);
 		this.search.onChange(text -> this.rows.setQuery(text));
 		this.empty.setVisible(false);

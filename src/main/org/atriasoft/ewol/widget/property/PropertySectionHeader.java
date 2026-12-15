@@ -7,6 +7,8 @@ package org.atriasoft.ewol.widget.property;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeCap;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeJoin;
 import org.atriasoft.ewol.compositing.CompositingGC;
 import org.atriasoft.ewol.compositing.CompositingText;
 import org.atriasoft.ewol.event.EventEntry;
@@ -68,13 +70,18 @@ final class PropertySectionHeader extends Widget {
 		return (int) getStyle().number("font-size", getStyleState(), 13.0f);
 	}
 
+	/** @return where the title starts: the room of the chevron, from the theme */
+	private float indent() {
+		return px(getStyle().number("text-indent", getStyleState(), 22.0f));
+	}
+
 	@Override
 	protected void measure() {
 		this.textDraw.setFontSize(fontSize());
 		this.textDraw.setFontMode(FontMode.BOLD);
 		final Vector2f size = this.textDraw.calculateSize(this.title);
 		final float pad = px(getStyle().number("row-padding", getStyleState(), 2.0f));
-		this.minSize = new Vector2f(size.x() + px(24.0f), size.y() + pad * 2);
+		this.minSize = new Vector2f(size.x() + indent() + pad, size.y() + pad * 2);
 		this.maxSize = new Vector2f(Float.MAX_VALUE, size.y() + pad * 2);
 	}
 
@@ -91,25 +98,26 @@ final class PropertySectionHeader extends Widget {
 		this.backgroundDraw.setPaintFillColor(style.color("section-background", state, Color.NONE));
 		this.backgroundDraw.setPaintStrokeColor(Color.NONE);
 		this.backgroundDraw.addRectangle(new Vector2f(0, 0), this.size);
-		final Color chevron = style.color("section-chevron-color", state, Color.BLACK);
-		this.backgroundDraw.setPaintStrokeColor(chevron);
-		this.backgroundDraw.setPaintStrokeWidth(px(1.5f));
-		final float unit = px(4.0f);
-		final float cx = px(10.0f);
+		// a stroke (lineTo, polyline) is drawn in the fill colour and, for lineTo, in the thickness: the stroke colour and
+		// width of a rectangle do not apply to it. One polyline draws the two arms with a joint, and no seam.
+		this.backgroundDraw.setPaintFillColor(style.color("section-chevron-color", state, Color.BLACK));
+		final float unit = px(style.number("chevron-size", state, 4.0f));
+		final float cx = px(style.number("chevron-x", state, 10.0f));
 		final float cy = this.size.y() * 0.5f;
+		final float width = px(style.number("chevron-width", state, 1.5f));
+		final float[] path;
 		if (this.collapsed) {
-			this.backgroundDraw.addLine(new Vector2f(cx - unit * 0.5f, cy + unit), new Vector2f(cx + unit * 0.5f, cy));
-			this.backgroundDraw.addLine(new Vector2f(cx + unit * 0.5f, cy), new Vector2f(cx - unit * 0.5f, cy - unit));
+			path = new float[] { cx - unit * 0.5f, cy + unit, cx + unit * 0.5f, cy, cx - unit * 0.5f, cy - unit };
 		} else {
-			this.backgroundDraw.addLine(new Vector2f(cx - unit, cy + unit * 0.5f), new Vector2f(cx, cy - unit * 0.5f));
-			this.backgroundDraw.addLine(new Vector2f(cx, cy - unit * 0.5f), new Vector2f(cx + unit, cy + unit * 0.5f));
+			path = new float[] { cx - unit, cy + unit * 0.5f, cx, cy - unit * 0.5f, cx + unit, cy + unit * 0.5f };
 		}
+		this.backgroundDraw.polyline(path, width, StrokeJoin.ROUND, StrokeCap.ROUND);
 		this.backgroundDraw.flush();
 		this.textDraw.setFontSize(fontSize());
 		this.textDraw.setFontMode(FontMode.BOLD);
 		final Vector2f textSize = this.textDraw.calculateSize(this.title);
 		this.textDraw.setColor(style.color("section-text-color", state, Color.BLACK));
-		this.textDraw.setPos(new Vector2f(px(22.0f), (this.size.y() - textSize.y()) * 0.5f));
+		this.textDraw.setPos(new Vector2f(indent(), (this.size.y() - textSize.y()) * 0.5f));
 		this.textDraw.print(this.title);
 		this.textDraw.flush();
 	}

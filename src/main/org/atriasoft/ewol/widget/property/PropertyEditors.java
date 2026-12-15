@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
 import org.atriasoft.etk.Color;
-import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.widget.Alignment;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
@@ -23,6 +23,7 @@ import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorField;
+import org.atriasoft.ewol.widget.model.SpinPosition;
 import org.atriasoft.ewol.widget.meta.colorpicker.ColorHex;
 
 /**
@@ -113,6 +114,8 @@ final class PropertyEditors {
 
 		InfoEditor(final Property<String> property, final PropertyHost host) {
 			super(property, host);
+			// left, like the names and the text fields (a label centers itself in its slot otherwise)
+			this.label.align(Alignment.LEFT);
 		}
 
 		@Override
@@ -427,7 +430,7 @@ final class PropertyEditors {
 			final String text = this.field.getText();
 			final Color color = ColorHex.parse(text);
 			if (color == null) {
-				reject(ETranslate.tr("ewol.property.invalidColor"));
+				reject("_T{ewol.property.invalidColor}");
 				return;
 			}
 			if (text.trim().equalsIgnoreCase(this.shown)) {
@@ -457,9 +460,13 @@ final class PropertyEditors {
 			this.fields = new NumberField[count];
 			this.axes = new PropertyName[count];
 			this.last = new double[count];
+			// the axis letters are symbols, not words: they are not translated on purpose
 			final String[] letters = { "X", "Y", "Z" };
 			for (int i = 0; i < count; i++) {
 				final NumberField field = NumberField.create();
+				// no step buttons: three fields with them need more than a row of the grid gives, and the axis
+				// letter scrubs the value (the arrow keys of the entry step it too)
+				field.setSpinMode(SpinPosition.NONE_NONE);
 				field.setDecimals(kind.decimalCount());
 				field.setRange(kind.min(), kind.max());
 				field.setIncrement(kind.step());
