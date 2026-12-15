@@ -343,6 +343,27 @@ class ConsoleTest {
 		assertEquals(wrapped, this.console.log().rowCount());
 	}
 
+	/** @return the rows of {@link ConsoleLog#wrapRows} as texts */
+	private static List<String> rowsOf(final String text, final int first, final int next) {
+		final int[] parts = ConsoleLog.wrapRows(text, first, next);
+		final List<String> out = new ArrayList<>();
+		for (int iii = 0; iii < parts.length; iii += 2) {
+			out.add(text.substring(parts[iii], parts[iii + 1]));
+		}
+		return out;
+	}
+
+	@Test
+	void aLongLineWrapsOnTheSpacesAndCutsOnlyAWordLongerThanARow() {
+		assertEquals(List.of("ran for much", "longer than", "planned and", "was stopped"), rowsOf("ran for much longer than planned and was stopped", 12, 11));
+		assertEquals(List.of("a word", "fits"), rowsOf("a word fits", 6, 6), "a space just past the row ends it");
+		assertEquals(List.of("a", "bb"), rowsOf("a     bb", 3, 3), "the spaces of the cut are dropped");
+		assertEquals(List.of("abcd", "efgh", "ij x"), rowsOf("abcdefghij x", 4, 4), "a word longer than a row is cut where the row is full");
+		assertEquals(List.of("  indented"), rowsOf("  indented", 20, 18), "the leading spaces of a line stay");
+		assertEquals(List.of(""), rowsOf("", 5, 3));
+		assertEquals(List.of("ab"), rowsOf("ab   ", 2, 2), "trailing spaces make no empty row");
+	}
+
 	@Test
 	void aWrappedLineStaysOneLineForTheSelection() {
 		start();

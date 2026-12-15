@@ -6,6 +6,7 @@
 package org.atriasoft.ewol.widget.console;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
@@ -432,7 +433,8 @@ final class ConsoleLog extends ScrollableWidget {
 			final boolean input = line.level() == ConsoleLevel.INPUT;
 			final int prefix = input ? prompt.length() : 0;
 			final String content = line.text();
-			final int rows = rowsOf(line);
+			final int[] parts = this.wrap ? wrapRows(content, Math.max(1, cols - prefix), Math.max(1, cols - CONTINUATION_INDENT)) : null;
+			final int rows = parts == null ? 1 : parts.length / 2;
 			for (int part = 0; part < rows; part++) {
 				final int row = this.rowStart[index] + part;
 				if (row < first || row > last) {
@@ -448,8 +450,6 @@ final class ConsoleLog extends ScrollableWidget {
 					this.back.rectangleWidth(new Vector2f(right - left, yTo - yFrom));
 				}
 				float x = left;
-				final int from;
-				final int to;
 				if (part == 0) {
 					if (input) {
 						this.text.setColor(promptColor);
@@ -457,15 +457,11 @@ final class ConsoleLog extends ScrollableWidget {
 						this.text.print(prompt);
 						x += prefix * this.cell;
 					}
-					from = 0;
-					to = this.wrap ? Math.min(content.length(), Math.max(1, cols - prefix)) : content.length();
 				} else {
-					final int first0 = Math.max(1, cols - prefix);
-					final int next = Math.max(1, cols - CONTINUATION_INDENT);
 					x += CONTINUATION_INDENT * this.cell;
-					from = first0 + (part - 1) * next;
-					to = Math.min(content.length(), from + next);
 				}
+				final int from = parts == null ? 0 : parts[2 * part];
+				final int to = parts == null ? content.length() : parts[2 * part + 1];
 				this.text.setColor(style.color(line.level().colorKey(), state, plain));
 				this.text.setPos(new Vector2f(x, rowBottom));
 				// only the columns that show: a very long clipped line costs what the window shows of it
@@ -515,12 +511,61 @@ final class ConsoleLog extends ScrollableWidget {
 		final int cols = this.rowsCols;
 		final int prefix = line.level() == ConsoleLevel.INPUT ? this.owner.promptText().length() : 0;
 		final int first = Math.max(1, cols - prefix);
-		final int length = line.text().length();
-		if (length <= first) {
+		if (line.text().length() <= first) {
 			return 1;
 		}
-		final int next = Math.max(1, cols - CONTINUATION_INDENT);
-		return 1 + (length - first + next - 1) / next;
+		return wrapRows(line.text(), first, Math.max(1, cols - CONTINUATION_INDENT)).length / 2;
+	}
+
+	/**
+	 * Cut a text into rows on the spaces: a row ends before the last space that lets it fit, the spaces of the cut are
+	 * dropped, and a word longer than a row is cut where the row is full.
+	 * @param text the text of a line
+	 * @param first the characters that fit in the first row, at least 1
+	 * @param next the characters that fit in the next rows (they are indented), at least 1
+	 * @return the rows, as pairs: the start of row {@code r} at {@code 2r}, its end (excluded) at {@code 2r + 1}
+	 */
+	static int[] wrapRows(final String text, final int first, final int next) {
+		int[] out = new int[8];
+		int count = 0;
+		int from = 0;
+		int width = first;
+		while (true) {
+			if (count + 2 > out.length) {
+				out = Arrays.copyOf(out, out.length * 2);
+			}
+			if (text.length() - from <= width) {
+				out[count++] = from;
+				out[count++] = text.length();
+				break;
+			}
+			// the character at cut does not fit; a space there lets the row end just before it
+			final int cut = from + width;
+			int end = cut;
+			int nextFrom = cut;
+			final int space = text.lastIndexOf(' ', cut);
+			if (space > from) {
+				int trimmed = space;
+				while (trimmed > from && text.charAt(trimmed - 1) == ' ') {
+					trimmed--;
+				}
+				if (trimmed > from) {
+					end = trimmed;
+					nextFrom = space + 1;
+				}
+			}
+			while (nextFrom < text.length() && text.charAt(nextFrom) == ' ') {
+				nextFrom++;
+			}
+			out[count++] = from;
+			out[count++] = end;
+			if (nextFrom >= text.length()) {
+				break;
+			}
+			from = nextFrom;
+			width = next;
+		}
+		return Arrays.copyOf(out, count);
 	}
 
 	/** Compute where the rows of each line start, when the lines or the width changed. */
