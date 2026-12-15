@@ -15,6 +15,7 @@ import org.atriasoft.ewol.event.EntrySystem;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
@@ -394,7 +395,8 @@ public final class TagsInput extends AbstractBox {
 			return found;
 		}
 		for (final String candidate : this.suggestions) {
-			if (typed.isEmpty() || SearchMatch.indexOf(candidate, typed) >= 0) {
+			// the text typed is looked for in the text the row shows
+			if (typed.isEmpty() || SearchMatch.indexOf(TranslatedText.of(candidate), typed) >= 0) {
 				found.add(candidate);
 			}
 		}
@@ -426,7 +428,7 @@ public final class TagsInput extends AbstractBox {
 	private List<MultiSelectRow> suggestionRows(final List<String> shown, final String typed) {
 		final List<MultiSelectRow> rows = new ArrayList<>();
 		for (int iii = 0; iii < shown.size(); iii++) {
-			final String label = shown.get(iii);
+			final String label = TranslatedText.of(shown.get(iii));
 			final int match = typed.isEmpty() ? -1 : SearchMatch.indexOf(label, typed);
 			rows.add(new MultiSelectRow(iii, label, null, false, false, false, false, Math.max(match, 0),
 					match < 0 ? 0 : typed.length()));

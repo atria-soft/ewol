@@ -8,6 +8,7 @@ package test.atriasoft.ewol.widget;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -20,12 +21,16 @@ import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ListView;
+import org.atriasoft.ewol.widget.MultiSelect;
 import org.atriasoft.ewol.widget.RadioButton;
 import org.atriasoft.ewol.widget.Select;
 import org.atriasoft.ewol.widget.TabView;
+import org.atriasoft.ewol.widget.TagsInput;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.menu.MenuItem;
+import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
+import org.atriasoft.ewol.widget.meta.MultiSelectRow;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -126,6 +131,41 @@ class TranslatedTextsTest {
 		frenchUi.click(french);
 		frenchUi.type("a");
 		assertEquals(1, french.getSelectedIndex(), "A finds the row that shows Annuler");
+	}
+
+	private static List<String> rowLabels(final MultiSelectPopup popup) {
+		final List<String> out = new ArrayList<>();
+		for (final MultiSelectRow row : popup.getRows()) {
+			out.add(row.label());
+		}
+		return out;
+	}
+
+	@Test
+	void theRowsOfAMultiSelectPopupAreTranslatedAndSearched() {
+		final MultiSelect<String> select = MultiSelect.<String>create().option("ok", OK).option("cancel", CANCEL);
+		select.stretch();
+		final HeadlessUi ui = show(Column.of(select));
+		ui.click(select);
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertEquals(List.of("OK", "Cancel"), rowLabels(popup), "the rows show the texts, not the markers");
+		// the search finds a row by the text it shows
+		ui.type("canc");
+		assertEquals(List.of("Cancel"), rowLabels(popup));
+		assertEquals(0, popup.getRows().get(0).matchStart());
+		assertEquals(4, popup.getRows().get(0).matchLength());
+	}
+
+	@Test
+	void theSuggestionsOfATagsInputAreTranslatedAndSearched() {
+		final TagsInput input = TagsInput.create().suggestions(List.of(OK, CANCEL));
+		final HeadlessUi ui = show(input);
+		ui.click(input);
+		ui.type("canc");
+		assertTrue(input.isPopupOpen(), "the typed text is looked for in the text the row shows");
+		final MultiSelectPopup popup = ui.find(MultiSelectPopup.class);
+		assertEquals(List.of("Cancel"), rowLabels(popup));
+		assertEquals(4, popup.getRows().get(0).matchLength());
 	}
 
 	@Test

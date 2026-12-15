@@ -20,6 +20,7 @@ import org.atriasoft.ewol.compositing.TextBase;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.internal.TranslatedText;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
@@ -472,7 +473,8 @@ public final class MultiSelect<T> extends AbstractBox {
 		final Map<Integer, Integer> found = new HashMap<>();
 		for (int iii = 0; iii < this.options.size(); iii++) {
 			final Option<T> option = this.options.get(iii);
-			final int match = SearchMatch.indexOf(option.label(), this.search);
+			// the search is looked for in the text the row shows
+			final int match = SearchMatch.indexOf(TranslatedText.of(option.label()), this.search);
 			if (match < 0) {
 				continue;
 			}
@@ -485,7 +487,7 @@ public final class MultiSelect<T> extends AbstractBox {
 		}
 		final List<MultiSelectRow> rows = new ArrayList<>();
 		for (final Map.Entry<String, List<Integer>> group : groups.entrySet()) {
-			rows.add(MultiSelectRow.header(group.getKey()));
+			rows.add(MultiSelectRow.header(TranslatedText.of(group.getKey())));
 			for (final int iii : group.getValue()) {
 				rows.add(rowOf(iii, found.get(iii), full));
 			}
@@ -500,14 +502,14 @@ public final class MultiSelect<T> extends AbstractBox {
 		final Option<T> option = this.options.get(index);
 		final boolean checked = this.chosen.contains(option.value());
 		final boolean disabled = option.disabled() || (full && !checked);
-		return new MultiSelectRow(index, option.label(), option.icon(), false, checked, disabled,
+		return new MultiSelectRow(index, TranslatedText.of(option.label()), option.icon(), false, checked, disabled,
 				option.group() != null, this.search.isEmpty() ? 0 : match, this.search.length());
 	}
 
 	private List<String> allLabels() {
 		final List<String> labels = new ArrayList<>(this.options.size());
 		for (final Option<T> option : this.options) {
-			labels.add(option.label());
+			labels.add(TranslatedText.of(option.label()));
 		}
 		return labels;
 	}
