@@ -219,7 +219,7 @@ public final class QrEncoder {
 			}
 		}
 		if (version < 0) {
-			throw new QrDataTooLongException(segment.totalBits(this.maxVersion), dataCodewords(this.maxVersion, this.errorCorrection) * 8);
+			throw new QrDataTooLongException(segment.sizeBits(this.maxVersion),dataCodewords(this.maxVersion, this.errorCorrection) * 8);
 		}
 		QrErrorCorrection level = this.errorCorrection;
 		if (this.boostErrorCorrection) {
@@ -270,6 +270,16 @@ public final class QrEncoder {
 	 */
 	static int dataCodewords(final int version, final QrErrorCorrection level) {
 		return TOTAL_CODEWORDS[version] - EC_CODEWORDS_PER_BLOCK[level.ordinal()][version] * BLOCKS[level.ordinal()][version];
+	}
+
+	/** The error correction code words of each block, for the tests. */
+	static int ecCodewordsPerBlock(final int version, final QrErrorCorrection level) {
+		return EC_CODEWORDS_PER_BLOCK[level.ordinal()][version];
+	}
+
+	/** The number of blocks, for the tests. */
+	static int blockCount(final int version, final QrErrorCorrection level) {
+		return BLOCKS[level.ordinal()][version];
 	}
 
 	/**
@@ -614,6 +624,14 @@ public final class QrEncoder {
 				return Integer.MAX_VALUE / 2;
 			}
 			return 4 + countBits + this.data.length();
+		}
+
+		/** The real size in bits in a version, whether or not the count fits its field. */
+		int sizeBits(final int version) {
+			if (this.mode == Mode.NONE) {
+				return 0;
+			}
+			return 4 + this.mode.countBits(version) + this.data.length();
 		}
 
 		void writeTo(final BitWriter out, final int version) {
