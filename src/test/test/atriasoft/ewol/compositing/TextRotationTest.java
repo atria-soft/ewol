@@ -71,12 +71,14 @@ class TextRotationTest {
 		final List<Vector3f> straight = print(0.0f, false).positions();
 		assertEquals(straight.get(0).x(), afterClear.get(0).x(), 0.0f);
 		assertEquals(straight.get(0).y(), afterClear.get(0).y(), 0.0f);
+		// the text is emptied first: reset() alone, without any clear() after it, must leave the rotation off
+		text.clear();
 		text.setRotation(1.0f, 50.0f, 60.0f);
 		text.reset();
-		text.clear();
 		text.setPos(new Vector2f(30, 60));
 		text.print("Ag");
 		assertEquals(straight.get(0).x(), text.positions().get(0).x(), 0.0f);
+		assertEquals(straight.get(0).y(), text.positions().get(0).y(), 0.0f);
 	}
 
 	@Test

@@ -66,4 +66,14 @@ class ScrollbarZoneTest {
 		assertTrue(widget.isOnScrollbar(new Vector2f(100.0f, INSET + bar - 1.0f)), "inside the drawn bar");
 		assertFalse(widget.isOnScrollbar(new Vector2f(100.0f, INSET + bar + 2.0f)), "above the drawn bar");
 	}
+
+	@Test
+	void aPressOnTheHorizontalBarWithAnInsetScrollsAndOneBesideItDoesNot() {
+		final Inset widget = new Inset();
+		widget.maxSize = new Vector2f(1000.0f, 100.0f);
+		assertFalse(press(widget, 100.0f, INSET + ScrollableWidget.SCROLLBAR_WIDTH + 2.0f), "beside the drawn bar");
+		assertEquals(0.0f, TestAccess.scrollOrigin(widget).x());
+		assertTrue(press(widget, 100.0f, INSET + ScrollableWidget.SCROLLBAR_WIDTH - 1.0f), "on the drawn bar");
+		assertTrue(TestAccess.scrollOrigin(widget).x() > 0.0f, "the thumb jumped to the press: " + TestAccess.scrollOrigin(widget));
+	}
 }
