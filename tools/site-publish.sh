@@ -61,6 +61,13 @@ fi
 	# the branch holds the site and nothing else
 	find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 	cp -r "$SITE"/. .
+	# only the pictures the pages name: an older capture (a theme or an entry gone since) leaves its files in $SITE
+	pruned=0
+	for picture in img/*; do
+		[ -f "$picture" ] || continue
+		grep -qF "\"$picture\"" site.json ./*.html || { rm -f "$picture"; pruned=$((pruned + 1)); }
+	done
+	[ "$pruned" -eq 0 ] || echo "site-publish: $pruned pictures no page names are left out"
 	touch .nojekyll
 	git add -A
 	if git diff --cached --quiet; then

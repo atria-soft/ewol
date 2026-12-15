@@ -9,7 +9,8 @@
 #   --only=ID[,ID]    only these entries (the others keep their pictures in DIR); the page lists every entry
 #   --theme=T[,T]     only these themes: light, dark (default: both)
 #   --no-gif          stills only
-#   --page-only       write the pages again from the pictures already in DIR: no window, no Xvfb, no capture (seconds)
+#   --page-only       write the pages again from the pictures already in DIR: no window, no Xvfb, no capture (seconds;
+#                     what changed is compiled first unless --no-build; --only and --theme do not apply)
 #   --ref=REF         the branch or tag the links to the docs of the repository point to (default: develop)
 #   --version=V       the version the pages show (default: version.txt; a release gives its own)
 #   --out=DIR         where the site is written (default: target/site)
