@@ -460,7 +460,7 @@ public final class ThemeKeys {
 		key(WIDGETS, "FileList", "header-height", Type.NUMBER, "28");
 		colors("SelectList, MultiSelectList", "check");
 		key(WIDGETS, "SelectList, MultiSelectList, CommandList", "max-rows", Type.NUMBER, "8");
-		colors("MultiSelectList", "match", "group-text", "disabled-text");
+		colors("MultiSelectList", "match", "group-text", "disabled-text", "pointer-hover");
 		key(WIDGETS, "MultiSelectList, CommandList", "padding-x", Type.NUMBER, "10");
 		key(WIDGETS, "MultiSelectList, CommandList", "icon-gap", Type.NUMBER, "8");
 		key(WIDGETS, "MultiSelectList", "indent", Type.NUMBER, "14");

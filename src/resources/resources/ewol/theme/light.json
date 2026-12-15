@@ -537,6 +537,9 @@
 			"match": "alpha(@primary, 0.28)",
 			"group-text": "@textMuted",
 			"disabled-text": "@textDisabled",
+			// the row the keys (or a click) highlight, and a row only under the mouse, lighter
+			"hover": "@selection",
+			"pointer-hover": "@hover",
 			// the room left and right of a row, between an icon and its label, and before the options of a group
 			"padding-x": 10,
 			"icon-gap": 8,

@@ -374,7 +374,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `background1` | color | `@surface` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `background2` | color | `mix(@surface, @text, 0.025)` (AbstractCellList) [+1] | `"#3B82F6"` | AbstractCellList, TreeView |
 | `selected` | color | `@selection` (SelectList) [+6] | `"#3B82F6"` | AbstractCellList, ListView, TreeView, FileList, SelectList, PlacesList |
-| `hover` | color | `@hover` (SelectList) [+6] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar, TreeView |
+| `hover` | color | `@hover` (SelectList) [+7] | `"#3B82F6"` | ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList, PathBar, TreeView |
 | `selected-text` | color | `@primaryText` (SelectList) [+3] | `"#3B82F6"` | ListView, SelectList, MultiSelectList, CommandList, PlacesList |
 | `row-height` | number | `32` (SelectList) [+4] | `30` | ListView, FileList, SelectList, MultiSelectList, CommandList, PlacesList |
 | `row-radius` | number | `@radius-small` (ListView) [+1] | `4` | ListView, PlacesList |
@@ -417,6 +417,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `match` | color | `@primaryText` (CommandList) [+1] | `"#3B82F6"` | MultiSelectList, CommandList |
 | `group-text` | color | `@textMuted` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
 | `disabled-text` | color | `@textDisabled` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
+| `pointer-hover` | color | `@hover` (MultiSelectList) | `"#3B82F6"` | MultiSelectList |
 | `padding-x` | number | `12` (CommandList) [+1] | `10` | MultiSelectList, CommandList |
 | `icon-gap` | number | `8` (CommandList) [+1] | `8` | MultiSelectList, CommandList |
 | `category-text` | color | `@textMuted` (CommandList) | `"#3B82F6"` | CommandList |

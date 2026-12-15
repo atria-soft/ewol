@@ -29,8 +29,8 @@ import org.atriasoft.gale.key.KeyStatus;
  * The list of a {@link MultiSelectPopup}: one row per option or per title of a group, drawn by the list itself
  * (no widget per row, only the rows on screen).
  *
- * <p>A chosen option has a check mark and the {@code selected-text} color; the highlighted row (the mouse moves
- * it, so do the keys) the {@code hover} look; the part of a label that the search matched has the {@code match}
+ * <p>A chosen option has a check mark and the {@code selected-text} color; the highlighted row (the keys move
+ * it, a click too) the {@code hover} look, a row only under the mouse the lighter {@code pointer-hover} look; the part of a label that the search matched has the {@code match}
  * color behind it. A disabled option and the title of a group are passed over by the keys and do nothing when
  * clicked. A click, Enter or Space on an option emits {@link #TOGGLE}: the list stays as it is until its owner gives
  * it the new rows.</p>
@@ -496,6 +496,7 @@ public final class MultiSelectList extends ScrollableWidget {
 		final int last = SelectListModel.lastVisible(scroll, this.size.y(), this.rowHeight, this.rows.size());
 		final Color textColor = style.color("text", state, Color.BLACK);
 		final Color hover = style.color("hover", state, Color.NONE);
+		final Color pointer = style.color("pointer-hover", state, hover);
 		final Color selectedText = style.color("selected-text", state, textColor);
 		final Color check = style.color("check", state, selectedText);
 		final Color match = style.color("match", state, Color.NONE);
@@ -512,7 +513,8 @@ public final class MultiSelectList extends ScrollableWidget {
 			final float bottom = Math.round(this.size.y() + scroll - (index + 1) * this.rowHeight);
 			final float textY = bottom + Math.round((this.rowHeight - textHeight) * 0.5f);
 			if ((index == this.highlighted || index == this.hovered) && row.selectable()) {
-				this.base.setColor(hover);
+				// the row of the keys is "hover", the row only under the mouse is "pointer-hover" (a lighter one)
+				this.base.setColor(index == this.highlighted ? hover : pointer);
 				this.base.setPos(new Vector2f(0.0f, bottom));
 				this.base.rectangleRadius(new Vector2f(right, bottom + this.rowHeight), radius);
 			}

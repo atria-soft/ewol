@@ -7,18 +7,23 @@ package test.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.theme.StyleState;
+import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
@@ -751,5 +756,28 @@ class MultiSelectTest {
 		final List<Chip> chips = ui.findAll(Chip.class);
 		final float gap = chips.get(1).getOrigin().x() - (chips.get(0).getOrigin().x() + chips.get(0).getSize().x());
 		assertEquals(4.0f * Ewol.getUiScale(), gap, 0.51f, "chip-gap-x of the MultiSelect style");
+	}
+
+	private static void assertRowStatesDiffer(final String theme) {
+		for (final String name : List.of("MultiSelectList", "TagsInput.list")) {
+			final Color keys = ThemeManager.style(name).color("hover", StyleState.NORMAL, null);
+			final Color pointer = ThemeManager.style(name).color("pointer-hover", StyleState.NORMAL, null);
+			assertNotNull(keys, theme + " " + name + ": the row of the keys has a look");
+			assertNotNull(pointer, theme + " " + name + ": the row under the mouse has a look");
+			assertNotEquals(keys, pointer, theme + " " + name + ": a row only hovered does not look like the highlighted one");
+		}
+	}
+
+	@Test
+	void aHoveredRowDoesNotLookLikeTheRowOfTheKeysInEachTheme() {
+		try {
+			assertRowStatesDiffer("light");
+			ThemeManager.set("dark");
+			assertRowStatesDiffer("dark");
+			ThemeManager.load(Path.of("samples/src/resources/test-ewol/data/theme/medieval"));
+			assertRowStatesDiffer("medieval");
+		} finally {
+			ThemeManager.reset();
+		}
 	}
 }
