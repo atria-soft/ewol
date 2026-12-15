@@ -8,12 +8,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
@@ -143,6 +147,16 @@ final class SiteWriter {
 		examplesData.put("generated", site.get("generated"));
 		examplesData.put("themes", themes);
 		examplesData.put("examples", examples);
+		requireUnique("index.html",
+				Stream.concat(families.stream(), list.stream()).map(item -> String.valueOf(item.get("id"))).toList());
+		final List<String> exampleAnchors = new ArrayList<>();
+		final Set<String> sectionAnchors = new LinkedHashSet<>();
+		for (final Map<String, Object> item : examples) {
+			exampleAnchors.add(String.valueOf(item.get("id")));
+			sectionAnchors.add("s-" + item.get("sectionId"));
+		}
+		exampleAnchors.addAll(sectionAnchors);
+		requireUnique("examples.html", exampleAnchors);
 
 		final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 		final Map<String, Object> all = new LinkedHashMap<>(site);
@@ -154,6 +168,7 @@ final class SiteWriter {
 		Files.writeString(out.resolve("site.json"), mapper.writeValueAsString(all) + "\n", StandardCharsets.UTF_8);
 
 		final List<SiteConcepts.Concept> concepts = SiteConcepts.load(java);
+		requireUnique("concepts.html", concepts.stream().map(SiteConcepts.Concept::id).toList());
 		final Map<String, String> colors = new LinkedHashMap<>();
 		for (final String theme : themes) {
 			colors.put(theme, background(out, entries, theme));
@@ -212,6 +227,22 @@ final class SiteWriter {
 		}
 		System.out.println("site: pages written in " + out + " (" + list.size() + " entries, " + examples.size()
 				+ " examples, " + concepts.size() + " concepts)");
+	}
+
+	/**
+	 * The anchors of a page (its sections, its cards) are unique, or a link of the side menu or of a card goes to the
+	 * wrong place without a word.
+	 * @param page the file of the page, for the message
+	 * @param ids its anchors
+	 * @throws IOException when two are the same
+	 */
+	private static void requireUnique(final String page, final List<String> ids) throws IOException {
+		final Set<String> seen = new HashSet<>();
+		for (final String id : ids) {
+			if (!seen.add(id)) {
+				throw new IOException("two anchors of " + page + " are '" + id + "': rename one");
+			}
+		}
 	}
 
 	private static String guideUrl(final String ref) {

@@ -9,6 +9,8 @@
 	}
 	// what the search filters: { node, section, text, refresh }
 	var items = [];
+	// the count of each section in the side menu, by the id of the section: it follows the search
+	var counts = {};
 
 	function element(tag, className, text) {
 		var node = document.createElement(tag);
@@ -21,14 +23,34 @@
 		var copy = element("button", "copy", "Copy");
 		copy.type = "button";
 		copy.addEventListener("click", function () {
-			if (navigator.clipboard) {
-				navigator.clipboard.writeText(source()).then(function () {
-					copy.textContent = "Copied";
-					setTimeout(function () { copy.textContent = "Copy"; }, 1500);
-				});
-			}
+			var text = source();
+			// the clipboard of the browser needs a secure page (https, localhost): elsewhere (file://) the old copy
+			var written = navigator.clipboard && window.isSecureContext
+				? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"));
+			written.catch(function () {
+				return copyByHand(text) ? undefined : Promise.reject(new Error("not copied"));
+			}).then(function () { said(copy, "Copied"); }, function () { said(copy, "Select and copy"); });
 		});
 		return copy;
+	}
+
+	function copyByHand(text) {
+		var area = element("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.style.position = "fixed";
+		area.style.opacity = "0";
+		document.body.appendChild(area);
+		area.select();
+		var done = false;
+		try { done = document.execCommand("copy"); } catch (e) { }
+		document.body.removeChild(area);
+		return done;
+	}
+
+	function said(button, text) {
+		button.textContent = text;
+		setTimeout(function () { button.textContent = "Copy"; }, 1500);
 	}
 
 	function show(item) {
@@ -90,8 +112,10 @@
 			var item = element("a");
 			item.href = "#" + family.id;
 			item.appendChild(element("span", "", family.title));
-			item.appendChild(element("small", "", String(entries.length)));
+			var count = element("small", "", String(entries.length));
+			item.appendChild(count);
 			side.appendChild(item);
+			counts[family.id] = count;
 		});
 	}
 
@@ -117,6 +141,7 @@
 				entry.appendChild(count);
 				side.appendChild(entry);
 				section = sections[example.sectionId] = { node: node, count: count, total: 0 };
+				counts[node.id] = count;
 			}
 			section.total += 1;
 			section.count.textContent = String(section.total);
@@ -145,10 +170,13 @@
 		});
 	}
 
-	function setTheme(name) {
+	// save: a choice of the reader (a click), not the theme of the load (a ?theme= of a shared link is not kept)
+	function setTheme(name, save) {
 		theme = name;
 		document.documentElement.setAttribute("data-theme", name);
-		try { localStorage.setItem("ewol-site-theme", name); } catch (e) { }
+		if (save) {
+			try { localStorage.setItem("ewol-site-theme", name); } catch (e) { }
+		}
 		document.querySelectorAll("[data-theme-button]").forEach(function (button) {
 			button.setAttribute("aria-pressed", String(button.getAttribute("data-theme-button") === name));
 		});
@@ -168,9 +196,12 @@
 		document.querySelectorAll(".family").forEach(function (section) {
 			section.hidden = !sections[section.id];
 		});
-		// the side menu follows: a section with nothing left is not offered
+		// the side menu follows: a section with nothing left is not offered, the others count what is left
 		document.querySelectorAll("#side a").forEach(function (link) {
 			link.hidden = !sections[link.getAttribute("href").substring(1)];
+		});
+		Object.keys(counts).forEach(function (id) {
+			counts[id].textContent = String(sections[id] || 0);
 		});
 		document.getElementById("none").hidden = shown > 0;
 	}
@@ -181,7 +212,7 @@
 		buildExamples();
 	}
 	document.querySelectorAll("[data-theme-button]").forEach(function (button) {
-		button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-button")); });
+		button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-button"), true); });
 	});
 	var search = document.getElementById("search");
 	if (search) {
@@ -193,9 +224,10 @@
 			filter();
 		}
 	}
-	setTheme(theme);
+	setTheme(theme, false);
 	if (location.hash) {
 		var target = document.getElementById(location.hash.substring(1));
-		if (target) { target.scrollIntoView(); }
+		// a card the ?q= search hid: no scroll to it
+		if (target && !target.closest("[hidden]")) { target.scrollIntoView(); }
 	}
 })();
