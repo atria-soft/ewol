@@ -58,8 +58,8 @@ public final class Chip extends AbstractBox {
 	private boolean removable = false;
 	private boolean checked = false;
 	private float closeSize = -1.0f;
-	/** The tooltip is the whole text of a cut chip, put by the chip itself. */
-	private boolean cutTooltip = false;
+	/** The tooltip the chip put itself (the whole text of a cut chip), null when it put none or the application took over. */
+	private String cutTooltip = null;
 
 	/** An empty chip. */
 	public Chip() {
@@ -134,13 +134,19 @@ public final class Chip extends AbstractBox {
 	protected void onRegenerateDisplay() {
 		super.onRegenerateDisplay();
 		final boolean cut = this.label.isEllipsized();
-		if (cut && !this.cutTooltip && !hasTooltip()) {
-			this.cutTooltip = true;
-			setTooltip(this.label.getDisplayedText());
-		} else if (cut && this.cutTooltip && !this.label.getDisplayedText().equals(getTooltip())) {
-			setTooltip(this.label.getDisplayedText());
-		} else if (!cut && this.cutTooltip) {
-			this.cutTooltip = false;
+		if (this.cutTooltip != null && !this.cutTooltip.equals(getTooltip())) {
+			// the application set a tooltip of its own since: it is its, the chip manages nothing of it any more
+			this.cutTooltip = null;
+			return;
+		}
+		if (cut) {
+			final String whole = this.label.getDisplayedText();
+			if (this.cutTooltip == null ? !hasTooltip() : !whole.equals(this.cutTooltip)) {
+				this.cutTooltip = whole;
+				setTooltip(whole);
+			}
+		} else if (this.cutTooltip != null) {
+			this.cutTooltip = null;
 			setTooltip(null);
 		}
 	}

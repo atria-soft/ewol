@@ -525,6 +525,45 @@ class TagsInputTest {
 	}
 
 	@Test
+	void anApplicationTooltipOnACutChipIsNeitherReplacedNorCleared() {
+		final String longText = "a-tag-so-long-that-no-line-of-the-field-can-hold-it-whole-".repeat(6);
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = show(input);
+		input.addTag(longText);
+		ui.frame();
+		ui.frame();
+		final Chip chip = ui.findAll(Chip.class).get(0);
+		assertTrue(chip.isTextCut());
+		assertEquals(longText, chip.getTooltip());
+		// the application takes the tooltip over: the chip stops managing it
+		chip.setTooltip("mine");
+		ui.frame();
+		ui.frame();
+		assertEquals("mine", chip.getTooltip(), "the next frame does not put the whole text back");
+		chip.text("short");
+		ui.frame();
+		ui.frame();
+		assertFalse(chip.isTextCut());
+		assertEquals("mine", chip.getTooltip(), "the chip that widens does not clear a tooltip it did not set");
+	}
+
+	@Test
+	void theTooltipPutByACutChipGoesWhenItWidens() {
+		final String longText = "a-tag-so-long-that-no-line-of-the-field-can-hold-it-whole-".repeat(6);
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = show(input);
+		input.addTag(longText);
+		ui.frame();
+		ui.frame();
+		final Chip chip = ui.findAll(Chip.class).get(0);
+		assertEquals(longText, chip.getTooltip());
+		chip.text("short");
+		ui.frame();
+		ui.frame();
+		assertFalse(chip.hasTooltip(), "its own tooltip goes with the cut");
+	}
+
+	@Test
 	void theListNeverTakesTheFocusNotEvenForAClickOnARow() {
 		final TagsInput input = suggested(new Probe());
 		final HeadlessUi ui = show(input);
