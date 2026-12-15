@@ -41,30 +41,36 @@ final class ShowcaseMediaPage extends ShowcasePage {
 	}
 
 	/** What the code is made of, or that the text does not fit. */
-	private static String describe(final QrMatrix matrix) {
+	private static String describe(final QrCode code) {
+		final QrMatrix matrix = code.getMatrix();
 		if (matrix == null) {
 			return tr("showcase.media.qr.tooLong");
 		}
-		return tr("showcase.media.qr.info", matrix.getVersion(), matrix.getSize(), matrix.getMask(),
-				matrix.getErrorCorrection().name().charAt(0));
+		final QrErrorCorrection used = matrix.getErrorCorrection();
+		final QrErrorCorrection selected = code.getErrorCorrection();
+		if (used != selected) {
+			return tr("showcase.media.qr.infoBoosted", matrix.getVersion(), matrix.getSize(), matrix.getMask(), selected.getLetter(),
+					used.getLetter());
+		}
+		return tr("showcase.media.qr.info", matrix.getVersion(), matrix.getSize(), matrix.getMask(), used.getLetter());
 	}
 
 	private static Widget qrCodeSection() {
 		final QrErrorCorrection[] levels = QrErrorCorrection.values();
 		final QrCode code = QrCode.create("https://github.com/atria-soft/ewol").errorCorrection(QrErrorCorrection.QUARTILE)
 				.id("qrcode");
-		final Label info = Label.muted(describe(code.getMatrix())).id("qrInfo");
+		final Label info = Label.muted(describe(code)).id("qrInfo");
 		final TextField text = TextField.create().id("qrText").stretch();
 		text.setText(code.getText());
 		text.onChange(value -> {
 			code.setText(value);
-			info.setText(describe(code.getMatrix()));
+			info.setText(describe(code));
 		});
 		final Select<String> level = Select.create(tr("showcase.media.qr.low"), tr("showcase.media.qr.medium"),
 				tr("showcase.media.qr.quartile"), tr("showcase.media.qr.high")).id("qrLevel")
 				.selectedIndex(QrErrorCorrection.QUARTILE.ordinal()).onChange((index, label) -> {
 					code.setErrorCorrection(levels[index]);
-					info.setText(describe(code.getMatrix()));
+					info.setText(describe(code));
 				});
 		code.grow().stretch().height(QR_HEIGHT);
 		return section(tr("showcase.media.qr"),

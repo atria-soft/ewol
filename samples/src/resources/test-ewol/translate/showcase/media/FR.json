@@ -35,5 +35,6 @@
 	"showcase.media.qr.quartile": "Quartile (25 %)",
 	"showcase.media.qr.high": "Haute (30 %)",
 	"showcase.media.qr.info": "Version {0}, {1} × {1} modules, masque {2}, niveau {3}",
+	"showcase.media.qr.infoBoosted": "Version {0}, {1} × {1} modules, masque {2}, niveau {3} → {4}",
 	"showcase.media.qr.tooLong": "Trop long : aucune version ne tient ce texte à ce niveau"
 }
