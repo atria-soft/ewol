@@ -250,7 +250,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `tooltip-padding` | number | `8` (Chart) | `8` | Chart, Sunburst |
 | `tooltip-radius` | number | `6` (Chart) | `6` | Chart, Sunburst |
 | `grow-duration` | number | `300` (Chart) | `300` | Chart |
-| `separator-color` | color | `@background` (Sunburst) | `"#3B82F6"` | Sunburst |
+| `separator-color` | color | `@border` (PropertyGrid) [+1] | `"#3B82F6"` | Sunburst, PropertyGrid |
 | `centre-color` | color | `@surface` (Sunburst) | `"#3B82F6"` | Sunburst |
 | `shade-color` | color | `#FFFFFF` (Sunburst) [+1] | `"#3B82F6"` | Sunburst, ImageCropper |
 | `label-dark` | color | `#0F172A` (Sunburst) | `"#3B82F6"` | Sunburst |
@@ -264,7 +264,7 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `zoom-duration` | number | `300` (Sunburst) | `300` | Sunburst |
 | `tooltip-gap` | number | `10` (Sunburst) | `10` | Sunburst |
 | `frame-color` | color | `#FFFFFF` (ImageCropper) | `"#3B82F6"` | ImageCropper |
-| `handle-color` | color | `#FFFFFF` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
+| `handle-color` | color | `alpha(@border, 0.0)` (PropertyGrid) [+2] | `"#3B82F6"` | ImageCropper, AngleSlider, PropertyGrid |
 | `handle-border-color` | color | `alpha(#000000, 0.65)` (ImageCropper) [+1] | `"#3B82F6"` | ImageCropper, AngleSlider |
 | `image-tint` | color | `#FFFFFF` (ImageCropper) | `"#3B82F6"` | ImageCropper |
 | `handle-size` | number | `10` (ImageCropper) [+1] | `10` | ImageCropper, AngleSlider |
@@ -430,6 +430,19 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `separator-drag` | color | `@primary` (SplitPane) | `"#3B82F6"` | SplitPane |
 | `separator-line` | number | `1` (SplitPane) | `1` | SplitPane |
 | `separator-line-active` | number | `3` (SplitPane) | `3` | SplitPane |
+| `name-color` | color | `@text` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `stripe-color` | color | `alpha(#000000, 0.03)` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `section-background` | color | `@surfaceVariant` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `section-text-color` | color | `@text` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `section-chevron-color` | color | `@textMuted` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `axis-x-color` | color | `#C0392B` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `axis-y-color` | color | `#2E8B57` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `axis-z-color` | color | `#2F6DB5` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `modified-color` | color | `@primaryText` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `handle-hover-color` | color | `@primary` (PropertyGrid) | `"#3B82F6"` | PropertyGrid |
+| `name-share` | number | `40` (PropertyGrid) | `40` | PropertyGrid |
+| `row-padding` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
+| `handle-width` | number | `3` (PropertyGrid) | `3` | PropertyGrid |
 | `grip` | color | `@borderStrong` (Resizable) | `"#3B82F6"` | Resizable |
 | `grip-hover` | color | `@primaryText` (Resizable) | `"#3B82F6"` | Resizable |
 | `grip-drag` | color | `@primary` (Resizable) | `"#3B82F6"` | Resizable |

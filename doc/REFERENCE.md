@@ -350,7 +350,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `getValue()`: `double` |
 | Events | `onChange(Consumer<Double>)` (`NumberField.CHANGE`) |
 | Properties | `decimals(int)`, `increment(double)`, `invalid(boolean)`, `max(double)`, `min(double)`, `range(double, double)`, `setSpinMode(SpinPosition)`, `value(double)` |
-| Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getValue()`: `double`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
+| Reads | `getDecimals()`: `int`, `getIncrement()`: `double`, `getMax()`: `double`, `getMin()`: `double`, `getSpinMode()`: `SpinPosition`, `getText()`: `String`, `getValue()`: `double`, `isEditing()`: `boolean`, `isEntryFocused()`: `boolean`, `isInvalid()`: `boolean` |
 | Actions | `commit()`, `step(int)`: `boolean` |
 
 ### CheckBox
