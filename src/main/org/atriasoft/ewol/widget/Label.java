@@ -50,6 +50,8 @@ public class Label extends Widget {
 	private static final Logger LOGGER = LoggerFactory.getLogger(Label.class);
 	/** A tag of the markup, taken out of the text the layout dump shows. */
 	private static final Pattern MARKUP_TAG = Pattern.compile("<[^>]*>");
+	/** The mark of a text cut to its width. */
+	private static final String ELLIPSIS = "…";
 	/** The style of a quiet text (the muted text color). */
 	public static final String MUTED_STYLE = "Label.muted";
 	/** The key of the size of the text, inherited from the widgets around the label. */
@@ -68,7 +70,6 @@ public class Label extends Widget {
 	private float propertyFontSize = 0.0f;
 	private final CompositingText textCompose = new CompositingText();
 	private String value = "";
-	private static final String ELLIPSIS = "…";
 	private float cutWidth = 0.0f;
 	private boolean ellipsized = false;
 	/** An error label ({@link #error}): hidden while its text is empty. */
