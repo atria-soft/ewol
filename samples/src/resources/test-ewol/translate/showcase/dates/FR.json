@@ -9,6 +9,8 @@
 	"showcase.dates.help.7": "<b>DatePicker</b> : la date comme la langue l'écrit, et un bouton pour le calendrier ; la croix l'efface.",
 	"showcase.dates.help.8": "<b>DateInput</b> : tapez les chiffres, le segment avance seul ; <b>/</b> ou les flèches changent de segment.",
 	"showcase.dates.help.9": "<b>Haut</b>/<b>Bas</b> incrémentent, <b>Retour arrière</b> efface un segment ; une date qui n'existe pas (31/02) montre l'état invalide.",
+	"showcase.dates.help.10": "<b>Lundi en premier</b> fixe le premier jour de la semaine de toute l'application (<b>DateLocale</b>) : tous les calendriers suivent aussitôt ; le <b>firstDayOfWeek</b> propre à un widget l'emporte.",
+	"showcase.dates.mondayFirst": "Lundi en premier",
 	"showcase.dates.calendar": "Calendrier",
 	"showcase.dates.planning": "Planning (sans week-end, numéros de semaine)",
 	"showcase.dates.stay": "Séjour (une plage)",

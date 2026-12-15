@@ -22,6 +22,9 @@ import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Calendar;
 import org.atriasoft.ewol.widget.Column;
+import org.atriasoft.ewol.widget.DateInput;
+import org.atriasoft.ewol.widget.DateLocale;
+import org.atriasoft.ewol.widget.DatePicker;
 import org.atriasoft.ewol.widget.DateRange;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RangeMode;
@@ -70,6 +73,38 @@ class CalendarTest {
 		ETranslate.setLanguage("EN");
 		assertEquals(DayOfWeek.SATURDAY, calendar().firstDayOfWeek(DayOfWeek.SATURDAY).getFirstDayOfWeek(),
 				"an override wins over the language");
+	}
+
+	@Test
+	void theApplicationWideFirstDayWinsOverTheLanguageAndLosesToTheWidgetsOwn() {
+		ETranslate.setLanguage("EN");
+		DateLocale.setFirstDayOfWeek(DayOfWeek.MONDAY);
+		try {
+			assertEquals(DayOfWeek.MONDAY, calendar().getFirstDayOfWeek(), "the application wins over the language");
+			assertEquals(DayOfWeek.MONDAY, DateInput.create().getFirstDayOfWeek());
+			assertEquals(DayOfWeek.MONDAY, DatePicker.create().getFirstDayOfWeek());
+			assertEquals(DayOfWeek.SATURDAY, calendar().firstDayOfWeek(DayOfWeek.SATURDAY).getFirstDayOfWeek(),
+					"the widget's own wins over the application");
+			assertEquals(DayOfWeek.SATURDAY, DateInput.create().firstDayOfWeek(DayOfWeek.SATURDAY).getFirstDayOfWeek());
+		} finally {
+			DateLocale.setFirstDayOfWeek(null);
+		}
+		assertEquals(DayOfWeek.SUNDAY, calendar().getFirstDayOfWeek(), "null gives the week of the language back");
+	}
+
+	@Test
+	void aCalendarOnScreenFollowsAChangeOfTheApplicationWideFirstDay() {
+		ETranslate.setLanguage("EN");
+		final Calendar calendar = calendar();
+		final HeadlessUi ui = show(calendar);
+		try {
+			assertEquals("Sun", texts(ui, "").get(2));
+			DateLocale.setFirstDayOfWeek(DayOfWeek.MONDAY);
+			ui.frame();
+			assertEquals("Mon", texts(ui, "").get(2), "the shown calendar follows at once");
+		} finally {
+			DateLocale.setFirstDayOfWeek(null);
+		}
 	}
 
 	@Test

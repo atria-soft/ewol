@@ -9,6 +9,8 @@
 	"showcase.dates.help.7": "<b>DatePicker</b>: the date as the language writes it, and a button for the calendar; the cross clears it.",
 	"showcase.dates.help.8": "<b>DateInput</b>: type the digits, the segment advances alone; <b>/</b> or the arrows change segment.",
 	"showcase.dates.help.9": "<b>Up</b>/<b>Down</b> step, <b>Backspace</b> clears a segment; a date that does not exist (31/02) shows the invalid state.",
+	"showcase.dates.help.10": "<b>Monday first</b> sets the first day of the week of the whole application (<b>DateLocale</b>): every calendar follows at once; a widget's own <b>firstDayOfWeek</b> wins.",
+	"showcase.dates.mondayFirst": "Monday first",
 	"showcase.dates.calendar": "Calendar",
 	"showcase.dates.planning": "Planning (no weekend, week numbers)",
 	"showcase.dates.stay": "Stay (a range)",

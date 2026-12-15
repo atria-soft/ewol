@@ -636,7 +636,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Properties | `clearable(boolean)`, `date(LocalDate)`, `firstDayOfWeek(DayOfWeek)`, `forbidden(Predicate<LocalDate>)`, `forbiddenDates(Collection<LocalDate>)`, `invalid(boolean)`, `maxDate(LocalDate)`, `minDate(LocalDate)`, `today(LocalDate)`, `weekNumbers(boolean)` |
-| Reads | `getDate()`: `LocalDate`, `getMaxDate()`: `LocalDate`, `getMinDate()`: `LocalDate`, `getToday()`: `LocalDate`, `isClearable()`: `boolean`, `isInvalid()`: `boolean`, `isOpen()`: `boolean` |
+| Reads | `getDate()`: `LocalDate`, `getFirstDayOfWeek()`: `DayOfWeek`, `getMaxDate()`: `LocalDate`, `getMinDate()`: `LocalDate`, `getToday()`: `LocalDate`, `isClearable()`: `boolean`, `isInvalid()`: `boolean`, `isOpen()`: `boolean` |
 | Actions | `close()`, `isAllowed(LocalDate)`: `boolean`, `open()` |
 
 ### DatePicker

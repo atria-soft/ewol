@@ -274,7 +274,15 @@ public abstract class DateField extends AbstractBox {
 	}
 
 	/**
-	 * Show the calendar from this day of the week (the language gives it otherwise).
+	 * @return the first day of the week of the calendar it opens: the one set, else the application-wide one
+	 *         ({@link DateLocale#setFirstDayOfWeek}), else the one of the language
+	 */
+	public DayOfWeek getFirstDayOfWeek() {
+		return this.firstDayOverride != null ? this.firstDayOverride : DateLocale.firstDayOfWeek(ETranslate.getLocale());
+	}
+
+	/**
+	 * Show the calendar from this day of the week (the application-wide one, else the language's, otherwise).
 	 * @param day the first day, null for the language's
 	 */
 	public void setFirstDayOfWeek(final DayOfWeek day) {

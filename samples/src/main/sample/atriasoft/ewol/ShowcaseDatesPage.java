@@ -6,9 +6,11 @@ import java.util.List;
 
 import org.atriasoft.ewol.widget.Calendar;
 import org.atriasoft.ewol.widget.DateInput;
+import org.atriasoft.ewol.widget.DateLocale;
 import org.atriasoft.ewol.widget.DatePicker;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.RangeMode;
+import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.Widget;
 
 /** The calendar (with forbidden days, with a range), the field that opens it and the field typed in segments. */
@@ -26,7 +28,12 @@ final class ShowcaseDatesPage extends ShowcasePage {
 		// A range: the first click starts it, the second ends it, the days between show under the pointer
 		final Calendar stay = Calendar.create().rangeMode(RangeMode.RANGE)
 				.onRangeChange(range -> events.setText(tr("showcase.dates.events.range", range.start(), range.end())));
+		// The week of the whole application: every calendar follows the switch at once
+		final Switch monday = Switch.create(tr("showcase.dates.mondayFirst"))
+				.checked(DateLocale.getFirstDayOfWeek() == DayOfWeek.MONDAY)
+				.onChange(on -> DateLocale.setFirstDayOfWeek(on ? DayOfWeek.MONDAY : null));
 		sections.add(section(tr("showcase.dates.calendar"),
+				monday,
 				row(stack(Label.muted(tr("showcase.dates.planning")), planning),
 						stack(Label.muted(tr("showcase.dates.stay")), stay)),
 				events));

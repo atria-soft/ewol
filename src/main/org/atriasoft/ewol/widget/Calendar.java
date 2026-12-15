@@ -15,8 +15,10 @@ import java.util.function.Predicate;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.ewol.theme.StyleState;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -120,6 +122,8 @@ public final class Calendar extends AbstractBox {
 	private int yearPage = 0;
 	/** The revision of the texts the names were written with. */
 	private int textRevision = -1;
+	/** The revision of the application-wide first day of the week the cells were written with. */
+	private int weekRevision = -1;
 
 	/** A calendar that shows the month of today, with no day chosen. */
 	public Calendar() {
@@ -485,10 +489,12 @@ public final class Calendar extends AbstractBox {
 	// The look
 	// ========================================================================
 
-	/** @return the first day of the week: the one set, else the one of the language */
+	/**
+	 * @return the first day of the week: the one set on this calendar, else the application-wide one
+	 *         ({@link DateLocale#setFirstDayOfWeek}), else the one of the language
+	 */
 	public DayOfWeek getFirstDayOfWeek() {
-		return this.firstDayOverride != null ? this.firstDayOverride
-				: WeekFields.of(DateLocale.withRegion(locale())).getFirstDayOfWeek();
+		return this.firstDayOverride != null ? this.firstDayOverride : DateLocale.firstDayOfWeek(locale());
 	}
 
 	/**
@@ -760,6 +766,7 @@ public final class Calendar extends AbstractBox {
 	/** Write all the cells and the header again. */
 	private void refresh() {
 		this.textRevision = ETranslate.getRevision();
+		this.weekRevision = DateLocale.revision();
 		final DayOfWeek first = getFirstDayOfWeek();
 		syncCursor();
 		final boolean days = this.view == View.DAYS;
@@ -1190,9 +1197,17 @@ public final class Calendar extends AbstractBox {
 		refresh();
 	}
 
+	/** The application-wide first day changed: lay every widget out again, the calendars write their cells again. */
+	static void requestLayoutOfAll() {
+		final EwolContext context = EwolObject.getContext();
+		if (context != null) {
+			context.requestLayout();
+		}
+	}
+
 	@Override
 	protected void measure() {
-		if (this.textRevision != ETranslate.getRevision()) {
+		if (this.textRevision != ETranslate.getRevision() || this.weekRevision != DateLocale.revision()) {
 			refresh();
 		}
 		this.root.setGap(getStyle().number("gap", StyleState.NORMAL, DEFAULT_GAP));

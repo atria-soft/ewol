@@ -1382,7 +1382,9 @@ Five widgets that group others, or stand for them while they load.
   buttons, and the month and the year as two buttons that open a list of months and a page of twenty years in the
   calendar itself. The names of the months and of the days, the first day of the week and the week numbers come from the
   language of ewol (`ETranslate.getLocale()`, so Monday first in French, Sunday first in English) and follow a change of
-  language; `firstDayOfWeek(DayOfWeek)` and `weekNumbers(true)` override. Today is marked, the chosen day is filled
+  language; `DateLocale.setFirstDayOfWeek(DayOfWeek.MONDAY)` sets the first day of the week of the whole application
+  (null gives the language's back; every calendar follows at once); `firstDayOfWeek(DayOfWeek)` on a widget wins over it,
+  and `weekNumbers(true)` shows the numbers. Today is marked, the chosen day is filled
   with the accent color, the days of the neighbour months are dimmed and chosen like the others. `minDate`, `maxDate`,
   `forbidden(Predicate<LocalDate>)` and `forbiddenDates(...)` grey the days nobody may choose: a click does nothing and
   the keys skip them. `rangeMode(RangeMode.RANGE)` chooses two days (the first click starts the range, the cells
