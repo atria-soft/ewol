@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,17 +20,20 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.internal.WidgetInternals;
 import org.atriasoft.ewol.theme.StyleDefinition;
 import org.atriasoft.ewol.theme.Theme;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.NumberField;
 import org.atriasoft.ewol.widget.Switch;
 import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
+import org.atriasoft.ewol.widget.model.SpinPosition;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeySpecial;
 import org.atriasoft.gale.key.KeyStatus;
@@ -711,5 +716,263 @@ class PropertyGridTest {
 		this.ui.frame();
 		assertEquals(13, this.model.count);
 		assertEquals(1, this.changes.size());
+	}
+
+	/** The text field inside a number field (its entry), null if none. */
+	private static TextField entryOf(final Widget widget) {
+		if (widget instanceof TextField entry) {
+			return entry;
+		}
+		for (final Widget child : WidgetInternals.treeChildren(widget)) {
+			final TextField found = entryOf(child);
+			if (found != null) {
+				return found;
+			}
+		}
+		return null;
+	}
+
+	@Test
+	void theFocusLeavesANumberOrVectorFieldWhoseSectionIsFolded() {
+		final int[] calls = { 0 };
+		final double[] speed = { 1.0 };
+		final Vector3f[] position = { new Vector3f(1, 2, 3) };
+		for (int which = 0; which < 2; which++) {
+			calls[0] = 0;
+			this.changes.clear();
+			this.grid = PropertyGrid.create();
+			this.grid.section("Motion", Property.number("Speed", () -> speed[0], value -> calls[0]++),
+					Property.vector3("Position", () -> position[0], value -> calls[0]++));
+			this.ui = HeadlessUi.show(() -> Window.create("Grid").size(900, 600).content(this.grid)).frame();
+			final NumberField field = this.ui.findAll(NumberField.class).get(which == 0 ? 0 : 1);
+			this.ui.click(field);
+			this.ui.press("ctrl+a");
+			this.ui.type("9");
+			assertTrue(this.ui.getFocusedWidget() != null);
+			this.grid.collapsed("Motion", true);
+			this.ui.frame();
+			assertEquals(this.ui.find(PropertySectionHeader.class), this.ui.getFocusedWidget(), "the focus left the hidden field");
+			this.ui.type("7");
+			this.ui.press("enter");
+			this.ui.frame();
+			assertEquals(0, calls[0], "typing after the fold changes nothing");
+			HeadlessUi.reset();
+		}
+	}
+
+	@Test
+	void theFieldsOfAVectorRowFitInsideTheGridAtTheGallerySize() {
+		this.changes.clear();
+		this.grid = PropertyGrid.create();
+		this.grid.add(Property.text("Name", () -> "Torch", value -> { }).defaultValue("Torch"),
+				Property.vector3("Position", () -> new Vector3f(10.5f, -2.25f, 300.0f), value -> { }).step(0.1).decimals(1));
+		this.ui = HeadlessUi.show(() -> Window.create("Grid").size(574, 300).content(this.grid)).frame();
+		final float right = this.grid.getOrigin().x() + this.grid.getSize().x();
+		final List<NumberField> fields = this.ui.findAll(NumberField.class);
+		assertEquals(3, fields.size());
+		for (int axis = 0; axis < 3; axis++) {
+			final NumberField field = fields.get(axis);
+			final String letter = new String[] { "X", "Y", "Z" }[axis];
+			final PropertyName name = this.ui.findAll(PropertyName.class, candidate -> letter.equals(candidate.shownText())).get(0);
+			assertTrue(field.getOrigin().x() >= name.getOrigin().x() + name.getSize().x() - 0.5f, letter + " starts after its letter");
+			assertTrue(field.getOrigin().x() + field.getSize().x() <= right - 2.0f, letter + " ends inside the grid: "
+					+ field.getOrigin().x() + " + " + field.getSize().x() + " vs " + right + " min " + field.getMeasuredMinSize().x()
+					+ " grid " + this.grid.getSize().x() + " window " + this.ui.getWindow().getSize().x());
+			assertTrue(field.getSize().x() >= field.getMeasuredMinSize().x() - 0.5f, letter + " keeps its minimum width");
+			final TextField entry = entryOf(field);
+			assertEquals("NumberField.entry.alone", entry.getStyleName(), "a field without step buttons has all its corners round");
+		}
+	}
+
+	@Test
+	void aNumberFieldWithItsStepButtonsKeepsTheEntryStyleOfTheButtons() {
+		final NumberField plain = NumberField.create();
+		this.ui = HeadlessUi.show(() -> Window.create("N").size(300, 100).content(plain)).frame();
+		assertEquals("NumberField.entry", entryOf(plain).getStyleName());
+		plain.setSpinMode(SpinPosition.NONE_NONE);
+		this.ui.frame();
+		assertEquals("NumberField.entry.alone", entryOf(plain).getStyleName());
+	}
+
+	@Test
+	void aPlaceholderWithAKeyFollowsTheLanguageAndTheEmptyTextToo() {
+		final TextField keyed = TextField.create().placeholder("_T{ewol.property.search}");
+		final TextField english = TextField.create().placeholder("Search properties");
+		final TextField french = TextField.create().placeholder("Rechercher une propriété");
+		final HeadlessUi shown = HeadlessUi.show(() -> Window.create("P").size(600, 300)
+				.content(Column.of(keyed, english, french)));
+		try {
+			shown.frame();
+			assertEquals(english.getMeasuredMinSize().x(), keyed.getMeasuredMinSize().x(), 0.01f, "the English text is measured");
+			ETranslate.setLanguage("FR");
+			shown.frame();
+			assertEquals(french.getMeasuredMinSize().x(), keyed.getMeasuredMinSize().x(), 0.01f, "the French text is measured");
+			assertTrue(french.getMeasuredMinSize().x() > english.getMeasuredMinSize().x());
+		} finally {
+			ETranslate.setLanguage("EN");
+		}
+	}
+
+	@Test
+	void theEmptyLabelOfTheGridIsTranslated() {
+		show(true);
+		this.ui.find(PropertyRows.class).setQuery("zzz");
+		this.ui.frame();
+		try {
+			assertEquals(1, this.ui.findAll(Label.class, label -> "No property matches".equals(label.getDisplayedText())).size());
+			ETranslate.setLanguage("FR");
+			this.ui.frame();
+			assertEquals(1, this.ui.findAll(Label.class, label -> "Aucune propriété ne correspond".equals(label.getDisplayedText())).size());
+		} finally {
+			ETranslate.setLanguage("EN");
+		}
+	}
+
+	@Test
+	void undoWritesNothingAfterALaterEditOrOnADisabledRow() {
+		show(false);
+		final NumberField count = this.ui.findAll(NumberField.class).get(0);
+		for (final String text : new String[] { "5", "7" }) {
+			this.ui.click(count);
+			this.ui.press("ctrl+a");
+			this.ui.type(text);
+			this.ui.press("enter");
+			this.ui.frame();
+		}
+		assertEquals(2, this.changes.size());
+		assertEquals(7, this.model.count);
+		assertEquals(2, this.model.setterCalls);
+		assertFalse(this.changes.get(0).canUndo());
+		assertFalse(this.changes.get(0).undo(), "a later edit would be overwritten");
+		assertEquals(7, this.model.count);
+		assertEquals(2, this.model.setterCalls);
+		assertTrue(this.changes.get(1).canUndo());
+		assertTrue(this.changes.get(1).undo());
+		assertEquals(5, this.model.count);
+		assertEquals(3, this.model.setterCalls);
+		assertEquals(2, this.changes.size(), "undo emits no change");
+		// a row that is no longer editable keeps its value
+		final boolean[] enabled = { true };
+		final int[] value = { 1 };
+		final Property<Integer> row = Property.integer("N", () -> value[0], newValue -> value[0] = newValue).enabled(() -> enabled[0]);
+		final PropertyChange change = new PropertyChange(row, 0, 1);
+		enabled[0] = false;
+		assertFalse(change.undo());
+		assertEquals(1, value[0]);
+		enabled[0] = true;
+		assertTrue(change.undo());
+		assertEquals(0, value[0]);
+		final Property<Integer> refusing = Property.integer("R", () -> 1, newValue -> value[0] = -5).validate(v -> v == 0 ? "no" : null);
+		assertFalse(new PropertyChange(refusing, 0, 1).undo(), "the rule refuses the old value");
+		assertEquals(0, value[0]);
+		assertFalse(new PropertyChange(Property.integer("RO", () -> 1, null), 0, 1).undo(), "no setter");
+	}
+
+	@Test
+	void everyKindOverridesTheCommonCallsWithItsOwnType() {
+		final List<Method> common = new ArrayList<>();
+		for (final Method method : Property.class.getDeclaredMethods()) {
+			if (Modifier.isPublic(method.getModifiers()) && !Modifier.isStatic(method.getModifiers())
+					&& method.getReturnType() == Property.class) {
+				common.add(method);
+			}
+		}
+		final List<String> names = new ArrayList<>();
+		for (final Method method : common) {
+			names.add(method.getName());
+		}
+		for (final String expected : new String[] { "help", "enabled", "visible", "defaultValue", "validate" }) {
+			assertTrue(names.contains(expected), expected + " is a common fluent call");
+		}
+		int kinds = 0;
+		for (final Class<?> kind : Property.class.getDeclaredClasses()) {
+			if (!Modifier.isPublic(kind.getModifiers()) || !Property.class.isAssignableFrom(kind)) {
+				continue;
+			}
+			kinds++;
+			for (final Method method : common) {
+				boolean overridden = false;
+				for (final Method own : kind.getDeclaredMethods()) {
+					if (own.getName().equals(method.getName()) && own.getParameterCount() == method.getParameterCount()
+							&& !own.isBridge() && own.getReturnType() == kind) {
+						overridden = true;
+					}
+				}
+				assertTrue(overridden, kind.getSimpleName() + " overrides " + method.getName() + " with its own type");
+			}
+		}
+		assertTrue(kinds >= 6, "the public kinds were found");
+	}
+
+	@Test
+	void theCommonCallsKeepTheTypeOfAnAngleAndAColourRow() {
+		final Property.AngleRow angle = Property.angle("R", () -> 0.0, value -> { }).range(0, 90).help("h").defaultValue(0.0)
+				.enabled(() -> true).visible(() -> true).validate(value -> null);
+		final Property.ColorRow color = Property.color("K", () -> Color.RED, value -> { }).alpha(true).help("h")
+				.defaultValue(Color.RED).enabled(() -> true).visible(() -> true).validate(value -> null);
+		assertEquals("h", angle.help());
+		assertEquals("h", color.help());
+	}
+
+	@Test
+	void aRowThatBecameDisabledLosesItsErrorMessage() {
+		final boolean[] enabled = { true };
+		showRows(Property.color("Tint", () -> Color.BLUE, value -> { }).enabled(() -> enabled[0]));
+		final TextField field = this.ui.find(TextField.class);
+		this.ui.click(field);
+		this.ui.clear(field);
+		this.ui.type("nope");
+		this.ui.press("enter");
+		this.ui.frame();
+		final String message = ETranslate.tr("ewol.property.invalidColor");
+		assertEquals(1, this.ui.findAll(Label.class, label -> label.isVisible() && message.equals(label.getDisplayedText())).size());
+		enabled[0] = false;
+		this.grid.refresh();
+		this.ui.frame();
+		assertEquals(0, this.ui.findAll(Label.class, label -> label.isVisible() && message.equals(label.getDisplayedText())).size());
+	}
+
+	@Test
+	void tabAfterAScrubGoesOnFromTheRowThatHadTheFocus() {
+		show(false);
+		final NumberField ratio = this.ui.findAll(NumberField.class).get(1);
+		this.ui.click(ratio);
+		final Widget before = this.ui.getFocusedWidget();
+		assertTrue(before != null);
+		final PropertyName name = nameOf("Count");
+		final Vector2f point = startScrub(name);
+		this.ui.pointerUp(new Vector2f(point.x() + 5.0f, point.y()));
+		this.ui.frame();
+		assertEquals(before, this.ui.getFocusedWidget(), "the keyboard position is kept");
+		this.ui.press("tab");
+		this.ui.frame();
+		assertEquals(this.ui.find(PropertySectionHeader.class), this.ui.getFocusedWidget(), "Tab goes on after the Ratio row");
+	}
+
+	@Test
+	void aScrubWithoutAPreviousFocusLeavesTheFocusInTheRow() {
+		show(false);
+		assertTrue(this.ui.getFocusedWidget() instanceof Window, "only the window has the focus");
+		final NumberField count = this.ui.findAll(NumberField.class).get(0);
+		final Vector2f point = startScrub(nameOf("Count"));
+		this.ui.pointerUp(new Vector2f(point.x() + 5.0f, point.y()));
+		this.ui.frame();
+		Widget focused = this.ui.getFocusedWidget();
+		while (focused != null && focused != count) {
+			focused = WidgetInternals.parentOf(focused);
+		}
+		assertEquals(count, focused, "the first editor of the row has the focus");
+	}
+
+	@Test
+	void theSplitHandleIsGrabbedWithinItsHitWidth() {
+		show(false);
+		final PropertyRows rows = this.ui.find(PropertyRows.class);
+		final float splitX = rows.getOrigin().x() + rows.getSize().x() * rows.share();
+		final float y = rows.getOrigin().y() + rows.getSize().y() - 2.0f;
+		this.ui.pointerMove(new Vector2f(splitX + 1.0f, y));
+		assertEquals(Cursor.resizeColumn, this.ui.cursor());
+		this.ui.pointerMove(new Vector2f(splitX + 20.0f, y));
+		assertTrue(this.ui.cursor() != Cursor.resizeColumn);
 	}
 }
