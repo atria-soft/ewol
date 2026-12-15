@@ -34,6 +34,14 @@ public final class HeadlessGalleryDriver implements GalleryDriver {
 	}
 
 	@Override
+	public GalleryDriver clickAt(final Widget widget, final float fx, final float fy) {
+		this.ui.frame();
+		this.ui.click(new Vector2f(widget.getOrigin().x() + widget.getSize().x() * fx,
+				widget.getOrigin().y() + widget.getSize().y() * fy));
+		return this;
+	}
+
+	@Override
 	public GalleryDriver type(final String text) {
 		this.ui.type(text);
 		return this;

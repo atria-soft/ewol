@@ -77,7 +77,16 @@ final class SiteDriver implements GalleryDriver {
 
 	@Override
 	public GalleryDriver click(final Widget widget) {
-		final Vector2f point = center(widget);
+		return clickPoint(center(widget));
+	}
+
+	@Override
+	public GalleryDriver clickAt(final Widget widget, final float fx, final float fy) {
+		return clickPoint(at(widget, fx, fy));
+	}
+
+	/** Move the pointer to a point and click there. */
+	private GalleryDriver clickPoint(final Vector2f point) {
 		move(point);
 		record();
 		Ui.run(() -> {
@@ -178,6 +187,11 @@ final class SiteDriver implements GalleryDriver {
 
 	/** @return the center of a widget in the coordinates of the window, read on the UI thread */
 	private Vector2f center(final Widget widget) {
+		return at(widget, 0.5f, 0.5f);
+	}
+
+	/** @return a point of a widget given as fractions of its size, in the coordinates of the window, read on the UI thread */
+	private Vector2f at(final Widget widget, final float fx, final float fy) {
 		return Ui.call(() -> {
 			final Vector2f size = widget.getSize();
 			final Vector2f origin = widget.getOrigin();
@@ -185,7 +199,7 @@ final class SiteDriver implements GalleryDriver {
 				throw new AssertionError("SiteDriver: the widget " + widget.getClass().getSimpleName()
 						+ " is hidden or laid out empty (" + size + ")");
 			}
-			return new Vector2f(origin.x() + size.x() * 0.5f, origin.y() + size.y() * 0.5f);
+			return new Vector2f(origin.x() + size.x() * fx, origin.y() + size.y() * fy);
 		});
 	}
 }

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.ScrollView;
+import org.atriasoft.ewol.widget.Table;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -164,6 +166,21 @@ class GalleryTest {
 			played++;
 		}
 		assertTrue(played >= 10, "the gallery has " + played + " scenarios");
+	}
+
+	@Test
+	void theTableEditScenarioEditsANameFirst() {
+		final GalleryEntry entry = Gallery.entries().stream().filter(item -> "tableedit".equals(item.id())).findFirst()
+				.orElseThrow();
+		final HeadlessUi ui = HeadlessUi.showUnchecked(Window.create(entry.id())
+				.size(entry.width() + 48, entry.height() + 48).content(Column.of(entry.build()).padding(24)));
+		final List<Integer> columns = new ArrayList<>();
+		final Table<?> table = ui.find(Table.class);
+		table.onCellEdit(edit -> columns.add(edit.column()));
+		entry.scenario().play(new HeadlessGalleryDriver(ui));
+		assertFalse(columns.isEmpty(), "the scenario edits cells");
+		assertEquals(0, columns.get(0), "its first edit is a name, not a toggle of Done: " + columns);
+		assertFalse(columns.contains(1), "nothing toggles Done: " + columns);
 	}
 
 	@Test

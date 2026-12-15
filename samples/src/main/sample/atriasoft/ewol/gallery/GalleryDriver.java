@@ -29,6 +29,16 @@ public interface GalleryDriver {
 	GalleryDriver click(Widget widget);
 
 	/**
+	 * Click a widget with the left button, at a point given as fractions of its size (a cell of a table, not its
+	 * center).
+	 * @param widget the widget
+	 * @param fx the horizontal place, 0 the left edge, 1 the right one
+	 * @param fy the vertical place, 0 the bottom edge, 1 the top one (as the coordinates of the window)
+	 * @return this driver
+	 */
+	GalleryDriver clickAt(Widget widget, float fx, float fy);
+
+	/**
 	 * Type characters: they go to the widget that has the focus.
 	 * @param text the text
 	 * @return this driver

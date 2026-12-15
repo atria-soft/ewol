@@ -127,10 +127,10 @@ public final class GalleryLists {
 
 	private static void tableEditScenario(final GalleryDriver user) {
 		user.pause(Duration.ofMillis(300));
-		// the click on the middle of the table lands on a check cell (the Done column spans it) and toggles that row, which
-		// also gives the table the focus; then the keys: Down chooses the first row, F2 edits the name, Tab goes to the quantity
-		user.click(user.find(Table.class)).pause(Duration.ofMillis(700));
-		user.press("down").press("F2").pause(Duration.ofMillis(500));
+		// a click on the name of a row (the center of the table is a check cell, its click would toggle Done) chooses that
+		// row and gives the table the focus; then the keys: F2 edits the name, Tab goes to the quantity
+		user.clickAt(user.find(Table.class), 0.1f, 0.5f).pause(Duration.ofMillis(700));
+		user.press("F2").pause(Duration.ofMillis(500));
 		user.type("Pencils").pause(Duration.ofMillis(500));
 		user.press("tab").pause(Duration.ofMillis(500));
 		user.type("12").pause(Duration.ofMillis(500));
