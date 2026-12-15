@@ -1036,7 +1036,9 @@ public final class TreeView<T> extends ScrollableWidget {
 				? this.rowHeight + px(4.0f) : 0.0f;
 
 		// 4. Calculate total content size for scroll management
-		// maxSize is the scrollable content area (excluding fixed header)
+		// maxSize is the scrollable content area: the rows, plus what takes room of the view without scrolling (the
+		// fixed header and the horizontal scrollbar), so that the limit of the wheel (maxSize - size, in
+		// ScrollableWidget) is the end rowsViewHeight() gives the keys and the autoscroll
 		final float totalHeight = this.visibleRows.size() * this.rowHeight;
 		computeWidths();
 		float totalWidth = 0.0f;
@@ -1048,7 +1050,9 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (totalWidth < this.size.x()) {
 			totalWidth = this.size.x();
 		}
+		// the width first: whether the horizontal scrollbar is drawn depends on it
 		this.maxSize = new Vector2f(totalWidth, totalHeight);
+		this.maxSize = new Vector2f(totalWidth, totalHeight + this.headerHeight + horizontalBarHeight());
 		applyScrollTarget();
 		applyScrollColumn();
 

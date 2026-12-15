@@ -18,7 +18,11 @@ import java.util.List;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.gale.key.KeySpecial;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -618,6 +622,35 @@ class TableEditTest {
 		final Vector2f low = new Vector2f(editor.getOrigin().x() + 5.0f, editor.getOrigin().y() + 1.0f);
 		assertFalse(tree.isOnScrollbar(low), "the scrollbar does not cover the editor of the last row");
 		assertTrue(tree.isNodeShown(tree.getSelectedNode()), "the row of the edit is wholly shown, above the scrollbar");
+	}
+
+	@Test
+	void theWheelAndTheKeysShareOneScrollRangeThatEndsAboveTheHorizontalScrollbar() {
+		final List<Item> rows = items(30);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(260, 200).content(Column.of(table)));
+		@SuppressWarnings("unchecked")
+		final TreeView<Item> tree = ui.find(TreeView.class);
+		final Vector2f point = new Vector2f(tree.getOrigin().x() + 20.0f, tree.getOrigin().y() + tree.getSize().y() / 2.0f);
+		// the wheel, as far as it goes
+		for (int step = 0; step < 200; step++) {
+			Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 4, point, KeyStatus.down);
+			Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 4, point, KeyStatus.up);
+			ui.frame();
+		}
+		final float byWheel = tree.scrollOrigin.y();
+		assertTrue(byWheel > 0.0f);
+		// the last row, put in view by the keys: the same end of the range
+		table.focusRows();
+		ui.press("end");
+		ui.frame();
+		assertTrue(tree.isNodeShown(tree.getSelectedNode()), "the last row is wholly shown, above the scrollbar");
+		assertEquals(tree.scrollOrigin.y(), byWheel, 0.5f, "the wheel ends where the keys end: the last row is not under the bar");
+		// and a wheel step after that does not jump back
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 4, point, KeyStatus.down);
+		Ewol.getContext().onPointer(new KeySpecial(), KeyType.mouse, 4, point, KeyStatus.up);
+		ui.frame();
+		assertEquals(byWheel, tree.scrollOrigin.y(), 0.5f);
 	}
 
 	@Test
