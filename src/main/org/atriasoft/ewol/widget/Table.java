@@ -6,19 +6,32 @@
 package org.atriasoft.ewol.widget;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.DrawProperty;
 import org.atriasoft.ewol.compositing.CompositingDrawing;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeCap;
+import org.atriasoft.ewol.compositing.CompositingDrawing.StrokeJoin;
 import org.atriasoft.ewol.compositing.CompositingText;
+import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.event.InputSystem;
 import org.atriasoft.ewol.event.WidgetEvent;
+import org.atriasoft.ewol.object.EwolObject;
 import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeyStatus;
+import org.atriasoft.gale.key.KeyType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,6 +63,15 @@ import org.slf4j.LoggerFactory;
  * choice, Enter and a double click activate the row. {@link #SELECTION_CHANGE} and {@link #ACTIVATE} come from the user
  * only; {@link #setSelectedRows(Collection)} is silent.</p>
  *
+ * <p><b>Edit.</b> With {@link #setEditable(boolean) editable}, a column that has a {@link CellEditor}
+ * ({@link TableColumn#editor(CellEditor)}) is edited in place: F2 on the chosen row (the first editable cell, or the cell
+ * the user clicked last) or a double click on the cell puts the editor over the cell; Enter writes it, Tab and Shift+Tab
+ * write it and go to the next or the previous editable cell, Escape drops it. A click elsewhere, a focus that goes, a
+ * sort or a scroll that takes the row out of view write it too (a text that fails its validation is dropped then).
+ * A check cell shows a check mark and a click or Space toggles it. Enter and a double click on a cell with no editor
+ * stay {@link #ACTIVATE}. The editor writes into the row with its setter, then {@link #CELL_EDIT} says what the user
+ * changed ({@link #onCellEdit(Consumer)}; never for a setter of the code).</p>
+ *
  * @param <R> the type of the rows
  */
 public final class Table<R> extends CompoundWidget {
@@ -65,6 +87,16 @@ public final class Table<R> extends CompoundWidget {
 	/** The user activated a row (a double click, Enter): the row. */
 	public static final WidgetEvent<Object> ACTIVATE = WidgetEvent.of(Table.class, "ACTIVATE");
 
+	/**
+	 * A cell the user edited: the row (already written by the setter of the editor), the column, and the text of the
+	 * column before and after.
+	 * @param <R> the type of the rows
+	 */
+	public record CellEdit<R>(R row, int column, String oldText, String newText) {}
+
+	/** The user edited a cell (never a setter of the code): a {@link CellEdit}. */
+	public static final WidgetEvent<CellEdit<?>> CELL_EDIT = WidgetEvent.of(Table.class, "CELL_EDIT");
+
 	/** The node of a row: it knows its place in the model, to give the order back when the sort is removed. */
 	private static final class RowNode<R> extends TreeNode<R> {
 		private final int index;
@@ -75,8 +107,31 @@ public final class Table<R> extends CompoundWidget {
 		}
 	}
 
+	/** The edit in progress: a cell, its editor over it, and the text it had when the edit began. */
+	private static final class Edit<R> {
+		private final RowNode<R> node;
+		private final int column;
+		private final CellEditor.Session session;
+		private final String oldText;
+		/** Where the editor was placed last (x, y, width, height), null before its first placement. */
+		private float[] rect = null;
+		/** Whether the editor got the keyboard (done once, at its first placement). */
+		private boolean focused = false;
+
+		Edit(final RowNode<R> node, final int column, final CellEditor.Session session, final String oldText) {
+			this.node = node;
+			this.column = column;
+			this.session = session;
+			this.oldText = oldText;
+		}
+	}
+
 	private final TreeView<R> view;
 	private final TreeNode<R> root = new TreeNode<>(null, "");
+	private boolean editable = false;
+	private Edit<R> editing = null;
+	/** The column the user clicked last (or moved to with Tab): where F2 and Space act, -1 when unknown. */
+	private int focusedColumn = -1;
 	private final List<TableColumn<R>> columns = new ArrayList<>();
 	private final List<R> rows = new ArrayList<>();
 	private final Map<R, RowNode<R>> nodes = new IdentityHashMap<>();
@@ -183,10 +238,14 @@ public final class Table<R> extends CompoundWidget {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static <R> TreeCellRenderer renderer(final TableColumn<R> column) {
+	private TreeCellRenderer renderer(final TableColumn<R> column) {
 		return (final CompositingDrawing gc, final CompositingText text, final TreeNode<?> node, final Vector2f pos,
 				final Vector2f size, final boolean selected) -> {
 			final R row = ((TreeNode<R>) node).getData();
+			if (column.getEditor() != null && column.getEditor().isBool()) {
+				drawCheck(gc, column, column.getEditor().isChecked(row), pos, size);
+				return;
+			}
 			if (column.getPainter() != null) {
 				column.getPainter().paint(gc, text, row, pos, size, selected);
 				return;
@@ -200,6 +259,29 @@ public final class Table<R> extends CompoundWidget {
 			text.setPos(new Vector2f(left, pos.y()));
 			text.print(value);
 		};
+	}
+
+	/** The box of a check cell, with its check mark when it is on: the colour and the side come from the theme. */
+	private void drawCheck(final CompositingDrawing gc, final TableColumn<R> column, final boolean checked, final Vector2f pos,
+			final Vector2f size) {
+		final int state = this.view.getStyleState();
+		final Color color = this.view.getStyle().color("check-color", state, Color.GRAY);
+		final float side = Math.min(px(this.view.getStyle().number("check-size", state, 14.0f)), Math.max(1.0f, size.y()));
+		float left = pos.x();
+		if (column.getAlign() == Alignment.RIGHT) {
+			left += Math.max(0.0f, size.x() - side);
+		} else if (column.getAlign() == Alignment.CENTER) {
+			left += Math.max(0.0f, (size.x() - side) / 2.0f);
+		}
+		final float bottom = pos.y() + (size.y() - side) / 2.0f;
+		gc.setColor(color);
+		gc.setPos(new Vector2f(left, bottom));
+		gc.rectangleBorderRadius(new Vector2f(side, side), Math.max(1.0f, px(1.0f)), px(2.0f));
+		if (checked) {
+			final float[] mark = { left + side * 0.22f, bottom + side * 0.52f, left + side * 0.42f, bottom + side * 0.28f,
+					left + side * 0.78f, bottom + side * 0.74f };
+			gc.polyline(mark, Math.max(1.5f, side * 0.14f), StrokeJoin.ROUND, StrokeCap.ROUND);
+		}
 	}
 
 	// ------------------------------------------------------------------ rows
@@ -225,6 +307,7 @@ public final class Table<R> extends CompoundWidget {
 						+ "give each row once (a new object per line)");
 			}
 		}
+		cancelEdit();
 		this.rows.clear();
 		this.nodes.clear();
 		this.nextIndex = 0;
@@ -281,6 +364,9 @@ public final class Table<R> extends CompoundWidget {
 		if (node == null) {
 			return false;
 		}
+		if (this.editing != null && this.editing.node == node) {
+			cancelEdit();
+		}
 		this.rows.removeIf(item -> item == row);
 		this.root.removeChild(node);
 		return true;
@@ -335,6 +421,7 @@ public final class Table<R> extends CompoundWidget {
 	 * @throws IllegalArgumentException for a column that does not exist or cannot sort
 	 */
 	public void setSort(final int column, final SortDirection direction) {
+		endEdit();
 		if (direction == null || direction == SortDirection.NONE) {
 			this.sortColumn = -1;
 			this.sortDirection = SortDirection.NONE;
@@ -526,7 +613,458 @@ public final class Table<R> extends CompoundWidget {
 		this.view.requestFocus();
 	}
 
+	// ------------------------------------------------------------------ edit
+
+	/** @return whether the user can edit the cells of the columns that have an editor (false by default) */
+	public boolean isEditable() {
+		return this.editable;
+	}
+
+	/**
+	 * @param editable true to let the user edit the cells of the columns that have an editor
+	 *        ({@link TableColumn#editor(CellEditor)}): F2, a double click, a click on a check cell. False ends the edit in
+	 *        progress without writing it
+	 */
+	public void setEditable(final boolean editable) {
+		if (!editable) {
+			cancelEdit();
+		}
+		this.editable = editable;
+		this.view.requestRedraw();
+	}
+
+	/**
+	 * @param editable true to let the user edit the cells
+	 * @return this table for chaining
+	 * @see #setEditable(boolean)
+	 */
+	public Table<R> editable(final boolean editable) {
+		setEditable(editable);
+		return this;
+	}
+
+	/** Where a cell is drawn (x, y of its bottom left, width, height), null when it is not wholly shown: for the tests. */
+	float[] cellBounds(final R row, final int column) {
+		final RowNode<R> node = this.nodes.get(row);
+		return node == null ? null : this.view.cellBounds(node, column);
+	}
+
+	/** @return whether a cell is being edited now */
+	public boolean isEditing() {
+		return this.editing != null;
+	}
+
+	/** The text of a cell: the text of its column, else what its editor shows of the row. */
+	private String cellText(final int column, final R row) {
+		final TableColumn<R> described = this.columns.get(column);
+		String out = null;
+		if (described.getText() != null) {
+			out = described.getText().apply(row);
+		} else if (described.getEditor() != null) {
+			out = described.getEditor().describe(row);
+		}
+		return out == null ? "" : out;
+	}
+
+	/** Whether the user can start a typed edit (not a check) in this column. */
+	private boolean isTypedColumn(final int column) {
+		return this.editable && column >= 0 && column < this.columns.size() && this.columns.get(column).getEditor() != null
+				&& !this.columns.get(column).getEditor().isBool();
+	}
+
+	private boolean isBoolColumn(final int column) {
+		return this.editable && column >= 0 && column < this.columns.size() && this.columns.get(column).getEditor() != null
+				&& this.columns.get(column).getEditor().isBool();
+	}
+
+	/** Open the editor of a cell (a check is toggled). */
+	private boolean startEdit(final RowNode<R> node, final int column) {
+		if (!this.editable || column < 0 || column >= this.columns.size()) {
+			return false;
+		}
+		final CellEditor<R> editor = this.columns.get(column).getEditor();
+		if (editor == null) {
+			return false;
+		}
+		if (this.editing != null) {
+			if (this.editing.node == node && this.editing.column == column) {
+				return true;
+			}
+			if (!finishEdit(true, false)) {
+				return false;
+			}
+		}
+		if (editor.isBool()) {
+			toggleBool(node, column);
+			return true;
+		}
+		final R row = node.getData();
+		final String oldText = cellText(column, row);
+		final CellEditor.Session session = editor.open(row, oldText);
+		final Widget widget = session.widget();
+		if (editor.kind() == CellEditor.Kind.TEXT) {
+			widget.setStyleName("Table.editor");
+		}
+		final Edit<R> edit = new Edit<>(node, column, session, oldText);
+		this.editing = edit;
+		widget.setParent(this);
+		widget.onBlur(() -> editorBlurred(edit));
+		if (widget instanceof final Select<?> select) {
+			select.setPopupClosedHook(() -> popupClosed(edit));
+		}
+		this.view.scrollToNode(node);
+		if (this.view.getSelectedNode() != node) {
+			this.view.setSelectedNode(node);
+		}
+		this.focusedColumn = column;
+		widget.measure();
+		requestRedraw();
+		return true;
+	}
+
+	private void toggleBool(final RowNode<R> node, final int column) {
+		final R row = node.getData();
+		final String oldText = cellText(column, row);
+		this.columns.get(column).getEditor().toggle(row);
+		committed(node, column, oldText);
+	}
+
+	/** The row has just been written by an editor: sort again, keep it shown and say what changed. */
+	private void committed(final RowNode<R> node, final int column, final String oldText) {
+		final R row = node.getData();
+		this.view.requestRedraw();
+		if (this.nodes.get(row) != node) {
+			return;
+		}
+		if (this.sortColumn >= 0) {
+			applySort();
+		}
+		scrollToRow(row);
+		final String newText = cellText(column, row);
+		if (!Objects.equals(oldText, newText)) {
+			guard(() -> emit(CELL_EDIT, new CellEdit<R>(row, column, oldText, newText)));
+		}
+	}
+
+	/**
+	 * End the edit in progress.
+	 * @param commit write the content into the row; when it is wrong the editor stays open (red, with its message) and the
+	 *        result is false
+	 * @param refocus give the keyboard back to the rows
+	 * @return whether the edit is over
+	 */
+	private boolean finishEdit(final boolean commit, final boolean refocus) {
+		final Edit<R> edit = this.editing;
+		if (edit == null) {
+			return true;
+		}
+		final Widget widget = edit.session.widget();
+		if (commit) {
+			final String error = edit.session.error();
+			if (error != null) {
+				edit.session.fail(error);
+				widget.setTooltip(error);
+				final Window window = getWindow();
+				if (window != null) {
+					window.getTooltipManager().onKeyboardFocus(widget);
+				}
+				return false;
+			}
+		}
+		this.editing = null;
+		final boolean hadFocus = widget.isFocused();
+		widget.setTooltip(null);
+		final Window window = getWindow();
+		if (window != null) {
+			window.getTooltipManager().dismiss();
+		}
+		widget.removeParent();
+		if (refocus || hadFocus) {
+			this.view.requestFocus(FocusCause.POINTER);
+		}
+		requestRedraw();
+		if (commit && edit.session.isChanged()) {
+			try {
+				edit.session.apply();
+			} catch (final Throwable error) {
+				LOGGER.error("Table: the setter of an editor failed", error);
+			}
+			committed(edit.node, edit.column, edit.oldText);
+		}
+		return true;
+	}
+
+	/** End the edit by writing it, or dropping it when what is typed cannot be written. */
+	private void endEdit() {
+		final Edit<R> edit = this.editing;
+		if (edit != null) {
+			finishEdit(edit.session.error() == null, false);
+		}
+	}
+
+	private void cancelEdit() {
+		finishEdit(false, false);
+	}
+
+	private void editorBlurred(final Edit<R> edit) {
+		if (this.editing != edit) {
+			return;
+		}
+		if (edit.session.widget() instanceof final Select<?> select && select.isPopupOpen()) {
+			return;
+		}
+		endEdit();
+	}
+
+	private void popupClosed(final Edit<R> edit) {
+		if (this.editing == edit) {
+			finishEdit(true, true);
+		}
+	}
+
+	/** Tab (1) and Shift+Tab (-1): write this edit and open the next or the previous editable cell. */
+	private boolean moveEdit(final int direction) {
+		final Edit<R> edit = this.editing;
+		if (edit == null) {
+			return false;
+		}
+		final RowNode<R> from = edit.node;
+		int column = edit.column;
+		if (!finishEdit(true, false)) {
+			return true;
+		}
+		final List<TreeNode<R>> order = this.root.getChildren();
+		int rowIndex = order.indexOf(from);
+		while (rowIndex >= 0) {
+			column += direction;
+			if (column < 0 || column >= this.columns.size()) {
+				rowIndex += direction;
+				if (rowIndex < 0 || rowIndex >= order.size()) {
+					break;
+				}
+				column = direction > 0 ? -1 : this.columns.size();
+				continue;
+			}
+			if (isTypedColumn(column)) {
+				startEdit((RowNode<R>) order.get(rowIndex), column);
+				return true;
+			}
+		}
+		this.view.requestFocus(FocusCause.POINTER);
+		return true;
+	}
+
+	/** Place the editor over its cell (called after each regeneration of the rows, never from a layout). */
+	private void positionEditor() {
+		final Edit<R> edit = this.editing;
+		if (edit == null) {
+			return;
+		}
+		final float[] cell = this.view.cellBounds(edit.node, edit.column);
+		if (cell == null) {
+			if (edit.focused) {
+				// the row went out of view (scroll, removal): the edit is over
+				endEdit();
+			}
+			return;
+		}
+		final Widget widget = edit.session.widget();
+		widget.measure();
+		final Vector2f min = widget.getMeasuredMinSize();
+		final float right = getOrigin().x() + getSize().x();
+		final float width = Math.min(Math.max(cell[2], min.x()), Math.max(cell[2], right - cell[0]));
+		final float height = Math.max(cell[3], min.y());
+		final float[] rect = { cell[0], cell[1] + (cell[3] - height) / 2.0f, width, height };
+		if (edit.rect == null || !Arrays.equals(edit.rect, rect)) {
+			edit.rect = rect;
+			placeChild(widget, new Vector2f(rect[0], rect[1]), new Vector2f(width, height));
+		}
+		if (!edit.focused) {
+			edit.focused = true;
+			edit.session.focus();
+		}
+		widget.systemRegenerateDisplay();
+	}
+
+	@Override
+	public List<Widget> getChildren() {
+		return this.editing == null ? List.of() : List.of(this.editing.session.widget());
+	}
+
+	@Override
+	protected void onLayout() {
+		super.onLayout();
+		if (this.editing != null) {
+			// the cell moved perhaps: the next regeneration places the editor again (no layout is asked from here)
+			this.editing.rect = null;
+		}
+	}
+
+	@Override
+	protected void regenerateDisplay() {
+		super.regenerateDisplay();
+		positionEditor();
+	}
+
+	@Override
+	protected void systemDraw(final DrawProperty displayProp) {
+		super.systemDraw(displayProp);
+		final Edit<R> edit = this.editing;
+		if (edit != null && edit.rect != null && !this.propertyHide) {
+			edit.session.widget().systemDraw(clipOf(displayProp));
+		}
+	}
+
+	@Override
+	protected Widget getWidgetAtPos(final Vector2f pos) {
+		final Edit<R> edit = this.editing;
+		if (edit != null && edit.rect != null && !this.propertyHide) {
+			final float[] rect = edit.rect;
+			if (pos.x() >= rect[0] && pos.x() < rect[0] + rect[2] && pos.y() >= rect[1] && pos.y() < rect[1] + rect[3]) {
+				final Widget hit = edit.session.widget().getWidgetAtPos(pos);
+				if (hit != null) {
+					return hit;
+				}
+			}
+		}
+		return super.getWidgetAtPos(pos);
+	}
+
+	@Override
+	protected void requestDestroyFromChild(final EwolObject child) {
+		if (this.editing != null && child == this.editing.session.widget()) {
+			this.editing = null;
+			requestRedraw();
+			return;
+		}
+		super.requestDestroyFromChild(child);
+	}
+
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down) {
+			return super.onEventEntry(event);
+		}
+		final Character value = event.getChar();
+		final boolean character = event.type() == KeyKeyboard.CHARACTER && value != null;
+		final Edit<R> edit = this.editing;
+		if (edit != null) {
+			if (edit.session.widget() instanceof final Select<?> select && select.isPopupOpen()) {
+				return false;
+			}
+			if (event.isEnter()) {
+				finishEdit(true, true);
+				return true;
+			}
+			if (character && value == 0x1B) {
+				finishEdit(false, true);
+				return true;
+			}
+			if (character && value == '\t') {
+				return moveEdit(event.specialKey() != null && event.specialKey().getShift() ? -1 : 1);
+			}
+			return false;
+		}
+		if (!this.editable) {
+			return super.onEventEntry(event);
+		}
+		final TreeNode<R> selected = this.view.getSelectedNode();
+		final RowNode<R> node = selected == null ? null : this.nodes.get(selected.getData());
+		if (node == null) {
+			return super.onEventEntry(event);
+		}
+		if (event.type() == KeyKeyboard.F2 && !event.repeat()) {
+			int column = this.focusedColumn;
+			if (!isTypedColumn(column)) {
+				column = -1;
+				for (int index = 0; index < this.columns.size() && column < 0; index++) {
+					if (isTypedColumn(index)) {
+						column = index;
+					}
+				}
+			}
+			return column >= 0 && startEdit(node, column);
+		}
+		if (character && value == ' ' && !event.repeat()) {
+			int column = this.focusedColumn;
+			if (!isBoolColumn(column)) {
+				column = -1;
+				for (int index = 0; index < this.columns.size() && column < 0; index++) {
+					if (isBoolColumn(index)) {
+						column = index;
+					}
+				}
+			}
+			if (column >= 0) {
+				toggleBool(node, column);
+				return true;
+			}
+		}
+		return super.onEventEntry(event);
+	}
+
+	@Override
+	protected boolean systemEventInput(final InputSystem event) {
+		if (event.dest() == this.view && pointerOnRows(event.event())) {
+			return true;
+		}
+		return super.systemEventInput(event);
+	}
+
+	/**
+	 * A press on the rows, seen before the rows use it: it records the column, ends an edit a click on no row leaves, and
+	 * takes a double click on an editable cell and a click on a check.
+	 * @return whether the press is used
+	 */
+	private boolean pointerOnRows(final EventInput event) {
+		if (event.type() != KeyType.mouse || event.inputId() != 1) {
+			return false;
+		}
+		final boolean single = event.status() == KeyStatus.pressSingle;
+		final boolean twice = event.status() == KeyStatus.pressDouble;
+		if (!single && !twice) {
+			return false;
+		}
+		final TreeNode<R> hit = this.view.nodeAtPosition(event.pos());
+		if (hit == null) {
+			endEdit();
+			return false;
+		}
+		final int column = this.view.columnAtPosition(event.pos());
+		if (column >= 0) {
+			this.focusedColumn = column;
+		}
+		final RowNode<R> node = this.nodes.get(hit.getData());
+		if (node == null || !this.editable) {
+			return false;
+		}
+		if (isBoolColumn(column)) {
+			if (single) {
+				endEdit();
+				this.view.requestFocus(FocusCause.POINTER);
+				toggleBool(node, column);
+			}
+			return true;
+		}
+		if (twice && isTypedColumn(column)) {
+			return startEdit(node, column);
+		}
+		return false;
+	}
+
 	// ------------------------------------------------------------------ listeners
+
+	/**
+	 * Add a listener of {@link #CELL_EDIT}, called each time the user edited a cell and the text of the column changed (a
+	 * setter of the code does not call it). The row is already written.
+	 * @param listener called with the row, the column, and the text of the column before and after (not null)
+	 * @return this table for chaining
+	 */
+	@SuppressWarnings("unchecked")
+	public Table<R> onCellEdit(final Consumer<CellEdit<R>> listener) {
+		subscribe(CELL_EDIT, listener == null ? null : (final CellEdit<?> edit) -> listener.accept((CellEdit<R>) edit));
+		return this;
+	}
 
 	/**
 	 * Add a listener of {@link #SORT_CHANGE}, called for each click of the user on a sortable header.

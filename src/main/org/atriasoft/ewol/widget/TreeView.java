@@ -475,6 +475,70 @@ public final class TreeView<T> extends ScrollableWidget {
 	}
 
 	/**
+	 * The rectangle of a cell in the window, for a {@link Table} that puts an editor over it.
+	 * @param node a node of the tree
+	 * @param column the index of the column
+	 * @return x, y (the bottom left corner), width and height, in pixels of the screen; null when the row is not wholly
+	 *         shown or the column is out of the view
+	 */
+	float[] cellBounds(final TreeNode<?> node, final int column) {
+		final int row = this.visibleRows.indexOf(node);
+		if (row < 0 || column < 0 || column >= this.columns.size() || this.size.y() <= 0.0f) {
+			return null;
+		}
+		final float rowHeightNow = effectiveRowHeight();
+		final float view = this.size.y() - headerHeightNow(rowHeightNow);
+		final float top = row * rowHeightNow;
+		if (top < this.scrollOrigin.y() || top + rowHeightNow > this.scrollOrigin.y() + view) {
+			return null;
+		}
+		computeWidths();
+		float left = -this.scrollOrigin.x();
+		for (int index = 0; index < column; index++) {
+			left += this.columnWidths[index];
+		}
+		final float right = Math.min(left + this.columnWidths[column], this.size.x());
+		left = Math.max(left, 0.0f);
+		if (right - left <= 0.0f) {
+			return null;
+		}
+		final float bottom = view + this.scrollOrigin.y() - top - rowHeightNow;
+		return new float[] { this.origin.x() + left, this.origin.y() + bottom, right - left, rowHeightNow };
+	}
+
+	/**
+	 * The node whose row is under a point of the window, for a {@link Table}.
+	 * @param pos a point of the window
+	 * @return the node, null on the header, on the scrollbar, out of the rows
+	 */
+	@SuppressWarnings("unchecked")
+	TreeNode<T> nodeAtPosition(final Vector2f pos) {
+		final float rowHeightNow = effectiveRowHeight();
+		final Vector2f relative = relativePosition(pos);
+		if (relative.x() < 0.0f || relative.x() >= this.size.x() - px(SCROLLBAR_WIDTH) * scrollbarShown()
+				|| relative.y() < 0.0f || relative.y() > this.size.y() - headerHeightNow(rowHeightNow)) {
+			return null;
+		}
+		final float contentY = contentY(pos);
+		final int row = contentY < 0 ? -1 : (int) (contentY / rowHeightNow);
+		if (row < 0 || row >= this.visibleRows.size()) {
+			return null;
+		}
+		return (TreeNode<T>) this.visibleRows.get(row);
+	}
+
+	/** The index of the column under a point of the window, for a {@link Table}; -1 for none. */
+	int columnAtPosition(final Vector2f pos) {
+		computeWidths();
+		return hitTestColumn(relativePosition(pos).x() + this.scrollOrigin.x());
+	}
+
+	/** 1 when the vertical scrollbar takes room on the right, else 0. */
+	private int scrollbarShown() {
+		return this.size.y() < this.maxSize.y() || this.scrollOrigin.y() != 0.0f ? 1 : 0;
+	}
+
+	/**
 	 * Scroll the least that shows a node, from the code (nothing is emitted, the selection does not change). The nodes
 	 * above it must be expanded ({@link TreeNode#setExpanded(boolean)}), or it has no row. The scroll is made when the
 	 * view is drawn, so it holds before the first layout too.

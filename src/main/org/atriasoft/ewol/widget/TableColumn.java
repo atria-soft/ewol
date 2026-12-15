@@ -56,6 +56,7 @@ public final class TableColumn<R> {
 	private boolean resizable = true;
 	private boolean sortable = true;
 	private Comparator<? super R> comparator = null;
+	private CellEditor<R> editor = null;
 
 	private TableColumn(final String header, final Function<R, String> text) {
 		this.header = header;
@@ -162,6 +163,21 @@ public final class TableColumn<R> {
 		return this;
 	}
 
+	/**
+	 * How the user edits the cells of the column, when the table is {@link Table#editable(boolean)}.
+	 * @param editor a text, a number, a choice or a check mark; null for a column the user cannot edit
+	 * @return this column
+	 */
+	public TableColumn<R> editor(final CellEditor<R> editor) {
+		this.editor = editor;
+		return this;
+	}
+
+	/** @return the editor of the cells, null when the column cannot be edited */
+	public CellEditor<R> getEditor() {
+		return this.editor;
+	}
+
 	/** @return a copy of the column as it is now: what {@link Table} keeps, so that a later change of this one does not reach it */
 	TableColumn<R> copy() {
 		final TableColumn<R> out = new TableColumn<>(this.header, this.text);
@@ -173,6 +189,7 @@ public final class TableColumn<R> {
 		out.resizable = this.resizable;
 		out.sortable = this.sortable;
 		out.comparator = this.comparator;
+		out.editor = this.editor;
 		return out;
 	}
 

@@ -844,9 +844,9 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | | |
 |---|---|
 | Build | `new Table()`, `Table.create()` |
-| Events | `onActivate(Consumer<R>)` (`Table.ACTIVATE`), `onSelectionChange(Consumer<List<R>>)` (`Table.SELECTION_CHANGE`), `onSortChange(Consumer<Table.SortChange>)` (`Table.SORT_CHANGE`) |
-| Properties | `column(TableColumn<R>)`, `emptyText(String)`, `hover(boolean)`, `multiSelect(boolean)`, `rows(List<? extends R>)`, `selectedRows(Collection<? extends R>)`, `sort(int, SortDirection)`, `zebra(boolean)` |
-| Reads | `getColumnCount()`: `int`, `getEmptyText()`: `String`, `getRowCount()`: `int`, `getRows()`: `List<R>`, `getSelectedRow()`: `R`, `getSelectedRows()`: `List<R>`, `getSortColumn()`: `int`, `getSortDirection()`: `SortDirection`, `getSortedRows()`: `List<R>`, `isMultiSelect()`: `boolean` |
+| Events | `onActivate(Consumer<R>)` (`Table.ACTIVATE`), `onCellEdit(Consumer<Table.CellEdit<R>>)` (`Table.CELL_EDIT`), `onSelectionChange(Consumer<List<R>>)` (`Table.SELECTION_CHANGE`), `onSortChange(Consumer<Table.SortChange>)` (`Table.SORT_CHANGE`) |
+| Properties | `column(TableColumn<R>)`, `editable(boolean)`, `emptyText(String)`, `hover(boolean)`, `multiSelect(boolean)`, `rows(List<? extends R>)`, `selectedRows(Collection<? extends R>)`, `sort(int, SortDirection)`, `zebra(boolean)` |
+| Reads | `getColumnCount()`: `int`, `getEmptyText()`: `String`, `getRowCount()`: `int`, `getRows()`: `List<R>`, `getSelectedRow()`: `R`, `getSelectedRows()`: `List<R>`, `getSortColumn()`: `int`, `getSortDirection()`: `SortDirection`, `getSortedRows()`: `List<R>`, `isEditable()`: `boolean`, `isEditing()`: `boolean`, `isMultiSelect()`: `boolean` |
 | Actions | `addColumn(TableColumn<R>)`, `addRow(R)`, `clearSelection()`, `fitColumn(int)`, `focusRows()`, `getColumnWidth(int)`: `float`, `removeRow(R)`: `boolean`, `scrollToRow(R)` |
 
 ### Toolbar

@@ -417,6 +417,8 @@ public final class ThemeKeys {
 		key(WIDGETS, "ListView, PlacesList", "row-radius", Type.NUMBER, "4");
 		colors("TreeView", "chevron", "headerBg", "headerText", "headerSeparator", "indentGuide", "indentGuideHover",
 				"hover", "empty-text");
+		colors("Table", "check-color");
+		key(WIDGETS, "Table", "check-size", Type.NUMBER, "14");
 		colors("Toolbar.separator", "line-color");
 		key(WIDGETS, "Toolbar.separator", "line-width", Type.NUMBER, "1");
 		key(WIDGETS, "Toolbar.separator", "space", Type.NUMBER, "7");

@@ -84,6 +84,7 @@ public class Select<T> extends AbstractBox {
 
 	// Popup open state
 	private boolean popupOpen = false;
+	private Runnable popupClosedHook = null;
 	/** The value is no valid one: the frame takes the danger color of the theme ({@code invalid} state). */
 	private boolean invalid = false;
 	// The open list, to close it with the select
@@ -676,6 +677,17 @@ public class Select<T> extends AbstractBox {
 			return;
 		}
 		updateArrowIcon();
+		if (this.popupClosedHook != null) {
+			this.popupClosedHook.run();
+		}
+	}
+
+	/**
+	 * What a {@link Table} editing a choice does when the list closes (after a choice, or without one).
+	 * @param hook the code to run, null for none
+	 */
+	void setPopupClosedHook(final Runnable hook) {
+		this.popupClosedHook = hook;
 	}
 
 	// ========================================================================

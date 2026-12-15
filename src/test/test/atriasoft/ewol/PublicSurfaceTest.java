@@ -25,6 +25,7 @@ import org.atriasoft.ewol.widget.Box;
 import org.atriasoft.ewol.widget.CompoundWidget;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.SingleContainer;
+import org.atriasoft.ewol.widget.Table;
 import org.atriasoft.ewol.widget.Widget;
 import org.atriasoft.ewol.widget.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -267,7 +268,7 @@ class PublicSurfaceTest {
 	 */
 	private static final Set<String> WIDGET_GIVERS = Set.of("AvatarGroup.getMoreAvatar", "ButtonGroup.getButton", "Calendar.getDayWidget", "Calendar.getMonthWidget",
 			"Calendar.getYearWidget", "DateInput.getSegmentWidget", "InputGroup.getParts",
-			"SkeletonLoader.getContent", "SkeletonLoader.getPlaceholder", "Box.getChildren", "Box.getContent", "ColorPickerDialog.getContent",
+			"SkeletonLoader.getContent", "SkeletonLoader.getPlaceholder", "Box.getChildren", "Box.getContent", "Table.getChildren","ColorPickerDialog.getContent",
 			"CompoundWidget.getChildren", "Dialog.getContent", "Drawer.getContent", "FloatingPanel.getContent", "Drawer.getPanel", "Drawer.hamburger", "Sidebar.findItem", "Sidebar.getContent", "Sidebar.getFooter", "Sidebar.getHeader", "Sidebar.trigger", "SidebarItem.getRow", "Dialog.getFooterWidgets", "Dialog.getPrimaryButton",
 			"FileChooser.getContent", "Form.getField", "Form.getValues", "Form.summary", "Grid.getAt", "Grid.getChildren", "Grid.removeAt",
 			"Menu.getHighlightedItem", "MultiContainer.getChildren", "Popover.getContent", "PromptDialog.getContent", "PromptDialog.getField",
@@ -382,7 +383,8 @@ class PublicSurfaceTest {
 		// compound widget keeps getChildren() of CompoundWidget (nothing), and its parts stay its own
 		for (final Class<?> type : ALL) {
 			if (!CompoundWidget.class.isAssignableFrom(type) || SingleContainer.class.isAssignableFrom(type)
-					|| Box.class.isAssignableFrom(type)) {
+					|| Box.class.isAssignableFrom(type) || Table.class.isAssignableFrom(type)) {
+				// a Table gives the editor of the cell being edited (a widget the application chose), never its rows
 				continue;
 			}
 			try {

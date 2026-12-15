@@ -285,6 +285,7 @@
 	"ewol.console.help.help": "Liste les commandes, ou dit ce que fait l'une d'elles",
 	"ewol.console.help.clear": "Vide le journal",
 	"ewol.table.empty": "Aucun élément",
+	"ewol.table.invalidNumber": "Nombre non valide",
 	"ewol.property.search": "Rechercher une propriété",
 	"ewol.property.empty": "Aucune propriété ne correspond",
 	"ewol.property.reset": "Revenir à la valeur par défaut",

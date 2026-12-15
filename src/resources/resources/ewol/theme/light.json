@@ -1753,8 +1753,22 @@
 			},
 		},
 		// A table: the rows of a flat list under a header that sorts and resizes the columns
+		// the check mark of a cell with a check editor: its color and its side
 		"Table": {
 			"extends": "TreeView",
+			"check-color": "@primary",
+			"check-size": 14,
+		},
+		// the field over the cell being edited (the text editor of an editable Table): its frame, and the error color
+		// of a text refused by its validation
+		"Table.editor": {
+			"extends": "TextField",
+			"margin": 0,
+			"padding": [1, 4],
+			"border-color": "@focus",
+			"states": {
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 0 },
+			},
 		},
 
 		// ---- Toolbar and status bar ----
