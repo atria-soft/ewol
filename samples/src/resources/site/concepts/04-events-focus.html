@@ -3,7 +3,7 @@
 <p>gale hands ewol two kinds of input: the pointer (mouse, touch, wheel) and the keys. They take different paths. The pointer goes to the widget under it. The keys go to the widget that has the focus.</p>
 
 <h3>The pointer: which widget is under it</h3>
-<p>The window looks for the widget under the pointer from the top layer down. The first layer that holds a widget at that point wins. A pop-up is a wall: while one is open, nothing under it gets the mouse.</p>
+<p>The window looks for the widget under the pointer from the top layer down. The first layer that holds a widget at that point wins. A pop-up is a wall: while one is open, nothing under it gets the mouse. While the widget inspector (F12) is on, it takes every pointer event.</p>
 
 <figure class="diagram">
 <svg viewBox="0 0 880 330" role="img" aria-labelledby="events-hit-title">
@@ -52,41 +52,45 @@
 <p>A key press is offered to a list of takers, in order. The first one that uses the key ends the trip.</p>
 
 <figure class="diagram">
-<svg viewBox="0 0 880 402" role="img" aria-labelledby="events-keys-title">
-<title id="events-keys-title">The path of a key: a widget that captures keys, F12 for the inspector, the shortcuts of the window, the shortcuts of the focused widget and of its containers, the focused widget itself, the items of the menu bar, then Tab.</title>
+<svg viewBox="0 0 880 452" role="img" aria-labelledby="events-keys-title">
+<title id="events-keys-title">The path of a key: Escape cancels a drag or a gesture that holds it, a widget that captures keys, F12 for the inspector, the shortcuts of the window, the shortcuts of the focused widget and of its containers, the focused widget itself, the items of the menu bar, then Tab.</title>
 <defs>
 <marker id="events-kh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
 <marker id="events-kh-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
 </defs>
 <rect x="20" y="6" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="31" class="dg-label">A field that waits for a key to bind</text>
+<text x="36" y="31" class="dg-label">Escape: cancels a drag, or a held gesture</text>
 <rect x="20" y="56" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="81" class="dg-label">F12: the widget inspector</text>
+<text x="36" y="81" class="dg-label">A field that waits for a key to bind</text>
 <rect x="20" y="106" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="131" class="dg-label"><tspan class="dg-mono">window.shortcut(...)</tspan></text>
+<text x="36" y="131" class="dg-label">F12: the widget inspector</text>
 <rect x="20" y="156" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="181" class="dg-label"><tspan class="dg-mono">widget.shortcut(...)</tspan>: focused, then containers</text>
-<rect x="20" y="206" width="420" height="40" rx="6" class="dg-accent-box"/>
-<text x="36" y="231" class="dg-label dg-accent-text">The focused widget: onEventEntry</text>
-<rect x="20" y="256" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="281" class="dg-label">The shortcuts of the menu bar items</text>
+<text x="36" y="181" class="dg-label"><tspan class="dg-mono">window.shortcut(...)</tspan></text>
+<rect x="20" y="206" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="231" class="dg-label"><tspan class="dg-mono">widget.shortcut(...)</tspan>: focused, then containers</text>
+<rect x="20" y="256" width="420" height="40" rx="6" class="dg-accent-box"/>
+<text x="36" y="281" class="dg-label dg-accent-text">The focused widget: onEventEntry</text>
 <rect x="20" y="306" width="420" height="40" rx="6" class="dg-box"/>
-<text x="36" y="331" class="dg-label">Tab and Shift+Tab move the focus</text>
+<text x="36" y="331" class="dg-label">The shortcuts of the menu bar items</text>
+<rect x="20" y="356" width="420" height="40" rx="6" class="dg-box"/>
+<text x="36" y="381" class="dg-label">Tab and Shift+Tab move the focus</text>
 <line x1="230" y1="46" x2="230" y2="54" class="dg-arrow" marker-end="url(#events-kh)"/>
 <line x1="230" y1="96" x2="230" y2="104" class="dg-arrow" marker-end="url(#events-kh)"/>
 <line x1="230" y1="146" x2="230" y2="154" class="dg-arrow" marker-end="url(#events-kh)"/>
-<line x1="230" y1="196" x2="230" y2="204" class="dg-arrow-accent" marker-end="url(#events-kh-accent)"/>
-<line x1="230" y1="246" x2="230" y2="254" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="196" x2="230" y2="204" class="dg-arrow" marker-end="url(#events-kh)"/>
+<line x1="230" y1="246" x2="230" y2="254" class="dg-arrow-accent" marker-end="url(#events-kh-accent)"/>
 <line x1="230" y1="296" x2="230" y2="304" class="dg-arrow" marker-end="url(#events-kh)"/>
-<text x="20" y="376" class="dg-small">Each step runs only if the steps above it left the key.</text>
-<text x="470" y="131" class="dg-small">skipped for a key the focused field</text>
-<text x="470" y="149" class="dg-small">edits with: a letter, Delete, the arrows</text>
-<text x="470" y="181" class="dg-small">the nearest container first;</text>
-<text x="470" y="199" class="dg-small">not under an open pop-up</text>
-<text x="470" y="231" class="dg-small dg-accent-text">through its containers, outermost first</text>
-<text x="470" y="281" class="dg-small">a press with Ctrl, Alt, Meta or an F key</text>
-<text x="470" y="331" class="dg-small">inside the scope: the top pop-up,</text>
-<text x="470" y="349" class="dg-small">or a trapped FocusScope, or the window</text>
+<line x1="230" y1="346" x2="230" y2="354" class="dg-arrow" marker-end="url(#events-kh)"/>
+<text x="20" y="426" class="dg-small">Each step runs only if the steps above it left the key.</text>
+<text x="470" y="31" class="dg-small">a scrub of a property grid, for example</text>
+<text x="470" y="181" class="dg-small">skipped for a key the focused field</text>
+<text x="470" y="199" class="dg-small">edits with: a letter, Delete, the arrows</text>
+<text x="470" y="231" class="dg-small">the nearest container first;</text>
+<text x="470" y="249" class="dg-small">not under an open pop-up</text>
+<text x="470" y="281" class="dg-small dg-accent-text">through its containers, outermost first</text>
+<text x="470" y="331" class="dg-small">a press with Ctrl, Alt, Meta or an F key</text>
+<text x="470" y="381" class="dg-small">inside the scope: the top pop-up,</text>
+<text x="470" y="399" class="dg-small">or a trapped FocusScope, or the window</text>
 </svg>
 <figcaption>The path of a key press. A dialog keeps the keys while it is open: the shortcuts of the window and of what is under it do not run, those of the dialog and of its content do.</figcaption>
 </figure>
