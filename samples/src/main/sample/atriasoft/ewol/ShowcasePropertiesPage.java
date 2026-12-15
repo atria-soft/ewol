@@ -1,10 +1,7 @@
 package sample.atriasoft.ewol;
 
 import java.util.ArrayDeque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Consumer;
 
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
@@ -104,7 +101,6 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	/** One change of the log: its text and what undoes it. */
 	private record Entry(String text, Runnable undo) {}
 
-	private final Map<Property<?>, Consumer<Object>> setters = new HashMap<>();
 	private final ArrayDeque<Entry> log = new ArrayDeque<>();
 	private final Label[] logTexts = new Label[LOG_SLOTS];
 	private final Row[] logRows = new Row[LOG_SLOTS];
@@ -116,28 +112,23 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	void fill(final List<Widget> sections) {
 		this.preview = new Preview(this.light);
 		this.grid = PropertyGrid.create().searchable(true).id("grid").onChange(this::record);
-		this.grid.add(prop(Property.text(tr("showcase.properties.name"), () -> this.light.name, value -> this.light.name = value)
+		this.grid.add(Property.text(tr("showcase.properties.name"), () -> this.light.name, value -> this.light.name = value)
 				.validate(value -> value.isBlank() ? tr("showcase.properties.name.error") : null)
-				.help(tr("showcase.properties.name.help")).defaultValue("Torch"), value -> this.light.name = value));
+				.help(tr("showcase.properties.name.help")).defaultValue("Torch"));
 		this.grid.section(tr("showcase.properties.section.light"),
-				prop(Property.bool(tr("showcase.properties.enabled"), () -> this.light.enabled, value -> this.light.enabled = value),
-						value -> this.light.enabled = value),
-				prop(Property.choice(tr("showcase.properties.kind"), Kind.class, () -> this.light.kind, value -> this.light.kind = value),
-						value -> this.light.kind = value),
-				prop(Property.color(tr("showcase.properties.color"), () -> this.light.color, value -> this.light.color = value)
-						.defaultValue(new Color(0xFF, 0xA0, 0x30)).help(tr("showcase.properties.color.help")), value -> this.light.color = value),
-				prop(Property.slider(tr("showcase.properties.intensity"), () -> this.light.intensity, value -> this.light.intensity = value)
-						.range(0, 2).step(0.05).decimals(2).defaultValue(0.8), value -> this.light.intensity = value),
-				prop(Property.number(tr("showcase.properties.range"), () -> this.light.range, value -> this.light.range = value)
-						.range(0, 100).step(0.5).decimals(1).unit("m").defaultValue(12.0)
-						.help(tr("showcase.properties.range.help")), value -> this.light.range = value),
-				prop(Property.vector3(tr("showcase.properties.position"), () -> this.light.position, value -> this.light.position = value)
-						.step(0.1).decimals(1), value -> this.light.position = value),
-				prop(Property.angle(tr("showcase.properties.direction"), () -> this.light.direction, value -> this.light.direction = value),
-						value -> this.light.direction = value));
+				Property.bool(tr("showcase.properties.enabled"), () -> this.light.enabled, value -> this.light.enabled = value),
+				Property.choice(tr("showcase.properties.kind"), Kind.class, () -> this.light.kind, value -> this.light.kind = value),
+				Property.color(tr("showcase.properties.color"), () -> this.light.color, value -> this.light.color = value)
+						.defaultValue(new Color(0xFF, 0xA0, 0x30)).help(tr("showcase.properties.color.help")),
+				Property.slider(tr("showcase.properties.intensity"), () -> this.light.intensity, value -> this.light.intensity = value)
+						.defaultValue(0.8).range(0, 2).step(0.05).decimals(2),
+				Property.number(tr("showcase.properties.range"), () -> this.light.range, value -> this.light.range = value)
+						.defaultValue(12.0).help(tr("showcase.properties.range.help")).range(0, 100).step(0.5).decimals(1).unit("m"),
+				Property.vector3(tr("showcase.properties.position"), () -> this.light.position, value -> this.light.position = value)
+						.step(0.1).decimals(1),
+				Property.angle(tr("showcase.properties.direction"), () -> this.light.direction, value -> this.light.direction = value));
 		this.grid.section(tr("showcase.properties.section.shadows"),
-				prop(Property.bool(tr("showcase.properties.shadows"), () -> this.light.shadows, value -> this.light.shadows = value),
-						value -> this.light.shadows = value),
+				Property.bool(tr("showcase.properties.shadows"), () -> this.light.shadows, value -> this.light.shadows = value),
 				Property.info(tr("showcase.properties.cost"), () -> tr(this.light.shadows ? "showcase.properties.cost.on" : "showcase.properties.cost.off")),
 				Property.action(tr("showcase.properties.resetall"), tr("showcase.properties.resetall.button"), () -> {
 					this.light.reset();
@@ -149,13 +140,6 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 		final LinearLayout log = logSection();
 		sections.add(section(tr("showcase.properties.title"), Label.muted(tr("showcase.properties.about")), this.grid,
 				Row.of(this.preview, log.grow()).gap(12)));
-	}
-
-	/** Registers the setter of a row for the undo of the log and gives the row back. */
-	@SuppressWarnings("unchecked")
-	private <T> Property<T> prop(final Property<T> property, final Consumer<T> setter) {
-		this.setters.put(property, value -> setter.accept((T) value));
-		return property;
 	}
 
 	private LinearLayout logSection() {
@@ -173,14 +157,9 @@ final class ShowcasePropertiesPage extends ShowcasePage {
 	}
 
 	private void record(final PropertyChange change) {
-		final Consumer<Object> setter = this.setters.get(change.property());
 		final String text = tr("showcase.properties.log.line", change.property().name(), shown(change.oldValue()),
 				shown(change.newValue()));
-		this.log.addFirst(new Entry(text, () -> {
-			if (setter != null) {
-				setter.accept(change.oldValue());
-			}
-		}));
+		this.log.addFirst(new Entry(text, change::undo));
 		while (this.log.size() > LOG_SLOTS) {
 			this.log.removeLast();
 		}

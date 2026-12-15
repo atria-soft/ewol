@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector3f;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.CheckBox;
@@ -246,11 +247,13 @@ public final class GalleryInputs {
 		final double[] intensity = { 0.8 };
 		final boolean[] enabled = { true };
 		final String[] name = { "Torch" };
+		final Vector3f[] position = { new Vector3f(1.5f, 2.0f, -0.5f) };
 		final Label status = Label.muted("Edit a value: the setter runs at once");
 		final PropertyGrid grid = PropertyGrid.create().searchable(true)
 				.add(Property.text("Name", () -> name[0], value -> name[0] = value))
 				.section("Light",
 						Property.bool("Enabled", () -> enabled[0], value -> enabled[0] = value),
+						Property.vector3("Position", () -> position[0], value -> position[0] = value),
 						Property.slider("Intensity", () -> intensity[0], value -> intensity[0] = value)
 								.range(0, 2).step(0.05).decimals(2).defaultValue(0.8))
 				.section("Shadows", Property.info("Cost", () -> enabled[0] ? "One more depth pass" : "None"))
