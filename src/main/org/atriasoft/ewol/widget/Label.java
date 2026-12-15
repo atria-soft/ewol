@@ -68,6 +68,9 @@ public class Label extends Widget {
 	private float propertyFontSize = 0.0f;
 	private final CompositingText textCompose = new CompositingText();
 	private String value = "";
+	private static final String ELLIPSIS = "…";
+	private float cutWidth = 0.0f;
+	private boolean ellipsized = false;
 	/** An error label ({@link #error}): hidden while its text is empty. */
 	private boolean hiddenWhenEmpty = false;
 	/** The application hid the label ({@link #setVisible}): a text does not show it again, even an error label. */
@@ -503,11 +506,15 @@ public class Label extends Widget {
 		}
 		
 		//Vector2f localSize = this.minSize.clipInteger();
-		final Vector2f tmpSizeShaper = this.minSize;
-		
+		// a label given less width than its text needs (a chip of a full line) cuts the text with an ellipsis, when it was asked to
+		final boolean cut = this.cutWidth > 0.0f && !this.propertyMarkup && this.wrapWidth <= 0.0f
+				&& this.cutWidth < this.minSize.x() - 0.5f;
+		final Vector2f tmpSizeShaper = cut ? new Vector2f(this.cutWidth, this.minSize.y()) : this.minSize;
+		this.ellipsized = cut;
+
 		// the text sits in the size the layout gave by the alignment: the label's, else the one its parent gives
 		// (left in a row or a column, centered in a button)
-		final Vector2f delta = getContentAlign().offset(this.size.less(this.minSize));
+		final Vector2f delta = getContentAlign().offset(cut ? this.size.less(this.minSize).withX(0.0f) : this.size.less(this.minSize));
 		final Vector2f tmpOriginShaper = delta;
 		final Vector2f tmpSizeText = tmpSizeShaper.less(padding.x(), padding.y());
 		
@@ -542,8 +549,45 @@ public class Label extends Widget {
 		} else {
 			this.textCompose.setFillGradient(null, Vector2f.ZERO, Vector2f.ZERO);
 		}
-		this.textCompose.printDecorated(getMarkup());
+		if (cut) {
+			this.textCompose.printDecorated(decorate(TextBase.escapeMarkup(cutToWidth(this.value, tmpSizeText.x()))));
+		} else {
+			this.textCompose.printDecorated(getMarkup());
+		}
 		this.textCompose.flush();
+	}
+
+	/** The longest start of a text that fits a width once the ellipsis follows it. */
+	private String cutToWidth(final String text, final float width) {
+		int low = 0;
+		int high = text.length();
+		while (low < high) {
+			final int middle = (low + high + 1) / 2;
+			final String start = text.substring(0, middle).stripTrailing() + ELLIPSIS;
+			if (this.textCompose.calculateSizeDecorated(decorate(TextBase.escapeMarkup(start))).x() <= width) {
+				low = middle;
+			} else {
+				high = middle - 1;
+			}
+		}
+		return text.substring(0, low).stripTrailing() + ELLIPSIS;
+	}
+
+	/**
+	 * Cut the text with an ellipsis to a width, the room its container gives it (its least size stays the one of the
+	 * whole text). A markup or a wrapped text is never cut.
+	 * @param width the width of the room in pixels of the screen, 0 for the whole text
+	 */
+	void setCutWidth(final float width) {
+		if (this.cutWidth != width) {
+			this.cutWidth = width;
+			requestRedraw();
+		}
+	}
+
+	/** @return whether the last drawing of the label showed a text cut with an ellipsis */
+	boolean isEllipsized() {
+		return this.ellipsized;
 	}
 	
 	public void setAutoTranslate(final boolean propertyAutoTranslate) {

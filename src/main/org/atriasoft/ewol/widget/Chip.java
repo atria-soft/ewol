@@ -58,6 +58,8 @@ public final class Chip extends AbstractBox {
 	private boolean removable = false;
 	private boolean checked = false;
 	private float closeSize = -1.0f;
+	/** The tooltip is the whole text of a cut chip, put by the chip itself. */
+	private boolean cutTooltip = false;
 
 	/** An empty chip. */
 	public Chip() {
@@ -113,6 +115,39 @@ public final class Chip extends AbstractBox {
 	protected void measure() {
 		applyMetrics();
 		super.measure();
+	}
+
+	/** A chip given less width than it needs (its line is full) gives its text the room that is left: it is cut there. */
+	@Override
+	protected void onLayout() {
+		super.onLayout();
+		final float excess = getMeasuredMinSize().x() - this.size.x();
+		final float room = this.label.getMeasuredMinSize().x() - excess;
+		this.label.setCutWidth(excess > 0.5f && room > 0.0f ? room : 0.0f);
+	}
+
+	/**
+	 * A text too long for the chip (its line is full) ends with an ellipsis, and the chip gets the whole text as its
+	 * tooltip, as long as the application did not set one of its own.
+	 */
+	@Override
+	protected void onRegenerateDisplay() {
+		super.onRegenerateDisplay();
+		final boolean cut = this.label.isEllipsized();
+		if (cut && !this.cutTooltip && !hasTooltip()) {
+			this.cutTooltip = true;
+			setTooltip(this.label.getDisplayedText());
+		} else if (cut && this.cutTooltip && !this.label.getDisplayedText().equals(getTooltip())) {
+			setTooltip(this.label.getDisplayedText());
+		} else if (!cut && this.cutTooltip) {
+			this.cutTooltip = false;
+			setTooltip(null);
+		}
+	}
+
+	/** @return whether the text shows cut with an ellipsis (the chip is narrower than its text) */
+	public boolean isTextCut() {
+		return this.label.isEllipsized();
 	}
 
 	/** A chip is a tab stop when the user can do something to it. */

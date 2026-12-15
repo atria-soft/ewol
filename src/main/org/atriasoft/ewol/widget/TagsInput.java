@@ -883,13 +883,21 @@ public final class TagsInput extends AbstractBox {
 			clearRefusal();
 			refresh();
 			closeList();
+			TagRefusal refusal = null;
 			if (!refusals.isEmpty()) {
-				markRefused(refusals.get(refusals.size() - 1));
+				// one refusal for the whole paste: the first part's reason, every part refused in `texts`
+				final TagRefusal first = refusals.get(0);
+				final List<String> refusedTexts = new ArrayList<>();
+				for (final TagRefusal each : refusals) {
+					refusedTexts.add(each.text());
+				}
+				refusal = new TagRefusal(first.text(), first.reason(), first.message(), refusedTexts);
+				markRefused(refusal);
 			}
 			if (added) {
 				emitChange();
 			}
-			for (final TagRefusal refusal : refusals) {
+			if (refusal != null) {
 				emit(REFUSE, refusal);
 			}
 		} catch (final Throwable ex) {
@@ -1460,7 +1468,8 @@ public final class TagsInput extends AbstractBox {
 	}
 
 	/**
-	 * Add a listener of {@link #REFUSE}, called each time a text typed or pasted is refused, with the {@link TagRefusal}.
+	 * Add a listener of {@link #REFUSE}, called each time a text typed is refused, or a paste has a part refused (once for the
+	 * whole paste), with the {@link TagRefusal}.
 	 * It lives as long as the widget, with nothing to keep.
 	 * @param listener called with the refusal (not null)
 	 * @return this field for chaining

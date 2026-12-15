@@ -534,7 +534,7 @@ A widget has the properties of its bases too (below, then its `extends`). What t
 | Value | `isChecked()`: `boolean` |
 | Events | `onChange(Consumer<Boolean>)` (`Chip.CHANGE`), `onRemove(Runnable)` (`Chip.REMOVE`) |
 | Properties | `checked(boolean)`, `closeTooltip(String)`, `icon(String)`, `removable(boolean)`, `selectable(boolean)`, `text(String)` |
-| Reads | `getCloseTooltip()`: `String`, `getIcon()`: `String`, `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean` |
+| Reads | `getCloseTooltip()`: `String`, `getIcon()`: `String`, `getText()`: `String`, `isChecked()`: `boolean`, `isRemovable()`: `boolean`, `isSelectable()`: `boolean`, `isTextCut()`: `boolean` |
 | Actions | `toggle()` |
 
 ### CodeBlock

@@ -213,9 +213,28 @@ class TagsInputTest {
 		ui.press("ctrl+v");
 		assertEquals(List.of("red", "green", "blue"), input.getTags());
 		assertEquals("red,Red", input.getText());
-		assertEquals(2, probe.refusals.size());
+		assertEquals(1, probe.refusals.size(), "one REFUSE for the whole paste");
 		assertEquals(TagRefusal.Reason.DUPLICATE, probe.refusals.get(0).reason());
+		assertEquals("red", probe.refusals.get(0).text(), "the first refusal's text");
+		assertEquals(List.of("red", "Red"), probe.refusals.get(0).texts(), "every part refused is kept");
 		assertEquals(1, probe.changes.size());
+	}
+
+	@Test
+	void aPasteRefusedForSeveralReasonsGivesTheFirstReason() {
+		final Probe probe = new Probe();
+		final TagsInput input = field(probe).tags("red").maxTags(2);
+		final TextField source = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("TagsInput").size(500, 400)
+				.content(Column.of(source, input)));
+		copyText(ui, source, "red,green,blue");
+		input.requestFocus();
+		ui.frame();
+		ui.press("ctrl+v");
+		assertEquals(List.of("red", "green"), input.getTags());
+		assertEquals(1, probe.refusals.size());
+		assertEquals(TagRefusal.Reason.DUPLICATE, probe.refusals.get(0).reason(), "red is the first part refused");
+		assertEquals(List.of("red", "blue"), probe.refusals.get(0).texts(), "blue was refused for the maximum");
 	}
 
 	// ========================================================================
@@ -485,6 +504,24 @@ class TagsInputTest {
 		assertEquals(List.of("JavaScript"), input.getTags());
 		assertEquals(1, probe.changes.size());
 		assertFalse(input.isPopupOpen());
+	}
+
+	@Test
+	void aChipWhoseTextIsCutEndsWithAnEllipsisAndHasTheWholeTextAsTooltip() {
+		final String longText = "a-tag-so-long-that-no-line-of-the-field-can-hold-it-whole-".repeat(6);
+		final TagsInput input = field(new Probe());
+		final HeadlessUi ui = show(input);
+		input.addTag("short");
+		input.addTag(longText);
+		ui.frame();
+		ui.frame();
+		final Chip shortChip = ui.findAll(Chip.class).get(0);
+		final Chip longChip = ui.findAll(Chip.class).get(1);
+		assertFalse(shortChip.isTextCut());
+		assertFalse(shortChip.hasTooltip(), "a chip that shows its whole text has no tooltip");
+		assertTrue(longChip.isTextCut(), "the text is wider than the line: it ends with an ellipsis");
+		assertEquals(longText, longChip.getTooltip(), "the whole text is in the tooltip");
+		assertTrue(longChip.getSize().x() <= input.getSize().x() + 0.5f);
 	}
 
 	@Test

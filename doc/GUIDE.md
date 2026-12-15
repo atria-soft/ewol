@@ -1550,7 +1550,8 @@ them. Any text is a tag, within the rules the application gives.
 - **Refusals**: a duplicate (`caseSensitive(false)` by default), one more than `maxTags(n)`, a text that is not a
   suggestion with `onlySuggested(true)`, a text the `validator` answers a reason for. The text stays, the field takes
   the invalid look and the reason as tooltip until the text changes; a duplicate also puts the cursor on the tag that is
-  there. `onRefuse(TagRefusal)` tells it (`text`, `reason`, `message`).
+  there. `onRefuse(TagRefusal)` tells it (`text`, `reason`, `message`). A paste with several parts refused tells it
+  once: the first refusal's `text`, `reason` and `message`, and every part refused in `texts()`.
 - **Suggestions**: `suggestions(list)` or `suggest(text -> list)` open a list under the field while a text is typed
   (**Down** in an empty text shows all): case and accents ignored, the match highlighted, the tags already there left
   out, `max-suggestions` of the theme (8) at most. The keyboard stays with the field: **Up**/**Down** move the
@@ -1559,8 +1560,9 @@ them. Any text is a tag, within the rules the application gives.
   `onlySuggested`, the first suggestion is highlighted at once).
 - **Events**: `onChange(List<String>)` and `onRefuse(TagRefusal)` fire for the user only. `maxLines(n)` is the one of
   `MultiSelect`, but all the chips show by default (0), the field growing with them.
-- **Width**: a tag is one line and is cut where the field ends, so a field that keeps its minimum width cuts the long
-  tags of free text: give it the width of its row with `stretch()`.
+- **Width**: a tag is one line and is cut where the field ends (it ends with "…", and the whole text is its tooltip),
+  so a field that keeps its minimum width cuts the long tags of free text: give it the width of its row with
+  `stretch()`.
 
 <!-- example: TagLabels.java -->
 ```java
