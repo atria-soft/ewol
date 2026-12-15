@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.testing.HeadlessUi;
 import org.atriasoft.ewol.theme.StyleState;
@@ -22,6 +23,7 @@ import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.Row;
 import org.atriasoft.ewol.widget.Timeline;
 import org.atriasoft.ewol.widget.TimelineItem;
 import org.atriasoft.ewol.widget.TimelineSide;
@@ -298,10 +300,87 @@ class TimelineTest {
 	@Test
 	void aTimelineWithoutPendingNeverPulses() {
 		final Timeline timeline = three();
-		ThemeManager.setAnimations(true);
 		final HeadlessUi ui = show(timeline);
+		// show() turns the animations off: they go on after it, or the test proves nothing
+		ThemeManager.setAnimations(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(ThemeManager.isAnimations());
+		assertFalse(timeline.isPulsing());
+		// the control: the same timeline pulses as soon as something is pending
+		timeline.pending("Deploy");
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing());
+	}
+
+	@Test
+	void settingThePendingItemLiveAddsItsDotAndStartsThePulse() {
+		final Timeline timeline = three();
+		final HeadlessUi ui = show(timeline);
+		ThemeManager.setAnimations(true);
 		ui.frame();
 		assertFalse(timeline.isPulsing());
+		final float before = timeline.getDotCenter(2).y();
+		timeline.pending("Deploy");
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing());
+		assertTrue(timeline.getDotCenter(3).y() < before, "the pending dot is under the last item");
+		assertEquals(timeline.getDotCenter(3).y(), timeline.getLineEnd().y(), 0.01f);
+		assertEquals(timeline.getDotCenter(3).y(), centerY(label(ui, "Deploy")), EPSILON);
+		timeline.pending(null);
+		ui.frame();
+		assertFalse(timeline.isPulsing());
+		assertEquals(timeline.getDotCenter(2).y(), timeline.getLineEnd().y(), 0.01f);
+	}
+
+	@Test
+	void thePulseStopsWhenTheTimelineIsHiddenTakenOutOrDestroyedAndComesBack() {
+		final Timeline timeline = three().pending("Deploy");
+		final Column column = Column.of(timeline);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Timeline").size(600, 500).content(column));
+		ui.frame();
+		ThemeManager.setAnimations(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing());
+		timeline.setVisible(false);
+		ui.frame();
+		assertFalse(timeline.isPulsing(), "hidden");
+		timeline.setVisible(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing(), "shown again");
+		column.remove(timeline);
+		ui.frame();
+		assertFalse(timeline.isPulsing(), "taken out of its parent");
+		column.add(timeline);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing(), "put back");
+		timeline.dispose();
+		ui.frame();
+		assertFalse(timeline.isPulsing(), "destroyed");
+	}
+
+	@Test
+	void aHiddenParentTellsTheTruthAboutThePulse() {
+		final Timeline timeline = three().pending("Deploy");
+		final Column column = Column.of(timeline);
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Timeline").size(600, 500).content(Column.of(column)));
+		ui.frame();
+		ThemeManager.setAnimations(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing());
+		column.setVisible(false);
+		ui.frame();
+		assertFalse(timeline.isPulsing(), "nothing moves under a hidden parent");
+		column.setVisible(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.isPulsing());
 	}
 
 	// ========================================================================
@@ -383,6 +462,8 @@ class TimelineTest {
 		ui.click(label(ui, "Reviewed"));
 		ui.hover(label(ui, "Reviewed"));
 		assertEquals(-1, timeline.getHoverIndex());
+		assertFalse(timeline.isFocused(), "the click did not give it the focus");
+		assertFalse(ui.getFocusedWidget() == timeline);
 	}
 
 	@Test
@@ -501,5 +582,249 @@ class TimelineTest {
 		assertEquals(1, timeline.getActiveItem());
 		timeline.clearItems();
 		assertEquals(-1, timeline.getActiveItem());
+	}
+
+	@Test
+	void removingAnItemBeforeTheCursorKeepsTheCursorOnTheSameItem() {
+		final List<Integer> activated = new ArrayList<>();
+		final Timeline timeline = three().onActivate((final int index) -> activated.add(index));
+		final HeadlessUi ui = show(timeline);
+		timeline.requestFocus();
+		ui.frame();
+		ui.press("end");
+		assertEquals("Merged", timeline.getItem(timeline.getActiveItem()).getTitle());
+		final Label merged = label(ui, "Merged");
+		timeline.removeItem(0);
+		ui.frame();
+		assertEquals(1, timeline.getActiveItem());
+		assertEquals("Merged", timeline.getItem(timeline.getActiveItem()).getTitle(), "the cursor follows its item");
+		assertTrue(merged == label(ui, "Merged"), "the widgets of an item stay the ones it had");
+		ui.press("enter");
+		assertEquals(List.of(1), activated);
+		ui.click(center(label(ui, "Reviewed")));
+		assertEquals(List.of(1, 0), activated, "the indexes went down by one");
+	}
+
+	@Test
+	void removingTheCursorItemInTheMiddleKeepsTheSameIndex() {
+		final Timeline timeline = three().onActivate((final int index) -> { });
+		final HeadlessUi ui = show(timeline);
+		timeline.requestFocus();
+		ui.frame();
+		ui.press("down");
+		timeline.removeItem(1);
+		ui.frame();
+		assertEquals(1, timeline.getActiveItem());
+		assertEquals("Merged", timeline.getItem(1).getTitle());
+	}
+
+	// ========================================================================
+	// Live changes
+	// ========================================================================
+
+	@Test
+	void anItemAddedAfterTheShowHasItsDotItsTextsAndTheLineReachesIt() {
+		final Timeline timeline = three().pending("Deploy");
+		final HeadlessUi ui = show(timeline);
+		timeline.addItem(TimelineItem.create("Released").label("12:30"));
+		ui.frame();
+		ui.frame();
+		assertEquals(4, timeline.getItemCount());
+		assertEquals(4, timeline.getLineSegments().size(), "five dots, four stretches of line");
+		assertTrue(timeline.getDotCenter(3).y() < timeline.getDotCenter(2).y());
+		assertTrue(timeline.getDotCenter(4).y() < timeline.getDotCenter(3).y(), "the pending dot stays last");
+		assertEquals(timeline.getDotCenter(3).y(), centerY(label(ui, "Released")), EPSILON);
+		assertTrue(right(label(ui, "12:30")) < timeline.getDotCenter(3).x());
+		assertEquals(timeline.getDotCenter(4).y(), timeline.getLineEnd().y(), 0.01f);
+	}
+
+	@Test
+	void turningReverseOnAndOffAfterTheShowFlipsTheOrder() {
+		final Timeline timeline = three();
+		final HeadlessUi ui = show(timeline);
+		assertTrue(timeline.getDotCenter(0).y() > timeline.getDotCenter(2).y());
+		timeline.reverse(true);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.getDotCenter(2).y() > timeline.getDotCenter(0).y());
+		assertTrue(centerY(label(ui, "Merged")) > centerY(label(ui, "Opened")));
+		assertEquals(timeline.getDotCenter(0).y(), timeline.getLineEnd().y(), 0.01f);
+		timeline.reverse(false);
+		ui.frame();
+		ui.frame();
+		assertTrue(timeline.getDotCenter(0).y() > timeline.getDotCenter(2).y());
+		assertEquals(timeline.getDotCenter(2).y(), timeline.getLineEnd().y(), 0.01f);
+	}
+
+	// ========================================================================
+	// The line as it is drawn
+	// ========================================================================
+
+	@Test
+	void theLineIsDrawnFromTheFirstDotToTheLastAndNoFurther() {
+		final Timeline timeline = three();
+		show(timeline);
+		final List<Timeline.LineSegment> segments = timeline.getLineSegments();
+		assertEquals(2, segments.size(), "one stretch between two dots");
+		final float radius = ThemeManager.style("Timeline").number("dot-size", StyleState.NORMAL, 12.0f) / 2.0f;
+		assertEquals(timeline.getDotCenter(0).y() - radius, segments.get(0).from().y(), 0.6f);
+		assertEquals(timeline.getDotCenter(1).y() + radius, segments.get(0).to().y(), 0.6f);
+		assertEquals(timeline.getDotCenter(1).y() - radius, segments.get(1).from().y(), 0.6f);
+		assertEquals(timeline.getDotCenter(2).y() + radius, segments.get(1).to().y(), 0.6f);
+		for (final Timeline.LineSegment segment : segments) {
+			assertEquals(timeline.getDotCenter(0).x(), segment.from().x(), 0.01f);
+			assertEquals(timeline.getDotCenter(0).x(), segment.to().x(), 0.01f);
+			assertFalse(segment.dashed());
+			assertEquals(1, segment.pieces(), "a solid stretch is one rectangle");
+			assertEquals(ThemeManager.style("Timeline.line").color("background", StyleState.NORMAL, null), segment.color());
+			assertTrue(segment.to().y() >= timeline.getLineEnd().y(), "nothing under the last dot");
+		}
+		assertEquals(0, Timeline.create().item("Alone").getLineSegments().size());
+	}
+
+	@Test
+	void theStretchToThePendingItemIsDashedWithTheDashOfTheTheme() {
+		final Timeline timeline = three().pending("Deploy");
+		show(timeline);
+		final List<Timeline.LineSegment> segments = timeline.getLineSegments();
+		assertEquals(3, segments.size());
+		assertFalse(segments.get(0).dashed());
+		assertFalse(segments.get(1).dashed());
+		final Timeline.LineSegment pending = segments.get(2);
+		assertTrue(pending.dashed());
+		final float radius = ThemeManager.style("Timeline").number("dot-size", StyleState.NORMAL, 12.0f) / 2.0f;
+		assertEquals(timeline.getDotCenter(3).y() + radius, pending.to().y(), 0.6f, "it ends at the pending dot");
+		final float dash = ThemeManager.style("Timeline").number("dash", StyleState.NORMAL, 4.0f);
+		final float length = pending.from().y() - pending.to().y();
+		assertEquals((int) Math.ceil(length / (2.0f * dash)), pending.pieces(), "a dash, a gap of the same length, and so on");
+		assertTrue(pending.pieces() > 1);
+		assertEquals(ThemeManager.style("Timeline.line.pending").color("background", StyleState.NORMAL, null), pending.color());
+	}
+
+	@Test
+	void theLineToThePendingItemIsDrawnInHorizontalAndReverse() {
+		final Timeline horizontal = Timeline.create().horizontal(true).item("09:00", "Opened").item("10:30", "Reviewed").pending("Deploy");
+		show(horizontal);
+		final List<Timeline.LineSegment> segments = horizontal.getLineSegments();
+		assertEquals(2, segments.size());
+		assertFalse(segments.get(0).dashed());
+		assertTrue(segments.get(1).dashed());
+		assertEquals(horizontal.getDotCenter(0).y(), segments.get(0).from().y(), 0.01f, "along the horizontal line");
+		assertTrue(segments.get(1).to().x() > segments.get(1).from().x());
+		final Timeline reverse = three().pending("Deploy").reverse(true);
+		show(reverse);
+		final List<Timeline.LineSegment> reversed = reverse.getLineSegments();
+		assertEquals(3, reversed.size());
+		assertTrue(reversed.get(0).dashed(), "the pending item is first, its stretch too");
+		assertFalse(reversed.get(2).dashed());
+	}
+
+	// ========================================================================
+	// The dot, the wrapping and the sizes
+	// ========================================================================
+
+	@Test
+	void theDotStaysOnTheFirstLineOfATitleThatWraps() {
+		final String longTitle = "A title that is long enough to wrap onto several lines inside the column of the texts of the timeline";
+		final Timeline timeline = Timeline.create().item(longTitle).item("Short");
+		final HeadlessUi ui = show(timeline);
+		final float oneLine = label(ui, "Short").getSize().y();
+		final Label title = label(ui, longTitle);
+		assertTrue(title.getSize().y() > 1.5f * oneLine, "the title wraps");
+		final float firstLineCentre = title.getOrigin().y() + title.getSize().y() - oneLine / 2.0f;
+		assertEquals(firstLineCentre, timeline.getDotCenter(0).y(), EPSILON);
+		assertEquals(label(ui, "Short").getOrigin().y() + oneLine / 2.0f, timeline.getDotCenter(1).y(), EPSILON);
+	}
+
+	@Test
+	void thePendingDotIsCentredOnTheFirstLineOfThePendingText() {
+		final Timeline timeline = three().pending("Deploy");
+		final HeadlessUi ui = show(timeline);
+		assertEquals(centerY(label(ui, "Deploy")), timeline.getDotCenter(3).y(), 0.6f);
+	}
+
+	@Test
+	void theTextsWrapAgainWhenTheWindowIsResized() {
+		final String text = "Words that go on and on and on ".repeat(14);
+		final Timeline timeline = Timeline.create().item("09:00", "Title", text);
+		final HeadlessUi ui = show(timeline);
+		final float wide = label(ui, text).getSize().y();
+		ui.resize(300, 500);
+		ui.frame();
+		ui.frame();
+		ui.frame();
+		final float narrow = label(ui, text).getSize().y();
+		assertTrue(narrow > wide, "more lines in a narrow window: " + narrow + " against " + wide);
+		assertTrue(right(label(ui, text)) <= timeline.getOrigin().x() + timeline.getSize().x() + 0.5f);
+		ui.resize(600, 500);
+		ui.frame();
+		ui.frame();
+		ui.frame();
+		assertEquals(wide, label(ui, text).getSize().y(), 0.6f, "back to the lines of the wide window");
+	}
+
+	@Test
+	void aLabelIsNeverWrappedWhenTheTimelineIsNotStretched() {
+		final Timeline timeline = Timeline.create().item("12 March 2024 10:42", "Go");
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Timeline").size(600, 500).content(Row.of(timeline)));
+		ui.frame();
+		ui.frame();
+		final Label date = label(ui, "12 March 2024 10:42");
+		assertTrue(date.getSize().y() < 1.5f * label(ui, "Go").getSize().y(), "the label is on one line: " + date.getSize().y());
+		assertEquals(centerY(date), timeline.getDotCenter(0).y(), EPSILON);
+		assertTrue(right(date) < timeline.getDotCenter(0).x());
+	}
+
+	@Test
+	void aLabelIsNeverWrappedOnTheOtherSidesEither() {
+		for (final TimelineSide side : TimelineSide.values()) {
+			final Timeline timeline = Timeline.create().contentSide(side).item("12 March 2024 10:42", "Go").item("13 March 2024 11:00",
+					"Back");
+			final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Timeline").size(600, 500).content(Row.of(timeline)));
+			ui.frame();
+			ui.frame();
+			final float oneLine = label(ui, "Go").getSize().y();
+			assertTrue(label(ui, "12 March 2024 10:42").getSize().y() < 1.5f * oneLine, side + " first label");
+			assertTrue(label(ui, "13 March 2024 11:00").getSize().y() < 1.5f * oneLine, side + " second label");
+			HeadlessUi.reset();
+		}
+	}
+
+	@Test
+	void aContentWidgetThatCannotWrapKeepsItsWidthEvenAboveTheItemWidth() {
+		final Label content = Label.create("Content that cannot wrap, wider than the cap");
+		final Timeline timeline = Timeline.create().item(TimelineItem.create("Title").content(content)).item("Next");
+		show(timeline);
+		final float cap = ThemeManager.style("Timeline").number("item-width", StyleState.NORMAL, 180.0f);
+		assertTrue(content.getSize().x() > cap + 20.0f, "wider than the cap: " + content.getSize().x());
+		assertEquals(content.getMeasuredMinSize().x(), content.getSize().x(), 0.6f, "not squeezed");
+		assertTrue(right(content) <= timeline.getOrigin().x() + timeline.getSize().x() + 0.5f, "inside the timeline");
+	}
+
+	// ========================================================================
+	// The theme
+	// ========================================================================
+
+	private static float luminance(final Color color) {
+		return 0.2126f * linear(color.r()) + 0.7152f * linear(color.g()) + 0.0722f * linear(color.b());
+	}
+
+	private static float linear(final float channel) {
+		return channel <= 0.03928f ? channel / 12.92f : (float) Math.pow((channel + 0.055f) / 1.055f, 2.4f);
+	}
+
+	private static float contrast(final Color first, final Color second) {
+		final float high = Math.max(luminance(first), luminance(second));
+		final float low = Math.min(luminance(first), luminance(second));
+		return (high + 0.05f) / (low + 0.05f);
+	}
+
+	@Test
+	void theLineReadsOnTheSurfaceAndTheNeutralDotShowsOnAHoveredRow() {
+		final Color line = ThemeManager.style("Timeline.line").color("background", StyleState.NORMAL, null);
+		final Color surface = ThemeManager.style("Timeline.dot").color("background", StyleState.NORMAL, null);
+		assertTrue(contrast(line, surface) >= 2.9f, "the line is at least 3:1 on the surface: " + contrast(line, surface));
+		final Color hover = ThemeManager.style("Timeline.item").color("background", StyleState.HOVER, null);
+		assertNotEquals(hover, surface, "the fill of the neutral dot is not the background of a hovered item");
 	}
 }
