@@ -77,6 +77,9 @@ public final class SelectPopup extends Widget implements Overlay {
 	/** The popup is closing or closed: it answers nothing more (a second click, a key repeated) until shown again. */
 	private boolean closed = false;
 
+	/** What Tab and Shift+Tab tell (1 or -1), null when the list keeps them. */
+	private IntConsumer tabListener = null;
+
 	/**
 	 * Default constructor.
 	 */
@@ -393,6 +396,13 @@ public final class SelectPopup extends Widget implements Overlay {
 			close();
 			return true;
 		}
+		if (this.tabListener != null && event.status() == KeyStatus.down && event.type() == KeyKeyboard.CHARACTER
+				&& event.getChar() != null && event.getChar() == '\t' && (special == null || !special.getCtrl() && !special.getAlt())) {
+			this.tabListener.accept(special != null && special.getShift() ? -1 : 1);
+			this.list.chooseHighlighted();
+			close(CloseResult.CANCELLED);
+			return true;
+		}
 		return this.list.onKey(event);
 	}
 
@@ -472,6 +482,18 @@ public final class SelectPopup extends Widget implements Overlay {
 	@Override
 	public SelectPopup onClose(final Consumer<CloseResult> listener) {
 		subscribe(CLOSE, listener);
+		return this;
+	}
+
+	/**
+	 * Let Tab and Shift+Tab leave the list: with a listener, the key chooses the highlighted item as Enter does (the list
+	 * closes, {@link #CHOOSE} comes first) and the listener is told the direction. Without one (the default) the list
+	 * keeps the key, as a select does. A table that edits a cell with a select uses it to go on to the next cell.
+	 * @param listener called with 1 for Tab and -1 for Shift+Tab, before the choice; null for none
+	 * @return this widget for chaining
+	 */
+	public SelectPopup onTab(final IntConsumer listener) {
+		this.tabListener = listener;
 		return this;
 	}
 

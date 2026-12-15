@@ -228,6 +228,8 @@ public final class NumberField extends CompoundWidget {
 
 	/** What is shown in the entry was typed by the user (and may not be the value yet). */
 	private boolean draft = false;
+	/** The style of the entry given by a table that edits a cell with this field (null: the usual one). */
+	private String entryStyleOverride = null;
 	/** The entry is being written by the input itself: its modifications are not the user's. */
 	private boolean writingText = false;
 
@@ -649,6 +651,15 @@ public final class NumberField extends CompoundWidget {
 	}
 
 	/**
+	 * Give the entry another style than the usual ones (a {@link Table} puts the frame of its editors there).
+	 * @param styleName the style of the entry, null for the usual one
+	 */
+	void setEntryStyleName(final String styleName) {
+		this.entryStyleOverride = styleName;
+		updateGui();
+	}
+
+	/**
 	 * What the entry shows is the number of the value, or a text the user typed that is not applied yet.
 	 * @return the text of the entry
 	 */
@@ -1001,7 +1012,8 @@ public final class NumberField extends CompoundWidget {
 			this.widgetEntry.setStretch(true);
 		}
 		// with no step button the entry is a whole text field: its own margin and corners (no square side for a button)
-		final String entryStyle = this.propertySpinMode == SpinPosition.NONE_NONE ? "NumberField.entry.alone" : "NumberField.entry";
+		final String entryStyle = this.entryStyleOverride != null ? this.entryStyleOverride
+				: this.propertySpinMode == SpinPosition.NONE_NONE ? "NumberField.entry.alone" : "NumberField.entry";
 		if (!entryStyle.equals(this.widgetEntry.getStyleName())) {
 			this.widgetEntry.setStyleName(entryStyle);
 		}

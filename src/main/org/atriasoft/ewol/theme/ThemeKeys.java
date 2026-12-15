@@ -419,6 +419,8 @@ public final class ThemeKeys {
 				"hover", "empty-text");
 		colors("Table", "check-color");
 		key(WIDGETS, "Table", "check-size", Type.NUMBER, "14");
+		key(WIDGETS, "Table", "check-border", Type.NUMBER, "1");
+		key(WIDGETS, "Table", "check-radius", Type.NUMBER, "2");
 		colors("Toolbar.separator", "line-color");
 		key(WIDGETS, "Toolbar.separator", "line-width", Type.NUMBER, "1");
 		key(WIDGETS, "Toolbar.separator", "space", Type.NUMBER, "7");

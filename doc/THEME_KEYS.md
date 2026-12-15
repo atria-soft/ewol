@@ -64,15 +64,15 @@ Read by `Box` and every box (`Button`, `TextField`, `TextArea`, `Select`, `Check
 | Key | Type | Default | Example | Read by |
 |-----|------|---------|---------|---------|
 | `background` | color or gradient | `@background` (Window) [+116] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
-| `border-color` | color or gradient | `@border` (Panel) [+70] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
+| `border-color` | color or gradient | `@border` (Panel) [+71] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `text-color` | color or gradient | `@text` (Window) [+108] | `"linear-gradient(to bottom, #FFFFFF, #E5E7EB)"` | every box |
 | `border-width` | insets | `@border-width` (Panel) [+87] | `[4, 8]` | every box |
 | `border-radius` | radius | `@radius-large` (Panel) [+94] | `[6, 6, 0, 0]` | every box |
-| `padding` | insets | `@panel-padding` (Panel) [+111] | `[6, 12]` | every box |
-| `margin` | insets | `0` (Panel) [+69] | `[4, 8, 12, 8]` | every box |
-| `outline-color` | color | `@focus` (Button) [+31] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-width` | number | `@outline-width` (Button) [+34] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
-| `outline-offset` | number | `@focus-ring-offset` (Button) [+31] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `padding` | insets | `@panel-padding` (Panel) [+112] | `[6, 12]` | every box |
+| `margin` | insets | `0` (Panel) [+71] | `[4, 8, 12, 8]` | every box |
+| `outline-color` | color | `@focus` (Button) [+32] | `"alpha(@primary, 0.5)"` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-width` | number | `@outline-width` (Button) [+36] | `2` | every box, Slider, AbstractCellList, TreeView, FileList |
+| `outline-offset` | number | `@focus-ring-offset` (Button) [+32] | `4` | every box, Slider, AbstractCellList, TreeView, FileList |
 | `shadow-color` | color | `@shadow` (SelectPopup.frame) [+11] | `"@shadow"` | every box |
 | `shadow-blur` | number | `@shadow-blur` (SelectPopup.frame) [+11] | `12` | every box |
 | `shadow-offset` | offset | `@shadow-offset` (SelectPopup.frame) [+11] | `[0, 2]` | every box |
@@ -367,6 +367,8 @@ The keys a widget reads besides the box keys (THEMES.md, "Style keys of the widg
 | `indentGuideHover` | color | `@primary` (TreeView) | `"#3B82F6"` | TreeView |
 | `empty-text` | color | `@textMuted` (CommandList) [+1] | `"#3B82F6"` | TreeView, CommandList |
 | `check-size` | number | `14` (Table) | `14` | Table |
+| `check-border` | number | `1` (Table) | `1` | Table |
+| `check-radius` | number | `2` (Table) | `2` | Table |
 | `line-color` | color | `@border` (Toolbar.separator) [+2] | `"#3B82F6"` | Toolbar.separator, MenuSeparator, DragGhost |
 | `space` | number | `7` (Toolbar.separator) | `7` | Toolbar.separator |
 | `length` | number | `16` (Toolbar.separator) | `16` | Toolbar.separator |

@@ -320,11 +320,184 @@ class TableEditTest {
 		ui.press("enter");
 		assertEquals(42.0, rows.get(1).qty, 0.0001);
 		assertEquals("42", this.events.get(0).newText());
+		assertEquals(1, this.events.size());
 		ui.doubleClick(cell(table, rows.get(1), KIND));
 		assertTrue(table.isEditing());
 		ui.press("escape");
 		assertFalse(table.isEditing());
 		assertEquals("b", rows.get(1).kind);
+		assertEquals(1, this.events.size(), "Escape in the list chooses nothing");
+	}
+
+	@Test
+	void theChoiceEditorWritesTheItemOfTheListAndTellsIt() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(1), KIND));
+		assertTrue(table.isEditing());
+		ui.press("down");
+		ui.press("enter");
+		assertFalse(table.isEditing(), "choosing an item ends the edit");
+		assertEquals("c", rows.get(1).kind, "the row object holds the chosen item");
+		assertEquals(1, this.events.size());
+		assertSame(rows.get(1), this.events.get(0).row());
+		assertEquals(KIND, this.events.get(0).column());
+		assertEquals("b", this.events.get(0).oldText());
+		assertEquals("c", this.events.get(0).newText());
+		assertNotNull(ui.getFocusedWidget(), "the rows have the keyboard back");
+	}
+
+	@Test
+	void aNumberOutOfTheRangeIsMovedIntoItAndExcessDecimalsAreRounded() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(1), QTY));
+		ui.type("150");
+		ui.press("enter");
+		assertFalse(table.isEditing(), "a number out of the range is not refused");
+		assertEquals(100.0, rows.get(1).qty, 0.0001, "it is written moved into the range");
+		assertEquals(1, this.events.size());
+		assertEquals("100", this.events.get(0).newText());
+		final Table<Item> whole = Table.<Item>create().editable(true)
+				.column(TableColumn.<Item>of("Qty", item -> Integer.toString((int) item.qty)).width(70)
+						.editor(CellEditor.<Item>number(item -> item.qty, (item, value) -> item.qty = value).range(0, 100).decimals(0)))
+				.rows(rows).grow().stretch();
+		final HeadlessUi other = show(whole);
+		other.doubleClick(cell(whole, rows.get(2), 0));
+		other.type("7.6");
+		other.press("enter");
+		assertFalse(whole.isEditing());
+		assertEquals(8.0, rows.get(2).qty, 0.0001, "rounded to the decimals of the editor");
+		other.doubleClick(cell(whole, rows.get(2), 0));
+		other.type("abc");
+		other.press("enter");
+		assertTrue(whole.isEditing(), "a text that is no number stays refused");
+		assertEquals(8.0, rows.get(2).qty, 0.0001);
+	}
+
+	@Test
+	void theEditorsWearTheTableEditorLook() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(1), NAME));
+		assertEquals("Table.editor", editor(table).getStyleName());
+		ui.press("escape");
+		ui.doubleClick(cell(table, rows.get(1), QTY));
+		final NumberField field = (NumberField) editor(table);
+		assertEquals("Table.editor.number", field.getStyleName());
+		assertEquals("Table.editor", field.widgetEntry.getStyleName(), "the entry of the number has the frame of the table editor");
+		ui.press("escape");
+		ui.doubleClick(cell(table, rows.get(1), KIND));
+		assertEquals("Table.editor.select", editor(table).getStyleName());
+	}
+
+	@Test
+	void tabToAnotherRowChoosesItThroughTheUserPathOfTheSelection() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final List<List<Item>> selections = new ArrayList<>();
+		table.onSelectionChange(selections::add);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(1), NAME));
+		assertSame(rows.get(1), table.getSelectedRow());
+		selections.clear();
+		ui.press("shift+tab");
+		assertTrue(table.isEditing(), "the last editable cell of the row before");
+		assertSame(rows.get(0), table.getSelectedRow());
+		assertEquals(1, selections.size(), "the selection says it changed");
+		assertEquals(List.of(rows.get(0)), selections.get(0));
+		ui.press("escape");
+		ui.press("escape");
+		ui.doubleClick(cell(table, rows.get(0), KIND));
+		selections.clear();
+		ui.press("tab");
+		assertSame(rows.get(1), table.getSelectedRow(), "forward too, from the list of a choice");
+		assertEquals(1, selections.size());
+	}
+
+	@Test
+	void tabInTheListOfAChoiceChoosesTheHighlightedItemAndGoesOnToTheNextCell() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(1), KIND));
+		ui.press("down");
+		ui.press("tab");
+		assertEquals("c", rows.get(1).kind, "Tab chooses the highlighted item as Enter does");
+		assertEquals(1, this.events.size());
+		assertTrue(table.isEditing(), "and goes on to the first editable cell of the next row");
+		assertSame(rows.get(2), table.getSelectedRow());
+		assertEquals(table.cellBounds(rows.get(2), NAME)[0], editor(table).getOrigin().x(), 1.5f);
+	}
+
+	@Test
+	void aDoubleClickOnACheckCellTogglesTwiceAndNeverActivates() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final List<Item> activated = new ArrayList<>();
+		table.onActivate(activated::add);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(2), DONE));
+		assertFalse(rows.get(2).done, "two clicks, two toggles");
+		assertEquals(2, this.events.size());
+		assertTrue(activated.isEmpty());
+		assertFalse(table.isEditing());
+	}
+
+	@Test
+	void ctrlTabIsLeftToTheTabViewWhileACellIsEdited() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		final float[] before = table.cellBounds(rows.get(0), NAME);
+		ui.press("ctrl+tab");
+		assertTrue(table.isEditing(), "Ctrl+Tab does not write nor move the edit");
+		assertEquals(before[0], editor(table).getOrigin().x(), 1.5f);
+		assertTrue(this.events.isEmpty());
+	}
+
+	@Test
+	void aTableThatIsHiddenEndsItsEdit() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final HeadlessUi ui = show(table);
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		ui.type("Hidden");
+		table.setVisible(false);
+		assertFalse(table.isEditing());
+		assertEquals("Hidden", rows.get(0).name, "what was typed is written");
+		table.setVisible(true);
+		ui.frame();
+		ui.press("enter");
+		assertEquals(1, this.events.size(), "Enter is no more taken by an edit that is over");
+	}
+
+	@Test
+	void aTabViewPageSwitchEndsTheEditOfTheTableOfThePage() {
+		final List<Item> rows = items(5);
+		final Table<Item> table = table(rows);
+		final TabView tabs = TabView.create();
+		tabs.tab("Rows", table);
+		tabs.tab("Other", Label.create("Other"));
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Edit").size(600, 400).content(tabs));
+		ui.doubleClick(cell(table, rows.get(0), NAME));
+		ui.type("Away");
+		ui.click(ui.find(Button.class, (final Button button) -> "Other".equals(button.getText())));
+		assertEquals(1, tabs.getSelectedIndex());
+		assertFalse(table.isEditing(), "the page is no more shown: the edit is over");
+		assertEquals("Away", rows.get(0).name);
+		tabs.setSelectedIndex(0);
+		ui.frame();
+		ui.doubleClick(cell(table, rows.get(1), NAME));
+		ui.type("Code");
+		tabs.setSelectedIndex(1);
+		ui.frame();
+		assertFalse(table.isEditing(), "a page switch of the code ends it too");
+		assertEquals("Code", rows.get(1).name);
 	}
 
 	@Test

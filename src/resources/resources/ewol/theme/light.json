@@ -1758,11 +1758,34 @@
 			"extends": "TreeView",
 			"check-color": "@primary",
 			"check-size": 14,
+			"check-border": 1,
+			"check-radius": 2,
 		},
 		// the field over the cell being edited (the text editor of an editable Table): its frame, and the error color
 		// of a text refused by its validation
 		"Table.editor": {
 			"extends": "TextField",
+			"margin": 0,
+			"padding": [1, 4],
+			"border-color": "@focus",
+			"states": {
+				"invalid": { "border-color": "@danger", "outline-color": "alpha(@danger, 0.25)", "outline-width": "@outline-width", "outline-offset": 0 },
+			},
+		},
+
+		// the number editor of a Table: its entry is a "Table.editor" (the frame and the error color above), the field
+		// around it draws no ring of its own
+		"Table.editor.number": {
+			"extends": "NumberField",
+			"margin": 0,
+			"states": {
+				"focused": { "outline-width": 0 },
+				"invalid": { "outline-width": 0 },
+			},
+		},
+		// the choice editor of a Table (a Select over the cell): the same frame and error color
+		"Table.editor.select": {
+			"extends": "Select",
 			"margin": 0,
 			"padding": [1, 4],
 			"border-color": "@focus",

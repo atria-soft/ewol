@@ -497,7 +497,9 @@ public final class TreeView<T> extends ScrollableWidget {
 		for (int index = 0; index < column; index++) {
 			left += this.columnWidths[index];
 		}
-		final float right = Math.min(left + this.columnWidths[column], this.size.x());
+		// the editor never covers the vertical scrollbar
+		final float bar = scrollbarShown() == 1 ? scrollbarInset() + px(SCROLLBAR_WIDTH) : 0.0f;
+		final float right = Math.min(left + this.columnWidths[column], this.size.x() - bar);
 		left = Math.max(left, 0.0f);
 		if (right - left <= 0.0f) {
 			return null;
@@ -515,7 +517,7 @@ public final class TreeView<T> extends ScrollableWidget {
 	TreeNode<T> nodeAtPosition(final Vector2f pos) {
 		final float rowHeightNow = effectiveRowHeight();
 		final Vector2f relative = relativePosition(pos);
-		if (relative.x() < 0.0f || relative.x() >= this.size.x() - px(SCROLLBAR_WIDTH) * scrollbarShown()
+		if (isOnScrollbar(pos) || relative.x() < 0.0f || relative.x() >= this.size.x() - px(SCROLLBAR_WIDTH) * scrollbarShown()
 				|| relative.y() < 0.0f || relative.y() > this.size.y() - headerHeightNow(rowHeightNow)) {
 			return null;
 		}
@@ -575,6 +577,11 @@ public final class TreeView<T> extends ScrollableWidget {
 		if (row >= 0) {
 			ensureRowVisible(row);
 		}
+	}
+
+	/** A {@link Table} the user moved to a row (Tab in an edit): choose it as a click does, {@link #SELECT} when it changed. */
+	void selectNodeByUser(final TreeNode<?> node) {
+		selectNode(node);
 	}
 
 	/** The user selected a node: select it and emit {@link #SELECT} when it changed. */

@@ -130,6 +130,8 @@ public final class Table<R> extends CompoundWidget {
 	private final TreeNode<R> root = new TreeNode<>(null, "");
 	private boolean editable = false;
 	private Edit<R> editing = null;
+	/** Tab (1) or Shift+Tab (-1) pressed in the list of a choice editor, until the list has closed; 0 for none. */
+	private int pendingMove = 0;
 	/** The column the user clicked last (or moved to with Tab): where F2 and Space act, -1 when unknown. */
 	private int focusedColumn = -1;
 	private final List<TableColumn<R>> columns = new ArrayList<>();
@@ -276,7 +278,9 @@ public final class Table<R> extends CompoundWidget {
 		final float bottom = pos.y() + (size.y() - side) / 2.0f;
 		gc.setColor(color);
 		gc.setPos(new Vector2f(left, bottom));
-		gc.rectangleBorderRadius(new Vector2f(side, side), Math.max(1.0f, px(1.0f)), px(2.0f));
+		final float border = Math.max(1.0f, px(this.view.getStyle().number("check-border", state, 1.0f)));
+		final float radius = px(this.view.getStyle().number("check-radius", state, 2.0f));
+		gc.rectangleBorderRadius(new Vector2f(side, side), border, radius);
 		if (checked) {
 			final float[] mark = { left + side * 0.22f, bottom + side * 0.52f, left + side * 0.42f, bottom + side * 0.28f,
 					left + side * 0.78f, bottom + side * 0.74f };
@@ -702,19 +706,18 @@ public final class Table<R> extends CompoundWidget {
 		final String oldText = cellText(column, row);
 		final CellEditor.Session session = editor.open(row, oldText);
 		final Widget widget = session.widget();
-		if (editor.kind() == CellEditor.Kind.TEXT) {
-			widget.setStyleName("Table.editor");
-		}
 		final Edit<R> edit = new Edit<>(node, column, session, oldText);
 		this.editing = edit;
 		widget.setParent(this);
 		widget.onBlur(() -> editorBlurred(edit));
 		if (widget instanceof final Select<?> select) {
 			select.setPopupClosedHook(() -> popupClosed(edit));
+			select.setPopupTabHook((final int direction) -> this.pendingMove = direction);
 		}
 		this.view.scrollToNode(node);
 		if (this.view.getSelectedNode() != node) {
-			this.view.setSelectedNode(node);
+			// the user moved to this row (Tab, F2, a double click): the selection says so as a click on it would
+			this.view.selectNodeByUser(node);
 		}
 		this.focusedColumn = column;
 		widget.measure();
@@ -817,9 +820,18 @@ public final class Table<R> extends CompoundWidget {
 	}
 
 	private void popupClosed(final Edit<R> edit) {
-		if (this.editing == edit) {
-			finishEdit(true, true);
+		final int move = this.pendingMove;
+		this.pendingMove = 0;
+		if (this.editing != edit) {
+			return;
 		}
+		if (move != 0) {
+			// Tab in the list: the highlighted item was chosen, the edit goes on to the next cell
+			moveEdit(move);
+			return;
+		}
+		// a click outside the list is swallowed by the list (nothing else gets the press), so the rows may take the keyboard
+		finishEdit(true, true);
 	}
 
 	/** Tab (1) and Shift+Tab (-1): write this edit and open the next or the previous editable cell. */
@@ -862,8 +874,9 @@ public final class Table<R> extends CompoundWidget {
 		}
 		final float[] cell = this.view.cellBounds(edit.node, edit.column);
 		if (cell == null) {
-			if (edit.focused) {
-				// the row went out of view (scroll, removal): the edit is over
+			if (edit.focused || this.view.getSize().y() > 0.0f) {
+				// the row went out of view (scroll, removal), or it never was placed (the rows are laid out and the cell is
+				// not there): the edit is over, so Enter, Escape and Tab are no more taken
 				endEdit();
 			}
 			return;
@@ -889,6 +902,15 @@ public final class Table<R> extends CompoundWidget {
 	@Override
 	public List<Widget> getChildren() {
 		return this.editing == null ? List.of() : List.of(this.editing.session.widget());
+	}
+
+	@Override
+	public void setVisible(final boolean visible) {
+		if (!visible) {
+			// a table that is no more shown keeps no edit: what is typed is written, or dropped when it cannot be
+			endEdit();
+		}
+		super.setVisible(visible);
 	}
 
 	@Override
@@ -949,6 +971,11 @@ public final class Table<R> extends CompoundWidget {
 		final boolean character = event.type() == KeyKeyboard.CHARACTER && value != null;
 		final Edit<R> edit = this.editing;
 		if (edit != null) {
+			if (!isShownInTree()) {
+				// a page that went away under the edit: the keys are not ours
+				endEdit();
+				return false;
+			}
 			if (edit.session.widget() instanceof final Select<?> select && select.isPopupOpen()) {
 				return false;
 			}
@@ -960,7 +987,8 @@ public final class Table<R> extends CompoundWidget {
 				finishEdit(false, true);
 				return true;
 			}
-			if (character && value == '\t') {
+			if (character && value == '\t' && (event.specialKey() == null || !event.specialKey().getCtrl())) {
+				// Ctrl+Tab is the tab view's (the page switch)
 				return moveEdit(event.specialKey() != null && event.specialKey().getShift() ? -1 : 1);
 			}
 			return false;
@@ -1039,11 +1067,10 @@ public final class Table<R> extends CompoundWidget {
 			return false;
 		}
 		if (isBoolColumn(column)) {
-			if (single) {
-				endEdit();
-				this.view.requestFocus(FocusCause.POINTER);
-				toggleBool(node, column);
-			}
+			// two quick clicks are two toggles (the second arrives as a double press), never an activation
+			endEdit();
+			this.view.requestFocus(FocusCause.POINTER);
+			toggleBool(node, column);
 			return true;
 		}
 		if (twice && isTypedColumn(column)) {

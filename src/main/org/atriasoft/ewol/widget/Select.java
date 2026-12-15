@@ -85,6 +85,7 @@ public class Select<T> extends AbstractBox {
 	// Popup open state
 	private boolean popupOpen = false;
 	private Runnable popupClosedHook = null;
+	private IntConsumer popupTabHook = null;
 	/** The value is no valid one: the frame takes the danger color of the theme ({@code invalid} state). */
 	private boolean invalid = false;
 	// The open list, to close it with the select
@@ -636,6 +637,9 @@ public class Select<T> extends AbstractBox {
 				.anchorPosition(selectOrigin, selectSize);
 		popup.onChoose(this::selectByUser);
 		popup.onClose((final CloseResult result) -> popupClosed());
+		if (this.popupTabHook != null) {
+			popup.onTab(this.popupTabHook);
+		}
 
 		// Update state
 		this.openPopup = popup;
@@ -688,6 +692,15 @@ public class Select<T> extends AbstractBox {
 	 */
 	void setPopupClosedHook(final Runnable hook) {
 		this.popupClosedHook = hook;
+	}
+
+	/**
+	 * What a {@link Table} editing a choice does when Tab or Shift+Tab is pressed in the list (it chooses the
+	 * highlighted item and closes first).
+	 * @param hook called with 1 or -1, null for none (the list keeps the key)
+	 */
+	void setPopupTabHook(final IntConsumer hook) {
+		this.popupTabHook = hook;
 	}
 
 	// ========================================================================

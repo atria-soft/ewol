@@ -340,6 +340,11 @@ public final class SelectList extends ScrollableWidget {
 		return true;
 	}
 
+	/** Choose the highlighted row, as Enter does (nothing when no row is highlighted). */
+	void chooseHighlighted() {
+		choose();
+	}
+
 	private void choose() {
 		if (this.model.getHighlighted() >= 0) {
 			emit(CHOOSE, this.model.getHighlighted());

@@ -51,7 +51,7 @@ public final class CellEditor<R> {
 		void apply();
 
 		/** Show the content as wrong, with a message. */
-		void fail(String message);
+		void fail(final String message);
 
 		/** Give the keyboard to the editor and select what the user is going to replace. */
 		void focus();
@@ -59,7 +59,7 @@ public final class CellEditor<R> {
 
 	/** Opens the editor of a row. */
 	private interface Opener<R> {
-		Session open(R row, String columnText);
+		Session open(final R row, final String columnText);
 	}
 
 	private final Kind kind;
@@ -92,6 +92,7 @@ public final class CellEditor<R> {
 		final CellEditor<R>[] holder = newHolder();
 		holder[0] = new CellEditor<>(Kind.TEXT, (final R row, final String columnText) -> {
 			final TextField field = TextField.create();
+			field.setStyleName("Table.editor");
 			final String initial = columnText == null ? "" : columnText;
 			field.setText(initial);
 			final Function<String, String> validator = holder[0].validator;
@@ -151,6 +152,8 @@ public final class CellEditor<R> {
 		holder[0] = new CellEditor<>(Kind.NUMBER, (final R row, final String columnText) -> {
 			final CellEditor<R> self = holder[0];
 			final NumberField field = NumberField.create();
+			field.setStyleName("Table.editor.number");
+			field.setEntryStyleName("Table.editor");
 			field.setSpinMode(SpinPosition.NONE_NONE);
 			field.setDecimals(self.decimals);
 			field.setRange(self.min, self.max);
@@ -166,7 +169,9 @@ public final class CellEditor<R> {
 
 				@Override
 				public String error() {
-					return field.isInvalid() ? "_T{ewol.table.invalidNumber}" : null;
+					// out of the range or with too many decimals is moved into the range and rounded when written (see
+					// range): only a text that is no number at all is refused
+					return NumberField.parse(field.getText(), field.getDecimals()) == null ? "_T{ewol.table.invalidNumber}" : null;
 				}
 
 				@Override
@@ -223,6 +228,7 @@ public final class CellEditor<R> {
 		};
 		return new CellEditor<>(Kind.CHOICE, (final R row, final String columnText) -> {
 			final Select<T> select = Select.create(items);
+			select.setStyleName("Table.editor.select");
 			select.setItemText(label);
 			select.setValue(getter.apply(row));
 			return new ChoiceSession<>(select, row, setter);
