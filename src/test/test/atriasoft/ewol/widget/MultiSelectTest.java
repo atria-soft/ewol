@@ -28,6 +28,7 @@ import org.atriasoft.ewol.widget.Chip;
 import org.atriasoft.ewol.widget.Column;
 import org.atriasoft.ewol.widget.Icon;
 import org.atriasoft.ewol.widget.MultiSelect;
+import org.atriasoft.ewol.widget.TextField;
 import org.atriasoft.ewol.widget.Window;
 import org.atriasoft.ewol.widget.meta.MetaTestAccess;
 import org.atriasoft.ewol.widget.meta.MultiSelectPopup;
@@ -234,6 +235,21 @@ class MultiSelectTest {
 		ui.press("enter");
 		assertEquals(1, select.getChosen().size(), "the keys of the list reach it through the field");
 		assertSame(select, ui.getFocusedWidget());
+	}
+
+	@Test
+	void tabWithTheListOpenClosesTheListAndMovesTheFocusOn() {
+		final MultiSelect<String> select = seasons(new ArrayList<>()).stretch();
+		final TextField next = TextField.create();
+		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Tab").size(500, 400).content(Column.of(select, next)));
+		select.requestFocus();
+		ui.frame();
+		ui.press("down");
+		assertTrue(select.isPopupOpen());
+		ui.press("tab");
+		assertSame(next, ui.getFocusedWidget(), "Tab moves the focus on");
+		assertFalse(select.isPopupOpen(), "the list does not stay open, cut off from its field");
+		assertTrue(ui.findAll(MultiSelectPopup.class).isEmpty());
 	}
 
 	@Test

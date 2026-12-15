@@ -713,6 +713,13 @@ public final class MultiSelect<T> extends AbstractBox {
 		if (isDisabled()) {
 			return super.onEventEntry(event);
 		}
+		if (this.openPopup != null && event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down
+				&& event.getChar() != null && event.getChar() == '\t') {
+			// Tab with the list open: the list goes (it is a pop-up, the scope of Tab: it would hold the focus), and the
+			// key is left unused, so that the focus moves on from the field
+			closeList();
+			return false;
+		}
 		if (handleKey(event)) {
 			return true;
 		}
@@ -895,6 +902,18 @@ public final class MultiSelect<T> extends AbstractBox {
 		super.onDispose();
 		if (popup != null) {
 			popup.close();
+		}
+	}
+
+	@Override
+	protected void onLostFocus() {
+		super.onLostFocus();
+		if (this.destroying || isDisposed()) {
+			return;
+		}
+		if (this.openPopup != null) {
+			// the focus went elsewhere (Tab, a script) with the list open: the list goes with it
+			closeList();
 		}
 	}
 
