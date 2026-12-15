@@ -20,9 +20,11 @@ import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Label;
 import org.atriasoft.ewol.widget.MultiContainer;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.ewol.widget.meta.SearchMatch;
 import org.atriasoft.gale.context.Cursor;
 import org.atriasoft.gale.key.KeyKeyboard;
@@ -41,6 +43,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		private final Label error = Label.error("");
 		private String errorText = null;
 		private boolean shown = true;
+		private boolean foldedAway = false;
 		private float mainHeight = 0.0f;
 		private float height = 0.0f;
 
@@ -153,15 +156,27 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		reset.setTooltip(ETranslate.tr("ewol.property.reset"));
 		final Row row = new Row(property, name, editor, reset);
 		row.error.setVisible(false);
+		// the children stay in the order they are drawn in (the loose rows, then each section: its header and its rows),
+		// which is the order of the Tab key
+		int index = endIndex(section);
 		section.rows.add(row);
-		add(name);
+		insert(index++, name);
 		for (final PropertyEditor.Part part : editor.parts()) {
-			add(part.widget());
+			insert(index++, part.widget());
 		}
-		add(reset);
-		add(row.error);
+		insert(index++, reset);
+		insert(index, row.error);
 		editor.reload();
 		applyVisibility();
+	}
+
+	/** @return the position in the children after the last widget of a section (its header, its rows) */
+	private int endIndex(final Section section) {
+		Widget last = section.header;
+		if (!section.rows.isEmpty()) {
+			last = section.rows.get(section.rows.size() - 1).error;
+		}
+		return last == null ? 0 : getChildren().indexOf(last) + 1;
 	}
 
 	private <T> void resetRow(final Property<T> property) {
@@ -211,7 +226,20 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 	}
 
 	@Override
+	public boolean isEditable(final Property<?> property) {
+		return !property.isReadOnly() && property.isEnabledNow();
+	}
+
+	@Override
+	public void reject(final Property<?> property, final String message) {
+		setError(rowOf(property), message);
+	}
+
+	@Override
 	public <T> boolean commit(final Property<T> property, final T value) {
+		if (!isEditable(property)) {
+			return false;
+		}
 		final Row row = rowOf(property);
 		final T old = property.read();
 		if (Objects.equals(old, value)) {
@@ -270,6 +298,7 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				final boolean passes = row.property.isVisibleNow() && matches(row);
 				sectionHasRow |= passes;
 				row.shown = passes && (!folded || searching);
+				row.foldedAway = passes && !row.shown;
 				any |= row.shown;
 				row.name.setVisible(row.shown);
 				row.error.setVisible(row.shown && row.errorText != null);
@@ -278,6 +307,16 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				}
 				final boolean enabled = row.property.isEnabledNow() && (!row.editor.usesSetter() || !row.property.isReadOnly());
 				row.editor.setEnabled(enabled);
+				row.name.setScrubEnabled(enabled);
+				for (final PropertyEditor.Part part : row.editor.parts()) {
+					if (part.widget() instanceof PropertyName) {
+						((PropertyName) part.widget()).setScrubEnabled(enabled);
+					}
+				}
+				if ((!enabled || !row.shown) && row.editor.editing()) {
+					// a draft of a field the user can no longer use is dropped, never given to the setter
+					row.editor.reload();
+				}
 				final boolean modified = row.property.isModified();
 				row.name.setModified(modified);
 				row.reset.setVisible(row.shown && modified);
@@ -287,11 +326,50 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 				section.header.setVisible(section.headerShown);
 			}
 		}
+		leaveHiddenFocus();
 		if (this.emptyListener != null) {
 			this.emptyListener.accept(searching && !any);
 		}
 		requestLayout();
 		requestRedraw();
+	}
+
+	/**
+	 * The focus does not stay on a widget that is hidden: when a row that holds it goes away, the focus goes to the header
+	 * of its section when the fold is the cause, else nobody has it. What was typed is not given to the setter.
+	 */
+	private void leaveHiddenFocus() {
+		final WidgetManager manager = getWidgetManager();
+		final Widget focused = manager == null ? null : manager.focusGet();
+		if (focused == null) {
+			return;
+		}
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				if (row.shown || !holds(row, focused)) {
+					continue;
+				}
+				if (row.foldedAway && section.headerShown) {
+					section.header.requestFocus(FocusCause.OTHER);
+				} else {
+					manager.focusClear();
+				}
+				return;
+			}
+		}
+	}
+
+	/** @return whether the widget is one of the widgets of the row */
+	private boolean holds(final Row row, final Widget widget) {
+		if (widget == row.name || widget == row.reset || widget == row.error) {
+			return true;
+		}
+		for (final PropertyEditor.Part part : row.editor.parts()) {
+			if (widget == part.widget()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private float padding() {
@@ -459,6 +537,14 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 
 	@Override
 	protected boolean onEventInput(final EventInput event) {
+		if (event.status() == KeyStatus.abort) {
+			// the press went elsewhere (a pop-up opened): the split drag ends where it is
+			if (this.dragging) {
+				this.dragging = false;
+				requestRedraw();
+			}
+			return false;
+		}
 		if (event.inputId() == 0) {
 			final boolean now = event.status() != KeyStatus.leave && overHandle(event.pos());
 			if (this.hover != now) {
@@ -505,6 +591,9 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 		if (!enter && !escape) {
 			return false;
 		}
+		if (escape && cancelScrubs()) {
+			return true;
+		}
 		for (final Section section : this.sections) {
 			for (final Row row : section.rows) {
 				if (row.shown && row.editor.hasFocus()) {
@@ -512,15 +601,34 @@ final class PropertyRows extends MultiContainer implements PropertyHost {
 						row.editor.commitPending();
 						return false;
 					}
+					// Escape: what was typed, or the error shown, goes; with nothing to cancel the key is left to the others
+					// (a dialog that closes on Escape)
+					final boolean pending = row.editor.editing() || row.errorText != null;
 					row.errorText = null;
 					row.error.setVisible(false);
 					row.editor.setInvalid(false);
 					row.editor.reload();
 					applyVisibility();
-					return true;
+					return pending;
 				}
 			}
 		}
 		return false;
+	}
+
+	/** End the drag of a name (or of the letter of an axis) that is in progress, with no value given. */
+	private boolean cancelScrubs() {
+		boolean cancelled = false;
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				cancelled |= row.name.cancelScrub();
+				for (final PropertyEditor.Part part : row.editor.parts()) {
+					if (part.widget() instanceof PropertyName) {
+						cancelled |= ((PropertyName) part.widget()).cancelScrub();
+					}
+				}
+			}
+		}
+		return cancelled;
 	}
 }

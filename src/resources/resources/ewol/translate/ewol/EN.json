@@ -287,4 +287,5 @@
 	"ewol.property.search": "Search properties",
 	"ewol.property.empty": "No property matches",
 	"ewol.property.reset": "Reset to default",
+	"ewol.property.invalidColor": "Not a colour: use #RRGGBB",
 	"ewol.toolbar.more": "More"}

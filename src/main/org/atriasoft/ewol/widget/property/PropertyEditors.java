@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.function.DoubleConsumer;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.widget.AngleSlider;
 import org.atriasoft.ewol.widget.Button;
 import org.atriasoft.ewol.widget.Label;
@@ -426,10 +427,11 @@ final class PropertyEditors {
 			final String text = this.field.getText();
 			final Color color = ColorHex.parse(text);
 			if (color == null) {
-				this.field.setInvalid(true);
+				reject(ETranslate.tr("ewol.property.invalidColor"));
 				return;
 			}
 			if (text.trim().equalsIgnoreCase(this.shown)) {
+				reject(null);
 				return;
 			}
 			submit(color);

@@ -131,7 +131,22 @@ abstract class PropertyEditor<T> {
 	 * @param value the value the user gave
 	 */
 	final void submit(final T value) {
+		if (!this.host.isEditable(this.property)) {
+			// the row was disabled (or has no setter) while the user was typing: the draft goes, nothing is written
+			reload();
+			setInvalid(false);
+			return;
+		}
 		setInvalid(!this.host.commit(this.property, value));
+	}
+
+	/**
+	 * Refuse what was typed with a message under the row (a text that cannot be read as a value).
+	 * @param message the message, null to end the error
+	 */
+	final void reject(final String message) {
+		this.host.reject(this.property, message);
+		setInvalid(message != null);
 	}
 
 	/**

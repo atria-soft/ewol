@@ -8,14 +8,13 @@ package org.atriasoft.ewol.widget.property;
 import org.atriasoft.etk.Color;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.compositing.CompositingText;
-import org.atriasoft.ewol.event.EventEntry;
 import org.atriasoft.ewol.event.EventInput;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.theme.Style;
 import org.atriasoft.ewol.widget.FocusCause;
 import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.WidgetManager;
 import org.atriasoft.gale.context.Cursor;
-import org.atriasoft.gale.key.KeyKeyboard;
 import org.atriasoft.gale.key.KeyStatus;
 
 /**
@@ -30,6 +29,7 @@ final class PropertyName extends Widget {
 	private boolean modified = false;
 	private String help = null;
 	private PropertyEditor.Scrub scrub = null;
+	private boolean scrubEnabled = true;
 	private boolean dragging = false;
 	private double accumulated = 0.0;
 	private double startValue = 0.0;
@@ -55,6 +55,11 @@ final class PropertyName extends Widget {
 		}
 	}
 
+	/** @return whether the row differs from its default (the name is then drawn marked) */
+	boolean isModified() {
+		return this.modified;
+	}
+
 	void setHelp(final String help) {
 		this.help = help;
 		setTooltip(this.text, help == null ? "" : help);
@@ -62,6 +67,23 @@ final class PropertyName extends Widget {
 
 	void setScrub(final PropertyEditor.Scrub scrub) {
 		this.scrub = scrub;
+		// focusable, never a tab stop: while the name is dragged it holds the focus, so that Escape reaches the rows
+		setFocusable(scrub != null);
+	}
+
+	/**
+	 * Let the name be dragged, or not (a row that is disabled or has no setter cannot be scrubbed). A drag in progress
+	 * is cancelled.
+	 * @param enabled whether a press on the name starts a drag
+	 */
+	void setScrubEnabled(final boolean enabled) {
+		if (this.scrubEnabled == enabled) {
+			return;
+		}
+		this.scrubEnabled = enabled;
+		if (!enabled) {
+			cancelScrub();
+		}
 	}
 
 	private int fontSize() {
@@ -132,7 +154,7 @@ final class PropertyName extends Widget {
 
 	@Override
 	protected Cursor getCursorAt(final Vector2f pos) {
-		return this.scrub != null ? Cursor.resizeColumn : null;
+		return this.scrub != null && this.scrubEnabled ? Cursor.resizeColumn : null;
 	}
 
 	@Override
@@ -140,12 +162,46 @@ final class PropertyName extends Widget {
 		return true;
 	}
 
+	/** @return whether a drag of the name is in progress */
+	boolean isScrubbing() {
+		return this.dragging;
+	}
+
+	/**
+	 * End a drag that is in progress without giving the value: the value of the object shows again, nobody is told.
+	 * @return whether there was a drag to cancel
+	 */
+	boolean cancelScrub() {
+		if (!this.dragging) {
+			return false;
+		}
+		this.dragging = false;
+		if (this.scrub != null) {
+			this.scrub.cancel();
+		}
+		dropFocus();
+		return true;
+	}
+
+	/** The drag is over: the focus it took goes (nobody is left focused, as before the press). */
+	private void dropFocus() {
+		final WidgetManager manager = getWidgetManager();
+		if (manager.focusGet() == this) {
+			manager.focusClear();
+		}
+	}
+
 	@Override
 	protected boolean onEventInput(final EventInput event) {
-		if (this.scrub == null || event.inputId() != 1) {
+		if (event.status() == KeyStatus.abort) {
+			cancelScrub();
+			return false;
+		}
+		if (this.scrub == null || !this.scrubEnabled || event.inputId() != 1) {
 			return false;
 		}
 		if (event.status() == KeyStatus.down) {
+			// the focus (not a tab stop) is how Escape, which goes to the focused widget and its parents, reaches the rows
 			requestFocus(FocusCause.POINTER);
 			this.dragging = true;
 			this.startValue = this.scrub.start();
@@ -172,18 +228,8 @@ final class PropertyName extends Widget {
 		}
 		if (event.status() == KeyStatus.up) {
 			this.dragging = false;
+			dropFocus();
 			this.scrub.commit(this.accumulated);
-			return true;
-		}
-		return false;
-	}
-
-	@Override
-	protected boolean onEventEntry(final EventEntry event) {
-		if (this.dragging && event.type() == KeyKeyboard.CHARACTER && event.status() == KeyStatus.down
-				&& event.getChar() == 0x1B) {
-			this.dragging = false;
-			this.scrub.cancel();
 			return true;
 		}
 		return false;
