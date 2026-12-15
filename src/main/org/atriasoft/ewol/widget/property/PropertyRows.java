@@ -1,0 +1,526 @@
+/**
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.widget.property;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import org.atriasoft.etk.Color;
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.etranslate.ETranslate;
+import org.atriasoft.ewol.compositing.CompositingGC;
+import org.atriasoft.ewol.event.EventEntry;
+import org.atriasoft.ewol.event.EventInput;
+import org.atriasoft.ewol.theme.Style;
+import org.atriasoft.ewol.widget.Button;
+import org.atriasoft.ewol.widget.Label;
+import org.atriasoft.ewol.widget.MultiContainer;
+import org.atriasoft.ewol.widget.Widget;
+import org.atriasoft.ewol.widget.meta.SearchMatch;
+import org.atriasoft.gale.context.Cursor;
+import org.atriasoft.gale.key.KeyKeyboard;
+import org.atriasoft.gale.key.KeyStatus;
+
+/**
+ * The rows of the grid: the names, the editors, the sections, the split between the two columns.
+ */
+final class PropertyRows extends MultiContainer implements PropertyHost {
+	/** A row. */
+	private static final class Row {
+		private final Property<?> property;
+		private final PropertyName name;
+		private final PropertyEditor<?> editor;
+		private final Button reset;
+		private final Label error = Label.error("");
+		private String errorText = null;
+		private boolean shown = true;
+		private float mainHeight = 0.0f;
+		private float height = 0.0f;
+
+		Row(final Property<?> property, final PropertyName name, final PropertyEditor<?> editor, final Button reset) {
+			this.property = property;
+			this.name = name;
+			this.editor = editor;
+			this.reset = reset;
+		}
+	}
+
+	/** A section. */
+	private static final class Section {
+		private final String title;
+		private final PropertySectionHeader header;
+		private final List<Row> rows = new ArrayList<>();
+		private boolean headerShown = false;
+		private float headerHeight = 0.0f;
+
+		Section(final String title, final PropertySectionHeader header) {
+			this.title = title;
+			this.header = header;
+		}
+	}
+
+	private static final float MIN_WIDTH = 240.0f;
+	private final List<Section> sections = new ArrayList<>();
+	private final Map<String, Boolean> folds = new HashMap<>();
+	private final CompositingGC backgroundDraw = new CompositingGC();
+	private Consumer<PropertyChange> listener = null;
+	private Consumer<Boolean> emptyListener = null;
+	private String query = "";
+	private float share = -1.0f;
+	private boolean dragging = false;
+	private boolean hover = false;
+
+	PropertyRows() {
+		setStyleName("PropertyGrid");
+		this.sections.add(new Section(null, null));
+	}
+
+	void setListener(final Consumer<PropertyChange> listener) {
+		this.listener = listener;
+	}
+
+	void setEmptyListener(final Consumer<Boolean> listener) {
+		this.emptyListener = listener;
+	}
+
+	/** @return the share of the width the names take (0 to 1) */
+	float share() {
+		return this.share;
+	}
+
+	void addLoose(final Property<?> property) {
+		addRow(this.sections.get(0), property);
+	}
+
+	void addSection(final String title, final Property<?>[] properties) {
+		Section section = null;
+		for (final Section candidate : this.sections) {
+			if (title.equals(candidate.title)) {
+				section = candidate;
+			}
+		}
+		if (section == null) {
+			final PropertySectionHeader header = new PropertySectionHeader(title, this.folds.getOrDefault(title, false),
+					() -> {
+						setCollapsed(title, findHeader(title).isCollapsed());
+					});
+			section = new Section(title, header);
+			this.sections.add(section);
+			add(header);
+		}
+		for (final Property<?> property : properties) {
+			addRow(section, property);
+		}
+		applyVisibility();
+	}
+
+	private PropertySectionHeader findHeader(final String title) {
+		for (final Section section : this.sections) {
+			if (title.equals(section.title)) {
+				return section.header;
+			}
+		}
+		return null;
+	}
+
+	void setCollapsed(final String title, final boolean collapsed) {
+		this.folds.put(title, collapsed);
+		final PropertySectionHeader header = findHeader(title);
+		if (header != null) {
+			header.setCollapsed(collapsed);
+		}
+		applyVisibility();
+	}
+
+	void setQuery(final String query) {
+		this.query = query == null ? "" : query;
+		applyVisibility();
+	}
+
+	private <T> void addRow(final Section section, final Property<T> property) {
+		final PropertyName name = new PropertyName(property.name(), -1);
+		name.setHelp(property.help());
+		final PropertyEditor<T> editor = property.createEditor(this);
+		name.setScrub(editor.nameScrub());
+		final Button reset = Button.icon("history", () -> resetRow(property));
+		reset.setTooltip(ETranslate.tr("ewol.property.reset"));
+		final Row row = new Row(property, name, editor, reset);
+		row.error.setVisible(false);
+		section.rows.add(row);
+		add(name);
+		for (final PropertyEditor.Part part : editor.parts()) {
+			add(part.widget());
+		}
+		add(reset);
+		add(row.error);
+		editor.reload();
+		applyVisibility();
+	}
+
+	private <T> void resetRow(final Property<T> property) {
+		final T value = property.defaultOrNull();
+		if (value != null) {
+			commit(property, value);
+		}
+	}
+
+	/** Read every getter again: never calls a setter, emits nothing. */
+	void refresh() {
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				row.errorText = null;
+				row.editor.setInvalid(false);
+				row.error.setVisible(false);
+				row.editor.load();
+			}
+		}
+		applyVisibility();
+	}
+
+	/**
+	 * @param propertyName the name of a row
+	 * @return its reset button, null when there is no such row
+	 */
+	Button resetOf(final String propertyName) {
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				if (row.property.name().equals(propertyName)) {
+					return row.reset;
+				}
+			}
+		}
+		return null;
+	}
+
+	private Row rowOf(final Property<?> property) {
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				if (row.property == property) {
+					return row;
+				}
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public <T> boolean commit(final Property<T> property, final T value) {
+		final Row row = rowOf(property);
+		final T old = property.read();
+		if (Objects.equals(old, value)) {
+			setError(row, null);
+			return true;
+		}
+		final String message = property.check(value);
+		if (message != null) {
+			setError(row, message);
+			return false;
+		}
+		property.write(value);
+		setError(row, null);
+		if (this.listener != null) {
+			this.listener.accept(new PropertyChange(property, old, value));
+		}
+		for (final Section section : this.sections) {
+			for (final Row other : section.rows) {
+				if (other.errorText == null) {
+					other.editor.load();
+				}
+			}
+		}
+		applyVisibility();
+		return true;
+	}
+
+	private void setError(final Row row, final String message) {
+		if (row == null) {
+			return;
+		}
+		row.errorText = message;
+		row.error.setText(message == null ? "" : message);
+		row.error.setVisible(message != null && row.shown);
+		requestLayout();
+	}
+
+	private boolean matches(final Row row) {
+		if (this.query.isEmpty()) {
+			return true;
+		}
+		final String needle = SearchMatch.fold(this.query);
+		final String help = row.property.help();
+		return SearchMatch.fold(row.property.name()).contains(needle)
+				|| help != null && SearchMatch.fold(help).contains(needle);
+	}
+
+	/** Evaluate the suppliers, the search and the folds again, and show or hide the widgets. */
+	void applyVisibility() {
+		final boolean searching = !this.query.isEmpty();
+		boolean any = false;
+		for (final Section section : this.sections) {
+			boolean sectionHasRow = false;
+			final boolean folded = section.header != null && section.header.isCollapsed();
+			for (final Row row : section.rows) {
+				final boolean passes = row.property.isVisibleNow() && matches(row);
+				sectionHasRow |= passes;
+				row.shown = passes && (!folded || searching);
+				any |= row.shown;
+				row.name.setVisible(row.shown);
+				row.error.setVisible(row.shown && row.errorText != null);
+				for (final PropertyEditor.Part part : row.editor.parts()) {
+					part.widget().setVisible(row.shown);
+				}
+				final boolean enabled = row.property.isEnabledNow() && (!row.editor.usesSetter() || !row.property.isReadOnly());
+				row.editor.setEnabled(enabled);
+				final boolean modified = row.property.isModified();
+				row.name.setModified(modified);
+				row.reset.setVisible(row.shown && modified);
+			}
+			section.headerShown = section.header != null && sectionHasRow;
+			if (section.header != null) {
+				section.header.setVisible(section.headerShown);
+			}
+		}
+		if (this.emptyListener != null) {
+			this.emptyListener.accept(searching && !any);
+		}
+		requestLayout();
+		requestRedraw();
+	}
+
+	private float padding() {
+		return px(getStyle().number("row-padding", getStyleState(), 2.0f));
+	}
+
+	@Override
+	protected void measure() {
+		final float pad = padding();
+		float total = 0.0f;
+		for (final Section section : this.sections) {
+			section.headerHeight = 0.0f;
+			if (section.header != null) {
+				measureChild(section.header);
+				if (section.headerShown) {
+					section.headerHeight = section.header.getMeasuredMinSize().y();
+					total += section.headerHeight;
+				}
+			}
+			for (final Row row : section.rows) {
+				measureChild(row.name);
+				measureChild(row.reset);
+				measureChild(row.error);
+				float main = row.name.getMeasuredMinSize().y();
+				for (final PropertyEditor.Part part : row.editor.parts()) {
+					measureChild(part.widget());
+					main = Math.max(main, part.widget().getMeasuredMinSize().y() + pad * 2);
+				}
+				row.mainHeight = main;
+				row.height = row.shown ? main + (row.errorText != null ? row.error.getMeasuredMinSize().y() + pad : 0.0f) : 0.0f;
+				total += row.height;
+			}
+		}
+		this.minSize = new Vector2f(px(MIN_WIDTH), total);
+		this.maxSize = new Vector2f(Float.MAX_VALUE, total);
+	}
+
+	private float splitX() {
+		if (this.share < 0.0f) {
+			this.share = getStyle().number("name-share", getStyleState(), 40.0f) / 100.0f;
+		}
+		final float min = Math.min(px(60.0f), this.size.x() * 0.3f);
+		return Math.max(min, Math.min(this.size.x() - min, this.size.x() * this.share));
+	}
+
+	@Override
+	protected void onLayout() {
+		final float pad = padding();
+		final float split = splitX();
+		final Vector2f base = this.origin.add(this.offset);
+		float top = this.size.y();
+		for (final Section section : this.sections) {
+			if (section.headerShown) {
+				top -= section.headerHeight;
+				placeChild(section.header, new Vector2f(base.x(), base.y() + top), new Vector2f(this.size.x(), section.headerHeight));
+			}
+			for (final Row row : section.rows) {
+				if (!row.shown) {
+					continue;
+				}
+				top -= row.height;
+				final float bottom = base.y() + top + (row.height - row.mainHeight);
+				placeChild(row.name, new Vector2f(base.x(), bottom), new Vector2f(split - px(3.0f), row.mainHeight));
+				float right = this.size.x() - pad;
+				if (row.property.defaultOrNull() != null) {
+					final float resetWidth = row.reset.getMeasuredMinSize().x();
+					placeChild(row.reset, new Vector2f(base.x() + right - resetWidth, bottom + (row.mainHeight - row.reset.getMeasuredMinSize().y()) * 0.5f),
+							row.reset.getMeasuredMinSize());
+					right -= resetWidth + pad;
+				}
+				final float left = split + px(4.0f);
+				final List<PropertyEditor.Part> parts = row.editor.parts();
+				float fixed = 0.0f;
+				int flexCount = 0;
+				for (final PropertyEditor.Part part : parts) {
+					if (part.flex()) {
+						flexCount++;
+					} else {
+						fixed += part.widget().getMeasuredMinSize().x() + pad;
+					}
+				}
+				final float flexWidth = flexCount == 0 ? 0.0f : Math.max(px(20.0f), (right - left - fixed - pad * (flexCount - 1)) / flexCount);
+				float x = left;
+				for (final PropertyEditor.Part part : parts) {
+					final Vector2f min = part.widget().getMeasuredMinSize();
+					final float width = part.flex() ? flexWidth : min.x();
+					placeChild(part.widget(), new Vector2f(base.x() + x, bottom + (row.mainHeight - min.y()) * 0.5f), new Vector2f(width, min.y()));
+					x += width + pad;
+				}
+				if (row.errorText != null) {
+					final Vector2f min = row.error.getMeasuredMinSize();
+					placeChild(row.error, new Vector2f(base.x() + left, base.y() + top), new Vector2f(Math.max(0.0f, right - left), min.y()));
+				}
+			}
+		}
+		requestRedraw();
+	}
+
+	@Override
+	protected void onRegenerateDisplay() {
+		super.onRegenerateDisplay();
+		if (!consumeRedraw()) {
+			return;
+		}
+		final Style style = getStyle();
+		final int state = getStyleState();
+		this.backgroundDraw.clear();
+		this.backgroundDraw.setPaintStrokeColor(Color.NONE);
+		final Color stripe = style.color("stripe-color", state, Color.NONE);
+		float top = this.size.y();
+		int index = 0;
+		for (final Section section : this.sections) {
+			top -= section.headerHeight;
+			for (final Row row : section.rows) {
+				if (!row.shown) {
+					continue;
+				}
+				top -= row.height;
+				if (index % 2 == 1) {
+					this.backgroundDraw.setPaintFillColor(stripe);
+					this.backgroundDraw.addRectangle(new Vector2f(0.0f, top), new Vector2f(this.size.x(), row.height));
+				}
+				index++;
+			}
+		}
+		final float split = splitX();
+		this.backgroundDraw.setPaintFillColor(style.color("separator-color", state, Color.NONE));
+		this.backgroundDraw.addRectangle(new Vector2f(split, 0.0f), new Vector2f(px(1.0f), this.size.y()));
+		final float handle = px(style.number("handle-width", state, 3.0f));
+		this.backgroundDraw.setPaintFillColor(style.color(this.hover || this.dragging ? "handle-hover-color" : "handle-color", state, Color.NONE));
+		this.backgroundDraw.addRectangle(new Vector2f(split - handle * 0.5f, 0.0f), new Vector2f(handle, this.size.y()));
+		this.backgroundDraw.flush();
+	}
+
+	@Override
+	protected void onDraw() {
+		this.backgroundDraw.draw(true);
+	}
+
+	private boolean overHandle(final Vector2f pos) {
+		final float x = pos.x() - this.origin.x() - this.offset.x();
+		return Math.abs(x - splitX()) <= px(3.0f);
+	}
+
+	@Override
+	protected Widget getWidgetAtPos(final Vector2f pos) {
+		if (this.dragging || overHandle(pos)) {
+			return this;
+		}
+		return super.getWidgetAtPos(pos);
+	}
+
+	@Override
+	protected Cursor getCursorAt(final Vector2f pos) {
+		if (this.dragging || overHandle(pos)) {
+			return Cursor.resizeColumn;
+		}
+		return super.getCursorAt(pos);
+	}
+
+	@Override
+	protected boolean hidesFocusRingOnPointer() {
+		return true;
+	}
+
+	@Override
+	protected boolean onEventInput(final EventInput event) {
+		if (event.inputId() == 0) {
+			final boolean now = event.status() != KeyStatus.leave && overHandle(event.pos());
+			if (this.hover != now) {
+				this.hover = now;
+				requestRedraw();
+			}
+			return false;
+		}
+		if (event.inputId() != 1) {
+			return false;
+		}
+		if (event.status() == KeyStatus.down) {
+			if (!overHandle(event.pos())) {
+				return false;
+			}
+			this.dragging = true;
+			return true;
+		}
+		if (!this.dragging) {
+			return false;
+		}
+		if (event.status() == KeyStatus.move) {
+			final float x = event.pos().x() - this.origin.x() - this.offset.x();
+			this.share = Math.max(0.05f, Math.min(0.95f, x / this.size.x()));
+			onLayout();
+			return true;
+		}
+		if (event.status() == KeyStatus.up) {
+			this.dragging = false;
+			requestRedraw();
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	protected boolean onEventEntry(final EventEntry event) {
+		if (event.status() != KeyStatus.down || event.type() != KeyKeyboard.CHARACTER) {
+			return false;
+		}
+		final char typed = event.getChar();
+		final boolean enter = typed == '\n' || typed == '\r';
+		final boolean escape = typed == 0x1B;
+		if (!enter && !escape) {
+			return false;
+		}
+		for (final Section section : this.sections) {
+			for (final Row row : section.rows) {
+				if (row.shown && row.editor.hasFocus()) {
+					if (enter) {
+						row.editor.commitPending();
+						return false;
+					}
+					row.errorText = null;
+					row.error.setVisible(false);
+					row.editor.setInvalid(false);
+					row.editor.reload();
+					applyVisibility();
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}

@@ -694,6 +694,15 @@ public final class NumberField extends CompoundWidget {
 	}
 
 	/**
+	 * Tell whether the user is typing: the text was changed by typing and not validated yet (by Enter, by a step or
+	 * by leaving the field). An inspector does not overwrite a field in that state.
+	 * @return true while a typed text waits for its validation
+	 */
+	public boolean isEditing() {
+		return this.draft;
+	}
+
+	/**
 	 * {@link #commit()}, telling whether the typed text was taken as it was.
 	 * @return false when the text had to be corrected (not a number, out of the range, decimals rounded)
 	 */
