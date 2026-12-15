@@ -479,6 +479,216 @@ class ImageCropperTest {
 		assertFalse(seen.isEmpty(), "a new drag works");
 	}
 
+	/** Whether the four corners of a frame are inside the image turned by an angle (a pixel of tolerance). */
+	private static boolean insideTurned(final BufferedImage image, final Rectangle crop, final double degrees) {
+		final double rad = Math.toRadians(degrees);
+		final double cos = Math.cos(rad);
+		final double sin = Math.sin(rad);
+		final double middleX = image.getWidth() * 0.5;
+		final double middleY = image.getHeight() * 0.5;
+		for (final double[] corner : new double[][] { { crop.x, crop.y }, { crop.x + crop.width, crop.y },
+				{ crop.x + crop.width, crop.y + crop.height }, { crop.x, crop.y + crop.height } }) {
+			final double dx = corner[0] - middleX;
+			final double dy = corner[1] - middleY;
+			final double sx = middleX + cos * dx + sin * dy;
+			final double sy = middleY - sin * dx + cos * dy;
+			if (sx < -1.0 || sx > image.getWidth() + 1.0 || sy < -1.0 || sy > image.getHeight() + 1.0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	@Test
+	void theAngleIsClampedToFortyFiveDegrees() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		show(cropper);
+		cropper.setAngle(60.0);
+		assertEquals(45.0, cropper.getAngle(), 1e-9);
+		cropper.setAngle(-123.0);
+		assertEquals(-45.0, cropper.getAngle(), 1e-9);
+		cropper.setAngle(12.5);
+		assertEquals(12.5, cropper.getAngle(), 1e-9);
+		cropper.setAngle(Double.NaN);
+		assertEquals(0.0, cropper.getAngle(), 1e-9);
+		assertEquals(30.0, cropper.angle(30.0).getAngle(), 1e-9);
+	}
+
+	@Test
+	void theFrameStaysInsideTheTurnedImage() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		cropper.setAngle(30.0);
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), 30.0), "turned " + cropper.getCrop());
+		assertTrue(cropper.getCrop().width < 400 && cropper.getCrop().height < 200, "shrunk " + cropper.getCrop());
+		// a drag of the frame, then of a corner, stays inside as well
+		ui.drag(at(cropper, cropper.getCrop().x + 10, cropper.getCrop().y + 10), at(cropper, 900, 900));
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), 30.0), "moved " + cropper.getCrop());
+		final Rectangle crop = cropper.getCrop();
+		ui.drag(at(cropper, crop.x + crop.width, crop.y + crop.height), at(cropper, 900, 900));
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), 30.0), "resized " + cropper.getCrop());
+		// a locked ratio is kept
+		cropper.setAspectRatio(2.0);
+		cropper.setAngle(-40.0);
+		assertEquals(2.0, cropper.getCrop().width / (double) cropper.getCrop().height, 0.05);
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), -40.0), "ratio " + cropper.getCrop());
+	}
+
+	@Test
+	void theSetterIsSilentAndTheKeysAndTheDragTellTheAngle() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		final List<Double> seen = new ArrayList<>();
+		cropper.onAngleChange(seen::add);
+		cropper.setAngle(10.0);
+		assertTrue(seen.isEmpty(), "a setter is silent");
+		ui.pointerDown(at(cropper, 5, 5)).pointerUp(at(cropper, 5, 5));
+		UserInput.type(cropper, ']');
+		assertEquals(11.0, cropper.getAngle(), 1e-9);
+		UserInput.type(cropper, '[');
+		UserInput.type(cropper, '[');
+		assertEquals(9.0, cropper.getAngle(), 1e-9);
+		UserInput.type(cropper, '}');
+		assertEquals(9.1, cropper.getAngle(), 1e-9);
+		assertEquals(4, seen.size());
+		assertEquals(9.1, seen.get(3), 1e-9);
+	}
+
+	@Test
+	void aDragOutsideACornerTurnsTheImage() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		final HeadlessUi ui = show(cropper);
+		final List<Double> seen = new ArrayList<>();
+		cropper.onAngleChange(seen::add);
+		cropper.setCrop(100, 50, 200, 100);
+		final Vector2f corner = at(cropper, 300, 150);
+		final Vector2f center = at(cropper, 200, 100);
+		final Vector2f start = new Vector2f(corner.x() + 15.0f, corner.y() - 15.0f);
+		final double rad = Math.toRadians(-20.0);
+		final double dx = start.x() - center.x();
+		final double dy = start.y() - center.y();
+		final Vector2f end = new Vector2f((float) (center.x() + Math.cos(rad) * dx - Math.sin(rad) * dy),
+				(float) (center.y() + Math.sin(rad) * dx + Math.cos(rad) * dy));
+		ui.drag(start, end);
+		assertEquals(20.0, cropper.getAngle(), 1.0);
+		assertFalse(seen.isEmpty());
+		assertTrue(insideTurned(cropper.getImage(), cropper.getCrop(), cropper.getAngle()));
+		// the other way turns the other way
+		final double back = Math.toRadians(20.0);
+		final Vector2f again = new Vector2f(corner.x() + 15.0f, corner.y() - 15.0f);
+		final double ax = again.x() - center.x();
+		final double ay = again.y() - center.y();
+		ui.drag(again, new Vector2f((float) (center.x() + Math.cos(back) * ax - Math.sin(back) * ay),
+				(float) (center.y() + Math.sin(back) * ax + Math.cos(back) * ay)));
+		assertEquals(0.0, cropper.getAngle(), 1.0);
+	}
+
+	@Test
+	void theCropAtZeroDegreesIsTheOldCrop() {
+		final BufferedImage source = picture();
+		final ImageCropper cropper = ImageCropper.create(source);
+		show(cropper);
+		cropper.setCrop(30, 20, 120, 80);
+		final BufferedImage crop = cropper.crop();
+		assertEquals(120, crop.getWidth());
+		assertEquals(80, crop.getHeight());
+		for (int y = 0; y < 80; y++) {
+			for (int x = 0; x < 120; x++) {
+				assertEquals(source.getRGB(30 + x, 20 + y), crop.getRGB(x, y));
+			}
+		}
+	}
+
+	@Test
+	void aQuarterTurnThroughTheFreeAnglePathMatchesTheQuarterTurn() {
+		final BufferedImage source = new BufferedImage(60, 60, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < 60; y++) {
+			for (int x = 0; x < 60; x++) {
+				source.setRGB(x, y, 0xFF000000 | (x * 4) << 16 | (y * 4) << 8 | ((x * 7 + y * 3) % 256));
+			}
+		}
+		final ImageCropper cropper = ImageCropper.create(source);
+		show(cropper);
+		cropper.rotateRight();
+		final BufferedImage quarter = cropper.getImage();
+		final BufferedImage free = ImageCropper.crop(source, 90.0, new Rectangle(0, 0, 60, 60));
+		for (int y = 0; y < 60; y++) {
+			for (int x = 0; x < 60; x++) {
+				final int a = quarter.getRGB(x, y);
+				final int b = free.getRGB(x, y);
+				for (int shift = 0; shift <= 24; shift += 8) {
+					assertTrue(Math.abs(((a >>> shift) & 0xff) - ((b >>> shift) & 0xff)) <= 1, "pixel " + x + "," + y);
+				}
+			}
+		}
+	}
+
+	@Test
+	void theTurnedCropIsBilinearAndInTheRightDirection() {
+		// the red channel is x, the green one is y: a plane, so a bilinear sample is exact
+		final BufferedImage source = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+		for (int y = 0; y < 200; y++) {
+			for (int x = 0; x < 200; x++) {
+				source.setRGB(x, y, x << 16 | y << 8);
+			}
+		}
+		final double degrees = 20.0;
+		final double rad = Math.toRadians(degrees);
+		final BufferedImage out = ImageCropper.crop(source, degrees, new Rectangle(80, 80, 40, 40));
+		for (int row = 0; row < 40; row += 3) {
+			for (int column = 0; column < 40; column += 3) {
+				final double dx = 80 + column + 0.5 - 100.0;
+				final double dy = 80 + row + 0.5 - 100.0;
+				final double expectedX = 100.0 + Math.cos(rad) * dx + Math.sin(rad) * dy - 0.5;
+				final double expectedY = 100.0 - Math.sin(rad) * dx + Math.cos(rad) * dy - 0.5;
+				final int rgb = out.getRGB(column, row);
+				assertEquals(expectedX, (rgb >> 16) & 0xff, 2.0, "red at " + column + "," + row);
+				assertEquals(expectedY, (rgb >> 8) & 0xff, 2.0, "green at " + column + "," + row);
+			}
+		}
+	}
+
+	@Test
+	void aTurnedCropHasTheSizeOfTheFrameAndNoEmptyCorner() {
+		final ImageCropper cropper = ImageCropper.create(picture());
+		show(cropper);
+		cropper.setAngle(33.0);
+		final BufferedImage crop = cropper.crop();
+		assertEquals(cropper.getCrop().width, crop.getWidth());
+		assertEquals(cropper.getCrop().height, crop.getHeight());
+		assertEquals(0xFF, crop.getRGB(0, 0) >>> 24);
+		assertEquals(0xFF, crop.getRGB(crop.getWidth() - 1, crop.getHeight() - 1) >>> 24);
+	}
+
+	@Test
+	void aFlipMirrorsTheAngleAndTheControlsDrawAndTurn() {
+		final ImageCropper cropper = ImageCropper.create(picture()).angleControls(true);
+		final HeadlessUi ui = show(cropper);
+		final List<Double> seen = new ArrayList<>();
+		cropper.onAngleChange(seen::add);
+		cropper.setAngle(15.0);
+		cropper.flipHorizontal();
+		assertEquals(-15.0, cropper.getAngle(), 1e-9);
+		assertTrue(seen.isEmpty());
+		assertTrue(cropper.isAngleControls());
+		ui.frame();
+		// the reset button is under the picture, at the bottom right of the widget
+		final Vector2f origin = cropper.getOrigin();
+		final Vector2f size = cropper.getSize();
+		ui.pointerDown(new Vector2f(origin.x() + size.x() - 30.0f, origin.y() + 18.0f))
+				.pointerUp(new Vector2f(origin.x() + size.x() - 30.0f, origin.y() + 18.0f));
+		assertEquals(0.0, cropper.getAngle(), 1e-9);
+		assertEquals(1, seen.size());
+		assertEquals(0.0, seen.get(0), 1e-9);
+		// the picture still takes the drag of its frame above the controls
+		final List<Rectangle> crops = listen(cropper);
+		cropper.setCrop(100, 50, 100, 60);
+		ui.drag(at(cropper, 150, 80), at(cropper, 170, 90));
+		assertFalse(crops.isEmpty());
+		cropper.angleControls(false);
+		ui.frame();
+	}
+
 	@Test
 	void aNewImageResetsTheFrameAndTheView() {
 		final ImageCropper cropper = ImageCropper.create(picture());
