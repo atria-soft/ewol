@@ -2434,6 +2434,46 @@
 			"shadow-blur": "@shadow-blur",
 			"shadow-offset": "@shadow-offset",
 		},
+		// A tour (steps that point at the widgets of a window): the overlay is the whole window and draws nothing itself.
+		// "spot-padding" and "spot-radius" are the room and the corners of the hole around the target, "card-width" the
+		// width of the card (logical pixels), "move-animation" the glide (milliseconds) from a step to the next one,
+		// "arrow-size" the arrow of the card toward the target and "dot-size" the dots of the footer.
+		"Tour": {
+			"extends": "Box",
+			"background": "transparent",
+			"border-width": 0,
+			"padding": 0,
+			"margin": 0,
+			"spot-padding": 6,
+			"spot-radius": 6,
+			"card-width": 320,
+			"move-animation": 200,
+			"arrow-size": 8,
+			"dot-size": 8,
+		},
+		// The dimmed window around the hole (its "background" is the dimming)
+		"Tour.veil": {
+			"background": "@overlay",
+		},
+		// The edge of the hole: a ring around the target ("border-color", "border-width")
+		"Tour.spot": {
+			"border-color": "@primary",
+			"border-width": 2,
+		},
+		// The card of a step, a raised frame like a popover; its margin holds the shadow
+		"Tour.card": {
+			"extends": "Box",
+			"background": "@surfaceRaised",
+			"border-color": "@border",
+			"border-width": "@border-width",
+			"border-radius": "@radius-medium",
+			"padding": [12, 16],
+			"margin": [4, 8, 12, 8],
+			"text-color": "@text",
+			"shadow-color": "@shadow",
+			"shadow-blur": "@shadow-blur",
+			"shadow-offset": "@shadow-offset",
+		},
 
 		// A tooltip: a small card in the inverted colors of the palette (tooltip, onTooltip: light on dark in
 		// the light theme, dark on light in the dark one), the text wrapping at "max-width". Its margin holds a

@@ -293,6 +293,12 @@ public final class ThemeKeys {
 		key(WIDGETS, "Timeline", "item-gap", Type.NUMBER, "16");
 		key(WIDGETS, "Timeline", "item-width", Type.NUMBER, "180");
 		key(WIDGETS, "Timeline", "dash", Type.NUMBER, "4");
+		key(WIDGETS, "Tour", "spot-padding", Type.NUMBER, "6");
+		key(WIDGETS, "Tour", "spot-radius", Type.NUMBER, "6");
+		key(WIDGETS, "Tour", "card-width", Type.NUMBER, "320");
+		key(WIDGETS, "Tour", "move-animation", Type.NUMBER, "200");
+		key(WIDGETS, "Tour", "arrow-size", Type.NUMBER, "8");
+		key(WIDGETS, "Tour", "dot-size", Type.NUMBER, "8");
 		key(WIDGETS, "Drawer", "size", Type.NUMBER, "320");
 		key(WIDGETS, "FloatingPanel", "animation-duration", Type.NUMBER, "160");
 		key(WIDGETS, "Sidebar", "width", Type.NUMBER, "256");
