@@ -37,7 +37,7 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   headless); a public widget missing from `doc/REFERENCE.md` fails `ReferenceTest`. Change the example file, then
   run with `-Dewol.guide.update=true`.
 - `GalleryTest` (Showcase gallery) is not in the root suite and runs against the ewol installed in `~/.m2`: first `MAVEN_OPTS=-Xmx1g mvn -o -q install -DskipTests`, then `MAVEN_OPTS=-Xmx1g JAVA_TOOL_OPTIONS=-Xmx2g mvn -o -f samples/pom.xml test`.
-- The showcase site (GitHub Pages, English, two themes `light` and `dark`, three tabs: Components `index.html`, Concepts `concepts.html`, Examples `examples.html`): `tools/site-capture.sh [--no-build] [--only=ID] [--theme=T] [--no-gif] [--page-only] [--ref=REF] [--version=V] [--out=DIR]` draws every
+- The showcase site (GitHub Pages, English, two themes `light` and `dark`, four tabs: Components `index.html`, Concepts `concepts.html`, AI `ai.html`, Examples `examples.html`): `tools/site-capture.sh [--no-build] [--only=ID] [--theme=T] [--no-gif] [--page-only] [--ref=REF] [--version=V] [--out=DIR]` draws every
   gallery entry in a real window (own Xvfb, Mesa llvmpipe; `samples/.../site/SiteCapture`), trims the pictures, films the entries
   that have a scenario (`GalleryEntry.scenario`, `GalleryDriver`; GIF by `ffmpeg`) and writes the pages (`SiteWriter`: the shell `layout.html`
   and a body fragment per tab, `samples/src/resources/site/`) into `target/site/`. `--page-only` writes the pages alone (no window, no
@@ -47,7 +47,10 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
   (title of the nearest heading above, code of `src/test/guide/File.java`, Copy button, link to the guide at `--ref`, default `develop`).
   The Concepts tab is assembled by `SiteWriter` from `samples/src/resources/site/concepts/NN-name.html`, joined in file-name order; each fragment is exactly
   one `<section class="concept" id="name">` starting with `<h2>Title</h2>` (the side menu has one link per section); a `<pre class="code" data-java>`
-  holds escaped Java and comes out highlighted; the optional `samples/src/resources/site/concepts.css` is copied and linked from `concepts.html` only.
+  holds escaped Java and comes out highlighted (`data-java data-copy` adds a Copy button, so does `data-copy` on a plain block); `{{REF}}` in a
+  fragment becomes the ref of the docs (links to `doc/*.md` at the right version); `samples/src/resources/site/concepts.css` (the classes of the
+  diagrams) is copied and linked from the pages made of fragments. The AI tab is made the same way from `samples/src/resources/site/ai/NN-name.html`
+  (a page made of fragments is a `Page` of `SiteWriter.PAGES` whose last field names its folder).
   `tools/site-publish.sh [--push] [--release=V]` commits the site on the branch `gh-pages`
   (worktree `target/gh-pages`); the pictures never go to `develop`. Date entries show the day of the capture.
   **The release publishes the site**: `./deliver push` runs `tools/on-release.sh VERSION` (installs ewol and the modules below it, then
@@ -56,7 +59,8 @@ lourd -c /usr/bin/mvn -o test -Dtest='GuideExamplesTest,ReferenceTest' -Dewol.gu
 - **Keep the site up to date** in the same commit as the change: a new or changed widget updates its gallery entry (`samples/.../gallery`,
   with a scenario when it moves), a change of how ewol works (frame, layout, events, focus, themes, text, overlays, resources, threads,
   tests) updates its fragment of `samples/src/resources/site/concepts/`, an example changes in `src/test/guide` (the Examples tab follows
-  the guide). Look at it locally before committing: `tools/site-capture.sh --only=ID --no-gif` for one entry (or `--page-only` for the
+  the guide), and a change of what an AI (or anyone) relies on to write and check a window (`HeadlessUi`, the dump and its flags, a message
+  that names the fix, the debug checks, the inspector, the docs and their tests) updates its fragment of `samples/src/resources/site/ai/`. Look at it locally before committing: `tools/site-capture.sh --only=ID --no-gif` for one entry (or `--page-only` for the
   text alone), then `tools/site-serve.sh` (http://127.0.0.1:8000/).
 - Demo: `tools/showcase.sh` (the Showcase, `samples/`, a Maven project of its own); `tools/author-render.sh` draws
   the author widgets of the tests in a real OpenGL window and checks their pixels.

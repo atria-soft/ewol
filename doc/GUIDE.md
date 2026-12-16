@@ -3946,7 +3946,8 @@ public final class ThemedWidget {
 ## 17. Testing without a screen
 
 `HeadlessUi` shows a window without a display, under a plain `mvn test` (with JUnit), and drives it as the
-user would.
+user would. The loop an AI agent follows with it (write, test, read the layout, look once) and what to put in a
+project for its agent are on the AI tab of the site: <https://atria-soft.github.io/ewol/ai.html>.
 
 <!-- example: FormsTest.java -->
 ```java
@@ -4205,7 +4206,7 @@ translations in [I18N.md](I18N.md). `tools/showcase.sh` opens a window with a pa
 by family: the code shown is read from `samples/src/main/sample/atriasoft/ewol/gallery/`, between the
 `// gallery:begin NAME` and `// gallery:end` markers, so it is the code that runs. To add an entry, write a method of
 the family class there, with its markers, and a line in `entries()`. The same list makes the showcase site
-(`tools/site-capture.sh`): a picture of each entry in the three themes, and a GIF for the entries that have a scenario.
+(`tools/site-capture.sh`): a picture of each entry in the two themes (light and dark), and a GIF for the entries that have a scenario.
 To give an entry a scenario, add `.scenario(GalleryX::nameScenario)` to its line in `entries()` and write the steps as
 a method `private static void nameScenario(final GalleryDriver user)`, with the gestures of a user (`user.click(user.button("File"))`,
 `user.type("Ada")`, `user.press("enter")`, `user.drag(widget, 70, 0)`, `user.pause(Duration.ofMillis(400))`; a widget is found

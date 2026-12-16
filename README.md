@@ -37,10 +37,15 @@ is `samples/src/main/sample/atriasoft/ewol/Showcase*.java`.
 The site
 --------
 
-Every component of the gallery, as a picture (a GIF when it moves) in the three themes, with the code that builds it:
-<https://atria-soft.github.io/ewol/>. It is made by the code, at each release, and lives on the branch `gh-pages`:
+The showcase site, <https://atria-soft.github.io/ewol/>, has four tabs: Components (every component of the gallery, as a picture, a GIF
+when it moves, in the light and dark themes, with the code that builds it), Concepts (how ewol works, with diagrams), AI
+(building an interface with an AI: why it gets ewol right, the loop that checks a window with no screen, what to put in
+a project for its agent) and Examples (the examples of the guide). It is made by the code, published at each release,
+and lives on the branch `gh-pages`:
 
-    ewol/tools/site-capture.sh        # the pictures and the page, in ewol/target/site (a virtual X server, no window on your screen)
+    ewol/tools/site-capture.sh        # the pictures and the pages, in ewol/target/site (a virtual X server, no window on your screen)
+    ewol/tools/site-serve.sh          # serves them on http://127.0.0.1:8000/
     ewol/tools/site-publish.sh        # the same, committed on gh-pages; --push sends it
 
-Needs `Xvfb` and `ffmpeg` (without it, no GIF). Options: `--only=ID[,ID]`, `--theme=light|dark|medieval`, `--no-gif`, `--out=DIR`.
+Needs `Xvfb`, `xdotool`, libSDL3 and `ffmpeg` (without it, no GIF). Options: `--only=ID[,ID]`, `--theme=light|dark`,
+`--no-gif`, `--page-only` (the text alone, from the pictures already made), `--out=DIR`.
