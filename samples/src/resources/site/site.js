@@ -211,6 +211,13 @@
 	} else if (page === "examples") {
 		buildExamples();
 	}
+	// a block of a page of sections marked data-copy (a test, the lines of a CLAUDE.md): a Copy button on its corner
+	document.querySelectorAll("pre.code[data-copy]").forEach(function (pre) {
+		var box = element("div", "copyable");
+		pre.parentNode.insertBefore(box, pre);
+		box.appendChild(pre);
+		box.appendChild(copyButton(function () { return pre.textContent; }));
+	});
 	document.querySelectorAll("[data-theme-button]").forEach(function (button) {
 		button.addEventListener("click", function () { setTheme(button.getAttribute("data-theme-button"), true); });
 	});

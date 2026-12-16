@@ -1,0 +1,17 @@
+<section class="concept" id="tools">
+<h2>The tools that tell what is wrong</h2>
+<p>Each tool answers one question, as text an agent reads, except the last two, which are for a person.</p>
+<table>
+<tr><th>Tool</th><th>Where</th><th>What it gives</th></tr>
+<tr><td><code>HeadlessUi.show</code>, <code>click</code>, <code>type</code>, <code>press</code>, <code>select</code></td><td>a test</td><td>The window driven as a user would. A failure names the widget, the line that built it and the way out: a window too small gives the size it needs, a click on a disabled or hidden widget says why it does nothing, an item that is not there lists those that are.</td></tr>
+<tr><td><code>ui.dump()</code>, <code>ui.dumpProblems()</code></td><td>a test</td><td>The layout as text, one line per widget, with the flags <code>CUT</code>, <code>OUT</code>, <code>OVERLAP</code>, <code>TEXT</code>, <code>CONTRAST</code>, <code>FOCUS-HIDDEN</code>; the problems alone end with <code>N widgets, M problems</code>.</td></tr>
+<tr><td><code>LayoutDump.of(widget, problemsOnly, maxDepth)</code></td><td>a test, or the application, on the thread of the interface</td><td>The same text for a part of the tree.</td></tr>
+<tr><td><code>-ea</code>, or <code>-Dewol.debug=true</code></td><td>the JVM</td><td>A warning for each widget that holds something and is laid out at 0x0, with the line that built it.</td></tr>
+<tr><td>The log at the debug level</td><td>slf4j</td><td>Once per class of the application, the style of ewol it takes when it has none of its own, with the call that would define one.</td></tr>
+<tr><td>The inspector, <kbd>F12</kbd></td><td>the application running</td><td>For a person: under the pointer, the class of the widget and the line that built it; a click opens that line in VS Code. While it is on, it takes every pointer event.</td></tr>
+<tr><td><code>FrameCapture.request(image -&gt; ...)</code></td><td>the application, gale</td><td>The frame drawn, as a picture: the last look of the loop.</td></tr>
+</table>
+
+<h3>Read the log</h3>
+<p>The warnings of ewol go through slf4j. A test that ends green with a warning in its log still holds a mistake: a widget at 0x0 is a widget the user does not see. Tell the agent to read the log of a run, not only its result.</p>
+</section>

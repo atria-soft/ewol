@@ -35,8 +35,9 @@ import sample.atriasoft.ewol.gallery.GalleryFamily;
 
 /**
  * Writes the pages of the site from the pictures {@link SiteCapture} made: {@code index.html} (the components),
- * {@code concepts.html} and {@code examples.html}, which share one header and footer ({@code layout.html}), with their
- * data inside so that they open from a file, then {@code style.css}, {@code site.js} and {@code site.json}.
+ * {@code concepts.html}, {@code ai.html} and {@code examples.html}, which share one header and footer
+ * ({@code layout.html}), with their data inside so that they open from a file, then {@code style.css},
+ * {@code site.js} and {@code site.json}.
  * Self-contained: no CDN, no framework. A picture that does not exist is left out of the page, so a partial capture (one
  * entry, one theme) and a run with no capture at all ({@code --page-only}) leave pages that work with what the folder
  * holds.
@@ -56,21 +57,28 @@ final class SiteWriter {
 	private SiteWriter() {
 	}
 
-	/** A page of the site: its tab, its text, and what the shared layout needs. */
+	/**
+	 * A page of the site: its tab, its text, and what the shared layout needs.
+	 * @param fragments the folder of the resources whose {@code NN-name.html} fragments are joined into the page (see
+	 *        {@link SiteConcepts}), or null for a page that builds its content from its data
+	 */
 	private record Page(String file, String id, String tab, String title, String description, String body,
-			String searchLabel, String sideLabel) {
+			String searchLabel, String sideLabel, String fragments) {
 	}
 
 	private static final List<Page> PAGES = List.of(
 			new Page("index.html", "components", "Components", "ewol: a widget toolkit for Java",
 					"Every component of ewol, a widget toolkit for Java desktop applications drawn on the GPU (Vulkan or OpenGL), in two themes, with the code that builds it.",
-					"components.html", "Search a component", "Families"),
+					"components.html", "Search a component", "Families", null),
 			new Page("concepts.html", "concepts", "Concepts", "ewol: how it works",
 					"How ewol works: the layers, the frame, the widget tree and its layout, the events, the themes, with diagrams.",
-					"concepts.html", null, "Concepts"),
+					"concepts.html", null, "Concepts", "site/concepts/"),
+			new Page("ai.html", "ai", "AI", "ewol: building an interface with an AI",
+					"Why an AI writes ewol interfaces right on the first try, how it checks them without a screen, and how to set up a project for it.",
+					"ai.html", null, "With an AI", "site/ai/"),
 			new Page("examples.html", "examples", "Examples", "ewol: examples of the guide",
 					"The code examples of the ewol guide, compiled and run by its tests: copy them.",
-					"examples.html", "Search an example", "Guide sections"));
+					"examples.html", "Search an example", "Guide sections", null));
 
 	/**
 	 * Write the pages.
@@ -167,8 +175,14 @@ final class SiteWriter {
 		}).toList());
 		Files.writeString(out.resolve("site.json"), mapper.writeValueAsString(all) + "\n", StandardCharsets.UTF_8);
 
-		final List<SiteConcepts.Concept> concepts = SiteConcepts.load(java);
-		requireUnique("concepts.html", concepts.stream().map(SiteConcepts.Concept::id).toList());
+		final Map<String, List<SiteConcepts.Concept>> fragments = new LinkedHashMap<>();
+		for (final Page page : PAGES) {
+			if (page.fragments() != null) {
+				final List<SiteConcepts.Concept> sections = SiteConcepts.load(java, page.fragments());
+				requireUnique(page.file(), sections.stream().map(SiteConcepts.Concept::id).toList());
+				fragments.put(page.id(), sections);
+			}
+		}
 		final Map<String, String> colors = new LinkedHashMap<>();
 		for (final String theme : themes) {
 			colors.put(theme, background(out, entries, theme));
@@ -191,7 +205,7 @@ final class SiteWriter {
 					: "\t\t<input id=\"search\" type=\"search\" placeholder=\"" + page.searchLabel() + "\" aria-label=\""
 							+ page.searchLabel() + "\" autocomplete=\"off\">");
 			values.put("SIDE_LABEL", page.sideLabel());
-			values.put("EXTRA_CSS", page.id().equals("concepts") && conceptCss
+			values.put("EXTRA_CSS", page.fragments() != null && conceptCss
 					? "<link rel=\"stylesheet\" href=\"" + CONCEPTS_CSS + "\">" : "");
 			String side = "";
 			String data = "{}";
@@ -200,15 +214,17 @@ final class SiteWriter {
 			} else if (page.id().equals("examples")) {
 				data = inline(examplesData);
 			} else {
+				final List<SiteConcepts.Concept> concepts = fragments.get(page.id());
 				final StringBuilder sections = new StringBuilder();
 				final StringBuilder menu = new StringBuilder();
 				for (final SiteConcepts.Concept concept : concepts) {
-					sections.append(concept.html().strip()).append('\n');
+					// a fragment may link to the docs at the version of the site: {{REF}}
+					sections.append(render(concept.html().strip(), shared)).append('\n');
 					menu.append("<a href=\"#").append(concept.id()).append("\"><span>").append(concept.title())
 							.append("</span></a>");
 				}
 				side = menu.toString();
-				values.put("SECTIONS", concepts.isEmpty() ? "\t\t<p class=\"none\">The concepts come later.</p>"
+				values.put("SECTIONS", concepts.isEmpty() ? "\t\t<p class=\"none\">Nothing here yet.</p>"
 						: sections.toString());
 			}
 			values.put("SIDE", side);
@@ -226,7 +242,8 @@ final class SiteWriter {
 			Files.writeString(out.resolve(CONCEPTS_CSS), resource(CONCEPTS_CSS), StandardCharsets.UTF_8);
 		}
 		System.out.println("site: pages written in " + out + " (" + list.size() + " entries, " + examples.size()
-				+ " examples, " + concepts.size() + " concepts)");
+				+ " examples, " + fragments.get("concepts").size() + " concepts, " + fragments.get("ai").size()
+				+ " sections about AI)");
 	}
 
 	/**

@@ -188,6 +188,9 @@ details .code { margin-top: 0.5rem; }
 	font-size: 0.8rem;
 	cursor: pointer;
 }
+/* a block to copy in a page of sections: the button sits on its top right corner */
+.copyable { position: relative; }
+.copyable .copy { position: absolute; top: 0.5rem; right: 0.5rem; margin: 0; background: var(--card); }
 /* the examples of the guide */
 .family h2 a { color: inherit; text-decoration: none; }
 .family h2 a:hover { text-decoration: underline; }

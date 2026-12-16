@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Makes the showcase site of ewol: a picture of every entry of the gallery (samples/.../gallery) in each theme (light and
-# dark), a GIF for the entries that have a scenario, and the three pages (index.html: the components, concepts.html,
-# examples.html: the examples of doc/GUIDE.md) with style.css, site.js and site.json.
+# dark), a GIF for the entries that have a scenario, and the four pages (index.html: the components, concepts.html,
+# ai.html: building an interface with an AI, examples.html: the examples of doc/GUIDE.md) with style.css, site.js and
+# site.json.
 #
 #   ewol/tools/site-capture.sh [--no-build] [--only=ID[,ID]] [--theme=T[,T]] [--no-gif] [--page-only] [--ref=REF] [--version=V] [--out=DIR]   (from any folder)
 #

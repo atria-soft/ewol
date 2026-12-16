@@ -1,0 +1,26 @@
+<section class="concept" id="docs">
+<h2>What to give the agent to read</h2>
+<p>An agent writes what its sources tell it. The docs of ewol are made to be read by one: their code is compiled and run, their API is generated from the code, and they say what is missing. Give it the docs of the version the project uses (the tag <code>vX.Y.Z</code>), not those of the branch under work.</p>
+<table>
+<tr><th>Doc</th><th>What it holds</th><th>Why the agent can trust it</th></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/GUIDE.md">GUIDE.md</a></td><td>The guide: start, layout, every widget, forms, lists, dialogs, menus, threads, themes, text, translations, your own widget, testing with no screen, pitfalls, what is not there yet.</td><td>Each block of Java is a file of the tests, word for word, compiled and run with no screen. An example that stops working fails the build.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/REFERENCE.md">REFERENCE.md</a></td><td>The API of each widget, as a table: how to build it, its value, its events, its properties, what it reads and does.</td><td>Generated from the code by a test, which fails when a public widget is missing from it.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/THEMES.md">THEMES.md</a></td><td>The palette, the states, the theme file, the style keys of each widget.</td><td>The colours, borders and paddings of a widget come from here, never from the code.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/I18N.md">I18N.md</a></td><td>The translation files, their keys, the order of the languages.</td><td>A text given as a key is translated, and the widgets size themselves from the text of each language.</td></tr>
+</table>
+
+<h3>In what order</h3>
+<ol>
+<li><strong>Sections 1 to 3 of the guide</strong> (start, the window, layout) before the first window: they hold the model the rest builds on.</li>
+<li><strong>The section of each widget</strong> it uses, then its entry in the reference for the detail.</li>
+<li><strong>Section 17, <em>Testing without a screen</em></strong>, before the first test.</li>
+<li><strong>Sections 18 and 19, <em>Pitfalls</em> and <em>Not there yet</em></strong>: short, and they save the longest searches.</li>
+</ol>
+
+<h3>On this site</h3>
+<ul>
+<li><a href="index.html">Components</a>: every component as a picture, in the two themes, with the code that builds it. A way to pick the widget before reading its section.</li>
+<li><a href="concepts.html">Concepts</a>: how ewol works, with diagrams: the frame, the layout, the events and the focus, the themes, the overlays, the threads, the tests.</li>
+<li><a href="examples.html">Examples</a>: the examples of the guide, the same files the tests run, with a Copy button.</li>
+</ul>
+</section>

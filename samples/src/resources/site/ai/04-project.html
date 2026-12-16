@@ -1,0 +1,46 @@
+<section class="concept" id="project">
+<h2>Setting up a project for its agent</h2>
+<p>An agent reads the instructions of the project at each session: <code>CLAUDE.md</code> for Claude Code, <code>AGENTS.md</code> for the others. A few lines there turn the loop of this page into the way the project works. Copy them, then put the version of ewol the project uses in place of <code>vX.Y.Z</code>.</p>
+<pre class="code" data-copy>## Interface (ewol)
+
+- Before writing a window, read ewol's guide, and for one widget its reference, at the version
+  of the pom: https://github.com/atria-soft/ewol/blob/vX.Y.Z/doc/GUIDE.md and doc/REFERENCE.md.
+  Sections 1-3 (start, window, layout), 17 (testing), 18 (pitfalls) and 19 (not there yet) first.
+- Build the widgets in the lambda of Ewol.run, in a listener or in a test, never in main or a
+  static field. From another thread, hand the change over with Ewol.runLater.
+- Each window comes from a method (static Window window()) that the application and its tests
+  both call. A widget a test reaches has an id: TextField.create().id("name").
+- Layout: grow() along the axis of the container, stretch() across it, align(...) in the slot.
+  A container on the way needs them too. No size in pixels for a widget that shows a text.
+- Events: onX(listener) only. A setter calls no listener.
+- Colours, borders and paddings come from the theme (setStyleName, ThemeManager.defineStyle,
+  doc/THEMES.md): never a colour in the code.
+- Every window has a HeadlessUi test that acts as the user (click, type, press, select) and ends
+  with: assertTrue(ui.dumpProblems().endsWith(", 0 problems"), ui.dumpProblems()).
+  A flag that is no defect (an overlap on purpose) is left out by name:
+  LayoutDump.of(ui.getWindow(), true, -1, List.of("OVERLAP")).
+- Run the application with -ea while it is written: ewol then names a widget that gets no room,
+  with the line that built it. Read a failure to its end: it says what to change.
+- Look at a picture of the window (xvfb-run, xdotool search --pid, then import -window) only when the tests pass
+  and no flag is left.</pre>
+
+<h3>What the project needs</h3>
+<ul>
+<li><strong>ewol</strong>, and gale's backends at runtime scope: <code>gale-gl</code>, <code>gale-vk</code>, <code>gale-null</code>.</li>
+<li><strong>JUnit Jupiter</strong> (<code>junit-jupiter-api</code>, test scope) and <strong>surefire 3</strong>: <code>HeadlessUi</code> is in ewol itself (<code>org.atriasoft.ewol.testing</code>), so nothing else is needed. The guide gives their lines of the <code>pom.xml</code> (section 17).</li>
+<li><strong>For the picture only</strong>: <code>xvfb-run</code>, <code>xdotool</code>, ImageMagick's <code>import</code>, and the SDL3 library the window of gale needs.</li>
+</ul>
+
+<h3>Why each line is there</h3>
+<table>
+<tr><th>Line</th><th>What goes wrong without it</th></tr>
+<tr><td>The docs at the version of the pom</td><td>The agent writes from what it has seen of other toolkits, or from a newer API than the one it compiles against.</td></tr>
+<tr><td>Where widgets are built</td><td>A widget built before <code>Ewol.run</code> throws; one changed from another thread races the frame.</td></tr>
+<tr><td>A method per window, ids</td><td>A test that can not build the window alone, or find its widgets, is not written.</td></tr>
+<tr><td>grow, stretch, align</td><td>The most common mistake: a widget that gets no room, because a container on the way does not grow.</td></tr>
+<tr><td>A setter calls no listener</td><td>A test that sets a value and expects the listener to run tests nothing.</td></tr>
+<tr><td>The theme</td><td>A colour in the code does not follow the theme: right in the light one, unreadable in the dark one.</td></tr>
+<tr><td>A test per window, 0 problems</td><td>The agent can not see the window: without the test and the text of the layout, it guesses.</td></tr>
+<tr><td>A picture at the end</td><td>Pictures in the loop cost many tokens, need a display, and tell less than the numbers of the layout.</td></tr>
+</table>
+</section>

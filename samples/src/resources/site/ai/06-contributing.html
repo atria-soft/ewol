@@ -1,0 +1,34 @@
+<section class="concept" id="contributing">
+<h2>Working on ewol itself with an AI</h2>
+<p>ewol is written with AI agents too. What keeps them right is the same thing that keeps an application right: the docs are checked by the code, and every change runs the tests that check them.</p>
+
+<h3>What the agent reads</h3>
+<ul>
+<li><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/CLAUDE.md">CLAUDE.md</a>: for who changes ewol. The build, the tests, the tools, the pitfalls of the internals in short.</li>
+<li><a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/ARCHITECTURE.md">ARCHITECTURE.md</a>, <a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/PITFALLS.md">PITFALLS.md</a> and <a href="https://github.com/atria-soft/ewol/blob/{{REF}}/doc/API_CONVENTIONS.md">API_CONVENTIONS.md</a> when the change needs them: the classes and the focus, the traps of the internals with code, the rules of the API.</li>
+</ul>
+
+<h3>The tests that keep the docs true</h3>
+<table>
+<tr><th>Test</th><th>It fails when</th></tr>
+<tr><td><code>GuideExamplesTest</code></td><td>a block of Java of the guide is not the file of <code>src/test/guide</code> it names, word for word, or that example no longer runs with no screen.</td></tr>
+<tr><td><code>ReferenceTest</code></td><td>the reference is not what the code gives (it is rewritten with <code>-Dewol.guide.update=true</code>), or a public widget is in none of the lists of the test (it is added to one by hand).</td></tr>
+<tr><td><code>FluentTypingTest</code></td><td>a fluent method of a widget returns a base type: <code>python3 tools/gen-fluent.py</code> writes the overrides.</td></tr>
+<tr><td><code>PublicSurfaceTest</code></td><td>an internal of a widget becomes public, an old name of the rename table comes back, or a widget class is open without a decision.</td></tr>
+<tr><td><code>tools/ui-reference.sh compare</code></td><td>one of its 24 scenes, drawn in a real window, differs from its reference picture by one pixel.</td></tr>
+</table>
+
+<h3>Tools of the repository</h3>
+<ul>
+<li><code>tools/showcase-dump.sh --page=form --theme=dark --lang=fr --problems</code>: a page of the Showcase as text, with its flags, no screen; <code>--all</code> checks every page in every theme and language, and exits with 1 when a problem is left.</li>
+<li><code>tools/showcase.sh --dump=FILE</code>: the Showcase running writes its layout in FILE, and again at each <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>.</li>
+<li><code>tools/site-capture.sh --only=ID --no-gif</code>, then <code>tools/site-serve.sh</code>: one entry of this site drawn again, and the site served on <code>http://127.0.0.1:8000/</code>.</li>
+</ul>
+
+<h3>The rules that come with it</h3>
+<ul>
+<li><strong>A pitfall is a defect of the API.</strong> What an application must be told about is fixed in the API when it can be; the guide keeps the rest.</li>
+<li><strong>The tests of ewol all pass.</strong> A failing test is a regression, never a known failure.</li>
+<li><strong>The site follows in the same commit.</strong> A widget changed updates its entry of the gallery; a change of how ewol works updates its page of Concepts; a change of how to work with an AI updates this page.</li>
+</ul>
+</section>
