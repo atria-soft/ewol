@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.atriasoft.etk.Color;
+import org.atriasoft.etk.Insets;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.etk.math.Vector2i;
@@ -38,6 +39,9 @@ final class RadialRing extends Widget {
 	private static final float DEFAULT_GAP = 4.0f;
 	private static final float MARK_THICKNESS = 3.0f;
 	private static final float LABEL_SPACING = 2.0f;
+	/** How far, in pixels, a chord of the outline of a slice may stray from its arc. */
+	private static final float ARC_TOLERANCE = 0.2f;
+	private static final int ARC_MAX_STEPS = 256;
 
 	private final RadialMenu menu;
 	private final CompositingGC shapes = new CompositingGC();
@@ -102,8 +106,6 @@ final class RadialRing extends Widget {
 		final float mid = (inner + outer) * 0.5f;
 		final int count = items.size();
 		final double width = 360.0 / count;
-		// the gap between two slices, as an angle at the middle of the ring: half of it is taken off each side
-		final double halfGap = count < 2 ? 0.0 : Math.toDegrees(gap * 0.5f / mid);
 		final int highlighted = this.menu.getHighlightedIndex();
 		final Object family = getInheritedTextStyle(Theme.FONT_FAMILY_KEY, true);
 		final String font = family instanceof final FontFamily fonts ? fonts.pick() : "";
@@ -114,6 +116,7 @@ final class RadialRing extends Widget {
 		this.shapes.setColorBg(Color.NONE);
 		this.shapes.setPos(middle);
 		this.shapes.setThickness(outer - inner);
+		final float[] box = { middle.x() - outer, middle.y() - outer, middle.x() + outer, middle.y() + outer };
 		for (int iii = 0; iii < count; iii++) {
 			final RadialItem item = items.get(iii);
 			final String colorKey = item.isDisabled() ? "slice-disabled-color"
@@ -121,9 +124,16 @@ final class RadialRing extends Widget {
 			this.shapes.setColor(style.color(colorKey, state, Color.NONE));
 			final double centerAngle = RadialMenu.itemAngle(iii, count);
 			// compass degrees to the drawing's: counter-clockwise from the right
-			final float from = (float) Math.toRadians(90.0 - (centerAngle + width * 0.5 - halfGap));
-			final float to = (float) Math.toRadians(90.0 - (centerAngle - width * 0.5 + halfGap));
-			this.shapes.circle(outer, from, to);
+			final double from = Math.toRadians(90.0 - (centerAngle + width * 0.5));
+			final double to = Math.toRadians(90.0 - (centerAngle - width * 0.5));
+			if (count < 2) {
+				this.shapes.circle(outer, (float) from, (float) to);
+				continue;
+			}
+			final float[] outline = sliceOutline(middle, inner, outer, from, to, gap * 0.5f);
+			if (outline != null) {
+				this.shapes.addShape(outline, box, Insets.ZERO);
+			}
 		}
 		// a small mark on the outer edge of the slices that open a sub-ring
 		this.shapes.setThickness(px(MARK_THICKNESS));
@@ -138,10 +148,13 @@ final class RadialRing extends Widget {
 			final float to = (float) Math.toRadians(90.0 - (centerAngle - half));
 			this.shapes.circle(outer - px(3.0f), from, to);
 		}
-		// the dead zone: a disc with the item under the pointer
-		this.shapes.setThickness(inner - gap * 0.5f);
-		this.shapes.setColor(style.color("center-color", state, Color.NONE));
-		this.shapes.circle(inner - gap * 0.5f);
+		// the dead zone: a disc with the item under the pointer, as far from the slices as they are from each other
+		final float disc = inner - gap;
+		if (disc > 0.0f) {
+			this.shapes.setThickness(disc);
+			this.shapes.setColor(style.color("center-color", state, Color.NONE));
+			this.shapes.circle(disc);
+		}
 		this.shapes.flush();
 
 		// the content of each slice: the icon, the label under it
@@ -190,6 +203,65 @@ final class RadialRing extends Widget {
 		this.texts.flush();
 		this.titles.flush();
 		this.hints.flush();
+	}
+
+	/**
+	 * The outline of a slice of the ring, counter-clockwise. Each straight side lies half the gap away from the
+	 * boundary of the slice and parallel to it, so the gap between two slices is as wide at the inner edge as at the
+	 * outer one: an angle taken off each side would make it a wedge, narrow inside and wide outside. A point of the
+	 * side at the radius r is at the angle {@code asin(halfGap / r)} from the boundary; when the two sides meet before
+	 * the inner radius, the slice ends in a point there.
+	 * @param center the center of the ring
+	 * @param inner the inner radius
+	 * @param outer the outer radius
+	 * @param from the angle of the clockwise boundary, in radians, counter-clockwise from the right
+	 * @param to the angle of the other boundary, larger than {@code from}
+	 * @param halfGap half the gap between two slices
+	 * @return x, y of each point, or null when the gap leaves nothing of the slice
+	 */
+	static float[] sliceOutline(final Vector2f center, final float inner, final float outer, final double from,
+			final double to, final float halfGap) {
+		if (outer <= halfGap) {
+			return null;
+		}
+		final double outerSide = Math.asin(halfGap / outer);
+		final double outerFrom = from + outerSide;
+		final double outerTo = to - outerSide;
+		if (outerTo <= outerFrom) {
+			return null;
+		}
+		// where the two sides meet: on the bisector, at halfGap / sin(half the angle of the slice)
+		final double tip = halfGap / Math.sin((to - from) * 0.5);
+		final List<Float> points = new ArrayList<>();
+		arc(points, center, outer, outerFrom, outerTo);
+		if (inner > tip) {
+			final double innerSide = Math.asin(halfGap / inner);
+			arc(points, center, inner, to - innerSide, from + innerSide);
+		} else {
+			final double bisector = (from + to) * 0.5;
+			points.add(center.x() + (float) (tip * Math.cos(bisector)));
+			points.add(center.y() + (float) (tip * Math.sin(bisector)));
+		}
+		final float[] outline = new float[points.size()];
+		for (int iii = 0; iii < outline.length; iii++) {
+			outline[iii] = points.get(iii);
+		}
+		return outline;
+	}
+
+	/**
+	 * The points of an arc from one angle to the other, both ends included, so close that no chord strays more than
+	 * {@link #ARC_TOLERANCE} from the arc.
+	 */
+	private static void arc(final List<Float> points, final Vector2f center, final float radius, final double from,
+			final double to) {
+		final double step = radius <= ARC_TOLERANCE ? Math.PI : 2.0 * Math.acos(1.0 - ARC_TOLERANCE / radius);
+		final int steps = Math.max(1, Math.min(ARC_MAX_STEPS, (int) Math.ceil(Math.abs(to - from) / step)));
+		for (int iii = 0; iii <= steps; iii++) {
+			final double angle = from + (to - from) * iii / steps;
+			points.add(center.x() + (float) (radius * Math.cos(angle)));
+			points.add(center.y() + (float) (radius * Math.sin(angle)));
+		}
 	}
 
 	/** Print the icon of an item, tinted with the color of its label. */
