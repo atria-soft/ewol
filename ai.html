@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewol: building an interface with an AI</title>
+<meta name="description" content="Why an AI writes ewol interfaces right on the first try, how it checks them without a screen, and how to set up a project for it.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="concepts.css">
+<script>
+// the theme is applied before the page is drawn: no flash of the wrong one
+(function () {
+	var saved = null;
+	try { saved = localStorage.getItem("ewol-site-theme"); } catch (e) { }
+	var asked = new URLSearchParams(location.search).get("theme");
+	var known = ["light","dark"];
+	// a theme the site does not show (a saved "medieval", a wrong ?theme=) falls back to the one of the system
+	var theme = known.indexOf(asked) >= 0 ? asked : known.indexOf(saved) >= 0 ? saved
+		: (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+	document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+</head>
+<body data-page="ai">
+<header class="top">
+	<a class="brand" href="index.html">EWOL</a>
+	<nav class="tabs" aria-label="Pages">
+		<a href="index.html">Components</a>
+		<a href="concepts.html">Concepts</a>
+		<a href="ai.html" aria-current="page">AI</a>
+		<a href="examples.html">Examples</a>
+	</nav>
+	<div class="tools">
+
+		<div class="themes" role="group" aria-label="Theme">
+			<button type="button" data-theme-button="light">Light</button>
+			<button type="button" data-theme-button="dark">Dark</button>
+		</div>
+	</div>
+</header>
+<div class="layout" id="top">
+	<nav class="side" id="side" aria-label="With an AI"><a href="#why"><span>Why an AI gets ewol right</span></a><a href="#loop"><span>The loop: write, test, read the layout</span></a><a href="#docs"><span>What to give the agent to read</span></a><a href="#project"><span>Setting up a project for its agent</span></a><a href="#tools"><span>The tools that tell what is wrong</span></a><a href="#contributing"><span>Working on ewol itself with an AI</span></a></nav>
+	<main>
+		<section class="intro">
+			<h1>Building an interface with an AI</h1>
+			<p class="lead">ewol is made so that an AI writes a window that works on the first try, then checks it with no screen:
+				a test drives it as a user would, and the layout comes back as text, with its problems named. This page tells
+				why, shows the loop that goes with it, and gives what to put in a project so that its agent works that way.</p>
+		</section>
+<section class="concept" id="why">
+<h2>Why an AI gets ewol right</h2>
+<p>The API of ewol was rewritten with one goal: <em>a developer, or an AI, who writes the obvious code gets a correct interface on the first try</em> (<a href="https://github.com/atria-soft/ewol/blob/develop/doc/API_CONVENTIONS.md">API conventions</a>). An AI writes what it has seen most: the code of Swing, JavaFX, Android and Flutter. ewol takes those habits and makes the obvious code the right one, so there is no hidden rule left to guess.</p>
+
+<table>
+<tr><th>What an AI writes from habit</th><th>What ewol does with it</th></tr>
+<tr><td>The names it knows: <code>Window</code>, <code>Row</code>, <code>Column</code>, <code>TextField</code>, <code>ListView</code>, <code>Dialog</code></td><td>The same names. One concept has one name everywhere: <code>text</code>, <code>title</code> or <code>placeholder</code> is the same word in the getter, the fluent method and the key of the theme.</td></tr>
+<tr><td>A chain of calls: <code>TextField.create().placeholder("Name").grow()</code></td><td>Every fluent method returns the concrete type, so the chain goes on compiling. A test checks it on every widget of ewol (on a widget of the application, an inherited one returns <code>Widget</code>: the guide's <em>Pitfalls</em> say to call it last).</td></tr>
+<tr><td>A listener on an event</td><td>One way only: <code>onX(listener)</code>, as <code>onClick</code> or <code>onChange</code>. A listener lives as long as its widget, so there is no reference to keep.</td></tr>
+<tr><td>A value set from the code, then a listener</td><td>A setter never calls a listener. Code and listeners that update each other make no loop.</td></tr>
+<tr><td>Room for a widget</td><td>One layout model for every container: <code>grow()</code> along its axis, <code>stretch()</code> across it, <code>align(...)</code> in its slot.</td></tr>
+<tr><td>A feature looked for that does not exist</td><td>The last section of the guide, <em>Not there yet</em>, says what is missing, so the agent does not hunt for it.</td></tr>
+</table>
+
+<h3>The same window, before and after</h3>
+<p>A window with a form, a list and two buttons, one of them behind a confirmation. With the old API it took about 45 lines and eight rules that nothing in the code tells: an AI missed at least half of them on a first try. With the API of today it is the 20 lines below, which compile and run as written: a test builds this screen, adds two users and deletes one through the dialog.</p>
+<pre class="code"><span class="tk-keyword">public</span> <span class="tk-keyword">static</span> <span class="tk-keyword">void</span> main<span class="tk-punctuation">(</span><span class="tk-keyword">final</span> <span class="tk-type">String</span><span class="tk-punctuation">[]</span> args<span class="tk-punctuation">)</span> <span class="tk-punctuation">{</span>
+	<span class="tk-type">Ewol</span><span class="tk-punctuation">.</span>run<span class="tk-punctuation">(</span>args<span class="tk-punctuation">,</span> app <span class="tk-operator">-&gt;</span> app<span class="tk-punctuation">.</span>show<span class="tk-punctuation">(</span><span class="tk-type">Window</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Users"</span><span class="tk-punctuation">).</span>size<span class="tk-punctuation">(</span><span class="tk-number">800</span><span class="tk-punctuation">,</span> <span class="tk-number">600</span><span class="tk-punctuation">).</span>content<span class="tk-punctuation">(</span>usersScreen<span class="tk-punctuation">())));</span>
+<span class="tk-punctuation">}</span>
+
+<span class="tk-keyword">static</span> <span class="tk-type">Widget</span> usersScreen<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">TextField</span> name <span class="tk-operator">=</span> <span class="tk-type">TextField</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>placeholder<span class="tk-punctuation">(</span><span class="tk-string">"Name"</span><span class="tk-punctuation">);</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">CheckBox</span> admin <span class="tk-operator">=</span> <span class="tk-type">CheckBox</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">(</span><span class="tk-string">"Administrator"</span><span class="tk-punctuation">);</span>
+	<span class="tk-keyword">final</span> <span class="tk-type">ListView</span><span class="tk-operator">&lt;</span><span class="tk-type">String</span><span class="tk-operator">&gt;</span> users <span class="tk-operator">=</span> <span class="tk-type">ListView</span><span class="tk-punctuation">.</span><span class="tk-operator">&lt;</span><span class="tk-type">String</span><span class="tk-operator">&gt;</span>create<span class="tk-punctuation">().</span>grow<span class="tk-punctuation">();</span>
+	<span class="tk-keyword">return</span> <span class="tk-type">Column</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span>
+			<span class="tk-type">Form</span><span class="tk-punctuation">.</span>create<span class="tk-punctuation">().</span>row<span class="tk-punctuation">(</span><span class="tk-string">"Name"</span><span class="tk-punctuation">,</span> name<span class="tk-punctuation">).</span>row<span class="tk-punctuation">(</span>admin<span class="tk-punctuation">),</span>
+			users<span class="tk-punctuation">,</span>
+			<span class="tk-type">Row</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-type">Spacer</span><span class="tk-punctuation">.</span>flex<span class="tk-punctuation">(),</span>
+					<span class="tk-type">Button</span><span class="tk-punctuation">.</span>primary<span class="tk-punctuation">(</span><span class="tk-string">"Add"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> users<span class="tk-punctuation">.</span>add<span class="tk-punctuation">(</span>name<span class="tk-punctuation">.</span>getText<span class="tk-punctuation">()</span> <span class="tk-operator">+</span> <span class="tk-punctuation">(</span>admin<span class="tk-punctuation">.</span>isChecked<span class="tk-punctuation">()</span> <span class="tk-operator">?</span> <span class="tk-string">" (admin)"</span> <span class="tk-operator">:</span> <span class="tk-string">""</span><span class="tk-punctuation">))),</span>
+					<span class="tk-type">Button</span><span class="tk-punctuation">.</span>danger<span class="tk-punctuation">(</span><span class="tk-string">"Delete"</span><span class="tk-punctuation">,</span> <span class="tk-punctuation">()</span> <span class="tk-operator">-&gt;</span> <span class="tk-type">Dialog</span><span class="tk-punctuation">.</span>confirm<span class="tk-punctuation">(</span><span class="tk-string">"Delete the user?"</span><span class="tk-punctuation">,</span> <span class="tk-string">"This cannot be undone."</span><span class="tk-punctuation">)</span>
+							<span class="tk-punctuation">.</span>confirmButton<span class="tk-punctuation">(</span><span class="tk-string">"Delete"</span><span class="tk-punctuation">,</span> <span class="tk-type">ButtonVariant</span><span class="tk-punctuation">.</span>DANGER<span class="tk-punctuation">)</span>
+							<span class="tk-punctuation">.</span>onConfirm<span class="tk-punctuation">(()</span> <span class="tk-operator">-&gt;</span> users<span class="tk-punctuation">.</span>remove<span class="tk-punctuation">(</span>users<span class="tk-punctuation">.</span>getSelectedItem<span class="tk-punctuation">()))</span>
+							<span class="tk-punctuation">.</span>show<span class="tk-punctuation">())).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">)</span>
+	<span class="tk-punctuation">).</span>gap<span class="tk-punctuation">(</span><span class="tk-number">8</span><span class="tk-punctuation">).</span>padding<span class="tk-punctuation">(</span><span class="tk-number">12</span><span class="tk-punctuation">);</span>
+<span class="tk-punctuation">}</span></pre>
+
+<h3>Errors that name the fix</h3>
+<p>An agent fixes a mistake in one step when the message says what to do. The messages of ewol name the widget, the line of the code that built it, and the way out. Some of them, as they come:</p>
+<table>
+<tr><th>When</th><th>The message</th></tr>
+<tr><td>A widget gets no room (with <code>-ea</code>, or <code>-Dewol.debug=true</code>)</td><td><code>ListView #12 is laid out at 0x0 while it has content: its parent gives it no room (grow(), stretch() or a size would). Created at app.Users.usersScreen(Users.java:42)</code></td></tr>
+<tr><td>A test shows a window too small for its content</td><td><code>The window is 400x300 px at UI scale 1; its content needs 520x340 px. The window is too small: Window.size(w, h) is in logical pixels, multiplied by the UI scale when the window is shown; give it at least 520x340, call Ewol.setUiScale before show, or put the content in a ScrollView.</code></td></tr>
+<tr><td>A test clicks a button the user could not click</td><td><code>HeadlessUi: Button "Save" (built at Users.java:57) can not be clicked: it is disabled, the user's click does nothing</code></td></tr>
+<tr><td>A shortcut names no key</td><td>The message gives every name a key can have: <code>modifiers: ctrl, shift, alt, meta; then one key: a character (s, 1), F1 to F12, left, right, ...</code></td></tr>
+</table>
+<p>ewol keeps it that way with a rule of its own: a pitfall that an application must be told about is a defect of the API. The API is fixed when it can be, and the <em>Pitfalls</em> section of the guide keeps only what is left.</p>
+</section>
+<section class="concept" id="loop">
+<h2>The loop: write, test, read the layout</h2>
+<p>An agent works fastest on what it can run and read as text. ewol gives it both with no screen: a test drives the real window, and the layout comes back as lines of text with the problems flagged. A picture comes last, once, for a person to look at.</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 880 262" role="img" aria-labelledby="ai-loop-title">
+<title id="ai-loop-title">Four steps. 1, write the window in Java. 2, test it with no screen: HeadlessUi shows it and clicks, types and presses keys under mvn test. 3, read the layout as text: ui.dumpProblems flags CUT, OUT, OVERLAP, TEXT and CONTRAST. A failure or a flag names the widget and the line that built it, and the agent goes back to step 1. 4, once at the end, a real window gives one picture for a person.</title>
+<defs>
+<marker id="ai-loop-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
+<marker id="ai-loop-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
+</defs>
+<rect x="4" y="20" width="190" height="130" rx="8" class="dg-box"/>
+<text x="99" y="48" text-anchor="middle" class="dg-label dg-strong">1. Write</text>
+<text x="99" y="76" text-anchor="middle" class="dg-small">the window, in Java</text>
+<text x="99" y="98" text-anchor="middle" class="dg-small">the names it knows</text>
+<text x="99" y="120" text-anchor="middle" class="dg-small dg-mono">grow, stretch, align</text>
+
+<rect x="234" y="20" width="200" height="130" rx="8" class="dg-accent-box"/>
+<text x="334" y="48" text-anchor="middle" class="dg-label dg-strong">2. Test, no screen</text>
+<text x="334" y="76" text-anchor="middle" class="dg-small dg-mono">HeadlessUi.show</text>
+<text x="334" y="98" text-anchor="middle" class="dg-small dg-mono">click, type, press</text>
+<text x="334" y="120" text-anchor="middle" class="dg-small">mvn test, seconds</text>
+
+<rect x="474" y="20" width="200" height="130" rx="8" class="dg-accent-box"/>
+<text x="574" y="48" text-anchor="middle" class="dg-label dg-strong">3. Read the layout</text>
+<text x="574" y="76" text-anchor="middle" class="dg-small dg-mono">ui.dumpProblems()</text>
+<text x="574" y="98" text-anchor="middle" class="dg-small dg-mono">CUT, OUT, OVERLAP</text>
+<text x="574" y="120" text-anchor="middle" class="dg-small dg-mono">TEXT, CONTRAST</text>
+
+<rect x="714" y="20" width="162" height="130" rx="8" class="dg-slot"/>
+<text x="795" y="48" text-anchor="middle" class="dg-label dg-strong">4. Look, once</text>
+<text x="795" y="76" text-anchor="middle" class="dg-small">a real window</text>
+<text x="795" y="98" text-anchor="middle" class="dg-small dg-mono">xvfb-run, import</text>
+<text x="795" y="120" text-anchor="middle" class="dg-small">a person checks</text>
+
+<line x1="195" y1="85" x2="232" y2="85" class="dg-arrow-accent" marker-end="url(#ai-loop-ah-accent)"/>
+<line x1="435" y1="85" x2="472" y2="85" class="dg-arrow-accent" marker-end="url(#ai-loop-ah-accent)"/>
+<line x1="675" y1="85" x2="712" y2="85" class="dg-arrow dg-dashed" marker-end="url(#ai-loop-ah)"/>
+<path d="M 574 151 L 574 196 L 99 196 L 99 153" class="dg-arrow-accent" marker-end="url(#ai-loop-ah-accent)"/>
+<text x="336" y="222" text-anchor="middle" class="dg-small dg-accent-text">a failure or a flag names the widget and the line that built it: fix it, run again</text>
+<text x="795" y="178" text-anchor="middle" class="dg-small">when every test passes</text>
+<text x="795" y="196" text-anchor="middle" class="dg-small">and no flag is left</text>
+</svg>
+<figcaption>The loop in the accent colour runs with no screen, under a plain <code>mvn test</code>: it costs seconds and a few lines of text. The picture of step 4 is for a person, not for the loop.</figcaption>
+</figure>
+
+<h3>1. Write</h3>
+<p>The agent writes the window from the guide, with a method that builds it, as <code>static Window window()</code>, so that the application and the tests both call it. Each widget a test reaches gets an id: <code>TextField.create().id("name")</code>.</p>
+
+<h3>2. Test, with no screen</h3>
+<p><code>HeadlessUi</code> shows the window with no screen and drives it as a user would: the click goes through the hit test, the key through the focus and the shortcuts, and the listeners run. <code>show</code> already fails when the layout cuts a widget or puts it out of its container, and names the line that built it.</p>
+<pre class="code" data-copy><span class="tk-keyword">class</span> <span class="tk-type">UsersTest</span> <span class="tk-punctuation">{</span>
+	<span class="tk-annotation">@AfterEach</span>
+	<span class="tk-keyword">void</span> reset<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+		<span class="tk-type">HeadlessUi</span><span class="tk-punctuation">.</span>reset<span class="tk-punctuation">();</span>
+	<span class="tk-punctuation">}</span>
+
+	<span class="tk-annotation">@Test</span>
+	<span class="tk-keyword">void</span> addsAUser<span class="tk-punctuation">()</span> <span class="tk-punctuation">{</span>
+		<span class="tk-keyword">final</span> <span class="tk-type">HeadlessUi</span> ui <span class="tk-operator">=</span> <span class="tk-type">HeadlessUi</span><span class="tk-punctuation">.</span>show<span class="tk-punctuation">(</span><span class="tk-type">Users</span><span class="tk-operator">::</span>window<span class="tk-punctuation">);</span>   <span class="tk-comment">// fails here when a widget is cut</span>
+		ui<span class="tk-punctuation">.</span>click<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>findById<span class="tk-punctuation">(</span><span class="tk-type">TextField</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">,</span> <span class="tk-string">"name"</span><span class="tk-punctuation">)).</span>type<span class="tk-punctuation">(</span><span class="tk-string">"Alice"</span><span class="tk-punctuation">);</span>
+		ui<span class="tk-punctuation">.</span>click<span class="tk-punctuation">(</span>ui<span class="tk-punctuation">.</span>button<span class="tk-punctuation">(</span><span class="tk-string">"Add"</span><span class="tk-punctuation">));</span>
+		assertEquals<span class="tk-punctuation">(</span><span class="tk-type">List</span><span class="tk-punctuation">.</span>of<span class="tk-punctuation">(</span><span class="tk-string">"Alice"</span><span class="tk-punctuation">),</span> ui<span class="tk-punctuation">.</span>find<span class="tk-punctuation">(</span><span class="tk-type">ListView</span><span class="tk-punctuation">.</span><span class="tk-keyword">class</span><span class="tk-punctuation">).</span>getItems<span class="tk-punctuation">());</span>
+		<span class="tk-keyword">final</span> <span class="tk-type">String</span> problems <span class="tk-operator">=</span> ui<span class="tk-punctuation">.</span>dumpProblems<span class="tk-punctuation">();</span>               <span class="tk-comment">// the widgets with a flag, then "N widgets, M problems"</span>
+		assertTrue<span class="tk-punctuation">(</span>problems<span class="tk-punctuation">.</span>endsWith<span class="tk-punctuation">(</span><span class="tk-string">", 0 problems"</span><span class="tk-punctuation">),</span> problems<span class="tk-punctuation">);</span>
+	<span class="tk-punctuation">}</span>
+<span class="tk-punctuation">}</span></pre>
+<p>Act as the user: a setter calls no listener, so a test that sets a value tests nothing. <code>click</code>, <code>type</code>, <code>press("ctrl+s")</code>, <code>select(list, item)</code> and <code>activate</code> do what the user does, and each one runs a frame. Surefire runs the tests with <code>-ea</code>, so the checks of ewol that log a widget with no room are on in every test.</p>
+
+<h3>3. Read the layout as text</h3>
+<p><code>ui.dump()</code> writes the window as text, one line per widget shown, indented by depth: class, id, position, size, least size, text, style, state and flags. <code>ui.dumpProblems()</code> keeps only the widgets with a flag. A text costs an agent far fewer tokens than a picture, and gives exact numbers where a picture gives an impression. The flags are those of <a href="concepts.html#testing">Testing an interface</a>: <code>CUT</code> and <code>OUT</code> fail <code>show</code>; <code>OVERLAP</code>, <code>TEXT</code>, <code>CONTRAST</code> and <code>FOCUS-HIDDEN</code> are for the agent to judge. A flag judged right (a badge laid over its icon on purpose) is left out of the count by name, so the test still ends on 0 problems: <code>LayoutDump.of(ui.getWindow(), true, -1, List.of("OVERLAP"))</code>.</p>
+
+<h3>4. Look, once</h3>
+<p><code>HeadlessUi</code> draws nothing. When the tests pass and no flag is left, one picture of the real window lets a person judge what text can not: the balance, the colours. Run the application under a virtual screen, find its window with <code>xdotool</code> (which can also click or type if the picture needs a state), and capture that window with ImageMagick. The window of gale is SDL3's: its x11 driver keeps it on the virtual screen, and OpenGL draws there with no GPU (Mesa's llvmpipe).</p>
+<pre class="code" data-copy>xvfb-run -a -s "-screen 0 1920x1080x24" sh -c '
+	SDL_VIDEO_DRIVER=x11 java -ea -Dgale.backend=gl -jar app.jar &amp; app=$!
+	win=$(xdotool search --sync --onlyvisible --pid $app | head -1)
+	sleep 3; import -window "$win" shot.png; kill $app'</pre>
+<p>The picture is the window alone, at its own size. Make the virtual screen larger than the window, or the window is cut.</p>
+<p>From the code, gale gives the frame drawn: <code>FrameCapture.request(image -&gt; ...)</code>.</p>
+</section>
+<section class="concept" id="docs">
+<h2>What to give the agent to read</h2>
+<p>An agent writes what its sources tell it. The docs of ewol are made to be read by one: their code is compiled and run, their API is generated from the code, and they say what is missing. Give it the docs of the version the project uses (the tag <code>vX.Y.Z</code>), not those of the branch under work.</p>
+<table>
+<tr><th>Doc</th><th>What it holds</th><th>Why the agent can trust it</th></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/develop/doc/GUIDE.md">GUIDE.md</a></td><td>The guide: start, layout, every widget, forms, lists, dialogs, menus, threads, themes, text, translations, your own widget, testing with no screen, pitfalls, what is not there yet.</td><td>Each block of Java is a file of the tests, word for word, compiled and run with no screen. An example that stops working fails the build.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/develop/doc/REFERENCE.md">REFERENCE.md</a></td><td>The API of each widget, as a table: how to build it, its value, its events, its properties, what it reads and does.</td><td>Generated from the code by a test, which fails when a public widget is missing from it.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/develop/doc/THEMES.md">THEMES.md</a></td><td>The palette, the states, the theme file, the style keys of each widget.</td><td>The colours, borders and paddings of a widget come from here, never from the code.</td></tr>
+<tr><td><a href="https://github.com/atria-soft/ewol/blob/develop/doc/I18N.md">I18N.md</a></td><td>The translation files, their keys, the order of the languages.</td><td>A text given as a key is translated, and the widgets size themselves from the text of each language.</td></tr>
+</table>
+
+<h3>In what order</h3>
+<ol>
+<li><strong>Sections 1 to 3 of the guide</strong> (start, the window, layout) before the first window: they hold the model the rest builds on.</li>
+<li><strong>The section of each widget</strong> it uses, then its entry in the reference for the detail.</li>
+<li><strong>Section 17, <em>Testing without a screen</em></strong>, before the first test.</li>
+<li><strong>Sections 18 and 19, <em>Pitfalls</em> and <em>Not there yet</em></strong>: short, and they save the longest searches.</li>
+</ol>
+
+<h3>On this site</h3>
+<ul>
+<li><a href="index.html">Components</a>: every component as a picture, in the two themes, with the code that builds it. A way to pick the widget before reading its section.</li>
+<li><a href="concepts.html">Concepts</a>: how ewol works, with diagrams: the frame, the layout, the events and the focus, the themes, the overlays, the threads, the tests.</li>
+<li><a href="examples.html">Examples</a>: the examples of the guide, the same files the tests run, with a Copy button.</li>
+</ul>
+</section>
+<section class="concept" id="project">
+<h2>Setting up a project for its agent</h2>
+<p>An agent reads the instructions of the project at each session: <code>CLAUDE.md</code> for Claude Code, <code>AGENTS.md</code> for the others. A few lines there turn the loop of this page into the way the project works. Copy them, then put the version of ewol the project uses in place of <code>vX.Y.Z</code>.</p>
+<pre class="code" data-copy>## Interface (ewol)
+
+- Before writing a window, read ewol's guide, and for one widget its reference, at the version
+  of the pom: https://github.com/atria-soft/ewol/blob/vX.Y.Z/doc/GUIDE.md and doc/REFERENCE.md.
+  Sections 1-3 (start, window, layout), 17 (testing), 18 (pitfalls) and 19 (not there yet) first.
+- Build the widgets in the lambda of Ewol.run, in a listener or in a test, never in main or a
+  static field. From another thread, hand the change over with Ewol.runLater.
+- Each window comes from a method (static Window window()) that the application and its tests
+  both call. A widget a test reaches has an id: TextField.create().id("name").
+- Layout: grow() along the axis of the container, stretch() across it, align(...) in the slot.
+  A container on the way needs them too. No size in pixels for a widget that shows a text.
+- Events: onX(listener) only. A setter calls no listener.
+- Colours, borders and paddings come from the theme (setStyleName, ThemeManager.defineStyle,
+  doc/THEMES.md): never a colour in the code.
+- Every window has a HeadlessUi test that acts as the user (click, type, press, select) and ends
+  with: assertTrue(ui.dumpProblems().endsWith(", 0 problems"), ui.dumpProblems()).
+  A flag that is no defect (an overlap on purpose) is left out by name:
+  LayoutDump.of(ui.getWindow(), true, -1, List.of("OVERLAP")).
+- Run the application with -ea while it is written: ewol then names a widget that gets no room,
+  with the line that built it. Read a failure to its end: it says what to change.
+- Look at a picture of the window (xvfb-run, xdotool search --pid, then import -window) only when the tests pass
+  and no flag is left.</pre>
+
+<h3>What the project needs</h3>
+<ul>
+<li><strong>ewol</strong>, and gale's backends at runtime scope: <code>gale-gl</code>, <code>gale-vk</code>, <code>gale-null</code>.</li>
+<li><strong>JUnit Jupiter</strong> (<code>junit-jupiter-api</code>, test scope) and <strong>surefire 3</strong>: <code>HeadlessUi</code> is in ewol itself (<code>org.atriasoft.ewol.testing</code>), so nothing else is needed. The guide gives their lines of the <code>pom.xml</code> (section 17).</li>
+<li><strong>For the picture only</strong>: <code>xvfb-run</code>, <code>xdotool</code>, ImageMagick's <code>import</code>, and the SDL3 library the window of gale needs.</li>
+</ul>
+
+<h3>Why each line is there</h3>
+<table>
+<tr><th>Line</th><th>What goes wrong without it</th></tr>
+<tr><td>The docs at the version of the pom</td><td>The agent writes from what it has seen of other toolkits, or from a newer API than the one it compiles against.</td></tr>
+<tr><td>Where widgets are built</td><td>A widget built before <code>Ewol.run</code> throws; one changed from another thread races the frame.</td></tr>
+<tr><td>A method per window, ids</td><td>A test that can not build the window alone, or find its widgets, is not written.</td></tr>
+<tr><td>grow, stretch, align</td><td>The most common mistake: a widget that gets no room, because a container on the way does not grow.</td></tr>
+<tr><td>A setter calls no listener</td><td>A test that sets a value and expects the listener to run tests nothing.</td></tr>
+<tr><td>The theme</td><td>A colour in the code does not follow the theme: right in the light one, unreadable in the dark one.</td></tr>
+<tr><td>A test per window, 0 problems</td><td>The agent can not see the window: without the test and the text of the layout, it guesses.</td></tr>
+<tr><td>A picture at the end</td><td>Pictures in the loop cost many tokens, need a display, and tell less than the numbers of the layout.</td></tr>
+</table>
+</section>
+<section class="concept" id="tools">
+<h2>The tools that tell what is wrong</h2>
+<p>Each tool answers one question, as text an agent reads, except the last two, which are for a person.</p>
+<table>
+<tr><th>Tool</th><th>Where</th><th>What it gives</th></tr>
+<tr><td><code>HeadlessUi.show</code>, <code>click</code>, <code>type</code>, <code>press</code>, <code>select</code></td><td>a test</td><td>The window driven as a user would. A failure names the widget, the line that built it and the way out: a window too small gives the size it needs, a click on a disabled or hidden widget says why it does nothing, an item that is not there lists those that are.</td></tr>
+<tr><td><code>ui.dump()</code>, <code>ui.dumpProblems()</code></td><td>a test</td><td>The layout as text, one line per widget, with the flags <code>CUT</code>, <code>OUT</code>, <code>OVERLAP</code>, <code>TEXT</code>, <code>CONTRAST</code>, <code>FOCUS-HIDDEN</code>; the problems alone end with <code>N widgets, M problems</code>.</td></tr>
+<tr><td><code>LayoutDump.of(widget, problemsOnly, maxDepth)</code></td><td>a test, or the application, on the thread of the interface</td><td>The same text for a part of the tree.</td></tr>
+<tr><td><code>-ea</code>, or <code>-Dewol.debug=true</code></td><td>the JVM</td><td>A warning for each widget that holds something and is laid out at 0x0, with the line that built it.</td></tr>
+<tr><td>The log at the debug level</td><td>slf4j</td><td>Once per class of the application, the style of ewol it takes when it has none of its own, with the call that would define one.</td></tr>
+<tr><td>The inspector, <kbd>F12</kbd></td><td>the application running</td><td>For a person: under the pointer, the class of the widget and the line that built it; a click opens that line in VS Code. While it is on, it takes every pointer event.</td></tr>
+<tr><td><code>FrameCapture.request(image -&gt; ...)</code></td><td>the application, gale</td><td>The frame drawn, as a picture: the last look of the loop.</td></tr>
+</table>
+
+<h3>Read the log</h3>
+<p>The warnings of ewol go through slf4j. A test that ends green with a warning in its log still holds a mistake: a widget at 0x0 is a widget the user does not see. Tell the agent to read the log of a run, not only its result.</p>
+</section>
+<section class="concept" id="contributing">
+<h2>Working on ewol itself with an AI</h2>
+<p>ewol is written with AI agents too. What keeps them right is the same thing that keeps an application right: the docs are checked by the code, and every change runs the tests that check them.</p>
+
+<h3>What the agent reads</h3>
+<ul>
+<li><a href="https://github.com/atria-soft/ewol/blob/develop/CLAUDE.md">CLAUDE.md</a>: for who changes ewol. The build, the tests, the tools, the pitfalls of the internals in short.</li>
+<li><a href="https://github.com/atria-soft/ewol/blob/develop/doc/ARCHITECTURE.md">ARCHITECTURE.md</a>, <a href="https://github.com/atria-soft/ewol/blob/develop/doc/PITFALLS.md">PITFALLS.md</a> and <a href="https://github.com/atria-soft/ewol/blob/develop/doc/API_CONVENTIONS.md">API_CONVENTIONS.md</a> when the change needs them: the classes and the focus, the traps of the internals with code, the rules of the API.</li>
+</ul>
+
+<h3>The tests that keep the docs true</h3>
+<table>
+<tr><th>Test</th><th>It fails when</th></tr>
+<tr><td><code>GuideExamplesTest</code></td><td>a block of Java of the guide is not the file of <code>src/test/guide</code> it names, word for word, or that example no longer runs with no screen.</td></tr>
+<tr><td><code>ReferenceTest</code></td><td>the reference is not what the code gives (it is rewritten with <code>-Dewol.guide.update=true</code>), or a public widget is in none of the lists of the test (it is added to one by hand).</td></tr>
+<tr><td><code>FluentTypingTest</code></td><td>a fluent method of a widget returns a base type: <code>python3 tools/gen-fluent.py</code> writes the overrides.</td></tr>
+<tr><td><code>PublicSurfaceTest</code></td><td>an internal of a widget becomes public, an old name of the rename table comes back, or a widget class is open without a decision.</td></tr>
+<tr><td><code>tools/ui-reference.sh compare</code></td><td>one of its 24 scenes, drawn in a real window, differs from its reference picture by one pixel.</td></tr>
+</table>
+
+<h3>Tools of the repository</h3>
+<ul>
+<li><code>tools/showcase-dump.sh --page=form --theme=dark --lang=fr --problems</code>: a page of the Showcase as text, with its flags, no screen; <code>--all</code> checks every page in every theme and language, and exits with 1 when a problem is left.</li>
+<li><code>tools/showcase.sh --dump=FILE</code>: the Showcase running writes its layout in FILE, and again at each <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>.</li>
+<li><code>tools/site-capture.sh --only=ID --no-gif</code>, then <code>tools/site-serve.sh</code>: one entry of this site drawn again, and the site served on <code>http://127.0.0.1:8000/</code>.</li>
+</ul>
+
+<h3>The rules that come with it</h3>
+<ul>
+<li><strong>A pitfall is a defect of the API.</strong> What an application must be told about is fixed in the API when it can be; the guide keeps the rest.</li>
+<li><strong>The tests of ewol all pass.</strong> A failing test is a regression, never a known failure.</li>
+<li><strong>The site follows in the same commit.</strong> A widget changed updates its entry of the gallery; a change of how ewol works updates its page of Concepts; a change of how to work with an AI updates this page.</li>
+</ul>
+</section>
+
+
+	</main>
+</div>
+<footer>ewol 0.2.0-dev &middot; generated on 2026-12-16 by <code>tools/site-capture.sh</code></footer>
+<script id="site-data" type="application/json">{}</script>
+<script src="site.js"></script>
+</body>
+</html>

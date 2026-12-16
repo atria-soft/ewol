@@ -1,7 +1,7 @@
 {
   "title" : "ewol",
   "version" : "0.2.0-dev",
-  "generated" : "2026-12-15",
+  "generated" : "2026-12-16",
   "themes" : [ "light", "dark" ],
   "families" : [ {
     "id" : "inputs",
