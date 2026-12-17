@@ -9,6 +9,7 @@ import java.lang.ref.Cleaner;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.resource.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,12 +85,21 @@ public final class OwnedResources {
 		if (resource.isReleased()) {
 			return;
 		}
-		try {
-			resource.release();
-		} catch (final RuntimeException ex) {
-			// No context any more (end of the application): the OpenGL objects are gone with it.
-			LOGGER.warn("Cannot release the resource [{}] '{}': {}", resource.getId(), resource.getName(), ex.toString());
+		if (GaleContext.getContext() != null) {
+			try {
+				resource.release();
+				return;
+			} catch (final RuntimeException ex) {
+				if (GaleContext.getContext() != null) {
+					LOGGER.warn("Cannot release the resource [{}] '{}': {}", resource.getId(), resource.getName(),
+							ex.toString());
+					return;
+				}
+			}
 		}
+		// The end of the application (the cleaner runs after gale's exit, or the context ended during the release): the
+		// OpenGL objects went with the context and no manager is left to count the reference down. Nothing is wrong.
+		LOGGER.debug("The resource [{}] '{}' outlived the context: nothing to release", resource.getId(), resource.getName());
 	}
 
 	private final State state = new State();

@@ -15,10 +15,16 @@ import org.atriasoft.ewol.resource.OwnedResources;
 import org.atriasoft.ewol.resource.ResourceColorFile;
 import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.resource.UiVertices;
+import org.atriasoft.gale.context.GaleContext;
 import org.atriasoft.gale.resource.Resource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import test.atriasoft.ewol.EwolTestContext;
 
 /**
@@ -160,5 +166,33 @@ class OwnedResourcesTest {
 		second.release();
 		assertFalse(first.isReleased(), "the first user still has it");
 		first.release();
+	}
+
+	/**
+	 * The cleaner releases a collected owner's resources after gale's exit (the end of an application): no context, no
+	 * manager, nothing to release, and no warning (a smoke test reads an exception in the journal as a failure).
+	 */
+	@Test
+	void aReleaseAfterTheEndOfTheContextIsQuiet() {
+		final Logger logger = (Logger) LoggerFactory.getLogger(OwnedResources.class);
+		final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+		appender.start();
+		logger.addAppender(appender);
+		final OwnedResources owned = new OwnedResources(new Object());
+		final PlainResource late = owned.own(new PlainResource("owned-after-exit"));
+		final GaleContext context = GaleContext.getContext();
+		GaleContext.setContext(null);
+		try {
+			owned.releaseAll();
+		} finally {
+			GaleContext.setContext(context);
+			logger.detachAppender(appender);
+			appender.stop();
+		}
+		assertTrue(owned.isReleased());
+		assertFalse(late.isReleased(), "no manager counted it down");
+		for (final ILoggingEvent event : appender.list) {
+			assertTrue(event.getLevel().toInt() < Level.WARN.toInt(), "no warning: " + event.getFormattedMessage());
+		}
 	}
 }
