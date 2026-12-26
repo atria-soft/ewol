@@ -70,6 +70,8 @@ public class SvgLabel extends Widget {
 			this.translatedRevision = ETranslate.getRevision();
 			requestRedraw();
 		}
+		// the font it is drawn with: its size decides of the one of the label from the first measure on
+		this.text.setFontSize(Math.round(this.propertyFontSize));
 		final Vector2f tmpMax = getAskedMaxSize();
 		final Vector2f tmpMin = getAskedMinSize();
 		LOGGER.debug("[{}] {{}} tmpMax: {}", getUid(), getClass().getCanonicalName(), tmpMax);
@@ -155,9 +157,6 @@ public class SvgLabel extends Widget {
 
 		// clean the element
 		this.text.reset();
-		if (this.propertyFontSize > 0.0f) {
-			this.text.setFontSize(Math.round(this.propertyFontSize));
-		}
 		if (this.colorProperty != null) {
 			this.text.setDefaultColorFg(this.colorProperty.get(this.colorDefaultFgText));
 			this.text.setDefaultColorBg(this.colorProperty.get(this.colorDefaultBgText));

@@ -236,6 +236,20 @@ class LayoutPassTest {
 	}
 
 	@Test
+	void aDecoratedLabelHasTheSizeOfItsFontFromTheFirstFrame() {
+		final SvgLabel label = SvgLabel.create("A title").fontSize(24.0f);
+		final Row row = row(label);
+		show(row);
+		final Vector2f first = label.getSize();
+		label.requestLayout();
+		this.ui.frame();
+		assertEquals(first.y(), label.getSize().y(), 0.01f);
+		label.setFontSize(0.0f);
+		this.ui.frame();
+		assertTrue(label.getSize().y() < first.y(), "back to the default font: " + label.getSize());
+	}
+
+	@Test
 	void aDialogFollowsWhatItHolds() {
 		final Square under = new Square("under", 20.0f);
 		show(row(under));
