@@ -238,6 +238,56 @@ class LayoutPassTest {
 		}
 	}
 
+	private static void rectangles(final Widget widget, final List<String> out) {
+		if (!widget.isVisible()) {
+			return;
+		}
+		out.add(widget.getClass().getSimpleName() + " " + widget.getOrigin() + " " + widget.getSize());
+		for (final Widget child : widget.treeChildren()) {
+			if (child != null) {
+				rectangles(child, out);
+			}
+		}
+	}
+
+	/** The widgets are where a layout of the whole window puts them. */
+	private static void assertPlaced(final Widget content) {
+		final List<String> found = new ArrayList<>();
+		rectangles(content, found);
+		LayoutPass.whole(Ewol.getContext().getWindow());
+		final List<String> expected = new ArrayList<>();
+		rectangles(content, expected);
+		assertEquals(String.join("\n", expected), String.join("\n", found));
+	}
+
+	private static Label labelOf(final Widget widget, final String text) {
+		if (widget instanceof final Label label && text.equals(label.getText())) {
+			return label;
+		}
+		for (final Widget child : widget.treeChildren()) {
+			final Label found = child == null ? null : labelOf(child, text);
+			if (found != null) {
+				return found;
+			}
+		}
+		return null;
+	}
+
+	/** The message of a field wraps on its column, which the label of a row makes narrower. */
+	@Test
+	void theMessageOfAFormWrapsAgainWhenALabelOfItGrows() {
+		final TextField name = TextField.create();
+		final Form form = Form.create().row("Name", name);
+		form.error(name, "A message long enough to be cut in several lines by the width of the column of the fields");
+		show(Column.create().add(form.width(260.0f)));
+		final float before = name.getSize().x();
+		labelOf(form, "Name").setText("A longer name");
+		this.ui.frame();
+		this.ui.frame();
+		assertNotEquals(before, name.getSize().x());
+		assertPlaced(form);
+	}
+
 	@Test
 	void aContainerWithItsOwnMeasureIsToldOfWhatIsDeepInIt() {
 		final Square deep = new Square("deep", 20.0f);

@@ -194,7 +194,11 @@ public class Label extends Widget {
 	 * @param width the width in pixels of the screen, 0 for none
 	 */
 	void setWrapWidth(final float width) {
-		this.wrapWidth = Math.max(0.0f, width);
+		final float next = Math.max(0.0f, width);
+		if (next != this.wrapWidth) {
+			this.wrapWidth = next;
+			LayoutPass.stale(this);
+		}
 	}
 
 	/** @return whether the label wraps on a width of its container */

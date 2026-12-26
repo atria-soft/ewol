@@ -377,6 +377,19 @@ final class LayoutPass {
 		return !(top instanceof Window) && (top.layoutState.placed || top.displayParent() != null);
 	}
 
+	/**
+	 * What a widget wants changed while its container measures: the container measures it again in the same layout,
+	 * where {@link #ask(Widget)} would ask for another one.
+	 * @param widget the widget
+	 */
+	static void stale(final Widget widget) {
+		int depth = 0;
+		for (Widget it = widget; it != null && depth <= LayoutPass.MAX_DEPTH; it = it.getParentWidget()) {
+			it.layoutState.valid = false;
+			depth++;
+		}
+	}
+
 	private static void forgetAsked() {
 		for (final Widget it : LayoutPass.ASKED) {
 			it.layoutState.noted = false;
