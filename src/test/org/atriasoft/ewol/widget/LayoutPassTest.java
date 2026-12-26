@@ -24,6 +24,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /** What a layout of what changed touches ({@link LayoutPass}), and that the widgets end where a whole layout puts them. */
 class LayoutPassTest {
@@ -493,6 +499,53 @@ class LayoutPassTest {
 		assertEquals(1, measures("first"), DONE.toString());
 		this.ui.frame();
 		assertEquals(1, measures("first"), DONE.toString());
+	}
+
+	/** A widget that asks for its layout each time it is laid out, so many times. */
+	private static final class Restless extends Widget {
+		private int layouts = 0;
+		private int left;
+
+		Restless(final int left) {
+			this.left = left;
+		}
+
+		@Override
+		protected void onLayout() {
+			super.onLayout();
+			this.layouts++;
+			if (this.left > 0) {
+				this.left--;
+				requestLayout();
+			}
+		}
+	}
+
+	@Test
+	void aWidgetThatAsksFromItsOwnLayoutIsNamedOnce() {
+		assertTrue(Ewol.isDebug(), "the tests run with the assertions on");
+		final Logger logger = (Logger) LoggerFactory.getLogger(LayoutPass.class);
+		final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+		logged.start();
+		logger.addAppender(logged);
+		try {
+			final Restless calm = new Restless(6);
+			final Restless restless = new Restless(Integer.MAX_VALUE);
+			restless.setId("the-restless-one");
+			show(row(calm, restless));
+			final int before = restless.layouts;
+			for (int iii = 0; iii < 5; iii++) {
+				this.ui.frame();
+			}
+			assertEquals(5 * 8, restless.layouts - before, "so many layouts a frame, not one without end");
+			final List<String> warnings = logged.list.stream().filter(it -> it.getLevel() == Level.WARN)
+					.map(ILoggingEvent::getFormattedMessage).toList();
+			assertEquals(1, warnings.size(), "once, and not the one that stops: " + warnings);
+			assertTrue(warnings.get(0).contains("Restless 'the-restless-one'"), warnings.toString());
+			assertTrue(warnings.get(0).contains("onLayout()"), warnings.toString());
+		} finally {
+			logger.detachAppender(logged);
+		}
 	}
 
 	@Test

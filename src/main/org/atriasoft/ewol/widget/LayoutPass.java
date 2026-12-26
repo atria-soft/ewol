@@ -14,8 +14,11 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.internal.UiLoop;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The layout of what changed, and of nothing else (UI thread).
@@ -39,6 +42,8 @@ import org.atriasoft.ewol.internal.UiLoop;
  * user would wait for at the click that opens a panel.
  */
 final class LayoutPass {
+	private static final Logger LOGGER = LoggerFactory.getLogger(LayoutPass.class);
+
 	/** {@code -Dewol.layout.whole=true}: every request lays the whole window out, as before the local layout. */
 	static final String WHOLE_PROPERTY = "ewol.layout.whole";
 
@@ -95,6 +100,8 @@ final class LayoutPass {
 		private boolean noted = false;
 		/** The {@link LayoutPass#look} the widget was measured with, hidden or not: its fonts are loaded. */
 		private int prepared = UNPREPARED;
+		/** The log said that the widget never stops asking ({@link LayoutPass#tellRestless()}). */
+		private boolean restlessTold = false;
 		/** The widget is in the queue of the turn. */
 		private boolean queued = false;
 		private int depth = 0;
@@ -564,7 +571,28 @@ final class LayoutPass {
 				}
 			}
 		} else {
+			if (Ewol.isDebug()) {
+				tellRestless();
+			}
 			window.getWidgetManager().markDrawingIsNeeded();
+		}
+	}
+
+	/**
+	 * In debug, name the widgets that still ask for a layout after all those of the frame, each once: one that asks from
+	 * its own {@code onLayout()} is laid out so many times at every frame, for ever, and nothing shows it.
+	 */
+	private static void tellRestless() {
+		for (final Widget widget : LayoutPass.ASKED) {
+			if (widget.layoutState.restlessTold) {
+				continue;
+			}
+			widget.layoutState.restlessTold = true;
+			LayoutPass.LOGGER.warn("{} {} still asks for its layout after {} of them in one frame, and goes on at the next one: "
+					+ "does its onLayout() or its measure() call requestLayout(), or a setter that does? Created at {}",
+					widget.getClass().getSimpleName().isEmpty() ? widget.getClass().getName() : widget.getClass().getSimpleName(),
+					widget.getId() == null || widget.getId().isEmpty() ? "#" + widget.getUid() : "'" + widget.getId() + "'",
+					LayoutPass.MAX_TURNS, widget.getSourceLocation());
 		}
 	}
 
