@@ -107,7 +107,7 @@ final class LayoutPass {
 		private float wantedGrow = 0.0f;
 		private float wantedWidthPercent = 0.0f;
 		private float wantedHeightPercent = 0.0f;
-		private boolean wantedFill = false;
+		private boolean wantedStretch = false;
 		private Object wantedAlign = null;
 
 		/** The rectangle of the widget changed: it is placed again, even when nothing asked for it. */
@@ -133,11 +133,12 @@ final class LayoutPass {
 			final float grow = widget.getGrow();
 			final float widthPercent = widget.getWidthPercent();
 			final float heightPercent = widget.getHeightPercent();
-			final boolean fill = widget.fillsSlot();
+			// not fillsSlot(): a layout reads grow along its axis and stretch across it
+			final boolean stretch = widget.isStretch();
 			final Object align = widget.getAlign();
 			final boolean same = this.known && this.wantedHidden == hidden && this.wantedMin.equals(min)
 					&& this.wantedMax.equals(max) && this.wantedGrow == grow && this.wantedWidthPercent == widthPercent
-					&& this.wantedHeightPercent == heightPercent && this.wantedFill == fill
+					&& this.wantedHeightPercent == heightPercent && this.wantedStretch == stretch
 					&& Objects.equals(this.wantedAlign, align);
 			this.known = true;
 			this.wantedHidden = hidden;
@@ -146,7 +147,7 @@ final class LayoutPass {
 			this.wantedGrow = grow;
 			this.wantedWidthPercent = widthPercent;
 			this.wantedHeightPercent = heightPercent;
-			this.wantedFill = fill;
+			this.wantedStretch = stretch;
 			this.wantedAlign = align;
 			return !same;
 		}

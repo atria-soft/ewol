@@ -152,6 +152,24 @@ class LayoutPassTest {
 		assertTrue(!DONE.contains("m:last"), "what did not change is not measured: " + DONE);
 	}
 
+	/** A row reads the stretch of a child across it, whatever its grow. */
+	@Test
+	void aChildThatGrowsAndStretchesFillsTheOtherAxisToo() {
+		final Square child = new Square("child", 20.0f);
+		child.setGrow(1.0f);
+		final Row content = row(child);
+		show(content);
+		assertEquals(20.0f, child.getSize().y(), 0.01f);
+		child.setStretch(true);
+		this.ui.frame();
+		assertEquals(600.0f, child.getSize().y(), 0.01f);
+		assertPlaced(content);
+		child.setStretch(false);
+		this.ui.frame();
+		assertEquals(20.0f, child.getSize().y(), 0.01f);
+		assertPlaced(content);
+	}
+
 	@Test
 	void severalChangesOfAFrameAreOneLayout() {
 		final Square first = new Square("first", 20.0f);
