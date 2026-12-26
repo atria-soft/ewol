@@ -464,6 +464,37 @@ class LayoutPassTest {
 		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("second")), "in a window put away: " + DONE);
 	}
 
+	/** A window is laid out whole when it takes its content: what the shown one waits for stays. */
+	@Test
+	void aWindowBuiltInTheSameEventForgetsNothingOfTheOneShown() {
+		final Square first = new Square("first", 20.0f);
+		final Row content = row(first, new Square("second", 30.0f));
+		show(content);
+		final SelectPopup popup = SelectPopup.create(List.of("Red", "Green"), 0);
+		popup.setAnchorPosition(new Vector2f(100.0f, 400.0f), new Vector2f(80.0f, 30.0f));
+		popup.show(Ewol.getContext().getWindow());
+		this.ui.frame();
+		final Vector2f before = popup.getFrameSize();
+		first.side(70.0f);
+		popup.setItems(List.of("Red", "Green", "Blue", "A choice that is much wider than the ones before it"));
+		final Square other = new Square("other", 10.0f);
+		final Window built = Window.create("built").size(400.0f, 300.0f).content(row(other));
+		other.side(15.0f);
+		LayoutPass.whole(built);
+		assertEquals(15.0f, other.getSize().x(), 0.01f);
+		this.ui.frame();
+		assertEquals(70.0f, first.getSize().x(), 0.01f);
+		assertTrue(popup.getFrameSize().x() > before.x(), before + " then " + popup.getFrameSize());
+		assertPlaced(content);
+		// a layout of the window shown serves its own requests
+		DONE.clear();
+		first.side(80.0f);
+		LayoutPass.whole(this.ui.getWindow());
+		assertEquals(1, measures("first"), DONE.toString());
+		this.ui.frame();
+		assertEquals(1, measures("first"), DONE.toString());
+	}
+
 	@Test
 	void aDecoratedLabelHasTheSizeOfItsFontFromTheFirstFrame() {
 		final SvgLabel label = SvgLabel.create("A title").fontSize(24.0f);

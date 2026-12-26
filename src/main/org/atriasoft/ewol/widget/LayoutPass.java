@@ -443,6 +443,32 @@ final class LayoutPass {
 		LayoutPass.ASKED.clear();
 	}
 
+	/** Forget the requests that a layout of the whole of a window serves: another window may be built while one is shown. */
+	private static void forgetAsked(final Window window) {
+		LayoutPass.ASKED.removeIf(widget -> {
+			if (!isLaidOutWith(widget, window)) {
+				return false;
+			}
+			widget.layoutState.noted = false;
+			return true;
+		});
+	}
+
+	/** Whether a widget is in a window, or in an overlay of it (the overlays that ask are those of the window shown). */
+	private static boolean isLaidOutWith(final Widget widget, final Window window) {
+		Widget top = widget;
+		int depth = 0;
+		for (Widget it = widget.getParentWidget(); it != null && depth <= LayoutPass.MAX_DEPTH; it = it.getParentWidget()) {
+			top = it;
+			depth++;
+		}
+		if (top == window) {
+			return true;
+		}
+		final EwolContext context = EwolContext.getContext();
+		return !(top instanceof Window) && context != null && context.getWindow() == window;
+	}
+
 	// ========================================================================
 	// The layouts
 	// ========================================================================
@@ -452,7 +478,7 @@ final class LayoutPass {
 	 * @param window the window, its size set
 	 */
 	static void whole(final Window window) {
-		forgetAsked();
+		forgetAsked(window);
 		final Widget previousContainer = LayoutPass.container;
 		final boolean previousPartial = LayoutPass.partial;
 		final boolean previousForced = LayoutPass.forced;
@@ -474,7 +500,7 @@ final class LayoutPass {
 			LayoutPass.everyChild = previousEvery;
 			if (LayoutPass.running == 0) {
 				// every parent has measured what it holds
-				LayoutPass.UNTOLD.clear();
+				LayoutPass.UNTOLD.removeIf(widget -> isLaidOutWith(widget, window));
 			}
 		}
 	}
