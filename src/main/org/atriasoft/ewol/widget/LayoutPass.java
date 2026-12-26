@@ -40,6 +40,10 @@ import org.slf4j.LoggerFactory;
  * its layout. Except once, with the first layout it is in the window for (and after another theme, UI scale or language,
  * or another style of its own): a measure loads the fonts, a tenth of a second for a size nothing else shows, which the
  * user would wait for at the click that opens a panel.
+ *
+ * <p>A widget that throws when it is measured or placed keeps the size and the place it had, and all the others are laid
+ * out: the error goes out at the end of the layout. The widget is tried again with the next change of it, or under it, not
+ * at each frame.
  */
 final class LayoutPass {
 	private static final Logger LOGGER = LoggerFactory.getLogger(LayoutPass.class);
@@ -100,6 +104,8 @@ final class LayoutPass {
 		private boolean noted = false;
 		/** The {@link LayoutPass#look} the widget was measured with, hidden or not: its fonts are loaded. */
 		private int prepared = UNPREPARED;
+		/** The last measure of the widget, or its last placement, threw. */
+		private boolean failed = false;
 		/** The log said that the widget never stops asking ({@link LayoutPass#tellRestless()}). */
 		private boolean restlessTold = false;
 		/** The widget is in the queue of the turn. */
@@ -183,6 +189,8 @@ final class LayoutPass {
 	private static boolean forced = false;
 	/** What is measured is a direct child of a container with a layout of its own: it is measured again. */
 	private static boolean everyChild = false;
+	/** The first error of the layout that runs, thrown at its end. */
+	private static Throwable failure = null;
 	/** How many times the theme, the UI scale or the language changed: all the fonts may be others. */
 	private static int look = 0;
 	/** How many rectangles changed since the start: what follows a widget (a menu, a popover) is placed again. */
@@ -257,6 +265,9 @@ final class LayoutPass {
 		state.placed = true;
 		try {
 			child.onLayout();
+		} catch (final RuntimeException | Error ex) {
+			state.failed = true;
+			keep(ex);
 		} finally {
 			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
@@ -278,7 +289,7 @@ final class LayoutPass {
 		return parent != null && parent != LayoutPass.container;
 	}
 
-	/** Measure a widget, and note what its parent reads of it: true when that changed. */
+	/** Measure a widget, and note what its parent reads of it: true when that changed (never for a measure that threw). */
 	private static boolean run(final Widget widget) {
 		final State state = widget.layoutState;
 		final boolean byAnother = isMeasuredByAnother(widget);
@@ -294,17 +305,18 @@ final class LayoutPass {
 		state.prepared = LayoutPass.look;
 		state.valid = true;
 		state.toPlace = true;
-		boolean done = false;
+		state.failed = false;
 		try {
 			widget.measure();
-			done = true;
+		} catch (final RuntimeException | Error ex) {
+			state.failed = true;
+			state.toPlace = false;
+			keep(ex);
+			return false;
 		} finally {
 			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
 			LayoutPass.everyChild = previousEvery;
-			if (!done) {
-				state.valid = false;
-			}
 		}
 		return note(widget, byAnother, upToDate);
 	}
@@ -349,6 +361,8 @@ final class LayoutPass {
 		state.prepared = LayoutPass.look;
 		try {
 			widget.measure();
+		} catch (final RuntimeException | Error ex) {
+			keep(ex);
 		} finally {
 			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
@@ -480,6 +494,43 @@ final class LayoutPass {
 	// The layouts
 	// ========================================================================
 
+	/** Do a part of a layout that is not the one of a widget: when it throws, the rest is done all the same. */
+	private static void attempt(final Runnable part) {
+		try {
+			part.run();
+		} catch (final RuntimeException | Error ex) {
+			keep(ex);
+		}
+	}
+
+	/** Keep an error for the end of the layout that runs; out of one, or for an error of the machine, it is thrown now. */
+	private static void keep(final Throwable error) {
+		if (LayoutPass.running == 0 || error instanceof VirtualMachineError) {
+			throwNow(error);
+		}
+		if (LayoutPass.failure == null) {
+			LayoutPass.failure = error;
+		} else if (LayoutPass.failure != error) {
+			LayoutPass.failure.addSuppressed(error);
+		}
+	}
+
+	/** The outermost layout is done: the first error of it is thrown, with the others in it. */
+	private static void throwFailure() {
+		final Throwable error = LayoutPass.failure;
+		LayoutPass.failure = null;
+		if (error != null) {
+			throwNow(error);
+		}
+	}
+
+	private static void throwNow(final Throwable error) {
+		if (error instanceof final Error thrown) {
+			throw thrown;
+		}
+		throw (RuntimeException) error;
+	}
+
 	/**
 	 * Lay the whole window out, whatever changed.
 	 * @param window the window, its size set
@@ -490,6 +541,9 @@ final class LayoutPass {
 		final boolean previousPartial = LayoutPass.partial;
 		final boolean previousForced = LayoutPass.forced;
 		final boolean previousEvery = LayoutPass.everyChild;
+		if (LayoutPass.running == 0) {
+			LayoutPass.failure = null;
+		}
 		LayoutPass.running++;
 		LayoutPass.container = window;
 		LayoutPass.partial = false;
@@ -498,7 +552,7 @@ final class LayoutPass {
 		window.layoutState.asked = false;
 		window.layoutState.placed = true;
 		try {
-			window.onLayout();
+			attempt(window::onLayout);
 		} finally {
 			LayoutPass.running--;
 			LayoutPass.container = previousContainer;
@@ -509,6 +563,9 @@ final class LayoutPass {
 				// every parent has measured what it holds
 				LayoutPass.UNTOLD.removeIf(widget -> isLaidOutWith(widget, window));
 			}
+		}
+		if (LayoutPass.running == 0) {
+			throwFailure();
 		}
 	}
 
@@ -542,6 +599,7 @@ final class LayoutPass {
 			return;
 		}
 		final List<Widget> done = new ArrayList<>();
+		LayoutPass.failure = null;
 		LayoutPass.running++;
 		LayoutPass.partial = true;
 		LayoutPass.forced = false;
@@ -576,6 +634,7 @@ final class LayoutPass {
 			}
 			window.getWidgetManager().markDrawingIsNeeded();
 		}
+		throwFailure();
 	}
 
 	/**
@@ -645,7 +704,8 @@ final class LayoutPass {
 			places.add(widget);
 			int depth = state.depth - 1;
 			for (Widget it = parent; it != null; it = it.getParentWidget()) {
-				if (LayoutPass.OWN_LAYOUT.get(it.getClass()) || it.getParentWidget() == window && !window.isContent(it)) {
+				if (LayoutPass.OWN_LAYOUT.get(it.getClass()) || it.layoutState.failed
+						|| it.getParentWidget() == window && !window.isContent(it)) {
 					push(it, depth);
 					break;
 				}
@@ -655,7 +715,7 @@ final class LayoutPass {
 		// the places, from the window down
 		LayoutPass.container = window;
 		if (content) {
-			window.onLayout();
+			attempt(window::onLayout);
 			layers = false;
 		}
 		final long before = LayoutPass.moves;
@@ -667,9 +727,9 @@ final class LayoutPass {
 		}
 		if (layers || LayoutPass.moves != before) {
 			// a menu, a popover, a tooltip follow the widget they belong to
-			window.layoutLayers();
+			attempt(window::layoutLayers);
 		} else if (!content) {
-			window.layoutPopups();
+			attempt(window::layoutPopups);
 		}
 		LayoutPass.container = null;
 	}

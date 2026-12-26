@@ -7,6 +7,7 @@ package org.atriasoft.ewol.widget;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
@@ -546,6 +547,105 @@ class LayoutPassTest {
 		} finally {
 			logger.detachAppender(logged);
 		}
+	}
+
+	/** A container whose measure, or whose layout, throws for as long as it is told to. */
+	private static final class Fragile extends SingleContainer {
+		private boolean measureThrows = false;
+		private boolean layoutThrows = false;
+
+		Fragile(final Widget content) {
+			setContent(content);
+		}
+
+		@Override
+		protected void measure() {
+			if (this.measureThrows) {
+				throw new IllegalStateException("broken measure (expected by the test)");
+			}
+			super.measure();
+		}
+
+		@Override
+		protected void onLayout() {
+			if (this.layoutThrows) {
+				throw new IllegalStateException("broken layout (expected by the test)");
+			}
+			super.onLayout();
+		}
+	}
+
+	@Test
+	void aMeasureThatThrowsKeepsNoOtherWidgetFromItsLayout() {
+		final Square inside = new Square("inside", 10.0f);
+		final Fragile fragile = new Fragile(row(inside));
+		final Square first = new Square("first", 20.0f);
+		final Square hidden = new Square("hidden", 5.0f);
+		hidden.setVisible(false);
+		// the fragile one is deeper: its turn comes first
+		final Row content = row(row(row(row(fragile))), row(first, hidden), new Square("last", 30.0f));
+		show(content);
+		fragile.measureThrows = true;
+		inside.side(50.0f);
+		first.side(70.0f);
+		assertEquals("broken measure (expected by the test)",
+				assertThrows(IllegalStateException.class, () -> this.ui.frame()).getMessage());
+		assertEquals(70.0f, first.getSize().x(), 0.01f, "laid out in the frame of the error");
+		// it is not tried again at each frame, nor when what is around it changes
+		this.ui.frame();
+		first.side(75.0f);
+		this.ui.frame();
+		assertEquals(75.0f, first.getSize().x(), 0.01f);
+		// with a change under it, it is; the others are laid out then too
+		inside.side(50.0f);
+		first.side(80.0f);
+		assertThrows(IllegalStateException.class, () -> this.ui.frame());
+		assertEquals(80.0f, first.getSize().x(), 0.01f);
+		// the change under it is not one of size for its row: it is told all the same
+		fragile.measureThrows = false;
+		inside.side(50.0f);
+		this.ui.frame();
+		assertEquals(50.0f, inside.getSize().x(), 0.01f);
+		assertPlaced(content);
+	}
+
+	@Test
+	void aLayoutThatThrowsKeepsNoOtherWidgetFromItsPlace() {
+		final Square inside = new Square("inside", 10.0f);
+		final Fragile fragile = new Fragile(row(inside));
+		final Square first = new Square("first", 20.0f);
+		final Row fixed = row(first);
+		fixed.width(100.0f).height(100.0f);
+		// the fragile one is placed first
+		final Row content = row(fragile, row(row(row(fixed))));
+		show(content);
+		fragile.layoutThrows = true;
+		inside.side(50.0f);
+		first.side(70.0f);
+		assertThrows(IllegalStateException.class, () -> this.ui.frame());
+		assertEquals(70.0f, first.getSize().x(), 0.01f, "placed in the frame of the error");
+		this.ui.frame();
+		fragile.layoutThrows = false;
+		inside.side(50.0f);
+		this.ui.frame();
+		assertPlaced(content);
+	}
+
+	@Test
+	void aWholeLayoutThatThrowsLaysOutTheOtherWidgets() {
+		final Fragile fragile = new Fragile(new Square("inside", 10.0f));
+		final Square first = new Square("first", 20.0f);
+		final Row content = row(fragile, first);
+		show(content);
+		first.side(70.0f);
+		fragile.measureThrows = true;
+		assertThrows(IllegalStateException.class, () -> LayoutPass.whole(this.ui.getWindow()));
+		this.ui.frame();
+		assertEquals(70.0f, first.getSize().x(), 0.01f);
+		fragile.measureThrows = false;
+		fragile.requestLayout();
+		this.ui.frame();
+		assertPlaced(content);
 	}
 
 	@Test
