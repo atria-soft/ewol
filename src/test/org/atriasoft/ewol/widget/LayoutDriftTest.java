@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
  * tree again.
  */
 class LayoutDriftTest {
-	private static final int TREES = Integer.getInteger("ewol.layout.drift.trees", 40);
+	private static final int TREES = Integer.getInteger("ewol.layout.drift.trees", 100);
 	private static final int FRAMES = Integer.getInteger("ewol.layout.drift.frames", 60);
 	private static final int SEED = Integer.getInteger("ewol.layout.drift.seed", 1);
 
@@ -42,6 +42,35 @@ class LayoutDriftTest {
 	 */
 	private static final String[] WORDS = { "noon", "nation", "no man is an iron", "nylon", "neon", "notion of an unknown nation",
 			"newton", "nan", "napkin" };
+
+	/** A container that measures a widget another one holds, as a panel does to be as wide as the one beside it. */
+	private static final class Beside extends SingleContainer {
+		private static boolean measuring = false;
+		private final Widget other;
+
+		Beside(final Widget other, final Widget content) {
+			this.other = other;
+			setContent(content);
+		}
+
+		@Override
+		protected void measure() {
+			// two of them may measure each other, and one may be put in what it measures
+			boolean apart = !Beside.measuring;
+			for (Widget it = this; it != null; it = it.getParentWidget()) {
+				apart &= it != this.other;
+			}
+			if (apart) {
+				Beside.measuring = true;
+				try {
+					measureChild(this.other);
+				} finally {
+					Beside.measuring = false;
+				}
+			}
+			super.measure();
+		}
+	}
 
 	/** A tree, and what is changed in it: two of them given the same random numbers stay the same. */
 	private static final class Tree {
@@ -137,6 +166,10 @@ class LayoutDriftTest {
 					return new Box().content(build(random, depth - 1));
 				case 9:
 					return Stack.create().add(build(random, depth - 1), build(random, depth - 1));
+				case 10:
+					// built before it: not one that holds it
+					final Widget other = this.nodes.isEmpty() ? leaf(random) : this.nodes.get(random.nextInt(this.nodes.size()));
+					return new Beside(other, build(random, depth - 1));
 				default:
 					return linear(random, depth);
 			}
@@ -411,12 +444,37 @@ class LayoutDriftTest {
 	}
 
 	/**
-	 * Lay a window out whole, twice: a floating panel writes its rectangle on what it holds once it is measured, and a
-	 * second layout measures it with it (the one of what changed takes that request in the same frame).
+	 * Lay a window out whole until nothing moves: a text that wraps knows its height once it has its width, and a floating
+	 * panel that grows with it is one layout late. The layout of what changed takes these requests in the same frame.
 	 */
-	private static void settle(final Window window) {
-		LayoutPass.whole(window);
-		LayoutPass.whole(window);
+	private static void settle(final Window window, final List<Widget> tops) {
+		List<Vector2f> before = List.of();
+		for (int iii = 0; iii < 10; iii++) {
+			LayoutPass.whole(window);
+			final List<Vector2f> places = new ArrayList<>();
+			for (final Widget it : tops) {
+				addPlaces(it, places);
+			}
+			if (places.equals(before)) {
+				return;
+			}
+			before = places;
+		}
+		fail("the reference never settles");
+	}
+
+	private static void addPlaces(final Widget widget, final List<Vector2f> out) {
+		if (!widget.isVisible()) {
+			return;
+		}
+		out.add(widget.getSize());
+		out.add(widget.getOrigin());
+		out.add(widget.getMeasuredMinSize());
+		for (final Widget it : widget.treeChildren()) {
+			if (it != null) {
+				addPlaces(it, out);
+			}
+		}
 	}
 
 	private static void play(final int seed) {
@@ -433,16 +491,21 @@ class LayoutDriftTest {
 		local.overlays(new Random(seed + 1_000_000L), ui.getWindow());
 		whole.overlays(new Random(seed + 1_000_000L), twin);
 		ui.frame();
-		settle(twin);
 		final List<Widget> ours = local.tops(content);
 		final List<Widget> theirs = whole.tops(reference);
+		settle(twin, theirs);
 		compare(ours, theirs, "tree " + seed + ", first frame", List.of());
 		for (int frame = 1; frame <= FRAMES; frame++) {
 			final long random = seed * 100_000L + frame;
 			local.change(new Random(random));
 			whole.change(new Random(random));
-			ui.frame();
-			settle(twin);
+			if (frame % 10 == 0) {
+				ui.frame();
+			} else {
+				// the layout of a frame without its drawing, which takes most of the time
+				LayoutPass.changed(ui.getWindow());
+			}
+			settle(twin, theirs);
 			compare(ours, theirs, "tree " + seed + ", frame " + frame, local.told);
 		}
 	}
