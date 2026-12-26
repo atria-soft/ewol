@@ -97,6 +97,7 @@ public final class SelectList extends ScrollableWidget {
 		this.revealPending = true;
 		this.scrollOrigin = Vector2f.ZERO;
 		requestRedraw();
+		requestLayout();
 	}
 
 	/**

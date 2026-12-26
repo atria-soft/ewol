@@ -131,6 +131,7 @@ public final class MultiSelectList extends ScrollableWidget {
 		this.widthTexts.clear();
 		this.widthTexts.addAll(texts);
 		this.widestText = -1.0f;
+		requestLayout();
 	}
 
 	/**

@@ -19,6 +19,7 @@ import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
 import org.atriasoft.ewol.event.Subscription;
 import org.atriasoft.ewol.testing.HeadlessUi;
+import org.atriasoft.ewol.widget.meta.SelectPopup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -286,6 +287,21 @@ class LayoutPassTest {
 		this.ui.frame();
 		assertNotEquals(before, name.getSize().x());
 		assertPlaced(form);
+	}
+
+	/** The list of a select that is open follows its new choices. */
+	@Test
+	void anOpenListTakesTheSizeOfItsNewChoices() {
+		show(row(new Square("shown", 20.0f)));
+		final SelectPopup popup = SelectPopup.create(List.of("Red", "Green"), 0);
+		popup.setAnchorPosition(new Vector2f(100.0f, 400.0f), new Vector2f(80.0f, 30.0f));
+		popup.show(Ewol.getContext().getWindow());
+		this.ui.frame();
+		final Vector2f before = popup.getFrameSize();
+		popup.setItems(List.of("Red", "Green", "Blue", "A choice that is much wider than the ones before it"));
+		this.ui.frame();
+		assertTrue(popup.getFrameSize().x() > before.x(), before + " then " + popup.getFrameSize());
+		assertTrue(popup.getFrameSize().y() > before.y(), before + " then " + popup.getFrameSize());
 	}
 
 	@Test
