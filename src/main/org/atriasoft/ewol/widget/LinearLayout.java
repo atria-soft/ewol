@@ -85,7 +85,7 @@ public class LinearLayout extends MultiContainer {
 			if (it == null) {
 				continue;
 			}
-			it.measure();
+			LayoutPass.measure(it);
 			if (!it.isVisible()) {
 				continue;
 			}
@@ -208,7 +208,7 @@ public class LinearLayout extends MultiContainer {
 			final Vector2f childOrigin = slotOrigin.add(it.getEffectiveAlign(groupAlign).offset(slotSize.less(childSize)));
 			it.setOrigin(childOrigin.clipInteger());
 			it.setSize(childSize);
-			it.onLayout();
+			LayoutPass.place(it);
 			cursor += along[iii] + gap;
 		}
 		requestRedraw();

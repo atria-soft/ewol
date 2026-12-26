@@ -792,7 +792,7 @@ public final class RadialMenu extends Popup {
 				clampCenter(this.anchor.y(), start.y(), stop.y(), half));
 		this.ring.setOrigin(new Vector2f(this.center.x() - half, this.center.y() - half));
 		this.ring.setSize(new Vector2f(half * 2.0f, half * 2.0f));
-		this.ring.onLayout();
+		LayoutPass.place(this.ring);
 		this.ring.requestRedraw();
 	}
 

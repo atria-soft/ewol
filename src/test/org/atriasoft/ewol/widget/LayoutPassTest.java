@@ -1,0 +1,254 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.widget;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.Ewol;
+import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.testing.HeadlessUi;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** What a layout of what changed touches ({@link LayoutPass}), and that the widgets end where a whole layout puts them. */
+class LayoutPassTest {
+	/** What was measured ("m:name") and placed ("p:name") since the last clear. */
+	private static final List<String> DONE = new ArrayList<>();
+
+	/** A square that says its size, and what is done to it. */
+	private static final class Square extends Widget {
+		private final String name;
+		private float side;
+
+		Square(final String name, final float side) {
+			this.name = name;
+			this.side = side;
+		}
+
+		void side(final float value) {
+			this.side = value;
+			requestRedraw();
+			requestLayout();
+		}
+
+		@Override
+		protected void measure() {
+			DONE.add("m:" + this.name);
+			super.measure();
+			this.minSize = new Vector2f(this.side, this.side);
+		}
+
+		@Override
+		protected void onLayout() {
+			DONE.add("p:" + this.name);
+			super.onLayout();
+		}
+	}
+
+	/** A row of ewol that says what is done to it (it does not count as a container with a layout of its own). */
+	private static Row row(final Widget... children) {
+		final Row out = new Row();
+		out.add(children);
+		return out;
+	}
+
+	/** A container of an application that is as wide as a widget two levels under it. */
+	private static final class Deep extends SingleContainer {
+		private final Square deep;
+		private final AtomicInteger measures = new AtomicInteger();
+
+		Deep(final Square deep, final Widget content) {
+			this.deep = deep;
+			setContent(content);
+		}
+
+		@Override
+		protected void measure() {
+			this.measures.incrementAndGet();
+			super.measure();
+			this.minSize = new Vector2f(10.0f + this.deep.side, this.minSize.y());
+		}
+	}
+
+	private HeadlessUi ui;
+
+	@BeforeAll
+	static void start() {
+		assumeFalse(Boolean.getBoolean("ewol.layout.check"), "the check lays the whole window out at each frame");
+		HeadlessUi.start();
+	}
+
+	@BeforeEach
+	void clear() {
+		DONE.clear();
+	}
+
+	@AfterEach
+	void end() {
+		HeadlessUi.reset();
+	}
+
+	private void show(final Widget content) {
+		this.ui = HeadlessUi.show(() -> Window.create("layout").size(800.0f, 600.0f).content(content));
+		this.ui.frame();
+		this.ui.frame();
+		DONE.clear();
+	}
+
+	@Test
+	void aWidgetThatKeepsItsSizeIsAloneInTheLayout() {
+		final Square first = new Square("first", 20.0f);
+		final Square second = new Square("second", 30.0f);
+		show(row(first, second));
+		first.side(20.0f);
+		this.ui.frame();
+		assertEquals(List.of("m:first", "p:first"), DONE);
+		DONE.clear();
+		this.ui.frame();
+		assertEquals(List.of(), DONE, "nothing asked: nothing is laid out");
+	}
+
+	@Test
+	void aWidgetThatGrowsMovesTheNextOnesAndNothingAboveTheFirstThatKeepsItsSize() {
+		final Square first = new Square("first", 20.0f);
+		final Square second = new Square("second", 30.0f);
+		final Square elsewhere = new Square("elsewhere", 30.0f);
+		final Row inside = row(first, second);
+		inside.width(200.0f).height(100.0f);
+		show(row(inside, elsewhere));
+		final float before = second.getOrigin().x();
+		first.side(50.0f);
+		this.ui.frame();
+		assertEquals(List.of("m:first", "p:first", "p:second"), DONE,
+				"the second one is placed again, not measured; what is out of the fixed row is not touched");
+		assertEquals(before + 30.0f, second.getOrigin().x(), 0.01f);
+	}
+
+	@Test
+	void aSizeGoesUpAsFarAsItChangesOne() {
+		final Square first = new Square("first", 20.0f);
+		final Square last = new Square("last", 30.0f);
+		show(row(row(row(first)), last));
+		final float before = last.getOrigin().x();
+		first.side(70.0f);
+		this.ui.frame();
+		assertEquals(before + 50.0f, last.getOrigin().x(), 0.01f);
+		assertEquals(70.0f, first.getSize().x(), 0.01f);
+		assertTrue(!DONE.contains("m:last"), "what did not change is not measured: " + DONE);
+	}
+
+	@Test
+	void severalChangesOfAFrameAreOneLayout() {
+		final Square first = new Square("first", 20.0f);
+		final Square second = new Square("second", 30.0f);
+		show(row(first, second));
+		for (int iii = 0; iii < 10; iii++) {
+			first.side(40.0f + iii);
+			second.side(50.0f + iii);
+		}
+		this.ui.frame();
+		assertEquals(1, DONE.stream().filter("m:first"::equals).count(), "one measure: " + DONE);
+		assertEquals(1, DONE.stream().filter("m:second"::equals).count(), "one measure: " + DONE);
+		assertEquals(1, DONE.stream().filter("p:first"::equals).count(), "one placement: " + DONE);
+		assertEquals(1, DONE.stream().filter("p:second"::equals).count(), "one placement: " + DONE);
+	}
+
+	@Test
+	void aHiddenWidgetIsMeasuredWhenItShows() {
+		final Square shown = new Square("shown", 20.0f);
+		final Square inside = new Square("inside", 30.0f);
+		final Row hidden = row(inside);
+		hidden.setVisible(false);
+		show(row(shown, hidden));
+		inside.side(60.0f);
+		this.ui.frame();
+		this.ui.resize(700.0f, 500.0f);
+		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("inside")), "hidden: neither measured nor placed: " + DONE);
+		DONE.clear();
+		hidden.setVisible(true);
+		this.ui.frame();
+		assertEquals(60.0f, inside.getSize().x(), 0.01f, "the size asked while it was hidden");
+		assertEquals(1, DONE.stream().filter("m:inside"::equals).count(), DONE.toString());
+		DONE.clear();
+		hidden.setVisible(false);
+		this.ui.frame();
+		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("inside")), DONE.toString());
+	}
+
+	@Test
+	void aContainerWithItsOwnMeasureIsToldOfWhatIsDeepInIt() {
+		final Square deep = new Square("deep", 20.0f);
+		final Row fixed = row(deep);
+		fixed.width(28.0f).height(80.0f);
+		final Deep container = new Deep(deep, row(fixed));
+		final Square next = new Square("next", 10.0f);
+		show(row(container, next));
+		final int measures = container.measures.get();
+		deep.side(24.0f);
+		this.ui.frame();
+		assertEquals(measures + 1, container.measures.get(), "the fixed row keeps its size, the container is told all the same");
+		assertEquals(34.0f, container.getSize().x(), 0.01f);
+	}
+
+	@Test
+	void aChangeMadeByATimerIsLaidOutInItsFrame() {
+		final Square first = new Square("first", 20.0f);
+		show(row(first));
+		final Subscription timer = Ewol.every(Duration.ZERO, () -> {
+			if (first.side < 40.0f) {
+				first.side(40.0f);
+			}
+		});
+		this.ui.frame();
+		timer.unsubscribe();
+		assertEquals(40.0f, first.getSize().x(), 0.01f);
+	}
+
+	@Test
+	void aWidgetTakenOutOrOfAnotherWindowIsForgotten() {
+		final Square first = new Square("first", 20.0f);
+		final Square second = new Square("second", 20.0f);
+		final Row row = row(first, second);
+		show(row);
+		first.side(40.0f);
+		row.remove(first);
+		first.side(50.0f);
+		this.ui.frame();
+		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("first")), "out of the window: " + DONE);
+		second.side(30.0f);
+		show(new Square("other", 10.0f));
+		assertNotEquals(null, this.ui.frame());
+		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("second")), "in a window put away: " + DONE);
+	}
+
+	@Test
+	void aDialogFollowsWhatItHolds() {
+		final Square under = new Square("under", 20.0f);
+		show(row(under));
+		final Square inside = new Square("inside", 120.0f);
+		final Popup popup = new Popup();
+		popup.setContent(inside);
+		this.ui.getWindow().showPopup(popup);
+		this.ui.frame();
+		DONE.clear();
+		inside.side(200.0f);
+		this.ui.frame();
+		assertEquals(200.0f, inside.getSize().x(), 0.01f);
+		assertEquals(400.0f, inside.getOrigin().x() + inside.getSize().x() / 2.0f, 1.0f, "still in the middle of the window");
+		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("under")), "what is under it is not touched: " + DONE);
+	}
+}

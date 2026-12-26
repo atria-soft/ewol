@@ -4,7 +4,7 @@
 
 <figure class="diagram">
 <svg viewBox="0 0 880 290" role="img" aria-labelledby="frame-loop-title">
-<title id="frame-loop-title">One turn of the loop: queued actions, the UiLoop, the regeneration of the widgets that asked, the check for something to draw, then the draw.</title>
+<title id="frame-loop-title">One turn of the loop: queued actions, the UiLoop, the layout and the regeneration of the widgets that asked, the check for something to draw, then the draw.</title>
 <defs>
 <marker id="frame-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head"/></marker>
 <marker id="frame-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="dg-head-accent"/></marker>
@@ -13,8 +13,8 @@
 <text x="82" y="46" text-anchor="middle" class="dg-label dg-strong">Queued actions</text>
 <text x="82" y="72" text-anchor="middle" class="dg-small">keys, pointer, wheel</text>
 <text x="82" y="92" text-anchor="middle" class="dg-small">a new window size</text>
-<text x="82" y="112" text-anchor="middle" class="dg-small">the layout, if asked:</text>
-<text x="82" y="130" text-anchor="middle" class="dg-small">measure, then place</text>
+<text x="82" y="112" text-anchor="middle" class="dg-small">and the layout of</text>
+<text x="82" y="130" text-anchor="middle" class="dg-small">the whole window</text>
 
 <rect x="178" y="20" width="156" height="120" rx="8" class="dg-box"/>
 <text x="256" y="46" text-anchor="middle" class="dg-label dg-strong">UiLoop</text>
@@ -23,10 +23,11 @@
 <text x="256" y="112" text-anchor="middle" class="dg-small">timers that are due</text>
 
 <rect x="352" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
-<text x="430" y="46" text-anchor="middle" class="dg-label dg-strong">Regenerate</text>
-<text x="430" y="72" text-anchor="middle" class="dg-small">each widget that</text>
-<text x="430" y="92" text-anchor="middle" class="dg-small">called requestRedraw</text>
-<text x="430" y="112" text-anchor="middle" class="dg-small">rebuilds its drawing</text>
+<text x="430" y="46" text-anchor="middle" class="dg-label dg-strong">Lay out, rebuild</text>
+<text x="430" y="72" text-anchor="middle" class="dg-small">requestLayout: measure,</text>
+<text x="430" y="92" text-anchor="middle" class="dg-small">then place what moved</text>
+<text x="430" y="112" text-anchor="middle" class="dg-small">requestRedraw: build</text>
+<text x="430" y="130" text-anchor="middle" class="dg-small">the drawing again</text>
 
 <rect x="526" y="20" width="156" height="120" rx="8" class="dg-accent-box"/>
 <text x="604" y="46" text-anchor="middle" class="dg-label dg-strong">Anything new?</text>
@@ -61,7 +62,7 @@
 <table>
 <tr><th>Call</th><th>When to use it</th><th>What happens</th></tr>
 <tr><td><code>requestRedraw()</code></td><td>The look changed, not the size.</td><td>The widget is marked. At the next frame its <code>onRegenerateDisplay</code> runs, and the frame is drawn.</td></tr>
-<tr><td><code>requestLayout()</code></td><td>A size may have changed.</td><td>A layout of the whole window is queued. Many calls before the next turn give one layout.</td></tr>
+<tr><td><code>requestLayout()</code></td><td>A size may have changed.</td><td>The widget is measured again before the next drawing, once however many times it asked. If it wants the size it had, nothing else moves. If not, its parent is measured in turn, up to the first one that keeps its size, and only what moved is placed and drawn again. A hidden widget is laid out when it shows.</td></tr>
 </table>
 
 <h3>Inside a widget</h3>

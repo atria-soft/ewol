@@ -548,13 +548,13 @@ public final class Timeline extends MultiContainer {
 		if (widget instanceof final Label text) {
 			text.setWrapWidth(0.0f);
 		}
-		widget.measure();
+		LayoutPass.measure(widget);
 	}
 
 	private static void wrap(final Widget widget, final float natural, final float width) {
 		if (widget instanceof final Label text && natural > width + 0.5f) {
 			text.setWrapWidth(Math.max(1.0f, width));
-			text.measure();
+			LayoutPass.measure(text);
 		}
 	}
 
@@ -576,7 +576,7 @@ public final class Timeline extends MultiContainer {
 				entry.iconApplied = logical;
 				entry.icon.iconSize(logical);
 			}
-			entry.icon.measure();
+			LayoutPass.measure(entry.icon);
 		}
 	}
 

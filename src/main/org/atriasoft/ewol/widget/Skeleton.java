@@ -214,7 +214,8 @@ public final class Skeleton extends CompoundWidget {
 
 	/** @return whether the shimmer has a timer: it runs while the skeleton is shown, never when the animations are off */
 	public boolean isShimmering() {
-		return this.timer != null;
+		// in a hidden parent the timer waits: it is not laid out there, and nothing moves
+		return this.timer != null && isShownInTree();
 	}
 
 	/** @return where the band lies at the last frame, 0 to 1; negative while the shapes are plain */

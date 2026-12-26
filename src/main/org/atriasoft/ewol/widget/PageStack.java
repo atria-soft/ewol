@@ -32,6 +32,12 @@ final class PageStack extends MultiContainer {
 		this.propertyGrow = 1.0f;
 	}
 
+	/** The sizes of the hidden ones count too (see {@link #measure()}). */
+	@Override
+	boolean measuresHidden() {
+		return true;
+	}
+
 	/** The largest of the pages, the hidden ones included: the view keeps one size. */
 	@Override
 	protected void measure() {
@@ -39,7 +45,7 @@ final class PageStack extends MultiContainer {
 		this.maxSize = Vector2f.MAX_VALUE;
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				it.measure();
+				LayoutPass.measureEvenHidden(it);
 				this.minSize = Vector2f.max(it.measuredMinSizeShown(), this.minSize);
 			}
 		}

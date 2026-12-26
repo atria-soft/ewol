@@ -177,7 +177,7 @@ public class Grid extends Widget {
 	}
 
 	private void measureCell(final Cell cell, final float rowHeight, final boolean countsInWidth) {
-		cell.widget.measure();
+		LayoutPass.measure(cell.widget);
 		if (!cell.widget.isVisible()) {
 			return;
 		}

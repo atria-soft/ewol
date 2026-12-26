@@ -43,7 +43,7 @@ public class MultiContainer extends Widget {
 		this.maxSize = Vector2f.MAX_VALUE;
 		for (final Widget it : this.subWidget) {
 			if (it != null) {
-				it.measure();
+				LayoutPass.measure(it);
 				this.minSize = Vector2f.max(it.getMeasuredMinSize(), this.minSize);
 			}
 		}

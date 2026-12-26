@@ -34,7 +34,7 @@ final class OverlapRow extends MultiContainer {
 		float height = 0.0f;
 		int shown = 0;
 		for (final Widget child : getChildren()) {
-			child.measure();
+			LayoutPass.measure(child);
 			if (!child.isVisible()) {
 				continue;
 			}

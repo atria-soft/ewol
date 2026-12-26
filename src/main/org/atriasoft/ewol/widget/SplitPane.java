@@ -87,11 +87,11 @@ public final class SplitPane extends Widget {
 		Vector2f minSecond = Vector2f.ZERO;
 
 		if (this.firstWidget != null) {
-			this.firstWidget.measure();
+			LayoutPass.measure(this.firstWidget);
 			minFirst = this.firstWidget.getMeasuredMinSize();
 		}
 		if (this.secondWidget != null) {
-			this.secondWidget.measure();
+			LayoutPass.measure(this.secondWidget);
 			minSecond = this.secondWidget.getMeasuredMinSize();
 		}
 

@@ -303,6 +303,15 @@ public final class UiLoop {
 	}
 
 	/**
+	 * Whether the caller runs on the UI thread (true too before the loop starts: the widgets are built).
+	 * @return false on another thread than the one of the loop
+	 */
+	public static boolean isUiThread() {
+		final Thread ui = uiThread;
+		return ui == null || ui == Thread.currentThread();
+	}
+
+	/**
 	 * @return the thread of the loop, null while no loop runs
 	 */
 	public static Thread getUiThread() {

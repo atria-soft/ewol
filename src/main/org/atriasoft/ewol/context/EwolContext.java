@@ -99,6 +99,8 @@ public class EwolContext extends GaleApplication {
 	private final Subscription languageSubscription;
 	/** A theme change not laid out yet: set on any thread, cleared by {@link #forceRedrawAll()}. */
 	private final AtomicBoolean themeChanged = new AtomicBoolean(false);
+	/** A layout of the whole window was asked and not done yet: set on any thread, cleared by {@link #forceRedrawAll()}. */
+	private final AtomicBoolean wholeLayoutAsked = new AtomicBoolean(false);
 
 	/**
 	 * The theme changed ({@link ThemeManager#onChange}), maybe on any
@@ -130,6 +132,7 @@ public class EwolContext extends GaleApplication {
 	 */
 	private void requestFullRelayout() {
 		this.themeChanged.set(true);
+		this.wholeLayoutAsked.set(true);
 		final GaleContext context = Gale.getContext();
 		if (context != null) {
 			context.requestUpdateSize();
@@ -144,17 +147,19 @@ public class EwolContext extends GaleApplication {
 		if (this.windowsCurrent == null) {
 			return;
 		}
+		this.wholeLayoutAsked.set(false);
 		if (this.themeChanged.getAndSet(false)) {
 			this.windowsCurrent.requestRedrawTree();
 		}
 		final Vector2f size = getSize();
 		WidgetInternals.setSize(this.windowsCurrent, size.clipInteger());
-		WidgetInternals.onLayout(this.windowsCurrent);
+		WidgetInternals.layoutWhole(this.windowsCurrent);
 		/// Gale.getContext().aaaaaaaaaaaaaa();
 	}
 	
 	public void forceRedrawAllAsync() {
 		LOGGER.trace("force redraw ALL (ASYNC):");
+		this.wholeLayoutAsked.set(true);
 		GaleContext.getContext().requestUpdateSize();
 	}
 	
@@ -713,6 +718,7 @@ public class EwolContext extends GaleApplication {
 			LOGGER.error("No windows ...");
 			return;
 		}
+		layoutChanged();
 		// Redraw all needed elements
 		WidgetInternals.systemRegenerateDisplay(window);
 		if (this.widgetManager.isDrawingNeeded()) {
@@ -766,9 +772,33 @@ public class EwolContext extends GaleApplication {
 	}
 	
 	/**
-	 * Ask the system for a layout of the window at the next frame (what Widget.requestLayout() does).
+	 * Lay out what the widgets asked for since the last frame ({@code Widget.requestLayout()}): once a frame, after the
+	 * timers and before the widgets build what they draw.
+	 */
+	private void layoutChanged() {
+		if (this.windowsCurrent != null) {
+			WidgetInternals.layoutChanged(this.windowsCurrent);
+		}
+	}
+
+	/**
+	 * The layout of a frame out of the loop of gale (INTERNAL: {@code HeadlessUi}): of the whole window when it was asked
+	 * for or when its size changed, as the loop does from its queue, else of what changed.
+	 */
+	public void layoutFrame() {
+		final Window window = this.windowsCurrent;
+		if (this.wholeLayoutAsked.get() || window != null && !window.getSize().equals(getSize().clipInteger())) {
+			forceRedrawAll();
+		}
+		layoutChanged();
+	}
+
+	/**
+	 * Ask the system for a layout of the whole window at the next frame. A widget that changed asks for its own
+	 * ({@code Widget.requestLayout()}): what did not change is then left alone.
 	 */
 	public void requestLayout() {
+		this.wholeLayoutAsked.set(true);
 		final GaleContext context = Gale.getContext();
 		context.requestUpdateSize();
 	}

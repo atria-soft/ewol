@@ -114,7 +114,7 @@ public abstract class CompoundWidget extends Widget {
 		}
 		// call sub classes
 		if (this.subWidget != null) {
-			this.subWidget.measure();
+			LayoutPass.measure(this.subWidget);
 			final Vector2f min = this.subWidget.getMeasuredMinSize();
 			this.minSize = Vector2f.max(this.minSize, min);
 		}

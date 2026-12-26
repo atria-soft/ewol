@@ -121,7 +121,7 @@ public class Widget extends EwolObject {
 	/** The bold first line of the tooltip, null for none. */
 	private String propertyTooltipTitle = null;
 	/** The widget was taken out of its parent (and not put back): no tooltip for it or what it holds. */
-	private boolean detached = false;
+	boolean detached = false;
 	/** The {@link FocusScope} made on this widget (kept by it), null before {@link FocusScope#of}. */
 	FocusScope focusScope = null;
 
@@ -153,6 +153,8 @@ public class Widget extends EwolObject {
 	/** Where the widget sits in its slot, null for the alignment its parent gives its children. */
 	private Alignment propertyAlign = null;
 	boolean propertyHide = false;
+	/** What the layout knows of this widget. */
+	final LayoutPass.State layoutState = new LayoutPass.State();
 	/** Least size, in logical pixels (0: the size of the content). */
 	private float propertyMinWidth = 0.0f;
 	private float propertyMinHeight = 0.0f;
@@ -589,12 +591,16 @@ public class Widget extends EwolObject {
 	 */
 	protected void layoutInSlot(final Vector2f slotOrigin, final Vector2f slotSize, final boolean fillX,
 			final boolean fillY, final Alignment inherited) {
+		if (this.propertyHide && LayoutPass.isRunning()) {
+			// placed when it shows
+			return;
+		}
 		final Vector2f size = new Vector2f(wholePixels(extentIn(slotSize.x(), true, fillX)),
 				wholePixels(extentIn(slotSize.y(), false, fillY)));
 		final Vector2f origin = slotOrigin.add(getEffectiveAlign(inherited).offset(slotSize.less(size)));
 		setOrigin(origin.clipInteger());
 		setSize(size);
-		onLayout();
+		LayoutPass.place(this);
 	}
 
 	// ========================================================================
@@ -608,7 +614,7 @@ public class Widget extends EwolObject {
 	 * @param child a child of this widget
 	 */
 	protected static void measureChild(final Widget child) {
-		child.measure();
+		LayoutPass.measure(child);
 	}
 
 	/**
@@ -621,7 +627,7 @@ public class Widget extends EwolObject {
 	protected static void placeChild(final Widget child, final Vector2f origin, final Vector2f size) {
 		child.setOrigin(origin);
 		child.setSize(size);
-		child.onLayout();
+		LayoutPass.place(child);
 	}
 
 	/**
@@ -671,12 +677,22 @@ public class Widget extends EwolObject {
 	private static final class Internals implements WidgetInternals.Access {
 		@Override
 		public void measure(final Widget widget) {
-			widget.measure();
+			LayoutPass.measure(widget);
 		}
 
 		@Override
 		public void onLayout(final Widget widget) {
-			widget.onLayout();
+			LayoutPass.place(widget);
+		}
+
+		@Override
+		public void layoutWhole(final Window window) {
+			LayoutPass.whole(window);
+		}
+
+		@Override
+		public void layoutChanged(final Window window) {
+			LayoutPass.changed(window);
 		}
 
 		@Override
@@ -2121,6 +2137,15 @@ public class Widget extends EwolObject {
 	}
 
 	/**
+	 * Whether this container needs the size of the children it hides (INTERNAL: a stack of pages keeps the size of its
+	 * largest page): a change in a hidden child is then measured. Not by default, a hidden widget is not measured.
+	 * @return true for a container that measures its hidden children
+	 */
+	boolean measuresHidden() {
+		return false;
+	}
+
+	/**
 	 * Whether the children of this widget are meant to overlap, or to lie outside it on purpose (a stack, the layers of
 	 * a window, the pages of a carousel while they slide): the layout dump ({@code HeadlessUi.dump()}) then reports
 	 * neither {@code OVERLAP} between them nor {@code OUT} for them. A container of an application that layers its
@@ -2420,8 +2445,13 @@ public class Widget extends EwolObject {
 		// before the parent goes: the scopes ending with this widget find their way up. Only their state changes now;
 		// the focus goes back after the container is done (a blur listener must not run inside its loop)
 		scopesLeave();
+		final Widget parent = getParentWidget();
 		super.removeParent();
 		this.detached = true;
+		if (parent != null && !(parent instanceof Window)) {
+			// the room it had goes to the others
+			LayoutPass.ask(parent);
+		}
 		tooltipTreeChanged();
 	}
 
@@ -2742,12 +2772,18 @@ public class Widget extends EwolObject {
 	}
 
 	/**
-	 * Need to be call When the size of the current widget have change  ==> this force the system to recalculate all the
-	 * widget positions.
+	 * Something changed that may change the size this widget wants, or the place of what it holds: it is measured and
+	 * placed again, with what it holds, before the next drawing (once, however many times it asks). When it wants the
+	 * size it had, nothing else moves; else its parent is measured in turn, up to the first one that keeps its size (a
+	 * fixed size, a scroll view, a container larger than what it holds). A widget out of the window, or hidden, is
+	 * laid out when it shows.
+	 *
+	 * <p>A widget author calls it from each setter that changes what {@code measure()} computes: nothing measures the
+	 * widget again otherwise, as long as its parent keeps its size.
 	 */
 	public void requestLayout() {
 		UiLoop.checkThread(this, "changed");
-		EwolObject.getContext().requestLayout();
+		LayoutPass.ask(this);
 	}
 
 	/**
@@ -2860,6 +2896,9 @@ public class Widget extends EwolObject {
 	protected void setOffset(final Vector2f newVal) {
 		LOGGER.trace("Set offset: {}", newVal);
 		if (this.offset != newVal) {
+			if (!newVal.equals(this.offset)) {
+				this.layoutState.moved();
+			}
 			this.offset = newVal;
 			requestRedraw();
 		}
@@ -2871,6 +2910,9 @@ public class Widget extends EwolObject {
 	 * @param pos Position of the origin.
 	 */
 	protected void setOrigin(final Vector2f pos) {
+		if (!pos.equals(this.origin)) {
+			this.layoutState.moved();
+		}
 		this.origin = pos;
 	}
 
@@ -3137,6 +3179,9 @@ public class Widget extends EwolObject {
 	 * @param value the size in pixels of the screen
 	 */
 	protected void setSize(final Vector2f value) {
+		if (!value.equals(this.size)) {
+			this.layoutState.moved();
+		}
 		this.size = value;
 		if (this.size.x() > 15000) {
 			return;
@@ -3358,6 +3403,10 @@ public class Widget extends EwolObject {
 	 * Event generated when a redraw is needed
 	 */
 	protected void systemRegenerateDisplay() {
+		if (this.propertyHide) {
+			// not measured nor placed while it is hidden: what it draws is built when it shows (its request stays)
+			return;
+		}
 		if (this.drawDebugBorder != null) {
 			this.drawDebugBorder.clear();
 			this.drawDebugBorder.setColor(Color.RED);

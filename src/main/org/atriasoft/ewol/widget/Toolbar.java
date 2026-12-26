@@ -216,20 +216,25 @@ public final class Toolbar extends AbstractBox {
 		}
 
 		@Override
+		boolean measuresHidden() {
+			return true;
+		}
+
+		@Override
 		protected void measure() {
 			setGap(Toolbar.this.getStyle().number("gap", StyleState.NORMAL, ITEM_GAP));
 			// the room an item takes is what decides to show it again: the size it has when shown is kept (a hidden
 			// widget measures nothing)
 			float across = 0.0f;
 			for (final Item item : Toolbar.this.items) {
-				item.widget.measure();
+				LayoutPass.measureEvenHidden(item.widget);
 				item.least = item.widget.measuredMinSizeShown();
 				item.observe();
 				if (item.wanted) {
 					across = Math.max(across, standing() ? item.least.x() : item.least.y());
 				}
 			}
-			Toolbar.this.more.measure();
+			LayoutPass.measureEvenHidden(Toolbar.this.more);
 			final Vector2f more = Toolbar.this.more.measuredMinSizeShown();
 			across = Math.max(across, standing() ? more.x() : more.y());
 			// the strip can be as short as its ">>" button: what does not fit goes into the menu

@@ -925,7 +925,7 @@ public final class TabView extends CompoundWidget {
 		float widest = 0.0f;
 		for (int iii = 0; iii < count; iii++) {
 			final Tab tab = this.items.get(iii);
-			tab.button.measure();
+			LayoutPass.measure(tab.button);
 			if (tab.label == null) {
 				chrome[iii] = tab.button.getMeasuredMinSize().x();
 			} else {

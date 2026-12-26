@@ -5,6 +5,8 @@
  */
 package org.atriasoft.ewol.widget;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
@@ -153,17 +155,37 @@ class LayoutCostTest {
 		return out;
 	}
 
+	/** The most a change may cost: what it touches, and not the 400 labels of the window. */
+	private void costsAtMost(
+			final String name,
+			final double mostMeasured,
+			final double mostPlaced,
+			final double mostRedrawn,
+			final IntConsumer change) {
+		final double[] cost = cost(name, change);
+		assertTrue(cost[0] <= mostMeasured, name + ": " + cost[0] + " measures a frame, " + mostMeasured + " at most");
+		assertTrue(cost[1] <= mostPlaced, name + ": " + cost[1] + " placements a frame, " + mostPlaced + " at most");
+		assertTrue(cost[2] <= mostRedrawn, name + ": " + cost[2] + " drawings a frame, " + mostRedrawn + " at most");
+	}
+
 	@Test
-	void costs() {
-		cost("nothing changes", frame -> {});
-		cost("a text of the same size", frame -> this.labels.get(57).setText(frame % 2 == 0 ? "1243" : "1234"));
-		cost("a text of another size", frame -> this.labels.get(57).setText(frame % 2 == 0 ? "12345" : "1234"));
-		cost("a label shown and hidden", frame -> this.labels.get(57).setVisible(frame % 2 == 0));
-		cost("ten texts of the same size", frame -> {
+	void aChangeCostsWhatItTouches() {
+		costsAtMost("nothing changes", 0, 0, 0, frame -> {});
+		// the label, and its panel (it measures its children itself, so it is always told)
+		costsAtMost("a text of the same size", 2, 2, 2,
+				frame -> this.labels.get(57).setText(frame % 2 == 0 ? "1243" : "1234"));
+		// the panels after it move for real
+		costsAtMost("a text of another size", 2, PANELS * (ROWS * CELLS + 1), PANELS * (ROWS * CELLS + 1),
+				frame -> this.labels.get(57).setText(frame % 2 == 0 ? "12345" : "1234"));
+		// the labels after it in its row take its room
+		costsAtMost("a label shown and hidden", 2, CELLS + 1, CELLS + 1,
+				frame -> this.labels.get(57).setVisible(frame % 2 == 0));
+		costsAtMost("ten texts of the same size", 10 + PANELS, 10 + PANELS, 10 + PANELS, frame -> {
 			for (int iii = 0; iii < 10; iii++) {
 				this.labels.get(iii * 31).setText(frame % 2 == 0 ? "1243" : "1234");
 			}
 		});
-		cost("a text in a hidden panel", frame -> this.hidden.get(57).setText(frame % 2 == 0 ? "12345" : "1234"));
+		costsAtMost("a text in a hidden panel", 0, 0, 0,
+				frame -> this.hidden.get(57).setText(frame % 2 == 0 ? "12345" : "1234"));
 	}
 }

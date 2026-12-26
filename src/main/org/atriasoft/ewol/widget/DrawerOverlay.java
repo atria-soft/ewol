@@ -114,6 +114,6 @@ final class DrawerOverlay extends Popup {
 		// placed as computed: its own settings are already in the length
 		this.frame.setOrigin(origin);
 		this.frame.setSize(size);
-		this.frame.onLayout();
+		LayoutPass.place(this.frame);
 	}
 }

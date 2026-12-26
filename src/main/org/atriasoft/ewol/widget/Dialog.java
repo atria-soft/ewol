@@ -294,7 +294,7 @@ public class Dialog extends Popup {
 		// placed as computed: its own percent is already in the frame (layoutInSlot would take it a second time)
 		this.dialogBox.setOrigin(start);
 		this.dialogBox.setSize(frame);
-		this.dialogBox.onLayout();
+		LayoutPass.place(this.dialogBox);
 	}
 
 	// The sizes asked for are the frame's: the veil always fills the window

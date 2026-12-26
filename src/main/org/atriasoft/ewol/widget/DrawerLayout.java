@@ -84,11 +84,11 @@ final class DrawerLayout extends MultiContainer {
 		this.minSize = Vector2f.ZERO;
 		this.maxSize = Vector2f.MAX_VALUE;
 		if (this.content != null) {
-			this.content.measure();
+			LayoutPass.measure(this.content);
 			this.minSize = this.content.getMeasuredMinSize();
 		}
 		if (this.panel != null) {
-			this.panel.measure();
+			LayoutPass.measure(this.panel);
 		}
 	}
 

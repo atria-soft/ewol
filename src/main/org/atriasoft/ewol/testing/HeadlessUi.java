@@ -10,8 +10,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -145,8 +148,18 @@ public final class HeadlessUi {
 	/** The platform of the eyedropper, for every test (put in place of gale's by {@link #start()}). */
 	private static final FakeScreenPicker PICKER = new FakeScreenPicker();
 
+	/**
+	 * {@code -Dewol.layout.check=true}: each frame lays the whole window out after what changed, and fails when a widget
+	 * is then elsewhere (a widget whose {@code measure()} gives another size without a {@code requestLayout()}). An
+	 * overlay that glides on the real clock has moved between the two: give the animations a clock of the test
+	 * ({@code ThemeManager.setAnimationClock}).
+	 */
+	private static final boolean CHECK_LAYOUT = Boolean.getBoolean("ewol.layout.check");
+
 	private final EwolContext context;
 	private final Window window;
+	/** The language at the last frame ({@link #CHECK_LAYOUT}). */
+	private String checkedLanguage = ETranslate.getLanguage();
 
 	private HeadlessUi(final EwolContext context, final Window window) {
 		this.context = context;
@@ -300,9 +313,63 @@ public final class HeadlessUi {
 					+ "default); use the HeadlessUi that HeadlessUi.show returned for the window shown");
 		}
 		UiLoop.frame(Clock.systemUTC(), System.nanoTime());
-		this.context.forceRedrawAll();
+		this.context.layoutFrame();
+		if (HeadlessUi.CHECK_LAYOUT) {
+			final String language = ETranslate.getLanguage();
+			if (Objects.equals(language, this.checkedLanguage)) {
+				checkAgainstWholeLayout();
+			}
+			// a widget sees another language when it is drawn, and asks then for its layout: at the next frame
+			this.checkedLanguage = language;
+		}
 		WidgetInternals.systemRegenerateDisplay(this.window);
 		return this;
+	}
+
+	/** Where a widget is, and the size it wants. */
+	private record Place(Vector2f size, Vector2f origin, Vector2f least) {
+		/** Whether another layout gives the same (the width of a text varies by the kerning with what was drawn before). */
+		boolean isSame(final Place other) {
+			return other != null && this.size.equals(other.size) && this.origin.equals(other.origin)
+					&& Math.abs(this.least.x() - other.least.x()) < 1.0f && Math.abs(this.least.y() - other.least.y()) < 1.0f;
+		}
+
+		@Override
+		public String toString() {
+			return this.size + " at " + this.origin + ", least " + this.least;
+		}
+	}
+
+	/** The rectangle and the least size of each widget shown, from a widget down. */
+	private static void noteLayout(final Widget widget, final Map<Widget, Place> out) {
+		if (widget == null || !widget.isVisible()) {
+			return;
+		}
+		out.put(widget, new Place(widget.getSize(), widget.getOrigin(), widget.getMeasuredMinSize()));
+		for (final Widget child : WidgetInternals.treeChildren(widget)) {
+			noteLayout(child, out);
+		}
+	}
+
+	/** The layout of what changed gives the places a layout of the whole window gives. */
+	private void checkAgainstWholeLayout() {
+		final Map<Widget, Place> local = new IdentityHashMap<>();
+		noteLayout(this.window, local);
+		this.context.forceRedrawAll();
+		this.context.layoutFrame();
+		final Map<Widget, Place> whole = new IdentityHashMap<>();
+		noteLayout(this.window, whole);
+		final List<String> wrong = new ArrayList<>();
+		whole.forEach((widget, place) -> {
+			if (!place.isSame(local.get(widget))) {
+				wrong.add(widget.getClass().getName() + " #" + widget.getUid() + ": " + local.get(widget)
+						+ ", and with a layout of the whole window: " + place);
+			}
+		});
+		if (!wrong.isEmpty()) {
+			throw new AssertionError("HeadlessUi: the layout of what changed is not the one of the whole window (a widget "
+					+ "changed the size it wants without requestLayout()?):\n  " + String.join("\n  ", wrong));
+		}
 	}
 
 	/**
@@ -315,6 +382,7 @@ public final class HeadlessUi {
 	public HeadlessUi resize(final float width, final float height) {
 		final float scale = Ewol.getUiScale();
 		this.context.setSize(new Vector2f(width * scale, height * scale));
+		this.context.forceRedrawAll();
 		return frame();
 	}
 

@@ -233,21 +233,11 @@ public class Window extends Widget {
 		// The content and each pop-up have the whole window as slot: they fill it when they grow or stretch (a
 		// layout stretches by default), else keep their natural size, centered (or by their own alignment).
 		if (this.subWidget != null) {
-			this.subWidget.measure();
+			LayoutPass.measure(this.subWidget);
 			final boolean fill = this.subWidget.fillsSlot();
 			this.subWidget.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, getChildAlign());
 		}
-		// a panel keeps its bounds, clamped inside the window (a window that shrank pushes them back in)
-		for (final FloatingPanel it : this.floatingPanels) {
-			it.layoutIn(this);
-		}
-		for (final Widget it : this.popUpWidgetList) {
-			if (it != null) {
-				it.measure();
-				final boolean fill = it.fillsSlot();
-				it.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, Alignment.CENTER);
-			}
-		}
+		layoutLayers();
 		if (Ewol.isDebug()) {
 			// a widget with content laid out at 0x0 is a layout mistake: say it once, with where it was created
 			final List<Widget> empty = new ArrayList<>();
@@ -260,12 +250,42 @@ public class Window extends Widget {
 				}
 			}
 		}
-		this.popoverManager.onWindowChangeSize(this.size);
-		this.tooltipManager.onWindowChangeSize(this.size);
-		if (this.notificationManager != null) {
-			this.notificationManager.onWindowChangeSize(this.size);
+	}
+
+	/** Lay out what lies over the content: the floating panels, the pop-ups, then the overlays that follow a widget. */
+	void layoutLayers() {
+		// a panel keeps its bounds, clamped inside the window (a window that shrank pushes them back in)
+		for (final FloatingPanel it : this.floatingPanels) {
+			it.layoutState.moved();
+			it.layoutIn(this);
 		}
+		layoutPopups();
+		LayoutPass.skippingNothing(() -> {
+			this.popoverManager.onWindowChangeSize(this.size);
+			this.tooltipManager.onWindowChangeSize(this.size);
+			if (this.notificationManager != null) {
+				this.notificationManager.onWindowChangeSize(this.size);
+			}
+		});
 		this.widgetInspector.onWindowChangeSize(this.size);
+	}
+
+	/** Lay out the pop-ups: one may take its place from a widget it does not hold (a drawer, a menu, a tour). */
+	void layoutPopups() {
+		for (final Widget it : this.popUpWidgetList) {
+			if (it != null) {
+				LayoutPass.measureLayer(it);
+				// placed whatever changed: a menu follows the widget it was opened from
+				it.layoutState.moved();
+				final boolean fill = it.fillsSlot();
+				it.layoutInSlot(Vector2f.ZERO, this.size, fill, fill, Alignment.CENTER);
+			}
+		}
+	}
+
+	/** Whether a widget is the content of the window (not a floating panel nor a pop-up). */
+	boolean isContent(final Widget widget) {
+		return this.subWidget == widget;
 	}
 
 	@Override
@@ -365,7 +385,7 @@ public class Window extends Widget {
 		this.floatingPanels.add(panel);
 		panel.setParent(this);
 		refreshFloatingFronts();
-		onLayout();
+		LayoutPass.whole(this);
 		requestRedraw();
 	}
 
@@ -931,7 +951,7 @@ public class Window extends Widget {
 			widget.requestFocus();
 		}
 		// Regenerate the size calculation :
-		onLayout();
+		LayoutPass.whole(this);
 		// TODO : it is dangerous to access directly to the system ...
 		EwolObject.getContext().resetIOEvent();
 		OverlayMotion.opened(widget, widget, this, OverlayMotion.Layer.POPUP, widget::systemDraw);
@@ -990,7 +1010,7 @@ public class Window extends Widget {
 		this.subWidget = widget;
 		this.subWidget.setParent(this);
 		// Regenerate the size calculation :
-		onLayout();
+		LayoutPass.whole(this);
 	}
 
 	/**
@@ -1002,7 +1022,7 @@ public class Window extends Widget {
 		}
 		this.subWidget.removeParent();
 		this.subWidget = null;
-		onLayout();
+		LayoutPass.whole(this);
 	}
 
 	/**

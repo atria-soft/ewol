@@ -148,7 +148,7 @@ public class ScrollView extends SingleContainer {
 		// Still calculate child's min/max so it knows its own size; the view is as large as its content, up to its
 		// natural size (it scrolls past it)
 		if (this.subWidget != null) {
-			this.subWidget.measure();
+			LayoutPass.measure(this.subWidget);
 			final Vector2f content = this.subWidget.getMeasuredMinSize();
 			final float natural = px(NATURAL_SIZE);
 			this.minSize = new Vector2f(Math.min(content.x(), natural), Math.min(content.y(), natural));
@@ -280,7 +280,7 @@ public class ScrollView extends SingleContainer {
 		this.subWidget.setSize(childSize);
 		// Use offset for scrolling: X is normal, Y is inverted for standard GUI behavior
 		this.subWidget.setOffset(new Vector2f(-this.scrollOffset.x(), -invertedScrollY));
-		this.subWidget.onLayout();
+		LayoutPass.place(this.subWidget);
 		this.subWidget.requestRedraw();
 		// Also mark ScrollView for redraw to update scrollbar visibility
 		requestRedraw();

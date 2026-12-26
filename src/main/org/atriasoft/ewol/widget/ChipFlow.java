@@ -116,7 +116,7 @@ final class ChipFlow extends MultiContainer {
 		if (!text.equals(this.more.getText())) {
 			this.more.setText(text);
 		}
-		this.more.measure();
+		LayoutPass.measureEvenHidden(this.more);
 	}
 
 	/**
@@ -187,9 +187,9 @@ final class ChipFlow extends MultiContainer {
 	/** The plan that shows the most chips within the maximum of lines. */
 	private Plan best(final float width) {
 		for (final Chip chip : this.chips) {
-			chip.measure();
+			LayoutPass.measureEvenHidden(chip);
 		}
-		this.search.measure();
+		LayoutPass.measureEvenHidden(this.search);
 		final int count = this.chips.size();
 		if (this.maxLines <= 0 || width <= 0.0f) {
 			return plan(count, width);
@@ -210,6 +210,12 @@ final class ChipFlow extends MultiContainer {
 		this.moreSizes.clear();
 		this.moreScale = 0.0f;
 		requestLayout();
+	}
+
+	/** The sizes of the hidden ones count too (see {@link #measure()}). */
+	@Override
+	boolean measuresHidden() {
+		return true;
 	}
 
 	@Override

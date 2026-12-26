@@ -69,12 +69,18 @@ final class BreadcrumbRow extends MultiContainer {
 		return widget.measuredMinSizeShown().x();
 	}
 
+	/** The sizes of the hidden ones count too (see {@link #measure()}). */
+	@Override
+	boolean measuresHidden() {
+		return true;
+	}
+
 	@Override
 	protected void measure() {
 		float height = 0.0f;
 		for (final Widget widget : this.subWidget) {
 			if (widget != null) {
-				widget.measure();
+				LayoutPass.measureEvenHidden(widget);
 				height = Math.max(height, widget.measuredMinSizeShown().y());
 			}
 		}

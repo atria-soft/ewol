@@ -1,0 +1,517 @@
+/*
+ * @author Edouard DUPIN
+ * @copyright 2026, Edouard DUPIN, all right reserved
+ * @license MPL v2.0 (see license file)
+ */
+package org.atriasoft.ewol.widget;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Set;
+
+import org.atriasoft.etk.math.Vector2f;
+import org.atriasoft.ewol.context.EwolContext;
+import org.atriasoft.ewol.internal.UiLoop;
+
+/**
+ * The layout of what changed, and of nothing else (UI thread).
+ *
+ * <p>A widget that calls {@link Widget#requestLayout()} is noted, and laid out once before the next drawing, however many
+ * times it asked. It is measured again with what it holds: when the size it wants is the one its parent already knows,
+ * nothing above it moves, it alone is placed again. Else its parent is measured in turn, and so on up to the first
+ * ancestor that wants the same size as before; what that one holds is placed again, except the widgets that keep
+ * their rectangle and were not measured.
+ *
+ * <p>A widget of an application (or of ewol) with a {@code measure()} or an {@code onLayout()} of its own may read more than
+ * the size of its children, a text two levels under it for instance: it is always told, whatever the size of what changed,
+ * and its direct children are always measured with it.
+ *
+ * <p>The whole window is still laid out at once when its size, its theme, the UI scale or the language changes
+ * ({@link #whole(Window)}). The property {@value #WHOLE_PROPERTY} makes every request do it, to compare.
+ *
+ * <p>A hidden widget is neither measured nor placed; it is measured whole when it shows, as {@code setVisible} asks for
+ * its layout.
+ */
+final class LayoutPass {
+	/** {@code -Dewol.layout.whole=true}: every request lays the whole window out, as before the local layout. */
+	static final String WHOLE_PROPERTY = "ewol.layout.whole";
+
+	/** A layout may ask for another one (a list that shows its "+N"): so many in a frame, the rest at the next frame. */
+	private static final int MAX_TURNS = 8;
+	/** Deeper than this, the parents loop. */
+	private static final int MAX_DEPTH = 256;
+
+	private static final boolean ALWAYS_WHOLE = Boolean.getBoolean(LayoutPass.WHOLE_PROPERTY);
+
+	/** The containers of ewol that read nothing of their children but what {@link State#noteWanted(Widget)} compares. */
+	private static final Set<Class<?>> PLAIN = Set.of(Widget.class, MultiContainer.class, LinearLayout.class,
+			CompoundWidget.class, SingleContainer.class, AbstractBox.class, ScrollView.class, SplitPane.class, Grid.class,
+			PageStack.class, Window.class);
+
+	/** Whether a class lays its children out with a code this class knows nothing of. */
+	private static final ClassValue<Boolean> OWN_LAYOUT = new ClassValue<>() {
+		@Override
+		protected Boolean computeValue(final Class<?> type) {
+			try {
+				for (Class<?> it = type; it != null && it != Widget.class; it = it.getSuperclass()) {
+					if (LayoutPass.PLAIN.contains(it)) {
+						continue;
+					}
+					for (final Method method : it.getDeclaredMethods()) {
+						final String name = method.getName();
+						if ("measure".equals(name) || "onLayout".equals(name) || "layoutInSlot".equals(name)) {
+							return Boolean.TRUE;
+						}
+					}
+				}
+				return Boolean.FALSE;
+			} catch (final LinkageError ex) {
+				// a class that names one that is not there: nothing is known of it
+				return Boolean.TRUE;
+			}
+		}
+	};
+
+	/** What the layout knows of a widget. */
+	static final class State {
+		/** The widget asked for its layout: it is measured again with all it holds (a style is inherited). */
+		private boolean asked = false;
+		/** Nothing under the widget asked since it was measured. */
+		private boolean valid = false;
+		/** The widget was measured, or its rectangle changed, since it was placed. */
+		private boolean toPlace = true;
+		/** The widget was placed once (a pop-up out of the tree is known by it). */
+		private boolean placed = false;
+		/** The widget is in {@link LayoutPass#ASKED}. */
+		private boolean noted = false;
+		/** The widget is in the queue of the turn. */
+		private boolean queued = false;
+		private int depth = 0;
+
+		/** What the parent knows of the widget since it measured it. */
+		private boolean known = false;
+		private boolean wantedHidden = false;
+		private Vector2f wantedMin = Vector2f.ZERO;
+		private Vector2f wantedMax = Vector2f.ZERO;
+		private float wantedGrow = 0.0f;
+		private float wantedWidthPercent = 0.0f;
+		private float wantedHeightPercent = 0.0f;
+		private boolean wantedFill = false;
+		private Object wantedAlign = null;
+
+		/** The rectangle of the widget changed: it is placed again, even when nothing asked for it. */
+		void moved() {
+			this.toPlace = true;
+			LayoutPass.moves++;
+		}
+
+		/**
+		 * Note what the parent reads of the widget.
+		 * @param widget the widget of this state
+		 * @return true when it changed since the last time
+		 */
+		private boolean noteWanted(final Widget widget) {
+			final boolean hidden = !widget.isVisible();
+			final Vector2f min = widget.measuredMinSizeShown();
+			final Vector2f max = widget.getMeasuredMaxSize();
+			final float grow = widget.getGrow();
+			final float widthPercent = widget.getWidthPercent();
+			final float heightPercent = widget.getHeightPercent();
+			final boolean fill = widget.fillsSlot();
+			final Object align = widget.getAlign();
+			final boolean same = this.known && this.wantedHidden == hidden && this.wantedMin.equals(min)
+					&& this.wantedMax.equals(max) && this.wantedGrow == grow && this.wantedWidthPercent == widthPercent
+					&& this.wantedHeightPercent == heightPercent && this.wantedFill == fill
+					&& Objects.equals(this.wantedAlign, align);
+			this.known = true;
+			this.wantedHidden = hidden;
+			this.wantedMin = min;
+			this.wantedMax = max;
+			this.wantedGrow = grow;
+			this.wantedWidthPercent = widthPercent;
+			this.wantedHeightPercent = heightPercent;
+			this.wantedFill = fill;
+			this.wantedAlign = align;
+			return !same;
+		}
+	}
+
+	/** The widgets that asked for their layout, not done yet. */
+	private static final List<Widget> ASKED = new ArrayList<>();
+	/** The widgets to measure in a turn, the deepest first: a parent is measured once, after all it holds. */
+	private static final PriorityQueue<Widget> QUEUE = new PriorityQueue<>(
+			Comparator.comparingInt((final Widget widget) -> -widget.layoutState.depth));
+
+	/** A layout of the window runs (0: a widget is measured or placed by hand, out of any). */
+	private static int running = 0;
+	/** The layout that runs is the one of what changed: what did not is skipped. */
+	private static boolean partial = false;
+	/** What is measured is in a widget that asked: all of it is measured again. */
+	private static boolean forced = false;
+	/** What is measured is a direct child of a container with a layout of its own: it is measured again. */
+	private static boolean everyChild = false;
+	/** How many rectangles changed since the start: what follows a widget (a menu, a popover) is placed again. */
+	private static long moves = 0;
+
+	private LayoutPass() {}
+
+	// ========================================================================
+	// What a container does with its children
+	// ========================================================================
+
+	/**
+	 * A container measures a child: nothing for a hidden one, nor for one that did not change in the layout of what
+	 * changed.
+	 * @param child the child
+	 */
+	static void measure(final Widget child) {
+		if (LayoutPass.running > 0 && child.propertyHide) {
+			hide(child);
+			return;
+		}
+		measureEvenHidden(child);
+	}
+
+	/**
+	 * The same for a container that needs the size of the children it hides ({@link Widget#measuresHidden()}).
+	 * @param child the child
+	 */
+	static void measureEvenHidden(final Widget child) {
+		final State state = child.layoutState;
+		if (LayoutPass.running == 0) {
+			// by hand (a pop-up that computes its place before it shows): the next layout knows nothing of it
+			state.toPlace = true;
+			child.measure();
+			return;
+		}
+		if (LayoutPass.partial && !LayoutPass.forced && !LayoutPass.everyChild && state.valid && !state.asked) {
+			return;
+		}
+		run(child);
+	}
+
+	/**
+	 * The window measures a layer (a pop-up, a floating panel): always, as the frame of a menu is not in its tree and a
+	 * change in it is not seen from the menu. What it holds is skipped as elsewhere.
+	 * @param layer the layer
+	 */
+	static void measureLayer(final Widget layer) {
+		if (LayoutPass.running == 0 || layer.propertyHide) {
+			measure(layer);
+			return;
+		}
+		run(layer);
+	}
+
+	/**
+	 * A container has given its rectangle to a child: the child places what it holds, unless nothing changed for it.
+	 * @param child the child
+	 */
+	static void place(final Widget child) {
+		final State state = child.layoutState;
+		if (LayoutPass.running > 0 && (child.propertyHide || LayoutPass.partial && !state.toPlace)) {
+			return;
+		}
+		final boolean previousForced = LayoutPass.forced;
+		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.forced = false;
+		LayoutPass.everyChild = LayoutPass.OWN_LAYOUT.get(child.getClass());
+		state.toPlace = false;
+		state.placed = true;
+		try {
+			child.onLayout();
+		} finally {
+			LayoutPass.forced = previousForced;
+			LayoutPass.everyChild = previousEvery;
+		}
+	}
+
+	/** @return true while a layout of the window runs: the hidden widgets have no part in it */
+	static boolean isRunning() {
+		return LayoutPass.running > 0;
+	}
+
+	/** Measure a widget, and note what its parent reads of it: true when that changed. */
+	private static boolean run(final Widget widget) {
+		final State state = widget.layoutState;
+		final boolean previousForced = LayoutPass.forced;
+		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.forced = previousForced || state.asked;
+		LayoutPass.everyChild = LayoutPass.OWN_LAYOUT.get(widget.getClass());
+		// before the measure: a request made from it stays
+		state.asked = false;
+		state.valid = true;
+		state.toPlace = true;
+		boolean done = false;
+		try {
+			widget.measure();
+			done = true;
+		} finally {
+			LayoutPass.forced = previousForced;
+			LayoutPass.everyChild = previousEvery;
+			if (!done) {
+				state.valid = false;
+			}
+		}
+		return state.noteWanted(widget);
+	}
+
+	/** A hidden widget is not measured: true when its parent did not know that it is hidden. */
+	private static boolean hide(final Widget widget) {
+		final State state = widget.layoutState;
+		state.valid = false;
+		state.toPlace = true;
+		return state.noteWanted(widget);
+	}
+
+	// ========================================================================
+	// The requests
+	// ========================================================================
+
+	/**
+	 * A widget asks for its layout ({@link Widget#requestLayout()}): it is noted when it is in the window shown, else the
+	 * container it goes into, or the window it is shown with, asks for all it holds.
+	 * @param widget the widget
+	 */
+	static void ask(final Widget widget) {
+		final EwolContext context = EwolContext.getContext();
+		if (context == null) {
+			// no loop yet: the window is laid out whole when it shows
+			widget.layoutState.asked = true;
+			return;
+		}
+		if (LayoutPass.ALWAYS_WHOLE || !UiLoop.isUiThread()) {
+			// from another thread nothing is touched here: the loop lays the whole window out
+			context.requestLayout();
+			return;
+		}
+		final State state = widget.layoutState;
+		state.asked = true;
+		Widget top = widget;
+		int depth = 0;
+		for (Widget it = widget.getParentWidget(); it != null; it = it.getParentWidget()) {
+			it.layoutState.valid = false;
+			top = it;
+			if (++depth > LayoutPass.MAX_DEPTH) {
+				return;
+			}
+		}
+		if (state.noted || !isDisplayed(top, context.getWindow())) {
+			return;
+		}
+		state.noted = true;
+		LayoutPass.ASKED.add(widget);
+		widget.getWidgetManager().markDrawingIsNeeded();
+	}
+
+	/** Whether what has no parent is the window shown, or an overlay of it (the frame of a popover, a toast). */
+	private static boolean isDisplayed(final Widget top, final Window window) {
+		if (window == null || top.detached) {
+			return false;
+		}
+		if (top == window) {
+			return true;
+		}
+		return !(top instanceof Window) && (top.layoutState.placed || top.displayParent() != null);
+	}
+
+	private static void forgetAsked() {
+		for (final Widget it : LayoutPass.ASKED) {
+			it.layoutState.noted = false;
+		}
+		LayoutPass.ASKED.clear();
+	}
+
+	// ========================================================================
+	// The layouts
+	// ========================================================================
+
+	/**
+	 * Lay the whole window out, whatever changed.
+	 * @param window the window, its size set
+	 */
+	static void whole(final Window window) {
+		forgetAsked();
+		final boolean previousPartial = LayoutPass.partial;
+		final boolean previousForced = LayoutPass.forced;
+		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.running++;
+		LayoutPass.partial = false;
+		LayoutPass.forced = false;
+		LayoutPass.everyChild = false;
+		window.layoutState.asked = false;
+		window.layoutState.placed = true;
+		try {
+			window.onLayout();
+		} finally {
+			LayoutPass.running--;
+			LayoutPass.partial = previousPartial;
+			LayoutPass.forced = previousForced;
+			LayoutPass.everyChild = previousEvery;
+		}
+	}
+
+	/**
+	 * Run a layout that skips nothing within the one of what changed (the overlays that are not in the tree of the
+	 * window: a popover, a tooltip, a toast).
+	 * @param layout the layout
+	 */
+	static void skippingNothing(final Runnable layout) {
+		final boolean previousPartial = LayoutPass.partial;
+		LayoutPass.partial = false;
+		try {
+			layout.run();
+		} finally {
+			LayoutPass.partial = previousPartial;
+		}
+	}
+
+	/**
+	 * Lay out what asked for it since the last layout: once a frame, before the widgets build what they draw.
+	 * @param window the window shown
+	 */
+	static void changed(final Window window) {
+		if (LayoutPass.ASKED.isEmpty() || LayoutPass.running > 0) {
+			return;
+		}
+		if (!window.layoutState.placed) {
+			// never laid out: the first layout is of all of it
+			forgetAsked();
+			return;
+		}
+		final List<Widget> done = new ArrayList<>();
+		LayoutPass.running++;
+		LayoutPass.partial = true;
+		LayoutPass.forced = false;
+		LayoutPass.everyChild = false;
+		try {
+			for (int turn = 0; turn < LayoutPass.MAX_TURNS && !LayoutPass.ASKED.isEmpty(); turn++) {
+				final List<Widget> asked = new ArrayList<>(LayoutPass.ASKED);
+				forgetAsked();
+				turn(window, asked, done);
+			}
+		} finally {
+			LayoutPass.running--;
+			LayoutPass.partial = false;
+			LayoutPass.forced = false;
+			LayoutPass.everyChild = false;
+			for (final Widget it : LayoutPass.QUEUE) {
+				it.layoutState.queued = false;
+			}
+			LayoutPass.QUEUE.clear();
+		}
+		if (LayoutPass.ASKED.isEmpty()) {
+			// the sizes above what asked are right: nothing is left to measure there
+			for (final Widget widget : done) {
+				for (Widget it = widget.getParentWidget(); it != null; it = it.getParentWidget()) {
+					it.layoutState.valid = it.layoutState.known;
+				}
+			}
+		} else {
+			window.getWidgetManager().markDrawingIsNeeded();
+		}
+	}
+
+	private static void turn(final Window window, final List<Widget> asked, final List<Widget> done) {
+		boolean layers = false;
+		for (final Widget widget : asked) {
+			if (!widget.layoutState.asked) {
+				// measured since, with its parent
+				continue;
+			}
+			final Widget top = topOf(widget);
+			if (top == widget && top == window) {
+				whole(window);
+				return;
+			}
+			if (top == window && !widget.isDisposed()) {
+				push(widget, widget.layoutState.depth);
+				done.add(widget);
+			} else if (top != null && !(top instanceof Window)) {
+				layers = true;
+			}
+		}
+		// the sizes, from the deepest widget up
+		final List<Widget> places = new ArrayList<>();
+		boolean content = false;
+		for (Widget widget = LayoutPass.QUEUE.poll(); widget != null; widget = LayoutPass.QUEUE.poll()) {
+			final State state = widget.layoutState;
+			state.queued = false;
+			if (widget == window) {
+				content = true;
+				continue;
+			}
+			final Widget parent = widget.getParentWidget();
+			if (parent == null) {
+				// taken out by the measure of another one
+				continue;
+			}
+			final boolean changed = widget.propertyHide && !parent.measuresHidden() ? hide(widget) : run(widget);
+			if (parent == window && !window.isContent(widget)) {
+				// a pop-up or a floating panel computes its own rectangle
+				layers = true;
+				continue;
+			}
+			if (changed) {
+				layers = true;
+				push(parent, state.depth - 1);
+				continue;
+			}
+			places.add(widget);
+			int depth = state.depth - 1;
+			for (Widget it = parent; it != null; it = it.getParentWidget()) {
+				if (LayoutPass.OWN_LAYOUT.get(it.getClass()) || it.getParentWidget() == window && !window.isContent(it)) {
+					push(it, depth);
+					break;
+				}
+				depth--;
+			}
+		}
+		// the places, from the window down
+		if (content) {
+			window.onLayout();
+			layers = false;
+		}
+		final long before = LayoutPass.moves;
+		for (int iii = places.size() - 1; iii >= 0; iii--) {
+			final Widget widget = places.get(iii);
+			if (widget.layoutState.toPlace && widget.isShownInTree()) {
+				place(widget);
+			}
+		}
+		if (layers || LayoutPass.moves != before) {
+			// a menu, a popover, a tooltip follow the widget they belong to
+			window.layoutLayers();
+		} else if (!content) {
+			window.layoutPopups();
+		}
+	}
+
+	private static void push(final Widget widget, final int depth) {
+		final State state = widget.layoutState;
+		if (state.queued) {
+			return;
+		}
+		state.queued = true;
+		state.depth = depth;
+		LayoutPass.QUEUE.add(widget);
+	}
+
+	/** What holds a widget and is in nothing, the depth of the widget noted; null when it is hidden, or gone. */
+	private static Widget topOf(final Widget widget) {
+		Widget it = widget;
+		int depth = 0;
+		for (Widget parent = it.getParentWidget(); parent != null; parent = it.getParentWidget()) {
+			if (it != widget && it.propertyHide && !parent.measuresHidden() || ++depth > LayoutPass.MAX_DEPTH) {
+				return null;
+			}
+			it = parent;
+		}
+		widget.layoutState.depth = depth;
+		return it.detached ? null : it;
+	}
+}

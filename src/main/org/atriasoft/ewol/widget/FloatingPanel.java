@@ -865,7 +865,7 @@ public final class FloatingPanel extends AbstractBox {
 	 * @param window the window the panel is shown in
 	 */
 	void layoutIn(final Window window) {
-		measure();
+		LayoutPass.measureLayer(this);
 		final float scale = px(1.0f);
 		final float windowWidth = window.getSize().x() / scale;
 		final float windowHeight = window.getSize().y() / scale;

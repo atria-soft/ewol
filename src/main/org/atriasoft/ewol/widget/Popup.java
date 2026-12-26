@@ -443,7 +443,7 @@ public class Popup extends Box implements Overlay {
 				wholePixels(frameExtent(this, this.subWidget, slotSize.y(), room.y(), false)));
 		setOrigin(frameOriginIn(slotOrigin, slotSize, size));
 		setSize(size);
-		onLayout();
+		LayoutPass.place(this);
 	}
 
 	/**

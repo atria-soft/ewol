@@ -36,6 +36,10 @@ public final class WidgetInternals {
 
 		void onLayout(Widget widget);
 
+		void layoutWhole(Window window);
+
+		void layoutChanged(Window window);
+
 		void setSize(Widget widget, Vector2f size);
 
 		void setOrigin(Widget widget, Vector2f origin);
@@ -151,6 +155,22 @@ public final class WidgetInternals {
 
 	public static void onLayout(final Widget widget) {
 		get().onLayout(widget);
+	}
+
+	/**
+	 * Lay a whole window out (its size is set before).
+	 * @param window the window
+	 */
+	public static void layoutWhole(final Window window) {
+		WidgetInternals.access.layoutWhole(window);
+	}
+
+	/**
+	 * Lay out what asked for it in the window shown ({@link Widget#requestLayout()}) since the last layout.
+	 * @param window the window shown
+	 */
+	public static void layoutChanged(final Window window) {
+		WidgetInternals.access.layoutChanged(window);
 	}
 
 	public static void setSize(final Widget widget, final Vector2f size) {
