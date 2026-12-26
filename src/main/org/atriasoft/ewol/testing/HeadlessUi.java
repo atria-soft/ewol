@@ -328,10 +328,17 @@ public final class HeadlessUi {
 
 	/** Where a widget is, and the size it wants. */
 	private record Place(Vector2f size, Vector2f origin, Vector2f least) {
-		/** Whether another layout gives the same (the width of a text varies by the kerning with what was drawn before). */
+		/**
+		 * Whether another layout gives the same, to a pixel: the width of a text varies by the kerning with what was drawn
+		 * before, and a widget rounds it up.
+		 */
 		boolean isSame(final Place other) {
-			return other != null && this.size.equals(other.size) && this.origin.equals(other.origin)
-					&& Math.abs(this.least.x() - other.least.x()) < 1.0f && Math.abs(this.least.y() - other.least.y()) < 1.0f;
+			return other != null && isNear(this.size, other.size) && isNear(this.origin, other.origin)
+					&& isNear(this.least, other.least);
+		}
+
+		private static boolean isNear(final Vector2f one, final Vector2f other) {
+			return Math.abs(one.x() - other.x()) <= 1.0f && Math.abs(one.y() - other.y()) <= 1.0f;
 		}
 
 		@Override
