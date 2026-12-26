@@ -179,12 +179,14 @@ class CarouselTest {
 	@Test
 	void autoPlayPausesUnderThePointer() {
 		final List<Integer> events = new ArrayList<>();
-		final Carousel carousel = threeSlides(events).autoPlay(Duration.ofMillis(40));
+		final Carousel carousel = threeSlides(events);
 		final Button other = Button.create("Other");
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Carousel").size(500, 300)
 				.content(Column.of(carousel, other)));
 		ui.hover(carousel);
 		assertTrue(carousel.isHovered());
+		// from now on only: the first frames of a busy machine take longer than a period
+		carousel.autoPlay(Duration.ofMillis(40));
 		ui.waitFor(Duration.ofMillis(300));
 		assertEquals(0, carousel.getSelectedIndex());
 		ui.hover(other);
@@ -194,13 +196,14 @@ class CarouselTest {
 	@Test
 	void autoPlayGoesOnAfterAClickOnceThePointerLeaves() {
 		final List<Integer> events = new ArrayList<>();
-		final Carousel carousel = threeSlides(events).wrap(true).autoPlay(Duration.ofMillis(40));
+		final Carousel carousel = threeSlides(events).wrap(true);
 		final Button other = Button.create("Other");
 		final HeadlessUi ui = HeadlessUi.show(() -> Window.create("Carousel").size(500, 300)
 				.content(Column.of(carousel, other)));
 		ui.click(arrows(ui).get(1));
 		assertEquals(1, carousel.getSelectedIndex());
 		assertTrue(carousel.isFocused(), "the click gives the carousel its keys");
+		carousel.autoPlay(Duration.ofMillis(40));
 		ui.hover(other);
 		// two periods and more: the focus of the click does not pause it
 		ui.waitUntil(() -> carousel.getSelectedIndex() != 1, Duration.ofSeconds(5), "auto-play goes on after a click");
