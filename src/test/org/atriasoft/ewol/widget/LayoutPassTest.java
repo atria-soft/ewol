@@ -85,6 +85,25 @@ class LayoutPassTest {
 		}
 	}
 
+	/** A panel that measures a widget held by another container, to know its size at once, and that keeps its own size. */
+	private static final class Beside extends SingleContainer {
+		private final Widget other;
+		private float seen = 0.0f;
+
+		Beside(final Widget other, final Widget content) {
+			this.other = other;
+			setContent(content);
+		}
+
+		@Override
+		protected void measure() {
+			measureChild(this.other);
+			this.seen = this.other.getMeasuredMinSize().y();
+			super.measure();
+			this.minSize = new Vector2f(50.0f, 50.0f);
+		}
+	}
+
 	private HeadlessUi ui;
 
 	@BeforeAll
@@ -335,6 +354,83 @@ class LayoutPassTest {
 		this.ui.frame();
 		assertEquals(measures + 1, container.measures.get(), "the fixed row keeps its size, the container is told all the same");
 		assertEquals(34.0f, container.getSize().x(), 0.01f);
+	}
+
+	/** The container that measures it is deeper than its parent, so its turn comes first. */
+	@Test
+	void aWidgetMeasuredByAnotherOneThanItsParentStillMovesWhatIsBesideIt() {
+		final Square inside = new Square("inside", 20.0f);
+		final Square alone = new Square("alone", 10.0f);
+		final Row shared = row(alone, inside);
+		final Square next = new Square("next", 30.0f);
+		final Square deep = new Square("deep", 5.0f);
+		final Beside beside = new Beside(shared, deep);
+		final Column aside = new Column();
+		aside.add(shared, next);
+		final Row content = row(aside, row(row(row(beside))));
+		show(content);
+		// the widget that asks is deeper than the one that is measured
+		inside.side(90.0f);
+		deep.side(6.0f);
+		this.ui.frame();
+		assertEquals(90.0f, beside.seen, 0.01f, "measured before the panel reads it");
+		assertEquals(90.0f, inside.getSize().y(), 0.01f);
+		assertPlaced(content);
+		// the same size for its parent: what it holds is placed again all the same
+		alone.side(40.0f);
+		inside.side(60.0f);
+		alone.setMinHeight(90.0f);
+		deep.side(7.0f);
+		this.ui.frame();
+		assertPlaced(content);
+		// it asks itself
+		shared.setPadding(12.0f);
+		deep.side(8.0f);
+		this.ui.frame();
+		assertPlaced(content);
+		// hidden, the others take its room
+		shared.setVisible(false);
+		deep.side(9.0f);
+		this.ui.frame();
+		assertEquals(0.0f, beside.seen, 0.01f);
+		assertPlaced(content);
+		shared.setVisible(true);
+		deep.side(10.0f);
+		this.ui.frame();
+		assertPlaced(content);
+	}
+
+	/** The container measures it when it is placed: its parent is told in the same frame. */
+	@Test
+	void aWidgetMeasuredWhileAnotherOneIsPlacedMovesWhatIsBesideIt() {
+		final Square shared = new Square("shared", 20.0f);
+		final Square next = new Square("next", 30.0f);
+		final Column aside = new Column();
+		aside.add(shared, next);
+		final AtomicInteger layouts = new AtomicInteger();
+		final SingleContainer beside = new SingleContainer() {
+			@Override
+			protected void onLayout() {
+				layouts.incrementAndGet();
+				if (this.size.x() > 60.0f && shared.side < 70.0f) {
+					shared.side(70.0f);
+				}
+				measureChild(shared);
+				super.onLayout();
+			}
+		};
+		final Square inside = new Square("inside", 50.0f);
+		beside.setContent(inside);
+		final Row content = row(aside, beside);
+		show(content);
+		inside.side(80.0f);
+		this.ui.frame();
+		assertEquals(70.0f, shared.getSize().y(), 0.01f);
+		assertPlaced(content);
+		final int before = layouts.get();
+		inside.side(80.0f);
+		this.ui.frame();
+		assertEquals(before + 1, layouts.get(), "nothing changed: one layout");
 	}
 
 	@Test

@@ -122,11 +122,12 @@ final class LayoutPass {
 		}
 
 		/**
-		 * Note what the parent reads of the widget.
+		 * Compare what the parent reads of the widget with what it knows.
 		 * @param widget the widget of this state
-		 * @return true when it changed since the last time
+		 * @param parentReads the parent is told now: false when another widget measures it
+		 * @return true when it changed since the parent was told
 		 */
-		private boolean noteWanted(final Widget widget) {
+		private boolean noteWanted(final Widget widget, final boolean parentReads) {
 			final boolean hidden = !widget.isVisible();
 			final Vector2f min = widget.measuredMinSizeShown();
 			final Vector2f max = widget.getMeasuredMaxSize();
@@ -140,6 +141,9 @@ final class LayoutPass {
 					&& this.wantedMax.equals(max) && this.wantedGrow == grow && this.wantedWidthPercent == widthPercent
 					&& this.wantedHeightPercent == heightPercent && this.wantedStretch == stretch
 					&& Objects.equals(this.wantedAlign, align);
+			if (!parentReads) {
+				return !same;
+			}
 			this.known = true;
 			this.wantedHidden = hidden;
 			this.wantedMin = min;
@@ -158,6 +162,11 @@ final class LayoutPass {
 	/** The widgets to measure in a turn, the deepest first: a parent is measured once, after all it holds. */
 	private static final PriorityQueue<Widget> QUEUE = new PriorityQueue<>(
 			Comparator.comparingInt((final Widget widget) -> -widget.layoutState.depth));
+
+	/** The widgets measured by another one than their parent, which is not told yet (see {@link #isMeasuredByAnother}). */
+	private static final List<Widget> UNTOLD = new ArrayList<>();
+	/** What measures or places its children now, null when the layout itself measures a widget. */
+	private static Widget container = null;
 
 	/** A layout of the window runs (0: a widget is measured or placed by hand, out of any). */
 	private static int running = 0;
@@ -231,8 +240,10 @@ final class LayoutPass {
 		if (LayoutPass.running > 0 && (child.propertyHide || LayoutPass.partial && !state.toPlace)) {
 			return;
 		}
+		final Widget previousContainer = LayoutPass.container;
 		final boolean previousForced = LayoutPass.forced;
 		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.container = child;
 		LayoutPass.forced = false;
 		LayoutPass.everyChild = LayoutPass.OWN_LAYOUT.get(child.getClass());
 		state.toPlace = false;
@@ -240,6 +251,7 @@ final class LayoutPass {
 		try {
 			child.onLayout();
 		} finally {
+			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
 			LayoutPass.everyChild = previousEvery;
 		}
@@ -250,11 +262,24 @@ final class LayoutPass {
 		return LayoutPass.running > 0;
 	}
 
+	/**
+	 * Whether the container that measures a widget does not hold it (a panel as wide as the one beside it): its parent
+	 * would not be told of what changed, as the widget is up to date when its turn comes.
+	 */
+	private static boolean isMeasuredByAnother(final Widget widget) {
+		final Widget parent = LayoutPass.container == null ? null : widget.getParentWidget();
+		return parent != null && parent != LayoutPass.container;
+	}
+
 	/** Measure a widget, and note what its parent reads of it: true when that changed. */
 	private static boolean run(final Widget widget) {
 		final State state = widget.layoutState;
+		final boolean byAnother = isMeasuredByAnother(widget);
+		final boolean upToDate = state.valid && !state.asked;
+		final Widget previousContainer = LayoutPass.container;
 		final boolean previousForced = LayoutPass.forced;
 		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.container = widget;
 		LayoutPass.forced = previousForced || state.asked;
 		LayoutPass.everyChild = LayoutPass.OWN_LAYOUT.get(widget.getClass());
 		// before the measure: a request made from it stays
@@ -267,13 +292,30 @@ final class LayoutPass {
 			widget.measure();
 			done = true;
 		} finally {
+			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
 			LayoutPass.everyChild = previousEvery;
 			if (!done) {
 				state.valid = false;
 			}
 		}
-		return state.noteWanted(widget);
+		return note(widget, byAnother, upToDate);
+	}
+
+	/**
+	 * Note what the parent of a widget reads of it.
+	 * @param widget the widget, measured
+	 * @param byAnother the one that measured it is not its parent
+	 * @param upToDate nothing had changed under it when it was measured
+	 * @return true when it changed since its parent was told
+	 */
+	private static boolean note(final Widget widget, final boolean byAnother, final boolean upToDate) {
+		final boolean changed = widget.layoutState.noteWanted(widget, !byAnother);
+		if (byAnother && (changed || !upToDate)) {
+			// its turn comes: its parent is told then, or it places what it holds
+			LayoutPass.UNTOLD.add(widget);
+		}
+		return changed;
 	}
 
 	/** A hidden widget is not measured (but once, for its fonts): true when its parent did not know that it is hidden. */
@@ -284,14 +326,16 @@ final class LayoutPass {
 		}
 		state.valid = false;
 		state.toPlace = true;
-		return state.noteWanted(widget);
+		return note(widget, isMeasuredByAnother(widget), true);
 	}
 
 	/** Measure a widget nobody sees, and all it holds, for the fonts it loads: its size is taken when it shows. */
 	private static void prepare(final Widget widget) {
 		final State state = widget.layoutState;
+		final Widget previousContainer = LayoutPass.container;
 		final boolean previousForced = LayoutPass.forced;
 		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.container = widget;
 		LayoutPass.forced = true;
 		LayoutPass.everyChild = true;
 		// before the measure: one that throws is not tried again at each layout
@@ -299,6 +343,7 @@ final class LayoutPass {
 		try {
 			widget.measure();
 		} finally {
+			LayoutPass.container = previousContainer;
 			LayoutPass.forced = previousForced;
 			LayoutPass.everyChild = previousEvery;
 			state.valid = false;
@@ -408,10 +453,12 @@ final class LayoutPass {
 	 */
 	static void whole(final Window window) {
 		forgetAsked();
+		final Widget previousContainer = LayoutPass.container;
 		final boolean previousPartial = LayoutPass.partial;
 		final boolean previousForced = LayoutPass.forced;
 		final boolean previousEvery = LayoutPass.everyChild;
 		LayoutPass.running++;
+		LayoutPass.container = window;
 		LayoutPass.partial = false;
 		LayoutPass.forced = false;
 		LayoutPass.everyChild = false;
@@ -421,9 +468,14 @@ final class LayoutPass {
 			window.onLayout();
 		} finally {
 			LayoutPass.running--;
+			LayoutPass.container = previousContainer;
 			LayoutPass.partial = previousPartial;
 			LayoutPass.forced = previousForced;
 			LayoutPass.everyChild = previousEvery;
+			if (LayoutPass.running == 0) {
+				// every parent has measured what it holds
+				LayoutPass.UNTOLD.clear();
+			}
 		}
 	}
 
@@ -447,12 +499,13 @@ final class LayoutPass {
 	 * @param window the window shown
 	 */
 	static void changed(final Window window) {
-		if (LayoutPass.ASKED.isEmpty() || LayoutPass.running > 0) {
+		if (isDone() || LayoutPass.running > 0) {
 			return;
 		}
 		if (!window.layoutState.placed) {
 			// never laid out: the first layout is of all of it
 			forgetAsked();
+			LayoutPass.UNTOLD.clear();
 			return;
 		}
 		final List<Widget> done = new ArrayList<>();
@@ -461,13 +514,14 @@ final class LayoutPass {
 		LayoutPass.forced = false;
 		LayoutPass.everyChild = false;
 		try {
-			for (int turn = 0; turn < LayoutPass.MAX_TURNS && !LayoutPass.ASKED.isEmpty(); turn++) {
+			for (int turn = 0; turn < LayoutPass.MAX_TURNS && !isDone(); turn++) {
 				final List<Widget> asked = new ArrayList<>(LayoutPass.ASKED);
 				forgetAsked();
 				turn(window, asked, done);
 			}
 		} finally {
 			LayoutPass.running--;
+			LayoutPass.container = null;
 			LayoutPass.partial = false;
 			LayoutPass.forced = false;
 			LayoutPass.everyChild = false;
@@ -476,7 +530,7 @@ final class LayoutPass {
 			}
 			LayoutPass.QUEUE.clear();
 		}
-		if (LayoutPass.ASKED.isEmpty()) {
+		if (isDone()) {
 			// the sizes above what asked are right: nothing is left to measure there
 			for (final Widget widget : done) {
 				for (Widget it = widget.getParentWidget(); it != null; it = it.getParentWidget()) {
@@ -488,6 +542,11 @@ final class LayoutPass {
 		}
 	}
 
+	/** Whether nothing is left to lay out. */
+	private static boolean isDone() {
+		return LayoutPass.ASKED.isEmpty() && LayoutPass.UNTOLD.isEmpty();
+	}
+
 	private static void turn(final Window window, final List<Widget> asked, final List<Widget> done) {
 		boolean layers = false;
 		for (final Widget widget : asked) {
@@ -495,20 +554,13 @@ final class LayoutPass {
 				// measured since, with its parent
 				continue;
 			}
-			final Widget top = topOf(widget);
-			if (top == widget && top == window) {
+			if (widget == window) {
 				whole(window);
 				return;
 			}
-			if (top == window && !widget.isDisposed()) {
-				push(widget, widget.layoutState.depth);
-				done.add(widget);
-			} else if (top == null && !widget.isDisposed()) {
-				prepareNew(widget, 0);
-			} else if (top != null && !(top instanceof Window)) {
-				layers = true;
-			}
+			layers |= enter(window, widget, done);
 		}
+		layers |= enterUntold(window, done);
 		// the sizes, from the deepest widget up
 		final List<Widget> places = new ArrayList<>();
 		boolean content = false;
@@ -525,6 +577,7 @@ final class LayoutPass {
 				continue;
 			}
 			final boolean changed = widget.propertyHide && !parent.measuresHidden() ? hide(widget) : run(widget);
+			layers |= enterUntold(window, done);
 			if (parent == window && !window.isContent(widget)) {
 				// a pop-up or a floating panel computes its own rectangle
 				layers = true;
@@ -546,6 +599,7 @@ final class LayoutPass {
 			}
 		}
 		// the places, from the window down
+		LayoutPass.container = window;
 		if (content) {
 			window.onLayout();
 			layers = false;
@@ -563,6 +617,46 @@ final class LayoutPass {
 		} else if (!content) {
 			window.layoutPopups();
 		}
+		LayoutPass.container = null;
+	}
+
+	/**
+	 * Put a widget in the queue of the turn, when it is in the window.
+	 * @param window the window shown
+	 * @param widget the widget to measure
+	 * @param done where the widgets of the frame are noted
+	 * @return true when it is in what lies over the content (a popover, a toast): all of that is laid out
+	 */
+	private static boolean enter(final Window window, final Widget widget, final List<Widget> done) {
+		if (widget.isDisposed()) {
+			return false;
+		}
+		final Widget top = topOf(widget);
+		if (top == window) {
+			push(widget, widget.layoutState.depth);
+			done.add(widget);
+		} else if (top == null) {
+			prepareNew(widget, 0);
+		}
+		return top != null && !(top instanceof Window);
+	}
+
+	/** Give their turn to the widgets that another one than their parent has just measured. */
+	private static boolean enterUntold(final Window window, final List<Widget> done) {
+		if (LayoutPass.UNTOLD.isEmpty()) {
+			return false;
+		}
+		final List<Widget> untold = new ArrayList<>(LayoutPass.UNTOLD);
+		LayoutPass.UNTOLD.clear();
+		boolean layers = false;
+		for (final Widget widget : untold) {
+			layers |= enter(window, widget, done);
+			if (!widget.layoutState.queued) {
+				// hidden, or over the content: its parent measures it whatever it knows, when it shows or with its layer
+				widget.layoutState.noteWanted(widget, true);
+			}
+		}
+		return layers;
 	}
 
 	private static void push(final Widget widget, final int depth) {
