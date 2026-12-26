@@ -861,20 +861,13 @@ public final class Timeline extends MultiContainer {
 
 	/** One frame: the dot is where the clock of the animations says it is; it asks for a drawing only, never a layout. */
 	private void tick() {
-		try {
-			if (this.pendingEntry == null || !ThemeManager.isAnimations() || !isShownInTree()) {
-				stopTimer();
-				return;
-			}
-			final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
-			this.pulse = (float) ((elapsed % PULSE_PERIOD) / PULSE_PERIOD);
-			requestRedraw();
-		} catch (final Throwable ex) {
-			// the loop stops the timer of an action that throws: forget it, the next layout starts a new one
-			this.timer = null;
-			requestLayout();
-			throw ex;
+		if (this.pendingEntry == null || !ThemeManager.isAnimations() || !isShownInTree()) {
+			stopTimer();
+			return;
 		}
+		final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
+		this.pulse = (float) ((elapsed % PULSE_PERIOD) / PULSE_PERIOD);
+		requestRedraw();
 	}
 
 	// ========================================================================

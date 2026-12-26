@@ -118,23 +118,16 @@ public final class Spinner extends CompoundWidget {
 
 	/** One frame of the turn: the arc goes to where the clock of the animations says it is. */
 	private void tick() {
-		try {
-			if (!ThemeManager.isAnimations()) {
-				stopTimer();
-				this.mark.setAngle(stillAngle());
-				return;
-			}
-			final float period = Math.max(1.0f, getStyle().number("period", StyleState.NORMAL, DEFAULT_PERIOD));
-			final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
-			final double phase = (elapsed % period) / period;
-			// clockwise on the screen: the angles of the drawing grow counter-clockwise
-			this.mark.setAngle((float) (STILL_ANGLE_END - 360.0 * phase));
-		} catch (final Throwable ex) {
-			// the loop stops the timer of an action that throws: forget it, the next layout starts a new one
-			this.timer = null;
-			requestLayout();
-			throw ex;
+		if (!ThemeManager.isAnimations()) {
+			stopTimer();
+			this.mark.setAngle(stillAngle());
+			return;
 		}
+		final float period = Math.max(1.0f, getStyle().number("period", StyleState.NORMAL, DEFAULT_PERIOD));
+		final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
+		final double phase = (elapsed % period) / period;
+		// clockwise on the screen: the angles of the drawing grow counter-clockwise
+		this.mark.setAngle((float) (STILL_ANGLE_END - 360.0 * phase));
 	}
 
 	/** @return whether the spinner has a timer: it turns while it is shown, and never when the animations are off */

@@ -247,8 +247,7 @@ public final class Timer extends CompoundWidget {
 			stopLoop();
 		}
 		refresh();
-		// a listener that throws is logged and does not stop the timer (the loop would drop it, and the timer would stay
-		// RUNNING with no loop): the other listener, and the next steps, still run
+		// a listener that throws is logged and does not stop the timer: the other listener, and the next steps, still run
 		try {
 			emit(TICK, shownTime());
 		} catch (final Throwable ex) {

@@ -9,7 +9,9 @@ import java.time.Clock;
 import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 
@@ -60,12 +62,24 @@ public final class UiLoop {
 		/** UI thread only (and its creation). */
 		private long due;
 		private volatile boolean active = true;
+		/** The errors of the action already logged, null for none (UI thread only). */
+		private Set<String> told = null;
 
 		Timer(final long period, final Runnable action, final BooleanSupplier shown, final long now) {
 			this.period = period;
 			this.action = action;
 			this.shown = shown;
 			this.due = now + period;
+		}
+
+		/** Whether an error of the action is not logged yet: the same one, thrown from the same line, is told once. */
+		private boolean isNew(final Throwable error) {
+			if (this.told == null) {
+				this.told = new HashSet<>();
+			}
+			final StackTraceElement[] stack = error.getStackTrace();
+			return this.told.size() < MAX_ERRORS_TOLD
+					&& this.told.add(error.getClass().getName() + (stack.length > 0 ? " at " + stack[0] : ""));
 		}
 
 		@Override
@@ -78,6 +92,9 @@ public final class UiLoop {
 			});
 		}
 	}
+
+	/** The errors of a timer that are logged, each once: past them it is silent. */
+	private static final int MAX_ERRORS_TOLD = 8;
 
 	private static final Object LOCK = new Object();
 	/** The tasks posted since the last frame (guarded by LOCK). */
@@ -186,7 +203,7 @@ public final class UiLoop {
 	/**
 	 * One frame, on the UI thread: the tasks posted before it (a task posted by a task waits for the next frame), the
 	 * frame listeners, then the timers that are due. A task that throws is logged, the others run; a timer whose
-	 * action throws is logged and stops (as a {@code ScheduledExecutorService}: one error, not one per frame).
+	 * action throws goes on, and the error is logged once with its stack trace (not once per frame).
 	 * @param clock the clock of the frame
 	 * @param now the time of the frame ({@link System#nanoTime()})
 	 */
@@ -246,8 +263,10 @@ public final class UiLoop {
 				shown = timer.shown.getAsBoolean();
 			} catch (final Throwable ex) {
 				rethrowIfFatal(ex);
-				timer.unsubscribe();
-				LOGGER.error("The test \"is the widget displayed\" of a Widget.every timer threw: the timer stops", ex);
+				if (timer.isNew(ex)) {
+					LOGGER.error("The test \"is the widget displayed\" of a Widget.every timer threw: its action waits "
+							+ "(logged once)", ex);
+				}
 				return;
 			}
 			if (!shown) {
@@ -263,9 +282,11 @@ public final class UiLoop {
 			timer.action.run();
 		} catch (final Throwable ex) {
 			rethrowIfFatal(ex);
-			timer.unsubscribe();
-			LOGGER.error("The action of {} threw: the timer stops", timer.shown == null ? "an Ewol.every timer"
-					: "a Widget.every timer", ex);
+			// one bad turn (a value not there yet) must not end for good what refreshes a screen
+			if (timer.isNew(ex)) {
+				LOGGER.error("The action of {} threw: the timer goes on (logged once)", timer.shown == null
+						? "an Ewol.every timer" : "a Widget.every timer", ex);
+			}
 		}
 	}
 
@@ -274,6 +295,15 @@ public final class UiLoop {
 		if (error instanceof final VirtualMachineError fatal) {
 			throw fatal;
 		}
+	}
+
+	/**
+	 * Whether the caller runs on the UI thread (true too before the loop starts: the widgets are built).
+	 * @return false on another thread than the one of the loop
+	 */
+	public static boolean isUiThread() {
+		final Thread ui = uiThread;
+		return ui == null || ui == Thread.currentThread();
 	}
 
 	/**
@@ -300,15 +330,6 @@ public final class UiLoop {
 		TIMERS.clear();
 		WIDGET_TIMERS.clear();
 		hasPreviousFrame = false;
-	}
-
-	/**
-	 * Whether the caller runs on the UI thread (true too before the loop starts: the widgets are built).
-	 * @return false on another thread than the one of the loop
-	 */
-	public static boolean isUiThread() {
-		final Thread ui = uiThread;
-		return ui == null || ui == Thread.currentThread();
 	}
 
 	/**

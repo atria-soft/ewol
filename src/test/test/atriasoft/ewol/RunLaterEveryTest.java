@@ -23,6 +23,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * {@code Ewol.runLater} and {@code Ewol.every}: what runs at a frame, in which order, on which thread, and the check of
@@ -160,16 +165,40 @@ class RunLaterEveryTest {
 	}
 
 	@Test
-	void aTimerWhoseActionThrowsStops() {
+	void aTimerWhoseActionThrowsGoesOnAndItsErrorIsLoggedOnce() {
+		final ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(UiLoop.class);
+		final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+		logged.start();
+		logger.addAppender(logged);
 		final AtomicInteger runs = new AtomicInteger();
-		Ewol.every(Duration.ZERO, () -> {
-			runs.incrementAndGet();
-			throw new IllegalStateException("broken timer (expected by the test)");
+		final AtomicInteger next = new AtomicInteger();
+		final Subscription timer = Ewol.every(Duration.ZERO, () -> {
+			if (runs.incrementAndGet() <= 3) {
+				throw new IllegalStateException("broken timer (expected by the test)");
+			}
+			if (runs.get() == 5) {
+				throw new IllegalArgumentException("another error (expected by the test)");
+			}
 		});
-		final long start = System.nanoTime();
-		assertDoesNotThrow(() -> frame(start + 1));
-		frame(start + 2);
-		assertEquals(1, runs.get());
+		final Subscription other = Ewol.every(Duration.ZERO, next::incrementAndGet);
+		try {
+			final long start = System.nanoTime();
+			for (int iii = 1; iii <= 6; iii++) {
+				final long now = start + iii;
+				assertDoesNotThrow(() -> frame(now));
+			}
+			assertEquals(6, runs.get(), "the timer runs at each frame, whatever it threw");
+			assertEquals(6, next.get(), "and the next timer too");
+			final List<ILoggingEvent> errors = logged.list.stream().filter(it -> it.getLevel() == Level.ERROR).toList();
+			assertEquals(2, errors.size(), "each error once: " + errors);
+			assertEquals(IllegalStateException.class.getName(), errors.get(0).getThrowableProxy().getClassName(),
+					"with its stack trace");
+			assertEquals(IllegalArgumentException.class.getName(), errors.get(1).getThrowableProxy().getClassName());
+		} finally {
+			logger.detachAppender(logged);
+			timer.unsubscribe();
+			other.unsubscribe();
+		}
 	}
 
 	@Test
@@ -223,15 +252,16 @@ class RunLaterEveryTest {
 		});
 		Ewol.runLater(() -> ran.add("next"));
 		final AtomicInteger runs = new AtomicInteger();
-		Ewol.every(Duration.ZERO, () -> {
+		final Subscription timer = Ewol.every(Duration.ZERO, () -> {
 			runs.incrementAndGet();
 			throw new AssertionError("broken timer (expected by the test)");
 		});
 		final long start = System.nanoTime();
 		assertDoesNotThrow(() -> frame(start + 1));
 		frame(start + 2);
+		timer.unsubscribe();
 		assertEquals(List.of("next"), ran);
-		assertEquals(1, runs.get(), "the timer stopped after its error");
+		assertEquals(2, runs.get(), "the timer goes on after its error");
 	}
 
 	@Test

@@ -342,7 +342,8 @@ public class Widget extends EwolObject {
 	 * selected) is not displayed, and a widget in an overlay (a {@code Dialog}, a {@code Menu}, a {@code Popover}...) is
 	 * while the overlay is shown. Same rules as
 	 * {@link org.atriasoft.ewol.Ewol#every(Duration, Runnable)}: first run one period from now, {@code Duration.ZERO}
-	 * runs at every frame, a late frame runs it once, an action that throws is logged and stops its timer.
+	 * runs at every frame, a late frame runs it once, an action that throws is logged once and its
+	 * timer goes on.
 	 *
 	 * <p>For what lives as long as the application (a clock in the title bar, a poll of a server) use
 	 * {@code Ewol.every}: it holds its action and runs until {@code unsubscribe()}, whatever happens to the widgets.</p>

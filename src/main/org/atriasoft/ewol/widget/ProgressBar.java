@@ -140,19 +140,12 @@ public class ProgressBar extends Widget {
 
 	/** One frame of the stripe: it is drawn where the clock of the animations says it is. */
 	private void tick() {
-		try {
-			if (!this.indeterminate || !ThemeManager.isAnimations()) {
-				stopTimer();
-				requestRedraw();
-				return;
-			}
+		if (!this.indeterminate || !ThemeManager.isAnimations()) {
+			stopTimer();
 			requestRedraw();
-		} catch (final Throwable ex) {
-			// the loop stops the timer of an action that throws: forget it, the next layout starts a new one
-			this.timer = null;
-			requestLayout();
-			throw ex;
+			return;
 		}
+		requestRedraw();
 	}
 
 	/** @return whether the bar has a timer: the stripe slides while it is shown, and never when the animations are off */

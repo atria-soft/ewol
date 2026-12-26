@@ -195,21 +195,14 @@ public final class Skeleton extends CompoundWidget {
 
 	/** One frame: the band goes where the clock of the animations says it is. */
 	private void tick() {
-		try {
-			if (!ThemeManager.isAnimations() || !isShownInTree()) {
-				stopTimer();
-				showPhase(-1.0f);
-				return;
-			}
-			final float period = Math.max(1.0f, getStyle().number("period", StyleState.NORMAL, DEFAULT_PERIOD));
-			final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
-			showPhase((float) ((elapsed % period) / period));
-		} catch (final Throwable ex) {
-			// the loop stops the timer of an action that throws: forget it, the next layout starts a new one
-			this.timer = null;
-			requestLayout();
-			throw ex;
+		if (!ThemeManager.isAnimations() || !isShownInTree()) {
+			stopTimer();
+			showPhase(-1.0f);
+			return;
 		}
+		final float period = Math.max(1.0f, getStyle().number("period", StyleState.NORMAL, DEFAULT_PERIOD));
+		final double elapsed = ThemeManager.animationTime() / 1_000_000.0;
+		showPhase((float) ((elapsed % period) / period));
 	}
 
 	/** @return whether the shimmer has a timer: it runs while the skeleton is shown, never when the animations are off */

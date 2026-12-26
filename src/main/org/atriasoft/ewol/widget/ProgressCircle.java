@@ -351,17 +351,10 @@ public final class ProgressCircle extends Widget {
 	}
 
 	private void tick() {
-		try {
-			if (!this.indeterminate || !ThemeManager.isAnimations()) {
-				stopTimer();
-			}
-			requestRedraw();
-		} catch (final Throwable ex) {
-			// the loop stops the timer of an action that throws: forget it, the next layout starts a new one
-			this.timer = null;
-			requestLayout();
-			throw ex;
+		if (!this.indeterminate || !ThemeManager.isAnimations()) {
+			stopTimer();
 		}
+		requestRedraw();
 	}
 
 	@Override

@@ -109,7 +109,7 @@ public class Ewol {
 	 * about every 16 ms, so a shorter period runs once per frame; {@code Duration.ZERO} runs at every frame: a view that
 	 * animates). A late frame runs it once, not once per period missed. Callable from any thread. The timer runs until
 	 * {@link Subscription#unsubscribe()} (from any thread; a second call does nothing): keep the subscription to stop
-	 * it. An action that throws is logged and its timer stops (as a {@code ScheduledExecutorService}).
+	 * it. An action that throws is logged once with its stack trace, and its timer goes on.
 	 *
 	 * <p><b>For what lives as long as the application</b> (a poll, a clock of the title bar): the timer holds its
 	 * action, so what the action captures, until {@code unsubscribe()}: an action that refreshes a widget keeps it alive
