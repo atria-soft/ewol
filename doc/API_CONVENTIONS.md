@@ -233,7 +233,8 @@ adds two users and deletes one through the dialog.
   unsubscribed). Both run the action at the first frame after each period; `Duration.ZERO` runs at every frame; a late
   frame runs it once. A timer takes no owner: the widget is the owner of its own timer, and the application's timer is
   the application's. A task that throws (an `Error` as well, an assertion included) is logged and the others run; a timer whose action
-  throws goes on, the error logged once with its stack trace (not once per frame); after the end of the loop, what is posted is dropped. In debug, building a
+  throws goes on, the error logged once with its stack trace (not once per frame), and is stopped, with a line in the log,
+  after ten throws in a row (one that ends itself last would otherwise never end); after the end of the loop, what is posted is dropped. In debug, building a
   widget or changing one (anything that asks for a redraw or a layout) on another thread throws an
   `IllegalStateException` naming the thread and `Ewol.runLater`; before the loop runs there is no UI thread, so `main`,
   the tests without loop and production check nothing. Why: one rule, checked where every setter passes

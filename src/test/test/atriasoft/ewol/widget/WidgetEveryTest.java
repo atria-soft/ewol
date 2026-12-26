@@ -196,6 +196,22 @@ class WidgetEveryTest {
 		assertEquals(2, runs.get(), "it stops as any other");
 	}
 
+	@Test
+	void aTimerThatThrowsTenTimesInARowIsStopped() {
+		final Label label = Label.create("clock");
+		this.window.content(label);
+		final AtomicInteger runs = new AtomicInteger();
+		label.every(Duration.ZERO, () -> {
+			runs.incrementAndGet();
+			throw new IllegalStateException("broken timer (expected by the test)");
+		});
+		final long start = System.nanoTime();
+		for (int iii = 1; iii <= 30; iii++) {
+			frame(start + iii);
+		}
+		assertEquals(10, runs.get());
+	}
+
 	/** A widget whose test "is it displayed" throws, as a custom widget with a broken {@code displayParent()} would. */
 	private static final class BrokenWidget extends Widget {
 		private boolean broken = true;

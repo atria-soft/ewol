@@ -64,6 +64,8 @@ public final class UiLoop {
 		private volatile boolean active = true;
 		/** The errors of the action already logged, null for none (UI thread only). */
 		private Set<String> told = null;
+		/** How many times in a row the action threw (UI thread only). */
+		private int errors = 0;
 
 		Timer(final long period, final Runnable action, final BooleanSupplier shown, final long now) {
 			this.period = period;
@@ -82,6 +84,11 @@ public final class UiLoop {
 					&& this.told.add(error.getClass().getName() + (stack.length > 0 ? " at " + stack[0] : ""));
 		}
 
+		/** How the timer was started, for the log. */
+		private String kind() {
+			return this.shown == null ? "an Ewol.every timer" : "a Widget.every timer";
+		}
+
 		@Override
 		public void unsubscribe() {
 			this.active = false;
@@ -95,6 +102,11 @@ public final class UiLoop {
 
 	/** The errors of a timer that are logged, each once: past them it is silent. */
 	private static final int MAX_ERRORS_TOLD = 8;
+	/**
+	 * A timer whose action throws so many times in a row is stopped: one that ends itself after its work would never
+	 * end, and do again at each frame what it does before it throws.
+	 */
+	private static final int MAX_ERRORS_IN_A_ROW = 10;
 
 	private static final Object LOCK = new Object();
 	/** The tasks posted since the last frame (guarded by LOCK). */
@@ -203,7 +215,8 @@ public final class UiLoop {
 	/**
 	 * One frame, on the UI thread: the tasks posted before it (a task posted by a task waits for the next frame), the
 	 * frame listeners, then the timers that are due. A task that throws is logged, the others run; a timer whose
-	 * action throws goes on, and the error is logged once with its stack trace (not once per frame).
+	 * action throws goes on, and the error is logged once with its stack trace (not once per frame), until it has thrown
+	 * {@value #MAX_ERRORS_IN_A_ROW} times in a row: it is then stopped.
 	 * @param clock the clock of the frame
 	 * @param now the time of the frame ({@link System#nanoTime()})
 	 */
@@ -280,12 +293,19 @@ public final class UiLoop {
 				timer.due = now + timer.period;
 			}
 			timer.action.run();
+			timer.errors = 0;
 		} catch (final Throwable ex) {
 			rethrowIfFatal(ex);
-			// one bad turn (a value not there yet) must not end for good what refreshes a screen
-			if (timer.isNew(ex)) {
-				LOGGER.error("The action of {} threw: the timer goes on (logged once)", timer.shown == null
-						? "an Ewol.every timer" : "a Widget.every timer", ex);
+			timer.errors++;
+			if (!timer.active) {
+				LOGGER.error("The action of {} threw after it stopped its timer", timer.kind(), ex);
+			} else if (timer.errors >= MAX_ERRORS_IN_A_ROW) {
+				timer.unsubscribe();
+				LOGGER.error("The action of {} threw {} times in a row: the timer is stopped", timer.kind(), timer.errors, ex);
+			} else if (timer.isNew(ex)) {
+				// one bad turn (a value not there yet) must not end for good what refreshes a screen
+				LOGGER.error("The action of {} threw: the timer goes on (logged once), and stops after {} times in a row",
+						timer.kind(), MAX_ERRORS_IN_A_ROW, ex);
 			}
 		}
 	}

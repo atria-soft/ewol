@@ -201,6 +201,46 @@ class RunLaterEveryTest {
 		}
 	}
 
+	/** A timer that is to run once and stops itself last never reaches the line that stops it. */
+	@Test
+	void aTimerThatThrowsTenTimesInARowIsStoppedAndTheLogSaysSo() {
+		final ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(UiLoop.class);
+		final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+		logged.start();
+		logger.addAppender(logged);
+		final AtomicInteger once = new AtomicInteger();
+		final AtomicReference<Subscription> self = new AtomicReference<>();
+		self.set(Ewol.every(Duration.ZERO, () -> {
+			if (once.incrementAndGet() > 0) {
+				throw new IllegalStateException("broken work (expected by the test)");
+			}
+			self.get().unsubscribe();
+		}));
+		final AtomicInteger nowAndThen = new AtomicInteger();
+		final Subscription unsteady = Ewol.every(Duration.ZERO, () -> {
+			if (nowAndThen.incrementAndGet() % 10 != 0) {
+				throw new IllegalArgumentException("a value not there yet (expected by the test)");
+			}
+		});
+		try {
+			final long start = System.nanoTime();
+			for (int iii = 1; iii <= 40; iii++) {
+				frame(start + iii);
+			}
+			assertEquals(10, once.get(), "stopped at the tenth error in a row");
+			assertEquals(40, nowAndThen.get(), "nine errors, then a good turn: it goes on");
+			final List<String> errors = logged.list.stream().filter(it -> it.getLevel() == Level.ERROR)
+					.map(ILoggingEvent::getFormattedMessage).toList();
+			assertEquals(3, errors.size(), "each error once, then the stop: " + errors);
+			assertTrue(errors.get(2).contains("10 times in a row") && errors.get(2).contains("stopped"), errors.toString());
+			assertDoesNotThrow(() -> self.get().unsubscribe(), "it is stopped already");
+		} finally {
+			logger.detachAppender(logged);
+			self.get().unsubscribe();
+			unsteady.unsubscribe();
+		}
+	}
+
 	@Test
 	void aBadArgumentThrowsAndNamesTheFix() {
 		final IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
