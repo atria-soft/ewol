@@ -179,18 +179,21 @@ class WidgetEveryTest {
 	}
 
 	@Test
-	void anActionThatThrowsIsLoggedAndStopsItsTimer() {
+	void anActionThatThrowsIsLoggedAndItsTimerGoesOn() {
 		final Label label = Label.create("clock");
 		this.window.content(label);
 		final AtomicInteger runs = new AtomicInteger();
-		label.every(Duration.ZERO, () -> {
+		final Subscription timer = label.every(Duration.ZERO, () -> {
 			runs.incrementAndGet();
 			throw new IllegalStateException("broken timer (expected by the test)");
 		});
 		final long start = System.nanoTime();
 		frame(start + 1);
 		frame(start + 2);
-		assertEquals(1, runs.get());
+		assertEquals(2, runs.get());
+		timer.unsubscribe();
+		frame(start + 3);
+		assertEquals(2, runs.get(), "it stops as any other");
 	}
 
 	/** A widget whose test "is it displayed" throws, as a custom widget with a broken {@code displayParent()} would. */
@@ -207,17 +210,19 @@ class WidgetEveryTest {
 	}
 
 	@Test
-	void aFailureOfTheDisplayedTestStopsTheTimerWithoutRunningTheAction() {
+	void aFailureOfTheDisplayedTestHoldsTheActionUntilTheTestAnswers() {
 		final BrokenWidget widget = new BrokenWidget();
 		final AtomicInteger runs = new AtomicInteger();
 		widget.every(Duration.ZERO, runs::incrementAndGet);
 		final long start = System.nanoTime();
 		frame(start + 1);
+		frame(start + 2);
+		assertEquals(0, runs.get(), "nobody knows whether the widget is displayed: the action does not run");
 		widget.broken = false;
 		this.window.content(widget);
-		frame(start + 2);
 		frame(start + 3);
-		assertEquals(0, runs.get(), "the timer stopped at the failure of the test: the action never ran");
+		frame(start + 4);
+		assertEquals(2, runs.get(), "displayed: it runs");
 	}
 
 	@Test
