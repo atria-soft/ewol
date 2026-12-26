@@ -198,6 +198,7 @@ public class SvgLabel extends Widget {
 			return;
 		}
 		this.propertyFontSize = propertyFontSize;
+		this.layoutState.fontChanged();
 		requestRedraw();
 		requestLayout();
 	}

@@ -34,7 +34,9 @@ import org.atriasoft.ewol.internal.UiLoop;
  * ({@link #whole(Window)}). The property {@value #WHOLE_PROPERTY} makes every request do it, to compare.
  *
  * <p>A hidden widget is neither measured nor placed; it is measured whole when it shows, as {@code setVisible} asks for
- * its layout.
+ * its layout. Except once, with the first layout it is in the window for (and after another theme, UI scale or language,
+ * or another style of its own): a measure loads the fonts, a tenth of a second for a size nothing else shows, which the
+ * user would wait for at the click that opens a panel.
  */
 final class LayoutPass {
 	/** {@code -Dewol.layout.whole=true}: every request lays the whole window out, as before the local layout. */
@@ -78,6 +80,9 @@ final class LayoutPass {
 
 	/** What the layout knows of a widget. */
 	static final class State {
+		/** What {@link #prepared} is for a widget whose fonts may not be loaded. */
+		private static final int UNPREPARED = -1;
+
 		/** The widget asked for its layout: it is measured again with all it holds (a style is inherited). */
 		private boolean asked = false;
 		/** Nothing under the widget asked since it was measured. */
@@ -88,6 +93,8 @@ final class LayoutPass {
 		private boolean placed = false;
 		/** The widget is in {@link LayoutPass#ASKED}. */
 		private boolean noted = false;
+		/** The {@link LayoutPass#look} the widget was measured with, hidden or not: its fonts are loaded. */
+		private int prepared = UNPREPARED;
 		/** The widget is in the queue of the turn. */
 		private boolean queued = false;
 		private int depth = 0;
@@ -107,6 +114,11 @@ final class LayoutPass {
 		void moved() {
 			this.toPlace = true;
 			LayoutPass.moves++;
+		}
+
+		/** The widget takes another font: it is measured once more, even hidden, to load it. */
+		void fontChanged() {
+			this.prepared = UNPREPARED;
 		}
 
 		/**
@@ -154,6 +166,8 @@ final class LayoutPass {
 	private static boolean forced = false;
 	/** What is measured is a direct child of a container with a layout of its own: it is measured again. */
 	private static boolean everyChild = false;
+	/** How many times the theme, the UI scale or the language changed: all the fonts may be others. */
+	private static int look = 0;
 	/** How many rectangles changed since the start: what follows a widget (a menu, a popover) is placed again. */
 	private static long moves = 0;
 
@@ -244,6 +258,7 @@ final class LayoutPass {
 		LayoutPass.everyChild = LayoutPass.OWN_LAYOUT.get(widget.getClass());
 		// before the measure: a request made from it stays
 		state.asked = false;
+		state.prepared = LayoutPass.look;
 		state.valid = true;
 		state.toPlace = true;
 		boolean done = false;
@@ -260,12 +275,55 @@ final class LayoutPass {
 		return state.noteWanted(widget);
 	}
 
-	/** A hidden widget is not measured: true when its parent did not know that it is hidden. */
+	/** A hidden widget is not measured (but once, for its fonts): true when its parent did not know that it is hidden. */
 	private static boolean hide(final Widget widget) {
 		final State state = widget.layoutState;
+		if (state.prepared != LayoutPass.look || state.asked) {
+			prepareNew(widget, 0);
+		}
 		state.valid = false;
 		state.toPlace = true;
 		return state.noteWanted(widget);
+	}
+
+	/** Measure a widget nobody sees, and all it holds, for the fonts it loads: its size is taken when it shows. */
+	private static void prepare(final Widget widget) {
+		final State state = widget.layoutState;
+		final boolean previousForced = LayoutPass.forced;
+		final boolean previousEvery = LayoutPass.everyChild;
+		LayoutPass.forced = true;
+		LayoutPass.everyChild = true;
+		// before the measure: one that throws is not tried again at each layout
+		state.prepared = LayoutPass.look;
+		try {
+			widget.measure();
+		} finally {
+			LayoutPass.forced = previousForced;
+			LayoutPass.everyChild = previousEvery;
+			state.valid = false;
+			state.toPlace = true;
+		}
+	}
+
+	/** Prepare what is new in a hidden widget that asked for its layout: what was put in it, or takes another font. */
+	private static void prepareNew(final Widget widget, final int depth) {
+		if (widget.layoutState.prepared != LayoutPass.look) {
+			prepare(widget);
+			return;
+		}
+		if (depth > LayoutPass.MAX_DEPTH) {
+			return;
+		}
+		for (final Widget child : widget.treeChildren()) {
+			if (child != null) {
+				prepareNew(child, depth + 1);
+			}
+		}
+	}
+
+	/** The theme, the UI scale or the language changed: the next layout of the window loads the fonts of all it holds. */
+	static void lookChanged() {
+		LayoutPass.look++;
 	}
 
 	// ========================================================================
@@ -431,6 +489,8 @@ final class LayoutPass {
 			if (top == window && !widget.isDisposed()) {
 				push(widget, widget.layoutState.depth);
 				done.add(widget);
+			} else if (top == null && !widget.isDisposed()) {
+				prepareNew(widget, 0);
 			} else if (top != null && !(top instanceof Window)) {
 				layers = true;
 			}

@@ -642,6 +642,7 @@ public class Label extends Widget {
 			return;
 		}
 		this.propertyFontSize = fontSize;
+		this.layoutState.fontChanged();
 		requestRedraw();
 		requestLayout();
 	}

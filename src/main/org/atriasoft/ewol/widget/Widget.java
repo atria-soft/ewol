@@ -687,6 +687,11 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public void lookChanged() {
+			LayoutPass.lookChanged();
+		}
+
+		@Override
 		public void layoutWhole(final Window window) {
 			LayoutPass.whole(window);
 		}
@@ -1453,6 +1458,7 @@ public class Widget extends EwolObject {
 		}
 		this.propertyStyle = styleName;
 		this.cachedStyle = null;
+		this.layoutState.fontChanged();
 		requestRedrawTree();
 		requestLayout();
 	}

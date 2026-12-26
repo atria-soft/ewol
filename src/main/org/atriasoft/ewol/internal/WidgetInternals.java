@@ -36,6 +36,8 @@ public final class WidgetInternals {
 
 		void onLayout(Widget widget);
 
+		void lookChanged();
+
 		void layoutWhole(Window window);
 
 		void layoutChanged(Window window);
@@ -155,6 +157,11 @@ public final class WidgetInternals {
 
 	public static void onLayout(final Widget widget) {
 		get().onLayout(widget);
+	}
+
+	/** The theme, the UI scale or the language changed: the next layout of the window is made of other fonts. */
+	public static void lookChanged() {
+		WidgetInternals.access.lookChanged();
 	}
 
 	/**

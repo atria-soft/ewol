@@ -189,6 +189,55 @@ class LayoutPassTest {
 		assertTrue(DONE.stream().noneMatch(it -> it.endsWith("inside")), DONE.toString());
 	}
 
+	private static long measures(final String name) {
+		return DONE.stream().filter(("m:" + name)::equals).count();
+	}
+
+	/** Its fonts are loaded then, and not at the click that shows it. */
+	@Test
+	void aHiddenWidgetIsMeasuredOnceAheadAndAgainForAnotherLook() {
+		final Square inside = new Square("inside", 30.0f);
+		final Row hidden = row(inside);
+		hidden.setVisible(false);
+		final Square shown = new Square("shown", 20.0f);
+		DONE.clear();
+		this.ui = HeadlessUi.show(() -> Window.create("ahead").size(800.0f, 600.0f).content(row(shown, hidden)));
+		this.ui.frame();
+		// once more when the start of the application sets its theme after the first layout
+		assertTrue(measures("inside") >= 1, DONE.toString());
+		this.ui.frame();
+		DONE.clear();
+		this.ui.resize(700.0f, 500.0f);
+		assertTrue(measures("shown") >= 1, DONE.toString());
+		assertEquals(0, measures("inside"), DONE.toString());
+		assertTrue(!DONE.contains("p:inside"), "never placed: " + DONE);
+		DONE.clear();
+		inside.side(40.0f);
+		this.ui.frame();
+		assertEquals(0, measures("inside"), DONE.toString());
+		inside.style("Label.title");
+		this.ui.frame();
+		assertEquals(1, measures("inside"), "another style, other fonts: " + DONE);
+		DONE.clear();
+		// a panel is filled while nobody sees it
+		final Square late = new Square("late", 10.0f);
+		hidden.add(late);
+		this.ui.frame();
+		assertEquals(1, measures("late"), DONE.toString());
+		assertEquals(0, measures("inside"), DONE.toString());
+		assertEquals(0, measures("shown"), DONE.toString());
+		DONE.clear();
+		Ewol.setUiScale(1.5f);
+		try {
+			this.ui.frame();
+			this.ui.frame();
+			assertEquals(1, measures("inside"), DONE.toString());
+			assertEquals(1, measures("late"), DONE.toString());
+		} finally {
+			Ewol.setUiScale(1.0f);
+		}
+	}
+
 	@Test
 	void aContainerWithItsOwnMeasureIsToldOfWhatIsDeepInIt() {
 		final Square deep = new Square("deep", 20.0f);

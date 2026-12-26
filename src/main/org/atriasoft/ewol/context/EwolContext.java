@@ -149,6 +149,7 @@ public class EwolContext extends GaleApplication {
 		}
 		this.wholeLayoutAsked.set(false);
 		if (this.themeChanged.getAndSet(false)) {
+			WidgetInternals.lookChanged();
 			this.windowsCurrent.requestRedrawTree();
 		}
 		final Vector2f size = getSize();
