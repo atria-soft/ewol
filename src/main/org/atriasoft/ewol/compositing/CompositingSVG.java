@@ -56,10 +56,10 @@ public class CompositingSVG extends Compositing {
 	private Vector3f[] vboDataCoords = null;
 	private Vector2f[] vboDataCoordsTex = null;
 	
+	/**
+	 * Without a picture: nothing is drawn, and no texture is made, until {@link #setSource} gives one.
+	 */
 	public CompositingSVG() {
-		this("""
-				<svg width="10" height="10"></svg>
-				""", CompositingSVG.SIZE_AUTO);
 	}
 	
 	public CompositingSVG(final String data, final int size) {
@@ -345,7 +345,8 @@ public class CompositingSVG extends Compositing {
 		}
 		clear();
 		LOGGER.trace("render size = {}", size);
-		final BufferedImage tmp = render(data, size);
+		// the picture is shared with whoever draws the same SVG: this texture only reads it
+		final BufferedImage tmp = SvgRenders.get(data, size);
 		if (tmp == null) {
 			return;
 		}
@@ -358,12 +359,27 @@ public class CompositingSVG extends Compositing {
 	}
 
 	/**
-	 * Draw an SVG into an image (batik, through javax.imageio).
+	 * Draw an SVG into an image (batik, through javax.imageio), or copy the one made before of the same text at the same size.
+	 * It may be called from any thread: what a worker drew this way costs nothing to the widget that shows it next.
+	 * @param data the SVG text
+	 * @param size the size of the image, the SVG's own size when 0
+	 * @return the image, the caller's own; null when the SVG cannot be read
+	 */
+	public static BufferedImage render(final String data, final Vector2i size) {
+		final BufferedImage shared = SvgRenders.get(data, size);
+		if (shared == null) {
+			return null;
+		}
+		return new BufferedImage(shared.getColorModel(), shared.copyData(null), shared.isAlphaPremultiplied(), null);
+	}
+
+	/**
+	 * Draw an SVG into an image, whatever was drawn before ({@link SvgRenders}).
 	 * @param data the SVG text
 	 * @param size the size of the image, the SVG's own size when 0
 	 * @return the image, null when the SVG cannot be read
 	 */
-	public static BufferedImage render(final String data, final Vector2i size) {
+	static BufferedImage rasterize(final String data, final Vector2i size) {
 		final BufferedImage tmp;
 		// Inject SVG namespace if missing — Batik's SAXSVGDocumentFactory
 		// requires xmlns="http://www.w3.org/2000/svg" on the root <svg> element.
