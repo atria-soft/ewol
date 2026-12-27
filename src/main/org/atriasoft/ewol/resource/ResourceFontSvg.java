@@ -51,7 +51,7 @@ public class ResourceFontSvg extends Resource {
 	
 	private ResourceFontSvg(final Uri uri) {
 		super(uri);
-		this.font = SvgFont.load(uri);
+		this.font = FontFiles.read(uri);
 		if (this.font == null) {
 			// esvg said why (no <font> in it, not XML): the half-built font leaves the cache, the caller refuses the file
 			abandonConstruction();
@@ -91,6 +91,21 @@ public class ResourceFontSvg extends Resource {
 		if (weight == null) {
 			return false;
 		}
+		ResourceFontSvg.place(imageOut, glyphPosition, property, posInImage, weight);
+		return true;
+	}
+
+	/**
+	 * Put a letter in one of the four channels of an image, the other three left as they are, and give its measures to its
+	 * property.
+	 * @param imageOut the image
+	 * @param glyphPosition the top left of the letter in it
+	 * @param property the letter
+	 * @param posInImage the channel: 0 alpha, 1 red, 2 green, 3 blue
+	 * @param weight the letter drawn
+	 */
+	static void place(final BufferedImage imageOut, final Vector2i glyphPosition, final GlyphProperty property, final int posInImage,
+			final GlyphRaster weight) {
 		// Update sizeTexture to match actual raster size (authoritative source of truth)
 		if (weight.getWidth() != property.sizeTexture.x() || weight.getHeight() != property.sizeTexture.y()) {
 			property.sizeTexture = new Vector2i(
@@ -105,32 +120,32 @@ public class ResourceFontSvg extends Resource {
 		property.inkTop = row < 0 ? 0 : property.getTextureRenderOffset().y() - (weight.getHeight() - 1 - row);
 		final int maxX = Math.min(weight.getWidth(), imageOut.getWidth() - glyphPosition.x());
 		final int maxY = Math.min(weight.getHeight(), imageOut.getHeight() - glyphPosition.y());
+		if (maxX <= 0 || maxY <= 0) {
+			return;
+		}
+		final int shift = switch (posInImage) {
+			case 1 -> 16;
+			case 2 -> 8;
+			case 3 -> 0;
+			default -> 24;
+		};
+		final int kept = ~(0xFF << shift);
+		// the image of the letters holds its pixels as they are read here: no colour is computed for each of them
+		final boolean asItIs = imageOut.getType() == BufferedImage.TYPE_INT_ARGB;
+		final int[] pixels = asItIs
+				? (int[]) imageOut.getRaster().getDataElements(glyphPosition.x(), glyphPosition.y(), maxX, maxY, null)
+				: imageOut.getRGB(glyphPosition.x(), glyphPosition.y(), maxX, maxY, null, 0, maxX);
 		for (int y = 0; y < maxY; y++) {
 			for (int x = 0; x < maxX; x++) {
-				final float valueColor = weight.get(x, weight.getHeight() - 1 - y);
-				final int byteVal = (int) (valueColor * 255.0f) & 0xFF;
-				final int px = glyphPosition.x() + x;
-				final int py = glyphPosition.y() + y;
-				final int argb = imageOut.getRGB(px, py);
-				final int updated;
-				switch (posInImage) {
-					case 1:
-						updated = (argb & 0xFF00FFFF) | (byteVal << 16);
-						break;
-					case 2:
-						updated = (argb & 0xFFFF00FF) | (byteVal << 8);
-						break;
-					case 3:
-						updated = (argb & 0xFFFFFF00) | byteVal;
-						break;
-					default:
-						updated = (argb & 0x00FFFFFF) | (byteVal << 24);
-						break;
-				}
-				imageOut.setRGB(px, py, updated);
+				final int byteVal = (int) (weight.get(x, weight.getHeight() - 1 - y) * 255.0f) & 0xFF;
+				pixels[y * maxX + x] = pixels[y * maxX + x] & kept | byteVal << shift;
 			}
 		}
-		return true;
+		if (asItIs) {
+			imageOut.getRaster().setDataElements(glyphPosition.x(), glyphPosition.y(), maxX, maxY, pixels);
+		} else {
+			imageOut.setRGB(glyphPosition.x(), glyphPosition.y(), maxX, maxY, pixels, 0, maxX);
+		}
 	}
 
 	public synchronized boolean drawGlyph(
