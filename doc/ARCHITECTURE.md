@@ -93,7 +93,7 @@ NotificationManager).
 
 | Package | Description |
 |---------|-------------|
-| `org.atriasoft.ewol` | Main entry point (`Ewol`: `init`, `run`, `runLater`, `every`, `setUiScale`, `isDebug`), `Padding`, `DrawProperty` |
+| `org.atriasoft.ewol` | Main entry point (`Ewol`: `init`, `run`, `runLater`, `every`, `setUiScale`, `prepareFont`, `cacheOnDisk`, `isDebug`), `Padding`, `DrawProperty` |
 | `org.atriasoft.ewol.widget` | All widgets, and `Alignment` (where a widget sits in its slot) |
 | `org.atriasoft.ewol.widget.meta` | Composite widgets (`FileChooser`, `SelectPopup`, `ColorPickerDialog`, `Popover`) |
 | `org.atriasoft.ewol.widget.menu` | Menu system (`Menu`, `MenuItem`, `MenuBar`, `MenuSeparator`, `ShortcutBadge`) |
@@ -145,6 +145,20 @@ The user side is in GUIDE.md §16 (a drawn widget, a compound widget). Inside ew
   lines, rounded frames), `CompositingImage` / `CompositingSVG` (one quad), `CompositingIcons` (many tinted icons of
   the theme in one draw call, from a shared `IconAtlas`). Each has `clear()`, then its calls, `flush()` (upload), and
   `draw()` in `onDraw()`.
+- **Letters**: a `ResourceTexturedFont` (one font at one size) shows a `FontAtlas`, the picture and the measures of its letters.
+  The usual letters are drawn together, by several threads (`FontAtlas.draw`), and sent to the card once; a letter added
+  later (`FontAtlas.add`) is sent alone with the picture, and the texts are laid out again only when the picture grew, their
+  coordinates in it having changed. `FontAtlases` keeps the atlases no text shows (32 MB), prepares them ahead
+  (`Ewol.prepareFont`) and finds them on disk. `FontFiles` reads each font file once for all the sizes. A letter that an atlas
+  from the disk lacks is drawn at a later frame, once another thread has read the font files again.
+- **Pictures of the SVG**: `CompositingSVG` takes them from `SvgRenders`, which keeps them by (text, width, height): 32 MB in
+  memory, and on disk. An SVG that depends on something else than its text (a letter, an image, another file) is drawn each time.
+- **On disk** (`internal/DiskCache`, off until `Ewol.cacheOnDisk()` or `-Dewol.cache=FOLDER`): one file for each picture, named by
+  a digest of all that makes it: the content of the font files, the size, and the code of the renderer (its class files) with the
+  version of Java. A change of any of them gives another name, so nothing is ever out of date; files not used for long leave
+  when the folder passes 128 MB. A file is written beside and moved into place, and read with its length and its digest
+  checked: a spoiled one is drawn again. **What changes how a letter or an icon is drawn must be in that digest**: a new
+  class of the renderer goes in the list of `FontAtlases.Renderer` or `SvgRenders.Renderer`.
 - **A custom container** extends `SingleContainer` or `MultiContainer` (they parent the children). From another
   package, the internals of a child are reached through the protected static helpers of `Widget`:
   `measureChild(child)` in `measure()` then `child.getMeasuredMinSize()`; `placeChild(child, origin, size)` or

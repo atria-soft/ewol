@@ -108,4 +108,11 @@ clock.every(Duration.ofSeconds(1),
 <li>Resources with a cache are made by a factory, never by <code>new</code>: <code>ResourceColorFile.create(uri)</code>. One <code>release()</code> answers each <code>create()</code>.</li>
 </ul>
 <pre class="code" data-java>this.colorProperty = own(ResourceColorFile.create(new Uri("THEME", "/color/Label.json", "ewol")));</pre>
+
+<h3>What is drawn once</h3>
+<p>Letters and icons are pictures. ewol draws each one once and keeps it: the letters of a font at one size together in one texture, and an SVG icon by its text and its size. A page that opens again draws nothing again.</p>
+<ul>
+<li><code>Ewol.prepareFont("", "éèàç", 12, 14, 20)</code> has the letters of these sizes drawn by other threads, before a text waits for them. Call it in <code>main</code>, before <code>Ewol.run</code>.</li>
+<li><code>Ewol.cacheOnDisk()</code> keeps these pictures in the cache folder of the user: the next start reads them. Without this call, nothing is written.</li>
+</ul>
 </section>

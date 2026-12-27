@@ -160,6 +160,16 @@ public final class WindowSettings {
 }
 ```
 
+**A fast start.** What takes time at the first window is the letters: the files of a font are read, and each size of it is
+drawn, the first time a text asks for it, and the window waits. Three calls in `main`, all optional, before `Ewol.run`:
+`Gale.prepare()` first, which links the native functions of the graphics card on other threads; `Ewol.cacheOnDisk()`, which
+keeps the drawn letters and icons in the cache folder of the user, so that the next start reads them (nothing is written
+without it); then, once the fonts are registered and the UI scale is set, `Ewol.prepareFont("", "éèàçùêô", 12, 14, 20)`: the
+letters of these sizes are drawn by other threads while the rest starts. Give the sizes and the accented letters the first
+pages show; the others come when a text needs them. `-Dewol.cache=off` turns the folder off, `-Dewol.cache=FOLDER` moves it.
+For a page that is slow to open, load what it shows in a thread of its own and show a `Spinner` meanwhile
+([11](#11-threads-and-timers)).
+
 **Closing.** The cross of the window, or Alt+F4, asks the application to end: `EwolApplication.onKillDemand(context)`,
 which ends it at once (`context.exit(0)`) unless it is overridden. An application that has something to lose asks
 first, with a dialog ([8](#8-dialogs-file-chooser-toasts)); `exit` ends it for good.
