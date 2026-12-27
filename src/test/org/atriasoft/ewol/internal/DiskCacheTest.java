@@ -1,0 +1,142 @@
+package org.atriasoft.ewol.internal;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * What is kept on disk is given back as it was, or not at all.
+ */
+class DiskCacheTest {
+	private static final byte[] KEY = DiskCache.digest().digest(new byte[] { 1 });
+
+	@TempDir
+	private Path folder;
+
+	@AfterEach
+	void off() {
+		DiskCache.use(null);
+	}
+
+	private static byte[] content() {
+		final byte[] out = new byte[5000];
+		new Random(4).nextBytes(out);
+		Arrays.fill(out, 1000, 4000, (byte) 7);
+		return out;
+	}
+
+	private List<Path> files() throws IOException {
+		try (Stream<Path> all = Files.list(this.folder)) {
+			return all.toList();
+		}
+	}
+
+	private Path keep(final byte[] content) throws IOException, InterruptedException {
+		DiskCache.use(this.folder);
+		DiskCache.write("test", DiskCacheTest.KEY, () -> content);
+		DiskCache.await();
+		assertEquals(1, files().size(), "one file and no temporary one");
+		return files().get(0);
+	}
+
+	@Test
+	void nothingIsWrittenUnlessAsked() throws Exception {
+		DiskCache.use(null);
+		assertFalse(DiskCache.isOn());
+		DiskCache.write("test", DiskCacheTest.KEY, DiskCacheTest::content);
+		DiskCache.await();
+		assertNull(DiskCache.read("test", DiskCacheTest.KEY));
+		assertEquals(0, files().size());
+	}
+
+	@Test
+	void whatIsKeptComesBack() throws Exception {
+		final Path file = keep(DiskCacheTest.content());
+		assertTrue(Files.size(file) < 5000, "it is packed");
+		assertArrayEquals(DiskCacheTest.content(), DiskCache.read("test", DiskCacheTest.KEY));
+		assertNull(DiskCache.read("other", DiskCacheTest.KEY), "another kind");
+		assertNull(DiskCache.read("test", DiskCache.digest().digest(new byte[] { 2 })), "another key");
+	}
+
+	@Test
+	void aFileThatWasCutOrChangedIsNotRead() throws Exception {
+		final Path file = keep(DiskCacheTest.content());
+		final byte[] whole = Files.readAllBytes(file);
+		for (int length = 0; length < whole.length; length += length < DiskCache.HEADER + 4 ? 1 : 97) {
+			Files.write(file, Arrays.copyOf(whole, length));
+			assertNull(DiskCache.read("test", DiskCacheTest.KEY), "cut at " + length);
+		}
+		for (int at = 0; at < whole.length; at += at < DiskCache.HEADER + 4 ? 1 : 53) {
+			final byte[] changed = whole.clone();
+			changed[at] ^= 0x10;
+			Files.write(file, changed);
+			assertNull(DiskCache.read("test", DiskCacheTest.KEY), "changed at " + at);
+		}
+		Files.write(file, Arrays.copyOf(whole, whole.length + 1));
+		assertNull(DiskCache.read("test", DiskCacheTest.KEY), "something after the end");
+		DiskCache.write("test", DiskCacheTest.KEY, DiskCacheTest::content);
+		DiskCache.await();
+		assertArrayEquals(DiskCacheTest.content(), DiskCache.read("test", DiskCacheTest.KEY), "written again over the bad one");
+	}
+
+	@Test
+	void aLengthThatLiesTakesNoMemory() {
+		final byte[] file = DiskCache.close(DiskCacheTest.content(), DiskCacheTest.KEY);
+		final int at = DiskCache.HEADER - 32 - Integer.BYTES;
+		for (final int length : new int[] { -1, 0, 4999, 5001, DiskCache.MAX_CONTENT + 1, Integer.MAX_VALUE }) {
+			ByteBuffer.wrap(file).putInt(at, length);
+			assertNull(DiskCache.open(file, DiskCacheTest.KEY), "said to be " + length);
+		}
+	}
+
+	@Test
+	void aFolderThatCannotBeMadeChangesNothing() throws Exception {
+		final Path file = Files.writeString(this.folder.resolve("a file"), "x");
+		DiskCache.use(file.resolve("under"));
+		DiskCache.write("test", DiskCacheTest.KEY, DiskCacheTest::content);
+		DiskCache.await();
+		assertNull(DiskCache.read("test", DiskCacheTest.KEY));
+	}
+
+	@Test
+	void theOldestFilesLeaveFirst() throws Exception {
+		final Instant now = Instant.now();
+		for (int iii = 0; iii < 10; iii++) {
+			final Path file = Files.write(this.folder.resolve("test-" + iii + ".bin"), new byte[1000]);
+			Files.setLastModifiedTime(file, FileTime.from(now.minus(Duration.ofDays(iii))));
+		}
+		Files.write(this.folder.resolve("mine.txt"), new byte[1000]);
+		final Path killed = Files.write(this.folder.resolve("test-a.bin123.tmp"), new byte[10]);
+		Files.setLastModifiedTime(killed, FileTime.from(now.minus(Duration.ofHours(2))));
+		final Path running = Files.write(this.folder.resolve("test-b.bin456.tmp"), new byte[10]);
+		DiskCache.purge(this.folder, 10_000, 100, now);
+		assertFalse(Files.exists(killed));
+		assertTrue(Files.exists(running), "another program writes it");
+		assertEquals(12, files().size(), "within the limits");
+		DiskCache.purge(this.folder, 8_000, 100, now);
+		assertEquals(8, files().size());
+		assertTrue(Files.exists(this.folder.resolve("test-5.bin")));
+		assertFalse(Files.exists(this.folder.resolve("test-6.bin")));
+		assertTrue(Files.exists(this.folder.resolve("mine.txt")), "it is not of the cache");
+		DiskCache.purge(this.folder, 8_000, 4, now);
+		assertEquals(5, files().size());
+	}
+}

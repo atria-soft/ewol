@@ -6,6 +6,7 @@ package org.atriasoft.ewol;
  * @license MPL v2.0 (see license file)
  */
 
+import java.nio.file.Path;
 import java.time.Duration;
 
 import org.atriasoft.esvg.Esvg;
@@ -14,6 +15,7 @@ import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.DiskCache;
 import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.Gale;
@@ -125,6 +127,27 @@ public class Ewol {
 	 */
 	public static Subscription every(final Duration period, final Runnable action) {
 		return UiLoop.every(period, action);
+	}
+
+	/**
+	 * Keep on disk what ewol draws once and shows again at the next start (the letters of the fonts, the pictures of the SVG
+	 * icons), under the cache folder of the user: {@code atriasoft/ewol} in {@code $XDG_CACHE_HOME} or {@code ~/.cache}
+	 * ({@code %LOCALAPPDATA%} on Windows, {@code ~/Library/Caches} on macOS). Without this call nothing is written.
+	 *
+	 * <p>Call it before {@code Ewol.run}. The folder may be deleted at any time and is shared by the programs of the user;
+	 * it stays under 128 MB. A file that is cut or that another version wrote is not read. The system property {@code ewol.cache}
+	 * ({@code off}, or a folder) wins over this call.</p>
+	 */
+	public static void cacheOnDisk() {
+		DiskCache.use();
+	}
+
+	/**
+	 * {@link #cacheOnDisk()} in another folder.
+	 * @param folder the folder, made when the first file is written; null to keep nothing on disk
+	 */
+	public static void cacheOnDisk(final Path folder) {
+		DiskCache.use(folder);
 	}
 
 	/**
