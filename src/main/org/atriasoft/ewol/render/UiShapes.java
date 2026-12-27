@@ -15,6 +15,7 @@ import org.atriasoft.gale.render.BlendOp;
 import org.atriasoft.gale.render.BlendState;
 import org.atriasoft.gale.render.ColorMask;
 import org.atriasoft.gale.render.DepthState;
+import org.atriasoft.gale.render.PassFormats;
 import org.atriasoft.gale.render.Pipeline;
 import org.atriasoft.gale.render.PipelineState;
 import org.atriasoft.gale.render.RasterState;
@@ -191,6 +192,13 @@ public final class UiShapes {
 	public PipelineState pipelineState(final boolean window) {
 		final Pipeline found = window ? this.windowPipeline : this.offscreenPipeline;
 		return found == null ? null : found.state();
+	}
+
+	/** Have the pipeline of the window made by another thread, when it is not there: see {@link UiFrame#preparePipelines()}. */
+	void prepare(final RenderDevice current, final PassFormats window) {
+		if (ready(current) && this.windowPipeline == null) {
+			current.prepare(pipeline(true), window);
+		}
 	}
 
 	private Pipeline pipeline(final boolean window) {
