@@ -699,6 +699,7 @@ public class Widget extends EwolObject {
 		@Override
 		public void layoutChanged(final Window window) {
 			LayoutPass.changed(window);
+			LayoutPass.ahead(window);
 		}
 
 		@Override
