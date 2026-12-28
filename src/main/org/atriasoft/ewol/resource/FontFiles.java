@@ -51,7 +51,7 @@ final class FontFiles {
 	/**
 	 * The font of a file.
 	 * @param file the file, its other properties (the size) do not count
-	 * @return the font, null when the file is no SVG font (esvg said why)
+	 * @return the font, null when the file is no SVG font (the log says why)
 	 */
 	static SvgFont read(final Uri file) {
 		final String key = FontFiles.key(file);
@@ -73,6 +73,10 @@ final class FontFiles {
 		try {
 			font = SvgFont.load(file);
 			return font;
+		} catch (final RuntimeException ex) {
+			// a measure of its font-face that esvg does not expect
+			LOGGER.error("The font {} cannot be read", file, ex);
+			return null;
 		} finally {
 			synchronized (FontFiles.READ) {
 				if (font != null) {

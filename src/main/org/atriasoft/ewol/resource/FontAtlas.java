@@ -135,6 +135,11 @@ final class FontAtlas {
 		return this.faces.isRead();
 	}
 
+	/** @return false when a style is made from another one because its file could not be read */
+	boolean isWhole() {
+		return this.faces.isWhole();
+	}
+
 	/** Read the files of the font if they are not yet: a letter can then be added at once. Does not lock this. */
 	void readFiles(final Executor behind) {
 		this.faces.fonts(behind);

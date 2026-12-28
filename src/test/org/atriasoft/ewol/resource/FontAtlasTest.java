@@ -2,6 +2,7 @@ package org.atriasoft.ewol.resource;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -309,5 +310,27 @@ class FontAtlasTest {
 		try (Stream<Path> all = Files.list(this.folder.resolve("cache"))) {
 			assertEquals(1, all.count());
 		}
+	}
+
+	/** A style whose file stops the reading (here a range of letters esvg does not expect) is made from the regular one. */
+	@Test
+	void aStyleThatCannotBeReadIsMadeFromTheRegularOne() throws Exception {
+		DiskCache.use(this.folder.resolve("cache"));
+		final int size = 14;
+		final Uri uri = file("letters.svg", "FreeMonoBold.svg", size, 0);
+		final FontAtlas alone = FontAtlasTest.drawn(uri, size, 0);
+		final String bad = "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><font horiz-adv-x=\"10\"><font-face unicode-range=\"U-2\"/></font></defs></svg>";
+		Files.writeString(this.folder.resolve("lettersBold.svg"), bad);
+		final ResourceTexturedFont font = ResourceTexturedFont.create(uri);
+		assertNotNull(font, "the text keeps its font");
+		assertArrayEquals(FontAtlasTest.pixels(alone.image()), FontAtlasTest.pixels(font.get()));
+		font.release();
+		DiskCache.await();
+		assertFalse(Files.exists(this.folder.resolve("cache")), "nothing is kept of a font that may be whole at the next start");
+		// the regular one alone: the font is refused, as any file that is no font
+		final Uri refused = new Uri("FILE", this.folder.resolve("lettersBold.svg").toString());
+		refused.setProperty("size", "14");
+		assertNull(ResourceTexturedFont.create(refused));
+		assertTrue(ResourceTexturedFont.isUnusable(refused));
 	}
 }

@@ -215,10 +215,10 @@ final class FontAtlases {
 
 	/**
 	 * Keep the letters on the disk under the key they were made with. Not when a file of the font was replaced since: they may come
-	 * from the old one, the new one, or both.
+	 * from the old one, the new one, or both; nor when a file could not be read, which the next start may do.
 	 */
 	private static void save(final Uri font, final FontAtlas letters) {
-		if (letters.key != null
+		if (letters.key != null && letters.isWhole()
 				&& Arrays.equals(letters.key, FontAtlases.key(new FontFaces(font), letters.size, letters.pad))) {
 			DiskCache.write(FontAtlases.KIND, letters.key, letters::write);
 		}

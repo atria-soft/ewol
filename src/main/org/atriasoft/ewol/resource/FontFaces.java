@@ -3,6 +3,7 @@ package org.atriasoft.ewol.resource;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
 import org.atriasoft.esvg.SvgFont;
@@ -29,6 +30,7 @@ final class FontFaces {
 	private volatile SvgFont[] fonts = null;
 	private final boolean[] syntheticBold = new boolean[MODES];
 	private final boolean[] syntheticItalic = new boolean[MODES];
+	private boolean whole = true;
 
 	/**
 	 * Look for the files, none is read.
@@ -106,9 +108,14 @@ final class FontFaces {
 		final Uri first = this.files[this.reference];
 		read[this.reference] = first == null ? null : FontFiles.read(first);
 		coming.forEach((mode, font) -> {
-			read[mode] = font.join();
+			try {
+				read[mode] = font.join();
+			} catch (final CompletionException ex) {
+				LOGGER.debug("The font [{}] '{}' stopped its reading", mode, this.files[mode], ex);
+			}
 			if (read[mode] == null) {
-				LOGGER.error("Cannot load the font [{}] '{}'", mode, this.files[mode]);
+				this.whole = false;
+				LOGGER.error("Cannot load the font [{}] '{}': its letters are made from '{}'", mode, this.files[mode], first);
 			}
 		});
 		if (read[this.reference] == null) {
@@ -126,6 +133,11 @@ final class FontFaces {
 		}
 		this.fonts = read;
 		return read;
+	}
+
+	/** @return false once a file that is there could not be read: its style is made from another one */
+	synchronized boolean isWhole() {
+		return this.whole;
 	}
 
 	/** @return whether the letters of a mode are made bold; known once {@link #fonts} answered */
