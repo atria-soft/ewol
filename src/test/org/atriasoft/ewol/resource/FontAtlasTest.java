@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import org.atriasoft.esvg.SvgFont;
@@ -35,7 +36,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.AppenderBase;
 import test.atriasoft.ewol.EwolTestContext;
 
 /**
@@ -332,5 +337,54 @@ class FontAtlasTest {
 		refused.setProperty("size", "14");
 		assertNull(ResourceTexturedFont.create(refused));
 		assertTrue(ResourceTexturedFont.isUnusable(refused));
+	}
+
+	/** The files of a font whose letters came from the disk are not there for a moment: a letter is asked again after it. */
+	@Test
+	void aLetterIsAskedAgainOnceTheFilesAreBack() throws Exception {
+		DiskCache.use(this.folder.resolve("cache"));
+		final Uri uri = file("letters.svg", "FreeMonoBold.svg", 16, 0);
+		FontAtlases.take(uri);
+		DiskCache.await();
+		FontAtlases.clear();
+		final Path path = this.folder.resolve("letters.svg");
+		final byte[] whole = Files.readAllBytes(path);
+		final ResourceTexturedFont font = ResourceTexturedFont.create(uri);
+		final int before = font.getGlyphCount();
+		final AtomicInteger failures = new AtomicInteger();
+		final AppenderBase<ILoggingEvent> log = new AppenderBase<>() {
+			@Override
+			protected void append(final ILoggingEvent event) {
+				failures.addAndGet(event.getMessage().startsWith("Cannot read the font") ? 1 : 0);
+			}
+		};
+		log.start();
+		final Logger logger = (Logger) LoggerFactory.getLogger(ResourceTexturedFont.class);
+		logger.addAppender(log);
+		try {
+			Files.writeString(path, "no font");
+			final long end = System.nanoTime() + 60_000_000_000L;
+			while (failures.get() == 0 && System.nanoTime() < end) {
+				font.getGlyph('é', FontMode.REGULAR);
+				Thread.sleep(5);
+			}
+			for (int iii = 0; iii < 5; iii++) {
+				font.getGlyph('é', FontMode.REGULAR);
+				Thread.sleep(20);
+			}
+			assertEquals(1, failures.get(), "said once, however many texts ask");
+			assertEquals(before, font.getGlyphCount());
+			Files.write(path, whole);
+			while (font.getGlyphCount() == before && System.nanoTime() < end) {
+				font.getGlyph('é', FontMode.REGULAR);
+				Thread.sleep(5);
+				UiLoop.frame(CLOCK, System.nanoTime());
+			}
+			assertEquals(before + 1, font.getGlyphCount());
+			assertTrue(font.getGlyph('é', FontMode.REGULAR).exist());
+		} finally {
+			logger.detachAppender(log);
+			font.release();
+		}
 	}
 }

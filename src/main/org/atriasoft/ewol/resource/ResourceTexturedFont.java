@@ -75,6 +75,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	public List<GlyphProperty>[] listElement;
 	/** The letters asked for before the files of the font were read (UI thread). */
 	private final StringBuilder wanted = new StringBuilder();
+	/** The log said that the files cannot be read: each layout may ask again. */
+	private boolean failureTold = false;
 
 	/** The font files refused ({@link #isUnusable(Uri)}), by group, path and library. */
 	private static final Set<String> UNUSABLE = ConcurrentHashMap.newKeySet();
@@ -271,12 +273,21 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		FontAtlases.BEHIND.execute(() -> {
 			try {
 				mine.readFiles(FontAtlases.BEHIND);
-			} catch (final RuntimeException ex) {
-				LOGGER.error("Cannot read the font {} again: the letters it lacks are not drawn", this.fontUri, ex);
+			} catch (final RuntimeException | Error ex) {
+				notRead(ex);
 				return;
 			}
 			UiLoop.post(this::addAllWanted);
 		});
+	}
+
+	/** The letters wait no more: a text laid out later asks for them again, and the files may be there by then. */
+	private synchronized void notRead(final Throwable failure) {
+		this.wanted.setLength(0);
+		if (!this.failureTold) {
+			this.failureTold = true;
+			LOGGER.error("Cannot read the font {} again: the letters it lacks are not drawn", this.fontUri, failure);
+		}
 	}
 
 	private synchronized void addAllWanted() {
