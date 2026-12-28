@@ -116,27 +116,35 @@ class DiskCacheTest {
 		assertNull(DiskCache.read("test", DiskCacheTest.KEY));
 	}
 
+	/** The name of a file of the cache. */
+	private static String name(final int number) {
+		return "test-%064x.bin".formatted(number);
+	}
+
 	@Test
 	void theOldestFilesLeaveFirst() throws Exception {
 		final Instant now = Instant.now();
 		for (int iii = 0; iii < 10; iii++) {
-			final Path file = Files.write(this.folder.resolve("test-" + iii + ".bin"), new byte[1000]);
+			final Path file = Files.write(this.folder.resolve(DiskCacheTest.name(iii)), new byte[1000]);
 			Files.setLastModifiedTime(file, FileTime.from(now.minus(Duration.ofDays(iii))));
 		}
 		Files.write(this.folder.resolve("mine.txt"), new byte[1000]);
-		final Path killed = Files.write(this.folder.resolve("test-a.bin123.tmp"), new byte[10]);
+		final Path other = Files.write(this.folder.resolve("6162.bin"), new byte[1000]);
+		Files.setLastModifiedTime(other, FileTime.from(now.minus(Duration.ofDays(400))));
+		final Path killed = Files.write(this.folder.resolve(DiskCacheTest.name(10) + "123.tmp"), new byte[10]);
 		Files.setLastModifiedTime(killed, FileTime.from(now.minus(Duration.ofHours(2))));
-		final Path running = Files.write(this.folder.resolve("test-b.bin456.tmp"), new byte[10]);
+		final Path running = Files.write(this.folder.resolve(DiskCacheTest.name(11) + "456.tmp"), new byte[10]);
 		DiskCache.purge(this.folder, 10_000, 100, now);
 		assertFalse(Files.exists(killed));
 		assertTrue(Files.exists(running), "another program writes it");
-		assertEquals(12, files().size(), "within the limits");
+		assertEquals(13, files().size(), "within the limits");
 		DiskCache.purge(this.folder, 8_000, 100, now);
-		assertEquals(8, files().size());
-		assertTrue(Files.exists(this.folder.resolve("test-5.bin")));
-		assertFalse(Files.exists(this.folder.resolve("test-6.bin")));
+		assertEquals(9, files().size());
+		assertTrue(Files.exists(this.folder.resolve(DiskCacheTest.name(5))));
+		assertFalse(Files.exists(this.folder.resolve(DiskCacheTest.name(6))));
 		assertTrue(Files.exists(this.folder.resolve("mine.txt")), "it is not of the cache");
+		assertTrue(Files.exists(other), "nor is what another library keeps in the same folder");
 		DiskCache.purge(this.folder, 8_000, 4, now);
-		assertEquals(5, files().size());
+		assertEquals(6, files().size());
 	}
 }

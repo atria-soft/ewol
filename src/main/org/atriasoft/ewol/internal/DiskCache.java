@@ -28,6 +28,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
@@ -54,6 +55,8 @@ public final class DiskCache {
 	private static final String OFF = "off";
 	private static final String SUFFIX = ".bin";
 	private static final String TEMPORARY = ".tmp";
+	/** The names of its files: nothing else of the folder, which may be shared, is ever deleted. */
+	private static final Pattern OURS = Pattern.compile("[a-z]+-[0-9a-f]{64}\\.bin(?:.*\\.tmp)?");
 
 	/** Largest file read or written. */
 	static final int MAX_FILE = 32 << 20;
@@ -330,10 +333,10 @@ public final class DiskCache {
 		try (DirectoryStream<Path> all = Files.newDirectoryStream(directory)) {
 			for (final Path file : all) {
 				final String name = file.getFileName().toString();
-				final boolean temporary = name.endsWith(DiskCache.TEMPORARY) && name.contains(DiskCache.SUFFIX);
-				if (!temporary && !name.endsWith(DiskCache.SUFFIX)) {
+				if (!DiskCache.OURS.matcher(name).matches()) {
 					continue;
 				}
+				final boolean temporary = name.endsWith(DiskCache.TEMPORARY);
 				try {
 					final BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
 					final Instant used = attributes.lastModifiedTime().toInstant();
