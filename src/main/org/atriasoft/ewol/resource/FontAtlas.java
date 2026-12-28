@@ -75,6 +75,11 @@ final class FontAtlas {
 	/** Per mode, unicode value of a letter added after the ASCII set to its index in {@link #listElement} (first one wins). */
 	private final List<Map<Integer, Integer>> extraGlyphIndex = List.of(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>());
 	private BufferedImage image;
+	/**
+	 * What names the letters on the disk, made with the files they come from ({@link FontAtlases}, before another thread sees them):
+	 * null when they are not kept there.
+	 */
+	byte[] key = null;
 
 	@SuppressWarnings("unchecked")
 	private FontAtlas(final FontFaces faces, final int size, final int pad) {

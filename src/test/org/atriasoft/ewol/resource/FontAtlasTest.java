@@ -9,8 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Arrays;
@@ -249,5 +253,61 @@ class FontAtlasTest {
 		FontAtlasTest.assertSameLetters(drawn, again);
 		DiskCache.await();
 		assertArrayEquals(whole, Files.readAllBytes(files.get(0)));
+	}
+
+	/** A file of the test's folder with the content of a font of esvg, dated so that each replacement is seen. */
+	private Uri file(final String name, final String font, final int size, final int date) throws IOException {
+		final Path path = this.folder.resolve(name);
+		try (InputStream input = Uri.getStream(new Uri("FONTS", font, "esvg"))) {
+			Files.copy(input, path, StandardCopyOption.REPLACE_EXISTING);
+		}
+		Files.setLastModifiedTime(path, FileTime.fromMillis(1_700_000_000_000L + 10_000L * date));
+		final Uri out = new Uri("FILE", path.toString());
+		out.setProperty("size", Integer.toString(size));
+		return out;
+	}
+
+	private static FontAtlas nextStart(final Uri uri) throws InterruptedException {
+		DiskCache.await();
+		FontAtlases.clear();
+		return FontAtlases.take(uri);
+	}
+
+	/** A font replaced while the program runs: the letters drawn from the old file are not taken for those of the new one. */
+	@Test
+	void aFileReplacedMeanwhileDoesNotGetTheOldLetters() throws Exception {
+		DiskCache.use(this.folder.resolve("cache"));
+		final int size = 13;
+		final Uri uri = file("letters.svg", "FreeMonoBold.svg", size, 0);
+		final FontAtlas old = FontAtlases.take(uri);
+		file("letters.svg", "FreeSansBold.svg", size, 1);
+		FontAtlases.giveBack(uri, old);
+		FontAtlases.prepare(uri, FontAtlasTest.MORE).join();
+		FontAtlasTest.assertSameLetters(FontAtlasTest.drawn(uri, size, 0), FontAtlasTest.nextStart(uri));
+
+		// letters that came from the disk get others from the file, read then: replaced, it would mix the two
+		final FontAtlas read = FontAtlasTest.nextStart(uri);
+		assertNull(read.listElement[0].get(40).glyph, "it comes from the disk");
+		file("letters.svg", "FreeMonoBold.svg", size, 2);
+		FontAtlases.giveBack(uri, read);
+		FontAtlases.prepare(uri, FontAtlasTest.MORE).join();
+		file("letters.svg", "FreeSansBold.svg", size, 1);
+		final FontAtlas again = FontAtlasTest.nextStart(uri);
+		assertNull(again.listElement[0].get(40).glyph, "it comes from the disk");
+		FontAtlasTest.assertSameLetters(FontAtlasTest.drawn(uri, size, 0), again);
+	}
+
+	/** A letter added is kept with the others, under the name they have. */
+	@Test
+	void theLettersAddedAreFoundAtTheNextStart() throws Exception {
+		DiskCache.use(this.folder.resolve("cache"));
+		final Uri uri = FontAtlasTest.font(12, 0);
+		final int usual = FontAtlases.take(uri).count();
+		FontAtlasTest.nextStart(uri);
+		FontAtlases.prepare(uri, FontAtlasTest.MORE).join();
+		assertEquals(usual + FontAtlasTest.MORE.length(), FontAtlasTest.nextStart(uri).count());
+		try (Stream<Path> all = Files.list(this.folder.resolve("cache"))) {
+			assertEquals(1, all.count());
+		}
 	}
 }

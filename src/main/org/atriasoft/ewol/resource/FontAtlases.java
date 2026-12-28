@@ -3,6 +3,7 @@ package org.atriasoft.ewol.resource;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -190,10 +191,12 @@ final class FontAtlases {
 		final FontAtlas read = stored == null ? null : FontAtlas.read(stored, faces, size, pad);
 		if (read != null) {
 			LOGGER.debug("The letters of {} are read from the disk", font);
+			read.key = key;
 			return read;
 		}
 		final FontAtlas drawn = FontAtlas.draw(faces, size, pad, FontAtlases.BEHIND);
-		FontAtlases.write(key, drawn);
+		drawn.key = key;
+		FontAtlases.save(font, drawn);
 		return drawn;
 	}
 
@@ -210,15 +213,14 @@ final class FontAtlases {
 		});
 	}
 
+	/**
+	 * Keep the letters on the disk under the key they were made with. Not when a file of the font was replaced since: they may come
+	 * from the old one, the new one, or both.
+	 */
 	private static void save(final Uri font, final FontAtlas letters) {
-		if (DiskCache.isOn()) {
-			FontAtlases.write(FontAtlases.key(new FontFaces(font), letters.size, letters.pad), letters);
-		}
-	}
-
-	private static void write(final byte[] key, final FontAtlas letters) {
-		if (key != null) {
-			DiskCache.write(FontAtlases.KIND, key, letters::write);
+		if (letters.key != null
+				&& Arrays.equals(letters.key, FontAtlases.key(new FontFaces(font), letters.size, letters.pad))) {
+			DiskCache.write(FontAtlases.KIND, letters.key, letters::write);
 		}
 	}
 
