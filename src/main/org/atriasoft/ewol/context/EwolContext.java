@@ -334,6 +334,7 @@ public class EwolContext extends GaleApplication {
 		// Remove current windows
 		if (this.windowsCurrent != null) {
 			this.windowsCurrent.releaseBackdrop();
+			WidgetInternals.windowReplaced();
 		}
 		this.windowsCurrent = null;
 		// clean all widget and sub widget with their resources:
@@ -847,6 +848,7 @@ public class EwolContext extends GaleApplication {
 		// the window put away gives back its blurred backdrops
 		if (this.windowsCurrent != null && this.windowsCurrent != window) {
 			this.windowsCurrent.releaseBackdrop();
+			WidgetInternals.windowReplaced();
 		}
 		// set the new pointer as windows system
 		this.windowsCurrent = window;

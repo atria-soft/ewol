@@ -32,6 +32,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import test.atriasoft.ewol.EwolTestContext;
 
 /** What a layout of what changed touches ({@link LayoutPass}), and that the widgets end where a whole layout puts them. */
 class LayoutPassTest {
@@ -290,6 +291,30 @@ class LayoutPassTest {
 		content.remove(panels.get(0));
 		framesAhead();
 		assertEquals(0, measures("panel 0"), DONE.toString());
+	}
+
+	@Test
+	void nothingWaitsForAWindowPutAway() {
+		final List<Widget> panels = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			final Row panel = row(new Square("panel " + i, 30.0f) {
+				@Override
+				protected void measure() {
+					super.measure();
+					LockSupport.parkNanos(6_000_000L);
+				}
+			});
+			panel.setVisible(false);
+			panels.add(panel);
+		}
+		final Row content = row(new Square("shown", 20.0f));
+		show(content);
+		framesAhead();
+		content.add(panels.toArray(Widget[]::new));
+		this.ui.frame();
+		assertTrue(LayoutPass.aheadCount() > 0, "a frame does not measure them all");
+		EwolTestContext.setCurrentWindow(null);
+		assertEquals(0, LayoutPass.aheadCount(), "they would be held as long as no other window is shown");
 	}
 
 	private static long panelsMeasured() {

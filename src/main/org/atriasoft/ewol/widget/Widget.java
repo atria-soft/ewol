@@ -703,6 +703,11 @@ public class Widget extends EwolObject {
 		}
 
 		@Override
+		public void windowReplaced() {
+			LayoutPass.windowReplaced();
+		}
+
+		@Override
 		public void setSize(final Widget widget, final Vector2f size) {
 			widget.setSize(size);
 		}

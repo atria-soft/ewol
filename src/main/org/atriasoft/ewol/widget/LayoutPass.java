@@ -390,6 +390,17 @@ final class LayoutPass {
 		throwFailure();
 	}
 
+	/** Another window is shown, or none: nothing is measured ahead for the one put away, nor holds it. */
+	static void windowReplaced() {
+		LayoutPass.AHEAD.clear();
+		LayoutPass.aheadDue = false;
+	}
+
+	/** @return how many hidden widgets wait to be measured ahead (for the tests) */
+	static int aheadCount() {
+		return LayoutPass.AHEAD.size();
+	}
+
 	/** Whether a widget, or what holds it, was taken out of its container. */
 	private static boolean isTakenOut(final Widget widget) {
 		int depth = 0;
