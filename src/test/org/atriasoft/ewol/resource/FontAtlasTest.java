@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
@@ -19,6 +22,7 @@ import org.atriasoft.esvg.SvgFont;
 import org.atriasoft.esvg.raster.GlyphRaster;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.ewol.internal.DiskCache;
+import org.atriasoft.ewol.internal.UiLoop;
 import org.atriasoft.ewol.resource.font.FontMode;
 import org.atriasoft.ewol.resource.font.GlyphProperty;
 import org.atriasoft.gale.context.GaleContext;
@@ -33,6 +37,7 @@ import test.atriasoft.ewol.EwolTestContext;
  * The letters drawn together, prepared by another thread or read from the disk are the ones the font draws one by one.
  */
 class FontAtlasTest {
+	private static final Clock CLOCK = Clock.systemUTC();
 	private static final String MORE = "éèàçôüßœ€";
 
 	@TempDir
@@ -181,8 +186,9 @@ class FontAtlasTest {
 
 	@Test
 	void theLettersPreparedAreTheOnesTaken() {
-		final Uri uri = FontAtlasTest.font(13, 0);
-		final FontAtlas expected = FontAtlasTest.drawn(uri, 13, 0);
+		// a size that the texts of the other tests do not show
+		final Uri uri = FontAtlasTest.font(37, 0);
+		final FontAtlas expected = FontAtlasTest.drawn(uri, 37, 0);
 		expected.add(FontAtlasTest.MORE, FontAtlases.BEHIND);
 		ResourceTexturedFont.prepare(uri, "");
 		ResourceTexturedFont.prepare(uri, FontAtlasTest.MORE).join();
@@ -191,6 +197,19 @@ class FontAtlasTest {
 		assertArrayEquals(FontAtlasTest.pixels(expected.image()), FontAtlasTest.pixels(image));
 		assertEquals(expected.count(), font.getGlyphCount(), "the letters asked for are in it");
 		assertSame(FontMode.BOLD, font.getWrappingMode(FontMode.BOLD));
+		font.release();
+	}
+
+	/** Its letters come at the next turn of the window: the thread of the window may wait for the rest. */
+	@Test
+	void aFontThatIsShownGetsItsLettersAtTheNextTurn() {
+		final Uri uri = FontAtlasTest.font(41, 0);
+		final ResourceTexturedFont font = ResourceTexturedFont.create(uri);
+		final int before = font.getGlyphCount();
+		assertTimeoutPreemptively(Duration.ofSeconds(60), () -> ResourceTexturedFont.prepare(uri, FontAtlasTest.MORE).join());
+		assertEquals(before, font.getGlyphCount());
+		UiLoop.frame(CLOCK, System.nanoTime());
+		assertEquals(before + FontAtlasTest.MORE.length(), font.getGlyphCount());
 		font.release();
 	}
 

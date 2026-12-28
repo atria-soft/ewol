@@ -127,7 +127,8 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 	 * a text asks for meanwhile waits for it, and does not do it again. Applications go through {@code Ewol.prepareFont}.
 	 * @param fontBaseUri File of the regular font, with the size property (the one of {@link #create(Uri)})
 	 * @param more letters beside the ones of ASCII, which are always drawn
-	 * @return ends once the letters are there, or the font is found unusable
+	 * @return ends once the letters are there, or the font is found unusable; for a font that texts show already, once nothing is
+	 *         left that takes long (the thread of the window adds the letters at its next turn)
 	 */
 	public static CompletableFuture<Void> prepare(final Uri fontBaseUri, final String more) {
 		if (fontBaseUri.isEmpty() || isUnusable(fontBaseUri)) {
@@ -144,10 +145,13 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 		return FontAtlases.prepare(fontBaseUri, more);
 	}
 
-	/** Add letters to a font that texts show already: its files are read by another thread, its picture belongs to the window. */
+	/**
+	 * Add letters to a font that texts show already: its files are read by another thread, its picture belongs to the window, which
+	 * adds them at its next turn.
+	 * @return ends once the files are read, which is what takes long: not after the turn of the window, so that its own thread may wait
+	 */
 	private CompletableFuture<Void> prepareMore(final String more) {
-		final CompletableFuture<Void> done = new CompletableFuture<>();
-		FontAtlases.BEHIND.execute(() -> {
+		return CompletableFuture.runAsync(() -> {
 			final FontAtlas mine;
 			synchronized (this) {
 				mine = this.atlas;
@@ -158,19 +162,18 @@ public class ResourceTexturedFont extends ResourceTexture2 {
 				}
 			} catch (final RuntimeException ex) {
 				LOGGER.warn("Cannot add letters to the font {}", this.fontUri, ex);
-			}
-			UiLoop.post(() -> {
-				try {
-					if (mine != null && mine.canAdd()) {
-						add(more);
+			} finally {
+				UiLoop.post(() -> {
+					try {
+						if (mine != null && mine.canAdd()) {
+							add(more);
+						}
+					} finally {
+						release();
 					}
-				} finally {
-					release();
-					done.complete(null);
-				}
-			});
-		});
-		return done;
+				});
+			}
+		}, FontAtlases.BEHIND);
 	}
 
 	protected ResourceTexturedFont(final Uri fontBaseUri) {

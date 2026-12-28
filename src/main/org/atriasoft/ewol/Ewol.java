@@ -150,7 +150,8 @@ public class Ewol {
 	 * @param fontName the name of the font, empty for the one of the configuration; one that is not registered is passed over
 	 * @param characters the letters needed beside the ones of ASCII, always there; the others are added when a text shows them
 	 * @param sizes the sizes in logical pixels, the one of the configuration when there is none
-	 * @return ends once all is there; a font that cannot be used ends it too (the log says why at the first text)
+	 * @return ends once nothing that takes long is left (the letters added to a font already shown come at the next turn of the
+	 *         window); a font that cannot be used ends it too (the log says why at the first text)
 	 */
 	public static CompletableFuture<Void> prepareFont(final String fontName, final String characters, final int... sizes) {
 		init();
