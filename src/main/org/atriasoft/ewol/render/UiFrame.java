@@ -53,8 +53,9 @@ public final class UiFrame {
 	/** The warnings given already, each once. */
 	private static final Set<String> warned = ConcurrentHashMap.newKeySet();
 	private static UiFrame current = null;
-	/** The number of the frame being drawn: one more at each {@link #begin}. */
+	/** The formats of the passes of the window in the last frame, null before the first one ({@link #windowFormats()}). */
 	private static PassFormats windowFormats = null;
+	/** The number of the frame being drawn: one more at each {@link #begin}. */
 	private static long frameNumber = 0;
 	/** The draws of a widget's scope skipped because a pass of another owner was open, for the whole process ({@link #skippedDrawCount()}). */
 	private static final AtomicLong SKIPPED = new AtomicLong();
