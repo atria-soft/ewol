@@ -27,6 +27,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.zip.DataFormatException;
@@ -63,10 +64,11 @@ public final class DiskCache {
 	/** Largest content of a file, once inflated. */
 	static final int MAX_CONTENT = 96 << 20;
 	/** What the folder may hold. */
-	private static final long MAX_TOTAL = 128L << 20;
+	static final long MAX_TOTAL = 128L << 20;
 	private static final int MAX_FILES = 8192;
-	/** The folder is looked through at the first file written, then each time so many were. */
-	private static final int PURGE_EVERY = 512;
+	/** The folder is looked through before the first file written in it, then each time so many files or bytes were. */
+	private static final int PURGE_FILES = 512;
+	private static final long PURGE_BYTES = 16L << 20;
 	/** A temporary file is left by a writer that was killed once it is this old. */
 	private static final Duration STALE = Duration.ofHours(1);
 	/** A file read says so (its date) when the last time is older than this. */
@@ -78,13 +80,15 @@ public final class DiskCache {
 	/** The magic, the version, the key, the length of the content, the digest of what follows. */
 	static final int HEADER = DiskCache.MAGIC.length + Integer.BYTES + DiskCache.DIGEST + Integer.BYTES + DiskCache.DIGEST;
 
+	/** How many contents are asked to be written and are not yet. */
+	private static final AtomicInteger PENDING = new AtomicInteger();
 	/** One thread that ends when idle; what is asked past the queue is not kept. */
 	private static final ThreadPoolExecutor WRITER = new ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1024), task -> {
 		final Thread thread = new Thread(task, "ewol-cache");
 		thread.setDaemon(true);
 		thread.setPriority(Thread.MIN_PRIORITY);
 		return thread;
-	}, new ThreadPoolExecutor.DiscardPolicy());
+	}, (_, _) -> DiskCache.PENDING.decrementAndGet());
 
 	static {
 		DiskCache.WRITER.allowCoreThreadTimeOut(true);
@@ -93,8 +97,10 @@ public final class DiskCache {
 	/** The folder, null when the cache is off. */
 	private static volatile Path folder = DiskCache.asked();
 	private static final AtomicBoolean FAILURE_TOLD = new AtomicBoolean();
-	/** Writer thread only. */
-	private static int written = 0;
+	/** The folder looked through last, and what was written in it since (the three, writer thread only). */
+	private static Path looked = null;
+	private static int filesSince = 0;
+	private static long bytesSince = 0;
 
 	private DiskCache() {}
 
@@ -174,6 +180,7 @@ public final class DiskCache {
 		if (directory == null) {
 			return;
 		}
+		DiskCache.PENDING.incrementAndGet();
 		DiskCache.WRITER.execute(() -> {
 			try {
 				final byte[] raw = content.get();
@@ -188,6 +195,8 @@ public final class DiskCache {
 				if (DiskCache.FAILURE_TOLD.compareAndSet(false, true)) {
 					LOGGER.warn("Nothing can be kept in {}: the letters and the icons are drawn again at each start", directory, ex);
 				}
+			} finally {
+				DiskCache.PENDING.decrementAndGet();
 			}
 		});
 	}
@@ -197,7 +206,7 @@ public final class DiskCache {
 	 * @throws InterruptedException when the thread is interrupted
 	 */
 	public static void await() throws InterruptedException {
-		while (!DiskCache.WRITER.getQueue().isEmpty() || DiskCache.WRITER.getActiveCount() > 0) {
+		while (DiskCache.PENDING.get() > 0) {
 			Thread.sleep(2);
 		}
 	}
@@ -296,6 +305,7 @@ public final class DiskCache {
 
 	private static void put(final Path directory, final String name, final byte[] bytes) throws IOException {
 		Files.createDirectories(directory);
+		DiskCache.makeRoom(directory, bytes.length);
 		final Path beside = Files.createTempFile(directory, name, DiskCache.TEMPORARY);
 		try {
 			Files.write(beside, bytes);
@@ -307,9 +317,23 @@ public final class DiskCache {
 		} finally {
 			Files.deleteIfExists(beside);
 		}
-		if (DiskCache.written++ % DiskCache.PURGE_EVERY == 0) {
-			DiskCache.purge(directory, DiskCache.MAX_TOTAL, DiskCache.MAX_FILES, Instant.now());
+		DiskCache.filesSince++;
+		DiskCache.bytesSince += bytes.length;
+	}
+
+	/**
+	 * Before a file is written: look through the folder when what was written since the last time could bring it over its limits. What
+	 * it leaves has room for this file and for all those written until the next time.
+	 */
+	private static void makeRoom(final Path directory, final long length) throws IOException {
+		if (directory.equals(DiskCache.looked) && DiskCache.filesSince < DiskCache.PURGE_FILES
+				&& DiskCache.bytesSince + length <= DiskCache.PURGE_BYTES) {
+			return;
 		}
+		DiskCache.purge(directory, DiskCache.MAX_TOTAL - DiskCache.PURGE_BYTES - length, DiskCache.MAX_FILES - DiskCache.PURGE_FILES, Instant.now());
+		DiskCache.looked = directory;
+		DiskCache.filesSince = 0;
+		DiskCache.bytesSince = 0;
 	}
 
 	private static void touch(final Path file) throws IOException {
@@ -365,9 +389,14 @@ public final class DiskCache {
 			if (total <= most / 4 * 3 && left <= files / 4 * 3) {
 				break;
 			}
-			Files.deleteIfExists(one.file());
-			total -= one.size();
-			left--;
+			try {
+				Files.deleteIfExists(one.file());
+				total -= one.size();
+				left--;
+			} catch (final IOException ex) {
+				// another program reads it, on a system that keeps it for that: the next one leaves instead
+				LOGGER.debug("{} stays", one.file(), ex);
+			}
 		}
 	}
 }

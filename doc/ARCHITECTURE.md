@@ -152,13 +152,16 @@ The user side is in GUIDE.md §16 (a drawn widget, a compound widget). Inside ew
   (`Ewol.prepareFont`) and finds them on disk. `FontFiles` reads each font file once for all the sizes. A letter that an atlas
   from the disk lacks is drawn at a later frame, once another thread has read the font files again.
 - **Pictures of the SVG**: `CompositingSVG` takes them from `SvgRenders`, which keeps them by (text, width, height): 32 MB in
-  memory, and on disk. An SVG that depends on something else than its text (a letter, an image, another file) is drawn each time.
+  memory with their texts, and on disk. An SVG that depends on something else than its text (a letter, an image, another
+  file) is drawn each time.
 - **On disk** (`internal/DiskCache`, off until `Ewol.cacheOnDisk()` or `-Dewol.cache=FOLDER`): one file for each picture, named by
   a digest of all that makes it: the content of the font files, the size, and the code of the renderer (its class files) with the
-  version of Java. A change of any of them gives another name, so nothing is ever out of date; files not used for long leave
-  when the folder passes 128 MB. A file is written beside and moved into place, and read with its length and its digest
-  checked: a spoiled one is drawn again. **What changes how a letter or an icon is drawn must be in that digest**: a new
-  class of the renderer goes in the list of `FontAtlases.Renderer` or `SvgRenders.Renderer`.
+  version of Java. A change of any of them gives another name, so nothing is ever out of date (the letters of a font keep the
+  name they were made with: a font file replaced while the program runs gets none of them). The files not used for the longest
+  time leave so that the folder stays under 128 MB: it is looked through before the first file written, then every 16 MB. A file is
+  written beside and moved into place, and read with its length and its digest checked: a spoiled one is drawn again. **What
+  changes how a letter or an icon is drawn must be in that digest**: a new class of the renderer goes in the list of
+  `FontAtlases.Renderer` or `SvgRenders.Renderer`.
 - **A custom container** extends `SingleContainer` or `MultiContainer` (they parent the children). From another
   package, the internals of a child are reached through the protected static helpers of `Widget`:
   `measureChild(child)` in `measure()` then `child.getMeasuredMinSize()`; `placeChild(child, origin, size)` or

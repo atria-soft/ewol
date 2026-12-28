@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -146,5 +147,54 @@ class DiskCacheTest {
 		assertTrue(Files.exists(other), "nor is what another library keeps in the same folder");
 		DiskCache.purge(this.folder, 8_000, 4, now);
 		assertEquals(6, files().size());
+	}
+
+	/** Files of other programs or of other starts, older than all: they are long, but take no place on the disk. */
+	private void fill(final int first, final int count, final long length) throws IOException {
+		for (int iii = first; iii < first + count; iii++) {
+			final Path file = this.folder.resolve(DiskCacheTest.name(iii));
+			try (RandomAccessFile out = new RandomAccessFile(file.toFile(), "rw")) {
+				out.setLength(length);
+			}
+			Files.setLastModifiedTime(file, FileTime.from(Instant.now().minus(Duration.ofDays(2))));
+		}
+	}
+
+	private long total() throws IOException {
+		long out = 0;
+		for (final Path file : files()) {
+			out += Files.size(file);
+		}
+		return out;
+	}
+
+	@Test
+	void theFolderIsWithinItsLimitFromTheFirstFile() throws Exception {
+		fill(0, 10, 16 << 20);
+		DiskCache.use(this.folder);
+		DiskCache.write("test", DiskCacheTest.KEY, DiskCacheTest::content);
+		DiskCache.await();
+		assertTrue(total() <= DiskCache.MAX_TOTAL, "it holds " + total());
+		assertArrayEquals(DiskCacheTest.content(), DiskCache.read("test", DiskCacheTest.KEY));
+	}
+
+	/** Some large pictures fill it, long before many files do. */
+	@Test
+	void theFolderStaysWithinItsLimitWhateverIsWritten() throws Exception {
+		DiskCache.use(this.folder);
+		DiskCache.write("test", DiskCacheTest.KEY, DiskCacheTest::content);
+		DiskCache.await();
+		fill(0, 11, 10 << 20);
+		final Random random = new Random(6);
+		for (int iii = 0; iii < 5; iii++) {
+			final byte[] large = new byte[6 << 20];
+			random.nextBytes(large);
+			final byte[] key = DiskCache.digest().digest(new byte[] { 9, (byte) iii });
+			DiskCache.write("test", key, () -> large);
+			DiskCache.await();
+			assertTrue(total() <= DiskCache.MAX_TOTAL, "after " + (iii + 1) + " it holds " + total());
+			assertArrayEquals(large, DiskCache.read("test", key), "the last one stays");
+		}
+		assertTrue(Files.exists(this.folder.resolve(DiskCacheTest.name(10))) || files().size() > 6, "it is not emptied: " + files());
 	}
 }
