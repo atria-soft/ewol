@@ -20,9 +20,9 @@ import org.atriasoft.ewol.internal.DiskCache;
  * for it ({@code Ewol.cacheOnDisk()}). Every method may be called from any thread.
  */
 final class SvgRenders {
-	/** What is kept in memory. */
+	/** What is kept in memory, the texts with the pictures. */
 	private static final long MAX_BYTES = 32L << 20;
-	/** A picture over this is not kept: it is no icon, and would push all of them out. */
+	/** A picture over this, with its text, is not kept: it is no icon, and would push all of them out. */
 	private static final long MAX_ONE = 4L << 20;
 	private static final String KIND = "svg";
 	/**
@@ -90,19 +90,25 @@ final class SvgRenders {
 	}
 
 	private static void keep(final Key key, final BufferedImage picture) {
-		final long size = SvgRenders.size(picture);
+		final long size = SvgRenders.weight(key, picture);
 		if (size > SvgRenders.MAX_ONE) {
 			return;
 		}
 		synchronized (SvgRenders.KEPT) {
 			final BufferedImage before = SvgRenders.KEPT.put(key, picture);
-			SvgRenders.bytes += size - (before == null ? 0 : SvgRenders.size(before));
-			final Iterator<BufferedImage> eldest = SvgRenders.KEPT.values().iterator();
+			SvgRenders.bytes += size - (before == null ? 0 : SvgRenders.weight(key, before));
+			final Iterator<Map.Entry<Key, BufferedImage>> eldest = SvgRenders.KEPT.entrySet().iterator();
 			while (SvgRenders.bytes > SvgRenders.MAX_BYTES) {
-				SvgRenders.bytes -= SvgRenders.size(eldest.next());
+				final Map.Entry<Key, BufferedImage> one = eldest.next();
+				SvgRenders.bytes -= SvgRenders.weight(one.getKey(), one.getValue());
 				eldest.remove();
 			}
 		}
+	}
+
+	/** What a picture takes with the text it is found by, at most: a letter of the text is one or two bytes. */
+	private static long weight(final Key key, final BufferedImage picture) {
+		return SvgRenders.size(picture) + 2L * key.data().length();
 	}
 
 	/** Forget what is in memory (for the tests). */

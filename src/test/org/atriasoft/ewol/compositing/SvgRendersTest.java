@@ -125,4 +125,24 @@ class SvgRendersTest {
 		second.release();
 		empty.release();
 	}
+
+	/** A small picture may come from a long text: what is kept is bounded with both. */
+	@Test
+	void theTextsCountInWhatIsKept() {
+		final Vector2i size = new Vector2i(8, 8);
+		final String filling = "<!--" + "a".repeat(1 << 20) + "-->";
+		final BufferedImage first = SvgRenders.get(SvgRendersTest.ICON + filling, size);
+		for (int iii = 0; iii < 8; iii++) {
+			SvgRenders.get(SvgRendersTest.ICON + filling + "<!--" + iii + "-->", size);
+		}
+		assertSame(first, SvgRenders.get(SvgRendersTest.ICON + filling, size), "there is room for them");
+		for (int iii = 0; iii < 17; iii++) {
+			SvgRenders.get(SvgRendersTest.ICON + filling + "<!--" + iii + " again-->", size);
+		}
+		final BufferedImage again = SvgRenders.get(SvgRendersTest.ICON + filling, size);
+		assertNotSame(first, again, "34 MB of text came after it");
+		assertSame(again, SvgRenders.get(SvgRendersTest.ICON + filling, size));
+		final String tooLong = SvgRendersTest.ICON + "<!--" + "a".repeat(2 << 20) + "-->";
+		assertNotSame(SvgRenders.get(tooLong, size), SvgRenders.get(tooLong, size), "it would push the others out");
+	}
 }
