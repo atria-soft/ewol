@@ -17,6 +17,7 @@ import org.atriasoft.gale.render.BindingLayout;
 import org.atriasoft.gale.render.BlendState;
 import org.atriasoft.gale.render.DepthState;
 import org.atriasoft.gale.render.GpuTexture;
+import org.atriasoft.gale.render.PassFormats;
 import org.atriasoft.gale.render.Pipeline;
 import org.atriasoft.gale.render.PipelineState;
 import org.atriasoft.gale.render.RasterState;
@@ -442,6 +443,13 @@ public final class UiText {
 		final Drawer drawer = effects ? this.effect : this.text;
 		final Pipeline found = drawer.pipelines[(offscreen ? Mode.OFFSCREEN : depth ? Mode.DEPTH : Mode.WINDOW).ordinal()];
 		return found == null ? null : found.state();
+	}
+
+	/** Have the pipeline of the plain texts of the window made by another thread, when it is not there: see {@link UiFrame#preparePipelines()}. */
+	void prepare(final RenderDevice current, final PassFormats window) {
+		if (this.text.ready(current, false) && this.text.pipelines[Mode.WINDOW.ordinal()] == null) {
+			current.prepare(this.text.pipeline(Mode.WINDOW), window);
+		}
 	}
 
 	/** Give the programs, their pipelines and their sets back to the device, forget the objects and the count of the draws. */

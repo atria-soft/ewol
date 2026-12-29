@@ -19,6 +19,7 @@ import org.atriasoft.gale.render.DepthAttachment;
 import org.atriasoft.gale.render.DepthResolve;
 import org.atriasoft.gale.render.Frame;
 import org.atriasoft.gale.render.LoadOp;
+import org.atriasoft.gale.render.PassFormats;
 import org.atriasoft.gale.render.PixelRect;
 import org.atriasoft.gale.render.RenderDevice;
 import org.atriasoft.gale.render.RenderPassDesc;
@@ -52,6 +53,8 @@ public final class UiFrame {
 	/** The warnings given already, each once. */
 	private static final Set<String> warned = ConcurrentHashMap.newKeySet();
 	private static UiFrame current = null;
+	/** The formats of the passes of the window in the last frame, null before the first one ({@link #windowFormats()}). */
+	private static PassFormats windowFormats = null;
 	/** The number of the frame being drawn: one more at each {@link #begin}. */
 	private static long frameNumber = 0;
 	/** The draws of a widget's scope skipped because a pass of another owner was open, for the whole process ({@link #skippedDrawCount()}). */
@@ -185,6 +188,30 @@ public final class UiFrame {
 	 */
 	public RenderDevice device() {
 		return this.device;
+	}
+
+	/**
+	 * The formats of the passes of the window: what an application asks its own pipelines ahead for
+	 * ({@code RenderDevice.prepare(pipeline, UiFrame.windowFormats())}), when its views draw into the window.
+	 * @return the formats of the last frame, null before the first one (render thread only)
+	 */
+	public static PassFormats windowFormats() {
+		return UiFrame.windowFormats;
+	}
+
+	/**
+	 * Load the programs every window draws with and have their pipelines made by other threads, all at once, before the widgets draw:
+	 * the first frame then waits for the longest of them, not for one after the other. Does nothing from the second frame on.
+	 */
+	public void preparePipelines() {
+		if (this.frame == null || this.device == null) {
+			return;
+		}
+		final PassFormats window = PassFormats.of(this.frame.window());
+		UiFrame.windowFormats = window;
+		UiShapes.instance().prepare(this.device, window);
+		UiImages.instance().prepare(this.device, window);
+		UiText.instance().prepare(this.device, window);
 	}
 
 	/**

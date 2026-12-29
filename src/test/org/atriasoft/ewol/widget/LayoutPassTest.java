@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 
 import org.atriasoft.etk.math.Vector2f;
 import org.atriasoft.ewol.Ewol;
@@ -31,6 +32,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import test.atriasoft.ewol.EwolTestContext;
 
 /** What a layout of what changed touches ({@link LayoutPass}), and that the widgets end where a whole layout puts them. */
 class LayoutPassTest {
@@ -38,7 +40,7 @@ class LayoutPassTest {
 	private static final List<String> DONE = new ArrayList<>();
 
 	/** A square that says its size, and what is done to it. */
-	private static final class Square extends Widget {
+	private static class Square extends Widget {
 		private final String name;
 		private float side;
 
@@ -238,6 +240,87 @@ class LayoutPassTest {
 		return DONE.stream().filter(("m:" + name)::equals).count();
 	}
 
+	/** The frame that lays out, then those that measure ahead what it found hidden. */
+	private void framesAhead() {
+		for (int i = 0; i < 4; i++) {
+			this.ui.frame();
+		}
+	}
+
+	/** A page does not wait for what it hides: that is measured in the frames after it, a few at each. */
+	@Test
+	void whatIsHiddenIsMeasuredInTheFramesThatFollow() {
+		final Row content = row(new Square("shown", 20.0f));
+		final List<Row> panels = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			final Row panel = row(new Square("panel " + i, 30.0f) {
+				@Override
+				protected void measure() {
+					super.measure();
+					// longer than what a frame spends on them
+					LockSupport.parkNanos(6_000_000L);
+				}
+			});
+			panel.setVisible(false);
+			panels.add(panel);
+		}
+		show(row(new Square("before", 10.0f)));
+		framesAhead();
+		DONE.clear();
+		content.add(panels.toArray(Widget[]::new));
+		this.ui.getWindow().setContent(content);
+		assertTrue(measures("shown") >= 1, DONE.toString());
+		assertEquals(0, panelsMeasured(), "the page comes without them: " + DONE);
+		// one that is shown before its turn is laid out as any other, and not measured ahead after that
+		panels.get(5).setVisible(true);
+		this.ui.frame();
+		assertEquals(1, measures("panel 5"), DONE.toString());
+		assertEquals(1, panelsMeasured(), DONE.toString());
+		assertEquals(30.0f, panels.get(5).getSize().x(), 0.01f);
+		for (int i = 1; i <= 5; i++) {
+			this.ui.frame();
+			assertEquals(1 + i, panelsMeasured(), "one at each frame: " + DONE);
+		}
+		framesAhead();
+		assertEquals(6, panelsMeasured(), "once each: " + DONE);
+		assertTrue(!DONE.contains("p:panel 0"), "never placed: " + DONE);
+		// one that left the window before its turn is not measured, and is when it comes back
+		DONE.clear();
+		panels.get(0).style("Label.title");
+		this.ui.frame();
+		content.remove(panels.get(0));
+		framesAhead();
+		assertEquals(0, measures("panel 0"), DONE.toString());
+	}
+
+	@Test
+	void nothingWaitsForAWindowPutAway() {
+		final List<Widget> panels = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			final Row panel = row(new Square("panel " + i, 30.0f) {
+				@Override
+				protected void measure() {
+					super.measure();
+					LockSupport.parkNanos(6_000_000L);
+				}
+			});
+			panel.setVisible(false);
+			panels.add(panel);
+		}
+		final Row content = row(new Square("shown", 20.0f));
+		show(content);
+		framesAhead();
+		content.add(panels.toArray(Widget[]::new));
+		this.ui.frame();
+		assertTrue(LayoutPass.aheadCount() > 0, "a frame does not measure them all");
+		EwolTestContext.setCurrentWindow(null);
+		assertEquals(0, LayoutPass.aheadCount(), "they would be held as long as no other window is shown");
+	}
+
+	private static long panelsMeasured() {
+		return DONE.stream().filter(it -> it.startsWith("m:panel")).count();
+	}
+
 	/** Its fonts are loaded then, and not at the click that shows it. */
 	@Test
 	void aHiddenWidgetIsMeasuredOnceAheadAndAgainForAnotherLook() {
@@ -248,11 +331,12 @@ class LayoutPassTest {
 		DONE.clear();
 		this.ui = HeadlessUi.show(() -> Window.create("ahead").size(800.0f, 600.0f).content(row(shown, hidden)));
 		this.ui.frame();
+		framesAhead();
 		// once more when the start of the application sets its theme after the first layout
 		assertTrue(measures("inside") >= 1, DONE.toString());
-		this.ui.frame();
 		DONE.clear();
 		this.ui.resize(700.0f, 500.0f);
+		framesAhead();
 		assertTrue(measures("shown") >= 1, DONE.toString());
 		assertEquals(0, measures("inside"), DONE.toString());
 		assertTrue(!DONE.contains("p:inside"), "never placed: " + DONE);
@@ -261,21 +345,20 @@ class LayoutPassTest {
 		this.ui.frame();
 		assertEquals(0, measures("inside"), DONE.toString());
 		inside.style("Label.title");
-		this.ui.frame();
+		framesAhead();
 		assertEquals(1, measures("inside"), "another style, other fonts: " + DONE);
 		DONE.clear();
 		// a panel is filled while nobody sees it
 		final Square late = new Square("late", 10.0f);
 		hidden.add(late);
-		this.ui.frame();
+		framesAhead();
 		assertEquals(1, measures("late"), DONE.toString());
 		assertEquals(0, measures("inside"), DONE.toString());
 		assertEquals(0, measures("shown"), DONE.toString());
 		DONE.clear();
 		Ewol.setUiScale(1.5f);
 		try {
-			this.ui.frame();
-			this.ui.frame();
+			framesAhead();
 			assertEquals(1, measures("inside"), DONE.toString());
 			assertEquals(1, measures("late"), DONE.toString());
 		} finally {

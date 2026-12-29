@@ -42,6 +42,8 @@ public final class WidgetInternals {
 
 		void layoutChanged(Window window);
 
+		void windowReplaced();
+
 		void setSize(Widget widget, Vector2f size);
 
 		void setOrigin(Widget widget, Vector2f origin);
@@ -178,6 +180,11 @@ public final class WidgetInternals {
 	 */
 	public static void layoutChanged(final Window window) {
 		WidgetInternals.access.layoutChanged(window);
+	}
+
+	/** Another window is shown, or none: the layout keeps nothing of the one put away. */
+	public static void windowReplaced() {
+		get().windowReplaced();
 	}
 
 	public static void setSize(final Widget widget, final Vector2f size) {

@@ -884,13 +884,8 @@ public class CompositingText extends TextBase {
 
 	/** The textured font of a file at a size and with a room around its glyphs, null when it can not be used. */
 	private static ResourceTexturedFont createFont(final Uri file, final int fontSize, final float scale, final int pad) {
-		final Uri fontUri = file.clone();
-		fontUri.setProperty("size", Integer.toString(Math.max(1, Math.round(fontSize * scale))));
-		if (pad > 0) {
-			fontUri.setProperty("pad", Integer.toString(pad));
-		}
 		LOGGER.trace("font={} fontSize={}", file, fontSize);
-		return ResourceTexturedFont.create(fontUri);
+		return ResourceTexturedFont.create(ResourceTexturedFont.sized(file, fontSize, scale, pad));
 	}
 
 	@Override

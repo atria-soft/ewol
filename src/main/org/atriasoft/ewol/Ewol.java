@@ -6,17 +6,26 @@ package org.atriasoft.ewol;
  * @license MPL v2.0 (see license file)
  */
 
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import org.atriasoft.esvg.Esvg;
+import org.atriasoft.etk.ConfigFont;
+import org.atriasoft.etk.Configs;
 import org.atriasoft.etk.Uri;
 import org.atriasoft.etranslate.ETranslate;
 import org.atriasoft.ewol.context.EwolApplication;
 import org.atriasoft.ewol.context.EwolContext;
 import org.atriasoft.ewol.event.Subscription;
+import org.atriasoft.ewol.internal.DiskCache;
 import org.atriasoft.ewol.internal.UiLoop;
+import org.atriasoft.ewol.resource.ResourceTexturedFont;
 import org.atriasoft.ewol.theme.ThemeManager;
 import org.atriasoft.gale.Gale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The entry point of ewol: {@link #run}, the UI scale, the debug mode, and the calls that come back to the UI thread.
@@ -38,6 +47,7 @@ import org.atriasoft.gale.Gale;
  * }</pre>
  */
 public class Ewol {
+	private static final Logger LOGGER = LoggerFactory.getLogger(Ewol.class);
 	/** The smallest and the largest UI scale. */
 	public static final float MIN_UI_SCALE = 0.25f;
 	public static final float MAX_UI_SCALE = 8.0f;
@@ -125,6 +135,57 @@ public class Ewol {
 	 */
 	public static Subscription every(final Duration period, final Runnable action) {
 		return UiLoop.every(period, action);
+	}
+
+	/**
+	 * Have a font ready at some sizes before a text asks for it, by other threads: to read the files of a font takes up to a
+	 * second, and to draw its letters some hundredths of a second for each size, which the window otherwise waits for at the
+	 * first text of each size. Call it as early as possible, before {@code Ewol.run} even: once the fonts are registered
+	 * ({@code Configs.getConfigFonts()}) and the UI scale is set. A text that comes before the end waits for it, and does
+	 * nothing twice. Callable from any thread.
+	 * <pre>{@code
+	 * Configs.getConfigFonts().set("Sans", 14);
+	 * Ewol.prepareFont("Sans", "éèàçùêô", 12, 14, 20);
+	 * }</pre>
+	 * @param fontName the name of the font, empty for the one of the configuration; one that is not registered is passed over
+	 * @param characters the letters needed beside the ones of ASCII, always there; the others are added when a text shows them
+	 * @param sizes the sizes in logical pixels, the one of the configuration when there is none
+	 * @return ends once nothing that takes long is left (the letters added to a font already shown come at the next turn of the
+	 *         window); a font that cannot be used ends it too (the log says why at the first text)
+	 */
+	public static CompletableFuture<Void> prepareFont(final String fontName, final String characters, final int... sizes) {
+		init();
+		final ConfigFont fonts = Configs.getConfigFonts();
+		final String name = fontName.isEmpty() ? fonts.getName() : fontName;
+		if (!fonts.has(name)) {
+			LOGGER.warn("The font '{}' is not registered (Configs.getConfigFonts().add): it cannot be prepared", name);
+			return CompletableFuture.completedFuture(null);
+		}
+		final int[] wanted = sizes.length == 0 ? new int[] { fonts.getSize() } : sizes;
+		return CompletableFuture.allOf(IntStream.of(wanted)
+				.mapToObj(size -> ResourceTexturedFont.prepare(ResourceTexturedFont.sized(fonts.getFontUri(name), size, uiScale, 0), characters))
+				.toArray(CompletableFuture[]::new));
+	}
+
+	/**
+	 * Keep on disk what ewol draws once and shows again at the next start (the letters of the fonts, the pictures of the SVG
+	 * icons), under the cache folder of the user: {@code atriasoft/ewol} in {@code $XDG_CACHE_HOME} or {@code ~/.cache}
+	 * ({@code %LOCALAPPDATA%} on Windows, {@code ~/Library/Caches} on macOS). Without this call nothing is written.
+	 *
+	 * <p>Call it before {@link #prepareFont} and {@code Ewol.run}. The folder may be deleted at any time and is shared by the programs of the user;
+	 * it stays under 128 MB. A file that is cut or that another version wrote is not read. The system property {@code ewol.cache}
+	 * ({@code off}, or a folder) wins over this call.</p>
+	 */
+	public static void cacheOnDisk() {
+		DiskCache.use();
+	}
+
+	/**
+	 * {@link #cacheOnDisk()} in another folder.
+	 * @param folder the folder, made when the first file is written; null to keep nothing on disk
+	 */
+	public static void cacheOnDisk(final Path folder) {
+		DiskCache.use(folder);
 	}
 
 	/**

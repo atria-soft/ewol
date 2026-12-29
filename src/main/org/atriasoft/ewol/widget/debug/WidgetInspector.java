@@ -53,8 +53,12 @@ public class WidgetInspector {
 	private WeakReference<Widget> hoveredWidget = null;
 	private Vector2f windowSize = Vector2f.ZERO;
 
-	private final CompositingGC highlightDraw = new CompositingGC();
-	private final CompositingText textDraw = new CompositingText();
+	/**
+	 * What it draws with, made the first time it is shown: a text loads its font, which is most of the time a window takes to
+	 * be made, and hardly any window ever shows its inspector.
+	 */
+	private CompositingGC highlightDraw = null;
+	private CompositingText textDraw = null;
 
 	private boolean needRedraw = false;
 
@@ -134,6 +138,10 @@ public class WidgetInspector {
 		}
 		this.needRedraw = false;
 
+		if (this.textDraw == null) {
+			this.highlightDraw = new CompositingGC();
+			this.textDraw = new CompositingText();
+		}
 		this.highlightDraw.clear();
 		this.textDraw.clear();
 
@@ -221,7 +229,7 @@ public class WidgetInspector {
 	 * after all other layers.
 	 */
 	public void onDraw(final DrawProperty displayProp) {
-		if (!this.enabled) {
+		if (!this.enabled || this.textDraw == null) {
 			return;
 		}
 		// Set up full-window viewport (same as Window does for itself)

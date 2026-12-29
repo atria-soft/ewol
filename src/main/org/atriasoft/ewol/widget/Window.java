@@ -1051,6 +1051,7 @@ public class Window extends Widget {
 		final UiFrame ui = UiFrame.begin(galeContext == null ? null : galeContext.getFrame(),
 				galeContext == null ? null : galeContext.getRenderDevice());
 		try {
+			ui.preparePipelines();
 			drawFrame();
 		} finally {
 			ui.end();

@@ -8,6 +8,7 @@ package org.atriasoft.ewol.widget;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.PriorityQueue;
@@ -37,9 +38,10 @@ import org.slf4j.LoggerFactory;
  * ({@link #whole(Window)}). The property {@value #WHOLE_PROPERTY} makes every request do it, to compare.
  *
  * <p>A hidden widget is neither measured nor placed; it is measured whole when it shows, as {@code setVisible} asks for
- * its layout. Except once, with the first layout it is in the window for (and after another theme, UI scale or language,
- * or another style of its own): a measure loads the fonts, a tenth of a second for a size nothing else shows, which the
- * user would wait for at the click that opens a panel.
+ * its layout. Except once, in the frames that follow the first layout it is in the window for (and after another theme, UI
+ * scale or language, or another style of its own): a measure loads the fonts, a tenth of a second for a size nothing else
+ * shows, which the user would wait for at the click that opens a panel. A few at each frame ({@link #ahead(Window)}), so that
+ * a page does not come later for what it hides.
  *
  * <p>A widget that throws when it is measured or placed keeps the size and the place it had, and all the others are laid
  * out: the error goes out at the end of the layout. The widget is tried again with the next change of it, or under it, not
@@ -178,6 +180,12 @@ final class LayoutPass {
 
 	/** The widgets measured by another one than their parent, which is not told yet (see {@link #isMeasuredByAnother}). */
 	private static final List<Widget> UNTOLD = new ArrayList<>();
+	/** The hidden widgets to measure once ahead, for their fonts: noted by a layout, taken by {@link #ahead(Window)}. */
+	private static final Set<Widget> AHEAD = new LinkedHashSet<>();
+	/** How long a frame spends on them: the last one begun ends. */
+	private static final long AHEAD_NANOS = 4_000_000L;
+	/** The frame before left some of them. */
+	private static boolean aheadDue = false;
 	/** What measures or places its children now, null when the layout itself measures a widget. */
 	private static Widget container = null;
 
@@ -337,15 +345,72 @@ final class LayoutPass {
 		return changed;
 	}
 
-	/** A hidden widget is not measured (but once, for its fonts): true when its parent did not know that it is hidden. */
+	/** A hidden widget is not measured (but once, later, for its fonts): true when its parent did not know that it is hidden. */
 	private static boolean hide(final Widget widget) {
 		final State state = widget.layoutState;
 		if (state.prepared != LayoutPass.look || state.asked) {
-			prepareNew(widget, 0);
+			LayoutPass.AHEAD.add(widget);
 		}
 		state.valid = false;
 		state.toPlace = true;
 		return note(widget, isMeasuredByAnother(widget), true);
+	}
+
+	/**
+	 * Measure some of the hidden widgets that the layouts of the frames before noted, for the fonts they load. One that shows by
+	 * now was measured with its parent, one that left the window is noted again if it comes back. Once a frame, after the layout.
+	 * @param window the window shown
+	 */
+	static void ahead(final Window window) {
+		if (!LayoutPass.aheadDue || LayoutPass.running > 0) {
+			// what this frame shows comes first
+			LayoutPass.aheadDue = !LayoutPass.AHEAD.isEmpty();
+			return;
+		}
+		final long end = System.nanoTime() + LayoutPass.AHEAD_NANOS;
+		LayoutPass.failure = null;
+		LayoutPass.running++;
+		try {
+			do {
+				// a hidden widget under this one is noted in its turn
+				final Widget widget = LayoutPass.AHEAD.iterator().next();
+				LayoutPass.AHEAD.remove(widget);
+				if (widget.propertyHide && !isTakenOut(widget) && isLaidOutWith(widget, window)) {
+					prepareNew(widget, 0);
+					if (widget.layoutState.known && widget.layoutState.wantedHidden) {
+						// its largest size may be another: nothing its parent reads while it is hidden
+						widget.layoutState.noteWanted(widget, true);
+					}
+				}
+			} while (!LayoutPass.AHEAD.isEmpty() && System.nanoTime() - end < 0);
+		} finally {
+			LayoutPass.running--;
+			LayoutPass.aheadDue = !LayoutPass.AHEAD.isEmpty();
+		}
+		throwFailure();
+	}
+
+	/** Another window is shown, or none: nothing is measured ahead for the one put away, nor holds it. */
+	static void windowReplaced() {
+		LayoutPass.AHEAD.clear();
+		LayoutPass.aheadDue = false;
+	}
+
+	/** @return how many hidden widgets wait to be measured ahead (for the tests) */
+	static int aheadCount() {
+		return LayoutPass.AHEAD.size();
+	}
+
+	/** Whether a widget, or what holds it, was taken out of its container. */
+	private static boolean isTakenOut(final Widget widget) {
+		int depth = 0;
+		for (Widget it = widget; it != null && depth <= LayoutPass.MAX_DEPTH; it = it.getParentWidget()) {
+			if (it.detached) {
+				return true;
+			}
+			depth++;
+		}
+		return false;
 	}
 
 	/** Measure a widget nobody sees, and all it holds, for the fonts it loads: its size is taken when it shows. */
